@@ -48,8 +48,12 @@ class MobileVideo:
         self.native_restricted = None
         self.task = None
         self.retirement = None
-        self.progress_workers = set()
+        self.progress_workers = {}
         self.last_sample = None
+        self.pending_progress = None
+        self.checkpoint_dispatches = 0
+        self.last_cached_ranges = None
+        self.cache_payloads = 0
         self.discovery = None
         self.mkv_stream = None
         self.airplay_stream_close = None
@@ -121,15 +125,7 @@ class MobileVideo:
         """Revoke playback immediately; retain resources until native teardown ends."""
         if self.retirement is not None:
             return self.retirement
-        # Save a confirmed replay or TV position even between watch ticks.
-        from .ios import IOSVideo
-        airplay = isinstance(self.native, IOSVideo) and self.native.airplay_active()
-        if (self.native is not None and (airplay or (self.progress.completed is True and not self.hidden))
-                and self.allowed()):
-            try:
-                self.accept_sample(*self.native.progress_position())
-            except (OSError, ValueError):
-                pass  # Keep the last checkpoint if the source changed as it closed.
+        self.sample_progress()
         self.closed = True
         if self.cancel_remux is not None:
             self.cancel_remux.set()
@@ -159,7 +155,7 @@ class MobileVideo:
         self.native = None
         # Checkpoints need the provider and protection scopes until the last
         # write finishes, even after playback and its streams have stopped.
-        for worker in tuple(self.progress_workers):
+        for worker in tuple(self.progress_workers.values()):
             await drain_worker(worker)
         try:
             await self.flush_progress()
@@ -289,7 +285,7 @@ class MobileVideo:
         import json
         self.native.configure(self.controls.settings.json(), json.dumps(self.controls.queue.rows()))
         self.restore_subtitle(external)
-        self.last_sample = (position, False)
+        self.last_sample = (position, False, self.progress.duration)
         if self.progress.resume_notice:
             self.native.status(self.progress.resume_notice)
         self.task = self.app.loop.create_task(self.watch())
@@ -402,25 +398,57 @@ class MobileVideo:
             return False
 
     async def flush_progress(self, observation=None):
+        if observation is None:
+            observation = self.pending_progress
+        else:
+            self.pending_progress = observation
+        if observation is None or observation in self.progress_workers:
+            return
+        self.checkpoint_dispatches += 1
         worker = self.app.loop.create_task(asyncio.to_thread(self.progress.flush, observation))
-        self.progress_workers.add(worker)
-        worker.add_done_callback(self.progress_workers.discard)
+        self.progress_workers[observation] = worker
         try:
             status = await asyncio.shield(worker)
+            if self.pending_progress is observation and status != 'locked':
+                self.pending_progress = None
             if status == 'locked' and not self.closed and not self.hidden and self.native is not None:
                 self.native.status(self.progress.resume_notice)
             return status
         except asyncio.CancelledError:
             await drain_worker(worker)
+            if (self.pending_progress is observation and not worker.cancelled() and worker.exception() is None
+                    and worker.result() != 'locked'):
+                self.pending_progress = None
             raise
+        finally:
+            del self.progress_workers[observation]
 
     def accept_sample(self, position, completed=False):
-        sample = position, completed
+        sample = position, completed, self.progress.duration
         if position < 0 or sample == self.last_sample:
             return None
         observation = self.progress.observe(position, completed=completed)
         self.last_sample = sample
+        if observation is not None:
+            self.pending_progress = observation
         return observation
+
+    def sample_progress(self):
+        if self.native is None or self.hidden or not self.allowed():
+            return
+        try:
+            self.accept_sample(*self.native.progress_position())
+        except (OSError, ValueError):
+            pass  # Preserve the last confirmed checkpoint if the source changed.
+
+    def publish_cache_ranges(self):
+        if not self.content.remote or not self.native.cache_ranges_visible():
+            return
+        value = self.content.buffered_ranges()
+        if value != self.last_cached_ranges:
+            self.native.cached_ranges(value)
+            self.last_cached_ranges = value
+            self.cache_payloads += 1
 
     async def watch(self):
         checkpoints = 0
@@ -429,21 +457,23 @@ class MobileVideo:
                 await asyncio.sleep(1)
                 checkpoints += 1
                 if self.native is not None and not self.hidden:
-                    diagnostics = getattr(self.native, 'refresh_display_diagnostics', None)
-                    if diagnostics is not None:
-                        diagnostics()
                     if not self.allowed():
-                        self.native.pause()
-                        self.transport.suspend()
-                    else:
-                        self.transport.resume()
-                        self.native.cached_ranges(self.content.buffered_ranges())
+                        self.retire_stale()
+                        if not self.closed:
+                            if self.native.progress_active():
+                                self.native.pause()
+                            self.transport.suspend()
+                    elif self.native.progress_active():
+                        diagnostics = getattr(self.native, 'refresh_display_diagnostics', None)
+                        if diagnostics is not None and self.native.presentation_visible():
+                            diagnostics()
                         try:
+                            self.publish_cache_ranges()
                             sample = self.native.progress_position()
                             was_completed = self.progress.completed
                             self.accept_sample(*sample)
                             replayed = was_completed and not self.progress.completed
-                            if checkpoints % 5 == 0 or sample[1] or replayed:
+                            if self.pending_progress is not None and (checkpoints % 5 == 0 or sample[1] or replayed):
                                 await self.flush_progress()
                         except (OSError, ValueError) as error:
                             if not self.closed and not self.hidden and self.native is not None:
@@ -454,6 +484,7 @@ class MobileVideo:
     def conceal(self):
         if self.closed or self.native is None or self.hidden:
             return
+        self.sample_progress()
         self.native.pause_for_background()
         if self.restricted:
             self.transport.suspend()

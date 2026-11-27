@@ -147,6 +147,9 @@ public final class VideoPlayer {
     };
     private boolean done, ended, attached, casting, wasSecure;
     private long resume, lastPosition, progressSeek = -1;
+    private long pausedConfirmedPosition = -1, pausedSeekDeadline;
+    private int playbackWatchCallbacks, timelineCallbacks, cacheUpdates;
+    private boolean watchScheduled;
     private long startupVideoSeek = -1;
     private boolean inputWithoutVideo;
     private int lastAudioOnlyTrack = -1;
@@ -234,7 +237,6 @@ public final class VideoPlayer {
         tools = new PlaybackControls(this, tapSurface);
         installMedia();
         registerPlaybackCallbacks();
-        handler.post(tick);
     }
 
     private LibVLC createVlc() {
@@ -255,6 +257,7 @@ public final class VideoPlayer {
             @Override protected void onWindowVisibilityChanged(int visibility) {
                 super.onWindowVisibilityChanged(visibility);
                 if (inlineSubtitles != null) inlineSubtitles.refresh();
+                if (attached && visibility == View.VISIBLE) refreshVisibleTimeline();
             }
             @Override protected void onSizeChanged(int width, int height, int oldWidth, int oldHeight) {
                 super.onSizeChanged(width, height, oldWidth, oldHeight);
@@ -642,6 +645,7 @@ public final class VideoPlayer {
         if (tools != null && tools.locked) visible = false;
         controlsVisible = visible;
         updateChrome();
+        if (visible) refreshVisibleTimeline();
         scheduleControls();
     }
 
@@ -859,10 +863,20 @@ public final class VideoPlayer {
         }
         tools.configure(options, queue);
         if (staleTarget && playbackFailed && playRequested && !manualResumeRequired && allowed(false)) startByUser();
+        refreshVisibleTimeline();
         root.requestApplyInsets();
     }
     public void showSubtitleBrowser(String json) { if (!done) tools.browser(json); }
-    public void showCachedRanges(String json) { if (!done && allowed(false)) tools.cached(json); }
+    public void showCachedRanges(String json) {
+        if (cacheRangesVisible() && allowed(false) && tools.cached(json)) {
+            cacheUpdates++;
+            updateTimeline();
+        }
+    }
+    public boolean cacheRangesVisible() { return presentationVisible() && tools.settings.optBoolean("source_remote"); }
+    public int timelineCallbacks() { return timelineCallbacks; }
+    public int cacheUpdates() { return cacheUpdates; }
+    public int playbackWatchCallbacks() { return playbackWatchCallbacks; }
     private static boolean isSrt(Uri uri) {
         String path = uri.getPath();
         return path != null && path.toLowerCase(java.util.Locale.ROOT).endsWith(".srt");
@@ -933,6 +947,8 @@ public final class VideoPlayer {
             if (manual) status("This audio track could not be selected.");
             return false;
         }
+        pausedSeekDeadline = 0;
+        schedulePlaybackWatch();
         if (track < 0 && inputWithoutVideo) lastAudioOnlyTrack = -1;
         if (track >= 0) {
             audioTrackSwitch = new AudioTrackSwitch(track);
@@ -1053,6 +1069,7 @@ public final class VideoPlayer {
         }
         if ((event.type == MediaPlayer.Event.ESAdded ||
                 (event.type == MediaPlayer.Event.SeekableChanged && event.getSeekable())) && tools != null) tools.apply();
+        if (event.type == MediaPlayer.Event.LengthChanged) updateTimeline();
         if (event.type == MediaPlayer.Event.EndReached) {
             if (ended) return;
             IMedia.Stats stats = playbackStats();
@@ -1105,6 +1122,7 @@ public final class VideoPlayer {
             }
             root.setKeepScreenOn(false);
         }
+        schedulePlaybackWatch();
     }
 
     private boolean hasDecodedMedia(IMedia.Stats stats) {
@@ -1286,6 +1304,7 @@ public final class VideoPlayer {
             return;
         }
         seekPlayback(target, true);
+        updateTimeline();
     }
 
     private void prepareFullSeek(long target) {
@@ -1311,6 +1330,8 @@ public final class VideoPlayer {
         boolean requested = playRequested && !manualResumeRequired;
         cancelAudioTrackSwitch();
         ended = false;
+        pausedConfirmedPosition = -1;
+        pausedSeekDeadline = 0;
         resume = lastPosition = progressSeek = target;
         seekIssuedAt = -1;
         playbackFailed = true;
@@ -1331,9 +1352,14 @@ public final class VideoPlayer {
         resume = playRequested ? -1 : target;
         resumeSeekSubmitted = false;
         if (recordProgress) {
+            pausedConfirmedPosition = -1;
             progressSeek = target;
         }
         if (progressSeek == target) beginProgressSeek();
+        if (!playRequested && recordProgress) {
+            pausedSeekDeadline = lastPlaybackProgress + 2500;
+            schedulePlaybackWatch();
+        }
         if (audioTrackSwitch != null) {
             audioTrackSwitch.seek(target);
             audioTrackSwitch.playing(playRequested, lastPlaybackProgress);
@@ -1482,6 +1508,9 @@ public final class VideoPlayer {
         pausePending = false;
         if (audioSuppressed) { player.setVolume(resumeVolume); audioSuppressed = false; }
         playRequested = true;
+        pausedConfirmedPosition = -1;
+        pausedSeekDeadline = 0;
+        schedulePlaybackWatch();
         openDeadline = inputDisplayedVideo || inputPlayedAudio ? 0 : android.os.SystemClock.elapsedRealtime() + 20000;
         pausePresentation.clear();
         if (audioTrackSwitch == null && startupVideoSeek < 0 && resume >= 0 && player.isPlaying()) {
@@ -1633,39 +1662,91 @@ public final class VideoPlayer {
                 && playRequested && !pausePending && !ended && !casting && externalDisplay == null && !pip);
     }
 
-    private final Runnable tick = new Runnable() {
-        @Override public void run() {
-            if (done) return;
+    public boolean progressActive() { return !done && !lockHidden && playRequested && !ended; }
+
+    private boolean presentationVisible() {
+        return attached && !done && !lockHidden && controlsVisible && root.getWindowVisibility() == View.VISIBLE
+            && !(Build.VERSION.SDK_INT >= 26 && activity.isInPictureInPictureMode());
+    }
+
+    private void refreshVisibleTimeline() {
+        updateTimeline();
+        if (cacheRangesVisible()) tools.emit("cacheVisible", "");
+    }
+
+    private void updateTimeline() {
+        if (!presentationVisible()) return;
+        timelineCallbacks++;
+        long time = position(), length = durationMilliseconds();
+        refreshChapters();
+        updateChapterButtons();
+        if (!seek.isPressed() && length > 0) seek.setProgress((int)(time * 10000 / length));
+        seek.setVisibility(View.VISIBLE);
+        seek.setEnabled(length > 0 && !tools.locked && allowed(false));
+        updatePlayIcon();
+        timeLabel.setText(clock(time) + " / " + (length > 0 ? clock(length) : "Duration unknown")
+            + (tools.cacheApproximate ? " · Cache ≈" : ""));
+        seek.setContentDescription("Video position: " + timeLabel.getText() +
+            (chapterStarts.headMap(length).isEmpty() ? "" : CHAPTER_HINT));
+    }
+
+    private void schedulePlaybackWatch() {
+        boolean needed = !done && !lockHidden &&
+            (playRequested || pausedSeekDeadline > 0 || externalDisplay != null || casting || wasPip);
+        if (!needed && watchScheduled) {
+            handler.removeCallbacks(tick);
+            watchScheduled = false;
+        } else if (needed && !watchScheduled) {
+            watchScheduled = true;
+            handler.postDelayed(tick, 500);
+        }
+    }
+
+    private void checkPausedSeek() {
+        long now = android.os.SystemClock.elapsedRealtime();
+        long clock = player.getTime();
+        IMedia.Stats stats = playbackStats();
+        boolean landed = allowed(false) && !pausePending && clock >= 0 &&
+            Math.abs(clock - progressSeek) <= 750 && stats != null &&
+            (stats.displayedPictures > framesAtSeek || stats.playedAbuffers > audioAtSeek);
+        if (landed || now >= pausedSeekDeadline) pausedSeekDeadline = 0;
+        if (landed) {
+            pausedConfirmedPosition = clock;
+            tools.emit("progress", Long.toString(clock));
+        }
+    }
+
+    private final Runnable tick = () -> runPlaybackWatch();
+
+    private void runPlaybackWatch() {
+        watchScheduled = false;
+        if (done || lockHidden) return;
+        playbackWatchCallbacks++;
+        if (externalDisplay != null && !listener.allowed(true)) {
+            stopExternalDisplay(false);
+            hide();
+            return;
+        }
+        if (playRequested && !allowed(false)) pause();
+        if (pausedSeekDeadline > 0) checkPausedSeek();
+        if (playRequested) {
             updatePlaybackProgress();
-            updateScreenAwake();
             if (progressSeek < 0 && resumeSeekSubmitted && resume >= 0 &&
                     (observedFrames > 0 || observedAudio > 0) && player.isPlaying() &&
                     Math.abs(player.getTime() - resume) < 1500) {
                 resume = -1;
                 resumeSeekSubmitted = false;
             }
-            long time = position(), length = durationMilliseconds();
-            refreshChapters();
-            updateChapterButtons();
+            long time = position();
             if (time >= 0 && !ended) lastPosition = time;
-            if (!seek.isPressed() && length > 0) seek.setProgress((int)(time * 10000 / length));
-            seek.setVisibility(View.VISIBLE);
-            seek.setEnabled(length > 0 && (tools == null || !tools.locked) && allowed(false));
-            updatePlayIcon();
-            timeLabel.setText(clock(time) + " / " + (length > 0 ? clock(length) : "Duration unknown") + (tools != null && tools.cacheApproximate ? " · Cache ≈" : ""));
-            seek.setContentDescription("Video position: " + timeLabel.getText() +
-                (chapterStarts.headMap(length).isEmpty() ? "" : CHAPTER_HINT));
-            boolean pip = Build.VERSION.SDK_INT >= 26 && activity.isInPictureInPictureMode();
-            if (pip != wasPip) { wasPip = pip; root.requestApplyInsets(); setControlsVisible(true); }
-            if (pip) updatePipActions();
-            if (externalDisplay != null && !listener.allowed(true)) {
-                stopExternalDisplay(false);
-                hide();
-            }
-            if (!allowed(false)) pause();
-            handler.postDelayed(this, 500);
+            if (playRequested) updateTimeline();
         }
-    };
+        updateScreenAwake();
+        boolean pip = Build.VERSION.SDK_INT >= 26 && activity.isInPictureInPictureMode();
+        if (pip != wasPip) { wasPip = pip; root.requestApplyInsets(); setControlsVisible(true); }
+        if (pip) updatePipActions();
+        schedulePlaybackWatch();
+    }
 
     private String clock(long milliseconds) {
         long seconds = Math.max(0, milliseconds / 1000);
@@ -2015,6 +2096,7 @@ public final class VideoPlayer {
         pausePresentation.clear();
         if (done || lockHidden) return;
         lockHidden = true;
+        pausedSeekDeadline = 0;
         if (optionsMenu != null) optionsMenu.dismiss();
         if (openDialog != null) { openDialog.dismiss(); openDialog = null; }
         stopExternalDisplay(false);
@@ -2058,6 +2140,7 @@ public final class VideoPlayer {
 
     public long progressPosition() {
         if (ended) return 0;
+        if (manualResumeRequired) return pausedConfirmedPosition;
         if (audioTrackSwitch != null || progressSeek >= 0 || networkResumePending || resumeSeekSubmitted || resume >= 0) return -1;
         return player.getTime();
     }
@@ -2088,6 +2171,8 @@ public final class VideoPlayer {
     public boolean completed() { return ended; }
     public void pause() {
         if (done) return;
+        boolean wasPlaying = playRequested;
+        long confirmed = wasPlaying && !ended && allowed(false) ? progressPosition() : -1;
         openDeadline = 0;
         if (!audioSuppressed) {
             int current = player.getVolume();
@@ -2103,11 +2188,11 @@ public final class VideoPlayer {
                     lastRenderedClock >= 0)
                 target = lastRenderedClock;
             resume = Math.max(0, target);
+            if (confirmed >= 0) pausedConfirmedPosition = target;
         }
         android.util.Log.d("VideoPlayback", "pause target=" + resume + " waiting=" + networkWaiting);
         if (externalDisplay == null) pausePresentation.hold();
         root.setKeepScreenOn(false);
-        setControlsVisible(true);
         manualResumeRequired = true;
         playRequested = false;
         seekIssuedAt = -1;
@@ -2121,6 +2206,10 @@ public final class VideoPlayer {
             pausePending = true;
             player.pause(); // Guard and coalesce the native pause; never toggle OS state.
         }
+        setControlsVisible(true);
+        schedulePlaybackWatch();
+        if (wasPlaying && !ended)
+            tools.emit("paused", pausedConfirmedPosition < 0 ? "" : Long.toString(pausedConfirmedPosition));
     }
     public void background() {
         pausePresentation.clear();
@@ -2144,6 +2233,7 @@ public final class VideoPlayer {
         hide();
         done = true;
         handler.removeCallbacks(tick);
+        watchScheduled = false;
         unregisterPlaybackCallbacks();
         restoreAudioCapturePolicy();
         if (Build.VERSION.SDK_INT >= 26 && focusRequest != null) audio.abandonAudioFocusRequest(focusRequest);

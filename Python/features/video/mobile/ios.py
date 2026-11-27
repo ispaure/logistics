@@ -137,6 +137,15 @@ class IOSVideo:
         import json
         self.native.showCachedRanges(json.dumps(value))
 
+    def presentation_visible(self):
+        return bool(self.native.presentationVisible())
+
+    def cache_ranges_visible(self):
+        return bool(self.native.cacheRangesVisible())
+
+    def progress_active(self):
+        return bool(self.native.progressActive())
+
     def position(self):
         return int(self.native.positionMilliseconds()), bool(self.native.completed())
 

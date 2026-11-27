@@ -114,19 +114,20 @@ class PlaybackControls:
                     if not owner.closed and not owner.hidden and owner.allowed():
                         owner.native.configure(self.settings.json(), json.dumps(self.queue.rows()))
                         owner.native.add_subtitle(url)
-            elif name == "progress":
-                observation = owner.accept_sample(int(value))
-                if observation is not None:
-                    await owner.flush_progress(observation)
+            elif name in ("progress", "paused"):
+                if value:
+                    owner.accept_sample(int(value))
+                await owner.flush_progress()
+            elif name == "cacheVisible":
+                owner.publish_cache_ranges()
             elif name == "airplay":
                 await owner.prepare_airplay()
             elif name == "seek":
                 owner.native.seek(parse_time(value))
             elif name in ("previous", "next", "queue", "ended"):
                 if name == 'ended':
-                    observation = owner.accept_sample(0, completed=True)
-                    if observation is not None:
-                        await owner.flush_progress(observation)
+                    owner.accept_sample(0, completed=True)
+                    await owner.flush_progress()
                 if self.busy or (name == "ended" and not self.settings.autoplay_next):
                     return
                 path = (
@@ -158,6 +159,7 @@ class PlaybackControls:
                 self.busy = True
                 self.task = asyncio.current_task()
                 try:
+                    owner.sample_progress()
                     owner.native.pause()
                     owner.native.hide()
                     owner.hidden = True

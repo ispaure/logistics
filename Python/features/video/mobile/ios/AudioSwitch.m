@@ -13,6 +13,8 @@
         return NO;
     }
     int64_t position = [self positionMilliseconds];
+    self.pausedSeekDeadline = 0;
+    [self startPlaybackMonitoring];
     [self cancelAudioSwitch];
     self.audioSwitchDecoded = [self playbackStats].decodedAudio;
     self.audioSwitchFrames = [self playbackStats].displayedPictures;

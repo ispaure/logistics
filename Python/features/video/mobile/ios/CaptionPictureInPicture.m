@@ -238,6 +238,7 @@ API_AVAILABLE(ios(17.4))
 - (void)setActive:(BOOL)active {
     self.starting = NO;
     self.owner.pipActive = active;
+    [self.owner startPlaybackMonitoring];
     [self.owner updateScreenAwake];
     [self.owner setControlsShown:YES];
     if (self.owner.externalOutputChanged) self.owner.externalOutputChanged();

@@ -63,6 +63,12 @@ class AndroidVideo:
     def cached_ranges(self, value):
         self.native.showCachedRanges(json.dumps(value))
 
+    def cache_ranges_visible(self):
+        return bool(self.native.cacheRangesVisible())
+
+    def progress_active(self):
+        return bool(self.native.progressActive())
+
     def network_waiting(self, waiting):
         self.native.setNetworkWaiting(waiting)
 

@@ -122,6 +122,7 @@
     [self applyPlaybackOptions];
     [self updateInlineSubtitleBrightness];
     [self updateVideoHeader];
+    [self refreshVisibleTimeline];
 }
 - (void)applyPlaybackOptions {
     if (!self.player || self.retired) return;
@@ -498,17 +499,20 @@
     [self presentPlaybackDialog:menu];
 }
 - (void)showCachedRanges:(NSString *)json {
-    if (![self canPlay:NO]) return;
+    if (![self cacheRangesVisible] || ![self canPlay:NO]) return;
     NSDictionary *value = [NSJSONSerialization JSONObjectWithData:[json dataUsingEncoding:NSUTF8StringEncoding] options:0 error:nil];
-    if (![value isKindOfClass:NSDictionary.class]) return;
-    BOOL local = [value[@"local"] boolValue] || ![[self playbackOptions][@"source_remote"] boolValue];
-    self.cacheApproximate = !local && [value[@"approximate"] boolValue];
+    if (![value isKindOfClass:NSDictionary.class] || [value[@"local"] boolValue]) return;
     LGVideoCachedRanges *strip = (LGVideoCachedRanges *)self.cacheStrip;
-    id suppliedRanges = value[@"ranges"];
-    strip.hidden = local;
-    strip.ranges = !local && [suppliedRanges isKindOfClass:NSArray.class] ? suppliedRanges : @[];
-    strip.accessibilityLabel = [value[@"approximate"] boolValue] ? @"Approximate cached file ranges" : @"Timestamp indexed cached ranges";
+    NSArray *ranges = value[@"ranges"];
+    BOOL approximate = [value[@"approximate"] boolValue];
+    if (![ranges isKindOfClass:NSArray.class] ||
+        (self.cacheApproximate == approximate && [strip.ranges isEqualToArray:ranges])) return;
+    self.cacheApproximate = approximate;
+    strip.ranges = ranges;
+    strip.accessibilityLabel = approximate ? @"Approximate cached file ranges" : @"Timestamp indexed cached ranges";
+    self.cacheUpdates++;
     [strip setNeedsDisplay];
+    [self updateTimeline];
 }
 - (void)showInFolder:(id)sender { [self emitCommand:@"showInFolder" value:@""]; }
 - (void)favouriteFile:(id)sender { [self emitCommand:@"favourite" value:@""]; }
@@ -617,9 +621,11 @@
     if (right <= left) { left = CGRectGetMinX(track); right = CGRectGetMaxX(track); }
     // Remain inside the UISlider bounds (rather than drawing below and risking clipping).
     CGFloat y = MIN(MAX(0, CGRectGetMaxY(track) + 3), MAX(0, self.seek.bounds.size.height - 4));
-    self.cacheStrip.frame = CGRectMake(left, y, MAX(0, right-left), 4);
-    [self.seek sendSubviewToBack:self.cacheStrip];
-    [self.cacheStrip setNeedsDisplay];
+    CGRect stripFrame = CGRectMake(left, y, MAX(0, right-left), 4);
+    if (!CGRectEqualToRect(self.cacheStrip.frame, stripFrame)) {
+        self.cacheStrip.frame = stripFrame;
+        [self.cacheStrip setNeedsDisplay];
+    }
     // Keep the same two-line identity on compact devices: title, then source
     // icon and label. A prompt flattens these into an ambiguous single line.
     self.navigationItem.prompt = nil;

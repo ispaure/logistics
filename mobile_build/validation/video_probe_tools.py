@@ -86,10 +86,23 @@ def cloud_fixtures(workspace, *, rclone=None):
     return root
 
 
+def idle_fixtures(root):
+    root.mkdir(parents=True, exist_ok=True)
+    source = root / 'pattern.mp4'
+    subprocess.run(['ffmpeg', '-hide_banner', '-loglevel', 'error', '-y',
+        '-f', 'lavfi', '-i', 'testsrc2=size=128x72:rate=12',
+        '-f', 'lavfi', '-i', 'sine=frequency=440:sample_rate=48000',
+        '-t', '25', '-c:v', 'libx264', '-preset', 'ultrafast', '-pix_fmt', 'yuv420p',
+        '-c:a', 'aac', str(source)], check=True, capture_output=True, timeout=45)
+    return multitrack_movie(root, source)
+
+
 def prepare(apk, workspace, *, cloud=False, rclone=None, decode_only=False, probe=None):
     fixtures = codec_matrix(workspace / 'fixtures', duration=30) if not cloud and probe is None else []
     if not cloud and probe is None:
         fixtures += hdr_movies(workspace / 'fixtures')
+    if probe == 'video_idle_probe':
+        fixtures = [(None, None, None, idle_fixtures(workspace / 'fixtures'))]
     fixture_root = cloud_fixtures(workspace, rclone=rclone) if cloud else None
     with ZipFile(apk) as archive:
         if not any(b'Lio/github/ispaure/logistics/video/VideoPlayer$Listener;' in archive.read(name)
@@ -138,7 +151,7 @@ def prepare(apk, workspace, *, cloud=False, rclone=None, decode_only=False, prob
     return unsigned
 
 
-def run(apk, output, *, cloud=False, rclone=None, decode_only=False):
+def run(apk, output, *, cloud=False, rclone=None, decode_only=False, idle_counters=False):
     output.mkdir(parents=True, exist_ok=False)
     environment, _ = tools_environment(deployment_environment())
     tools = build_tools(environment)
@@ -146,7 +159,8 @@ def run(apk, output, *, cloud=False, rclone=None, decode_only=False):
     if b'application-debuggable' not in metadata.splitlines():
         raise ValueError('A managed Debug APK is required: Release APKs disallow run-as report collection.')
     with scratch() as workspace:
-        unsigned = prepare(apk, workspace, cloud=cloud, rclone=rclone, decode_only=decode_only)
+        options = {'probe': 'video_idle_probe'} if idle_counters else {}
+        unsigned = prepare(apk, workspace, cloud=cloud, rclone=rclone, decode_only=decode_only, **options)
         provenance = workspace / 'video-cloud-fixtures/fixture-tool.json'
         if provenance.is_file():
             shutil.copyfile(provenance, output / 'fixture-tool.json')
@@ -221,7 +235,7 @@ def run(apk, output, *, cloud=False, rclone=None, decode_only=False):
 
 
 def run_ios(source, output, *, cloud=False, model_name='iPad', ui=False, duoctl=None, pose=None,
-            appearance=None, content_size=None, pose_sweep=False, rclone=None):
+            appearance=None, content_size=None, pose_sweep=False, rclone=None, idle_counters=False):
     from uuid import uuid4
     from build_manager.apple_simulators import AppleSimulators
     from .duo_pose_tools import prepare as prepare_app
@@ -236,7 +250,7 @@ def run_ios(source, output, *, cloud=False, model_name='iPad', ui=False, duoctl=
     with scratch() as workspace:
         app = prepare_app(source, workspace / 'build')
         shutil.copyfile(app / 'app/fold-source.json', output / 'source.json')
-        module = 'video_ui_probe' if ui else 'video_cloud_probe' if cloud else 'video_probe'
+        module = 'video_idle_probe' if idle_counters else 'video_ui_probe' if ui else 'video_cloud_probe' if cloud else 'video_probe'
         entrypoint = f'from tests.logisticsmobile.{module} import main\nmain().main_loop()\n'
         (app / 'app/logisticsmobile/__main__.py').write_text(entrypoint)
         tests = app / 'app/tests/logisticsmobile'
@@ -246,6 +260,8 @@ def run_ios(source, output, *, cloud=False, model_name='iPad', ui=False, duoctl=
         if cloud:
             shutil.copytree(cloud_fixtures(workspace, rclone=rclone), tests / 'video-cloud-fixtures')
             shutil.copyfile(tests / 'video-cloud-fixtures/fixture-tool.json', output / 'fixture-tool.json')
+        elif idle_counters:
+            idle_fixtures(tests / 'video-fixtures')
         else:
             # Speed changes and pause/resume must not run into fixture EOF.
             codec_matrix(tests / 'video-fixtures', duration=60)
@@ -364,6 +380,7 @@ if __name__ == '__main__':
     parser.add_argument('--output', type=Path, required=True)
     parser.add_argument('--cloud', action='store_true', help='Exercise real native WebDAV and crypt network ranges.')
     parser.add_argument('--decode-only', action='store_true', help='Android decoder/render/privacy checks without chrome assertions.')
+    parser.add_argument('--idle-counters', action='store_true', help='Check settled playback and presentation counters with a generated clip.')
     parser.add_argument('--rclone', type=Path, help='Explicit host fixture tool for cloud probes in frozen source snapshots.')
     parser.add_argument('--ios-model', choices=('iPad', 'iPhone', 'iPhone Duo'), default='iPad')
     parser.add_argument('--ui', action='store_true', help='Inspect native iOS video buttons and rotate the retained player.')
@@ -377,15 +394,17 @@ if __name__ == '__main__':
         parser.error('Choose exactly one managed Android APK or iOS app.')
     if arguments.decode_only and (not arguments.apk or arguments.cloud):
         parser.error('--decode-only requires an APK and cannot combine with cloud checks.')
+    if arguments.idle_counters and (arguments.cloud or arguments.decode_only or arguments.ui):
+        parser.error('--idle-counters selects a standalone probe.')
     if (arguments.ui and (arguments.cloud or arguments.apk)) or (arguments.pose and not arguments.ui):
         parser.error('UI/pose checks require an iOS app and cannot combine with cloud checks.')
     if arguments.pose_sweep and (not arguments.ui or not arguments.duoctl or arguments.ios_model != 'iPhone Duo'):
         parser.error('Pose transitions require --ui, --ios-model "iPhone Duo" and --duoctl.')
     if arguments.apk:
         run(arguments.apk.resolve(), arguments.output.resolve(), cloud=arguments.cloud, rclone=arguments.rclone,
-            decode_only=arguments.decode_only)
+            decode_only=arguments.decode_only, idle_counters=arguments.idle_counters)
     else:
         run_ios(arguments.ios_app.resolve(), arguments.output.resolve(), cloud=arguments.cloud, model_name=arguments.ios_model,
                 ui=arguments.ui, duoctl=arguments.duoctl, pose=arguments.pose,
                 appearance=arguments.appearance, content_size=arguments.content_size, pose_sweep=arguments.pose_sweep,
-                rclone=arguments.rclone)
+                rclone=arguments.rclone, idle_counters=arguments.idle_counters)

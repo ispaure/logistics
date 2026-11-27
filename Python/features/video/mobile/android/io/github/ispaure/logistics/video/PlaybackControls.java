@@ -233,17 +233,20 @@ final class PlaybackControls {
         owner.seek.setEnabled(!value); owner.setControlsVisible(!value); unlock.bringToFront();
     }
     void mute() { owner.toggleMute(); }
-    void cached(String json) {
+    boolean cached(String json) {
         try {
             JSONObject value = new JSONObject(json);
-            boolean local = value.optBoolean("local") || !settings.optBoolean("source_remote");
-            cacheApproximate = !local && value.optBoolean("approximate", true);
-            cache.setVisibility(local ? View.GONE : View.VISIBLE);
-            cache.ranges = local ? null : value.optJSONArray("ranges");
+            if (value.optBoolean("local") || !settings.optBoolean("source_remote")) return false;
+            boolean approximate = value.optBoolean("approximate", true);
+            JSONArray ranges = value.optJSONArray("ranges");
+            if (ranges == null || (cacheApproximate == approximate && cache.ranges != null
+                    && cache.ranges.toString().equals(ranges.toString()))) return false;
+            cacheApproximate = approximate;
+            cache.ranges = ranges;
             cache.setContentDescription(cacheApproximate ? "Approximate cached file ranges" : "Timestamp indexed cached ranges");
             cache.invalidate();
-        }
-        catch (Exception ignored) { cache.ranges = null; cache.invalidate(); }
+            return true;
+        } catch (org.json.JSONException ignored) { return false; }
     }
     private final class CacheStrip extends View {
         JSONArray ranges;

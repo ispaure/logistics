@@ -83,6 +83,7 @@ static NSString * const LGAirPlaySelectedPrompt = @"TV selected. Press Play to w
     self.airPlayPickerOpen = NO;
     // Route notifications can arrive after the sheet closes.
     self.airPlayRouteDeadline = NSProcessInfo.processInfo.systemUptime + 3;
+    [self startPlaybackMonitoring];
     if ([self hasAirPlay]) {
         [self updateAirPlay];
         return;
@@ -156,6 +157,7 @@ static NSString * const LGAirPlaySelectedPrompt = @"TV selected. Press Play to w
     name.identifier = AVMetadataCommonIdentifierTitle;
     name.value = title;
     self.airPlayPlayer = player;
+    [self startPlaybackMonitoring];
     self.airPlayPlayer.allowsExternalPlayback = YES;
     if (@available(iOS 15.0, *)) self.airPlayPlayer.audiovisualBackgroundPlaybackPolicy =
         AVPlayerAudiovisualBackgroundPlaybackPolicyContinuesIfPossible;

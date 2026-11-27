@@ -335,6 +335,15 @@ Identity and revision distinguish a moved movie from a replaced one.
 Completion resets position; readable settings remain. See the
 [storage and privacy contract](video-player.md#storage-and-privacy-contract).
 
+The mobile decoder watchdog runs during playback or a pending native operation.
+The timeline refreshes while its controls are visible and when they return.
+The Python owner checks access separately and publishes changed remote cache
+ranges while the strip is visible. Confirmed playback observations are
+checkpointed within the existing five-second window and flushed on Pause,
+End, background or close when access permits. A paused seek can briefly
+monitor decoder output for confirmation. If the decoder has not confirmed the
+position, the requested position remains available for the next Play.
+
 ## Verify playback changes
 
 ```sh
@@ -379,6 +388,13 @@ only the audio tracks and `--avc-aac` changes both encodings while keeping the
 stream endpoints. Record real codec/clock observations and the
 exact payload. Use [hardware acceptance](hardware-acceptance.md) for physical
 touch, audible sync, route changes, Split View and receivers.
+
+Run `video_probe_tools --idle-counters` with a managed `--apk` or `--ios-app`
+and a fresh `--output` directory on an owned disposable test device. The
+generated two-track clip exercises Pause, End, Replay, seek and checkpoint
+reopening. The recorded deltas cover native watchdog and timeline callbacks,
+cache updates and checkpoint dispatches. Cache invalidation uses a controlled
+snapshot, while the separate cloud probe exercises the real range service.
 
 ## Further reading
 

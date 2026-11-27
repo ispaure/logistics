@@ -413,6 +413,8 @@ class VideoMobileLifetimeTests(unittest.IsolatedAsyncioTestCase):
         disposal.set_result(None)
         owner.native.dispose.return_value = disposal
         owner.native.position.return_value = (12000, False)
+        owner.native.progress_position.return_value = (-1, False)
+        owner.native.progress_active.return_value = False
         owner.progress = Mock()
         app.video_player = owner
         return owner
@@ -679,7 +681,7 @@ class VideoMobileLifetimeTests(unittest.IsolatedAsyncioTestCase):
     async def test_new_session_retires_an_existing_unrestricted_native_surface(self):
         owner = self.player(restricted=False)
         owner.native_restricted = False
-        owner.app.screen_privacy = SimpleNamespace(gates=lambda: (SimpleNamespace(locked=False),))
+        owner.app.screen_privacy = SimpleNamespace(inactive=False, gates=lambda: (SimpleNamespace(locked=False),))
         self.assertFalse(owner.allowed(external=True))
         native = owner.native
         owner.retire_stale()
@@ -688,7 +690,7 @@ class VideoMobileLifetimeTests(unittest.IsolatedAsyncioTestCase):
 
     async def test_plain_video_conceals_when_another_session_protects_the_app(self):
         owner = self.player(restricted=False)
-        owner.app.screen_privacy = SimpleNamespace(gates=lambda: (SimpleNamespace(locked=False),))
+        owner.app.screen_privacy = SimpleNamespace(inactive=True, gates=lambda: (SimpleNamespace(locked=False),))
         owner.conceal()
         self.assertTrue(owner.hidden)
         owner.native.hide.assert_called_once()
@@ -819,17 +821,20 @@ class VideoMobileLifetimeTests(unittest.IsolatedAsyncioTestCase):
 
     async def test_checkpoint_finishes_before_protected_source_disposal(self):
         owner = self.player()
+        observation = object()
+        owner.progress.observe.return_value = observation
+        owner.accept_sample(12000)
         def assert_flushed():
-            owner.progress.flush.assert_called_once_with(None)
+            owner.progress.flush.assert_called_once_with(observation)
             owner.progress.retire.assert_called_once()
         native = owner.native
         owner.content.close.side_effect = assert_flushed
         await owner.close()
         native.position.assert_not_called()
-        native.progress_position.assert_not_called()
+        native.progress_position.assert_called_once_with()
 
 
-    async def test_confirmed_native_seek_is_published_before_close_without_resampling(self):
+    async def test_confirmed_native_seek_is_published_without_an_empty_close_dispatch(self):
         owner = self.player()
         native = owner.native
         observation = object()
@@ -839,8 +844,59 @@ class VideoMobileLifetimeTests(unittest.IsolatedAsyncioTestCase):
         owner.progress.flush.assert_called_once_with(observation)
         await owner.close()
         native.position.assert_not_called()
-        native.progress_position.assert_not_called()
-        self.assertEqual(owner.progress.flush.call_args.args, (None,))
+        native.progress_position.assert_called_once_with()
+        owner.progress.flush.assert_called_once_with(observation)
+
+    async def test_idle_watch_keeps_access_checks_without_cache_or_save_work(self):
+        owner = self.player(restricted=False)
+        owner.content.remote = True
+        owner.content.buffered_ranges = Mock()
+        ticks = 0
+        async def sleep(_):
+            nonlocal ticks
+            ticks += 1
+            if ticks > 6:
+                raise asyncio.CancelledError
+        with patch('features.video.mobile.player.asyncio.sleep', sleep):
+            await owner.watch()
+        self.assertEqual(owner.content.check_access.call_count, 6)
+        owner.content.buffered_ranges.assert_not_called()
+        owner.native.progress_position.assert_not_called()
+        owner.progress.flush.assert_not_called()
+        self.assertEqual(owner.checkpoint_dispatches, 0)
+
+    async def test_cache_updates_are_remote_visible_and_changed(self):
+        owner = self.player(restricted=False)
+        owner.content.remote = False
+        owner.content.buffered_ranges = Mock(return_value=dict(local=False, approximate=True, ranges=[[0, .25]]))
+        owner.native.cache_ranges_visible.return_value = True
+        await owner.controls.command('cacheVisible', '')
+        owner.content.buffered_ranges.assert_not_called()
+        owner.content.remote = True
+        owner.native.cache_ranges_visible.return_value = False
+        await owner.controls.command('cacheVisible', '')
+        owner.content.buffered_ranges.assert_not_called()
+        owner.native.cache_ranges_visible.return_value = True
+        await owner.controls.command('cacheVisible', '')
+        await owner.controls.command('cacheVisible', '')
+        self.assertEqual(owner.cache_payloads, 1)
+        owner.content.buffered_ranges.return_value = dict(local=False, approximate=True, ranges=[[0, .5]])
+        owner.native.cache_ranges_visible.return_value = False
+        await owner.controls.command('cacheVisible', '')
+        owner.native.cache_ranges_visible.return_value = True
+        await owner.controls.command('cacheVisible', '')
+        self.assertEqual(owner.cache_payloads, 2)
+        self.assertEqual(owner.native.cached_ranges.call_count, 2)
+
+    async def test_pause_and_end_dispatch_each_dirty_checkpoint_once(self):
+        owner = self.player(restricted=False)
+        owner.progress.observe.side_effect = [object(), object()]
+        await owner.controls.command('paused', '12000')
+        await owner.controls.command('paused', '12000')
+        await owner.controls.command('ended', '')
+        await owner.controls.command('ended', '')
+        self.assertEqual(owner.checkpoint_dispatches, 2)
+        self.assertEqual(owner.progress.flush.call_count, 2)
 
 
     async def test_locked_video_history_status_reaches_native_surface(self):
@@ -867,7 +923,7 @@ class VideoMobileLifetimeTests(unittest.IsolatedAsyncioTestCase):
                 owner.progress.duration = 10000
                 owner.progress.save(3500)
                 self.assertEqual(owner.progress.mark(True), 'saved')
-                owner.last_sample = (3500, False)
+                owner.last_sample = (3500, False, 10000)
                 owner.native.progress_position.return_value = (position, False)
                 await owner.close()
                 content = VideoContent(LocalFiles(root), path.name)

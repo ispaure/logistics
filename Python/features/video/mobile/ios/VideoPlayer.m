@@ -124,6 +124,9 @@ static NSString *LGVideoAudioLabel(NSUInteger number, NSArray<NSString *> *names
 @property(nonatomic, copy) NSSet<NSString *> *subtitleTracksBeforeAttachment;
 @property(nonatomic) int64_t startMilliseconds; // Deferred resume/paused seek; -1 means no pending seek.
 @property(nonatomic) int64_t knownDuration;
+@property(nonatomic) int64_t pausedConfirmedPosition;
+@property(nonatomic) NSTimeInterval pausedSeekDeadline;
+@property(nonatomic) NSUInteger playbackWatchCallbacks, timelineCallbacks, cacheUpdates;
 @property(nonatomic) BOOL resumeSeekSubmitted, inputNeedsRestart, audioOnlyInput, openingSeekPending;
 @property(nonatomic) NSTimeInterval seekSubmittedAt, seekDeadline;
 @property(nonatomic) uint64_t seekAudioBaseline, seekFrameBaseline;
@@ -393,6 +396,7 @@ typedef struct {
         self.startMilliseconds = MIN(self.startMilliseconds, [self declaredMediaEnd] - 1);
     self.lastPosition = self.startMilliseconds;
     self.progressSeek = -1;
+    self.pausedConfirmedPosition = -1;
     self.observedClock = -1;
     self.lastPlaybackProgress = self.lastFrameProgress = NSProcessInfo.processInfo.systemUptime;
 }
@@ -418,8 +422,33 @@ typedef struct {
 }
 
 - (void)startPlaybackMonitoring {
-    self.timer = [NSTimer scheduledTimerWithTimeInterval:.5 target:self selector:@selector(tick:) userInfo:nil repeats:YES];
-    [self tick:nil];
+    BOOL needed = !self.retired && !self.lockHidden && (self.playRequested || self.pausedSeekDeadline > 0 ||
+        [self hasAirPlay] || self.airPlayRouteDeadline > 0 || self.externalVideoHost || self.casting || self.pipActive);
+    if (!needed) {
+        [self.timer invalidate];
+        self.timer = nil;
+    } else if (!self.timer.valid) {
+        self.timer = [NSTimer scheduledTimerWithTimeInterval:.5 target:self selector:@selector(tick:) userInfo:nil repeats:YES];
+    }
+}
+
+- (BOOL)progressActive {
+    return !self.retired && !self.lockHidden && self.playRequested && !self.ended;
+}
+
+- (BOOL)presentationVisible {
+    return !self.retired && self.surfaceVisible && self.controlsVisible && !self.lockHidden &&
+        !self.localAudioInBackground && !self.pipActive &&
+        UIApplication.sharedApplication.applicationState == UIApplicationStateActive;
+}
+
+- (BOOL)cacheRangesVisible {
+    return [self presentationVisible] && !self.cacheStrip.hidden;
+}
+
+- (void)refreshVisibleTimeline {
+    [self updateTimeline];
+    if ([self cacheRangesVisible]) [self emitCommand:@"cacheVisible" value:@""];
 }
 
 - (void)observePlaybackPolicy {
@@ -503,10 +532,11 @@ typedef struct {
             [self setNeedsUpdateOfScreenEdgesDeferringSystemGestures];
         }];
     self.bufferOverlay.hidden = self.retired || !self.buffering || self.lockHidden || self.pipActive;
+    if (shown) [self refreshVisibleTimeline];
     [self scheduleControls];
 }
 - (void)scheduleControls {
-    BOOL eligible = !self.tabletop && self.fullscreen && self.controlsVisible && !self.pipActive &&
+    BOOL eligible = !self.tabletop && self.fullscreen && [self presentationVisible] &&
         !self.retired && !self.lockHidden && self.view.window && !self.buffering && self.player.isPlaying && self.observedFrames > 0 && self.startMilliseconds < 0;
     if (!eligible) { [self.controlsTimer invalidate]; self.controlsTimer = nil; return; }
     // Decoder notifications must not continually postpone an existing deadline.
@@ -601,6 +631,7 @@ typedef struct {
     [self applyPictureSize];
     [self updateInlineSubtitleBrightness];
     [self updateInlineSubtitles];
+    [self startPlaybackMonitoring];
     return YES;
 }
 - (void)externalDisplayDisconnected {
@@ -755,6 +786,8 @@ typedef struct {
     if (self.controlsLocked || ![self canPlay:NO]) return;
     int64_t duration = [self durationMilliseconds];
     if (!self.player.isSeekable && duration <= 0) return;
+    self.pausedConfirmedPosition = -1;
+    self.pausedSeekDeadline = 0;
     target = MAX(0, target);
     if (duration > 0) target = MIN(target, MAX(0, duration - 1));
     if (target > 0) self.aviFromBeginning = NO;
@@ -801,6 +834,9 @@ typedef struct {
     self.seekFrameBaseline = [self playbackStats].displayedPictures;
     self.progressSeek = target;
     self.player.time = [VLCTime timeWithNumber:@(target)];
+    if (!self.playRequested) self.pausedSeekDeadline = self.seekSubmittedAt + 2.5;
+    [self startPlaybackMonitoring];
+    [self updateTimeline];
 }
 - (void)skipMilliseconds:(int64_t)offset { [self seekToMilliseconds:[self positionMilliseconds] + offset]; }
 - (void)back:(id)sender { [self skipMilliseconds:-10000]; }
@@ -814,6 +850,8 @@ typedef struct {
 }
 - (void)done:(id)sender { if (self.closed) self.closed(); }
 - (void)pause {
+    BOOL wasPlaying = self.playRequested;
+    int64_t confirmed = wasPlaying && !self.ended && [self canPlay:NO] ? [self progressPosition] : -1;
     self.resumeVideoWatchStarted = 0;
     self.openDeadline = 0;
     if (self.audioSwitchTrack.length && self.startMilliseconds < 0)
@@ -827,6 +865,8 @@ typedef struct {
         self.airPlaySystemPaused = NO;
         [self updatePlayButton];
         [self setControlsShown:YES];
+        if (wasPlaying && !self.ended)
+            [self emitCommand:@"paused" value:confirmed < 0 ? @"" : [NSString stringWithFormat:@"%lld", confirmed]];
         return;
     }
     // VLC can report an unavailable audio output as muted before the input
@@ -837,7 +877,6 @@ typedef struct {
     [self logHDRTransition:@"pause-request"];
     [self holdPausePresentation];
     [self setScreenAwake:NO];
-    [self setControlsShown:YES];
     // Capture the displayed position before VLC processes an asynchronous pause.
     // Never use a free-running audio clock as the resume target during a render stall.
     if (self.startMilliseconds < 0) {
@@ -849,6 +888,7 @@ typedef struct {
             self.lastRenderedClock >= 0)
             position = self.lastRenderedClock;
         self.startMilliseconds = MAX(0, position);
+        if (confirmed >= 0) self.pausedConfirmedPosition = position;
     }
     NSLog(@"[VideoPlayback] pause target=%lld waiting=%d frames=%llu", self.startMilliseconds, self.networkWaiting, (unsigned long long)self.observedFrames);
     // VLCKit pause is an explicit pause, but coalesce duplicate OS/lifecycle events.
@@ -864,6 +904,11 @@ typedef struct {
         self.pausePending = YES;
         [self.player pause];
     }
+    [self setControlsShown:YES];
+    [self startPlaybackMonitoring];
+    if (wasPlaying && !self.ended)
+        [self emitCommand:@"paused" value:self.pausedConfirmedPosition < 0 ?
+            @"" : [NSString stringWithFormat:@"%lld", self.pausedConfirmedPosition]];
     [self invalidatePiPPlaybackState];
 }
 - (BOOL)hasExternalAudio {
@@ -1029,6 +1074,9 @@ typedef struct {
     self.pausePending = NO;
     if (self.audioSuppressed) { self.player.audio.muted = self.resumeMuted; self.audioSuppressed = NO; }
     self.playRequested = YES;
+    self.pausedConfirmedPosition = -1;
+    self.pausedSeekDeadline = 0;
+    [self startPlaybackMonitoring];
     VLCMediaStats stats = [self playbackStats];
     if (resumingPause && stats.displayedPictures > 0 && self.player.isSeekable &&
         [NSURL URLWithString:self.videoURL].isFileURL && !self.audioOnlyInput &&
@@ -1200,6 +1248,7 @@ typedef struct {
 - (void)suspendForLock {
     if (self.lockHidden) return;
     self.lockHidden = YES;
+    self.pausedSeekDeadline = 0;
     [self detachAirPlay];
     [self revokeExternalVideo];
     [self.captionPiP stopPictureInPicture];
@@ -1228,9 +1277,14 @@ typedef struct {
 - (void)background {
     [self traceAirPlay:@"background"];
     [self setScreenAwake:NO];
+    [self.controlsTimer invalidate]; self.controlsTimer = nil;
     if (self.restricted) [self suspendForLock];
     else if (!self.pipActive && !self.casting && ![self hasEstablishedAirPlay] &&
              ![self continueLocalAudioInBackground]) [self pause];
+    else if ([self progressActive] && [self canPlay:NO]) {
+        int64_t position = [self progressPosition];
+        [self emitCommand:@"paused" value:position < 0 ? @"" : [NSString stringWithFormat:@"%lld", position]];
+    }
 }
 - (void)backgroundNotification:(NSNotification *)notification { [self background]; }
 - (void)foregroundNotification:(NSNotification *)notification {
@@ -1238,11 +1292,15 @@ typedef struct {
         [self traceAirPlay:@"foreground"];
         [self updateAirPlay];
     }
-    if (!self.localAudioInBackground || UIApplication.sharedApplication.applicationState != UIApplicationStateActive ||
+    if (UIApplication.sharedApplication.applicationState != UIApplicationStateActive ||
         ![self protectedDataAvailable]) return;
-    self.localAudioInBackground = NO;
-    if (![self canPlay:NO]) { [self pause]; return; }
-    [self revealSurface];
+    if (self.localAudioInBackground) {
+        self.localAudioInBackground = NO;
+        if (![self canPlay:NO]) { [self pause]; return; }
+        [self revealSurface];
+    }
+    [self refreshVisibleTimeline];
+    [self scheduleControls];
     [self updateScreenAwake];
 }
 - (void)protectedData:(NSNotification *)notification {
@@ -1276,6 +1334,7 @@ typedef struct {
     if (self.ended) return 0;
     if ([self hasAirPlay]) return self.airPlayAdvanced && self.airPlaySeekTarget < 0 ?
         self.airPlayConfirmedPosition : -1;
+    if (self.manualResumeRequired) return self.pausedConfirmedPosition;
     if (self.resumeVideoWatchStarted > 0 || self.audioSwitchTrack.length || self.progressSeek >= 0 || self.networkResumePending ||
         self.resumeSeekSubmitted || self.startMilliseconds >= 0)
         return -1;
@@ -1384,10 +1443,12 @@ typedef struct {
 }
 
 - (void)tick:(NSTimer *)timer {
+    if (timer) self.playbackWatchCallbacks++;
     if ([self hasAirPlay]) {
         self.resumeVideoWatchStarted = 0;
         [self updateAirPlay];
         [self updateTimeline];
+        [self startPlaybackMonitoring];
         return;
     }
     [self updateAirPlayRoute];
@@ -1403,8 +1464,10 @@ typedef struct {
     }
     if ([self declaredMediaEnd] > 0 && self.startMilliseconds < 0 &&
         self.playRequested && [self nativeTimeMilliseconds] >= [self declaredMediaEnd]) {
-        [self pause]; [self.player stop]; self.ended = YES;
+        self.ended = YES;
+        [self pause]; [self.player stop];
         [self emitCommand:@"ended" value:@""];
+        [self setControlsShown:YES];
     }
     if (self.localAudioNeedsRefresh && self.playRequested && self.player.isPlaying &&
         self.player.isSeekable && [self canPlay:NO]) {
@@ -1453,7 +1516,23 @@ typedef struct {
         [self playbackFailed];
         [self showStatus:@"Could not reach this position. Choose another time or press Play to retry."];
     }
-    if (![self canPlay:NO]) [self pause];
+    if (self.playRequested && ![self canPlay:NO]) [self pause];
+    if (self.pausedSeekDeadline > 0) {
+        NSTimeInterval now = NSProcessInfo.processInfo.systemUptime;
+        int64_t position = [self nativeTimeMilliseconds];
+        BOOL landed = !self.pausePending && [self canPlay:NO] && now - self.seekSubmittedAt >= .5 &&
+            position >= 0 && llabs(position - self.progressSeek) <= 750 &&
+            (seekStats.displayedPictures > self.seekFrameBaseline || seekStats.playedAudioBuffers > self.seekAudioBaseline);
+        if (landed || now >= self.pausedSeekDeadline) self.pausedSeekDeadline = 0;
+        if (landed) {
+            self.pausedConfirmedPosition = position;
+            [self emitCommand:@"progress" value:[NSString stringWithFormat:@"%lld", position]];
+        }
+    }
+    if (!self.playRequested) {
+        [self startPlaybackMonitoring];
+        return;
+    }
     if (self.progressSeek >= 0 && self.startMilliseconds < 0 && [self nativeTimeMilliseconds] >= 0) {
         int64_t position = [self nativeTimeMilliseconds];
         if (position >= 0 && llabs(position - self.progressSeek) <= 750) {
@@ -1489,22 +1568,28 @@ typedef struct {
     }
     // Playing can arrive before the first frame/seek acknowledgement. Revisit
     // eligibility once those arrive without postponing an existing deadline.
-    [self scheduleControls];
-    CGSize videoSize = self.player.videoSize;
-    if (fabs(videoSize.width - self.lastVideoSize.width) > 0.5 ||
-        fabs(videoSize.height - self.lastVideoSize.height) > 0.5) {
-        self.lastVideoSize = videoSize;
-        [self.view setNeedsLayout];
+    self.lastPosition = [self positionMilliseconds];
+    if (!self.localAudioInBackground) {
+        [self scheduleControls];
+        CGSize videoSize = self.player.videoSize;
+        if (fabs(videoSize.width - self.lastVideoSize.width) > 0.5 ||
+            fabs(videoSize.height - self.lastVideoSize.height) > 0.5) {
+            self.lastVideoSize = videoSize;
+            [self.view setNeedsLayout];
+        }
+        if (self.externalVideoHost) [self layoutVideoDrawable];
+        [self applyPictureSize];
+        if (self.controlsLocked && [self presentationVisible]) [self.view bringSubviewToFront:self.unlockButton];
+        [self updateInlineSubtitleBrightness];
     }
-    if (self.externalVideoHost) [self layoutVideoDrawable];
-    [self applyPictureSize];
-    if (self.controlsLocked) [self.view bringSubviewToFront:self.unlockButton];
     [self updateScreenAwake];
-    [self updateInlineSubtitleBrightness];
     [self updateTimeline];
+    [self startPlaybackMonitoring];
 }
 
 - (void)updateTimeline {
+    if (![self presentationVisible]) return;
+    self.timelineCallbacks++;
     int64_t position = [self positionMilliseconds];
     int64_t duration = [self durationMilliseconds];
     if (!self.seek.tracking && duration > 0) self.seek.value = (float)position / duration;
@@ -1523,7 +1608,6 @@ typedef struct {
     self.seek.accessibilityValue = self.timeLabel.text;
     [self updateChapterMarkers:duration];
     [self updateVideoSkipButtons];
-    self.lastPosition = position;
     [self updatePlayButton];
 }
 - (void)mediaPlayerStateChanged:(VLCMediaPlayerState)state {
@@ -1602,10 +1686,17 @@ typedef struct {
              self.hasPlayed && self.playRequested && !self.ended)) [self playbackFailed];
         if (state == VLCMediaPlayerStatePlaying) [self updateScreenAwake];
         else [self setScreenAwake:NO];
+        [self startPlaybackMonitoring];
         [self invalidatePiPPlaybackState];
     });
 }
-- (void)mediaPlayerLengthChanged:(int64_t)length { [self invalidatePiPPlaybackState]; }
+- (void)mediaPlayerLengthChanged:(int64_t)length {
+    dispatch_async(dispatch_get_main_queue(), ^{
+        if (self.retired) return;
+        [self updateTimeline];
+        [self invalidatePiPPlaybackState];
+    });
+}
 
 - (UIAlertController *)menu:(NSString *)title sender:(id)sender {
     // Phone-sized Duo windows can offer less height than a long popover's
@@ -1895,6 +1986,7 @@ typedef struct {
             if (owner.captionPiP || owner.retired) return;
             if (active && (owner.externalVideoHost || owner.casting)) { [owner.pipController stopPictureInPicture]; return; }
             owner.pipActive = active;
+            [owner startPlaybackMonitoring];
             [owner updateScreenAwake];
             [owner setControlsShown:YES];
             if (owner.externalOutputChanged) owner.externalOutputChanged();
