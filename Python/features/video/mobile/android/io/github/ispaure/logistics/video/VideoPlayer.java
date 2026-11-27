@@ -71,6 +71,7 @@ public final class VideoPlayer {
         String controlInsets(String metrics);
         boolean allowed(boolean external);
         boolean requestPlay();
+        default void outputActive(boolean active) {}
         void closed();
         void command(String name, String value);
     }
@@ -1057,7 +1058,7 @@ public final class VideoPlayer {
             optionsReloadPending = false;
             playbackActive = true;
             ended = false;
-            if (manualResumeRequired || !focusHeld || !allowed(false)) {
+            if (!playRequested || manualResumeRequired || !focusHeld || !allowed(false)) {
                 pause();
                 return;
             }
@@ -1097,7 +1098,7 @@ public final class VideoPlayer {
             cancelAudioTrackSwitch();
             progressSeek = seekIssuedAt = -1;
             ended = true;
-            playRequested = false;
+            setPlayRequested(false);
             lastPosition = 0;
             setControlsVisible(true);
             if (tools != null) tools.emit("ended", "");
@@ -1516,8 +1517,8 @@ public final class VideoPlayer {
         message.setVisibility(View.GONE);
         manualResumeRequired = false;
         pausePending = false;
+        setPlayRequested(true);
         if (audioSuppressed) { player.setVolume(resumeVolume); audioSuppressed = false; }
-        playRequested = true;
         pausedConfirmedPosition = -1;
         pausedSeekDeadline = 0;
         schedulePlaybackWatch();
@@ -1547,7 +1548,7 @@ public final class VideoPlayer {
     private void updatePlaybackProgress() {
         if (progressSeek < 0 && playRequested && declaredDuration > 0 && player.getTime() >= declaredDuration) {
             cancelAudioTrackSwitch();
-            ended = true; playRequested = false; resume = lastPosition = 0;
+            ended = true; setPlayRequested(false); resume = lastPosition = 0;
             player.stop(); setControlsVisible(true);
             if (tools != null) tools.emit("ended", "");
         }
@@ -2182,6 +2183,12 @@ public final class VideoPlayer {
         return knownDuration;
     }
     public boolean completed() { return ended; }
+    private void setPlayRequested(boolean requested) {
+        if (playRequested == requested) return;
+        playRequested = requested;
+        if (listener != null) listener.outputActive(requested);
+    }
+
     public void pause() {
         if (done) return;
         boolean wasPlaying = playRequested;
@@ -2207,7 +2214,7 @@ public final class VideoPlayer {
         if (externalDisplay == null) pausePresentation.hold();
         root.setKeepScreenOn(false);
         manualResumeRequired = true;
-        playRequested = false;
+        setPlayRequested(false);
         seekIssuedAt = -1;
         if (audioTrackSwitch != null) audioTrackSwitch.playing(false, 0);
         updatePlayIcon();

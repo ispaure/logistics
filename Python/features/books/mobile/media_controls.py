@@ -9,6 +9,7 @@ __maintainer__ = "Marc-André Voyer"
 __email__ = "marcandre.voyer@gmail.com"
 __status__ = "Production"
 
+from contextlib import contextmanager
 from weakref import WeakSet
 from services.access_policy import speech_allowed
 
@@ -25,19 +26,42 @@ class SpeechPlayback:
         self.timer_text = ''
         _owners.add(self)
         self.audio_output = audio_output
+        self.speaking = False
+        self.pending_output = set()
         self.scope = audio_output.scope if audio_output is not None else app
         if audio_output is not None:
             audio_output.register(self, self.pause_audio)
 
     def pause_audio(self):
         try:
-            if self.panel.session.state in {'speaking', 'paused'}:
+            pending = bool(self.pending_output)
+            self.pending_output.clear()
+            if pending or self.panel.session.state in {'speaking', 'paused'}:
                 getattr(self.panel, 'pause_playback', self.panel.session.pause)()
         finally:
+            self.update_output()
             # An already-paused utterance emits no state change. Retire its
             # system session too when protection or the selected output changed.
             if self.media is not None and not self.can_publish():
                 self.clear()
+
+    @contextmanager
+    def monitor_pending_output(self):
+        if self.audio_output is None or not self.audio_output.tracks_playback:
+            yield lambda: True
+            return
+        token = object()
+        self.pending_output.add(token)
+        self.update_output()
+        try:
+            yield lambda: token in self.pending_output
+        finally:
+            self.pending_output.discard(token)
+            self.update_output()
+
+    def update_output(self):
+        if self.audio_output is not None:
+            self.audio_output.set_playback_active(self, self.speaking or bool(self.pending_output))
 
     def request_start(self):
         return self.credential_start() and (self.audio_output is None or self.audio_output.request_play())
@@ -80,6 +104,10 @@ class SpeechPlayback:
         global _active
         if self.closed:
             return
+        self.speaking = state == 'speaking'
+        if not self.speaking:
+            self.pending_output.clear()
+        self.update_output()
         if state in {'speaking', 'paused'}:
             if _active is not None and _active is not self:
                 previous = _active.panel
@@ -199,6 +227,7 @@ class SpeechPlayback:
         if _active is self:
             _active = None
         self.closed = True
+        self.pending_output.clear()
         if self.audio_output is not None:
             self.audio_output.unregister(self)
         _owners.discard(self)

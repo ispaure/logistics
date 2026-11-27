@@ -97,10 +97,14 @@ class EpubReadAloudPanel(ReadAloudPanel):
         paused = self.session.state == 'paused'
         # Freeze the old utterance and position while chapter reads are pending.
         self.session.pause()
-        return self._schedule(self._seek(seek, paused))
+        return self._schedule(self._seek, seek, paused, monitor=not paused)
 
-    def _schedule(self, coroutine):
-        task = self.movement = self.speech_loop.create_task(coroutine)
+    def _schedule(self, move, *args, monitor=True):
+        async def run():
+            with self.monitor_pending_output(monitor):
+                await move(*args)
+
+        task = self.movement = self.speech_loop.create_task(run())
         task.add_done_callback(self._movement_done)
         return task
 
@@ -146,7 +150,7 @@ class EpubReadAloudPanel(ReadAloudPanel):
         if self.playback is not None and not self.playback.can_start():
             return False
         if not self._moving():
-            self.continuation_task = self._schedule(self._advance())
+            self.continuation_task = self._schedule(self._advance)
         return True
 
     async def _advance(self):

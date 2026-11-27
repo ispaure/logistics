@@ -30,6 +30,9 @@ class AndroidVideo:
             def requestPlay(self):
                 return owner.request_play()
 
+            def outputActive(self, active):
+                owner.audio_output.set_playback_active(owner, bool(active))
+
             def command(self, name, value):
                 owner.controls.dispatch(name, value)
 

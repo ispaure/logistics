@@ -283,6 +283,10 @@ class PlaylistSpeech:
         return passage
 
     async def move(self, entry, word_index=None, *, paused=False, position=None):
+        with self.panel.monitor_pending_output(not paused):
+            await self._move(entry, word_index, paused=paused, position=position)
+
+    async def _move(self, entry, word_index, *, paused, position):
         epoch = self.epoch
         record = self.queue.record
         if record is None or entry not in record.entries:

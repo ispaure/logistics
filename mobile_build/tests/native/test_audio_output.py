@@ -176,6 +176,65 @@ class ConsentTests(unittest.IsolatedAsyncioTestCase):
         self.owner.capture_changed(False)
         self.assertFalse(self.owner.permitted())
 
+    async def test_android_video_and_speech_share_one_monitor_through_rapid_transitions(self):
+        from features.books.mobile.media_controls import SpeechPlayback
+        from features.books.mobile.speech import SpeechSession
+        from mobile_build.tests.editing.test_speech_media import Media
+
+        self.native.set_polling = Mock()
+        engine = NS(ready=True, speak=Mock(), stop=Mock())
+        panel = NS()
+        speech = SpeechPlayback(panel, self.app, audio_output=self.owner, factory=Media)
+        self.addCleanup(speech.dispose)
+        panel.session = SpeechSession(engine, on_range=Mock(), on_state=lambda state, _: speech.changed(state))
+        panel.session.can_speak = speech.can_start
+
+        self.native.set_polling.assert_not_called()  # Registered players can be paused.
+        self.owner.set_playback_active('video', True)
+        self.owner.set_playback_active('video', True)
+        self.assertTrue(speech.request_start())
+        panel.session.play('Generated read-aloud passage.')
+        self.owner.set_playback_active('video', False)
+        self.native.set_polling.assert_called_once_with(True)
+        engine.speak.assert_called_once()
+        panel.session.pause()
+        self.owner.set_playback_active('video', True)
+        self.owner.unregister('video')
+        self.owner.set_playback_active('video', True)  # Late native report from the retired decoder.
+        self.assertEqual([call.args[0] for call in self.native.set_polling.call_args_list],
+                         [True, False, True, False])
+
+    async def test_android_pending_speech_retires_on_route_loss_and_play_queries_synchronously(self):
+        from features.books.mobile.media_controls import SpeechPlayback
+        from features.books.mobile.speech import SpeechSession
+
+        self.native.set_polling = Mock()
+        self.native.refresh_outputs = Mock(side_effect=lambda: self.route)
+        self.native.in_call = Mock(return_value=True)
+        engine = NS(ready=True, speak=Mock(), stop=Mock())
+        panel = NS()
+        speech = SpeechPlayback(panel, self.app, audio_output=self.owner)
+        self.addCleanup(speech.dispose)
+        panel.session = SpeechSession(engine, on_range=Mock(), on_state=lambda state, _: speech.changed(state))
+        panel.session.can_speak = speech.can_start
+        self.assertFalse(speech.request_start())  # A call blocks even with no route timer.
+        self.native.set_polling.assert_not_called()
+        self.native.in_call.return_value = False
+        self.assertTrue(speech.request_start())
+        self.native.refresh_outputs.assert_called()
+        with speech.monitor_pending_output() as pending:
+            self.assertTrue(pending())
+            self.native.set_polling.assert_called_once_with(True)
+            self.route = (CAR,)
+            self.owner.refresh()
+            self.assertFalse(pending())
+            self.native.set_polling.assert_called_with(False)
+            self.assertFalse(speech.can_start())
+            self.assertFalse(speech.request_start())  # No approval for the newly selected route.
+        await self.prompt_done()
+        self.assertEqual(self.native.set_polling.call_count, 2)
+        engine.speak.assert_not_called()
+
     async def test_settings_lists_persisted_device_and_remove_revokes_audio(self):
         import toga
         from mobile.settings.audio import controls
@@ -228,6 +287,7 @@ class ConsentTests(unittest.IsolatedAsyncioTestCase):
 
     async def test_delayed_video_open_does_not_play_on_a_new_approved_headset(self):
         from features.video.mobile.player import open_video, MobileVideo
+        self.native.set_polling = Mock()
         self.owner.save({CAR.identity: CAR.label, HEADSET.identity: HEADSET.label})
         self.route = (HEADSET,)
         self.app.require_feature = self.app.checkpoint = lambda *args: True
@@ -235,7 +295,11 @@ class ConsentTests(unittest.IsolatedAsyncioTestCase):
         player = NS(allowed=lambda: True, audio_output=self.owner, prepare=lambda: (0, []),
                     present=Mock(), transport=NS(resume=Mock()), closed=False)
         async def wait_ready():
+            self.native.set_polling.assert_called_once_with(True)
             self.route = (CAR,)
+            self.owner.refresh()   # The timer can see a silent selection change while opening.
+            self.route = (HEADSET,)
+            self.owner.refresh()
             self.assertTrue(self.owner.request_play())  # New, separate user gesture.
             return True
         player.native = NS(wait_ready=wait_ready, play=lambda: attempts.append(MobileVideo.request_play(player)))
@@ -244,6 +308,7 @@ class ConsentTests(unittest.IsolatedAsyncioTestCase):
                 'services.documents.mobile_storage.remember_video'):
             self.assertTrue(await open_video(self.app, NS(), 'Orchid-Frame-491.mp4'))
         self.assertEqual(attempts, [False])
+        self.assertEqual([call.args[0] for call in self.native.set_polling.call_args_list], [True, False])
         self.assertTrue(self.owner.permitted())  # Old open left the newer grant alone.
         self.assertTrue(MobileVideo.request_play(player))
 

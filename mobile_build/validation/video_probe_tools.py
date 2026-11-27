@@ -123,12 +123,24 @@ def inline_subtitle_fixtures(root, authored, *, android=False):
     return sorted(root.iterdir())
 
 
+def audio_route_fixture(root):
+    root.mkdir(parents=True, exist_ok=True)
+    path = root / 'route.webm'
+    subprocess.run(['ffmpeg', '-v', 'error', '-f', 'lavfi', '-i', 'testsrc2=size=160x96:rate=12',
+        '-f', 'lavfi', '-i', 'sine=frequency=440:sample_rate=48000',
+        '-t', '24', '-c:v', 'libvpx', '-deadline', 'realtime', '-c:a', 'libopus', str(path)],
+        check=True, capture_output=True, timeout=45)
+    return path
+
+
 def prepare(apk, workspace, *, cloud=False, rclone=None, decode_only=False, probe=None, authored=None):
     fixtures = codec_matrix(workspace / 'fixtures', duration=30) if not cloud and probe is None else []
     if not cloud and probe is None:
         fixtures += hdr_movies(workspace / 'fixtures')
     if probe == 'video_idle_probe':
         fixtures = [(None, None, None, idle_fixtures(workspace / 'fixtures'))]
+    elif probe == 'audio_route_probe':
+        fixtures = [(None, None, None, audio_route_fixture(workspace / 'fixtures'))]
     elif probe == 'video_inline_subtitle_probe':
         fixtures = [(None, None, None, path)
                     for path in inline_subtitle_fixtures(workspace / 'fixtures', authored, android=True)]
@@ -180,7 +192,8 @@ def prepare(apk, workspace, *, cloud=False, rclone=None, decode_only=False, prob
     return unsigned
 
 
-def run(apk, output, *, cloud=False, rclone=None, decode_only=False, idle_counters=False, authored=None):
+def run(apk, output, *, cloud=False, rclone=None, decode_only=False, idle_counters=False,
+        authored=None, audio_routes=False):
     output.mkdir(parents=True, exist_ok=False)
     environment, _ = tools_environment(deployment_environment())
     tools = build_tools(environment)
@@ -189,6 +202,8 @@ def run(apk, output, *, cloud=False, rclone=None, decode_only=False, idle_counte
         raise ValueError('A managed Debug APK is required: Release APKs disallow run-as report collection.')
     with scratch() as workspace:
         options = {'probe': 'video_idle_probe'} if idle_counters else {}
+        if audio_routes:
+            options = {'probe': 'audio_route_probe'}
         if authored is not None:
             options = {'probe': 'video_inline_subtitle_probe', 'authored': authored}
         unsigned = prepare(apk, workspace, cloud=cloud, rclone=rclone, decode_only=decode_only, **options)
@@ -419,8 +434,11 @@ if __name__ == '__main__':
     parser.add_argument('--output', type=Path, required=True)
     parser.add_argument('--cloud', action='store_true', help='Exercise real native WebDAV and crypt network ranges.')
     parser.add_argument('--decode-only', action='store_true', help='Android decoder/render/privacy checks without chrome assertions.')
-    parser.add_argument('--idle-counters', action='store_true', help='Check settled playback and presentation counters with a generated clip.')
-    parser.add_argument('--inline-subtitles', type=Path, metavar='AUTHORED_FIXTURES',
+    modes = parser.add_mutually_exclusive_group()
+    modes.add_argument('--idle-counters', action='store_true', help='Check settled playback and presentation counters with a generated clip.')
+    modes.add_argument('--audio-route-counters', action='store_true',
+                       help='Count Android route queries through idle, playback, pause and retirement.')
+    modes.add_argument('--inline-subtitles', type=Path, metavar='AUTHORED_FIXTURES',
                         help='Count inline sampling using generated text and the provided positioned.ass and bitmap.sup.')
     parser.add_argument('--rclone', type=Path, help='Explicit host fixture tool for cloud probes in frozen source snapshots.')
     parser.add_argument('--ios-model', choices=('iPad', 'iPhone', 'iPhone Duo'), default='iPad')
@@ -435,9 +453,11 @@ if __name__ == '__main__':
         parser.error('Choose exactly one managed Android APK or iOS app.')
     if arguments.decode_only and (not arguments.apk or arguments.cloud):
         parser.error('--decode-only requires an APK and cannot combine with cloud checks.')
-    if (arguments.idle_counters or arguments.inline_subtitles) and (
-            arguments.cloud or arguments.decode_only or arguments.ui or (arguments.idle_counters and arguments.inline_subtitles)):
+    if (arguments.idle_counters or arguments.inline_subtitles or arguments.audio_route_counters) and (
+            arguments.cloud or arguments.decode_only or arguments.ui):
         parser.error('Counter diagnostics select standalone probes.')
+    if arguments.audio_route_counters and not arguments.apk:
+        parser.error('--audio-route-counters requires a managed Android APK.')
     if ((arguments.ui and (arguments.cloud or arguments.apk)) or
             (arguments.pose and (arguments.apk or not (arguments.ui or arguments.inline_subtitles)))):
         parser.error('UI/pose checks require an iOS app and cannot combine with cloud checks.')
@@ -447,7 +467,8 @@ if __name__ == '__main__':
         parser.error('Pose transitions require --ui, --ios-model "iPhone Duo" and --duoctl.')
     if arguments.apk:
         run(arguments.apk.resolve(), arguments.output.resolve(), cloud=arguments.cloud, rclone=arguments.rclone,
-            decode_only=arguments.decode_only, idle_counters=arguments.idle_counters, authored=arguments.inline_subtitles)
+            decode_only=arguments.decode_only, idle_counters=arguments.idle_counters,
+            authored=arguments.inline_subtitles, audio_routes=arguments.audio_route_counters)
     else:
         run_ios(arguments.ios_app.resolve(), arguments.output.resolve(), cloud=arguments.cloud, model_name=arguments.ios_model,
                 ui=arguments.ui, duoctl=arguments.duoctl, pose=arguments.pose,

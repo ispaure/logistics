@@ -13,7 +13,7 @@ from commonUtils.testing.stages import TestStage
 
 TEST_STAGE = TestStage.REGRESSION
 import asyncio
-from contextlib import contextmanager
+from contextlib import contextmanager, nullcontext
 from pathlib import Path
 import plistlib
 from tempfile import TemporaryDirectory
@@ -748,7 +748,7 @@ class VideoMobileLifetimeTests(unittest.IsolatedAsyncioTestCase):
             with self.subTest(failure=failure):
                 app = SimpleNamespace(require_feature=lambda name: True, checkpoint=lambda: True,
                     loop=asyncio.get_running_loop(), private_root=Path('/unused'),
-                    audio_output=Mock(), protection=Mock())
+                    audio_output=Mock(monitor_opening=lambda: nullcontext((None, None))), protection=Mock())
                 content = Mock()
                 with patch('features.video.mobile.player.VideoContent', return_value=content), patch(
                         'features.video.mobile.player.VideoTransport') as transport, patch(
@@ -1234,7 +1234,8 @@ class VideoPresentationReadinessTests(unittest.IsolatedAsyncioTestCase):
 
         ready, closing, release = asyncio.Event(), asyncio.Event(), asyncio.Event()
         content = Mock(remote=False)
-        app = SimpleNamespace(audio_output=Mock(), require_feature=lambda name: True, checkpoint=lambda: True,
+        app = SimpleNamespace(audio_output=Mock(monitor_opening=lambda: nullcontext((None, None))),
+            require_feature=lambda name: True, checkpoint=lambda: True,
             active_host=True, video_player=None)
 
         async def wait_ready():
@@ -1285,7 +1286,8 @@ class VideoPresentationReadinessTests(unittest.IsolatedAsyncioTestCase):
             with self.subTest(fails=fails):
                 loop = asyncio.get_running_loop()
                 entered, release = asyncio.Event(), Event()
-                app = SimpleNamespace(audio_output=Mock(), require_feature=lambda name: True, checkpoint=lambda: True)
+                app = SimpleNamespace(audio_output=Mock(monitor_opening=lambda: nullcontext((None, None))),
+                    require_feature=lambda name: True, checkpoint=lambda: True)
                 content = Mock()
 
                 def acquire(*args):
@@ -1322,7 +1324,8 @@ class VideoPresentationReadinessTests(unittest.IsolatedAsyncioTestCase):
         loop = asyncio.get_running_loop()
         preparing, closing, finish_close = asyncio.Event(), asyncio.Event(), asyncio.Event()
         finish_prepare, prepared = Event(), Event()
-        app = SimpleNamespace(audio_output=Mock(), require_feature=lambda name: True, checkpoint=lambda: True,
+        app = SimpleNamespace(audio_output=Mock(monitor_opening=lambda: nullcontext((None, None))),
+            require_feature=lambda name: True, checkpoint=lambda: True,
             active_host=True, video_player=None)
         content = Mock()
 
@@ -1377,7 +1380,8 @@ class VideoPresentationReadinessTests(unittest.IsolatedAsyncioTestCase):
     async def test_open_waits_for_native_presentation_and_rechecks_navigation(self):
         from unittest.mock import AsyncMock
         from features.video.mobile.player import open_video
-        app = SimpleNamespace(audio_output=Mock(), require_feature=lambda name: True, checkpoint=lambda: True,
+        app = SimpleNamespace(audio_output=Mock(monitor_opening=lambda: nullcontext((None, None))),
+            require_feature=lambda name: True, checkpoint=lambda: True,
             active_host=True, navigation_generation=1, video_player=None)
         ready = AsyncMock(return_value=True)
         player = SimpleNamespace(prepare=lambda: (0, []), allowed=lambda: True, closed=False,

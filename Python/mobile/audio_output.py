@@ -11,6 +11,7 @@ __status__ = "Production"
 
 import json
 import logging
+from contextlib import contextmanager
 from threading import get_ident
 from weakref import WeakSet
 from services.audio_output import OutputPolicy, approvals
@@ -30,6 +31,9 @@ class AudioOutput:
         self.app = app
         self.policy = OutputPolicy()
         self.players = {}
+        self.active_players = set()
+        self.pending_plays = set()
+        self.polling = False
         self.closed = False
         self.pausing = False
         self.ui_thread = get_ident()
@@ -69,7 +73,42 @@ class AudioOutput:
         self.players[player] = pause, continues_after_display_disconnect
 
     def unregister(self, player):
+        self.set_playback_active(player, False)
         self.players.pop(player, None)
+
+    @property
+    def tracks_playback(self):
+        return getattr(self.native, 'set_polling', None) is not None
+
+    def set_playback_active(self, player, active):
+        if self.closed or player not in self.players or not self.tracks_playback:
+            return
+        if active:
+            self.active_players.add(player)
+        else:
+            self.active_players.discard(player)
+        self._update_polling()
+
+    @contextmanager
+    def monitor_opening(self):
+        context = self.play_context()
+        if self.closed or context[0] is None or not self.tracks_playback:
+            yield context
+            return
+        opening = object()
+        self.pending_plays.add(opening)
+        self._update_polling()
+        try:
+            yield context
+        finally:
+            self.pending_plays.discard(opening)
+            self._update_polling()
+
+    def _update_polling(self):
+        active = bool(self.active_players or self.pending_plays)
+        if not self.closed and active != self.polling:
+            self.native.set_polling(active)
+            self.polling = active
 
     def protected(self):
         return self.scope.protected()
@@ -95,7 +134,7 @@ class AudioOutput:
             return
         self.scope.changed()
         protected = self.protected()
-        outputs = self.outputs()
+        outputs = self.outputs(refresh=True)
         changed = self.policy.observe(outputs, require_consent=protected)
         if lost and not changed:
             self.policy.revision += 1
@@ -107,8 +146,12 @@ class AudioOutput:
         if protected and changed and self.players:
             self.offer()
 
-    def outputs(self):
+    def outputs(self, *, refresh=False):
         try:
+            if refresh:
+                # Keep Android's change detector aligned with the route used
+                # for consent, including selection changes that happened at idle.
+                return getattr(self.native, 'refresh_outputs', self.native.outputs)()
             return self.native.outputs()
         except Exception:
             return None
@@ -120,6 +163,8 @@ class AudioOutput:
     def _pause_players(self, *, retiring=False, continuing=()):
         if not continuing:
             self.policy.pause()
+            self.pending_plays.clear()
+            self._update_polling()
         if self.pausing:
             return
         self.pausing = True
@@ -305,6 +350,8 @@ class AudioOutput:
 
     def dispose(self):
         self.closed = True
+        self.active_players.clear()
+        self.pending_plays.clear()
         failure = None
         try:
             self._pause_players(retiring=True)

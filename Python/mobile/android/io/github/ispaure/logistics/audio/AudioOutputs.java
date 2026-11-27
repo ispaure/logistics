@@ -24,6 +24,7 @@ public final class AudioOutputs {
     private final Handler handler = new Handler(Looper.getMainLooper());
     private Listener listener;
     private String previous;
+    private boolean polling, pollScheduled;
     private final AudioDeviceCallback devices = new AudioDeviceCallback() {
         @Override public void onAudioDevicesAdded(AudioDeviceInfo[] values) { notifyChange(); }
         @Override public void onAudioDevicesRemoved(AudioDeviceInfo[] values) {
@@ -39,9 +40,10 @@ public final class AudioOutputs {
     };
     private final Runnable poll = new Runnable() {
         @Override public void run() {
-            if (listener == null) return;
+            pollScheduled = false;
+            if (!polling) return;
             notifyChange();
-            handler.postDelayed(this, 100);
+            schedulePoll();
         }
     };
     public AudioOutputs(Context context, Listener value) {
@@ -49,9 +51,24 @@ public final class AudioOutputs {
         listener = value;
         previous = outputs();
         audio.registerAudioDeviceCallback(devices, handler);
-        handler.postDelayed(poll, 100);
+    }
+    public void setPolling(boolean active) {
+        polling = active && listener != null;
+        if (polling) {
+            schedulePoll();
+        } else if (pollScheduled) {
+            handler.removeCallbacks(poll);
+            pollScheduled = false;
+        }
+    }
+    private void schedulePoll() {
+        if (polling && !pollScheduled) pollScheduled = handler.postDelayed(poll, 100);
+    }
+    public String refreshOutputs() {
+        return previous = outputs();
     }
     private void notifyChange() {
+        if (listener == null) return;
         String next = outputs();
         if (!next.equals(previous)) {
             previous = next;
@@ -112,7 +129,7 @@ public final class AudioOutputs {
     }
     public void close() {
         listener = null;
-        handler.removeCallbacks(poll);
+        setPolling(false);
         audio.unregisterAudioDeviceCallback(devices);
     }
 }

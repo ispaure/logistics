@@ -13,6 +13,7 @@ import asyncio
 from html import escape
 from json import dumps
 from threading import Event
+from uuid import uuid4
 
 from commonUtils.runtime.operations import OperationCancelled
 
@@ -52,13 +53,25 @@ class PageVideos:
         self._current, self._in_dom = current, in_dom
         self.task = None
         self.closed = False
+        self.pending_output = self.inline_output = None
         self.audio = browser.host.audio_output()
         if self.audio is not None:
             self.audio.register(self, self.pause)
 
     def pause(self):
         if not self.closed:
+            self.pending_output = None
+            self._update_output()
             self._pause_inline()
+
+    def output_stopped(self, attempt):
+        if attempt == self.inline_output:
+            self.inline_output = None
+            self._update_output()
+
+    def _update_output(self):
+        if self.audio is not None:
+            self.audio.set_playback_active(self, bool(self.pending_output or self.inline_output))
 
     def _pause_inline(self):
         return self.web.evaluate_javascript(self._in_dom(
@@ -78,6 +91,7 @@ class PageVideos:
             self._pause_inline()
             self.audio.unregister(self)
             self.audio = None
+        self.pending_output = self.inline_output = None
 
     def start(self, key, path, *, inline):
         if self.closed or not self._current(path) or key not in self.targets:
@@ -91,9 +105,13 @@ class PageVideos:
             self.speech.close()
             if not audio.request_play():
                 return
-        self.task = self.browser.host.loop.create_task(self._play(path, key, self.targets[key], audio))
+        attempt = None
+        if audio is not None and audio.tracks_playback:
+            attempt = self.pending_output = uuid4().hex
+            self._update_output()
+        self.task = self.browser.host.loop.create_task(self._play(path, key, self.targets[key], audio, attempt))
 
-    async def _play(self, document, key, target, audio):
+    async def _play(self, document, key, target, audio, attempt):
         stopped = Event()
 
         def current():
@@ -102,22 +120,31 @@ class PageVideos:
         def cancelled():
             return stopped.is_set() or not current()
 
-        if not current():
-            return False
-        self.browser.notice.text = PREPARING_VIDEO
         try:
+            if not current():
+                return False
+            self.browser.notice.text = PREPARING_VIDEO
             if audio is None:
                 path, _ = await asyncio.to_thread(self.browser.library.link, document, target, cancelled=cancelled)
                 return current() and await open_native_video(self.browser, path, pause=self._pause_for_handoff,
                     close_speech=self.speech.close, current=current, fullscreen=True)
             url = await asyncio.to_thread(self.browser.library.open_embedded_video, document, target, cancelled=cancelled)
-            if not current() or not audio.interactive() or not audio.permitted():
+            if (not current() or (attempt is not None and self.pending_output != attempt)
+                    or not audio.interactive() or not audio.permitted()):
                 return False
             if url is None:
                 raise ValueError('Video unavailable.')
-            await self.web.evaluate_javascript(
-                self._in_dom('window.logisticsPlayVideo?.(' + dumps(key) + ',' + dumps(url) + ')'))
-            return True
+            args = (key, url) if attempt is None else (key, url, attempt)
+            if attempt is not None:
+                self.inline_output = attempt
+            dispatched = False
+            try:
+                dispatched = await self.web.evaluate_javascript(
+                    self._in_dom('window.logisticsPlayVideo?.(' + ','.join(map(dumps, args)) + ')'))
+            finally:
+                if attempt is not None and not dispatched:
+                    self.output_stopped(attempt)
+            return attempt is None or bool(dispatched)
         except OperationCancelled:
             return False
         except (OSError, RuntimeError, ValueError):
@@ -126,6 +153,9 @@ class PageVideos:
             return False
         finally:
             stopped.set()
+            if attempt is not None and self.pending_output == attempt:
+                self.pending_output = None
+                self._update_output()
             if current() and self.browser.notice.text == PREPARING_VIDEO:
                 self.browser.notice.text = ''
 
@@ -165,6 +195,12 @@ gap:5px;min-height:44px;border:0;border-radius:22px;font:600 .8rem system-ui;tex
 SCRIPT = """
 (() => {
   const players = new Map();
+  let active = null;
+  function stopped(output) {
+    if (!output || active !== output) return;
+    active = null;
+    if (output.attempt) location.href = output.entry.stoppedURL + output.attempt;
+  }
   for (const card of document.querySelectorAll('.note-video')) {
     const video = card.querySelector('video');
     const play = card.querySelector('button');
@@ -189,21 +225,34 @@ SCRIPT = """
       status.textContent = 'Inline playback is unavailable. Try fullscreen.';
       status.hidden = false;
     }
-    video.addEventListener('error', failed);
+    video.addEventListener('error', () => {
+      failed();
+      if (video.error && active?.entry.video === video) stopped(active);
+    });
     video.addEventListener('playing', () => { status.hidden = true; });
+    for (const event of ['pause', 'ended'])
+      video.addEventListener(event, () => {
+        if ((video.paused || video.ended) && active?.entry.video === video) stopped(active);
+      });
     players.set(card.dataset.key, {
       video,
-      start: url => {
+      stoppedURL: card.dataset.play.split('?')[0] + '?inline-video-stopped=',
+      start: (url, output) => {
         if (video.getAttribute('src') !== url) video.src = url;
-        video.play().catch(error => { if (error.name !== 'AbortError') failed(); });
+        video.play().catch(error => {
+          if (error.name !== 'AbortError') failed();
+          stopped(output);
+        });
       },
     });
   }
-  window.logisticsPlayVideo = (key, url) => {
+  window.logisticsPlayVideo = (key, url, attempt) => {
     const selected = players.get(key);
-    if (!selected) return;
+    if (!selected) return false;
+    const output = active = {entry: selected, attempt};
     for (const player of players.values()) if (player !== selected) player.video.pause();
-    selected.start(url);
+    selected.start(url, output);
+    return true;
   };
 })();
 """

@@ -12,6 +12,7 @@ __status__ = "Production"
 import asyncio
 import math
 import textwrap
+from contextlib import nullcontext
 import toga
 from toga.style import Pack
 from toga.style.pack import COLUMN, ROW, CENTER
@@ -216,6 +217,11 @@ class ReadAloudPanel(toga.Box):
         if allowed:
             self.session.resume()
 
+    def monitor_pending_output(self, enabled=True):
+        if enabled and self.playback is not None:
+            return self.playback.monitor_pending_output()
+        return nullcontext(lambda: True)
+
     async def play(self, widget=None, *, continuation=False, **kwargs):
         if self.closed:
             return
@@ -225,16 +231,17 @@ class ReadAloudPanel(toga.Box):
                 return
         session = self.session
         generation = session.generation
-        try:
-            chapter, start, end = await self.source()
-        except Exception:
-            if not self.closed and self.session is session and generation == session.generation:
-                self.session.stop()
-                self.set_status('Could not read this passage. Try reopening the document.')
-            return
-        if not self.closed and self.session is session and generation == session.generation:
-            self.continue_book = end is None
-            await self.play_passage(chapter, start, end)
+        with self.monitor_pending_output() as pending:
+            try:
+                chapter, start, end = await self.source()
+            except Exception:
+                if pending() and not self.closed and self.session is session and generation == session.generation:
+                    self.session.stop()
+                    self.set_status('Could not read this passage. Try reopening the document.')
+                return
+            if pending() and not self.closed and self.session is session and generation == session.generation:
+                self.continue_book = end is None
+                await self.play_passage(chapter, start, end, valid=pending)
 
     async def play_passage(self, chapter, start=0, end=None, *, paused=False, valid=lambda: True):
         """Load already-admitted speech without requesting a fresh audio grant."""
@@ -274,13 +281,14 @@ class ReadAloudPanel(toga.Box):
             if self.timer.duration and self.timer.remaining <= 0:
                 self.set_status('Timer finished · Play to start a new timer.')
                 return
-            more = await self.next_chapter(self)
-            if self.closed or self.session is not session or session.generation != generation:
-                return
-            if more:
-                await self.play(continuation=True)
-            else:
-                self.set_status('Finished book.')
+            with self.monitor_pending_output() as pending:
+                more = await self.next_chapter(self)
+                if not pending() or self.closed or self.session is not session or session.generation != generation:
+                    return
+                if more:
+                    await self.play(continuation=True)
+                else:
+                    self.set_status('Finished book.')
         except Exception:
             if not self.closed and self.session is session and session.generation == generation:
                 self.set_status('Could not open the next chapter. Try reopening the book.')

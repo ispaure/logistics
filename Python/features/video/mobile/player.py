@@ -519,9 +519,15 @@ class MobileVideo:
 async def open_video(app, provider, path, *, fullscreen=False, continuation=False):
     if not app.require_feature('video') or not app.checkpoint():
         return False
+    # A protected opening already carries a Play gesture. Keep watching for
+    # a route change that could invalidate it during provider I/O.
+    with app.audio_output.monitor_opening() as play_context:
+        return await _open_video(app, provider, path, play_context, fullscreen, continuation)
+
+
+async def _open_video(app, provider, path, play_context, fullscreen, continuation):
     previous = getattr(app, 'video_player', None)
     navigation = getattr(app, 'navigation_generation', None)
-    play_context = app.audio_output.play_context()
     acquisition = asyncio.create_task(asyncio.to_thread(VideoContent, provider, path))
     try:
         content = await asyncio.shield(acquisition)

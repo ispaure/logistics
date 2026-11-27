@@ -189,8 +189,15 @@ class AndroidOutputs:
         self.native = kind(app._impl.native, self.listener)
 
     def outputs(self):
+        return self._parse(self.native.outputs())
+
+    def refresh_outputs(self):
+        return self._parse(self.native.refreshOutputs())
+
+    @staticmethod
+    def _parse(raw):
         import json
-        rows = json.loads(str(self.native.outputs()))
+        rows = json.loads(str(raw))
         if rows is None:
             return None
         return tuple(output('android:' + str(row['type']), row['id'], row['name'], bluetooth=row['bluetooth'])
@@ -198,6 +205,9 @@ class AndroidOutputs:
 
     def in_call(self):
         return bool(self.native.inCall())
+
+    def set_polling(self, active):
+        self.native.setPolling(active)
 
     def dispose(self):
         self.native.close()

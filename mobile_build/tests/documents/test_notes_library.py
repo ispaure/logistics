@@ -643,6 +643,41 @@ class NotesLibraryTests(unittest.TestCase):
 
         self.run_async(exercise())
 
+    def test_android_inline_video_retires_only_the_current_output_on_dom_stop(self):
+        from unittest.mock import AsyncMock
+        from mobile.obsidian import open_vault
+        (self.vault / 'Home.md').write_text('![[clip.mp4]]')
+
+        async def exercise():
+            owner = await open_vault(self.app, self.provider, 'Vault', 'documents')
+            self.assertTrue(await owner.open_note('Vault/Home.md'))
+            videos = owner.document._page.videos
+            key = next(iter(videos.targets))
+            start = owner.base + '?inline-video=' + key
+            stop = owner.base + '?inline-video-stopped='
+            media_url = 'http://127.0.0.1:1234/synthetic/video.mp4'
+            with patch.object(videos.audio.native, 'set_polling', create=True) as polling, \
+                    patch.object(owner.library, 'open_embedded_video', return_value=media_url), \
+                    patch.object(videos.audio, 'request_play', return_value=True), \
+                    patch.object(videos.audio, 'permitted', return_value=True), \
+                    patch.object(owner.web, 'evaluate_javascript', new_callable=AsyncMock, return_value=True) as js:
+                self.assertFalse(owner.follow_link(owner.web, start))
+                polling.assert_called_once_with(True)
+                self.assertTrue(await videos.task)
+                attempt = videos.inline_output
+                self.assertIn(attempt, js.await_args.args[0])
+                self.assertFalse(owner.follow_link(owner.web, start))
+                self.assertTrue(await videos.task)
+                self.assertNotEqual(videos.inline_output, attempt)
+                self.assertFalse(owner.follow_link(owner.web, stop + attempt))
+                polling.assert_called_once_with(True)
+                self.assertFalse(owner.follow_link(owner.web, stop + videos.inline_output))
+                self.assertIsNone(videos.inline_output)
+                self.assertEqual([call.args[0] for call in polling.call_args_list], [True, False])
+            owner.dispose()
+
+        self.run_async(exercise())
+
     def test_miscellaneous_files_are_visible_and_movable_but_dotfiles_are_hidden(self):
         from mobile.obsidian import open_vault
         for name in ('clip.mp4', 'archive.bin', 'LICENSE', '.secret'):

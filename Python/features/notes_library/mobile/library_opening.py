@@ -418,6 +418,10 @@ class LibraryDocuments:
             target = url
         elif url.split("?", 1)[0] == base:
             query = parse_qs(parsed.query)
+            if 'inline-video-stopped' in query:
+                if page.videos is not None:
+                    page.videos.output_stopped(query['inline-video-stopped'][0])
+                return False
             inline = 'inline-video' in query
             if inline or 'video' in query:
                 key = query['inline-video' if inline else 'video'][0]

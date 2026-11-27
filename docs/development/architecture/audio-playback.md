@@ -48,12 +48,21 @@ If iOS dismisses the controller and its prompt, Play or Settings can ask again.
 The output name is a label. When Android cannot query the selected route,
 admit an unambiguous enumerated output or internal-only speaker/receiver
 combination. Unknown Bluetooth identities are refused under protection.
-The route monitor also rechecks selection for changes without a connection event.
+Android keeps device callbacks registered while the app is idle. Play queries
+the selected route synchronously. While video or speech is playing or preparing
+to submit audio, the shared owner enables one 100 ms fallback for route changes
+among already connected outputs. The fallback stops when playback settles or
+the app retires. A protected video opening is monitored across provider reads
+so a detected route change can invalidate its Play gesture before playback starts.
 
 `audio_hardware_probe.py` opens native read-aloud Settings and logs transitions.
 `video_hardware_probe.py` covers ordinary and protected audio plus a missing
 Wi-Fi waiver. Rebuild both native adapters and Python for those probes.
 `mobile_build.validation.video_native` exercises native compilation.
+`mobile_build.validation.video_probe_tools --audio-route-counters` measures
+scheduled route queries in a disposable Android emulator. Supply a local test
+APK from Build Manager and an output directory. The probe generates its own clip
+and passage.
 
 ## Disposable read-aloud playback acceptance
 
