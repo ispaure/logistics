@@ -19,7 +19,7 @@ from pathlib import Path
 from http.server import BaseHTTPRequestHandler
 from re import fullmatch, sub
 from secrets import token_urlsafe
-from threading import BoundedSemaphore, Event, Lock, Thread
+from threading import BoundedSemaphore, Event, Lock
 from time import monotonic
 
 from features.video.subtitles import MAX_SUBTITLE, Subtitles
@@ -300,13 +300,7 @@ class MKVStream:
                     stream.slots.release()
 
         self.server = VideoHTTPServer((str(address), 0), Handler)
-        self.server.daemon_threads = False
-        self.thread = Thread(target=self.server.serve_forever, kwargs={'poll_interval': .05}, daemon=True)
-        try:
-            self.thread.start()
-        except BaseException:
-            self.server.server_close()
-            raise
+        self.thread = self.server.thread
         self.url = f'http://{address}:{self.server.server_port}{self.route}video.m3u8'
 
     def record_request(self):
@@ -439,9 +433,7 @@ class MKVStream:
 
     def close(self):
         self.stopped.set()
-        self.server.shutdown()
-        self.server.server_close()
-        self.thread.join()
+        self.server.close()
         self.remux = None
         self.cached.clear()
         self.headers.clear()

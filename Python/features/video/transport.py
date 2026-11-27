@@ -9,13 +9,15 @@ __maintainer__ = "Marc-André Voyer"
 __email__ = "marcandre.voyer@gmail.com"
 __status__ = "Production"
 
-from contextlib import contextmanager
+from contextlib import ExitStack, contextmanager
 from queue import Queue, Empty, Full
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from selectors import EVENT_READ, DefaultSelector
+from socket import SHUT_RDWR, socketpair
 from socketserver import TCPServer
 from commonUtils.runtime.operations import OperationCancelled
 from secrets import token_urlsafe
-from threading import Event, Thread, BoundedSemaphore
+from threading import BoundedSemaphore, Event, Lock, Thread
 from time import monotonic
 from .buffering import DEFAULT_BUFFERING
 
@@ -115,11 +117,87 @@ def read_ahead(stream, remaining, check, *, waiting=lambda active: None, stall_a
 
 
 class VideoHTTPServer(ThreadingHTTPServer):
+    daemon_threads = False
+
+    def __init__(self, address, handler):
+        super().__init__(address, handler)
+        with ExitStack() as opening:
+            opening.callback(self.server_close)
+            self._closing = Lock()
+            self._stopping = Event()
+            self._requests_lock = Lock()
+            self._requests = set()
+            self._wake_reader, self._wake_writer = socketpair()
+            opening.enter_context(self._wake_reader)
+            opening.enter_context(self._wake_writer)
+            self._selector = opening.enter_context(DefaultSelector())
+            self._selector.register(self.socket, EVENT_READ)
+            self._selector.register(self._wake_reader, EVENT_READ)
+            self.thread = Thread(target=self._serve, name='video-http-listener', daemon=True)
+            self.thread.start()
+            opening.pop_all()
+
     def server_bind(self):
         # HTTPServer resolves a display hostname even for a literal IP
         # bind. Keep startup independent of the system reverse-DNS resolver.
         TCPServer.server_bind(self)
         self.server_name, self.server_port = self.server_address[:2]
+
+    def _serve(self):
+        while not self._stopping.is_set():
+            # The wake socket is written only after admission has stopped.
+            if self._selector.select() and not self._stopping.is_set():
+                self._handle_request_noblock()
+
+    def process_request(self, request, address):
+        with self._requests_lock:
+            if not self._stopping.is_set():
+                self._requests.add(request)
+                try:
+                    super().process_request(request, address)
+                except BaseException:
+                    self._requests.discard(request)
+                    raise
+                return
+        self.shutdown_request(request)
+
+    def process_request_thread(self, request, address):
+        try:
+            super().process_request_thread(request, address)
+        finally:
+            with self._requests_lock:
+                self._requests.discard(request)
+
+    def finish_request(self, request, address):
+        try:
+            super().finish_request(request, address)
+        except ConnectionError:
+            # A header or error response can race with socket shutdown.
+            if not self._stopping.is_set():
+                raise
+
+    def close(self):
+        # Every caller must wait for the same drain before releasing a source.
+        with self._closing:
+            if self._stopping.is_set():
+                return
+            with self._requests_lock:
+                self._stopping.set()
+            self._wake_writer.sendall(b'\0')
+            self.thread.join()
+            self._selector.close()
+            self._wake_reader.close()
+            self._wake_writer.close()
+            with self._requests_lock:
+                requests = tuple(self._requests)
+            for request in requests:
+                # Interrupt network reads/writes. The handler still owns the
+                # accepted socket and joins its read-ahead worker on unwind.
+                try:
+                    request.shutdown(SHUT_RDWR)
+                except OSError:
+                    pass  # The handler may have already closed this socket.
+            self.server_close()
 
 
 class VideoTransport:
@@ -245,11 +323,7 @@ class VideoTransport:
                     transport.slots.release()
 
         self.server = VideoHTTPServer(('127.0.0.1', 0), Handler)
-        # server_close joins handlers and their read-ahead workers before the
-        # presentation owner releases the retained provider and privacy scope.
-        self.server.daemon_threads = False
-        self.thread = Thread(target=self.server.serve_forever, kwargs={'poll_interval': .05}, daemon=True)
-        self.thread.start()
+        self.thread = self.server.thread
 
     @property
     def url(self):
@@ -279,8 +353,5 @@ class VideoTransport:
         self.paused.clear()
 
     def close(self):
-        if not self.closed.is_set():
-            self.closed.set()
-            self.server.shutdown()
-            self.server.server_close()
-            self.thread.join(timeout=1)
+        self.closed.set()
+        self.server.close()
