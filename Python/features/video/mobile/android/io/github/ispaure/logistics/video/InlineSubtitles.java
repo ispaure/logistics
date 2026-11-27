@@ -7,8 +7,10 @@ import android.graphics.Bitmap;
 import android.graphics.Rect;
 import android.os.Build;
 import android.os.Handler;
+import android.os.SystemClock;
 import android.view.PixelCopy;
 import android.view.Surface;
+import android.view.SurfaceHolder;
 import android.view.SurfaceView;
 import android.view.View;
 import android.widget.ScrollView;
@@ -18,15 +20,18 @@ import java.util.HashSet;
 import java.util.function.BooleanSupplier;
 
 /** Positions the independent VLC subtitle surface without changing its buffer or the video. */
-final class InlineSubtitles {
+final class InlineSubtitles implements SurfaceHolder.Callback {
     private static final int MAX_SAMPLE_EDGE = 480;
     private static final int SAMPLE_INTERVAL_MS = 50;
+    private static final int SETTLE_MS = 250;
+    private static final int SEEK_SETTLE_MS = 2500;
 
     private final VideoPlayer owner;
     private final Handler handler;
     private final ScrollView deck;
     private final BooleanSupplier inline;
     private final Runnable sample = this::sample;
+    private final View.OnLayoutChangeListener layoutChanged = (view, l, t, r, b, ol, ot, or, ob) -> refresh();
     private final int surfaceId;
     private final int[] location = new int[2];
     private int[] pixels;
@@ -34,9 +39,35 @@ final class InlineSubtitles {
     private Bitmap bitmap;
     private boolean copying;
     private int generation;
+    private int copyRequests;
+    private long settleUntil;
+    private SurfaceView observed;
+    private boolean surfaceDestroyed;
+    private Target target;
     private final HashSet<Integer> sidecarTextTracks = new HashSet<>();
     private HashSet<Integer> tracksBeforeSidecar;
     private boolean restoringSidecar;
+
+    private static final class Target {
+        final SurfaceView surface;
+        final Surface buffer;
+        final Rect bounds, controls, video;
+        final int track;
+
+        Target(SurfaceView surface, Surface buffer, Rect bounds, Rect controls, Rect video, int track) {
+            this.surface = surface;
+            this.buffer = buffer;
+            this.bounds = bounds;
+            this.controls = controls;
+            this.video = video;
+            this.track = track;
+        }
+
+        boolean matches(Target other) {
+            return other != null && surface == other.surface && buffer == other.buffer && track == other.track &&
+                bounds.equals(other.bounds) && controls.equals(other.controls) && video.equals(other.video);
+        }
+    }
 
     InlineSubtitles(VideoPlayer owner, Handler handler, ScrollView deck, BooleanSupplier inline) {
         this.owner = owner;
@@ -44,19 +75,43 @@ final class InlineSubtitles {
         this.deck = deck;
         this.inline = inline;
         surfaceId = owner.video.getResources().getIdentifier("surface_subtitles", "id", owner.activity.getPackageName());
+        deck.addOnLayoutChangeListener(layoutChanged);
+        owner.video.addOnLayoutChangeListener(layoutChanged);
     }
 
     void refresh() {
+        if (updateTarget() && !copying) schedule(0);
+    }
+
+    void rendererChanged() { settle(Math.max(settleUntil, SystemClock.uptimeMillis() + SETTLE_MS)); }
+    void seekChanged() { settle(SystemClock.uptimeMillis() + SEEK_SETTLE_MS); }
+    void seekFinished() { settle(SystemClock.uptimeMillis() + SETTLE_MS); }
+    int copyRequests() { return copyRequests; }
+
+    private void settle(long until) {
+        settleUntil = until;
+        generation++;
+        updateTarget();
+        if (target != null && !copying) schedule(0);
+    }
+
+    private void schedule(long delay) {
         handler.removeCallbacks(sample);
-        if (!copying) sample();
-        else if (!enabled()) reset();
+        handler.postDelayed(sample, delay);
     }
 
     void reset() {
+        settleUntil = 0;
+        observe(null);
+        setTarget(null);
+    }
+
+    private void setTarget(Target next) {
         generation++;
         handler.removeCallbacks(sample);
-        place(null, 0);
-        if (!copying) releaseBitmap();
+        target = next;
+        if (next == null || shifted != next.surface) place(null, 0);
+        if (next == null && !copying) releaseBitmap();
     }
 
     void inputChanged(boolean restoringSrt) {
@@ -73,6 +128,7 @@ final class InlineSubtitles {
         tracksBeforeSidecar = new HashSet<>();
         if (before != null)
             for (MediaPlayer.TrackDescription track : before) tracksBeforeSidecar.add(track.id);
+        rendererChanged();
     }
 
     private boolean enabled() {
@@ -88,6 +144,34 @@ final class InlineSubtitles {
     private SurfaceView surface() {
         View view = owner.video.findViewById(surfaceId);
         return view instanceof SurfaceView && view.getVisibility() == View.VISIBLE ? (SurfaceView)view : null;
+    }
+
+    private void observe(SurfaceView surface) {
+        if (observed == surface) return;
+        if (observed != null) {
+            observed.removeOnLayoutChangeListener(layoutChanged);
+            observed.getHolder().removeCallback(this);
+        }
+        observed = surface;
+        surfaceDestroyed = false;
+        if (surface != null) {
+            surface.addOnLayoutChangeListener(layoutChanged);
+            surface.getHolder().addCallback(this);
+        }
+    }
+
+    @Override public void surfaceCreated(SurfaceHolder holder) {
+        if (observed == null || observed.getHolder() != holder) return;
+        surfaceDestroyed = false;
+        refresh();
+    }
+    @Override public void surfaceChanged(SurfaceHolder holder, int format, int width, int height) {
+        if (observed != null && observed.getHolder() == holder && !surfaceDestroyed) rendererChanged();
+    }
+    @Override public void surfaceDestroyed(SurfaceHolder holder) {
+        if (observed == null || observed.getHolder() != holder) return;
+        surfaceDestroyed = true;
+        setTarget(null);
     }
 
     private int plainTextTrack() {
@@ -145,27 +229,41 @@ final class InlineSubtitles {
 
     private void place(SurfaceView surface, int clearance) {
         if (shifted != null && (shifted != surface || clearance == 0)) shifted.setTranslationY(0);
-        if (clearance > 0) surface.setTranslationY(-clearance);
+        if (clearance > 0 && surface.getTranslationY() != -clearance) surface.setTranslationY(-clearance);
         shifted = clearance > 0 ? surface : null;
     }
 
-    private void sample() {
-        if (!enabled()) { reset(); return; }
+    private Target currentTarget() {
+        if (!enabled()) {
+            observe(null);
+            return null;
+        }
         SurfaceView surface = surface();
-        Rect bounds = surface == null ? new Rect() : naturalFrame(surface);
-        int track = plainTextTrack();
-        if (track < 0 || bounds.isEmpty() || !Rect.intersects(bounds, frame(deck))) {
-            place(null, 0);
-            releaseBitmap();
-            handler.postDelayed(sample, SAMPLE_INTERVAL_MS);
-            return;
-        }
+        observe(surface);
+        if (surface == null || surfaceDestroyed) return null;
         Surface buffer = surface.getHolder().getSurface();
-        if (!buffer.isValid()) {
-            place(null, 0);
-            handler.postDelayed(sample, SAMPLE_INTERVAL_MS);
-            return;
-        }
+        if (!buffer.isValid()) return null;
+        Rect bounds = naturalFrame(surface);
+        Rect controls = frame(deck);
+        Rect video = frame(owner.video);
+        if (bounds.isEmpty() || controls.isEmpty() || video.isEmpty() ||
+                !Rect.intersects(bounds, controls) || !Rect.intersects(video, controls)) return null;
+        int track = plainTextTrack();
+        return track < 0 ? null : new Target(surface, buffer, bounds, controls, video, track);
+    }
+
+    private boolean updateTarget() {
+        Target next = currentTarget();
+        if (target == null ? next == null : target.matches(next)) return false;
+        setTarget(next);
+        return next != null;
+    }
+
+    private void sample() {
+        updateTarget();
+        Target request = target;
+        if (request == null || copying) return;
+        Rect bounds = request.bounds;
         // Copy only the transparent SPU buffer. PixelCopy uses source
         // coordinates, independent of the SurfaceView's on-screen translation.
         double scale = Math.min(1.0, (double)MAX_SAMPLE_EDGE / Math.max(bounds.width(), bounds.height()));
@@ -179,23 +277,29 @@ final class InlineSubtitles {
         int requestGeneration = generation;
         copying = true;
         try {
-            PixelCopy.request(buffer, bitmap, result -> {
+            copyRequests++;
+            PixelCopy.request(request.buffer, bitmap, result -> {
                 copying = false;
-                if (!enabled()) { reset(); return; }
-                if (requestGeneration == generation && surface == surface() &&
-                        bounds.equals(naturalFrame(surface)) && track == plainTextTrack()) {
-                    place(surface, result == PixelCopy.SUCCESS ? clearance(bounds, frame(deck)) : 0);
+                updateTarget();
+                if (target == null) { releaseBitmap(); return; }
+                if (requestGeneration != generation) {
+                    schedule(0);
+                    return;
                 }
-                handler.postDelayed(sample, SAMPLE_INTERVAL_MS);
+                if (result == PixelCopy.ERROR_SOURCE_INVALID) { setTarget(null); return; }
+                if (result == PixelCopy.SUCCESS)
+                    place(request.surface, clearance(bounds, request.controls, request.video.top));
+                // LibVLC exposes track events but no cue changes on this output.
+                if (owner.inlineSubtitlePlaybackActive() || SystemClock.uptimeMillis() < settleUntil)
+                    schedule(SAMPLE_INTERVAL_MS);
             }, handler);
         } catch (IllegalArgumentException invalidSurface) {
             copying = false;
-            place(null, 0);
-            handler.postDelayed(sample, SAMPLE_INTERVAL_MS);
+            setTarget(null);
         }
     }
 
-    private int clearance(Rect bounds, Rect controls) {
+    private int clearance(Rect bounds, Rect controls, int videoTop) {
         int width = bitmap.getWidth(), height = bitmap.getHeight();
         bitmap.getPixels(pixels, 0, width, 0, 0, width, height);
         Rect painted = new Rect(width, height, 0, 0);
@@ -217,6 +321,6 @@ final class InlineSubtitles {
             bounds.top + (int)Math.ceil((double)painted.bottom * bounds.height() / height));
         if (!Rect.intersects(cue, controls)) return 0;
         int offset = cue.bottom - controls.top;
-        return cue.top - offset >= Math.max(bounds.top, frame(owner.video).top) ? offset : 0;
+        return cue.top - offset >= Math.max(bounds.top, videoTop) ? offset : 0;
     }
 }

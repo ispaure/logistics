@@ -1,0 +1,215 @@
+"""Measure inline subtitle work and placement on the native renderer."""
+
+# Copyright (c) 2026 Marc-Andre Voyer (marcandre.voyer@gmail.com)
+# SPDX-License-Identifier: MIT
+
+import asyncio
+import json
+from pathlib import Path
+import shutil
+import sys
+import traceback
+
+from commonUtils.testing.stages import TestStage
+from mobile.app import LogisticsMobile
+from .rotation_checks import rotate
+from .unified_progress_video_probe import Playback, java_field
+from .video_probe import until
+
+TEST_STAGE = TestStage.REGRESSION
+
+
+class InlinePlayback(Playback):
+    def __init__(self, owner):
+        super().__init__(owner)
+        if self.android:
+            self.deck = java_field(self.controller, 'controlsScroll')
+            self.movie = java_field(self.controller, 'video')
+            self.tap = java_field(self.controller, 'root').getChildAt(1)
+            self.subtitle_id = self.movie.getResources().getIdentifier(
+                'surface_subtitles', 'id', owner.app._impl.native.getPackageName())
+        else:
+            self.deck = self.controller.controlsScroll
+            self.movie = self.controller.movie
+
+    def hidden(self):
+        return self.deck.getVisibility() != 0 if self.android else bool(self.deck.hidden)
+
+    def show_controls(self, show):
+        if self.android:
+            if show == self.hidden():
+                self.tap.performClick()
+        else:
+            self.controller.setControlsShown(show)
+
+    def count(self):
+        if self.android:
+            return int(self.controller.subtitleCopyRequests())
+        return int(self.controller.subtitleBitmapScans)
+
+    def clearance(self):
+        if self.android:
+            surface = self.movie.findViewById(self.subtitle_id)
+            return -float(surface.getTranslationY()) if surface else 0
+        return float(self.controller.subtitleClearance)
+
+    def frame(self, view):
+        if self.android:
+            from java import jarray, jint
+            position = jarray(jint)(2)
+            view.getLocationInWindow(position)
+            return tuple(map(int, (position[0], position[1], view.getWidth(), view.getHeight())))
+        rect = view.convertRect(view.bounds, toView=self.controller.view)
+        return tuple(round(float(value), 2) for value in
+                     (rect.origin.x, rect.origin.y, rect.size.width, rect.size.height))
+
+    def overlaps(self):
+        x, y, w, h = self.frame(self.movie)
+        a, b, u, v = self.frame(self.deck)
+        return max(x, a) < min(x + w, a + u) and max(y, b) < min(y + h, b + v)
+
+    def disable_subtitles(self):
+        if self.android:
+            assert self.player.setSpuTrack(-1)
+        else:
+            self.player.deselectAllTextTracks()
+
+
+async def exercise(app):
+    from commonUtils.runtime.resources.local import LocalFiles
+    from features.video.mobile.player import open_video
+
+    report = dict(success=False, cases=[])
+    playback = None
+    try:
+        if getattr(app, 'startup_task', None) is not None:
+            await asyncio.shield(app.startup_task)
+        source = Path(__file__).with_name('video-fixtures')
+        root = app.private_root / 'inline-subtitle-fixtures'
+        shutil.copytree(source, root)
+        split = '--split-subtitles' in sys.argv
+
+        async def load(name):
+            nonlocal playback
+            assert await open_video(app, LocalFiles(root), name, fullscreen=True)
+            playback = InlinePlayback(app.video_player)
+            report['platform'] = 'android' if playback.android else 'ios'
+            report['fixture'] = name
+            await until(lambda: playback.playing() and playback.clock() > 250, timeout=45)
+            playback.show_controls(True)
+            return playback
+
+        def record(name, scans):
+            row = dict(name=name, scans=scans, clearance=playback.clearance(), clock=playback.clock(),
+                       hidden=playback.hidden(), deck=playback.frame(playback.deck), video=playback.frame(playback.movie))
+            report['cases'].append(row)
+            return row
+
+        async def quiet(name, seconds=1):
+            before = playback.count()
+            await asyncio.sleep(seconds)
+            row = record(name, playback.count() - before)
+            assert row['scans'] == 0, row
+
+        async def observe_cues():
+            picture = playback.frame(playback.movie)
+            previous = playback.count()
+            playback.owner.native.seek(0)
+            playback.show_controls(True)
+            first = gap = short = False
+            deadline = asyncio.get_running_loop().time() + 8
+            while asyncio.get_running_loop().time() < deadline:
+                clock, clearance = playback.clock(), playback.clearance()
+                if not first and 500 <= clock < 1800 and clearance > 0:
+                    record('first_cue', playback.count() - previous)
+                    first = True
+                if first and not gap and 1850 < clock < 2500 and clearance == 0:
+                    record('cue_gap', playback.count() - previous)
+                    gap = True
+                if gap and 2500 <= clock < 2900 and clearance > 0:
+                    record('short_cue', playback.count() - previous)
+                    short = True
+                    break
+                await asyncio.sleep(.02)
+            assert first and gap and short, (first, gap, short, playback.clock())
+            assert picture == playback.frame(playback.movie), 'Caption adjustment moved the video'
+
+        await load('embedded.mkv')
+        if split:
+            await until(lambda: bool(playback.controller.tabletop))
+            assert not playback.overlaps()
+            await quiet('duo_split_panes')
+        else:
+            await rotate(app, 'landscape-left')
+            playback.show_controls(True)
+            assert playback.overlaps(), (playback.frame(playback.movie), playback.frame(playback.deck))
+            await observe_cues()
+            playback.show_controls(True)
+            await until(lambda: 3700 <= playback.clock() < 6500 and playback.clearance() > 0)
+            playback.owner.native.pause()
+            await until(lambda: not playback.playing())
+            await asyncio.sleep(.6)
+            original = playback.clearance()
+            assert original > 0
+            await quiet('paused_cue', 3)
+            assert playback.clearance() == original
+
+            before = playback.count()
+            playback.owner.native.seek(9000)
+            await asyncio.sleep(3)
+            assert playback.count() > before and not playback.playing()
+            record('paused_seek', playback.count() - before)
+            await quiet('settled_after_seek')
+
+            before = playback.count()
+            await rotate(app, 'landscape-right')
+            assert playback.count() > before
+            record('paused_rotation', playback.count() - before)
+            await quiet('settled_after_rotation')
+            geometry = playback.frame(playback.movie)
+            playback.show_controls(False)
+            await until(playback.hidden)
+            assert playback.clearance() == 0 and playback.frame(playback.movie) == geometry
+            await quiet('hidden_after_fade')
+            playback.show_controls(True)
+            playback.disable_subtitles()
+            await asyncio.sleep(.6)
+            assert playback.clearance() == 0
+            await quiet('subtitles_off')
+
+            await load('external.mkv')
+            playback.owner.native.add_subtitle((root / 'timeline.srt').as_uri())
+            await until(lambda: playback.selected(True))
+            await observe_cues()
+
+            for name in ('positioned.mkv', 'bitmap.mkv'):
+                await load(name)
+                await until(lambda: playback.selected(True) and playback.clock() > 700)
+                assert playback.overlaps() and playback.clearance() == 0
+                await quiet(name.removesuffix('.mkv'))
+        report['success'] = True
+    except Exception:
+        report['error'] = traceback.format_exc()
+        if playback is not None:
+            try:
+                record('failure_state', playback.count())
+            except Exception:
+                report['diagnostic_error'] = traceback.format_exc()
+    output = Path(app.paths.cache) / 'video-probe-result.json'
+    temporary = output.with_suffix('.tmp')
+    temporary.write_text(json.dumps(report, indent=2))
+    temporary.replace(output)
+
+
+class InlineSubtitleProbe(LogisticsMobile):
+    def startup(self):
+        self.storage_root = Path(self.paths.cache) / 'video-inline-private'
+        super().startup()
+
+    def on_running(self):
+        if getattr(self, '_inline_subtitle_task', None) is None:
+            self._inline_subtitle_task = self.loop.create_task(exercise(self))
+
+
+def main():
+    return InlineSubtitleProbe('Logistics Video QA', 'io.github.ispaure.logisticsmobile')

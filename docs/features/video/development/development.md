@@ -107,6 +107,11 @@ decoder clock continue through the same rendering path.
 
 iOS uses the transparent subpicture view of the pinned sample-buffer renderer.
 Android uses the separate LibVLC subtitle surface when its pixels can be read.
+A visible, intersecting deck and an eligible text track activate clearance.
+iOS refreshes after subpicture redraws and relevant geometry or track changes.
+Android samples a usable surface at intervals of at least 50 ms during active
+playback and in finite windows after renderer changes or a paused seek. After
+Pause settles, the last measured placement stays in effect until a refresh.
 A sidecar whose codec is missing from Android's track metadata can qualify when
 an explicit SRT attachment identifies one new track.
 A renderer that blends captions into the video, a secure Android window,
@@ -118,6 +123,10 @@ Use `video_chrome_tools --inline-subtitles --orientation landscape` to check
 an embedded multiline cue through playback, Pause, automatic hide and synthetic
 external drawable handoff. Use
 `--inline-subtitles --fold` in portrait with the Duo SDK to verify separate panes.
+For scan counters, use `video_probe_tools --inline-subtitles AUTHORED_FIXTURES`
+with a Manager-built simulator app or Debug APK and a folder containing
+`positioned.ass` and `bitmap.sup`. The probe uses generated embedded and sidecar
+SRT to exercise cue changes before measuring settled work.
 
 ### Dedicated iOS display output
 

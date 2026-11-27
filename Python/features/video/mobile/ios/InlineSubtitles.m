@@ -39,6 +39,7 @@ static CIImage *LGScaleCaptionRGB(CIImage *caption, CGFloat gain) {
 @end
 
 static char LGInlineCaptionLayerKey;
+static char LGInlineCaptionRedrawKey;
 static void (*LGDrawVLCSubtitle)(UIView *, SEL, CGRect);
 
 static BOOL LGDrawOriginalSubtitle(UIView *view, CGContextRef context) {
@@ -49,7 +50,7 @@ static BOOL LGDrawOriginalSubtitle(UIView *view, CGContextRef context) {
     return YES;
 }
 
-static void LGDrawInlineSubtitle(UIView *view, SEL selector, CGRect dirtyRect) {
+static void LGDrawInlineCaptionWithGain(UIView *view, SEL selector, CGRect dirtyRect) {
     LGInlineCaptionLayer *layer = objc_getAssociatedObject(view, &LGInlineCaptionLayerKey);
     if (!layer || CGRectIsEmpty(view.bounds)) {
         LGDrawVLCSubtitle(view, selector, dirtyRect);
@@ -82,6 +83,22 @@ static void LGDrawInlineSubtitle(UIView *view, SEL selector, CGRect dirtyRect) {
     } else LGDrawVLCSubtitle(view, selector, dirtyRect);
 }
 
+static void LGDrawInlineSubtitle(UIView *view, SEL selector, CGRect dirtyRect) {
+    LGDrawInlineCaptionWithGain(view, selector, dirtyRect);
+    dispatch_block_t redraw = objc_getAssociatedObject(view, &LGInlineCaptionRedrawKey);
+    if (redraw) redraw();
+}
+
+static void LGObserveSubtitleDraws(void) {
+    if (LGDrawVLCSubtitle) return;
+    // The pinned sample-buffer renderer redraws this view when it presents or
+    // clears a subpicture, including while paused. Keep VLC's drawing in place.
+    Class cls = NSClassFromString(@"VLCSampleBufferSubpictureView");
+    Method method = class_getInstanceMethod(cls, @selector(drawRect:));
+    LGDrawVLCSubtitle = (void (*)(UIView *, SEL, CGRect))method_getImplementation(method);
+    class_replaceMethod(cls, @selector(drawRect:), (IMP)LGDrawInlineSubtitle, method_getTypeEncoding(method));
+}
+
 static void LGSetInlineCaptionGain(UIView *surface, CGFloat gain) {
     if (!surface) return;
     LGInlineCaptionLayer *layer = objc_getAssociatedObject(surface, &LGInlineCaptionLayerKey);
@@ -90,15 +107,7 @@ static void LGSetInlineCaptionGain(UIView *surface, CGFloat gain) {
         [layer removeFromSuperlayer];
         objc_setAssociatedObject(surface, &LGInlineCaptionLayerKey, nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
     } else {
-        if (!LGDrawVLCSubtitle) {
-            // The pinned VLC renderer redraws this view on cue changes, including
-            // animated captions. Intercept only its drawRect; the video layer
-            // and unconfigured subtitle views use their native draw paths.
-            Class cls = NSClassFromString(@"VLCSampleBufferSubpictureView");
-            Method method = class_getInstanceMethod(cls, @selector(drawRect:));
-            LGDrawVLCSubtitle = (void (*)(UIView *, SEL, CGRect))method_getImplementation(method);
-            class_replaceMethod(cls, @selector(drawRect:), (IMP)LGDrawInlineSubtitle, method_getTypeEncoding(method));
-        }
+        LGObserveSubtitleDraws();
         if (!layer) {
             layer = [LGInlineCaptionLayer layer];
             [surface.layer addSublayer:layer];
@@ -194,17 +203,39 @@ static CGRect LGRenderedSubtitleBounds(UIView *surface) {
 }
 
 - (void)resetInlineSubtitles {
-    [self.subtitleLayoutLink invalidate];
-    self.subtitleLayoutLink = nil;
+    self.subtitleLayoutGeneration++;
+    self.subtitleRedrawPending = NO;
+    if (self.observedSubtitleView)
+        objc_setAssociatedObject(self.observedSubtitleView, &LGInlineCaptionRedrawKey, nil, OBJC_ASSOCIATION_COPY_NONATOMIC);
+    self.observedSubtitleView = nil;
+    self.subtitleSurfaceFrame = CGRectNull;
     [self setSubtitleClearance:0 forSurface:nil];
 }
 
-- (void)subtitleLayoutDidRefresh:(CADisplayLink *)link {
+- (void)invalidateInlineSubtitleLayout {
+    self.subtitleLayoutGeneration++;
+    self.subtitleRedrawPending = NO;
+    self.subtitleSurfaceFrame = CGRectNull;
     [self updateInlineSubtitles];
 }
 
+- (void)subtitlePlaneRedrawn {
+    if (self.subtitleScanInProgress || self.subtitleRedrawPending) return;
+    self.subtitleRedrawPending = YES;
+    NSUInteger generation = self.subtitleLayoutGeneration;
+    __weak LGVideoController *weakSelf = self;
+    dispatch_async(dispatch_get_main_queue(), ^{
+        LGVideoController *owner = weakSelf;
+        if (owner.subtitleLayoutGeneration != generation || !owner.subtitleRedrawPending) return;
+        owner.subtitleRedrawPending = NO;
+        owner.subtitleSurfaceFrame = CGRectNull;
+        // Sample after Core Animation has installed the newly drawn contents.
+        [owner updateInlineSubtitles];
+    });
+}
+
 - (void)updateInlineSubtitles {
-    if (!self.surfaceVisible || self.retired || self.lockHidden || self.pipActive ||
+    if (!self.surfaceVisible || self.retired || self.lockHidden || self.pipActive || self.localAudioInBackground ||
         self.externalVideoHost || self.casting || self.movie.hidden || self.controlsScroll.hidden) {
         [self resetInlineSubtitles];
         return;
@@ -215,24 +246,43 @@ static CGRect LGRenderedSubtitleBounds(UIView *surface) {
         [self resetInlineSubtitles];
         return;
     }
-    // A new cue can arrive without any UIKit layout, and a paused cue keeps
-    // its existing pixels. Track the plane only while the deck covers video.
-    if (!self.subtitleLayoutLink) {
-        self.subtitleLayoutLink = [CADisplayLink displayLinkWithTarget:self selector:@selector(subtitleLayoutDidRefresh:)];
-        self.subtitleLayoutLink.preferredFramesPerSecond = 30;
-        [self.subtitleLayoutLink addToRunLoop:NSRunLoop.mainRunLoop forMode:NSRunLoopCommonModes];
-    }
     UIView *surface = LGSubtitleSurface(self.movie);
+    if (!surface || surface.hidden || CGRectIsEmpty(surface.bounds) ||
+        !LGHasPlainTextSubtitle(self.player)) {
+        [self resetInlineSubtitles];
+        return;
+    }
+    CGRect plane = [self naturalSubtitleFrame:surface relativeTo:self.view];
+    if (!CGRectIntersectsRect(plane, deck)) {
+        [self resetInlineSubtitles];
+        return;
+    }
+    if (self.observedSubtitleView != surface) {
+        [self resetInlineSubtitles];
+        self.observedSubtitleView = surface;
+        LGObserveSubtitleDraws();
+        __weak LGVideoController *weakSelf = self;
+        objc_setAssociatedObject(surface, &LGInlineCaptionRedrawKey, ^{
+            [weakSelf subtitlePlaneRedrawn];
+        }, OBJC_ASSOCIATION_COPY_NONATOMIC);
+    }
+    if (CGRectEqualToRect(self.subtitleDeckFrame, deck) && CGRectEqualToRect(self.subtitlePictureFrame, picture) &&
+        CGRectEqualToRect(self.subtitleSurfaceFrame, plane) && CGRectEqualToRect(self.subtitleSurfaceBounds, surface.bounds)) return;
+    self.subtitleDeckFrame = deck;
+    self.subtitlePictureFrame = picture;
+    self.subtitleSurfaceFrame = plane;
+    self.subtitleSurfaceBounds = surface.bounds;
+    self.subtitleScanInProgress = YES;
+    self.subtitleBitmapScans++;
+    CGRect cue = LGRenderedSubtitleBounds(surface);
+    self.subtitleScanInProgress = NO;
     CGFloat clearance = 0;
-    if (surface && !surface.hidden && !CGRectIsEmpty(surface.bounds) && LGHasPlainTextSubtitle(self.player)) {
-        CGRect cue = LGRenderedSubtitleBounds(surface);
-        if (!CGRectIsNull(cue)) {
-            cue = [surface convertRect:cue toView:self.view];
-            if (surface == self.shiftedSubtitleView) cue.origin.y += self.subtitleClearance;
-            if (CGRectIntersectsRect(cue, deck)) {
-                CGFloat offset = ceil(CGRectGetMaxY(cue) - CGRectGetMinY(deck));
-                if (CGRectGetMinY(cue) - offset >= CGRectGetMinY(picture)) clearance = offset;
-            }
+    if (!CGRectIsNull(cue)) {
+        cue = [surface convertRect:cue toView:self.view];
+        if (surface == self.shiftedSubtitleView) cue.origin.y += self.subtitleClearance;
+        if (CGRectIntersectsRect(cue, deck)) {
+            CGFloat offset = ceil(CGRectGetMaxY(cue) - CGRectGetMinY(deck));
+            if (CGRectGetMinY(cue) - offset >= CGRectGetMinY(picture)) clearance = offset;
         }
     }
     [self setSubtitleClearance:clearance forSurface:surface];

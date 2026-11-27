@@ -877,6 +877,9 @@ public final class VideoPlayer {
     public int timelineCallbacks() { return timelineCallbacks; }
     public int cacheUpdates() { return cacheUpdates; }
     public int playbackWatchCallbacks() { return playbackWatchCallbacks; }
+    public int subtitleCopyRequests() { return inlineSubtitles.copyRequests(); }
+    boolean inlineSubtitlePlaybackActive() { return playRequested && player.isPlaying(); }
+
     private static boolean isSrt(Uri uri) {
         String path = uri.getPath();
         return path != null && path.toLowerCase(java.util.Locale.ROOT).endsWith(".srt");
@@ -1013,6 +1016,9 @@ public final class VideoPlayer {
             liveVideoOutput = event.getVoutCount() > 0;
             inlineSubtitles.refresh();
         }
+        if ((event.type == MediaPlayer.Event.ESAdded || event.type == MediaPlayer.Event.ESDeleted ||
+                event.type == MediaPlayer.Event.ESSelected) && event.getEsChangedType() == IMedia.Track.Type.Text)
+            inlineSubtitles.rendererChanged();
         if (confirmingStartupVideoSeek) {
             if (event.type == MediaPlayer.Event.Buffering && event.getBuffering() == 0f) {
                 startupSeekReset = true;
@@ -1066,6 +1072,7 @@ public final class VideoPlayer {
             if (progressSeek >= 0 && seekIssuedAt < 0) beginProgressSeek();
             if (tools != null) tools.apply();
             scheduleControls();
+            inlineSubtitles.rendererChanged();
         }
         if ((event.type == MediaPlayer.Event.ESAdded ||
                 (event.type == MediaPlayer.Event.SeekableChanged && event.getSeekable())) && tools != null) tools.apply();
@@ -1114,6 +1121,8 @@ public final class VideoPlayer {
         if (event.type == MediaPlayer.Event.Playing) updateScreenAwake();
         else if (event.type == MediaPlayer.Event.Paused || event.type == MediaPlayer.Event.Stopped
                 || event.type == MediaPlayer.Event.EndReached || event.type == MediaPlayer.Event.EncounteredError) {
+            if (event.type == MediaPlayer.Event.Paused) inlineSubtitles.rendererChanged();
+            else inlineSubtitles.reset();
             playbackActive = false;
             if (event.type == MediaPlayer.Event.Stopped) cancelAudioTrackSwitch();
             if (!playRequested || event.type != MediaPlayer.Event.Paused) {
@@ -1367,6 +1376,7 @@ public final class VideoPlayer {
             updateBufferingOverlay();
         }
         player.setTime(target);
+        inlineSubtitles.seekChanged();
     }
 
     private void refreshChapters() {
@@ -1709,7 +1719,10 @@ public final class VideoPlayer {
         boolean landed = allowed(false) && !pausePending && clock >= 0 &&
             Math.abs(clock - progressSeek) <= 750 && stats != null &&
             (stats.displayedPictures > framesAtSeek || stats.playedAbuffers > audioAtSeek);
-        if (landed || now >= pausedSeekDeadline) pausedSeekDeadline = 0;
+        if (landed || now >= pausedSeekDeadline) {
+            pausedSeekDeadline = 0;
+            inlineSubtitles.seekFinished();
+        }
         if (landed) {
             pausedConfirmedPosition = clock;
             tools.emit("progress", Long.toString(clock));

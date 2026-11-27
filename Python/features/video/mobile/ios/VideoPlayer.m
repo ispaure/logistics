@@ -176,7 +176,10 @@ static NSString *LGVideoAudioLabel(NSUInteger number, NSArray<NSString *> *names
 @property(nonatomic, strong) UITapGestureRecognizer *menuOutsideTap;
 @property(nonatomic, strong) UIStackView *controls;
 @property(nonatomic, strong) UIScrollView *controlsScroll;
-@property(nonatomic, strong) CADisplayLink *subtitleLayoutLink;
+@property(nonatomic, weak) UIView *observedSubtitleView;
+@property(nonatomic) CGRect subtitleDeckFrame, subtitlePictureFrame, subtitleSurfaceFrame, subtitleSurfaceBounds;
+@property(nonatomic) NSUInteger subtitleLayoutGeneration, subtitleBitmapScans;
+@property(nonatomic) BOOL subtitleScanInProgress, subtitleRedrawPending;
 @property(nonatomic, weak) UIView *shiftedSubtitleView;
 @property(nonatomic) CGFloat subtitleClearance;
 @property(nonatomic, strong) UIVisualEffectView *controlsBackdrop;
@@ -335,6 +338,7 @@ static id<VLCPictureInPictureWindowControlling> LGCreateCaptionPiP(LGVideoContro
 
 @interface LGVideoController (InlineSubtitles)
 - (void)updateInlineSubtitles;
+- (void)invalidateInlineSubtitleLayout;
 - (void)resetInlineSubtitles;
 - (void)updateInlineSubtitleBrightness;
 - (BOOL)canAdjustInlineSubtitleBrightness;
@@ -835,6 +839,7 @@ typedef struct {
     self.progressSeek = target;
     self.player.time = [VLCTime timeWithNumber:@(target)];
     if (!self.playRequested) self.pausedSeekDeadline = self.seekSubmittedAt + 2.5;
+    [self invalidateInlineSubtitleLayout];
     [self startPlaybackMonitoring];
     [self updateTimeline];
 }
@@ -1063,6 +1068,7 @@ typedef struct {
         self.inputNeedsRestart = NO;
         self.languageSignature = nil;
         self.lastAudioTrackCount = self.lastTextTrackCount = 0;
+        [self resetInlineSubtitles];
         self.player.media = [self playbackMedia];
     }
     [self updateSpeakerAudioMix];
@@ -1273,6 +1279,7 @@ typedef struct {
     // Keep the input and caption tracks attached. The native display layer
     // handles the suspended presentation and flushes on activation.
     self.movie.hidden = YES;
+    [self resetInlineSubtitles];
     return YES;
 }
 - (void)background {
@@ -1299,6 +1306,7 @@ typedef struct {
         self.localAudioInBackground = NO;
         if (![self canPlay:NO]) { [self pause]; return; }
         [self revealSurface];
+        [self updateInlineSubtitles];
     }
     [self refreshVisibleTimeline];
     [self scheduleControls];
@@ -1697,6 +1705,14 @@ typedef struct {
         if (self.retired) return;
         [self updateTimeline];
         [self invalidatePiPPlaybackState];
+    });
+}
+
+- (void)mediaPlayerTrackSelected:(VLCMediaTrackType)type selectedId:(NSString *)selectedId
+                    unselectedId:(NSString *)unselectedId {
+    if (type != VLCMediaTrackTypeText) return;
+    dispatch_async(dispatch_get_main_queue(), ^{
+        [self invalidateInlineSubtitleLayout];
     });
 }
 
