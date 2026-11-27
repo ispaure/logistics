@@ -1175,26 +1175,27 @@ typedef struct {
     BOOL switchingAudio = self.audioSwitchTrack.length && self.playRequested;
     BOOL stalled = switchingAudio || (self.playRequested && !self.manualResumeRequired && !self.ended &&
         (!self.pausePending || self.rateChangePending) && (frameStall || fallbackStall));
-    self.bufferLabel.text = switchingAudio ? @"Switching audio…" : @"";
-    self.bufferLabel.hidden = !switchingAudio;
-    self.bufferSpinner.accessibilityLabel = switchingAudio ? @"Switching audio" : @"Buffering video";
     if (stalled && self.transportFailure) { [self playbackFailed]; return; }
     BOOL changed = self.buffering != stalled;
     self.buffering = stalled;
+    if (changed) {
+        if (stalled)
+            NSLog(@"[VideoPlayback] stalled clock=%lld renderedClock=%lld frames=%llu waiting=%d",
+                  clock, self.lastRenderedClock, (unsigned long long)frames, self.networkWaiting);
+        else
+            NSLog(@"[VideoPlayback] recovered clock=%lld frames=%llu", clock, (unsigned long long)frames);
+    }
+    if (self.localAudioInBackground) return;
+    self.bufferLabel.text = switchingAudio ? @"Switching audio…" : @"";
+    self.bufferLabel.hidden = !switchingAudio;
+    self.bufferSpinner.accessibilityLabel = switchingAudio ? @"Switching audio" : @"Buffering video";
     self.bufferOverlay.hidden = !stalled || self.lockHidden || self.pipActive;
     if (stalled) {
         [self.bufferSpinner startAnimating];
-        if (changed) {
-            NSLog(@"[VideoPlayback] stalled clock=%lld renderedClock=%lld frames=%llu waiting=%d",
-                  clock, self.lastRenderedClock, (unsigned long long)frames, self.networkWaiting);
-            [self setControlsShown:YES];
-        }
+        if (changed) [self setControlsShown:YES];
     } else {
         [self.bufferSpinner stopAnimating];
-        if (changed) {
-            NSLog(@"[VideoPlayback] recovered clock=%lld frames=%llu", clock, (unsigned long long)frames);
-            [self scheduleControls];
-        }
+        if (changed) [self scheduleControls];
     }
 }
 - (void)audioInterrupted:(NSNotification *)notification {
