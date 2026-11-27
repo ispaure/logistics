@@ -109,8 +109,8 @@ iOS uses the transparent subpicture view of the pinned sample-buffer renderer.
 Android uses the separate LibVLC subtitle surface when its pixels can be read.
 A visible, intersecting deck and an eligible text track activate clearance.
 iOS refreshes after subpicture redraws and relevant geometry or track changes.
-Android samples a usable surface at intervals of at least 50 ms during active
-playback and in finite windows after renderer changes or a paused seek. After
+Android uses a 50 ms polling interval on a usable surface during active
+playback, with finite sampling windows after renderer changes or a paused seek. After
 Pause settles, the last measured placement stays in effect until a refresh.
 A sidecar whose codec is missing from Android's track metadata can qualify when
 an explicit SRT attachment identifies one new track.

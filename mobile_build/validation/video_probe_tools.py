@@ -315,7 +315,8 @@ def run_ios(source, output, *, cloud=False, model_name='iPad', ui=False, duoctl=
         subprocess.run(['codesign', '--force', '--deep', '--sign', '-', str(app)], check=True, capture_output=True)
         try:
             device = client.create(name, model, runtime)
-            client.boot(device)
+            (output / 'owned-device.json').write_text(json.dumps(dict(device=device, name=name, runtime=runtime, model=model)))
+            client.boot(device, name=name)
             if appearance:
                 client.invoke('ui', device, 'appearance', appearance)
             if content_size:
@@ -394,10 +395,10 @@ def run_ios(source, output, *, cloud=False, model_name='iPad', ui=False, duoctl=
                             'eventMessage CONTAINS "resent" OR eventMessage CONTAINS "LGVideo"'))
                     except Exception as error:
                         (output / 'presentation-log-error.txt').write_text(str(error))
-                    raise RuntimeError(report.get('error', 'Native iPad video probe failed'))
+                    raise RuntimeError(report.get('error', 'Native iOS video probe failed'))
                 print(json.dumps(dict(success=True, cases=len(report['cases']))))
                 return
-            raise TimeoutError('Focused iPad video probe did not finish within six minutes')
+            raise TimeoutError('Focused iOS video probe did not finish within six minutes')
         finally:
             try:
                 if cache is not None:
@@ -440,6 +441,8 @@ if __name__ == '__main__':
     if ((arguments.ui and (arguments.cloud or arguments.apk)) or
             (arguments.pose and (arguments.apk or not (arguments.ui or arguments.inline_subtitles)))):
         parser.error('UI/pose checks require an iOS app and cannot combine with cloud checks.')
+    if arguments.pose and (arguments.ios_model != 'iPhone Duo' or not arguments.duoctl):
+        parser.error('A pose requires --ios-model "iPhone Duo" and --duoctl.')
     if arguments.pose_sweep and (not arguments.ui or not arguments.duoctl or arguments.ios_model != 'iPhone Duo'):
         parser.error('Pose transitions require --ui, --ios-model "iPhone Duo" and --duoctl.')
     if arguments.apk:

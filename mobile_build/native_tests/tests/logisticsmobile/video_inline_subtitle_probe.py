@@ -37,7 +37,9 @@ class InlinePlayback(Playback):
 
     def show_controls(self, show):
         if self.android:
-            if show == self.hidden():
+            if show:
+                self.controller.enterFullscreenWithControls()
+            elif not self.hidden():
                 self.tap.performClick()
         else:
             self.controller.setControlsShown(show)
@@ -162,6 +164,7 @@ async def exercise(app):
             await quiet('settled_after_seek')
 
             before = playback.count()
+            await rotate(app, 'portrait')
             await rotate(app, 'landscape-right')
             assert playback.count() > before
             record('paused_rotation', playback.count() - before)
