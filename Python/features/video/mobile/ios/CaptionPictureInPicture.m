@@ -116,6 +116,8 @@ API_AVAILABLE(ios(17.4))
     if (!source) return;
     self.framesCaptured++;
     @try {
+        // VLC can install its nested subpicture view after PiP is requested.
+        if (!self.observedCueView) [self sourceLayoutChanged];
         CGSize movie = owner.movie.bounds.size;
         if (movie.width <= 0 || movie.height <= 0) return;
         CGFloat scale = MIN(1, 720 / MAX(movie.width, movie.height));

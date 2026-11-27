@@ -314,9 +314,7 @@ def serve_airplay_fixtures(documents):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    framework = parser.add_mutually_exclusive_group(required=True)
-    framework.add_argument('--framework', type=Path)
-    framework.add_argument('--build-report', type=Path, help='Read the pinned VLCKit framework from a passing Manager iOS build.')
+    parser.add_argument('--framework', required=True, type=Path)
     parser.add_argument('--output', required=True, type=Path)
     parser.add_argument('--recovery-lease', type=Path, help='Owned simulator lease for the Manager cleanup phase.')
     parser.add_argument('--model', choices=('iPhone Duo', 'iPhone', 'iPad'), default='iPhone Duo')
@@ -349,11 +347,6 @@ def main():
         parser.error("--pip-pause-baseline requires --pip-subtitles")
     if args.recovery_lease and args.recovery_lease.exists():
         parser.error("Retire the previous owned simulator before creating a replacement.")
-    if args.build_report:
-        receipt = json.loads(args.build_report.read_text())
-        if receipt.get('status') != 'passed':
-            parser.error("The Manager iOS build did not pass.")
-        args.framework = Path(receipt['app']) / 'Frameworks/VLCKit.framework'
     run(args.framework.resolve(), args.output.resolve(), args.model, args.orientation, args.hdr,
         args.resume, args.fold, pause_transitions=args.pause_transitions, pip_controls=args.pip_controls,
         pip_subtitles=args.pip_subtitles, embedded_subtitles=args.embedded_subtitles,

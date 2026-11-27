@@ -33,23 +33,25 @@ ROOT = Path(__file__).resolve().parents[3]
 
 class ManagerSuiteTests(unittest.TestCase):
     def test_subtitle_pip_presets_use_one_managed_build_and_serial_owned_probes(self):
-        from logistics_build.video_pip_validation import plan
+        from logistics_build import video_pip_validation
         project = LogisticsProject(ROOT)
         with TemporaryDirectory() as temporary:
             workspace = Path(temporary)
             build = Phase('ios-build', (sys.executable, '-m', 'logistics_build.ios_backend'),
                           str(ROOT), kind='build', artifacts=(str(workspace / 'build.json'),))
             prepared = Plan('Logistics', 'Build', {}, (build,), str(workspace), backend='This Mac')
+            app = workspace / 'Build/Products/Debug-iphonesimulator/Logistics Mobile.app'
             for baseline, expected in ((True, ['pip-sdr', 'pip-pq']),
                                        (False, ['pip-controls', 'pip-sdr', 'pip-pq'])):
-                with self.subTest(baseline=baseline), patch.object(project, 'mobile_plan', return_value=prepared):
-                    result = plan(project, {}, ROOT, workspace, {}, {}, baseline=baseline)
+                with (self.subTest(baseline=baseline), patch.object(project, 'mobile_plan', return_value=prepared),
+                      patch.object(video_pip_validation, 'build_paths', return_value=(None, None, app))):
+                    result = video_pip_validation.plan(project, {}, ROOT, workspace, {}, {}, baseline=baseline)
                     self.assertEqual(result.phases[0], build)
                     self.assertEqual(result.effect, 'test')
                     await_cleanup = build.id
                     for name, probe, cleanup in zip(expected, result.phases[1::2], result.phases[2::2], strict=True):
                         self.assertEqual(probe.id, name)
-                        self.assertIn(build.artifacts[0], probe.argv)
+                        self.assertIn(str(app.with_name('VLCKit.framework')), probe.argv)
                         self.assertEqual('--pip-pause-baseline' in probe.argv, baseline)
                         self.assertEqual(probe.dependencies, (await_cleanup,))
                         self.assertEqual(cleanup.dependencies, (name,))
