@@ -40,13 +40,13 @@ def run(framework, output, model, orientation='portrait', hdr=False, resume=0, f
         pip_controls=False, pip_subtitles=False, embedded_subtitles=False, external_display=False,
         airplay_controls=False, audio_switch=False, seek_recovery=False, audio_tail=False,
         video_tail=False, subtitle_tail=False, background_audio=False, runtime_version=None,
-        inline_subtitles=False):
+        inline_subtitles=False, pip_pause_baseline=False, recovery_lease=None):
     output.mkdir(parents=True, exist_ok=False)
     client = AppleSimulators()
     device = None
     name = 'Build Manager Video Chrome QA ' + uuid4().hex
     bundle = 'io.github.ispaure.logisticsvideochromeqa'
-    with scratch() as workspace:
+    with scratch(Path(os.environ.get('LOGISTICS_STORAGE_OWNER_ROOT', ROOT))) as workspace:
         app = workspace / 'Video Chrome QA.app'
         app.mkdir()
         (app / 'Frameworks').mkdir()
@@ -85,6 +85,8 @@ def run(framework, output, model, orientation='portrait', hdr=False, resume=0, f
         else:
             audio = (['-f', 'lavfi', '-i', 'sine=frequency=440:sample_rate=48000', '-c:a', 'aac']
                      if airplay_controls or background_audio or seek_recovery else [])
+            if pip_subtitles:
+                audio = ['-f', 'lavfi', '-i', 'anullsrc=r=48000:cl=stereo', '-c:a', 'aac']
             if subtitle_tail:
                 audio = ['-f', 'lavfi', '-i', 'sine=frequency=440:sample_rate=48000:duration=3', '-c:a', 'aac']
             if video_tail:
@@ -102,7 +104,9 @@ def run(framework, output, model, orientation='portrait', hdr=False, resume=0, f
                          '-metadata:s:a:0', 'language=eng', '-metadata:s:a:1', 'language=fra']
             subprocess.run(['ffmpeg', '-hide_banner', '-loglevel', 'error', '-f', 'lavfi', '-i',
                             'testsrc2=size=128x72:rate=12:duration=3' if audio_tail else
-                            'color=c=0x102040:size=640x360:rate=24' if pip_subtitles or inline_subtitles else 'testsrc2=size=128x72:rate=12', *audio, '-t', '3' if subtitle_tail else '10' if audio_tail or video_tail else '30',
+                            "color=c=0x102040:size=640x360:rate=24,drawbox=w=iw:h=ih/3:c=0xD01020:t=fill:enable='gte(t,8)'"
+                            if pip_subtitles else 'color=c=0x102040:size=640x360:rate=24' if inline_subtitles else
+                            'testsrc2=size=128x72:rate=12', *audio, '-t', '3' if subtitle_tail else '10' if audio_tail or video_tail else '30',
                             '-threads', '1', *codec, str(fixture_movie)], check=True)
         if subtitle_tail:
             captions = workspace / 'long.srt'
@@ -121,7 +125,7 @@ def run(framework, output, model, orientation='portrait', hdr=False, resume=0, f
         if embedded_subtitles or background_audio:
             muxed = workspace / 'captioned.mp4'
             subprocess.run(['ffmpeg', '-hide_banner', '-loglevel', 'error', '-i', str(fixture_movie),
-                '-i', str(app / 'captions.srt'), '-c:v', 'copy', '-c:s', 'mov_text',
+                '-i', str(app / 'captions.srt'), '-c:v', 'copy', '-c:a', 'copy', '-c:s', 'mov_text',
                 '-disposition:s:0', 'default', str(muxed)], check=True)
             shutil.move(muxed, fixture_movie)
         if airplay_controls:
@@ -177,7 +181,7 @@ def run(framework, output, model, orientation='portrait', hdr=False, resume=0, f
                 'yuv420p10le', 'smpte2084', 'bt2020'), 'HDR fixture lost its depth or color tags'
         (app / 'Info.plist').write_bytes(plistlib.dumps(dict(CFBundleIdentifier=bundle,
             CFBundleName='Video Chrome QA', QAOrientation=orientation, QAHDR=hdr, QAResume=resume, QAFold=fold,
-            QAURL=url or '', QADuration=duration, QAUnknownDuration=unknown_duration, QAStreamProbe=bool(url), QAPauseTransitions=pause_transitions, QAPipControls=pip_controls, QAPipSubtitles=pip_subtitles, QAPipEmbedded=embedded_subtitles, QAExternalDisplay=external_display, QAInlineSubtitles=inline_subtitles, UIBackgroundModes=['audio'],
+            QAURL=url or '', QADuration=duration, QAUnknownDuration=unknown_duration, QAStreamProbe=bool(url), QAPauseTransitions=pause_transitions, QAPipControls=pip_controls, QAPipSubtitles=pip_subtitles, QAPipEmbedded=embedded_subtitles, QAPipPauseBaseline=pip_pause_baseline, QAExternalDisplay=external_display, QAInlineSubtitles=inline_subtitles, UIBackgroundModes=['audio'],
             NSAppTransportSecurity=dict(NSAllowsLocalNetworking=True),
             CFBundleExecutable='VideoChromeQA', CFBundleVersion='1',
             CFBundleShortVersionString='1.0', CFBundlePackageType='APPL', MinimumOSVersion='17.0',
@@ -200,7 +204,10 @@ def run(framework, output, model, orientation='portrait', hdr=False, resume=0, f
                 raise ValueError(f'No installed iOS runtime for {model} ({runtime_version or "latest"})')
             runtime, identifier = target
             device = client.create(name, identifier, runtime)
-            (output / 'lease.json').write_text(json.dumps(dict(device=device, name=name, runtime=runtime, model=identifier)))
+            lease = json.dumps(dict(device=device, name=name, runtime=runtime, model=identifier))
+            if recovery_lease:
+                recovery_lease.write_text(lease)
+            (output / 'lease.json').write_text(lease)
             client.boot(device, name=name)
             client.invoke('install', device, str(app), timeout=120)
             client.invoke('launch', device, bundle)
@@ -220,6 +227,9 @@ def run(framework, output, model, orientation='portrait', hdr=False, resume=0, f
                     time.sleep(1)
                     client.invoke('io', device, 'screenshot', str(output / 'pip-background.png'))
                     cache.with_name('pip-background-ready').touch()
+                if pip_subtitles and not foreground_count and cache.with_name('pip-foreground-needed').exists():
+                    client.invoke('launch', device, bundle)
+                    foreground_count += 1
                 background_marker = 'background-ready' if not background_count else f'background-ready-{background_count}'
                 foreground_marker = 'foreground-ready' if not foreground_count else f'foreground-ready-{foreground_count}'
                 if background_audio and cache.with_name(background_marker).exists():
@@ -249,12 +259,15 @@ def run(framework, output, model, orientation='portrait', hdr=False, resume=0, f
                         shutil.copyfile(cache.with_name('pip-progress.plist'), output / 'pip-progress.plist')
                     if 'cache' in locals() and cache.with_name('progress.json').exists():
                         shutil.copyfile(cache.with_name('progress.json'), output / 'progress.json')
-                    logs = client.invoke('spawn', device, 'log', 'show', '--last', '1m', '--style', 'compact',
-                                         '--predicate', 'process == "VideoChromeQA"')
-                    (output / 'native.log').write_text(logs)
+                    if 'cache' in locals():
+                        logs = client.invoke('spawn', device, 'log', 'show', '--last', '1m', '--style', 'compact',
+                                             '--predicate', 'process == "VideoChromeQA"')
+                        (output / 'native.log').write_text(logs)
                 finally:
                     client.remove(device, name)
                     (output / 'cleanup.json').write_text(json.dumps(dict(simulator_removed=True, device=device)))
+                    if recovery_lease:
+                        recovery_lease.unlink()
 
 
 def verify_airplay_fragments(output):
@@ -301,13 +314,18 @@ def serve_airplay_fixtures(documents):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--framework', required=True, type=Path)
+    framework = parser.add_mutually_exclusive_group(required=True)
+    framework.add_argument('--framework', type=Path)
+    framework.add_argument('--build-report', type=Path, help='Read the pinned VLCKit framework from a passing Manager iOS build.')
     parser.add_argument('--output', required=True, type=Path)
+    parser.add_argument('--recovery-lease', type=Path, help='Owned simulator lease for the Manager cleanup phase.')
     parser.add_argument('--model', choices=('iPhone Duo', 'iPhone', 'iPad'), default='iPhone Duo')
     parser.add_argument('--runtime', help='Use this installed iOS version instead of the newest compatible one.')
     parser.add_argument('--orientation', choices=('portrait', 'landscape'), default='portrait')
     parser.add_argument('--hdr', action='store_true', help='Decode 10-bit BT.2020 PQ HEVC and inspect the native HDR layer.')
     parser.add_argument('--pip-subtitles', action='store_true', help='Exercise composited subtitles, real PiP/background, track-off/on and skip callbacks.')
+    parser.add_argument('--pip-pause-baseline', action='store_true',
+                        help='Record the settled paused work of the original timer and stop before the regression checks.')
     parser.add_argument('--pip-controls', action='store_true', help='Check live PiP delegate skips, boundaries and lock; no system PiP window.')
     parser.add_argument('--subtitle-tail', action='store_true', help='Check a subtitle cue cannot extend playable A/V duration')
     parser.add_argument('--video-tail', action='store_true', help='Check video-only tails and language selection')
@@ -327,13 +345,23 @@ def main():
     args = parser.parse_args()
     if args.embedded_subtitles and not args.pip_subtitles:
         parser.error("--embedded-subtitles requires --pip-subtitles")
+    if args.pip_pause_baseline and not args.pip_subtitles:
+        parser.error("--pip-pause-baseline requires --pip-subtitles")
+    if args.recovery_lease and args.recovery_lease.exists():
+        parser.error("Retire the previous owned simulator before creating a replacement.")
+    if args.build_report:
+        receipt = json.loads(args.build_report.read_text())
+        if receipt.get('status') != 'passed':
+            parser.error("The Manager iOS build did not pass.")
+        args.framework = Path(receipt['app']) / 'Frameworks/VLCKit.framework'
     run(args.framework.resolve(), args.output.resolve(), args.model, args.orientation, args.hdr,
         args.resume, args.fold, pause_transitions=args.pause_transitions, pip_controls=args.pip_controls,
         pip_subtitles=args.pip_subtitles, embedded_subtitles=args.embedded_subtitles,
         external_display=args.external_display, airplay_controls=args.airplay_controls,
         audio_switch=args.audio_switch, seek_recovery=args.seek_recovery, audio_tail=args.audio_tail,
         video_tail=args.video_tail, subtitle_tail=args.subtitle_tail, background_audio=args.background_audio,
-        runtime_version=args.runtime, inline_subtitles=args.inline_subtitles)
+        runtime_version=args.runtime, inline_subtitles=args.inline_subtitles, pip_pause_baseline=args.pip_pause_baseline,
+        recovery_lease=args.recovery_lease)
 
 
 if __name__ == '__main__':

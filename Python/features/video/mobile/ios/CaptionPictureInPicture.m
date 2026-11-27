@@ -21,6 +21,7 @@ API_AVAILABLE(ios(17.4))
 @property(nonatomic) CVPixelBufferPoolRef pool;
 @property(nonatomic) CGSize poolSize;
 @property(nonatomic) OSType poolFormat;
+@property(nonatomic) NSUInteger renderAttempts, framesCaptured, framesComposited;
 @property(nonatomic) NSUInteger framesProduced;
 @property(nonatomic) BOOL starting, restoring, requested;
 @property(nonatomic) NSTimeInterval startDeadline;
@@ -95,6 +96,7 @@ API_AVAILABLE(ios(17.4))
     }];
 }
 - (void)renderFrame {
+    self.renderAttempts++;
     LGVideoController *owner = self.owner;
     if (!owner || owner.retired || owner.lockHidden || ![owner canPlay:YES]) {
         [self stopPictureInPicture]; return;
@@ -108,6 +110,7 @@ API_AVAILABLE(ios(17.4))
     if (!self.layer.readyForMoreMediaData) return;
     CVPixelBufferRef source = [[self sourceLayer].sampleBufferRenderer copyDisplayedPixelBuffer];
     if (!source) return;
+    self.framesCaptured++;
     @try {
         CGSize movie = owner.movie.bounds.size;
         if (movie.width <= 0 || movie.height <= 0) return;
@@ -182,6 +185,7 @@ API_AVAILABLE(ios(17.4))
             if (value) { CVBufferSetAttachment(pixels, (__bridge CFStringRef)key, value, kCVAttachmentMode_ShouldPropagate); CFRelease(value); }
         }
         [self.context render:image toCVPixelBuffer:pixels bounds:CGRectMake(0, 0, size.width, size.height) colorSpace:space];
+        self.framesComposited++;
         CGColorSpaceRelease(space);
         if (transfer) CFRelease(transfer);
         CMVideoFormatDescriptionRef description = NULL;

@@ -51,6 +51,7 @@ static void LGChooseVideoAction(UIAlertController *menu, NSUInteger index) {
 @property(nonatomic) NSTimeInterval pipStageTime;
 @property(nonatomic) NSUInteger pipFrameCheckpoint;
 @property(nonatomic) int64_t pipClockCheckpoint;
+@property(nonatomic, copy) NSDictionary *pipCounterCheckpoint, *pipPixelCheckpoint;
 @property(nonatomic) NSInteger subtitleStage;
 @property(nonatomic) NSTimeInterval subtitleStageTime;
 @property(nonatomic) CGRect subtitlePicture, subtitleNaturalCue;
@@ -469,7 +470,8 @@ static void LGChooseVideoAction(UIAlertController *menu, NSUInteger index) {
             dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 3 * NSEC_PER_SEC), dispatch_get_main_queue(), ^{ [self checkExternalDrawable]; });
             return;
         }
-        self.sampler = [NSTimer scheduledTimerWithTimeInterval:1.0/60 target:self selector:@selector(sample:) userInfo:nil repeats:YES];
+        self.sampler = [NSTimer scheduledTimerWithTimeInterval:pipSubtitles ? .1 : 1.0/60
+            target:self selector:@selector(sample:) userInfo:nil repeats:YES];
         if ([[NSBundle.mainBundle objectForInfoDictionaryKey:@"QAPipSubtitles"] boolValue]) return;
         if ([[NSBundle.mainBundle objectForInfoDictionaryKey:@"QAPipControls"] boolValue]) {
             dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 3 * NSEC_PER_SEC), dispatch_get_main_queue(), ^{ [self checkPipControls]; });

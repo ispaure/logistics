@@ -38,27 +38,45 @@ static NSDictionary *LGPiPPixels(AVSampleBufferDisplayLayer *layer, NSString *pa
     CGImageRef cg = [[CIContext contextWithOptions:nil] createCGImage:image fromRect:image.extent
         format:kCIFormatRGBA8 colorSpace:space];
     CGColorSpaceRelease(space);
+    if (!cg) { CVPixelBufferRelease(pixels); return @{}; }
     size_t width = CGImageGetWidth(cg), height = CGImageGetHeight(cg);
     unsigned char *data = calloc(width * height, 4);
     CGColorSpaceRef rgb = CGColorSpaceCreateDeviceRGB();
     CGContextRef context = CGBitmapContextCreate(data, width, height, 8, width * 4, rgb,
         kCGImageAlphaPremultipliedLast | kCGBitmapByteOrder32Big);
     CGContextDrawImage(context, CGRectMake(0, 0, width, height), cg);
-    NSUInteger white = 0, yellow = 0, blue = 0;
+    NSUInteger white = 0, yellow = 0, blue = 0, red = 0, captionPeak = 0;
     for (size_t i = 0; i < width * height; i++) {
-        if (data[i * 4 + 2] > data[i * 4] + 20 && data[i * 4 + 2] > data[i * 4 + 1] + 10) blue++;
-        if (data[i * 4] > 180 && data[i * 4 + 1] > 180) {
-            if (data[i * 4 + 2] > 180) white++;
-            else if (data[i * 4 + 2] < 100) yellow++;
+        unsigned char r = data[i * 4], g = data[i * 4 + 1], b = data[i * 4 + 2];
+        if (b > r + 20 && b > g + 10) blue++;
+        if (r > g + 15 && r > b + 20) red++;
+        if (r > 180 && g > 180) {
+            if (b > 180) white++;
+            else if (b < 100) yellow++;
         }
+        captionPeak = MAX(captionPeak, MIN(r, MIN(g, b)));
     }
     if (path) [UIImagePNGRepresentation([UIImage imageWithCGImage:cg]) writeToFile:path atomically:YES];
     CFTypeRef transfer = CVBufferCopyAttachment(pixels, kCVImageBufferTransferFunctionKey, NULL);
-    NSDictionary *result = @{@"transfer": transfer ? (__bridge id)transfer : @"", @"white": @(white), @"yellow": @(yellow), @"blue": @(blue),
-        @"width": @(width), @"height": @(height), @"format": @(CVPixelBufferGetPixelFormatType(pixels))};
+    NSMutableDictionary *result = [@{@"transfer": transfer ? (__bridge id)transfer : @"", @"white": @(white), @"yellow": @(yellow),
+        @"blue": @(blue), @"red": @(red), @"captionPeak": @(captionPeak), @"width": @(width), @"height": @(height),
+        @"format": @(CVPixelBufferGetPixelFormatType(pixels))} mutableCopy];
     if (transfer) CFRelease(transfer);
+    for (NSString *key in @[(__bridge NSString *)kCVImageBufferColorPrimariesKey, (__bridge NSString *)kCVImageBufferYCbCrMatrixKey]) {
+        CFTypeRef value = CVBufferCopyAttachment(pixels, (__bridge CFStringRef)key, NULL);
+        if (value) { result[key] = (__bridge id)value; CFRelease(value); }
+    }
     CGContextRelease(context); CGColorSpaceRelease(rgb); CGImageRelease(cg); free(data); CVPixelBufferRelease(pixels);
     return result;
+}
+
+static NSDictionary *LGPiPWork(LGCaptionPictureInPicture *pip) API_AVAILABLE(ios(17.4)) {
+    return @{@"attempts": @(pip.renderAttempts), @"captures": @(pip.framesCaptured),
+        @"composites": @(pip.framesComposited), @"enqueued": @(pip.framesProduced)};
+}
+
+static BOOL LGPiPReleased(LGCaptionPictureInPicture *pip) API_AVAILABLE(ios(17.4)) {
+    return !pip.timer && !pip.pool && !pip.layer.superlayer;
 }
 
 @implementation LGVideoChromeChecks (PiPChecks)
@@ -99,11 +117,24 @@ static NSDictionary *LGPiPPixels(AVSampleBufferDisplayLayer *layer, NSString *pa
             return;
         }
         [@{@"stage": @(self.pipStage), @"frames": @(pip.framesProduced),
+            @"work": LGPiPWork(pip), @"timer": @(pip.timer.valid), @"playing": @(v.player.isPlaying),
             @"clock": @([v positionMilliseconds]), @"sourceReady": @([pip sourceLayer].readyForDisplay),
             @"possible": @(pip.controller.pictureInPicturePossible), @"active": @(pip.controller.pictureInPictureActive),
             @"ready": @(pip.layer.readyForDisplay), @"status": @(pip.layer.status),
             @"error": pip.layer.error.description ?: @"", @"views": v.movie.subviews.description ?: @""}
             writeToFile:[self outputPath:@"pip-progress.plist"] atomically:YES];
+        if (self.pipStage == 12 || self.pipStage == 14) {
+            if (pip.controller.pictureInPictureActive || v.pipActive ||
+                UIApplication.sharedApplication.applicationState != UIApplicationStateActive) return;
+            if (!LGPiPReleased(pip)) { [self finish:@"PiP kept a producer or pool after stop or revocation"]; return; }
+            [self.samples addObject:@{@"event": self.pipStage == 12 ? @"stop-releases-pip" : @"paused-revocation-releases-pip",
+                                      @"work": LGPiPWork(pip)}];
+            v.allowed = ^BOOL(BOOL external) { return YES; };
+            [v pip:nil];
+            self.pipStage++;
+            self.pipStageTime = now;
+            return;
+        }
         if (!pip.controller.pictureInPictureActive) return;
         if (self.pipStage == 1 && self.samples.count == 2 && now - self.pipStageTime > 1) {
             [self.samples addObject:@{@"event": @"native-caption-hierarchy", @"views": LGPiPViewTree(v.movie),
@@ -113,12 +144,17 @@ static NSDictionary *LGPiPPixels(AVSampleBufferDisplayLayer *layer, NSString *pa
         }
         NSDictionary *pixels = LGPiPPixels(pip.layer, nil);
         NSUInteger white = [pixels[@"white"] unsignedIntegerValue], yellow = [pixels[@"yellow"] unsignedIntegerValue];
+        NSUInteger red = [pixels[@"red"] unsignedIntegerValue];
+        BOOL paused = !v.playRequested && !v.pausePending && !v.player.isPlaying;
+        BOOL embedded = [[NSBundle.mainBundle objectForInfoDictionaryKey:@"QAPipEmbedded"] boolValue];
+        if (pixels.count && [[NSBundle.mainBundle objectForInfoDictionaryKey:@"QAHDR"] boolValue] &&
+            ([pixels[@"format"] unsignedIntValue] != kCVPixelFormatType_420YpCbCr10BiPlanarVideoRange ||
+             ![pixels[@"transfer"] isEqual:(__bridge NSString *)kCVImageBufferTransferFunction_SMPTE_ST_2084_PQ] ||
+             ![pixels[(__bridge NSString *)kCVImageBufferColorPrimariesKey] isEqual:(__bridge NSString *)kCVImageBufferColorPrimaries_ITU_R_2020] ||
+             ![pixels[(__bridge NSString *)kCVImageBufferYCbCrMatrixKey] isEqual:(__bridge NSString *)kCVImageBufferYCbCrMatrix_ITU_R_2020])) {
+            [self finish:@"Caption composition lost the 10-bit PQ output or BT.2020 attachments"]; return;
+        }
         if (self.pipStage == 1 && white > 10) {
-            if ([[NSBundle.mainBundle objectForInfoDictionaryKey:@"QAHDR"] boolValue] &&
-                (pip.poolFormat != kCVPixelFormatType_420YpCbCr10BiPlanarVideoRange ||
-                 ![pixels[@"transfer"] isEqual:(__bridge NSString *)kCVImageBufferTransferFunction_SMPTE_ST_2084_PQ])) {
-                [self finish:@"Caption composition lost 10-bit PQ output"]; return;
-            }
             if (![[NSBundle.mainBundle objectForInfoDictionaryKey:@"QAHDR"] boolValue] && [pixels[@"blue"] unsignedIntegerValue] < 100) {
                 [self finish:@"Captioned PiP lost the decoded blue video plane"]; return;
             }
@@ -133,42 +169,96 @@ static NSDictionary *LGPiPPixels(AVSampleBufferDisplayLayer *layer, NSString *pa
                 pip.framesProduced < self.pipFrameCheckpoint + 15 || [v positionMilliseconds] < self.pipClockCheckpoint + 1000) return;
             [self.samples addObject:@{@"event": @"pip-background-frames-and-clock", @"frames": @(pip.framesProduced)}];
             [pip pictureInPictureController:pip.controller setPlaying:NO];
-            [v.player deselectAllTextTracks];
             self.pipStage = 3; self.pipStageTime = now;
-        } else if (self.pipStage == 3 && now - self.pipStageTime > 1 && white + yellow < 5) {
-            [self.samples addObject:@{@"event": @"subtitles-off-clears-pip", @"pixels": pixels}];
+        } else if (self.pipStage == 3 && now - self.pipStageTime > 1 && paused && white > 10 && red < 100) {
+            self.pipCounterCheckpoint = LGPiPWork(pip);
+            self.pipPixelCheckpoint = pixels;
+            self.pipClockCheckpoint = [v positionMilliseconds];
+            self.pipStage = 4; self.pipStageTime = now;
+        } else if (self.pipStage == 4 && now - self.pipStageTime >= 2) {
+            NSDictionary *work = LGPiPWork(pip);
+            NSMutableDictionary *delta = [NSMutableDictionary dictionary];
+            for (NSString *key in work)
+                delta[key] = @([work[key] unsignedIntegerValue] - [self.pipCounterCheckpoint[key] unsignedIntegerValue]);
+            [self.samples addObject:@{@"event": @"settled-pause", @"seconds": @(now - self.pipStageTime),
+                @"before": self.pipCounterCheckpoint, @"after": work, @"delta": delta, @"pixels": pixels,
+                @"timer": @(pip.timer.valid), @"clock": @([v positionMilliseconds])}];
+            if (!paused || white <= 10 || red >= 100 || [v positionMilliseconds] != self.pipClockCheckpoint) {
+                [self finish:@"The paused PiP picture, caption, or clock changed"]; return;
+            }
+            if ([[NSBundle.mainBundle objectForInfoDictionaryKey:@"QAPipPauseBaseline"] boolValue]) {
+                [self finish:[delta[@"attempts"] unsignedIntegerValue] ? nil : @"Original paused timer made no render attempts"];
+                return;
+            }
+            if (![work isEqual:self.pipCounterCheckpoint] || pip.timer ||
+                ![pixels isEqual:self.pipPixelCheckpoint]) {
+                [self finish:@"Settled paused PiP kept rendering or changed its displayed pixels"]; return;
+            }
+            [v setting:@"subtitle_brightness" value:@"dim"];
+            self.pipStage = 5; self.pipStageTime = now;
+        } else if (self.pipStage == 5 && paused && !pip.timer && [pixels[@"captionPeak"] unsignedIntegerValue] > 120 &&
+                   [pixels[@"captionPeak"] unsignedIntegerValue] + 8 < [self.pipPixelCheckpoint[@"captionPeak"] unsignedIntegerValue]) {
+            [self.samples addObject:@{@"event": @"paused-brightness-repaint", @"pixels": pixels, @"work": LGPiPWork(pip)}];
+            [v setting:@"subtitle_brightness" value:@"default"];
+            CGRect bounds = v.movie.bounds;
+            bounds.size.width *= .7;
+            bounds.size.height *= .7;
+            v.movie.bounds = bounds;
+            [v layoutVideoDrawable];
+            self.pipStage = 6; self.pipStageTime = now;
+        } else if (self.pipStage == 6 && paused && !pip.timer && white > 10 &&
+                   (![pixels[@"width"] isEqual:self.pipPixelCheckpoint[@"width"]] ||
+                    ![pixels[@"height"] isEqual:self.pipPixelCheckpoint[@"height"]])) {
+            [self.samples addObject:@{@"event": @"paused-layout-repaint", @"pixels": pixels, @"work": LGPiPWork(pip)}];
+            [v.player deselectAllTextTracks];
+            self.pipStage = 7; self.pipStageTime = now;
+        } else if (self.pipStage == 7 && paused && !pip.timer && pixels.count && white + yellow < 5) {
+            [self.samples addObject:@{@"event": @"paused-subtitles-off", @"pixels": pixels, @"work": LGPiPWork(pip)}];
             if (!v.player.textTracks.count) { [self finish:@"The real VLC subtitle track disappeared"]; return; }
             v.player.textTracks.firstObject.selectedExclusively = YES;
-            [v seekToMilliseconds:2000];
-            [pip pictureInPictureController:pip.controller setPlaying:YES];
-            self.pipStage = 4; self.pipStageTime = now;
-        } else if (self.pipStage == 4 && now - self.pipStageTime > 1 && white + yellow > 10 &&
-                   v.player.isPlaying && v.player.time.value.longLongValue >= 1500 &&
-                   v.player.time.value.longLongValue < 6000) {
-            [self.samples addObject:@{@"event": @"restored-caption-and-seek-clock", @"pixels": pixels,
-                @"clock": @(v.player.time.value.longLongValue), @"shown": @([v positionMilliseconds])}];
-            [pip pictureInPictureController:pip.controller setPlaying:NO];
+            self.pipStage = 8; self.pipStageTime = now;
+        } else if (self.pipStage == 8 && paused && !pip.timer && white > 10) {
+            [self.samples addObject:@{@"event": @"paused-subtitles-on", @"pixels": pixels, @"work": LGPiPWork(pip)}];
             [pip pictureInPictureController:pip.controller skipByInterval:CMTimeMake(10000, 1000)
                 completionHandler:^{ self.pipSeekCompletions++; }];
-            [pip pictureInPictureController:pip.controller setPlaying:YES];
-            self.pipStage = 5; self.pipStageTime = now;
-        } else if (self.pipStage == 5 && now - self.pipStageTime > 1 &&
-                   (yellow > 10 || ([[NSBundle.mainBundle objectForInfoDictionaryKey:@"QAPipEmbedded"] boolValue] && white > 10)) &&
-                   v.player.time.value.longLongValue >= 8000 && v.player.time.value.longLongValue < 25000 && self.pipSeekCompletions == 1) {
-            [self.samples addObject:@{@"event": @"forward-seek-selects-second-cue", @"pixels": pixels}];
+            self.pipStage = 9; self.pipStageTime = now;
+        } else if (self.pipStage == 9 && paused && !pip.timer && red > 100 &&
+                   (yellow > 10 || (embedded && white > 10)) && self.pipSeekCompletions == 1 &&
+                   llabs([v positionMilliseconds] - self.pipClockCheckpoint - 10000) < 750) {
+            [self.samples addObject:@{@"event": @"paused-forward-seek-selects-second-picture-and-cue",
+                @"pixels": pixels, @"work": LGPiPWork(pip), @"clock": @([v positionMilliseconds])}];
             LGPiPPixels(pip.layer, [self outputPath:@"pip-caption-yellow.png"]);
             [pip pictureInPictureController:pip.controller skipByInterval:CMTimeMake(-10000, 1000)
                 completionHandler:^{ self.pipSeekCompletions++; }];
-            self.pipStage = 6; self.pipStageTime = now;
-        } else if (self.pipStage == 6 && now - self.pipStageTime > 1 && self.pipSeekCompletions == 2 && white > 10 && yellow == 0) {
+            self.pipStage = 10; self.pipStageTime = now;
+        } else if (self.pipStage == 10 && paused && !pip.timer && self.pipSeekCompletions == 2 &&
+                   white > 10 && yellow < 5 && red < 100 && llabs([v positionMilliseconds] - self.pipClockCheckpoint) < 750) {
+            [self.samples addObject:@{@"event": @"paused-backward-seek-selects-first-picture-and-cue",
+                @"pixels": pixels, @"work": LGPiPWork(pip), @"clock": @([v positionMilliseconds])}];
+            self.pipCounterCheckpoint = LGPiPWork(pip);
+            self.pipClockCheckpoint = [v positionMilliseconds];
+            [pip pictureInPictureController:pip.controller setPlaying:YES];
+            self.pipStage = 11; self.pipStageTime = now;
+        } else if (self.pipStage == 11 && v.player.isPlaying && [v positionMilliseconds] > self.pipClockCheckpoint + 300 &&
+                   pip.framesProduced > [self.pipCounterCheckpoint[@"enqueued"] unsignedIntegerValue] + 5) {
+            [self.samples addObject:@{@"event": @"play-restarts-pip-work", @"work": LGPiPWork(pip)}];
+            [pip pictureInPictureController:pip.controller setPlaying:NO];
+            [pip stopPictureInPicture];
+            [@"ready" writeToFile:[self outputPath:@"pip-foreground-needed"] atomically:YES encoding:NSUTF8StringEncoding error:nil];
+            self.pipStage = 12; self.pipStageTime = now;
+        } else if (self.pipStage == 13 && paused && !pip.timer && white > 10) {
+            [self.samples addObject:@{@"event": @"initial-paused-pip-picture-and-cue", @"pixels": pixels, @"work": LGPiPWork(pip)}];
+            v.allowed = ^BOOL(BOOL external) { return !external; };
+            self.pipStage = 14; self.pipStageTime = now;
+        } else if (self.pipStage == 15 && paused && !pip.timer && pixels.count) {
             [v retireWithCompletion:^{
-                if (pip.timer || pip.pool || pip.layer.superlayer) { [self finish:@"PiP kept a frame producer or pixel pool after retirement"]; return; }
-                [self.samples addObject:@{@"event": @"backward-seek-and-pip-retirement", @"frames": @(pip.framesProduced)}];
+                if (!LGPiPReleased(pip)) { [self finish:@"PiP kept a frame producer or pool after retirement"]; return; }
+                [self.samples addObject:@{@"event": @"retirement-releases-pip", @"work": LGPiPWork(pip)}];
                 [self finish:nil];
             }];
-            self.pipStage = 7;
+            self.pipStage = 16;
         }
-        [@{ @"stage": @(self.pipStage), @"pixels": pixels, @"frames": @(pip.framesProduced),
+        [@{ @"stage": @(self.pipStage), @"pixels": pixels, @"work": LGPiPWork(pip), @"timer": @(pip.timer.valid),
             @"clock": @([v positionMilliseconds]), @"pipActive": @(pip.controller.pictureInPictureActive),
             @"sourcePixels": @([pip sourceLayer].readyForDisplay) }
             writeToFile:[self outputPath:@"pip-progress.plist"] atomically:YES];

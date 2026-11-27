@@ -32,6 +32,31 @@ ROOT = Path(__file__).resolve().parents[3]
 
 
 class ManagerSuiteTests(unittest.TestCase):
+    def test_subtitle_pip_presets_use_one_managed_build_and_serial_owned_probes(self):
+        from logistics_build.video_pip_validation import plan
+        project = LogisticsProject(ROOT)
+        with TemporaryDirectory() as temporary:
+            workspace = Path(temporary)
+            build = Phase('ios-build', (sys.executable, '-m', 'logistics_build.ios_backend'),
+                          str(ROOT), kind='build', artifacts=(str(workspace / 'build.json'),))
+            prepared = Plan('Logistics', 'Build', {}, (build,), str(workspace), backend='This Mac')
+            for baseline, expected in ((True, ['pip-sdr', 'pip-pq']),
+                                       (False, ['pip-controls', 'pip-sdr', 'pip-pq'])):
+                with self.subTest(baseline=baseline), patch.object(project, 'mobile_plan', return_value=prepared):
+                    result = plan(project, {}, ROOT, workspace, {}, {}, baseline=baseline)
+                    self.assertEqual(result.phases[0], build)
+                    self.assertEqual(result.effect, 'test')
+                    await_cleanup = build.id
+                    for name, probe, cleanup in zip(expected, result.phases[1::2], result.phases[2::2], strict=True):
+                        self.assertEqual(probe.id, name)
+                        self.assertIn(build.artifacts[0], probe.argv)
+                        self.assertEqual('--pip-pause-baseline' in probe.argv, baseline)
+                        self.assertEqual(probe.dependencies, (await_cleanup,))
+                        self.assertEqual(cleanup.dependencies, (name,))
+                        self.assertTrue(cleanup.always)
+                        self.assertEqual(probe.argv[probe.argv.index('--recovery-lease') + 1], cleanup.argv[-1])
+                        await_cleanup = cleanup.id
+
     def test_worker_budget_preserves_native_and_historical_runners(self):
         from build_manager import test_workers
         with TemporaryDirectory() as temporary, patch.object(sys, 'platform', 'darwin'):

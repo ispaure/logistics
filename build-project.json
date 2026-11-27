@@ -228,6 +228,23 @@
     }
   },
   "presets": {
+    "iOS development build only": {
+      "operation": "Build",
+      "platform": "ios",
+      "backend": "This Mac"
+    },
+    "iOS Subtitle PiP checks": {
+      "operation": "Test",
+      "platform": "ios",
+      "backend": "This Mac — iOS Simulators",
+      "suite": "ios.video-pip"
+    },
+    "iOS Subtitle PiP baseline": {
+      "operation": "Test",
+      "platform": "ios",
+      "backend": "This Mac — iOS Simulators",
+      "suite": "ios.video-pip-baseline"
+    },
     "Local macOS validation": {
       "operation": "Test",
       "platform": "macos",
@@ -342,6 +359,22 @@
         "Test"
       ],
       "description": "Canonical core inventory in pinned CPython on an owned disposable iOS simulator."
+    },
+    {
+      "id": "ios.video-pip",
+      "label": "iOS Subtitle PiP checks",
+      "tier": "native",
+      "platforms": ["ios"],
+      "operations": ["Test"],
+      "description": "PiP controls and SDR/PQ captions with settled pause, repaint, resume and disposal checks on owned simulators."
+    },
+    {
+      "id": "ios.video-pip-baseline",
+      "label": "iOS Subtitle PiP baseline",
+      "tier": "native",
+      "platforms": ["ios"],
+      "operations": ["Test"],
+      "description": "Measure settled paused work from the revision that instruments the original render timer."
     },
     {
       "id": "android.incoming",
