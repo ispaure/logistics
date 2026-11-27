@@ -155,6 +155,8 @@ class MobileVideo:
         self.native = None
         # Checkpoints need the provider and protection scopes until the last
         # write finishes, even after playback and its streams have stopped.
+        if self.task is not None:
+            await drain_worker(self.task)
         for worker in tuple(self.progress_workers.values()):
             await drain_worker(worker)
         try:
@@ -490,6 +492,9 @@ class MobileVideo:
             self.transport.suspend()
             self.native.hide()
             self.hidden = True
+        if self.pending_progress is None:
+            return
+
         async def save():
             try:
                 await self.flush_progress()

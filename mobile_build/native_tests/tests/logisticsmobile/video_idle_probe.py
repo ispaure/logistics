@@ -31,7 +31,7 @@ async def exercise(app):
     try:
         if getattr(app, 'startup_task', None) is not None:
             await asyncio.shield(app.startup_task)
-        fixture = Path(__file__).with_name('video-fixtures') / 'tracks.mkv'
+        fixture = Path(__file__).with_name('video-fixtures') / 'tracks.mp4'
         path = app.private_root / fixture.name
         path.write_bytes(fixture.read_bytes())
         provider = LocalFiles(path.parent)
@@ -52,8 +52,7 @@ async def exercise(app):
         owner, playback = await open_fixture()
         controller = playback.controller
         report['platform'] = 'android' if playback.android else 'ios'
-        owner.native.play()
-        await until(lambda: playback.ready() and playback.clock() > 1000)
+        await until(lambda: playback.playing() and playback.clock() > 1000, timeout=60)
         colors = await android_frame(owner) if playback.android else None
         if not playback.android:
             assert playback.value(playback.player, 'hasVideoOut')
@@ -76,10 +75,12 @@ async def exercise(app):
 
         if not playback.android:
             checkpoint = playback.clock()
+            saves = owner.checkpoint_dispatches
             owner.conceal()
             assert bool(controller.localAudioInBackground)
             background = await measure('ordinary_background_audio', 2, 'timeline', 'cache_updates', 'cache_payloads')
             assert background['watch'] > 0 and playback.clock() > checkpoint + 800
+            assert owner.checkpoint_dispatches > saves
             before = counters(owner, playback)['timeline']
             controller.foregroundNotification(None)
             await until(lambda: counters(owner, playback)['timeline'] > before)
@@ -138,6 +139,7 @@ async def exercise(app):
 
         owner.native.play()
         await until(lambda: playback.playing() and playback.clock() > target + 500)
+        await until(lambda: len(playback.tracks(False)) == 2)
         tracks = playback.tracks(False)
         selected = playback.selected(False)
         track, row = next((index, row) for index, row in tracks if playback.key(row, False) not in selected)
@@ -160,8 +162,7 @@ async def exercise(app):
         report['cases'].append(dict(name='close_reopen', confirmed=expected, reopened=reopened))
 
         owner, playback = await open_fixture()
-        owner.native.play()
-        await until(lambda: owner.native.progress_position()[0] >= reopened)
+        await until(lambda: owner.native.progress_position()[0] >= reopened, timeout=60)
         duration = owner.progress.duration
         owner.native.seek(duration - 4500)
         await until(lambda: owner.native.position()[1] and owner.progress.completed)
@@ -177,6 +178,8 @@ async def exercise(app):
         with patch.object(source, 'check_access', side_effect=PermissionError('Probe grant revoked')):
             owner.retire_stale()
             assert owner.closed and not owner.allowed()
+            if playback.android:
+                assert java_field(playback.controller, 'root').getParent() is None
         await owner.close()
         assert app.video_player is None
         report['cases'].append(dict(name='permission_loss', retired=True))

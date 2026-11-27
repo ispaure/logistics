@@ -865,6 +865,29 @@ class VideoMobileLifetimeTests(unittest.IsolatedAsyncioTestCase):
         owner.progress.flush.assert_not_called()
         self.assertEqual(owner.checkpoint_dispatches, 0)
 
+    async def test_active_watch_dispatches_the_latest_confirmed_sample_at_five_seconds(self):
+        owner = self.player(restricted=False)
+        owner.content.remote = False
+        owner.native.progress_active.return_value = True
+        owner.native.progress_position.side_effect = [(time * 1000, False) for time in range(1, 7)]
+        observations = [object() for _ in range(6)]
+        owner.progress.observe.side_effect = observations
+        ticks = 0
+
+        async def sleep(_):
+            nonlocal ticks
+            ticks += 1
+            if ticks > 6:
+                raise asyncio.CancelledError
+
+        with patch('features.video.mobile.player.asyncio.sleep', sleep):
+            await owner.watch()
+        owner.progress.flush.assert_called_once_with(observations[4])
+        self.assertIs(owner.pending_progress, observations[5])
+        owner.native.progress_position.side_effect = None
+        await owner.close()
+        self.assertEqual(owner.progress.flush.call_args.args, (observations[5],))
+
     async def test_cache_updates_are_remote_visible_and_changed(self):
         owner = self.player(restricted=False)
         owner.content.remote = False

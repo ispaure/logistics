@@ -88,13 +88,16 @@ def cloud_fixtures(workspace, *, rclone=None):
 
 def idle_fixtures(root):
     root.mkdir(parents=True, exist_ok=True)
-    source = root / 'pattern.mp4'
+    source = root / 'tracks.mp4'
     subprocess.run(['ffmpeg', '-hide_banner', '-loglevel', 'error', '-y',
         '-f', 'lavfi', '-i', 'testsrc2=size=128x72:rate=12',
         '-f', 'lavfi', '-i', 'sine=frequency=440:sample_rate=48000',
-        '-t', '25', '-c:v', 'libx264', '-preset', 'ultrafast', '-pix_fmt', 'yuv420p',
-        '-c:a', 'aac', str(source)], check=True, capture_output=True, timeout=45)
-    return multitrack_movie(root, source)
+        '-f', 'lavfi', '-i', 'sine=frequency=660:sample_rate=48000',
+        '-t', '25', '-map', '0:v', '-map', '1:a', '-map', '2:a',
+        '-c:v', 'libx264', '-preset', 'ultrafast', '-pix_fmt', 'yuv420p', '-g', '24',
+        '-c:a', 'aac', '-metadata:s:a:0', 'language=eng', '-metadata:s:a:1', 'language=fra',
+        '-movflags', '+faststart', str(source)], check=True, capture_output=True, timeout=45)
+    return source
 
 
 def prepare(apk, workspace, *, cloud=False, rclone=None, decode_only=False, probe=None):

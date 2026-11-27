@@ -1445,9 +1445,10 @@ typedef struct {
 - (void)tick:(NSTimer *)timer {
     if (timer) self.playbackWatchCallbacks++;
     if ([self hasAirPlay]) {
+        BOOL wasPlaying = self.playRequested;
         self.resumeVideoWatchStarted = 0;
         [self updateAirPlay];
-        [self updateTimeline];
+        if (wasPlaying || self.playRequested) [self updateTimeline];
         [self startPlaybackMonitoring];
         return;
     }

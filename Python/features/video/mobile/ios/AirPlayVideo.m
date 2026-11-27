@@ -285,6 +285,7 @@ static NSString * const LGAirPlaySelectedPrompt = @"TV selected. Press Play to w
         self.airPlaySeekPending = NO;
         [self.airPlayPlayer.currentItem cancelPendingSeeks];
     }
+    [self updateTimeline];
 }
 
 - (void)submitAirPlaySeek {
@@ -318,6 +319,7 @@ static NSString * const LGAirPlaySelectedPrompt = @"TV selected. Press Play to w
             if (finished && current >= 0) owner.airPlayConfirmedPosition = current;
             owner.airPlayClock = current;
             owner.airPlayLastProgress = NSProcessInfo.processInfo.systemUptime;
+            [owner updateTimeline];
             if (finished && owner.airPlayStartDeadline > 0)
                 owner.airPlayStartDeadline = MAX(owner.airPlayStartDeadline, owner.airPlayLastProgress + 15);
             if (!finished) [owner showStatus:@"The TV couldn’t seek to that position. Try the timeline again."];
@@ -514,6 +516,7 @@ static NSString * const LGAirPlaySelectedPrompt = @"TV selected. Press Play to w
         self.airPlayStartDeadline = 0;
         [self traceAirPlay:@"ended"];
         [self emitCommand:@"ended" value:@""];
+        [self updateTimeline];
     });
 }
 
