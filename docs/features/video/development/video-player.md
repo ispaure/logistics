@@ -59,16 +59,21 @@ actions. Keep the subtitle surface attached and refresh the current seek when
 reenabling a cue. Retire the receiver on disposal. iOS delegates bounded seeks
 through the same lock/access policy as on-screen controls. On iOS 17.4+ the
 captioned path composites VLC's video and subtitle planes at up to 30 fps,
-720 pixels on the longest side and three volatile buffers. HDR uses tagged
-10-bit samples. Lock or stop retires the timer and buffers. Earlier iOS uses
+720 pixels on the longest side and three volatile buffers. A settled pause
+holds the last submitted picture and cue with the render timer off. A paused
+seek waits for the native seek watcher, and caption or layout changes request
+a replacement sample. Play resumes regular rendering. HDR uses tagged 10-bit
+samples. Lock, access revocation, stop or close retires the timer and buffers. Earlier iOS uses
 video-only VLC PiP. [Upstream Apple sample-buffer output](https://github.com/videolan/vlc/blob/master/modules/video_output/apple/VLCSampleBufferDisplay.m)
 
 Run the module `mobile_build.validation.video_android_pip_tools --output PATH`
-for real Android action dispatch and caption pixels on an owned emulator. Use
-`video_chrome_tools --pip-controls` for iOS seek/lock checks and
-`--pip-subtitles` for system PiP on a supported simulator. Add
-`--embedded-subtitles --hdr` for 10-bit PQ checks. Physical display, sound and
-touch remain separate.
+for real Android action dispatch and caption pixels on an owned emulator. The
+Build Manager preset **iOS Subtitle PiP checks** runs the seek and lock probe
+and the SDR and 10-bit PQ caption probes sequentially on disposable iPad
+simulators. The caption probes compare render attempts, frame captures and
+Core Image composites over a two-second settled pause and check the displayed
+picture, cue and HDR tags after updates. Physical display, sound and touch
+remain separate.
 
 ## Desktop plugin lifetime
 

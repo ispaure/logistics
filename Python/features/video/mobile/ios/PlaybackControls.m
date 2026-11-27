@@ -101,7 +101,11 @@
     id value = data ? [NSJSONSerialization JSONObjectWithData:data options:0 error:nil] : nil;
     return [value isKindOfClass:NSDictionary.class] ? value : @{};
 }
+static NSArray<NSString *> *LGCaptionPictureOptions(void) {
+    return @[@"subtitle_brightness", @"subtitle_delay_ms", @"subtitle_scale"];
+}
 - (void)configurePlayback:(NSString *)settings queue:(NSString *)queue {
+    NSDictionary *previous = self.captionPiP ? [self playbackOptions] : nil;
     self.optionsJSON = settings;
     if (![self.queueJSON isEqualToString:queue]) {
         self.queueJSON = queue;
@@ -121,6 +125,14 @@
     }
     [self applyPlaybackOptions];
     [self updateInlineSubtitleBrightness];
+    if (previous) {
+        NSDictionary *current = [self playbackOptions];
+        for (NSString *key in LGCaptionPictureOptions()) {
+            if (previous[key] == current[key] || [previous[key] isEqual:current[key]]) continue;
+            [self.captionPiP requestFrame];
+            break;
+        }
+    }
     [self updateVideoHeader];
     [self refreshVisibleTimeline];
 }
@@ -248,14 +260,18 @@
     if ([aspect isEqualToString:@"fill"] && bounds.size.width > 0 && bounds.size.height > 0)
         [self.player setCropRatioWithNumerator:(unsigned)bounds.size.width denominator:(unsigned)bounds.size.height];
     else [self.player setCropRatioWithNumerator:0 denominator:0];
+    [self.captionPiP requestFrame];
 }
 - (void)setting:(NSString *)key value:(id)value {
     if (self.controlsLocked || ![self canPlay:NO]) return;
-    NSMutableDictionary *options = [[self playbackOptions] mutableCopy]; options[key] = value;
+    NSMutableDictionary *options = [[self playbackOptions] mutableCopy];
+    BOOL captionChanged = self.captionPiP && [LGCaptionPictureOptions() containsObject:key] && ![options[key] isEqual:value];
+    options[key] = value;
     NSData *data = [NSJSONSerialization dataWithJSONObject:options options:0 error:nil];
     self.optionsJSON = [[NSString alloc] initWithData:data encoding:NSUTF8StringEncoding];
     if ([key isEqualToString:@"subtitle_brightness"]) [self updateInlineSubtitleBrightness];
     else if (![key isEqualToString:@"pip_subtitles"] && ![key isEqualToString:@"autoplay_next"]) [self applyPlaybackOptions];
+    if (captionChanged) [self.captionPiP requestFrame];
     NSData *update = [NSJSONSerialization dataWithJSONObject:@{key: value} options:0 error:nil];
     [self emitCommand:@"settings" value:[[NSString alloc] initWithData:update encoding:NSUTF8StringEncoding]];
 }

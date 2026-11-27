@@ -5,13 +5,23 @@
 // All pixels remain volatile. UIKit/layer capture runs on MAIN, only during PiP.
 #import <AVKit/AVKit.h>
 #import <CoreImage/CoreImage.h>
+#import <objc/runtime.h>
+
+static char LGCaptionPiPCueUpdateKey;
+static void (*LGDrawPiPSubpicture)(UIView *, SEL, id);
+
+static void LGNotifyPiPSubpicture(UIView *view, SEL selector, id cue) {
+    LGDrawPiPSubpicture(view, selector, cue);
+    dispatch_block_t update = objc_getAssociatedObject(view, &LGCaptionPiPCueUpdateKey);
+    if (update) update();
+}
 
 static CIImage *LGAdjustCaptionBrightness(CIImage *caption, NSString *level, BOOL hdr) {
     return LGScaleCaptionRGB(caption, LGCaptionGain(level, hdr));
 }
 
 API_AVAILABLE(ios(17.4))
-@interface LGCaptionPictureInPicture : NSObject <VLCPictureInPictureWindowControlling,
+@interface LGCaptionPictureInPicture : NSObject <LGCaptionPiPControlling,
     AVPictureInPictureControllerDelegate, AVPictureInPictureSampleBufferPlaybackDelegate>
 @property(nonatomic, weak) LGVideoController *owner;
 @property(nonatomic, strong) AVPictureInPictureController *controller;
@@ -24,7 +34,8 @@ API_AVAILABLE(ios(17.4))
 @property(nonatomic) NSUInteger renderAttempts, framesCaptured, framesComposited;
 @property(nonatomic) NSUInteger framesProduced;
 @property(nonatomic) BOOL starting, restoring, requested;
-@property(nonatomic) NSTimeInterval startDeadline;
+@property(nonatomic) NSTimeInterval startDeadline, refreshDeadline;
+@property(nonatomic, weak) UIView *observedCueView;
 @property(nonatomic) void (^stateChangeEventHandler)(BOOL);
 - (void)renderFrame;
 @end
@@ -51,6 +62,8 @@ API_AVAILABLE(ios(17.4))
 }
 - (void)dealloc {
     [_timer invalidate];
+    if (_observedCueView)
+        objc_setAssociatedObject(_observedCueView, &LGCaptionPiPCueUpdateKey, nil, OBJC_ASSOCIATION_COPY_NONATOMIC);
     if (_pool) CVPixelBufferPoolRelease(_pool);
 }
 - (AVSampleBufferDisplayLayer *)sourceLayer {
@@ -98,15 +111,6 @@ API_AVAILABLE(ios(17.4))
 - (void)renderFrame {
     self.renderAttempts++;
     LGVideoController *owner = self.owner;
-    if (!owner || owner.retired || owner.lockHidden || ![owner canPlay:YES]) {
-        [self stopPictureInPicture]; return;
-    }
-    if (self.starting && NSProcessInfo.processInfo.systemUptime > self.startDeadline) {
-        [self stopPictureInPicture];
-        [owner showStatus:@"Picture in picture is not ready. Start playback and try again."];
-        return;
-    }
-    if (!CGRectEqualToRect(self.layer.frame, owner.movie.bounds)) self.layer.frame = owner.movie.bounds;
     if (!self.layer.readyForMoreMediaData) return;
     CVPixelBufferRef source = [[self sourceLayer].sampleBufferRenderer copyDisplayedPixelBuffer];
     if (!source) return;
@@ -160,7 +164,14 @@ API_AVAILABLE(ios(17.4))
         video = [video imageByApplyingTransform:CGAffineTransformMakeScale(sx, sy)];
         video = [video imageByApplyingTransform:CGAffineTransformMakeTranslation(target.origin.x, target.origin.y)];
         video = [video imageByCompositingOverImage:[[CIImage imageWithColor:CIColor.blackColor] imageByCroppingToRect:canvas]];
-        UIImage *plane = [self subtitlePlane:size];
+        // A deselected track can leave an old subtitle bitmap on a paused
+        // drawable until VLC next redraws it.
+        BOOL drawCaption = owner.playRequested;
+        if (!drawCaption) {
+            for (VLCMediaPlayerTrack *track in owner.player.textTracks)
+                if (track.isSelected) { drawCaption = YES; break; }
+        }
+        UIImage *plane = drawCaption ? [self subtitlePlane:size] : nil;
         CIImage *image = video;
         if (plane) {
             CIImage *caption = LGAdjustCaptionBrightness([CIImage imageWithCGImage:plane.CGImage],
@@ -200,11 +211,87 @@ API_AVAILABLE(ios(17.4))
             if (self.layer.status == AVQueuedSampleBufferRenderingStatusFailed) [self.layer flush];
             [self.layer enqueueSampleBuffer:sample];
             self.framesProduced++;
+            self.refreshDeadline = 0;
         }
         if (sample) CFRelease(sample);
         if (description) CFRelease(description);
         CVPixelBufferRelease(pixels);
     } @finally { CVPixelBufferRelease(source); }
+}
+- (BOOL)isPlaying {
+    LGVideoController *owner = self.owner;
+    return owner.playRequested && !owner.pausePending && !owner.ended &&
+        owner.player.state == VLCMediaPlayerStatePlaying && owner.player.isPlaying;
+}
+- (BOOL)hasPendingFrame {
+    return self.refreshDeadline > 0 && self.owner.pausedSeekDeadline == 0;
+}
+- (void)updateRenderTimer {
+    if (!self.layer.superlayer || !(self.starting || [self isPlaying] || [self hasPendingFrame])) {
+        [self.timer invalidate];
+        self.timer = nil;
+        return;
+    }
+    if (self.timer.valid) return;
+    __weak LGCaptionPictureInPicture *weak = self;
+    self.timer = [NSTimer timerWithTimeInterval:1.0 / 30 repeats:YES block:^(NSTimer *timer) {
+        [weak renderTick];
+    }];
+    [NSRunLoop.mainRunLoop addTimer:self.timer forMode:NSRunLoopCommonModes];
+}
+- (void)requestFrame {
+    if (!self.layer.superlayer) return;
+    self.refreshDeadline = self.starting ? self.startDeadline : NSProcessInfo.processInfo.systemUptime + 2.5;
+    [self updateRenderTimer];
+}
+- (void)observeCueView:(UIView *)surface {
+    if (self.observedCueView == surface) return;
+    if (self.observedCueView)
+        objc_setAssociatedObject(self.observedCueView, &LGCaptionPiPCueUpdateKey, nil, OBJC_ASSOCIATION_COPY_NONATOMIC);
+    self.observedCueView = nil;
+    if (!surface) return;
+    if (!LGDrawPiPSubpicture) {
+        SEL selector = NSSelectorFromString(@"drawSubpicture:");
+        Class cls = NSClassFromString(@"VLCSampleBufferSubpictureView");
+        Method method = class_getInstanceMethod(cls, selector);
+        if (!method) return;
+        LGDrawPiPSubpicture = (void (*)(UIView *, SEL, id))method_setImplementation(method, (IMP)LGNotifyPiPSubpicture);
+    }
+    self.observedCueView = surface;
+    __weak LGCaptionPictureInPicture *weak = self;
+    // VLC updates the pending subpicture even if the drawable is offscreen.
+    objc_setAssociatedObject(surface, &LGCaptionPiPCueUpdateKey, ^{
+        LGCaptionPictureInPicture *strong = weak;
+        if (![strong isPlaying]) [strong requestFrame];
+    }, OBJC_ASSOCIATION_COPY_NONATOMIC);
+}
+- (void)sourceLayoutChanged {
+    if (!self.layer.superlayer) return;
+    UIView *surface = LGSubtitleSurface(self.owner.movie);
+    CGRect bounds = self.owner.movie.bounds;
+    if (surface == self.observedCueView && CGRectEqualToRect(self.layer.frame, bounds)) return;
+    self.layer.frame = bounds;
+    [self observeCueView:surface];
+    [self requestFrame];
+}
+- (void)renderTick {
+    LGVideoController *owner = self.owner;
+    if (!owner || owner.retired || owner.lockHidden || ![owner canPlay:YES]) {
+        [self stopPictureInPicture]; return;
+    }
+    NSTimeInterval now = NSProcessInfo.processInfo.systemUptime;
+    if (self.starting && now >= self.startDeadline) {
+        [self stopPictureInPicture];
+        [owner showStatus:@"Picture in picture is not ready. Start playback and try again."];
+        return;
+    }
+    if (self.refreshDeadline <= now) self.refreshDeadline = 0;
+    if ([self isPlaying] || [self hasPendingFrame]) [self renderFrame];
+    if (self.starting && !self.requested && self.layer.readyForDisplay && self.controller.pictureInPicturePossible) {
+        self.requested = YES;
+        [self.controller startPictureInPicture];
+    }
+    [self updateRenderTimer];
 }
 - (void)startPictureInPicture {
     if (![self.owner canPlay:YES] || self.starting || self.controller.pictureInPictureActive) return;
@@ -213,22 +300,16 @@ API_AVAILABLE(ios(17.4))
     self.layer.frame = self.owner.movie.bounds;
     [self.owner configureVideoDynamicRange:self.layer];
     [self.owner.movie.layer addSublayer:self.layer];
-    __weak LGCaptionPictureInPicture *weak = self;
-    self.timer = [NSTimer timerWithTimeInterval:1.0 / 30 repeats:YES block:^(NSTimer *timer) {
-        LGCaptionPictureInPicture *strong = weak;
-        [strong renderFrame];
-        if (strong.starting && !strong.requested && strong.layer.readyForDisplay && strong.controller.pictureInPicturePossible) {
-            strong.requested = YES;
-            [strong.controller startPictureInPicture];
-        }
-    }];
-    [NSRunLoop.mainRunLoop addTimer:self.timer forMode:NSRunLoopCommonModes];
+    [self observeCueView:LGSubtitleSurface(self.owner.movie)];
+    [self requestFrame];
     [self invalidatePlaybackState];
-    [self renderFrame];
+    if (self.layer.superlayer) [self renderTick];
 }
 - (void)discardFrames {
     self.starting = NO;
+    self.refreshDeadline = 0;
     [self.timer invalidate]; self.timer = nil;
+    [self observeCueView:nil];
     [self.layer flushAndRemoveImage];
     [self.layer removeFromSuperlayer];
     if (self.pool) { CVPixelBufferPoolRelease(self.pool); _pool = NULL; }
@@ -240,8 +321,10 @@ API_AVAILABLE(ios(17.4))
     [self setActive:NO];
 }
 - (void)setActive:(BOOL)active {
+    if (active && !self.layer.superlayer) return;
     self.starting = NO;
     self.owner.pipActive = active;
+    [self updateRenderTimer];
     [self.owner startPlaybackMonitoring];
     [self.owner updateScreenAwake];
     [self.owner setControlsShown:YES];
@@ -249,6 +332,9 @@ API_AVAILABLE(ios(17.4))
     if (self.stateChangeEventHandler) self.stateChangeEventHandler(active);
 }
 - (void)invalidatePlaybackState {
+    if (self.layer.superlayer && ![self.owner canPlay:YES]) {
+        [self stopPictureInPicture]; return;
+    }
     if (!self.layer.controlTimebase) return;
     CMTimebaseSetTime(self.layer.controlTimebase, CMClockGetTime(CMClockGetHostTimeClock()));
     float rate = self.owner.player.rate;
@@ -256,6 +342,7 @@ API_AVAILABLE(ios(17.4))
         ? (isfinite(rate) && rate > 0 ? rate : 1) : 0);
     self.controller.requiresLinearPlayback = ![self.owner isMediaSeekable];
     [self.controller invalidatePlaybackState];
+    [self updateRenderTimer];
 }
 - (void)pictureInPictureControllerWillStartPictureInPicture:(AVPictureInPictureController *)controller { [self setActive:YES]; }
 - (void)pictureInPictureControllerDidStartPictureInPicture:(AVPictureInPictureController *)controller { [self setActive:YES]; }
@@ -284,7 +371,9 @@ API_AVAILABLE(ios(17.4))
         CMTimeMake([self.owner positionMilliseconds], 1000)), duration);
 }
 - (BOOL)pictureInPictureControllerIsPlaybackPaused:(AVPictureInPictureController *)controller { return !self.owner.playRequested || self.owner.pausePending; }
-- (void)pictureInPictureController:(AVPictureInPictureController *)controller didTransitionToRenderSize:(CMVideoDimensions)size {}
+- (void)pictureInPictureController:(AVPictureInPictureController *)controller didTransitionToRenderSize:(CMVideoDimensions)size {
+    [self requestFrame];
+}
 - (void)pictureInPictureController:(AVPictureInPictureController *)controller skipByInterval:(CMTime)interval completionHandler:(void (^)(void))completion {
     CMTime milliseconds = CMTimeConvertScale(interval, 1000, kCMTimeRoundingMethod_Default);
     [self.owner seekBy:CMTIME_IS_NUMERIC(milliseconds) ? milliseconds.value : 0 completion:^{
@@ -293,7 +382,7 @@ API_AVAILABLE(ios(17.4))
 }
 @end
 
-static id<VLCPictureInPictureWindowControlling> LGCreateCaptionPiP(LGVideoController *owner) {
+static id<LGCaptionPiPControlling> LGCreateCaptionPiP(LGVideoController *owner) {
     if (@available(iOS 17.4, *)) return [[LGCaptionPictureInPicture alloc] initWithOwner:owner];
     return nil;
 }

@@ -106,6 +106,11 @@ static NSString *LGVideoAudioLabel(NSUInteger number, NSArray<NSString *> *names
 @end
 
 @class LGVideoController;
+@protocol LGCaptionPiPControlling <VLCPictureInPictureWindowControlling>
+- (void)requestFrame;
+- (void)sourceLayoutChanged;
+@end
+
 // Modern PiP is owned by the caption compositor. Expose only drawable methods
 // to VLC so its automatic background PiP cannot replace the captioned stream.
 @interface LGCaptionVideoDrawable : NSObject <VLCDrawable>
@@ -237,7 +242,8 @@ static NSString *LGVideoAudioLabel(NSUInteger number, NSArray<NSString *> *names
 @property(nonatomic) NSUInteger chromeGeneration;
 @property(nonatomic, strong) NSTimer *controlsTimer;
 @property(nonatomic, strong) NSTimer *timer;
-@property(nonatomic, strong) id<VLCPictureInPictureWindowControlling> pipController, captionPiP;
+@property(nonatomic, strong) id<VLCPictureInPictureWindowControlling> pipController;
+@property(nonatomic, strong) id<LGCaptionPiPControlling> captionPiP;
 @property(nonatomic, strong) LGCaptionVideoDrawable *captionDrawable;
 @property(nonatomic, strong) NSMutableArray<VLCRendererDiscoverer *> *discoverers;
 @property(nonatomic) BOOL pipActive, subtitlePiPEnabled;
@@ -278,7 +284,7 @@ static NSString *LGVideoAudioLabel(NSUInteger number, NSArray<NSString *> *names
 - (int64_t)nativeTimeMilliseconds;
 @end
 
-static id<VLCPictureInPictureWindowControlling> LGCreateCaptionPiP(LGVideoController *owner);
+static id<LGCaptionPiPControlling> LGCreateCaptionPiP(LGVideoController *owner);
 
 @interface LGVideoController (AudioSwitch)
 - (BOOL)switchAudioTrack:(VLCMediaPlayerTrack *)track;
@@ -604,6 +610,7 @@ typedef struct {
     }
     for (UIView *surface in self.movie.subviews) surface.frame = self.movie.bounds;
     [self configureVideoDynamicRange:self.movie.layer];
+    [self.captionPiP sourceLayoutChanged];
 }
 - (BOOL)permitsExternalDisplay {
     return !self.retired && !self.restricted && !self.lockHidden && !self.externalVideoRevoked &&
@@ -1314,6 +1321,7 @@ typedef struct {
 }
 - (void)protectedData:(NSNotification *)notification {
     [self traceAirPlay:@"protected-data-unavailable"];
+    if (self.captionPiP && self.pipActive) [self.captionPiP stopPictureInPicture];
     if (self.restricted) [self suspendForLock];
     else if ([self hasAirPlay]) {
         // Device lock does not revoke an ordinary movie already playing on TV.
@@ -1453,6 +1461,8 @@ typedef struct {
 
 - (void)tick:(NSTimer *)timer {
     if (timer) self.playbackWatchCallbacks++;
+    // The grant can be revoked while paused with the compositor asleep.
+    if (self.captionPiP && self.pipActive && ![self canPlay:YES]) [self.captionPiP stopPictureInPicture];
     if ([self hasAirPlay]) {
         BOOL wasPlaying = self.playRequested;
         self.resumeVideoWatchStarted = 0;
@@ -1533,7 +1543,10 @@ typedef struct {
         BOOL landed = !self.pausePending && [self canPlay:NO] && now - self.seekSubmittedAt >= .5 &&
             position >= 0 && llabs(position - self.progressSeek) <= 750 &&
             (seekStats.displayedPictures > self.seekFrameBaseline || seekStats.playedAudioBuffers > self.seekAudioBaseline);
-        if (landed || now >= self.pausedSeekDeadline) self.pausedSeekDeadline = 0;
+        if (landed || now >= self.pausedSeekDeadline) {
+            self.pausedSeekDeadline = 0;
+            [self.captionPiP requestFrame];
+        }
         if (landed) {
             self.pausedConfirmedPosition = position;
             [self emitCommand:@"progress" value:[NSString stringWithFormat:@"%lld", position]];
@@ -1630,6 +1643,7 @@ typedef struct {
             !self.player.isPlaying) {
             self.rateChangePending = NO;
             [self applyPlaybackRate];
+            if (!self.playRequested) [self.captionPiP requestFrame];
         } else if (state == VLCMediaPlayerStateStopped || state == VLCMediaPlayerStateError) {
             self.rateChangePending = NO;
         }
@@ -1712,7 +1726,13 @@ typedef struct {
                     unselectedId:(NSString *)unselectedId {
     if (type != VLCMediaTrackTypeText) return;
     dispatch_async(dispatch_get_main_queue(), ^{
+        if (self.retired) return;
         [self invalidateInlineSubtitleLayout];
+        // A newly selected decoder may need preroll to paint the paused cue.
+        if (self.captionPiP && self.pipActive && !self.playRequested && self.pausedSeekDeadline == 0 &&
+            selectedId.length && self.player.isSeekable && [self canPlay:YES])
+            [self seekToMilliseconds:[self positionMilliseconds]];
+        [self.captionPiP requestFrame];
     });
 }
 
@@ -2017,6 +2037,7 @@ typedef struct {
     view.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
     [self.movie addSubview:view];
     [self configureVideoDynamicRange:view.layer];
+    [self.captionPiP sourceLayoutChanged];
     [self updateInlineSubtitleBrightness];
     [self updateInlineSubtitles];
 }
