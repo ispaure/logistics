@@ -2010,9 +2010,6 @@ static char LGVideoCastMenuKey;
 - (void)presentationControllerDidDismiss:(UIPresentationController *)presentationController {
     [self playbackDialogDismissed:presentationController.presentedViewController];
 }
-- (void)popoverPresentationControllerDidDismissPopover:(UIPopoverPresentationController *)popoverPresentationController {
-    [self playbackDialogDismissed:popoverPresentationController.presentedViewController];
-}
 - (void)closeCastPicker {
     UIViewController *presented = self.presentedViewController;
     if (self.castMenu && [self playbackDialogForPresentation:presented] == self.castMenu)
