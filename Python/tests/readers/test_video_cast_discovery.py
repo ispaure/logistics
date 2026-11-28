@@ -16,9 +16,13 @@ FIXTURES = Path(__file__).with_name('fixtures') / 'video'
 
 ANDROID_STUBS = {
     'android/os/Handler.java': '''package android.os;
+import java.util.ArrayDeque;
 public class Handler {
     public Runnable pending;
     public long when;
+    private final ArrayDeque<Runnable> posted = new ArrayDeque<>();
+    public boolean post(Runnable run) { posted.add(run); return true; }
+    public void drain() { while (!posted.isEmpty()) posted.remove().run(); }
     public boolean postAtTime(Runnable run, long when) { this.pending = run; this.when = when; return true; }
     public void removeCallbacks(Runnable run) { if (pending == run) pending = null; }
     public void advance(long now) {
@@ -39,7 +43,12 @@ public class SystemClock {
 public class Log {
     public static int d(String tag, String message) { System.out.println(tag + " " + message); return 0; }
 }''',
-    'org/videolan/libvlc/LibVLC.java': 'package org.videolan.libvlc; public class LibVLC {}',
+    'org/videolan/libvlc/LibVLC.java': '''package org.videolan.libvlc;
+public class LibVLC {
+    public int refs = 1;
+    public boolean retain() { if (refs == 0) throw new AssertionError("holding released VLC"); refs++; return true; }
+    public void release() { if (--refs < 0) throw new AssertionError("duplicate VLC release"); }
+}''',
     'org/videolan/libvlc/RendererItem.java': '''package org.videolan.libvlc;
 public class RendererItem {
     public int retains, releases;
@@ -84,12 +93,13 @@ public class RendererDiscoverer {
         return true;
     }
     public void stop() {
-        if (!active || listener != null) throw new AssertionError("stop order or duplicate stop");
+        if (!active || listener == null) throw new AssertionError("stop order or duplicate stop");
         active = false;
         stops++;
     }
     public void release() {
-        if (released || active || listener != null) throw new AssertionError("release order or duplicate release");
+        if (released || active) throw new AssertionError("release order or duplicate release");
+        listener = null;
         released = true;
         releases++;
     }

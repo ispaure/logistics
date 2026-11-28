@@ -55,10 +55,7 @@ final class CastDiscovery {
                 if (started == scan && started.discoverers.contains(discoverer)) receive(started, event);
             });
             if (discoverer.start()) started.discoverers.add(discoverer);
-            else {
-                discoverer.setEventListener(null);
-                discoverer.release();
-            }
+            else discoverer.release();
         }
         android.util.Log.d("VideoCastDiscovery", "start workers=" + started.discoverers.size());
     }
@@ -120,14 +117,22 @@ final class CastDiscovery {
         Scan retired = scan;
         scan = null;
         if (retired == null) return;
-        for (RendererDiscoverer discoverer : retired.discoverers) {
-            discoverer.setEventListener(null);
-            discoverer.stop();
-            discoverer.release();
-        }
+        for (RendererDiscoverer discoverer : retired.discoverers) discoverer.stop();
         for (RendererItem item : retired.items) item.release();
         retired.items.clear();
         android.util.Log.d("VideoCastDiscovery", "stop workers=" + retired.discoverers.size());
-        retired.discoverers.clear();
+        if (retired.discoverers.isEmpty()) return;
+        // VLCObject.release() cancels its Handler callbacks. Let already queued
+        // events reach the generation guard so VLC can release their item refs.
+        // Hold the instance through this turn even if the player closes now.
+        vlc.retain();
+        handler.post(() -> {
+            try {
+                for (RendererDiscoverer discoverer : retired.discoverers) discoverer.release();
+                retired.discoverers.clear();
+            } finally {
+                vlc.release();
+            }
+        });
     }
 }

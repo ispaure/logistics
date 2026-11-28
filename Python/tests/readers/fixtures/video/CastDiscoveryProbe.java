@@ -18,7 +18,8 @@ public final class CastDiscoveryProbe {
         int[] changes = {0}, disconnects = {0};
         RendererItem[] active = {null};
         CastDiscovery[] owner = {null};
-        owner[0] = new CastDiscovery(new LibVLC(), queue, () -> changes[0]++, item -> {
+        LibVLC vlc = new LibVLC();
+        owner[0] = new CastDiscovery(vlc, queue, () -> changes[0]++, item -> {
             if (active[0] != item) return;
             disconnects[0]++;
             active[0] = null;
@@ -44,9 +45,20 @@ public final class CastDiscoveryProbe {
         discovery.dismiss();
         queue.advance(19_999);
         check(discovery.contains(first), "scan alive before deadline");
+        RendererDiscoverer oldWorker = RendererDiscoverer.worker;
+        RendererItem queued = new RendererItem(10);
+        queued.retain(); // The native event runnable holds its own reference.
+        queue.post(() -> {
+            if (oldWorker.listener != null) {
+                oldWorker.listener.onEvent(new RendererDiscoverer.Event(1, queued));
+                queued.release();
+            }
+        });
         queue.advance(20_000);
         check(RendererDiscoverer.stops == 1 && first.releases == 1 && discovery.items().isEmpty(), "one stop and release at deadline");
         discovery.open();
+        queue.drain();
+        check(queued.retains == 1 && queued.releases == 1 && !discovery.contains(queued), "queued native event released without changing next scan");
         RendererDiscoverer.EventListener current = RendererDiscoverer.worker.listener;
         RendererItem selected = new RendererItem(22);
         RendererItem alias = new RendererItem(22);
@@ -79,6 +91,10 @@ public final class CastDiscoveryProbe {
         discovery.stop();
         discovery.stop();
         queue.advance(110_000);
+        vlc.release(); // The closing player drops its hold before the queued cleanup.
+        check(vlc.refs == 3, "retiring worker groups keep the native instance alive");
+        queue.drain();
+        check(vlc.refs == 0, "queued cleanup released the native instance");
         check(RendererDiscoverer.starts == 4 && RendererDiscoverer.stops == 4 && RendererDiscoverer.releases == 8,
             "close during grace; four retired workers and four failed starts released once");
         System.out.println("Android generated receivers: 4 starts, 4 stops, 4 releases, 4 failed starts released, 1 route loss");
