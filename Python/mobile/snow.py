@@ -77,10 +77,10 @@ class SeasonalSnow:
         boundary = datetime.combine(next_snow_boundary(today), datetime.min.time(), now.tzinfo).timestamp()
         if self.boundary != boundary:
             self.cancel_deadline()
-            self.boundary = boundary
-            # The loop's clock is monotonic. Convert both local times to
-            # timestamps so a change of UTC offset between them is included.
+            # Convert both local times to timestamps so the relative delay
+            # includes any change of UTC offset between them.
             self.deadline = self.app.loop.call_later(max(0.001, boundary - now.timestamp()), self.boundary_reached)
+            self.boundary = boundary
 
         if not snow_enabled(today=today):
             self.remove()
