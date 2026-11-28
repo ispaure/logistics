@@ -30,10 +30,12 @@ public final class VideoAudioTailQAActivity extends Activity {
 
     private final Handler handler = new Handler(Looper.getMainLooper());
     private final JSONArray samples = new JSONArray();
+    private final JSONArray awakeChecks = new JSONArray();
     private final String run = Long.toString(SystemClock.elapsedRealtimeNanos());
     private VideoPlayer video;
     private File movie;
     private boolean finished, videoTail, captions;
+    private boolean wakeLease, otherOwner, decorInitiallyAwake, failedRestoreChecked;
     private int stage, selectedTrack, originalAudioTrack = -1, audioBeforeSwitch;
     private long started, changed, held;
     private BackgroundPhase backgroundPhase;
@@ -46,6 +48,8 @@ public final class VideoAudioTailQAActivity extends Activity {
         try {
             videoTail = getIntent().getBooleanExtra("video_tail", false);
             captions = getIntent().getBooleanExtra("captions", false);
+            wakeLease = getIntent().getBooleanExtra("wake_lease", false);
+            decorInitiallyAwake = getWindow().getDecorView().getKeepScreenOn();
             if (getIntent().getBooleanExtra("background_resume", false)) backgroundPhase = BackgroundPhase.STARTUP;
             movie = new File(getCacheDir(), "tail.mkv");
             try (InputStream input = getAssets().open(movie.getName())) {
@@ -196,6 +200,35 @@ public final class VideoAudioTailQAActivity extends Activity {
         if (!condition) throw new AssertionError(message);
     }
 
+    private void checkAwake(boolean held, String step) {
+        if (!wakeLease) return;
+        require(video.root.getKeepScreenOn() == held, "Unexpected video wake ownership at " + step);
+        require(getWindow().getDecorView().getKeepScreenOn() == (decorInitiallyAwake || otherOwner),
+            "Unexpected concurrent wake ownership at " + step);
+        awakeChecks.put(step);
+    }
+
+    private void checkBufferingHoldsLease() throws ReflectiveOperationException {
+        if (!wakeLease) return;
+        java.lang.reflect.Field buffering = VideoPlayer.class.getDeclaredField("buffering");
+        java.lang.reflect.Method updateBuffering = VideoPlayer.class.getDeclaredMethod("updateBufferingOverlay");
+        java.lang.reflect.Method updateAwake = VideoPlayer.class.getDeclaredMethod("updateScreenAwake");
+        buffering.setAccessible(true);
+        updateBuffering.setAccessible(true);
+        updateAwake.setAccessible(true);
+        boolean previous = buffering.getBoolean(video);
+        try {
+            buffering.setBoolean(video, true);
+            updateBuffering.invoke(video);
+            require(spinnerShown(video.root, "Buffering video"), "The controlled buffering overlay did not appear");
+            updateAwake.invoke(video);
+            checkAwake(true, "video-buffering");
+        } finally {
+            buffering.setBoolean(video, previous);
+            updateBuffering.invoke(video);
+        }
+    }
+
     private void checkTailRecoveryDuringAudioSwitch(long clock) throws ReflectiveOperationException {
         require(video.selectAudioTrack(1, true), "Could not begin the ordinary audio switch");
         require(spinnerShown(video.root, "Switching audio"), "Audio switch did not enter preroll");
@@ -251,6 +284,8 @@ public final class VideoAudioTailQAActivity extends Activity {
                 .put("spinning", spinning).put("switching", switching)
                 .put("seekEnabled", video.seek.isEnabled()).put("track", video.player.getAudioTrack())
                 .put("subtitle", video.player.getSpuTrack()).put("duration", video.durationMilliseconds())
+                .put("videoAwake", video.root.getKeepScreenOn())
+                .put("decorAwake", getWindow().getDecorView().getKeepScreenOn())
                 .put("backgroundPhase", backgroundPhase == null ? JSONObject.NULL : backgroundPhase.name())
                 .put("vlcViewsAttached", video.player.getVLCVout().areViewsAttached()));
             require(now - started < 75000, "Playback or the recovery check timed out at stage " + stage);
@@ -264,7 +299,13 @@ public final class VideoAudioTailQAActivity extends Activity {
                 if (playing && frames > 0 && audio > 0 && clock > 300) {
                     require(video.player.getVideoTrack() >= 0 && video.player.getAudioTrack() == 2,
                         "Ordinary startup control did not open the matching picture and audio tracks");
+                    checkAwake(true, "ordinary-video");
+                    checkBufferingHoldsLease();
                     checkTailRecoveryDuringAudioSwitch(clock);
+                    if (wakeLease) {
+                        getWindow().getDecorView().setKeepScreenOn(true);
+                        otherOwner = true;
+                    }
                     video.dispose();
                     openPlayer(false);
                     video.startByUser();
@@ -276,6 +317,22 @@ public final class VideoAudioTailQAActivity extends Activity {
                 if (playing && progress >= ready && clock >= ready && (videoTail ? frames : audio) > 0) {
                     require(!spinning && video.seek.isEnabled(), "Audio tail appears stalled or unseekable");
                     if (!videoTail) require(video.player.getVideoTrack() < 0, "Audio tail retained the finished video track");
+                    checkAwake(false, "saved-audio-only-with-other-owner");
+                    if (wakeLease && !failedRestoreChecked) {
+                        video.seekTo(0);
+                        checkAwake(false, "failed-restore-pending-picture");
+                        // Deliver a failure through the production seek path before any picture confirms it.
+                        java.lang.reflect.Method fail = VideoPlayer.class.getDeclaredMethod("failProgressSeek");
+                        fail.setAccessible(true);
+                        fail.invoke(video);
+                        require(!video.progressActive(), "Failed restoration left playback active");
+                        checkAwake(false, "failed-restore");
+                        failedRestoreChecked = true;
+                        video.seekTo(6000);
+                        video.startByUser();
+                        scheduleSample();
+                        return;
+                    }
                     if (captions && videoTail) {
                         require(clock < 10500, "Saved-tail caption was not rendered before 10.5 seconds");
                         if (!capture("saved-tail", clock)) return;
@@ -300,15 +357,18 @@ public final class VideoAudioTailQAActivity extends Activity {
             } else if (stage == 2 && now - changed > 350) {
                 require(!playing && position == 0, "Seeking while paused started playback");
                 video.startByUser();
+                checkAwake(false, "start-over-pending-picture");
                 next(now);
             } else if (stage == 3 && playing && frames > 0 && (!videoTail || audio > 0) && progress > 300) {
                 require(progress < 3850, "Start over did not restore the picture and its cue near the beginning");
                 require(video.player.getVideoTrack() >= 0,
                     "Start over did not restore the original video track");
+                checkAwake(true, "start-over-picture");
                 if (!capture("baseline", clock)) return;
                 originalAudioTrack = video.player.getAudioTrack();
                 video.seekTo(6000);
                 require(video.position() == 6000 && video.progressPosition() < 0, "Live seek was accepted before output");
+                checkAwake(false, "audio-only-commit-with-other-owner");
                 next(now);
             } else if (stage == 4) {
                 require(position >= 6000 && !video.completed(), "Live audio-tail target regressed before readiness");
@@ -321,6 +381,7 @@ public final class VideoAudioTailQAActivity extends Activity {
                         stage = 8;
                     } else {
                         video.seekTo(captions ? 550 : 0);
+                        checkAwake(false, "live-backseek-pending-picture");
                         next(now);
                     }
                 }
@@ -329,6 +390,7 @@ public final class VideoAudioTailQAActivity extends Activity {
                 require(video.player.getVideoTrack() >= 0, "Backseek did not restore the original video track");
                 require(video.player.getAudioTrack() == selectedTrack,
                     "Backseek did not restore the selected audio language");
+                checkAwake(true, "live-backseek-picture");
                 if (!capture("backseek", clock)) return;
                 next(now);
             } else if (stage == 6 && playing && progress >= (captions ? 10200 : 7000) &&
@@ -336,16 +398,20 @@ public final class VideoAudioTailQAActivity extends Activity {
                     (videoTail ? frames : audio) > 0) {
                 require(!spinning && video.seek.isEnabled(), "Natural video EOF stalled the continuing audio");
                 if (!videoTail) require(video.player.getVideoTrack() < 0, "Natural audio continuation is not audio-only");
+                checkAwake(false, "natural-audio-only-with-other-owner");
                 if (captions && videoTail) {
                     require(clock < 11600, "Natural tail caption was not rendered before A/V EOF");
                     if (!capture("natural-tail", clock)) return;
                 }
                 held = position;
-                video.pause();
+                if (wakeLease) {
+                    video.background();
+                    checkAwake(false, "audio-only-background-with-other-owner");
+                } else video.pause();
                 next(now);
             } else if (stage == 7 && now - changed > 700) {
                 require(!playing && Math.abs(position - held) <= 200, "Pause rewound the clock after natural video EOF");
-                if (captions) {
+                if (captions || wakeLease) {
                     video.startByUser();
                     stage = 9;
                 } else {
@@ -363,12 +429,14 @@ public final class VideoAudioTailQAActivity extends Activity {
                 require(clock <= 12500, "Subtitles extended playback past the final A/V sample");
                 require(video.durationMilliseconds() == 12000, "Subtitle length extended the displayed duration");
                 if (video.completed()) {
+                    checkAwake(false, "audio-only-end");
                     if (videoTail) {
                         finishWith(null);
                         return;
                     }
                     video.startByUser();
                     require(video.position() == 0 && video.progressPosition() < 0, "Replay did not start from zero");
+                    checkAwake(false, "replay-pending-picture");
                     stage = 11;
                 }
             } else if (stage == 10) {
@@ -378,6 +446,7 @@ public final class VideoAudioTailQAActivity extends Activity {
                     require(video.player.getVideoTrack() < 0, "Audio-tail language switch restored the finished picture");
                     held = position;
                     video.pause();
+                    checkAwake(false, "audio-only-pause");
                     changed = now;
                     stage = 1;
                 }
@@ -385,6 +454,7 @@ public final class VideoAudioTailQAActivity extends Activity {
                 require(progress < 3850 && video.player.getVideoTrack() >= 0,
                     "Replay did not restore the original picture near the start");
                 require(video.player.getAudioTrack() == selectedTrack, "Replay lost the selected audio language");
+                checkAwake(true, "replay-picture");
                 if (!capture("replay", clock)) return;
                 finishWith(null);
                 return;
@@ -407,8 +477,17 @@ public final class VideoAudioTailQAActivity extends Activity {
     private void finishWith(Throwable error) {
         finished = true;
         if (video != null) video.dispose();
+        if (wakeLease && error == null) {
+            try { checkAwake(false, "close-with-other-owner"); }
+            catch (AssertionError failure) { error = failure; }
+        }
+        if (otherOwner) {
+            getWindow().getDecorView().setKeepScreenOn(decorInitiallyAwake);
+            otherOwner = false;
+        }
         try {
             JSONObject report = new JSONObject().put("success", error == null).put("samples", samples).put("run", run)
+                .put("awakeChecks", awakeChecks)
                 .put("error", error == null ? "" : error.toString());
             Files.write(new File(getCacheDir(), "audio-tail-result.json").toPath(),
                 report.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8));

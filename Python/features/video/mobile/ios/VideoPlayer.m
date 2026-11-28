@@ -135,6 +135,7 @@ static NSString *LGVideoAudioLabel(NSUInteger number, NSArray<NSString *> *names
 @property(nonatomic) NSTimeInterval pausedSeekDeadline;
 @property(nonatomic) NSUInteger playbackWatchCallbacks, timelineCallbacks, cacheUpdates;
 @property(nonatomic) BOOL resumeSeekSubmitted, inputNeedsRestart, audioOnlyInput, openingSeekPending;
+@property(nonatomic) BOOL audioOnlyTail;
 @property(nonatomic) NSTimeInterval seekSubmittedAt, seekDeadline;
 @property(nonatomic) uint64_t seekAudioBaseline, seekFrameBaseline;
 @property(nonatomic) NSTimeInterval resumeVideoWatchStarted;
@@ -389,7 +390,7 @@ static char LGVideoCastMenuKey;
 - (void)updateScreenAwake {
     [self setScreenAwake:!self.retired && self.surfaceVisible && self.view.window &&
         !self.lockHidden && !self.manualResumeRequired && (!self.pausePending || self.rateChangePending) &&
-        !self.ended && !self.casting && !self.pipActive && self.playRequested &&
+        !self.ended && !self.casting && !self.pipActive && self.playRequested && !self.audioOnlyTail &&
         UIApplication.sharedApplication.applicationState == UIApplicationStateActive];
 }
 - (void)viewDidLoad {
@@ -974,6 +975,7 @@ static char LGVideoCastMenuKey;
     self.resumeSeekSubmitted = NO;
     self.seekSubmittedAt = 0;
     self.seekDeadline = 0;
+    self.seekFrameBaseline = 0;
     // Indexed MKV seeks must use the embedded cues instead of scanning every
     // preceding cluster over the retained provider's HTTP range transport.
     if ([[NSURL URLWithString:self.videoURL].pathExtension.lowercaseString isEqualToString:@"mkv"])
@@ -997,7 +999,11 @@ static char LGVideoCastMenuKey;
     [media addOption:@":no-avcodec-hurry-up"];
     [media addOption:@":no-avcodec-corrupted"];
     [media addOption:@":audio-time-stretch"];
-    if (self.audioOnlyInput) [media addOption:@":no-video"];
+    if (self.audioOnlyInput) {
+        [media addOption:@":no-video"];
+        self.audioOnlyTail = YES;
+        [self setScreenAwake:NO];
+    }
     NSDictionary *options = [self playbackOptions];
     for (NSArray *entry in @[@[@"audio_language", @"audio-language"], @[@"subtitle_language", @"sub-language"]]) {
         NSString *language = options[entry[0]];
@@ -1564,6 +1570,10 @@ static char LGVideoCastMenuKey;
         [self startPlaybackMonitoring];
         return;
     }
+    // Keep the tail's wake state through tentative reopens. An acknowledged
+    // seek and a fresh displayed picture confirm that video has returned.
+    if (self.audioOnlyTail && !self.audioOnlyInput && self.startMilliseconds < 0 &&
+        seekStats.displayedPictures > self.seekFrameBaseline) self.audioOnlyTail = NO;
     if (self.progressSeek >= 0 && self.startMilliseconds < 0 && [self nativeTimeMilliseconds] >= 0) {
         int64_t position = [self nativeTimeMilliseconds];
         if (position >= 0 && llabs(position - self.progressSeek) <= 750) {
@@ -1662,6 +1672,8 @@ static char LGVideoCastMenuKey;
             !self.manualResumeRequired && !self.networkResumePending &&
             [self canPlay:self.casting || self.pipActive]) [self.player play];
         if (state == VLCMediaPlayerStateOpening && self.startMilliseconds > 0) {
+            if (self.audioOnlyTail && !self.audioOnlyInput)
+                self.seekFrameBaseline = [self playbackStats].displayedPictures;
             self.player.time = [VLCTime timeWithNumber:@(self.startMilliseconds)];
         }
         if (state == VLCMediaPlayerStatePlaying) {
@@ -1672,8 +1684,11 @@ static char LGVideoCastMenuKey;
             self.player.audio.muted = self.resumeMuted;
             if (self.startMilliseconds >= 0) {
                 int64_t seekTolerance = (int64_t)(1500 * MAX(1.f, fabsf(self.player.rate)));
-                if (llabs([self nativeTimeMilliseconds] - self.startMilliseconds) >= seekTolerance)
+                if (llabs([self nativeTimeMilliseconds] - self.startMilliseconds) >= seekTolerance) {
+                    if (self.audioOnlyTail && !self.audioOnlyInput)
+                        self.seekFrameBaseline = [self playbackStats].displayedPictures;
                     self.player.time = [VLCTime timeWithNumber:@(self.startMilliseconds)];
+                }
                 self.resumeSeekSubmitted = YES;
             }
             self.ended = NO;

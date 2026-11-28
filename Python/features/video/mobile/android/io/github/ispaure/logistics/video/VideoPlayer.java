@@ -152,6 +152,7 @@ public final class VideoPlayer {
     private boolean watchScheduled;
     private long startupVideoSeek = -1;
     private boolean inputWithoutVideo;
+    private boolean audioOnlyTail;
     private int lastAudioOnlyTrack = -1;
     private boolean liveVideoOutput, confirmingStartupVideoSeek, startupSeekReset, startupSeekBuffered;
     private long startupSeekClock = -1;
@@ -1201,7 +1202,11 @@ public final class VideoPlayer {
         if (declaredDuration > 0) {
             media.addOption(String.format(java.util.Locale.ROOT, ":stop-time=%.3f", declaredDuration / 1000.0));
         }
-        if (tail == Tail.AUDIO) media.addOption(":no-video");
+        if (inputWithoutVideo) {
+            media.addOption(":no-video");
+            audioOnlyTail = true;
+            root.setKeepScreenOn(false);
+        }
         if (tail == Tail.VIDEO) media.addOption(":no-audio");
         if (reopenAudioTrack >= 0) {
             media.addOption(":audio-track-id=" + reopenAudioTrack);
@@ -1634,6 +1639,9 @@ public final class VideoPlayer {
             return;
         }
         confirmProgressSeek(now, clock, frames, audio);
+        // The seek can be acknowledged by audio before a fresh picture.
+        if (audioOnlyTail && !inputWithoutVideo && progressSeek < 0 && frames > framesAtSeek)
+            audioOnlyTail = false;
         if (progressSeek >= 0 && seekIssuedAt >= 0 && playRequested && !networkWaiting &&
                 now - seekIssuedAt >= SEEK_TIMEOUT_MS && allowed(false)) {
             failProgressSeek();
@@ -1670,7 +1678,8 @@ public final class VideoPlayer {
     private void updateScreenAwake() {
         boolean pip = Build.VERSION.SDK_INT >= 26 && activity.isInPictureInPictureMode();
         root.setKeepScreenOn(attached && !done && !lockHidden && !manualResumeRequired
-                && playRequested && !pausePending && !ended && !casting && externalDisplay == null && !pip);
+                && playRequested && !pausePending && !ended && !casting && externalDisplay == null && !pip
+                && !audioOnlyTail);
     }
 
     public boolean progressActive() { return !done && !lockHidden && playRequested && !ended; }
@@ -2145,15 +2154,18 @@ public final class VideoPlayer {
     private void confirmProgressSeek(long now, long clock, long frames, long audio) {
         if (startupVideoSeek >= 0 || progressSeek < 0 || seekIssuedAt < 0 || !playRequested || !player.isPlaying() ||
                 now - seekIssuedAt < 500 || clock <= progressSeek + 100) return;
+        boolean seekHasVideoOutput = confirmingStartupVideoSeek && liveVideoOutput && startupSeekClock > progressSeek + 100;
         if (!casting && frames <= framesAtSeek && audio <= audioAtSeek) {
             // A live VOUT can confirm a seek without picture counters only
             // when VLC completed a new buffering cycle and reported its clock.
-            if (!confirmingStartupVideoSeek || !liveVideoOutput || startupSeekClock <= progressSeek + 100) return;
+            if (!seekHasVideoOutput) return;
             clock = startupSeekClock;
         }
         // A backwards seek can expose the prior clock until VLC handles it.
         long maxAdvance = (long)((now - seekIssuedAt) * Math.max(1f, player.getRate())) + 1500;
         if (clock - progressSeek > maxAdvance) return;
+        if (!inputWithoutVideo && frames == 0 && seekHasVideoOutput && startupSeekClock - progressSeek <= maxAdvance)
+            audioOnlyTail = false;
         progressSeek = seekIssuedAt = resume = -1;
         confirmingStartupVideoSeek = false;
         resumeSeekSubmitted = false;

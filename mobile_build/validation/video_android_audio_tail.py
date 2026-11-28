@@ -29,11 +29,44 @@ from mobile_build.validation.video_android_pip_tools import BUNDLE, ROOT, projec
 ACTIVITY = 'VideoAudioTailQAActivity'
 
 
+def make_fixture(movie, video_seconds, audio_seconds, *, captions=False, avc_aac=False,
+                 stereo_aac=False, vp8_aac=False):
+    other_audio = ['-f', 'lavfi', '-i', f'sine=frequency=880:sample_rate=48000:duration={audio_seconds}']
+    other_track = ['-map', '2:a', '-metadata:s:a:0', 'language=eng',
+                   '-metadata:s:a:1', 'language=fra']
+    subtitle_source, subtitle_track = [], []
+    if captions:
+        cues = movie.with_suffix('.srt')
+        cues.write_text('1\n00:00:00,100 --> 00:00:03,950\n<font color="#ffff00">BASELINE CAPTION</font>\n\n'
+                        '2\n00:00:06,000 --> 00:00:20,000\n<font color="#ffff00">TAIL CAPTION</font>\n')
+        subtitle_source = ['-i', str(cues)]
+        subtitle_track = ['-map', '3:s', '-c:s', 'srt',
+            '-metadata:s:s:0', 'language=eng', '-disposition:s:0', 'default']
+    picture = 'color=c=0x102040:' if captions else 'testsrc2='
+    if avc_aac:
+        video_codec = ['-c:v', 'libx264', '-preset', 'fast', '-pix_fmt', 'yuv420p', '-bf', '2']
+    elif vp8_aac:
+        video_codec = ['-c:v', 'libvpx', '-pix_fmt', 'yuv420p', '-threads', '1']
+    else:
+        video_codec = ['-c:v', 'libx265', '-preset', 'ultrafast', '-pix_fmt', 'yuv420p10le',
+                       '-x265-params', 'pools=1:frame-threads=1:log-level=error', '-bf', '2']
+    audio_codec = ['-c:a', 'aac', '-ac', '2'] if avc_aac or stereo_aac or vp8_aac else ['-c:a', 'eac3', '-ac', '6']
+    subprocess.run(['ffmpeg', '-hide_banner', '-loglevel', 'error', '-f', 'lavfi', '-i',
+        f'{picture}size=160x90:rate=12:duration={video_seconds}', '-f', 'lavfi', '-i',
+        f'sine=frequency=440:sample_rate=48000:duration={audio_seconds}', *other_audio, *subtitle_source,
+        '-map', '0:v', '-map', '1:a', *other_track, *subtitle_track,
+        *video_codec, '-g', '24', *audio_codec, str(movie)], check=True)
+    if captions:
+        cues.unlink()
+
+
 def run(output, image=None, model=None, *, video_tail=False, captions=False, startup_control=False,
-        avc_aac=False, stereo_aac=False, background_resume=False):
+        avc_aac=False, stereo_aac=False, vp8_aac=False, background_resume=False, wake_lease=False):
+    if wake_lease:
+        startup_control = True
     if video_tail and startup_control:
         raise ValueError('The ordinary startup control compares the forward restore path')
-    if background_resume and (video_tail or captions or startup_control or stereo_aac):
+    if background_resume and (video_tail or captions or startup_control or stereo_aac or vp8_aac):
         raise ValueError('Background resume uses its own ordinary H.264/AAC fixture')
     output.mkdir(parents=True, exist_ok=False)
     options, _ = manager_settings.settings(ROOT / 'mobile_build')
@@ -53,29 +86,8 @@ def run(output, image=None, model=None, *, video_tail=False, captions=False, sta
         if background_resume:
             video_seconds = audio_seconds = 25
             avc_aac = True
-        other_audio = ['-f', 'lavfi', '-i', f'sine=frequency=880:sample_rate=48000:duration={audio_seconds}']
-        other_track = ['-map', '2:a', '-metadata:s:a:0', 'language=eng',
-                       '-metadata:s:a:1', 'language=fra']
-        subtitle_source, subtitle_track = [], []
-        if captions:
-            cues = workspace / 'captions.srt'
-            cues.write_text('1\n00:00:00,100 --> 00:00:03,950\n<font color="#ffff00">BASELINE CAPTION</font>\n\n'
-                            '2\n00:00:06,000 --> 00:00:20,000\n<font color="#ffff00">TAIL CAPTION</font>\n')
-            subtitle_source = ['-i', str(cues)]
-            subtitle_track = ['-map', '3:s', '-c:s', 'srt',
-                '-metadata:s:s:0', 'language=eng', '-disposition:s:0', 'default']
-        picture = 'color=c=0x102040:' if captions else 'testsrc2='
-        video_codec = (
-            ['-c:v', 'libx264', '-preset', 'fast', '-pix_fmt', 'yuv420p'] if avc_aac else
-            ['-c:v', 'libx265', '-preset', 'ultrafast', '-pix_fmt', 'yuv420p10le',
-             '-x265-params', 'pools=1:frame-threads=1:log-level=error']
-        )
-        audio_codec = ['-c:a', 'aac', '-ac', '2'] if avc_aac or stereo_aac else ['-c:a', 'eac3', '-ac', '6']
-        subprocess.run(['ffmpeg', '-hide_banner', '-loglevel', 'error', '-f', 'lavfi', '-i',
-            f'{picture}size=160x90:rate=12:duration={video_seconds}', '-f', 'lavfi', '-i',
-            f'sine=frequency=440:sample_rate=48000:duration={audio_seconds}', *other_audio, *subtitle_source,
-            '-map', '0:v', '-map', '1:a', *other_track, *subtitle_track,
-            *video_codec, '-g', '24', '-bf', '2', *audio_codec, str(movie)], check=True)
+        make_fixture(movie, video_seconds, audio_seconds, captions=captions,
+                     avc_aac=avc_aac, stereo_aac=stereo_aac, vp8_aac=vp8_aac)
         (output / 'fixture.json').write_bytes(subprocess.check_output(
             ['ffprobe', '-v', 'error', '-show_streams', '-of', 'json', str(movie)]))
         with (output / 'android-build.log').open('w') as log:
@@ -98,7 +110,7 @@ def run(output, image=None, model=None, *, video_tail=False, captions=False, sta
                 BUNDLE + '/io.github.ispaure.logistics.video.' + ACTIVITY, '--ez', 'video_tail',
                 str(video_tail).lower(), '--ez', 'captions', str(captions).lower(),
                 '--ez', 'startup_control', str(startup_control).lower(), '--ez',
-                'background_resume', str(background_resume).lower())
+                'background_resume', str(background_resume).lower(), '--ez', 'wake_lease', str(wake_lease).lower())
             deadline = time.monotonic() + 100
             returned = False
             captures = {}
@@ -193,13 +205,17 @@ def main():
     parser.add_argument('--startup-control', action='store_true', help='Measure ordinary video startup before the forward restore')
     parser.add_argument('--background-resume', action='store_true',
                         help='Compare foreground Pause/Play with an ordinary paused switch through Settings')
+    parser.add_argument('--wake-lease', action='store_true',
+                        help='Check video wake ownership through startup, an audio-only tail, and restoration')
     codecs = parser.add_mutually_exclusive_group()
     codecs.add_argument('--avc-aac', action='store_true', help='Use an H.264/stereo AAC control with the same stream endpoints')
     codecs.add_argument('--stereo-aac', action='store_true', help='Keep HEVC and substitute stereo AAC for 5.1 E-AC-3')
+    codecs.add_argument('--vp8-aac', action='store_true', help='Use VP8/stereo AAC with the same stream endpoints')
     args = parser.parse_args()
     run(args.output.resolve(), args.image, args.model, video_tail=args.video_tail,
         captions=args.captions, startup_control=args.startup_control, avc_aac=args.avc_aac,
-        stereo_aac=args.stereo_aac, background_resume=args.background_resume)
+        stereo_aac=args.stereo_aac, vp8_aac=args.vp8_aac, background_resume=args.background_resume,
+        wake_lease=args.wake_lease)
 
 
 if __name__ == '__main__':

@@ -415,7 +415,15 @@ surface again. Retained surfaces resume their existing input.
 `video_android_audio_tail --captions --startup-control` checks ordinary
 startup before testing caption restoration and Replay. `--stereo-aac` changes
 only the audio tracks and `--avc-aac` changes both encodings while keeping the
-stream endpoints. Record real codec/clock observations and the
+stream endpoints. `--vp8-aac` supplies a second software-decodable fixture.
+`video_android_audio_tail --wake-lease --avc-aac` and
+`video_chrome_tools --audio-tail` also check the native video wake request.
+They sample true picture output, a controlled buffering state, committed
+audio-only playback, seek and Replay, Pause, the background handler, and Close.
+The failed-restoration checks invoke the native failure handler before a
+picture can confirm the seek. The iOS check takes a second shared lease, and
+Android uses the decor view flag that transfer leases use.
+Record real codec and clock observations and the
 exact payload. Use [hardware acceptance](hardware-acceptance.md) for physical
 touch, audible sync, route changes, Split View and receivers.
 
