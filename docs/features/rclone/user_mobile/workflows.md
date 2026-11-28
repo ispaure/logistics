@@ -55,10 +55,14 @@ time, and interrupted downloads may require recovery.
 ### Choose storage on the first pull
 
 For a new copy from a session-only crypt remote, the **Use an encrypted copy
-(recommended)?** prompt offers **Yes** to keep the encrypted names and bytes
-in LocalCrypt or **No** for a decrypted Local copy.
-Both persist on disk. New copies from saved credentials or non-crypt remotes
-use Local. Later pulls keep the existing copy's location and storage type.
+(recommended)?** prompt offers **Use encrypted copy** to keep encrypted names
+and contents in LocalCrypt or **Use decrypted copy** to choose a readable Local
+copy. Either choice opens transfer review. **Cancel** or dismiss the prompt to
+return without starting a review.
+
+Both kinds of copy persist on disk after the transfer. New copies from saved
+credentials or non-crypt remotes use Local. Later pulls keep the existing
+copy's location and storage type.
 If several mappings match, choose the intended copy before reviewing the
 transfer. See [unlock and use a LocalCrypt copy](localcrypt.md).
 
