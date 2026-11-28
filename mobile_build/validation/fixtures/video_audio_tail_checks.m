@@ -159,10 +159,8 @@
         [v seekToMilliseconds:6000]; self.changed = now; self.stage = 3;
         if (![self checkAwake:NO step:@"audio-only-commit-with-other-owner"]) return;
         [v background];
-        if (!v.localAudioInBackground || ![self checkAwake:NO step:@"audio-only-background-with-other-owner"]) {
-            if (self.timer) [self finish:@"Background disallowed ordinary local audio"];
-            return;
-        }
+        if (!v.localAudioInBackground) { [self finish:@"Background disallowed ordinary local audio"]; return; }
+        if (![self checkAwake:NO step:@"audio-only-background-with-other-owner"]) return;
     } else if (self.stage == 3 && now-self.changed > 3) {
         if (!v.player.isPlaying || v.buffering || !v.seek.enabled || [v positionMilliseconds] < 8000) {
             [self finish:@"Video-frame watchdog stalled despite continued audio and clock progress"]; return;
@@ -196,6 +194,10 @@
         if ([v nativeTimeMilliseconds] > 2500) { [self finish:@"Replay did not restore opening picture and audio"]; return; }
         if (![self checkAwake:YES step:@"replay-picture"]) return;
         if (!self.otherLease) self.otherLease = [LGScreenAwakeLease new];
+        [v pause];
+        if (![self checkAwake:NO step:@"picture-pause-with-other-owner"]) return;
+        [v startByUser]; self.stage = 8;
+    } else if (self.stage == 8 && v.player.isPlaying && v.holdsIdleTimer) {
         [self finish:nil];
     }
 }

@@ -1573,7 +1573,7 @@ static char LGVideoCastMenuKey;
     // Keep the tail's wake state through tentative reopens. An acknowledged
     // seek and a fresh displayed picture confirm that video has returned.
     if (self.audioOnlyTail && !self.audioOnlyInput && self.startMilliseconds < 0 &&
-        seekStats.displayedPictures > self.seekFrameBaseline) self.audioOnlyTail = NO;
+        seekStats.displayedPictures > self.seekFrameBaseline && self.player.isPlaying) self.audioOnlyTail = NO;
     if (self.progressSeek >= 0 && self.startMilliseconds < 0 && [self nativeTimeMilliseconds] >= 0) {
         int64_t position = [self nativeTimeMilliseconds];
         if (position >= 0 && llabs(position - self.progressSeek) <= 750) {

@@ -1185,7 +1185,7 @@ public final class VideoPlayer {
         aviFromBeginning = resume <= 0 && path != null && path.toLowerCase(java.util.Locale.ROOT).endsWith(".avi");
         inputHasVideoAndAudio = inputPlayedAudio = inputDisplayedVideo = false;
         observedClock = -1;
-        observedFrames = observedAudio = audioAtClock = framesAtClock = 0;
+        observedFrames = observedAudio = audioAtClock = framesAtClock = framesAtSeek = 0;
         lastPlaybackProgress = lastFrameProgress = lastAudioProgress = lastClockProgress = android.os.SystemClock.elapsedRealtime();
         resumeSeekSubmitted = false;
         seekIssuedAt = -1;
@@ -1640,7 +1640,7 @@ public final class VideoPlayer {
         }
         confirmProgressSeek(now, clock, frames, audio);
         // The seek can be acknowledged by audio before a fresh picture.
-        if (audioOnlyTail && !inputWithoutVideo && progressSeek < 0 && frames > framesAtSeek)
+        if (audioOnlyTail && !inputWithoutVideo && progressSeek < 0 && frames > framesAtSeek && player.isPlaying())
             audioOnlyTail = false;
         if (progressSeek >= 0 && seekIssuedAt >= 0 && playRequested && !networkWaiting &&
                 now - seekIssuedAt >= SEEK_TIMEOUT_MS && allowed(false)) {
@@ -2164,7 +2164,8 @@ public final class VideoPlayer {
         // A backwards seek can expose the prior clock until VLC handles it.
         long maxAdvance = (long)((now - seekIssuedAt) * Math.max(1f, player.getRate())) + 1500;
         if (clock - progressSeek > maxAdvance) return;
-        if (!inputWithoutVideo && frames == 0 && seekHasVideoOutput && startupSeekClock - progressSeek <= maxAdvance)
+        if (audioOnlyTail && !inputWithoutVideo && frames == 0 && seekHasVideoOutput &&
+                startupSeekClock - progressSeek <= maxAdvance)
             audioOnlyTail = false;
         progressSeek = seekIssuedAt = resume = -1;
         confirmingStartupVideoSeek = false;

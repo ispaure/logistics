@@ -456,6 +456,17 @@ public final class VideoAudioTailQAActivity extends Activity {
                 require(video.player.getAudioTrack() == selectedTrack, "Replay lost the selected audio language");
                 checkAwake(true, "replay-picture");
                 if (!capture("replay", clock)) return;
+                if (wakeLease) {
+                    video.pause();
+                    checkAwake(false, "picture-pause-with-other-owner");
+                    video.startByUser();
+                    stage = 12;
+                    scheduleSample();
+                    return;
+                }
+                finishWith(null);
+                return;
+            } else if (stage == 12 && playing && video.root.getKeepScreenOn()) {
                 finishWith(null);
                 return;
             }
