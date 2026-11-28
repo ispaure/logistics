@@ -13,6 +13,7 @@
     "android/io/github/ispaure/logisticsmobile/ReaderVolumeKeys.java",
     "android/io/github/ispaure/logisticsmobile/ReceiveActivity.java",
     "android/io/github/ispaure/logisticsmobile/SessionClipboard.java",
+    "android/io/github/ispaure/logisticsmobile/SnowSignals.java",
     "android/io/github/ispaure/logisticsmobile/SnowView.java",
     "android/io/github/ispaure/logisticsmobile/SystemChrome.java",
     "android_reader_chrome.py",
