@@ -178,7 +178,28 @@ matching import and Recent references. See [document actions](document-storage.m
 
 ## Independent UIKit scenes
 
-`window_scenes.py` attaches a host and bounded `Windows/<id>` workspace to each scene. Ordinary storage is shared and `WindowOwners` grants exclusive writers. The original window retains connection, transfer and chat ownership; protected sessions require a single window. Disconnect cancels picker work, checkpoints drafts and retires callbacks and leases. `mobile_build/build_support/scene_build.py` configures the generated plist. Required iPad evidence creates actual scenes, rejects a duplicate writer and restores separate state.
+`window_scenes.py` attaches an independent host to each interactive UIKit scene.
+A secondary workspace stores its recoverable state under `Windows/<id>`. New
+window requests check UIKit capability and the requesting display. iPad and the
+open inner display on iPhone Duo are eligible. External displays and the reader
+cover use separate scene roles. The original window owns connections, transfers,
+incoming shares and chat.
+
+`WindowOwners` admits one live owner per document, including ordinary read-only
+files. Folder-backed readers, Notes and notebooks reserve the canonical source
+before opening. A pending read or mutation can keep its reservation after the
+window disconnects, until the worker and its source retire. Each window owns
+its browser selection, prompt presenter, navigation and drafts. Protected
+document access still requires a single workspace.
+
+The host scene tests cover duplicate activation, fold-time rejection, concurrent
+opens, Save As, retained protection and stale publication. For native acceptance,
+run the scene probe on iPad and on the inner Duo display. Set
+`LOGISTICS_SIDE_BY_SIDE_PROBE=1` to require both foreground windows to occupy
+separate horizontal regions of the same screen. The probe checks the duplicate
+notice on the requesting scene and restores the secondary draft after close.
+Also exercise cover-display rejection, folding an open pair, cold relaunch,
+and primary disconnection on assigned hardware. [Mobile window guide](../../user_mobile/navigation/windows.md)
 
 ## Android Back policy
 
