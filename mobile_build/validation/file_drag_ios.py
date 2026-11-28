@@ -63,12 +63,16 @@ def exercise(app, output, env, *, project, bundle, runtime_id, result_name, **_o
         events = cache / 'file-drag-events.jsonl'
         if events.is_file():
             shutil.copyfile(events, output / events.name)
+        screenshots = [cache / f'file-drag-{layout}-active.png' for layout in ('list', 'tiles')]
+        for screenshot in screenshots:
+            if screenshot.is_file():
+                shutil.copyfile(screenshot, output / screenshot.name)
         if code:
             with (output / 'app-errors.log').open('w') as diagnostics:
                 subprocess.run(['xcrun', 'simctl', 'spawn', udid, 'log', 'show', '--last', '6m',
                                 '--predicate', 'process == "Logistics Mobile"'], env=env,
                                stdout=diagnostics, stderr=subprocess.STDOUT, timeout=30, check=False)
-        if code or not result.is_file():
+        if code or not result.is_file() or not all(screenshot.is_file() for screenshot in screenshots):
             raise RuntimeError(f'File drag XCTest or byte verification failed (XCTest exit {code}).')
         if json.loads(result.read_text()) != dict(
                 list_spring_opened=True, tiles_spring_opened=True, destination_bytes_match=True, batch_move_verified=True):
@@ -107,7 +111,8 @@ def run(output, source_app=None):
             exercise=partial(exercise, project=project))
     from logistics_build.standalone_evidence import register_probe
     register_probe(ROOT, output / 'file-drag-result.json',
-                   ('xctest.log', 'xctest-build.log', 'file-drag-events.jsonl'))
+                   ('xctest.log', 'xctest-build.log', 'file-drag-events.jsonl',
+                    'file-drag-list-active.png', 'file-drag-tiles-active.png'))
 
 
 def main():

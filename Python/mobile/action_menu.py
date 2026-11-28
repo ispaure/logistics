@@ -34,6 +34,7 @@ _COMMAND_ICONS = {
     'Fit comic page': 'fit', 'Fit image': 'fit', 'Save a copy': 'duplicate_file',
     'Save As': 'duplicate_file', 'Export': 'send_file', 'Close document': 'close',
     'Edit metadata': 'edit', 'Reader tools': 'contents',
+    'Add image or video': 'file_tiles',
     'Browse documentation': 'contents', 'Parent folder page': 'up', 'Reading mode': 'fullscreen',
 }
 

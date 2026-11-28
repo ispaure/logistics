@@ -30,6 +30,8 @@ class LibraryMarkdown(LibraryText):
         return prepare_editor(text, **inputs) if len(text.encode('utf-8')) <= 1024 * 1024 else None
 
     def build_input(self, prepared):
+        from services.documents.authoring.media_attachments import AttachmentDraft
+        self.attachments = AttachmentDraft()
         library, path = self.library, self.path
         self.open_warning = None
         self.formatted = FormattedMarkdownInput(self.changed,
@@ -92,3 +94,17 @@ class LibraryMarkdown(LibraryText):
         if self.formatted.view in self.view.children:
             await self.formatted.flush()
         await super().flush()
+
+    def changed(self, text):
+        self.attachments.generation += 1
+        super().changed(text)
+
+    async def save(self, widget=None, **kwargs):
+        result = await super().save(widget, **kwargs)
+        if self.snapshot is not None:
+            self.attachments.saved(self.snapshot.text)
+        return result
+
+    def dispose(self):
+        self.attachments.retire()
+        super().dispose()

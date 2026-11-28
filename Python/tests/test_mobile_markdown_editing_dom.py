@@ -100,6 +100,29 @@ class MobileMarkdownEditingDOMTests(QtTestCase):
         return json.loads(self.evaluate(f"""return JSON.stringify([...{section}.querySelectorAll('.live-marker')]
             .map(marker => parseFloat(getComputedStyle(marker).fontSize)));"""))
 
+    def test_attachment_uses_captured_caret_and_supports_undo_redo(self):
+        token = "attachment"
+        name, url = "Média [x] #.png", "./M%C3%A9dia%20%5Bx%5D%20%23.png"
+        markup = r"![Média \[x\] #.png](" + url + ")"
+        self.type("before after")
+        self.select_offsets(8)
+        self.assertNotEqual(self.evaluate(
+            'return JSON.stringify(markdownCaptureAttachment("attachment"))'), 'null')
+        self.select_offsets(13)
+        args = json.dumps([token, markup, name, True, url])
+        inserted = json.loads(self.evaluate(f'return JSON.stringify(markdownInsertAttachment(...{args}))'))
+        self.assertIn('revision', inserted)
+        self.assertIn('before ' + markup + 'after', ''.join(value for _, value in json.loads(self.source())['changes']))
+        self.evaluate('editHistory()')
+        self.assertNotIn(markup, self.source())
+        self.evaluate('editHistory(true)')
+        self.assertIn(markup, ''.join(value for _, value in json.loads(self.source())['changes']))
+        self.evaluate('markdownCaptureAttachment("stale")')
+        self.type("changed")
+        self.assertEqual(self.evaluate(
+            'return JSON.stringify(markdownInsertAttachment("stale", "discard", "discard", true, "./x.png"))'),
+            'null')
+
     def test_snapshot_rejects_previous_page_without_reading_its_draft(self):
         script = editor_runtime()['snapshot_script']
         self.evaluate('window.snapshotCalls=0;const original=window.markdownSnapshot;'

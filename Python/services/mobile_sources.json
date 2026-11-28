@@ -14,6 +14,7 @@
     "documents/authoring/__init__.py",
     "documents/authoring/document_dialogs.py",
     "documents/authoring/markdown_editor.py",
+    "documents/authoring/media_attachments.py",
     "documents/authoring/markdown_live_script.py",
     "documents/authoring/markdown_script.py",
     "documents/authoring/markdown_style.py",

@@ -313,8 +313,10 @@ class ProviderUI(FilesUI):
                 await workflow.flush()
             if not current():
                 return
-            await document.save_reader(operation, self._crypt_reader_store.save,
-                                       self.crypt_text.value, sample_progress=True)
+            reader = await document.save_reader(operation, self._crypt_reader_store.save,
+                                                self.crypt_text.value, sample_progress=True)
+            if workflow is not None and document.reader is reader:
+                workflow.attachments.saved(reader.text)
             operation.raise_cancelled()
             if current():
                 self.crypt_title.text = private_label(Path(self.crypt_reader.name).name + ' · Saved locally')

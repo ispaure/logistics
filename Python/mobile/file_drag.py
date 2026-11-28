@@ -23,6 +23,8 @@ class DragSource:
     path: PurePosixPath
     revision: object
     stamp: tuple
+    name: str
+    folder: bool
 
 
 SPRING_DELAY = .7
@@ -82,7 +84,8 @@ class FileDrag:
         self.clear_hover()
         self.entered = None
         self.entered_at = None
-        self.source = DragSource(uuid4().hex, path, entry.payload['revision'], stamp)
+        name = entry.payload.get('display_name') or path.name
+        self.source = DragSource(uuid4().hex, path, entry.payload['revision'], stamp, name, entry.container)
         return self.source.token
 
     def end(self, token):

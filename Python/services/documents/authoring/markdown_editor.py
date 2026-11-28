@@ -16,7 +16,6 @@ import re
 from urllib.parse import urlsplit, parse_qs
 from uuid import uuid4
 
-import toga
 from commonUtils.ui.native.inline_html import set_inline_html
 from toga.style import Pack
 from markdown_it import MarkdownIt
@@ -295,6 +294,29 @@ class FormattedMarkdownInput:
                 self.text = text
                 self.changed(text)
         return False
+
+    async def _attachment_bridge(self, bridge, method, *args):
+        from urllib.parse import quote
+        raw = await self.view.evaluate_javascript(
+            'JSON.stringify(document.documentElement.dataset.editorBridge === '
+            + json.dumps(bridge) + ' ? window.' + method + '?.('
+            + ','.join(json.dumps(value) for value in args) + ') ?? null : null)')
+        if self.closed or self.bridge != bridge:
+            return False
+        try:
+            result = json.loads(raw)
+            revision = result['revision']
+        except (ValueError, KeyError, TypeError):
+            return False
+        self.navigate(None, bridge + '?patch=' + quote(raw, safe=''))
+        return self._revision >= revision
+
+    async def capture_attachment(self, token):
+        return await self._attachment_bridge(self.bridge, 'markdownCaptureAttachment', token)
+
+    async def insert_attachment(self, token, asset):
+        return await self._attachment_bridge(self.bridge, 'markdownInsertAttachment',
+                                             token, asset.markdown, asset.label, asset.image, asset.url)
 
     async def flush(self):
         """Read pending DOM input before saving; failures keep the draft open."""

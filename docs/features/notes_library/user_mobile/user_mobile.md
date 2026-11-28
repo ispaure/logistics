@@ -11,6 +11,7 @@ Discovery checks the storage root and two levels down for `.noteslibrary` or `.o
 ### Open, edit and organize
 
 - Use **New Document** for Markdown or Remarkable Document. Pick a name and folder inside the library. Tap the pencil to edit a note. **Contents…** jumps to headings, **Find / replace…** opens Source search, and **Properties…** or **Edit YAML…** edits draft frontmatter. See the [mobile editor](../../text_editor/user_mobile/user_mobile.md).
+- On iOS, use **Note actions → Add image or video…** in an ordinary local note. The attachment is copied beside the note. Save the note to keep its relative link. See [Markdown media limits](../../text_editor/user_mobile/user_mobile.md#media-in-folder-backed-markdown).
 - Save, discard or cancel before leaving an edited note. A failed save keeps the draft. Markdown is limited to 16 MiB. Above 1 MiB, use Source editing. For notebooks, **Note actions → Save a copy…** exports a separate editable copy.
 - In **Files**, tap a folder name to open `Folder/Folder.md` or tap its arrow to expand. The breadcrumb ends with the current filename. Tap a folder in the breadcrumb to open its landing note or reveal the folder. Swipe along the breadcrumb to reach earlier folders.
 - Hold an entry or tap **…** for **Rename…**, **Move…**, **Copy…** and **Delete…**. Existing destinations are protected. Renaming a folder also renames its matching landing note. File links keep their original paths. Confirmed deletion permanently removes the selected entry and its contents.

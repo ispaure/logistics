@@ -66,6 +66,7 @@ class ManagedDocumentWorkflows:
             owner.preview_actions.dispose()
         owner.preview_actions = ActionMenu(owner.preview_actions_button, owner,
             folder_action(self, owner.session) + [
+                ('Add image or video…', owner.add_attachment),
                 ('Find in this page…', owner.preview_search.show),
                 ('Read aloud…', lambda: owner.markdown_speech.show()),
                 ('Close document', lambda: self.request_close_session(owner.session.id)),
@@ -93,6 +94,23 @@ class ManagedDocumentWorkflows:
             owner.preview_digest = digest
         self.save_workspace()
         return shown
+
+    async def request_managed_attachment(self, owner):
+        from .pickers import attachment_edit_prompt
+        document, session = owner.document, owner.session
+        navigation = self.navigation_generation
+
+        def current():
+            return (self.active_host and self.editor_view is owner and owner.document is document
+                    and session is not None and session.kind == 'markdown'
+                    and self.workspace.sessions.get(session.id) is session
+                    and self.navigation_generation == navigation and not self.screen_privacy.resume_locked)
+
+        async def save_as():
+            if await owner.flush() and current():
+                await self.show_document_save_as()
+
+        await attachment_edit_prompt(self, current, save_as, save_as=True)
 
     def refresh_documents(self):
         try:

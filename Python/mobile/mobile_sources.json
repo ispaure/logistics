@@ -131,6 +131,7 @@
     "native/file_drag_ios.py",
     "native/file_shortcuts.py",
     "native/ios_clipboard.py",
+    "native/media_picker_ios.py",
     "navigation.py",
     "notebook_mutations.py",
     "notes_actions.py",

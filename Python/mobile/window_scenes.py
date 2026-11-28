@@ -504,7 +504,9 @@ class SceneManager:
                 return
             from commonUtils.ui.native.documents import cancel_document_picker
             set_window_available(host.main_window, False)
+            from .pickers import cancel_media_picker
             cancel_document_picker(host.main_window)
+            cancel_media_picker(host.main_window)
             host.checkpoint()
             self.primary_disconnected = True
             self.primary_disconnects += 1

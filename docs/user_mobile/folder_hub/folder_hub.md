@@ -63,9 +63,10 @@ offers **Move…** and, where the storage supports it, **Duplicate**.
 Press and hold a file or folder in List or Tiles, then move your finger
 and drop it on a folder in the same writable location. In Tiles, a longer
 stationary hold opens the item menu while your finger is still down. Start
-moving after the hold registers to drag. The tile’s thumbnail or icon and
-filename stay visible during the drag. In List, tap the item's **…** for
-its menu. If the destination already contains an item of the same name, the
+moving after the hold registers to drag. On iOS, a card with the item's
+filename and a file or folder icon follows your finger in either layout. A
+checkmark and outline mark the eligible folder. In List, tap the item's
+**…** for its menu. If the destination already contains an item of the same name, the
 move stops and both items stay in place.
 Keep holding over a folder to make it flash twice and open. Continue
 dragging to another folder, or release to move the item into the open

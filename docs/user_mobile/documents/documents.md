@@ -87,7 +87,7 @@ Existing Markdown opens in preview. Tap **Edit Markdown** to work in
 start in edit mode. Use Source above 1 MiB. In the text and source editors
 you can choose a language and see logical line numbers. Syntax highlighting
 pauses above 128 Ki characters. See [images in folder-backed
-Markdown](../../features/text_editor/user_mobile/user_mobile.md#images-in-folder-backed-markdown)
+Markdown](../../features/text_editor/user_mobile/user_mobile.md#media-in-folder-backed-markdown)
 when adding an image from the same folder.
 
 ## Save As and closing

@@ -7,31 +7,25 @@ __maintainer__ = "Marc-André Voyer"
 __email__ = "marcandre.voyer@gmail.com"
 __status__ = "Production"
 
+from ctypes import CDLL, c_bool
 from weakref import ref
 
-from rubicon.objc import CGPoint, ObjCClass, ObjCProtocol, SEL, UIEdgeInsets, objc_method, objc_property
+from rubicon.objc import CGPoint, CGRect, CGSize, ObjCClass, ObjCProtocol, SEL, objc_method, objc_property
 
 from commonUtils.ui.native.keyboard import native_value
 
+from ..appearance import apple_color
+from ..ui_metrics import CONTROL_TEXT, DESTINATION_GAP, DESTINATION_PADDING
+
 TILE_MENU_DELAY = .28
+_reduce_motion = CDLL(None).UIAccessibilityIsReduceMotionEnabled
+_reduce_motion.restype = c_bool
 
 
 def contains(view, gesture):
     if view is None or native_value(view.window) is None:
         return False
     return bool(view.pointInside(gesture.locationInView(view), withEvent=None))
-
-
-def flash_view(view):
-    if view is None:
-        return lambda active: None
-    from ..appearance import apple_color
-    original = native_value(view.backgroundColor)
-    highlight = apple_color('hover')
-
-    def flash(active):
-        view.backgroundColor = highlight if active else original
-    return flash
 
 
 def browser_item(drag, gesture, *, lifting=False):
@@ -62,9 +56,114 @@ def browser_item(drag, gesture, *, lifting=False):
     return None, None
 
 
+def passive_view(frame):
+    view = ObjCClass('UIView').alloc().initWithFrame(frame)
+    view.userInteractionEnabled = False
+    view.isAccessibilityElement = False
+    view.accessibilityElementsHidden = True
+    return view
+
+
+def stroke(view, role, width):
+    color = apple_color(role).resolvedColorWithTraitCollection(view.traitCollection)
+    view.layer.borderColor = color.CGColor
+    view.layer.borderWidth = width
+
+
+def usable_window(window):
+    safe, bounds = window.safeAreaInsets, window.bounds
+    gap = DESTINATION_GAP
+    return (bounds.origin.x + safe.left + gap, bounds.origin.y + safe.top + gap,
+            bounds.origin.x + bounds.size.width - safe.right - gap,
+            bounds.origin.y + bounds.size.height - safe.bottom - gap)
+
+
 def move_preview(preview, gesture):
-    point = gesture.locationInView(native_value(preview.superview))
-    preview.center = CGPoint(point.x, point.y - preview.bounds.size.height / 2 - 12)
+    window = native_value(preview.superview)
+    point = gesture.locationInView(window)
+    left, top, right, bottom = usable_window(window)
+    w, h = preview.bounds.size.width / 2, preview.bounds.size.height / 2
+    above = point.y - h - DESTINATION_PADDING
+    y = above if above - h >= top else point.y + h + DESTINATION_PADDING
+    preview.center = CGPoint(max(left + w, min(point.x, right - w)),
+                             max(top + h, min(y, bottom - h)))
+
+
+def target_outline(delegate, window, view):
+    overlay = passive_view(CGRect((0, 0), (0, 0)))
+    overlay.layer.cornerRadius = 8
+    stroke(overlay, 'text', 2)
+    check = ObjCClass('UIImageView').alloc().initWithImage(
+        ObjCClass('UIImage').systemImageNamed('checkmark.circle.fill'))
+    check.tintColor = apple_color('text')
+    check.backgroundColor = apple_color('window')
+    check.layer.cornerRadius = 10
+    overlay.addSubview(check)
+    window.insertSubview(overlay, belowSubview=delegate.preview)
+    delegate.target_view, delegate.target_outline = view, overlay
+    delegate.target_check = check
+
+    def flash(active):
+        if delegate.target_outline is overlay:
+            if _reduce_motion():
+                overlay.layer.borderWidth = 3 if active else 2
+            else:
+                overlay.backgroundColor = apple_color('hover') if active else None
+    return flash
+
+
+def clear_target(delegate):
+    if delegate.target_outline is not None:
+        delegate.target_outline.removeFromSuperview()
+        delegate.target_view = delegate.target_outline = delegate.target_check = None
+
+
+def clear_feedback(delegate):
+    if delegate.feedback_timer is not None:
+        delegate.feedback_timer.cancel()
+        delegate.feedback_timer = None
+    clear_target(delegate)
+    if delegate.preview is not None:
+        delegate.preview.removeFromSuperview()
+        delegate.preview = None
+
+
+def refresh_feedback(delegate, gesture):
+    delegate.feedback_timer = None
+    drag = delegate.owner()
+    browser = drag.browser() if drag is not None else None
+    window = native_value(gesture.view)
+    owner = drag.owner() if drag is not None else None
+    privacy = getattr(owner, 'screen_privacy', None)
+    context = drag.context() if drag is not None and not drag.opening else None
+    if (browser is None or owner is None or not owner.active_host or window is None or drag.source is None
+            or getattr(privacy, 'resume_locked', False) or delegate.token != drag.source.token
+            or native_value(browser.widget._impl.native.window) is None
+            or not drag.opening and (context is None or drag.source.stamp != context[-1])):
+        if drag is not None:
+            drag.end(delegate.token)
+        delegate.token = None
+        clear_feedback(delegate)
+        return
+    move_preview(delegate.preview, gesture)
+    if delegate.target_outline is not None:
+        entry, view = browser_item(drag, gesture)
+        if (drag.opening or view != delegate.target_view or entry is not drag.hover_entry
+                or drag.request(delegate.token, entry) is None):
+            clear_target(delegate)
+        else:
+            target = delegate.target_outline
+            rect = view.convertRect(view.bounds, toView=window)
+            scrolling = browser.native_list if browser.mode == 'List' else browser._tile_scroll
+            viewport = scrolling._impl.native
+            shown = viewport.convertRect(viewport.bounds, toView=window)
+            left = max(rect.origin.x, shown.origin.x)
+            top = max(rect.origin.y, shown.origin.y)
+            right = min(rect.origin.x + rect.size.width, shown.origin.x + shown.size.width)
+            bottom = min(rect.origin.y + rect.size.height, shown.origin.y + shown.size.height)
+            target.frame = CGRect((left + 2, top + 2), (max(0, right - left - 4), max(0, bottom - top - 4)))
+            delegate.target_check.frame = CGRect((max(8, right - left - 30), max(0, (bottom - top - 24) / 2)), (20, 20))
+    delegate.feedback_timer = browser._loop.call_later(.08, refresh_feedback, delegate, gesture)
 
 
 def cancel_menu_timer(delegate):
@@ -93,6 +192,10 @@ class BrowserFileDrag(ObjCClass('NSObject'), protocols=(ObjCProtocol('UIGestureR
     preview = objc_property(object)
     tile_press = objc_property(object)
     menu_timer = objc_property(object)
+    feedback_timer = objc_property(object)
+    target_view = objc_property(object)
+    target_outline = objc_property(object)
+    target_check = objc_property(object)
 
     @objc_method
     def tapTile_(self, gesture) -> None:
@@ -147,7 +250,7 @@ class BrowserFileDrag(ObjCClass('NSObject'), protocols=(ObjCProtocol('UIGestureR
         state = int(native_value(gesture.state))
         window = native_value(gesture.view)
         if state == 1 and window is not None:  # Began
-            entry, view = browser_item(drag, gesture, lifting=True)
+            entry, _ = browser_item(drag, gesture, lifting=True)
             browser = drag.browser()
             self.token = drag.begin(entry)
             self.tile_press = None
@@ -157,19 +260,17 @@ class BrowserFileDrag(ObjCClass('NSObject'), protocols=(ObjCProtocol('UIGestureR
                 delay = TILE_MENU_DELAY if self.token is not None else 0
                 self.menu_timer = browser._loop.call_later(delay, open_tile_menu, self)
             elif self.token is not None:
-                lift_preview(self, view, window, gesture)
+                lift_preview(self, drag.source, window, gesture)
         elif state == 2 and window is not None:  # Changed
             if self.tile_press is not None:
-                entry, _, x, y = self.tile_press
+                _, _, x, y = self.tile_press
                 point = gesture.locationInView(window)
                 if (float(point.x) - x) ** 2 + (float(point.y) - y) ** 2 < 10 ** 2:
                     return
                 cancel_menu_timer(self)
                 self.tile_press = None
-                browser = drag.browser()
-                card = browser._tile_cards.get(entry.identity) if browser is not None else None
-                if self.token is not None and card is not None:
-                    lift_preview(self, card[1]._impl.native, window, gesture, tile=True)
+                if self.token is not None:
+                    lift_preview(self, drag.source, window, gesture)
             if self.token is None:
                 return
             if self.preview is not None:
@@ -179,7 +280,14 @@ class BrowserFileDrag(ObjCClass('NSObject'), protocols=(ObjCProtocol('UIGestureR
             entry, view = browser_item(drag, gesture)
             target = drag.target_entry(entry, coordinates)
             if target is not drag.hover_entry:
-                drag.hover(self.token, target, flash_view(view if target is not None else None), coordinates)
+                clear_target(self)
+                flash = (target_outline(self, window, view)
+                         if self.preview is not None and target is not None and target.container
+                         and drag.request(self.token, target) is not None else lambda active: None)
+                drag.hover(self.token, target, flash, coordinates)
+                if self.feedback_timer is not None:
+                    self.feedback_timer.cancel()
+                    refresh_feedback(self, gesture)
             else:
                 drag.hover_point = coordinates
         elif state in (3, 4, 5):  # Ended, cancelled, or failed
@@ -189,9 +297,7 @@ class BrowserFileDrag(ObjCClass('NSObject'), protocols=(ObjCProtocol('UIGestureR
                 return
             token = self.token
             self.token = self.tile_press = None
-            if self.preview is not None:
-                self.preview.removeFromSuperview()
-                self.preview = None
+            clear_feedback(self)
             browser = drag.browser()
             if token is None:
                 return
@@ -205,26 +311,42 @@ class BrowserFileDrag(ObjCClass('NSObject'), protocols=(ObjCProtocol('UIGestureR
 
 
 
-def lift_preview(delegate, view, window, gesture, *, tile=False):
-    if view is None:
+def lift_preview(delegate, source, window, gesture):
+    if source is None:
         return
-    if tile:
-        # Toga places a Box and its image/title in the container as siblings.
-        # Capture the tile's rectangle from the rendered hierarchy.
-        rect = view.convertRect(view.bounds, toView=window)
-        preview = window.resizableSnapshotViewFromRect(
-            rect, afterScreenUpdates=False, withCapInsets=UIEdgeInsets(0, 0, 0, 0))
-    else:
-        preview = view.snapshotViewAfterScreenUpdates(False)
-    if preview is not None:
-        preview.userInteractionEnabled = False
-        preview.accessibilityElementsHidden = True
-        preview.alpha = .85
-        preview.layer.cornerRadius = 8
-        preview.layer.masksToBounds = True
-        window.addSubview(preview)
-        delegate.preview = preview
-        move_preview(preview, gesture)
+    font_class = ObjCClass('UIFont')
+    font = ObjCClass('UIFontMetrics').metricsForTextStyle('UICTFontTextStyleCallout').scaledFontForFont(
+        font_class.systemFontOfSize(CONTROL_TEXT))
+    padding, gap = DESTINATION_PADDING, DESTINATION_GAP
+    label = ObjCClass('UILabel').alloc().initWithFrame(CGRect((0, 0), (0, 0)))
+    label.font = font
+    label.text = source.name
+    label.textColor = apple_color('text')
+    label.lineBreakMode = 5  # NSLineBreakByTruncatingMiddle
+    icon_size = max(18, float(native_value(font.pointSize)))
+    left, _, right, _ = usable_window(window)
+    width = min(280, max(1, right - left), label.intrinsicContentSize.width + icon_size + gap + 2 * padding)
+    height = max(42, label.intrinsicContentSize.height + gap * 2)
+    preview = passive_view(CGRect((0, 0), (width, height)))
+    preview.backgroundColor = apple_color('window')
+    preview.layer.cornerRadius = 10
+    preview.layer.shadowOpacity = .22
+    preview.layer.shadowRadius = 6
+    preview.layer.shadowOffset = CGSize(0, 2)
+    stroke(preview, 'text', 1)
+    icon = ObjCClass('UIImageView').alloc().initWithImage(
+        ObjCClass('UIImage').systemImageNamed('folder.fill' if source.folder else 'doc'))
+    icon.tintColor = apple_color('text')
+    icon.contentMode = 1  # UIViewContentModeScaleAspectFit
+    icon.frame = CGRect((padding, (height - icon_size) / 2), (icon_size, icon_size))
+    inset = padding + icon_size + gap
+    label.frame = CGRect((inset, 0), (max(0, width - inset - padding), height))
+    preview.addSubview(icon)
+    preview.addSubview(label)
+    window.addSubview(preview)
+    delegate.preview = preview
+    move_preview(preview, gesture)
+    refresh_feedback(delegate, gesture)
 
 
 class TileAccessibilityAction(ObjCClass('NSObject')):
@@ -255,6 +377,7 @@ def install(owner, browser):
     delegate = BrowserFileDrag.alloc().init()
     delegate.owner = ref(model)
     delegate.token = delegate.preview = delegate.tile_press = delegate.menu_timer = None
+    delegate.feedback_timer = delegate.target_view = delegate.target_outline = delegate.target_check = None
     gesture = ObjCClass('UILongPressGestureRecognizer').alloc().initWithTarget(delegate, action=SEL('holdFile:'))
     gesture.delegate = delegate
     gesture.minimumPressDuration = .45
@@ -282,7 +405,7 @@ def uninstall(browser):
     native.removeGestureRecognizer(gesture)
     gesture.delegate = None
     cancel_menu_timer(delegate)
-    if delegate.preview is not None:
-        delegate.preview.removeFromSuperview()
+    clear_feedback(delegate)
     browser.file_drag.end(delegate.token)
+    delegate.token = delegate.tile_press = None
     browser._file_drag_delegate = None

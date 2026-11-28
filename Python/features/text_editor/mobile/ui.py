@@ -73,6 +73,7 @@ class TextEditorView:
             ('Find and replace…', self.toggle_search),
             ('Formatted editing', lambda: self.choose_mode('Formatted')),
             ('Source editing', lambda: self.choose_mode('Source')),
+            ('Add image or video…', self.add_attachment),
             ('View document', self.read),
             ('Open documents', app.show_documents_hub), ('New document', app.choose_document_type),
             ('Open beside another document', lambda: app.adaptive.show_pair_picker()),
@@ -145,6 +146,9 @@ class TextEditorView:
         if await self.flush() and self.app.editor_view is self:
             self.app.show_preview()
 
+    async def add_attachment(self):
+        await self.app.request_managed_attachment(self)
+
     async def save(self):
         document, session = self.document, self.session
         try:
@@ -206,7 +210,8 @@ class TextEditorView:
             self.save_visible = dirty
             self.actions.dispose()
             actions = [item for item in self.action_items if (dirty or item[0] != 'Save')
-                       and (markdown or item[0] not in ('Formatted editing', 'Source editing'))] + folder_actions
+                       and (markdown or item[0] not in ('Formatted editing', 'Source editing',
+                                                           'Add image or video…'))] + folder_actions
             self.actions = self.app.presentation.ActionMenu(self.actions_button, self, actions)
             if dirty and self.save_button not in self.toolbar.children:
                 self.toolbar.insert(1, self.save_button)

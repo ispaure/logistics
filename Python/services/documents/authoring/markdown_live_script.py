@@ -286,6 +286,7 @@ root.addEventListener('beforeinput', () => {
     if (state && state.html === current.html) sectionStates.set(section, current);
 }, true);
 function rememberEdit() {
+    invalidateAttachment();
     for (const section of root.children) {
         const before = sectionStates.get(section), after = captureState(section);
         if (before.html === after.html) continue;
@@ -298,6 +299,7 @@ function rememberEdit() {
     }
 }
 function editHistory(redo=false) {
+    invalidateAttachment();
     const edit = (redo ? redoEdits : undoEdits).pop();
     if (!edit) return;
     (redo ? undoEdits : redoEdits).push(edit);

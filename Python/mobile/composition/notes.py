@@ -125,6 +125,40 @@ def notes_host(app):
         from ..window_owners import hold_document
         return hold_document(app, provider, path, private=provider.private, **options)
 
+    async def add_attachment(library):
+        from ..pickers import add_markdown_media, attachment_edit_prompt
+        from services.documents.authoring.media_attachments import LABEL, writable_destination
+        from services.mobile_prompts import message
+        from features.notes_library.mobile.library_document import LibraryMarkdown
+
+        path, epoch = library.path, library.epoch
+        navigation = app.navigation_generation
+        def current():
+            return (library.valid() and library.path == path and library.epoch == epoch
+                    and app.navigation_generation == navigation and library.host.view_current(library.view)
+                    and not app.screen_privacy.resume_locked)
+
+        if not current():
+            return
+        if not library.library.writable:
+            await attachment_edit_prompt(app, current, library.open_editor, read_only=True)
+        elif not writable_destination(library.provider):
+            await message(app.main_window, LABEL, 'Choose a note in a writable ordinary local folder.',
+                          valid=current)
+        elif not isinstance(library.embedded, LibraryMarkdown):
+            await attachment_edit_prompt(app, current, library.open_editor)
+        else:
+            editor = library.embedded
+            if editor.formatted.view in editor.view.children:
+                surface, inputs = editor.formatted.view, dict(formatted=editor.formatted)
+            else:
+                surface, inputs = editor.source, dict(source=editor.source)
+            mode = editor.mode_generation
+            resource = editor.resource
+            await add_markdown_media(app, editor.attachments, resource.provider, resource.path,
+                resource.revision, current=lambda: current() and library.embedded is editor and not editor.closed
+                and not editor.busy and editor.mode_generation == mode and surface in editor.view.children, **inputs)
+
     return NotesHost(
         hold_document=reserve_document,
         playlists=partial(_playlists, app),
@@ -144,6 +178,7 @@ def notes_host(app):
         document_editor=lambda library, path: notes_editor(app, library, path),
         confirm=partial(_confirm_save, app),
         choose_type=partial(_choose_type, app),
+        add_attachment=add_attachment,
         drawer_host=notes_drawer_host(app),
         storage=storage,
         presentation=app.presentation,

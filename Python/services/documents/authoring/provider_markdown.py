@@ -44,6 +44,8 @@ class ProviderMarkdownHost:
     icon_button: Callable
     apply_icon: Callable
     presentation: object = None
+    attachment: Callable = None
+    follow_attachment: Callable = None
 
 
 class ProviderMarkdown:
@@ -52,6 +54,8 @@ class ProviderMarkdown:
     def __init__(self, host, *, source, content, toolbar, save, actions, footer,
                  action_items, actions_menu, read_only=False, private=False):
         self.host = host
+        from .media_attachments import AttachmentDraft
+        self.attachments = AttachmentDraft()
         self.source, self.content, self.toolbar = source, content, toolbar
         self.save, self.actions, self.footer = save, actions, footer
         self.action_items, self.actions_menu = list(action_items), actions_menu
@@ -102,6 +106,9 @@ class ProviderMarkdown:
                                 ('Source editing', lambda: self.choose_mode('Source'))]
             mode = ('View source text' if getattr(reader, 'read_only', False) else 'Edit Markdown') if reading else 'View Markdown'
             actions.insert(0, (mode, self.request_preview))
+            if self.host.attachment is not None:
+                from .media_attachments import LABEL
+                actions.insert(0, (LABEL, self.host.attachment))
             if reading:
                 actions.insert(0, ('Read aloud…', self.speech.show))
                 if self.search is not None:
@@ -159,6 +166,7 @@ class ProviderMarkdown:
             return
         self.clear()
         self.closed = True
+        self.attachments.retire()
         self.actions_menu.dispose()
         if self.preview is not None:
             retire_webview(self.preview)
@@ -167,6 +175,7 @@ class ProviderMarkdown:
     def source_changed(self, widget, **kwargs):
         if widget is not self.source or self.closed:
             return
+        self.attachments.generation += 1
         reader = self.host.reader()
         if not self.host.valid(reader):
             return
@@ -205,7 +214,7 @@ class ProviderMarkdown:
                 image_source = self.host.image_source(reader)
                 if delay:
                     await asyncio.sleep(delay)
-                content = await asyncio.to_thread(self.host.render, text, size, image_source=image_source)
+                content = await asyncio.to_thread(self.host.render, reader, text, size, image_source=image_source)
                 if not current():
                     return
                 if self.search is not None:
@@ -234,10 +243,15 @@ class ProviderMarkdown:
             if not getattr(reader, 'read_only', False):
                 self.show_editor()
             return
+        if self.host.follow_attachment is not None and not self.private and rendered is not None:
+            from .media_attachments import preview_video_links
+            # The prepared opening render already applies ordinary local links.
+            rendered = preview_video_links(rendered, reader.key)
         content = rendered if rendered is not None else '<p>Loading preview…</p>'
         if self.preview is None:
             try:
-                self.preview = markdown_webview(private=self.private, on_navigation_starting=lambda widget, url, **kw: False, style=Pack(flex=1))
+                self.preview = markdown_webview(private=self.private, on_navigation_starting=lambda widget, url, **kw:
+                    self.host.follow_attachment(url) if self.host.follow_attachment is not None else False, style=Pack(flex=1))
             except ValueError as error:
                 self.host.error(str(error))
                 return

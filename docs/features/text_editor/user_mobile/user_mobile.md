@@ -15,7 +15,19 @@ In Markdown, type headings or emphasis markers or use the formatting toolbar. Us
 
 See [Documents and editing](../../../user_mobile/documents/documents.md) and [Reading and editing](../../../user_mobile/documents/reading-and-editing.md#markdown-read-aloud).
 
-## Images in folder-backed Markdown
+## Media in folder-backed Markdown
+
+On iOS, place the caret in a writable local Markdown file and choose
+**••• → Add image or video… → Files** or **Photos**. Both Source and
+Formatted editing support attachments. In preview, the command offers to
+open editing. If the draft has no folder, use **Save As…** first.
+
+The editor copies the file beside the Markdown document and inserts a relative
+link. If the filename already exists, the copy receives a numbered name.
+Images use PNG, JPEG, GIF or static WebP. Videos use MP4, MOV or M4V up to
+128 MiB and open in the video player from preview. Save the Markdown to keep
+the attachment. Undo and redo work while editing. Leaving without saving
+cleans up unchanged copies that the saved note does not reference.
 
 Use a path such as `![Photo](images/photo.webp)` or `![[photo #1.png|400]]`. Size hints accept a width or both dimensions, such as `|400x200`. Notes Library also checks its root and Attachments, Assets and Images folders. Standalone imports may lack access to siblings, so open the source from its folder.
 

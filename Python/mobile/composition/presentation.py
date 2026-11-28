@@ -283,14 +283,87 @@ def provider_markdown(owner, view, footer):
         ):
             sync_reader_toolbar(app, owner.crypt_view)
 
+    from ..pickers import add_markdown_media, attachment_edit_prompt
+    from ..routes import contains
+    from services.documents.authoring.media_attachments import writable_destination, relative_video
+
+    def shown(reader):
+        return (valid(reader) and contains(app.body, owner.crypt_view)
+                and not app.screen_privacy.resume_locked)
+
+    async def add_attachment():
+        reader = owner.crypt_reader
+        if not shown(reader):
+            return
+        navigation = app.navigation_generation
+        access = access_stamp()
+        def current():
+            return shown(reader) and app.navigation_generation == navigation and access_stamp() == access
+        source = getattr(reader, 'source', None)
+        if getattr(reader, 'read_only', False):
+            await attachment_edit_prompt(app, current, workflow.show_editor, read_only=True)
+        elif source is None or not writable_destination(source.provider):
+            from services.mobile_prompts import message
+            await message(app.main_window, 'Add image or video',
+                          'Choose a Markdown file in a writable ordinary local folder.', valid=current)
+        elif workflow.mode == 'preview':
+            await attachment_edit_prompt(app, current, workflow.request_preview)
+        else:
+            formatted = workflow.formatted
+            children = workflow.content.children
+            if formatted is not None and formatted.view in children:
+                editor = dict(formatted=formatted)
+                surface = formatted.view
+            elif workflow.source in children:
+                editor = dict(source=workflow.source)
+                surface = workflow.source
+            else:
+                return
+            await add_markdown_media(app, workflow.attachments, source.provider, source.path,
+                                     source.expected, current=lambda: current() and not owner.cloud_busy
+                                     and surface in workflow.content.children, **editor)
+
+    def attachment_preview(reader, content, size, **options):
+        source = getattr(reader, 'source', None)
+        ordinary = source is not None and writable_destination(source.provider)
+        html = preview.markdown_preview(content, size, local_links=ordinary, **options)
+        if ordinary:
+            from services.documents.authoring.media_attachments import preview_video_links
+            return preview_video_links(html, source.path)
+        return html
+
+    def follow_attachment(url):
+        from urllib.parse import parse_qs, urlsplit
+        reader = owner.crypt_reader
+        source = getattr(reader, 'source', None)
+        parsed = urlsplit(url)
+        target = parse_qs(parsed.query).get('attachment', [''])[0]
+        if (parsed.hostname == 'logistics.invalid' and source is not None
+                and writable_destination(source.provider) and shown(reader)):
+            path = relative_video(source.path, target)
+            if path is not None:
+                from services.documents.mobile_storage import open_provider_document
+                async def open_video():
+                    if shown(reader):
+                        try:
+                            await open_provider_document(app, source.provider, path)
+                        except (OSError, ValueError) as error:
+                            from services.mobile_prompts import message
+                            await message(app.main_window, 'Could not open video', str(error),
+                                          valid=lambda: shown(reader))
+                app.loop.create_task(open_video())
+        return False
+
     title, actions_button = view.crypt_title, view.crypt_actions
     host = ProviderMarkdownHost(
         presentation=app.presentation,
+        attachment=add_attachment,
+        follow_attachment=follow_attachment,
         loop=owner.loop,
         reader=lambda: owner.crypt_reader,
         valid=valid,
         access_stamp=access_stamp,
-        render=lambda *args, **kwargs: preview.markdown_preview(*args, **kwargs),
+        render=attachment_preview,
         image_source=lambda reader: preview.reader_image_source(
             owner._crypt_reader_store, reader
         ),

@@ -279,6 +279,61 @@ function restoreRange(rangeOverride=null) {
     savedRange = range.cloneRange();
     return selection;
 }
+// Picker work is stamped independently of bridge snapshots, which can also
+// occur when merely opening a menu or moving focus.
+let attachmentRange = null, composingAttachment = false;
+function invalidateAttachment() { attachmentRange = null; }
+root.addEventListener('input', invalidateAttachment, true);
+root.addEventListener('compositionstart', () => { composingAttachment = true; invalidateAttachment(); });
+root.addEventListener('compositionend', () => { composingAttachment = false; });
+window.markdownCaptureAttachment = token => {
+    if (composingAttachment) return null;
+    const selection = getSelection();
+    let range = selection.rangeCount ? selection.getRangeAt(0) : savedRange;
+    if (!range || !root.contains(range.commonAncestorContainer)) range = savedRange;
+    if (!range) {
+        const paragraph = root.querySelector('section[contenteditable=true] p');
+        if (!paragraph) return null;
+        range = document.createRange(); range.selectNodeContents(paragraph); range.collapse(false);
+    }
+    const element = node => node.nodeType === Node.ELEMENT_NODE ? node : node.parentElement;
+    if (!editableRange(range) || [range.startContainer, range.endContainer].some(node =>
+        element(node)?.closest('pre,code,a,[contenteditable=false]'))) return null;
+    const section = element(range.startContainer).closest('section[contenteditable=true]');
+    const snapshot = publish(false);
+    if (!snapshot) return null;
+    attachmentRange = {token, range:range.cloneRange(), html:section.innerHTML, section};
+    return snapshot;
+};
+window.markdownInsertAttachment = (token, markdown, label, image, url) => {
+    const captured = attachmentRange;
+    invalidateAttachment();
+    if (!captured || captured.token !== token || captured.section.innerHTML !== captured.html
+        || !editableRange(captured.range) || composingAttachment) return null;
+    const {range, section} = captured;
+    const selection = getSelection();
+    selection.removeAllRanges(); selection.addRange(range);
+    const before = captureState(section);
+    const element = document.createElement(image ? 'span' : 'a');
+    element.dataset.markdown = markdown;
+    element.contentEditable = 'false';
+    if (image) element.className = 'image-alt';
+    else element.href = url;
+    element.textContent = label;
+    range.deleteContents(); range.insertNode(element);
+    range.setStartAfter(element); range.collapse(true);
+    const patch = publish(false);
+    if (!patch) {
+        section.innerHTML = before.html;
+        publish(false);
+        return null;
+    }
+    sectionStates.set(section, before);
+    rememberEdit();
+    savedRange = range.cloneRange();
+    scheduleCaretReveal();
+    return patch;
+};
 document.querySelector('nav').addEventListener('pointerdown', () => {
     const selection = getSelection();
     if (root.contains(document.activeElement) && selection.rangeCount && editableRange(selection.getRangeAt(0))) savedRange = selection.getRangeAt(0).cloneRange();

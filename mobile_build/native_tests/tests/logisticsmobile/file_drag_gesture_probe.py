@@ -39,8 +39,36 @@ class FileDragGestureProbe(NotebookProbe):
         assert await self.browse_files()
         cache = Path(self.paths.cache)
         if getattr(self.file_browser, '_file_drag_delegate', None) is not None:
+            from rubicon.objc import Block, ObjCClass, objc_id
             from commonUtils.ui.native.keyboard import native_value
+            from mobile.native import file_drag_ios
+
             browser = self.file_browser
+            window, delegate, _, _ = browser._file_drag_delegate
+            refresh = file_drag_ios.refresh_feedback
+            captured = set()
+
+            def capture_target(owner, gesture):
+                refresh(owner, gesture)
+                mode = browser.mode.lower()
+                if owner is not delegate or owner.preview is None or owner.target_outline is None or mode in captured:
+                    return
+                assert drag.hover_entry is not None
+                assert not native_value(owner.preview.userInteractionEnabled)
+                assert native_value(owner.preview.accessibilityElementsHidden)
+                assert owner.target_outline.frame.size.width > 0
+                assert owner.target_outline.frame.size.height > 0
+                renderer = ObjCClass('UIGraphicsImageRenderer').alloc().initWithSize(window.bounds.size)
+                def draw(_context) -> None:
+                    window.drawViewHierarchyInRect(window.bounds, afterScreenUpdates=True)
+                image = renderer.PNGDataWithActions(Block(draw, None, objc_id))
+                url = ObjCClass('NSURL').fileURLWithPath(str(cache / f'file-drag-{mode}-active.png'))
+                assert image.writeToURL(url, atomically=True)
+                captured.add(mode)
+                record('active', layout=mode, target=drag.hover_entry.label,
+                       filename=drag.source.name, folder=bool(drag.source.folder))
+
+            file_drag_ios.refresh_feedback = capture_target
             original_actions = browser.on_item_actions
             drag = browser.file_drag
             finish = drag.finish
@@ -51,6 +79,7 @@ class FileDragGestureProbe(NotebookProbe):
                     stream.write(json.dumps(dict(event=event, path=self.file_path, **values)) + '\n')
 
             def finish_and_record(token, target):
+                assert delegate.preview is None and delegate.target_outline is None
                 record('drop', target=None if target is None else target.label,
                        actual_source=drag.source is not None, enters_folder=drag.entered is not None,
                        opening=drag.opening, in_browser=drag.context() is not None)
@@ -100,6 +129,8 @@ class FileDragGestureProbe(NotebookProbe):
             if (destination / 'Tile source.txt').exists():
                 if getattr(self.file_browser, '_file_drag_delegate', None) is not None:
                     assert (cache / 'file-drag-tile-menu-held.txt').exists()
+                    assert captured == {'list', 'tiles'}, captured
+                    file_drag_ios.refresh_feedback = refresh
                 assert (destination / 'Tile source.txt').read_text() == 'Tile drag'
                 assert (destination / 'List source/nested.txt').read_text() == 'List drag'
                 assert not (destination.parent / 'Tile source.txt').exists()

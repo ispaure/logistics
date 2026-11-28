@@ -73,6 +73,7 @@ class NotesHost:
     document_editor: Callable = None
     confirm: Callable = None
     choose_type: Callable = None
+    add_attachment: Callable = None
     toolbar_insets: Callable = lambda toolbar: (8, 8)
     open_timing: Callable = None
     open_resource: Callable = None
@@ -656,6 +657,9 @@ class VaultBrowser(LibraryFileForms, LibraryPanels):
             elif getattr(self.embedded, 'kind', None) == 'text':
                 actions.append(('Find / replace…', self.embedded.show_find))
         if self.path is not None and PurePosixPath(self.path).suffix.lower() in MARKDOWN:
+            if self.host.add_attachment is not None:
+                from services.documents.authoring.media_attachments import LABEL
+                actions.append((LABEL, lambda: self.host.add_attachment(self)))
             from .library_tools import show_contents
             async def contents(widget=None, **kwargs):
                 return await show_contents(self)

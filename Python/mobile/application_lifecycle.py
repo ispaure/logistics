@@ -251,7 +251,9 @@ class HostLifecycle:
 
     def _cancel_scene_picker(self):
         from commonUtils.ui.native.documents import cancel_document_picker
+        from .pickers import cancel_media_picker
         cancel_document_picker(self.host.main_window)
+        cancel_media_picker(self.host.main_window)
 
     def _detach_scene_navigation(self):
         navigation = getattr(self.host, 'navigation', None)

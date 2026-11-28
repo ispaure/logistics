@@ -136,9 +136,11 @@ class ProviderDocumentOpening:
         if ((not edit or getattr(reader, 'read_only', False)) and reader.editable
                 and reader.kind in {'.md', '.markdown'}):
             from .preview import markdown_preview, reader_image_source
+            from .files_ui import ordinary_local_copies
             try:
                 initial_preview = await _await_opening_worker(asyncio.to_thread(markdown_preview, content,
-                    int(owner.preferences.values['markdown_font_size']), image_source=reader_image_source(copies, reader)),
+                    int(owner.preferences.values['markdown_font_size']), image_source=reader_image_source(copies, reader),
+                    local_links=ordinary_local_copies(copies)),
                     cancelled)
             except ValueError as error:
                 # Keep the established source fallback and error feedback.
