@@ -5,7 +5,7 @@ from toga.style import Pack
 from toga.style.pack import COLUMN, ROW
 
 from commonUtils.ui.native.adaptive import allocated_width
-from commonUtils.ui.native.forms import FittedLabel, fit_text
+from commonUtils.ui.native.forms import FittedLabel, fit_text, wrap_text
 
 from .appearance import action_button, surface
 from .control_icons import icon_button
@@ -46,16 +46,36 @@ def drawer_prompt_content(dialog, finish, width):
 def fit_destination_text(control, width):
     impl = control._impl
     android = type(impl).__module__.startswith('toga_android.')
+    if android and isinstance(control, toga.Button):
+        fit_android_action(control, width)
+        return
     if android:
         # Toga's Android SP size can grow independently of the Pack viewport.
         text_size = impl.scale_out(impl.native.getTextSize())
         width /= max(1, text_size / control.style.font_size)
     fit_text(control, width)
-    if android and isinstance(control, toga.Button):
-        lines = len(control._settings_rendered_text.split('\n'))
-        height = max(TOUCH_TARGET, int(impl.scale_out(impl.native.getLineHeight()) * lines) + 20)
-        if height != control.style.height:
-            control.style.height = height
+
+
+def fit_android_action(control, width):
+    impl, current = control._impl, control.text
+    native = impl.native
+    if current != getattr(control, '_destination_rendered', None):
+        control._destination_text = current
+    source = control._destination_text
+    width = max(24, impl.scale_in(width) - native.getCompoundPaddingLeft() - native.getCompoundPaddingRight())
+    line_height = native.getLineHeight()
+    key = (source, width, native.getTextSize(), line_height)
+    if getattr(control, '_destination_fit', None) == key and current == control._destination_rendered:
+        return
+    rendered = wrap_text(source, width, native.getPaint().measureText)
+    rendered_lines = len(rendered.split('\n'))
+    native.setSingleLine(False)
+    native.setMaxLines(rendered_lines)
+    if rendered != current:
+        impl.set_text(rendered)
+        control.refresh()
+    control.style.height = max(TOUCH_TARGET, int(impl.scale_out(line_height) * rendered_lines) + 20)
+    control._destination_fit, control._destination_rendered = key, rendered
 
 
 class DestinationActions(toga.Box):
@@ -109,16 +129,22 @@ class FolderDestinationPanel(toga.Box):
         self.location = destination_label()
         self.location.style.flex = 1
         self.parent_button = icon_button('up', 'Parent folder', on_press=parent, enabled=False)
-        location_row = toga.Box(children=[self.parent_button, self.location],
+        browser.navigation_controls.remove(browser.search_button)
+        browser.widget.remove(browser.navigation_controls)
+        location_row = toga.Box(children=[self.parent_button, self.location, browser.search_button],
                                 style=Pack(direction=ROW, align_items='center', gap=DESTINATION_GAP))
+        surface(browser.empty_label, radius=0, background='transparent', foreground='muted')
         self.status = DestinationMessage(0)
         self.primary = destination_button(primary, submit, primary=True, enabled=False, flex=1)
         self.cancel = destination_button('Cancel', cancel, flex=1)
         self.back = destination_button('Back to name', back, flex=1) if back else None
-        buttons = [self.cancel, self.primary] if self.back is None else [self.cancel, self.back, self.primary]
-        self.actions = DestinationActions(*buttons)
+        self.actions = (DestinationActions(self.cancel, self.primary) if self.back is None
+                        else DestinationActions(self.cancel, self.back))
+        footer = (self.actions,) if self.back is None else (self.primary, self.actions)
+        if self.back is not None:
+            self.primary.style.flex = 0
         super().__init__(children=[self.heading, location_row,
-            browser.scroll_container(), self.status, self.actions],
+            browser.scroll_container(), self.status, *footer],
             style=Pack(direction=COLUMN, flex=1, gap=DESTINATION_GAP, margin=DESTINATION_PADDING))
         surface(self, radius=0, background='window')
 
@@ -126,6 +152,8 @@ class FolderDestinationPanel(toga.Box):
         width = allocated_width(self, width)
         available = max(24, width - 2 * DESTINATION_PADDING)
         fit_destination_text(self.heading, available)
-        fit_destination_text(self.location, available - TOUCH_TARGET - DESTINATION_GAP)
+        fit_destination_text(self.location, available - 2 * (TOUCH_TARGET + DESTINATION_GAP))
         self.status.fit(width)
+        if self.back is not None:
+            fit_destination_text(self.primary, available)
         self.actions.fit(available)

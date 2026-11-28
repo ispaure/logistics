@@ -21,6 +21,7 @@ from features.lm.mobile.presentation import transcript_document
 
 class AppearanceTests(unittest.TestCase):
     def test_destination_status_and_transfer_webview_share_muted_palette_role(self):
+        import re
         from features.rclone.transfers.mobile.surface import surface_html
         from mobile.destination_controls import DestinationMessage
         from mobile.palette import EINK
@@ -31,9 +32,13 @@ class AppearanceTests(unittest.TestCase):
         html = surface_html()
         self.assertEqual(role, 'muted')
         self.assertRegex(html, r'\.status\{[^}]*color:var\(--muted\)')
-        for colors in (LIGHT, DARK, EINK):
+        for colors in (LIGHT, DARK):
             self.assertIn(f'--{role}:{colors[role]}', html)
-            self.assertGreaterEqual(contrast_ratio(colors[role], colors['window']), 4.5)
+        eink = re.search(r':root\.eink\{[^}]*--muted:(#[0-9a-f]{3,6})', html)
+        self.assertIsNotNone(eink)
+        self.assertEqual(argb(eink.group(1)), argb(EINK[role]))
+        for colors in (LIGHT, DARK, EINK):
+            self.assertGreaterEqual(contrast_ratio(argb(colors[role]), argb(colors['window'])), 4.5)
 
     def test_confirmation_commands_use_accent_and_delete_keeps_danger(self):
         import toga

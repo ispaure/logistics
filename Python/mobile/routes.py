@@ -305,10 +305,13 @@ class MobileRoutes(Routes):
             return True
         library = getattr(self.app, 'vault_browser', None)
         chooser = getattr(library, 'folder_chooser', None)
-        if chooser is not None and chooser.back is not None and contains(body, chooser.view):
-            if self.guard():
-                chooser.return_to_name()
-            return True
+        if chooser is not None and contains(body, chooser.view):
+            if chooser.browser.search_open:
+                return self.invoke_back(chooser.browser.close_search())
+            if chooser.back is not None:
+                if self.guard():
+                    chooser.return_to_name()
+                return True
         if library is not None and contains(self.body(), getattr(library, 'file_action_view', None)):
             if not self.guard():
                 return True

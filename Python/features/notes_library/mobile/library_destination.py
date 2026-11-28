@@ -47,6 +47,8 @@ class LibraryDestination:
             return self.retired or request != self.generation or not self.owner.valid()
 
         self.view.primary.enabled = False
+        if self.browser.search_open:
+            self.browser.close_search()
         self.message('Loading folders…')
         try:
             path = self.projection.relative(path)
@@ -58,7 +60,7 @@ class LibraryDestination:
             self.view.location.text = path or 'Library root'
             self.view.parent_button.enabled = bool(path)
             self.view.primary.enabled = self.eligible(self.projection.library_path(path))
-            self.message('No subfolders.' if not rows else '')
+            self.message()
         except OperationCancelled:
             return
         except (OSError, ValueError) as error:

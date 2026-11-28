@@ -44,7 +44,7 @@ class NotesLibraryPanelTests(unittest.TestCase):
             chooser = owner.folder_chooser
             view, browser = chooser.view, chooser.browser
             self.assertEqual(view.location.text, 'Projects')
-            self.assertIn('No subfolders.', view.status.value)
+            self.assertEqual(browser.empty_label.text, 'This folder is empty.')
             await view.parent_button.on_press()
             self.assertIs(owner.folder_chooser.browser, browser)
             self.assertEqual(len(browser.entries), 181)
@@ -60,11 +60,12 @@ class NotesLibraryPanelTests(unittest.TestCase):
             title.style.font_size = 36
             view.fit(140)
             self.assertIn('\n', title.text)
+            location_text = view.location.text
             with patch('mobile.appearance.refresh_appearance') as refresh:
                 self.app.refresh_native_theme()
                 refresh.assert_called_once_with(self.app)
             self.assertIs(owner.folder_chooser.view, view)
-            self.assertEqual(view.location.text, 'Folder 179')
+            self.assertEqual((chooser.folder, view.location.text), ('Folder 179', location_text))
 
             self.assertTrue(self.app.routes.system_back())
             self.assertIs(owner.file_action_view, naming)
