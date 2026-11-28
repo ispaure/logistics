@@ -184,11 +184,17 @@
             [self finish:@"Natural-tail Pause rewound to the last picture"]; return;
         }
         [v seekToMilliseconds:6000]; [v startByUser]; self.stage = 6;
-    } else if (self.stage == 6 && v.ended) {
-        if (!v.audioOnlyInput) { [self finish:@"Fixture did not finish in the audio-only input"]; return; }
-        if (![self checkAwake:NO step:@"audio-only-end"]) return;
-        [v startByUser]; self.changed = now; self.stage = 7;
-        if (![self checkAwake:NO step:@"replay-pending-picture"]) return;
+    } else if (self.stage == 6) {
+        if (stats.playedAudioBuffers > 0 && [v nativeTimeMilliseconds] >= v.knownDuration - 800)
+            self.tailDelivered = YES;
+        if (v.ended) {
+            if (!v.audioOnlyInput || !self.tailDelivered) {
+                [self finish:@"The audio-only clock did not advance to the end"]; return;
+            }
+            if (![self checkAwake:NO step:@"audio-only-end"]) return;
+            [v startByUser]; self.changed = now; self.stage = 7;
+            if (![self checkAwake:NO step:@"replay-pending-picture"]) return;
+        }
     } else if (self.stage == 7 && !v.audioOnlyInput && v.startMilliseconds < 0 &&
                stats.displayedPictures > 0 && stats.playedAudioBuffers > 0 && [v nativeTimeMilliseconds] > 300) {
         if ([v nativeTimeMilliseconds] > 2500) { [self finish:@"Replay did not restore opening picture and audio"]; return; }

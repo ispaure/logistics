@@ -35,7 +35,7 @@ public final class VideoAudioTailQAActivity extends Activity {
     private VideoPlayer video;
     private File movie;
     private boolean finished, videoTail, captions;
-    private boolean wakeLease, otherOwner, decorInitiallyAwake, failedRestoreChecked;
+    private boolean wakeLease, otherOwner, decorInitiallyAwake, failedRestoreChecked, tailAdvancedNearEnd;
     private int stage, selectedTrack, originalAudioTrack = -1, audioBeforeSwitch;
     private long started, changed, held;
     private BackgroundPhase backgroundPhase;
@@ -428,7 +428,9 @@ public final class VideoAudioTailQAActivity extends Activity {
             } else if (stage == 9) {
                 require(clock <= 12500, "Subtitles extended playback past the final A/V sample");
                 require(video.durationMilliseconds() == 12000, "Subtitle length extended the displayed duration");
+                if (clock >= 11200 && audio > 0) tailAdvancedNearEnd = true;
                 if (video.completed()) {
+                    if (wakeLease) require(tailAdvancedNearEnd, "The audio-only clock did not advance to the end");
                     checkAwake(false, "audio-only-end");
                     if (videoTail) {
                         finishWith(null);
