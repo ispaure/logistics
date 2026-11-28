@@ -70,6 +70,15 @@ class InlinePlayback(Playback):
         a, b, u, v = self.frame(self.deck)
         return max(x, a) < min(x + w, a + u) and max(y, b) < min(y + h, b + v)
 
+    def arrange_android_overlap(self):
+        # Exercise the clearance path even when the emulator's navigation
+        # insets leave a gap between the normal deck and a bottom-aligned cue.
+        if self.android:
+            _, video_top, _, video_height = self.frame(self.movie)
+            _, deck_top, _, deck_height = self.frame(self.deck)
+            offset = video_top + video_height - deck_top - deck_height - 12
+            self.deck.setTranslationY(float(self.deck.getTranslationY()) + offset)
+
     async def painted_cue(self):
         from java import dynamic_proxy, jarray, jclass, jint
 
@@ -120,14 +129,29 @@ async def exercise(app):
         root = app.private_root / 'inline-subtitle-fixtures'
         shutil.copytree(source, root)
         split = '--split-subtitles' in sys.argv
+        android = type(app._impl).__module__.startswith('toga_android.')
 
         async def load(name):
             nonlocal playback
-            assert await open_video(app, LocalFiles(root), name, fullscreen=True)
+            # Match the qualified idle probe's startup before switching to
+            # immersive controls. Entering fullscreen also changes insets.
+            assert await open_video(app, LocalFiles(root), name, fullscreen=not android)
             playback = InlinePlayback(app.video_player)
             report['platform'] = 'android' if playback.android else 'ios'
             report['fixture'] = name
-            await until(lambda: playback.playing() and playback.clock() > 1000, timeout=60)
+
+            def decoded():
+                return playback.playing() and playback.clock() > 1000
+
+            if android:
+                try:
+                    await until(decoded, timeout=27)
+                except AssertionError:
+                    record('decoder_startup_retry', playback.count())
+                    playback.owner.native.play()
+                    await until(decoded, timeout=32)
+            else:
+                await until(decoded, timeout=60)
             if playback.android:
                 record('decoded_video', 0)['sampled_colors'] = await android_frame(playback.owner)
             else:
@@ -149,14 +173,19 @@ async def exercise(app):
             assert row['scans'] == 0, row
 
         async def observe_cues():
+            playback.arrange_android_overlap()
             picture = playback.frame(playback.movie)
             previous = playback.count()
             playback.owner.native.seek(0)
             playback.show_controls(True)
             first = gap = short = False
+            inspected = False
             deadline = asyncio.get_running_loop().time() + 8
             while asyncio.get_running_loop().time() < deadline:
                 clock, clearance = playback.clock(), playback.clearance()
+                if playback.android and not inspected and not playback.hidden() and 850 <= clock < 1300:
+                    inspected = True
+                    record('first_cue_pixels', 0)['cue'] = await playback.painted_cue()
                 if not first and 500 <= clock < 1800 and clearance > 0:
                     current = playback.count()
                     record('first_cue', current - previous)
@@ -248,6 +277,7 @@ async def exercise(app):
 
             for name in ('positioned.mkv', 'bitmap.mkv'):
                 await load(name)
+                playback.arrange_android_overlap()
                 await until(lambda: playback.selected(True) and playback.clock() > 700)
                 assert playback.overlaps() and playback.clearance() == 0
                 await quiet(name.removesuffix('.mkv'))
