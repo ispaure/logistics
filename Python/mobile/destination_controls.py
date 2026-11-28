@@ -1,8 +1,10 @@
 """Retained text and actions for the native destination forms."""
 
+from weakref import ref
+
 import toga
 from toga.style import Pack
-from toga.style.pack import COLUMN, ROW
+from toga.style.pack import COLUMN, END, NONE, ROW
 
 from commonUtils.ui.native.adaptive import allocated_width
 from commonUtils.ui.native.forms import FittedLabel, fit_text, wrap_text
@@ -143,17 +145,53 @@ class FolderDestinationPanel(toga.Box):
         footer = (self.actions,) if self.back is None else (self.primary, self.actions)
         if self.back is not None:
             self.primary.style.flex = 0
-        super().__init__(children=[self.heading, location_row,
-            browser.scroll_container(), self.status, *footer],
+        self.body = toga.Box(children=[self.heading, location_row, browser.scroll_container()],
+                             style=Pack(direction=COLUMN, flex=1, gap=DESTINATION_GAP))
+        self.footer = toga.Box(children=[self.status, *footer],
+                               style=Pack(direction=COLUMN, justify_content=END, gap=DESTINATION_GAP))
+        super().__init__(children=[self.body, self.footer],
             style=Pack(direction=COLUMN, flex=1, gap=DESTINATION_GAP, margin=DESTINATION_PADDING))
         surface(self, radius=0, background='window')
+        self._native_bounds = None
+        if type(self._impl).__module__.startswith(('toga_android.', 'toga_iOS.')):
+            self._watch_allocation()
 
-    def fit(self, width):
-        width = allocated_width(self, width)
-        available = max(24, width - 2 * DESTINATION_PADDING)
-        fit_destination_text(self.heading, available)
-        fit_destination_text(self.location, available - 2 * (TOUCH_TARGET + DESTINATION_GAP))
-        self.status.fit(width)
+    def _watch_allocation(self):
+        implementation = self._impl
+        set_bounds = type(implementation).set_bounds
+        panel, target = ref(self), ref(implementation)
+
+        def resize(x, y, width, height):
+            set_bounds(target(), x, y, width, height)
+            owner = panel()
+            bounds = width, height
+            if (owner is not None and owner.app is not None and width > 0 and height > 0
+                    and bounds != owner._native_bounds):
+                owner._native_bounds = bounds
+                owner.app.loop.call_soon(owner.fit, width)
+
+        implementation.set_bounds = resize
+
+    def fit(self, width, height=None):
+        if height is None and self._native_bounds is not None:
+            width, height = self._native_bounds
+        elif height is None:
+            width = allocated_width(self, width) - 2 * DESTINATION_PADDING
+        if self.window is not None:
+            window_height = self.window.size.height
+            height = min(height, window_height) if height is not None else window_height
+        available = max(24, width)
+        compact = height is not None and height < 360 and available >= 340
+        actions_width = int(available * .4) if compact else available
+        body_width = available - actions_width - DESTINATION_GAP if compact else available
+        direction, footer_width = (ROW, actions_width) if compact else (COLUMN, NONE)
+        if self.style.direction != direction:
+            self.style.direction = direction
+        if self.footer.style.width != footer_width:
+            self.footer.style.width = footer_width
+        fit_destination_text(self.heading, body_width)
+        fit_destination_text(self.location, body_width - 2 * (TOUCH_TARGET + DESTINATION_GAP))
+        self.status.fit(actions_width + 2 * DESTINATION_PADDING)
         if self.back is not None:
-            fit_destination_text(self.primary, available)
-        self.actions.fit(available)
+            fit_destination_text(self.primary, actions_width)
+        self.actions.fit(actions_width)

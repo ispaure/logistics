@@ -19,7 +19,7 @@ from toga.style.pack import COLUMN, ROW, NONE
 from .control_icons import ICONS, button_icons, icon_button
 from .destination_controls import (DestinationActions, DestinationMessage, destination_button, destination_label,
                                    fit_destination_text)
-from .ui_metrics import DESTINATION_PADDING
+from .ui_metrics import DESTINATION_GAP, DESTINATION_PADDING
 
 
 class DestinationForm:
@@ -337,7 +337,14 @@ class DestinationForm:
                 self.picker_actions.fit(112 if tight else width)
                 if self.new_folder_form in self.save_as_view.children:
                     available = form_width - 2 * DESTINATION_PADDING
-                    self.new_folder_actions.fit(available if self.creation is not None else available / 2)
+                    stacked = self.creation is not None
+                    if self._folder_move:
+                        stacked = available < 430
+                        direction = COLUMN if stacked else ROW
+                        if self.new_folder_form.style.direction != direction:
+                            self.new_folder_form.style.update(direction=direction, gap=DESTINATION_GAP if stacked else 0)
+                            self.new_folder_name.style.flex = 0 if stacked else 1
+                    self.new_folder_actions.fit(available if stacked else available / 2)
             expand_form = naming or editing_folder or (compact and not paired)
             flex = 1 if expand_form else 0
             form = self.name_form if naming else self.picker_form

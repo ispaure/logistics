@@ -341,7 +341,12 @@ class DestinationWorkflowTests(unittest.TestCase):
 
     def test_browsed_move_uses_created_folder_and_preserves_default_name(self):
         source, destination = self.prepare_move()
-        self.picker.show_new_folder()
+        field = self.picker.new_folder_name
+        with patch.object(self.app.adaptive, 'content_width', return_value=305):
+            self.picker.show_new_folder()
+        self.assertEqual(self.picker.new_folder_form.style.direction, 'column')
+        self.assertIs(self.picker.new_folder_name, field)
+        self.assertIs(field.parent, self.picker.new_folder_form)
         self.picker.new_folder_name.value = 'Organized'
         self.run_async(self.picker.create_picker_folder())
         self.run_async(self.picker.confirm_editor_file())

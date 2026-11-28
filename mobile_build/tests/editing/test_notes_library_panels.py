@@ -56,7 +56,13 @@ class NotesLibraryPanelTests(unittest.TestCase):
             self.assertEqual(view.location.text, 'Folder 179')
 
             title = view.heading
+            browser_parent, action_parent = browser.widget.parent, view.primary.parent
+            view.fit(510, 245)
+            self.assertEqual(view.style.direction, 'row')
+            self.assertIs(browser.widget.parent, browser_parent)
+            self.assertIs(view.primary.parent, action_parent)
             view.fit(140)
+            self.assertEqual(view.style.direction, 'column')
             title.style.font_size = 36
             view.fit(140)
             self.assertIn('\n', title.text)
