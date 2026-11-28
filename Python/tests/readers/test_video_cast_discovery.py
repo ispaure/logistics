@@ -43,6 +43,12 @@ public class Log {
     'org/videolan/libvlc/RendererItem.java': '''package org.videolan.libvlc;
 public class RendererItem {
     public int retains, releases;
+    private final int ref;
+    public RendererItem() { this(1); }
+    public RendererItem(int ref) { this.ref = ref; }
+    @Override public boolean equals(Object other) {
+        return other instanceof RendererItem && ref == ((RendererItem) other).ref;
+    }
     public boolean retain() { retains++; return true; }
     public void release() { if (++releases > retains) throw new AssertionError("duplicate item release"); }
 }''',

@@ -48,8 +48,11 @@ public final class CastDiscoveryProbe {
         check(RendererDiscoverer.stops == 1 && first.releases == 1 && discovery.items().isEmpty(), "one stop and release at deadline");
         discovery.open();
         RendererDiscoverer.EventListener current = RendererDiscoverer.worker.listener;
-        RendererItem selected = new RendererItem();
+        RendererItem selected = new RendererItem(22);
+        RendererItem alias = new RendererItem(22);
         current.onEvent(new RendererDiscoverer.Event(1, selected));
+        current.onEvent(new RendererDiscoverer.Event(1, alias));
+        check(discovery.items().size() == 1 && alias.retains == 0, "equal wrappers share one row");
         int before = changes[0];
         old.onEvent(new RendererDiscoverer.Event(1, first));
         old.onEvent(new RendererDiscoverer.Event(2, selected));
@@ -59,7 +62,7 @@ public final class CastDiscoveryProbe {
         discovery.dismiss();
         queue.advance(80_000);
         check(queue.pending == null && RendererDiscoverer.stops == 1, "established cast keeps route-loss listener");
-        current.onEvent(new RendererDiscoverer.Event(2, selected));
+        current.onEvent(new RendererDiscoverer.Event(2, alias));
         current.onEvent(new RendererDiscoverer.Event(2, selected));
         check(disconnects[0] == 1 && selected.releases == 1 && queue.when == 90_000, "receiver loss returns local once and arms grace");
         SystemClock.now = 90_000; // Deadline is due, but the Handler has not dispatched it.

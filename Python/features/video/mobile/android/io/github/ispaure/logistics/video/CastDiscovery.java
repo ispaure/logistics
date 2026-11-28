@@ -6,7 +6,6 @@ import android.os.Handler;
 import android.os.SystemClock;
 import java.util.ArrayList;
 import java.util.Collections;
-import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.function.Consumer;
 import org.videolan.libvlc.LibVLC;
@@ -29,7 +28,9 @@ final class CastDiscovery {
 
     private static final class Scan {
         final ArrayList<RendererDiscoverer> discoverers = new ArrayList<>();
-        final LinkedHashSet<RendererItem> items = new LinkedHashSet<>();
+        // LibVLC 3.7.5 compares RendererItems by native ref in equals() but
+        // inherits Object.hashCode(). Keep lookups on the equality path.
+        final ArrayList<RendererItem> items = new ArrayList<>();
     }
 
     CastDiscovery(LibVLC vlc, Handler handler, Runnable changed, Consumer<RendererItem> removed) {
@@ -99,11 +100,15 @@ final class CastDiscovery {
         if (item == null) return;
         if (event.type == RendererDiscoverer.Event.ItemAdded) {
             if (!source.items.contains(item) && item.retain()) source.items.add(item);
-        } else if (event.type == RendererDiscoverer.Event.ItemDeleted && source.items.remove(item)) {
-            try {
-                removed.accept(item);
-            } finally {
-                item.release();
+        } else if (event.type == RendererDiscoverer.Event.ItemDeleted) {
+            int index = source.items.indexOf(item);
+            if (index >= 0) {
+                RendererItem retained = source.items.remove(index);
+                try {
+                    removed.accept(retained);
+                } finally {
+                    retained.release();
+                }
             }
         }
         changed.run();
