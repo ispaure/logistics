@@ -196,6 +196,10 @@ async def opening_ready(app):
 
 
 async def reopen_file(app, source, *, kind=None):
+    if source.get('type') == 'local':
+        from .window_owners import local_open_available
+        if not await local_open_available(app, local_document_path(app, source['path'])):
+            return False
     if source.get('type') == 'remote' and getattr(app, 'cloud_busy', False):
         from features.rclone.mobile.cloud_ui import explain_remote_busy
         await explain_remote_busy(app)
@@ -427,6 +431,22 @@ async def show_folder_location(app, location, *, on_selected=None):
     """Reveal and select an admitted reader source in the shared file browser."""
     if location is None or not app.checkpoint():
         return False
+    secondary = getattr(app, 'ordinary_scene_browser', None)
+    if secondary is not None:
+        provider = location.get('provider')
+        path = location.get('path')
+        if path is None and provider is not None and not provider.private:
+            path = Path(provider.root) / location['key']
+        matching = ordinary_browser_location(app, Path(path)) if path is not None else None
+        if not matching:
+            from services.mobile_prompts import message
+            await message(app.main_window, 'Could not show folder', 'This folder is unavailable in this window.')
+            return False
+        label, _, row = matching
+        key = row['path']
+        if not await app.show_files(location=(label, key.rpartition('/')[0])):
+            return False
+        return await _select_folder_entry(secondary().browser, key, on_selected)
     # Capture the source before presenting Workspaces suspends private pixels.
     app.show_locations()
     remote = location.get('remote')
@@ -469,6 +489,10 @@ async def show_folder_location(app, location, *, on_selected=None):
                     folder=key.rpartition('/')[0], provider=provider):
                 return False
             browser = drawer.browser
+    return await _select_folder_entry(browser, key, on_selected)
+
+
+async def _select_folder_entry(browser, key, on_selected):
     entry = next((entry for entry in browser.entries if entry.payload['path'] == key), None)
     if entry is not None:
         await browser.select(entry)

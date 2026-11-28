@@ -44,9 +44,15 @@ def application(app):
     choice.on_change = save_restart
     box.add(SettingsLabel('On restart'), choice,
             SettingsLabel('Saved files stay where they are. Recoverable unsaved drafts stay in Documents → Recent.'))
-    if app.scene_manager.supported:
-        box.add(toga.Button('New window', on_press=app.scene_manager.new_window, style=Pack(height=48)))
-        if app.window_id != 'primary':
-            box.add(toga.Button('Close window', on_press=lambda widget, **kw:
-                app.scene_manager.close_window(app), style=Pack(height=48)))
+    manager = app.scene_manager
+    if manager.workspace_device:
+        button = toga.Button('New window', on_press=lambda widget, **kw: manager.new_window(origin=app),
+                             style=Pack(height=48))
+        app._new_window_button = button
+        box.add(button)
+        manager.refresh_command(app)
+        box._settings_on_open = lambda: manager.refresh_command(app)
+    if app.window_id != 'primary':
+        box.add(toga.Button('Close window', on_press=lambda widget, **kw:
+            manager.close_window(app), style=Pack(height=48)))
     return box

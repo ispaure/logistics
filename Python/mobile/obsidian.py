@@ -74,8 +74,22 @@ async def open_search_note(app, provider, path, *, regular):
         return await regular()
     if mode != 'notes':
         return False
-    owner = await open_vault(app, provider, root, 'documents')
-    return owner is not None and await owner.open_note(provider.relative(path))
+    return await open_vault_note(app, provider, root, provider.relative(path), 'documents')
+
+
+async def open_vault_note(app, provider, root, path, destination=None):
+    from .window_owners import hold_document
+    from services.mobile_prompts import message
+    try:
+        release = hold_document(app, provider, path, private=provider.private)
+    except (OSError, ValueError) as error:
+        await message(app.main_window, 'Could not open document', str(error))
+        return False
+    try:
+        owner = await open_vault(app, provider, root, destination)
+        return owner is not None and await owner.open_note(path)
+    finally:
+        release()
 
 
 class VaultBrowser(_VaultBrowser):
@@ -102,10 +116,26 @@ async def open_vault(app, provider, root, destination=None, *, title='', rows=No
     if not app.feature_enabled('notes_library') or not local_library(provider):
         return None
     destination = destination or app.native_host.state.destination
+    from services.documents.storage import DocumentPolicy
+    private = not DocumentPolicy.for_provider(provider).persistent
+    identifier = uuid4().hex
+    try:
+        release = app.workspace.hold(('notes-library', identifier), private=private)
+    except ValueError as error:
+        from services.mobile_prompts import message
+        await message(app.main_window, 'Could not open library', str(error))
+        return None
+    try:
+        return await _open_vault(app, provider, root, destination, identifier, private, rows)
+    finally:
+        release()
+
+
+async def _open_vault(app, provider, root, destination, identifier, private, rows):
     previous = getattr(app, 'vault_browser', None)
     if previous is not None and previous.valid() and not await previous.prepare_leave():
         return None
-    if not app.checkpoint():
+    if not app.active_host or not app.checkpoint():
         return None
     owned = provider.reopen() if callable(getattr(provider, 'reopen', None)) else None
     if owned is not None:
@@ -120,8 +150,8 @@ async def open_vault(app, provider, root, destination=None, *, title='', rows=No
             owned.close()
         raise
     owner.release_provider = owned.close if owned is not None else lambda: None
-    owner.session = app.workspace.open('notes-library', uuid4().hex, 'markdown',
-        owner.library_title, transient=True)
+    owner.session = app.workspace.open('notes-library', identifier, 'markdown',
+        owner.library_title, transient=True, protected=private)
     app.vault_browser = owner
     if app.show_view(owner.view, destination=destination, route='notes-library:' + owner.session.id, title=owner.session.title) is False:
         owner.dispose()

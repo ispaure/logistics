@@ -24,6 +24,7 @@ from commonUtils.runtime.resources.paths import resource_name
 from commonUtils.runtime.resources.provider import capabilities
 from .document_destination_form import DestinationForm
 from .local_sources import destination_location_labels
+from .window_owners import DocumentAlreadyOpen, hold_document, provider_identity
 from .archive_operations import ACTION_KINDS, ordinary
 from services.documents.storage import DocumentPolicy
 from services.workflow_host import HostService, StateAttribute
@@ -1224,6 +1225,7 @@ class EditorPicker(DestinationForm):
         work = self._begin_work()
         origin = work.presentation.origin
         creating = work.presentation.creation is not None
+        release_destination = None
         try:
             if not self._accepts(work) or (origin is not None and not self.app.workspace.accepts(origin.token)):
                 return
@@ -1236,11 +1238,31 @@ class EditorPicker(DestinationForm):
             if origin is not None and not self.app.workspace.accepts(origin.token):
                 return
             destination, revision = resolved
-            publication = await asyncio.to_thread(request.publish, destination, revision,
-                                                   cancelled=work.cancel.is_set)
+            release_destination = hold_document(self.app, request.provider, destination,
+                private=not DocumentPolicy.for_provider(request.provider).persistent or work.gate is not None)
+            if not request.notebook:
+                identity = provider_identity(self.app, request.provider, destination)
+                existing = next((item for item in self.app.provider_sessions().controllers.values()
+                                 if item.session.identity == identity), None)
+                if existing is not None and (existing.operation_busy or existing.private_dirty()
+                        or existing.privacy_gate is not work.presentation.privacy_gate):
+                    raise ValueError('Close the open document before replacing it.')
+            worker = asyncio.create_task(asyncio.to_thread(request.publish, destination, revision,
+                                                          cancelled=work.cancel.is_set))
+            try:
+                publication = await asyncio.shield(worker)
+            except asyncio.CancelledError:
+                from services.worker_retirement import drain_worker
+                work.cancel.set()
+                await drain_worker(worker)
+                raise
             if not self._accepts(work):
                 return
             await self._open_saved_destination(work, request, publication)
+        except DocumentAlreadyOpen as error:
+            if self._accepts(work):
+                self.save_as_status.value = str(error)
+                await prompt_message(self.app.main_window, 'Could not open document', str(error))
         except MutationIncomplete as error:
             if not self._accepts(work):
                 return
@@ -1251,6 +1273,8 @@ class EditorPicker(DestinationForm):
                 return
             self.save_as_status.value = ('Creation failed: ' if creating else 'Save As failed; draft retained: ') + str(error)[:200]
         finally:
+            if release_destination:
+                release_destination()
             self._finish_work(work)
 
     def _capture_save_request(self, operation, label, folder):

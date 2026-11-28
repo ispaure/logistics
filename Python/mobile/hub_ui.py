@@ -377,10 +377,13 @@ class HubUI(HomeScreen, DocumentsHub):
         if destination == 'files' and self.routes.screens['files']:
             # Retain the existing folder and any document detail above it.
             return
-        if destination == 'files' and self.window_id == 'primary':
-            if getattr(self, 'folder_source', 'Local') != 'Local':
-                self.start_cloud_restore()
-            view = self.folder_picker_or_error()
+        if destination == 'files':
+            if self.window_id == 'primary':
+                if getattr(self, 'folder_source', 'Local') != 'Local':
+                    self.start_cloud_restore()
+                view = self.folder_picker_or_error()
+            else:
+                view = self.app.ordinary_scene_browser().root_view()
             root = self.routes.roots['files']
             if list(root.children) == [view]:
                 return

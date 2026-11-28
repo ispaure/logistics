@@ -12,6 +12,7 @@ __status__ = "Production"
 from hashlib import sha256
 from pathlib import Path
 import json
+from uuid import uuid4
 
 from services.mobile_prompts import set_window_available
 
@@ -20,6 +21,11 @@ from .window_owners import WindowOwners
 
 def is_workspace_scene(role):
     return str(role) == 'UIWindowSceneSessionRoleApplication'
+
+
+def is_external_scene(role):
+    return str(role) in ('UIWindowSceneSessionRoleExternalDisplayNonInteractive',
+                         'UIWindowSceneSessionRoleExternalDisplay')
 
 
 class SceneManager:
@@ -34,7 +40,10 @@ class SceneManager:
         self.scenes = {}
         self.primary_disconnected = False
         self.primary_disconnects = 0
-        self.supported = False
+        self.application = None
+        self.ipad = False
+        self.workspace_device = False
+        self.pending = {}
         self.error = ''
         self.delegate = self.old_delegate = None
         if type(app._impl).__module__.startswith('toga_iOS.'):
@@ -45,13 +54,39 @@ class SceneManager:
             from rubicon.objc import ObjCClass
             application = ObjCClass('UIApplication').sharedApplication
             self.delegate = application.delegate
-            self.supported = (ObjCClass('UIDevice').currentDevice.userInterfaceIdiom == 1
-                              and bool(application.supportsMultipleScenes))
+            self.application = application
+            from .fold_layout import is_iphone_duo
+            self.ipad = int(ObjCClass('UIDevice').currentDevice.userInterfaceIdiom) == 1
+            self.workspace_device = self.ipad or is_iphone_duo()
+
+    @property
+    def supported(self):
+        return self.creation_available(self.app)
+
+    def creation_available(self, host):
+        return bool(self.workspace_device and self.application is not None and self.application.supportsMultipleScenes
+                    and (self.ipad or getattr(host, '_hinge_status', 0) in (2, 3)))
+
+    def refresh_command(self, host):
+        button = getattr(host, '_new_window_button', None)
+        if button is not None:
+            button.enabled = self.creation_available(host)
+            button.style.display = 'pack' if button.enabled else 'none'
 
     @staticmethod
     def accepts_scene_events(host):
         owner = host.__dict__.get('_host_lifecycle')
         return getattr(host, 'active_host', True) and not getattr(owner, 'secondary_retired', False)
+
+    @staticmethod
+    def sibling_foreground(host):
+        manager = getattr(host, 'scene_manager', None)
+        application = getattr(manager, 'application', None)
+        if application is None or int(application.applicationState) != 0:
+            return False
+        return any(other is not host and getattr(other, 'scene_active', False)
+                   and SceneManager.accepts_scene_events(other) and int(other.native_scene.activationState) == 0
+                   for other in manager.scenes.values())
 
     @staticmethod
     def scene_activity(host, active):
@@ -68,7 +103,10 @@ class SceneManager:
             privacy.reveal()
             host.main_window.on_gain_focus()
         else:
-            privacy.interrupt()
+            if SceneManager.sibling_foreground(host):
+                privacy.shield_scene()
+            else:
+                privacy.interrupt()
             host.checkpoint()
 
     def bind_workspace(self, key, host):
@@ -80,39 +118,68 @@ class SceneManager:
             # Restored manifests carry no live views. The first window to restore
             # a resource retains its writer; another keeps an unavailable entry.
             try:
-                if not session.shared_read:
-                    self.owners.claim(key, session.identity, private=session.private_access)
+                self.owners.claim(key, session.identity, private=session.private_access)
             except ValueError:
                 pass
 
-    def new_window(self, widget=None, *, workspace_id=None, **kwargs):
-        if getattr(self.app, '_reset_scheduled', False):
-            return False
+    def new_window(self, widget=None, *, origin=None, workspace_id=None, **kwargs):
         self.reconcile_scenes()
-        if not self.supported or (not self.primary_disconnected and not self.owners.can_add()):
-            self.error = 'Close protected items or another window before opening a new window.'
-            self.app.settings_status.text = self.error
+        if origin is None and self.primary_disconnected:
+            origin = next((host for host in self.scenes.values() if host is not self.app), None)
+        origin = origin or self.app
+        if (getattr(self.app, '_reset_scheduled', False) or not self.accepts_scene_events(origin)
+                or (origin is self.app and self.primary_disconnected)
+                or not any(host is origin for host in self.owners.hosts.values())):
+            return False
+        if not self.creation_available(origin):
+            self.failed(origin, 'Another window is unavailable on this display.')
+            return False
+        recovering_primary = self.primary_disconnected and workspace_id is None
+        if not recovering_primary and not self.owners.can_add():
+            self.failed(origin, 'Close protected items or another window before opening a new window.')
+            return False
+        if any(request[0] is origin for request in self.pending.values()):
             return False
         from rubicon.objc import ObjCClass, Block, objc_id
+        options = ObjCClass('UIWindowSceneActivationRequestOptions').alloc().init()
+        options.requestingScene = origin.native_scene
         existing = self.owners.hosts.get(workspace_id)
         if existing is not None:
             ObjCClass('UIApplication').sharedApplication.requestSceneSessionActivation(
-                existing.native_scene.session, userActivity=None, options=None, errorHandler=None)
+                existing.native_scene.session, userActivity=None, options=options,
+                errorHandler=Block(lambda error: self.failed(origin), None, objc_id))
             return True
-        activity = None
-        if workspace_id is not None:
-            from .workspace import uuid
-            if not uuid(workspace_id):
-                raise ValueError('Invalid window identity.')
-            activity = ObjCClass('NSUserActivity').alloc().initWithActivityType('io.github.ispaure.logistics.workspace')
-            activity.userInfo = {'workspace': workspace_id}
-        self.request_error = Block(lambda error: self.failed(error), None, objc_id)
-        ObjCClass('UIApplication').sharedApplication.requestSceneSessionActivation(
-            None, userActivity=activity, options=None, errorHandler=self.request_error)
+        from .workspace import uuid
+        identifier = workspace_id if workspace_id is not None else uuid4().hex
+        if not uuid(identifier):
+            raise ValueError('Invalid window identity.')
+        if identifier in self.pending:
+            return False
+        activity = ObjCClass('NSUserActivity').alloc().initWithActivityType('io.github.ispaure.logistics.workspace')
+        activity.userInfo = {'workspace': identifier}
+        def rejected(error):
+            if self.pending.get(identifier) is request:
+                self.take_request(identifier)
+                self.failed(origin)
+        handler = Block(rejected, None, objc_id)
+        timeout = origin.loop.call_later(30, rejected, None)
+        self.pending[identifier] = request = origin, handler, recovering_primary, timeout
+        try:
+            self.application.requestSceneSessionActivation(
+                None, userActivity=activity, options=options, errorHandler=handler)
+        except Exception:
+            rejected(None)
+            return False
         return True
 
+    def take_request(self, identifier):
+        request = self.pending.pop(identifier, None)
+        if request is not None:
+            request[3].cancel()
+        return request
+
     def reconcile_scenes(self):
-        if not self.supported:
+        if not self.application:
             return
         from rubicon.objc import ObjCClass
         opened = {str(session.persistentIdentifier) for session in ObjCClass('UIApplication').sharedApplication.openSessions.allObjects()}
@@ -120,15 +187,22 @@ class SceneManager:
             if str(host.native_scene.session.persistentIdentifier) not in opened:
                 self.disconnect(host)
 
-    def failed(self, error):
-        self.error = 'The system could not open another window.'
-        self.app.settings_status.text = self.error
+    def failed(self, origin, message='The system could not open another window.'):
+        self.error = message
+        status = getattr(origin, 'settings_status', None)
+        if status is not None and self.accepts_scene_events(origin):
+            status.text = message
 
     def close_window(self, host):
         if host is self.app or not host.checkpoint():
             return False
+        private = getattr(host, 'private_sessions', None)
+        if private is not None and (private.dirty() or any(
+                owner.operation_busy for owner in private.controllers.values())):
+            self.failed(host, 'Finish the document operation and save or discard edits before closing this window.')
+            return False
         from rubicon.objc import ObjCClass, Block, objc_id
-        self.close_error = Block(lambda error: self.failed(error), None, objc_id)
+        self.close_error = Block(lambda error: self.failed(host, 'The system could not close this window.'), None, objc_id)
         ObjCClass('UIApplication').sharedApplication.requestSceneSessionDestruction(
             host.native_scene.session, options=None, errorHandler=self.close_error)
         return True
@@ -193,13 +267,13 @@ class SceneManager:
             def windowScene_didUpdateEffectiveGeometry_(self, scene, previous_geometry) -> None:
                 if reader_cover is not None and reader_cover.ownsSceneRole(scene.session.role):
                     reader_cover.sharedDisplay().refreshSceneGeometry(scene)
-                elif not is_workspace_scene(scene.session.role):
+                elif is_external_scene(scene.session.role):
                     manager.external_comics.resize_ios(scene)
 
             @objc_method
             def windowScene_didUpdateCoordinateSpace_interfaceOrientation_traitCollection_(
                     self, scene, space, orientation: NSInteger, traits) -> None:
-                if not is_workspace_scene(scene.session.role):
+                if is_external_scene(scene.session.role):
                     manager.external_comics.resize_ios(scene)
 
             @objc_method
@@ -209,30 +283,77 @@ class SceneManager:
                         scene, token=options.sceneAccessoryUserInfo)
                     return
                 if not is_workspace_scene(session.role):
-                    self.window = manager.external_comics.connect_ios(scene)
+                    if is_external_scene(session.role):
+                        self.window = manager.external_comics.connect_ios(scene)
+                    return
+                startup = getattr(manager.app, 'startup_task', None)
+                restored_activity = session.stateRestorationActivity
+                if (restored_activity is not None and str(restored_activity.activityType) == 'io.github.ispaure.logistics.workspace'
+                        and startup is not None and not startup.done()):
+                    if getattr(self, '_waiting_scene', None) == scene:
+                        return
+                    self._waiting_scene = scene
+                    def ready(task):
+                        if getattr(self, '_waiting_scene', None) != scene:
+                            return
+                        self._waiting_scene = None
+                        if task.cancelled() or task.exception() is not None or not task.result():
+                            return
+                        self.scene_willConnectToSession_options_(scene, session, options)
+                        if hasattr(self, 'host') and int(scene.activationState) == 0:
+                            manager.scene_activity(self.host, True)
+                    startup.add_done_callback(ready)
                     return
                 identifier = sha256(str(session.persistentIdentifier).encode()).hexdigest()[:32]
                 from .workspace import uuid
                 requested_workspace = False
+                workspace_activity = False
                 activities = list(options.userActivities.allObjects()) if options.userActivities is not None else []
                 if session.stateRestorationActivity is not None:
                     activities.append(session.stateRestorationActivity)
                 for activity in activities:
                     if str(activity.activityType) == 'io.github.ispaure.logistics.workspace':
-                        candidate = activity.userInfo['workspace'] if activity.userInfo is not None else None
+                        workspace_activity = True
+                        info = activity.userInfo
+                        candidate = info['workspace'] if info is not None and 'workspace' in info else None
                         if uuid(str(candidate)):
-                            identifier = str(candidate)
-                            requested_workspace = True
-                            break
-                if not requested_workspace and (manager.primary_disconnected or not hasattr(manager.app, 'native_scene')):
+                            candidate = str(candidate)
+                            if candidate in manager.pending or (activity == session.stateRestorationActivity
+                                    and manager.saved_workspace(candidate)):
+                                identifier = candidate
+                                requested_workspace = True
+                                break
+                if workspace_activity and not requested_workspace:
+                    ObjCClass('UIApplication').sharedApplication.requestSceneSessionDestruction(
+                        session, options=None, errorHandler=None)
+                    return
+                pending = manager.take_request(identifier)
+                origin = pending[0] if pending else manager.app
+                if ((not requested_workspace or (pending and pending[2] and manager.creation_available(origin)
+                                                   and manager.accepts_scene_events(origin)))
+                        and (manager.primary_disconnected or not hasattr(manager.app, 'native_scene'))):
                     host = manager.app
                     manager.primary_disconnected = False
                     set_window_available(host.main_window, True)
                 else:
-                    if not manager.owners.can_add():
-                        manager.failed(None)
+                    restoring = requested_workspace and not pending and session.stateRestorationActivity is not None
+                    if (not hasattr(manager.app, 'workspace') or not manager.owners.can_add()
+                            or (pending and pending[2]) or identifier in manager.owners.hosts
+                            or not manager.workspace_device
+                            or (not restoring and not manager.creation_available(origin))
+                            or (pending and (not manager.accepts_scene_events(origin)
+                                            or (origin is manager.app and manager.primary_disconnected)))):
+                        manager.failed(origin)
+                        ObjCClass('UIApplication').sharedApplication.requestSceneSessionDestruction(
+                            session, options=None, errorHandler=None)
                         return
-                    host = manager.make_host(identifier)
+                    try:
+                        host = manager.make_host(identifier)
+                    except Exception:
+                        manager.failed(origin)
+                        ObjCClass('UIApplication').sharedApplication.requestSceneSessionDestruction(
+                            session, options=None, errorHandler=None)
+                        return
                 self.host = host
                 self.window = host.main_window._impl.native
                 self.window.windowScene = scene
@@ -244,6 +365,8 @@ class SceneManager:
 
             @objc_method
             def scene_openURLContexts_(self, scene, contexts) -> None:
+                if not is_workspace_scene(scene.session.role):
+                    return
                 for context in contexts.allObjects():
                     ObjCClass('LogisticsIncomingFiles').receiveURL(context.URL)
 
@@ -257,29 +380,38 @@ class SceneManager:
 
             @objc_method
             def sceneDidBecomeActive_(self, scene) -> None:
-                if hasattr(self, 'host'):
+                if hasattr(self, 'host') and getattr(self.host, 'native_scene', scene) == scene:
                     manager.scene_activity(self.host, True)
 
             @objc_method
             def sceneWillResignActive_(self, scene) -> None:
-                if hasattr(self, 'host'):
+                if hasattr(self, 'host') and getattr(self.host, 'native_scene', scene) == scene:
                     manager.scene_activity(self.host, False)
 
             @objc_method
             def sceneDidEnterBackground_(self, scene) -> None:
-                if hasattr(self, 'host') and manager.accepts_scene_events(self.host):
+                if (hasattr(self, 'host') and getattr(self.host, 'native_scene', scene) == scene
+                        and manager.accepts_scene_events(self.host)):
                     privacy = getattr(self.host, 'screen_privacy', None)
                     if privacy is not None:
-                        privacy.conceal()
+                        if manager.sibling_foreground(self.host):
+                            self.host.scene_active = False
+                            privacy.shield_scene()
+                        else:
+                            privacy.conceal()
                     self.host.checkpoint()
 
             @objc_method
             def sceneDidDisconnect_(self, scene) -> None:
+                if getattr(self, '_waiting_scene', None) == scene:
+                    self._waiting_scene = None
+                    return
                 if hasattr(self, 'host'):
-                    manager.disconnect(self.host)
+                    if self.host.native_scene == scene:
+                        manager.disconnect(self.host)
                 elif reader_cover is not None and reader_cover.ownsSceneRole(scene.session.role):
                     reader_cover.sharedDisplay().disconnectScene(scene)
-                else:
+                elif is_external_scene(scene.session.role):
                     manager.external_comics.disconnect_ios(scene)
 
         self.external_scene_delegate = LogisticsSceneDelegate
@@ -294,17 +426,30 @@ class SceneManager:
 
             @objc_method
             def application_configurationForConnectingSceneSession_options_(self, application, session, options):
+                if manager.application is None:
+                    manager.activate()
                 manager.reconcile_scenes()
                 if reader_cover is not None and reader_cover.ownsSceneRole(session.role):
                     name = 'Logistics reader cover'
-                else:
+                elif is_workspace_scene(session.role) or is_external_scene(session.role):
                     name = 'Logistics workspace' if is_workspace_scene(session.role) else 'Logistics comic display'
+                else:
+                    return session.configuration
                 configuration = ObjCClass('UISceneConfiguration').alloc().initWithName(
                     name, sessionRole=session.role)
                 configuration.delegateClass = LogisticsSceneDelegate
                 return configuration
 
         self.delegate_class = LogisticsSceneAppDelegate
+
+    def saved_workspace(self, identifier):
+        root = getattr(self.app, 'private_root', None)
+        if root is None:
+            return False
+        windows = Path(root) / 'Windows'
+        folder = windows / identifier
+        state = folder / 'scene-state.json'
+        return not windows.is_symlink() and not folder.is_symlink() and not state.is_symlink() and state.is_file()
 
     def make_host(self, identifier):
         from .app import LogisticsMobile
@@ -315,6 +460,9 @@ class SceneManager:
                       '_app_id', '_author', '_version', '_home_page', '_description', '_windows', '_commands'):
             setattr(host, field, getattr(self.app, field))
         host._main_window = None
+        # Mixed-in workflows resolve their presenter via self.app. Toga's
+        # process-wide App.app still owns the native application and windows.
+        host.app = host
         host.storage_root = self.app.private_root
         host.window_id = identifier
         host.workspace_root = Path(host.storage_root) / 'Windows' / identifier
@@ -379,7 +527,8 @@ class SceneManager:
             self.scenes = {key: value for key, value in self.scenes.items() if value is not host}
             if host.main_window in self.app.windows:
                 self.app.windows.remove(host.main_window)
-        if detached and len(self.owners.hosts) == 1 and hasattr(self.app, 'native_scene'):
+        if (detached and len(self.owners.hosts) == 1 and hasattr(self.app, 'native_scene')
+                and (not self.primary_disconnected or self.creation_available(self.app))):
             from rubicon.objc import ObjCClass
             ObjCClass('UIApplication').sharedApplication.requestSceneSessionActivation(
                 None if self.primary_disconnected else self.app.native_scene.session,
@@ -392,9 +541,16 @@ def install_scenes(app):
 
 def workspace_class():
     from .app import LogisticsMobile
+    from .scene_browser import OrdinarySceneBrowser
     class OrdinaryWindowWorkspace(LogisticsMobile):
+        def ordinary_scene_browser(self):
+            if not hasattr(self, '_scene_browser'):
+                self._scene_browser = OrdinarySceneBrowser(self)
+            return self._scene_browser
+
         def show_cloud(self, widget=None, **kwargs):
-            self.show_window_boundary()
+            if kwargs.get('present', True):
+                self.show_window_boundary()
             return False
         def show_cloud_connections(self, widget=None, **kwargs):
             self.show_window_boundary()
@@ -405,12 +561,21 @@ def workspace_class():
         def show_transfers(self, widget=None, **kwargs):
             self.show_window_boundary()
         async def show_local_location(self, widget=None, **kwargs):
-            # The primary host owns local mutations and connection workers.
-            self.show_window_boundary()
-            return False
+            return await self.show_files(local_root=True)
+        async def show_files(self, widget=None, *, location=None, **kwargs):
+            browser = self.ordinary_scene_browser()
+            from .local_sources import device_files_label
+            label, path = location or ('Shared files', '')
+            aliases = {'Shared files': device_files_label(self) if device_files_label(self) in browser.roots
+                       else 'Shared Files', 'Local files': 'Local'}
+            return await browser.browse((aliases.get(label, label), path))
+        def existing_crypt_locations(self, **kwargs):
+            return {}
+        def linked_crypt_locations(self, **kwargs):
+            return {}
         def show_window_boundary(self):
             import toga
             from toga.style import Pack
-            self.show_view(toga.Label('Use the original window for files, connections and chat.',
+            self.show_view(toga.Label('Use the original window for connections, transfers and chat.',
                                       style=Pack(margin=16)), title='Original window')
     return OrdinaryWindowWorkspace

@@ -1107,3 +1107,7 @@ class NotebookPanel:
             self.document = None
         self.editor = None
         self._release_protection()
+        release = getattr(self, 'release_document_source', None)
+        if release is not None:
+            release()
+            self.release_document_source = None

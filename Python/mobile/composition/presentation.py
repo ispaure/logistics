@@ -372,6 +372,12 @@ def file_operations(owner, *, drawer=None):
         if mutation and not owner.clear_private_reader():
             raise ValueError('Save or close open file edits before changing files.')
 
+    def reserve(request):
+        from ..file_operations import FileOperationRequest
+        from ..window_owners import hold_document
+        if isinstance(request, FileOperationRequest) and request.kind == 'delete' and request.path and not request.provider.private:
+            return hold_document(owner, request.provider, request.path, subtree=True)
+
     def begin(cancel):
         if drawer is None:
             row = owner.file_rows.get(owner.file_selection.value)
@@ -429,7 +435,8 @@ def file_operations(owner, *, drawer=None):
 
     operations = FileOperations(
         FileOperationsHost(
-            allowed=allowed, begin=begin, current=current, report=report, finish=finish, prepare=prepare
+            allowed=allowed, begin=begin, current=current, report=report, finish=finish, prepare=prepare,
+            reserve=reserve
         )
     )
     return operations

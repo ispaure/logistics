@@ -26,6 +26,7 @@ from .documents import document_name
 from .hub_ui import text_document_kind
 from .preview import markdown_preview
 from .workspace import MAX_SESSIONS
+from .window_owners import DocumentAlreadyOpen
 
 
 class ManagedDocumentWorkflows:
@@ -149,7 +150,12 @@ class ManagedDocumentWorkflows:
     def open_document(self, key):
         if not self.require_feature('text_editor'):
             return False
+        if not self.document_available(('managed-text', key)):
+            return False
         opened = False
+        selection = self.workspace.active
+        session = None
+        previous_sessions = set(self.workspace.sessions)
         previous_view = self.document_view
         displaying = (hasattr(self, 'routes') and previous_view in self.routes.body().children)
         self.editor_view.capture()
@@ -180,6 +186,9 @@ class ManagedDocumentWorkflows:
             if selected is not None:
                 self.selector.value = selected
         except (OSError, ValueError, KeyError, TypeError) as error:
+            if session is not None and session.id not in previous_sessions and session.id not in self.text_views:
+                self.workspace.close(session.id, guard=lambda value: True)
+                self.workspace.active = selection
             self.status.text = str(error)
         finally:
             self.loading = False
@@ -188,6 +197,18 @@ class ManagedDocumentWorkflows:
             self.show_documents(resume=True)
         self.editor_view.restore()
         return opened
+
+    def document_available(self, identity):
+        from services.mobile_prompts import message
+        owners = self.workspace.live_owners()
+        if owners is not None:
+            try:
+                owners.check(self.window_id, identity)
+            except DocumentAlreadyOpen as error:
+                self.status.text = str(error)
+                self.loop.create_task(message(self.main_window, 'Could not open document', str(error)))
+                return False
+        return True
 
     def select_document(self, widget, **kwargs):
         if not self.loading and widget.value in self.labels:

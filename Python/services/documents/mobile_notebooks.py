@@ -12,6 +12,7 @@ __status__ = "Production"
 from services.mobile_prompts import choose as prompt_choose, message as prompt_message
 
 from pathlib import Path
+from contextlib import ExitStack
 import sys
 
 from features.notebooks.recovery import Repository
@@ -61,7 +62,13 @@ def _read_large_local_notebook(resource, cache):
 
 
 async def open_notebook(app, *, path=None, resource=None, key=None, name=None, destination=None):
+    with ExitStack() as opening:
+        return await _open_notebook(app, opening, path, resource, key, name, destination)
+
+
+async def _open_notebook(app, opening, path, resource, key, name, destination):
     import asyncio
+    from mobile.window_owners import DocumentAlreadyOpen, hold_document
 
     if not app.require_feature('notebooks'):
         if resource is not None:
@@ -109,12 +116,24 @@ async def open_notebook(app, *, path=None, resource=None, key=None, name=None, d
             resource.close()
         raise ValueError('Close an open document before opening another (limit: 32).')
     panel = NotebookPanel(app, library=False)
-    app.notebook_panel = panel
     try:
         binding = None
         recovery = repository(app) if resource is None or resource.policy.persistent else None
         if resource is None and key is not None:
             resource, binding = restore_notebook_resource(recovery, key)
+        private_provider = resource.provider if resource is not None and not resource.policy.persistent else None
+        gate = getattr(private_provider, 'privacy_gate', None)
+        gate_revision = getattr(gate, 'revision', None)
+        client = getattr(private_provider, 'client', None)
+        credential_generation = getattr(client, 'generation', None)
+        def current():
+            return (app.active_host and app.navigation_generation == generation
+                    and getattr(private_provider, 'privacy_gate', None) is gate
+                    and not getattr(gate, 'locked', False) and getattr(gate, 'revision', None) == gate_revision
+                    and getattr(private_provider, 'client', None) is client
+                    and getattr(client, 'generation', None) == credential_generation)
+        if resource is not None:
+            opening.callback(hold_document(app, resource.provider, resource.path, private=not resource.policy.persistent))
         stream_candidate = False
         if (IS_ANDROID or sys.platform == 'ios') and resource is not None and resource.policy.persistent:
             from services.documents.locations import ordinary_index_provider
@@ -143,6 +162,8 @@ async def open_notebook(app, *, path=None, resource=None, key=None, name=None, d
                 previous, binding = restore_notebook_resource(recovery, key)
                 if previous is not None:
                     previous.close()
+        if key is not None:
+            opening.callback(app.workspace.hold(('notebook', key)))
         def load():
             # Ordinary recovery drafts may contain unsaved edits. Keep their
             # existing open path, including on iOS, where they could predate
@@ -201,8 +222,19 @@ async def open_notebook(app, *, path=None, resource=None, key=None, name=None, d
                 document.close()
                 raise
             return document, progress
-        document, progress = await asyncio.to_thread(load)
-        if app.navigation_generation != generation or not app.active_host:
+        worker = asyncio.create_task(asyncio.to_thread(load))
+        try:
+            document, progress = await asyncio.shield(worker)
+        except asyncio.CancelledError:
+            from services.worker_retirement import drain_worker
+            await drain_worker(worker)
+            if not worker.cancelled() and worker.exception() is None:
+                document, progress = worker.result()
+                if progress[0] is not None:
+                    progress[0].retire()
+                document.close()
+            raise
+        if not current():
             if progress[0] is not None:
                 progress[0].retire()
             document.close()
@@ -213,11 +245,16 @@ async def open_notebook(app, *, path=None, resource=None, key=None, name=None, d
             panel.privacy_gate = getattr(resource.provider, 'privacy_gate', None)
             from mobile.protection import for_app
             for_app(app).changed()
-        if not await panel.prewarm_pdf() or app.navigation_generation != generation:
+        if not await panel.prewarm_pdf() or not current():
             panel.dispose()
             return False
         if imports is not None and not document.book.large_pdf_view:
             imports.remember(source_path, 'notebook', document.key)
+        protected = resource is not None and not resource.policy.persistent
+        session = app.workspace.open('notebook', document.key, 'notebook', document.book.name,
+                                     transient=document.book.large_pdf_view or protected, protected=protected)
+        if document.resource is not None:
+            panel.release_document_source = hold_document(app, resource.provider, resource.path, private=protected)
     except asyncio.CancelledError:
         panel.dispose()
         if resource is not None:
@@ -229,12 +266,13 @@ async def open_notebook(app, *, path=None, resource=None, key=None, name=None, d
             resource.close()
         if app.navigation_generation != generation or not app.active_host:
             return False
+        if isinstance(error, DocumentAlreadyOpen):
+            await prompt_message(app.main_window, 'Could not open document', str(error))
+            return False
+        app.notebook_panel = panel
         panel.status.text = str(error)
         app.show_view(panel.view, destination=destination, route='notebook-error', title='Notebook')
         return False
-    session = app.workspace.open('notebook', document.key, 'notebook', document.book.name,
-                                 transient=(document.book.large_pdf_view
-                                            or not (resource is None or resource.policy.persistent)))
     panel.session = session
     panel.view._reader_session_id = session.id
     panels(app)[session.id] = panel
@@ -342,10 +380,10 @@ def close_notebook(app, key, choice, *, leaving_reader=False):
             return False
     if panel is not None and panel.document is not None and panel.document.dirty and not panel.session.transient:
         app.recent_documents.remember(panel.session)
-    app.workspace.close(key, guard=lambda session: True)
-    panels(app).pop(key, None)
     if panel is not None:
         panel.dispose()
+    panels(app).pop(key, None)
+    app.workspace.close(key, guard=lambda session: True)
     app.save_workspace()
     app.reader_closed(key)
     app.refresh_document_list()
@@ -388,21 +426,35 @@ def adopt_notebook_document(app, panel, document):
     resource = document.resource
     old = panel.document
     session = panel.session
-    owners = getattr(app.workspace, 'window_owners', None)
+    owners = app.workspace.live_owners()
     previous_identity = session.identity
+    new_identity = 'notebook', document.key
+    protected = not resource.policy.persistent or panel.privacy_gate is not None
+    previous_release = getattr(panel, 'release_document_source', None)
+    with ExitStack() as opening:
+        if owners is not None:
+            from mobile.window_owners import hold_document
+            release = hold_document(app, resource.provider, resource.path, private=protected)
+            opening.callback(release)
+            owners.claim(app.window_id, new_identity, private=protected)
+            if previous_identity != new_identity:
+                opening.callback(owners.release, app.window_id, new_identity)
+        progress, _ = panel.load_progress(document.book, document.key, resource)
+        if progress is not None:
+            opening.callback(progress.retire)
+            from features.notebooks.progress import notebook_progress_state
+            progress.save(notebook_progress_state(panel.editor))
+        panel.retire_progress()
+        opening.pop_all()
     if owners is not None:
-        owners.claim(app.workspace.window_id, ('notebook', document.key), private=not resource.policy.persistent)
-        owners.release(app.workspace.window_id, previous_identity)
-    panel.retire_progress()
+        panel.release_document_source = release
     panel.document, panel.key = document, document.key
-    panel.progress, _ = panel.load_progress(document.book, document.key, resource)
-    if panel.progress is not None:
-        from features.notebooks.progress import notebook_progress_state
-        panel.progress.save(notebook_progress_state(panel.editor))
+    panel.progress = progress
     panel.editor.checkpoint = document.checkpoint
     panel.editor.checkpoint_stroke = document.checkpoint_stroke
     panel.editor.checkpoint_unconfirmed = False
     session.resource, session.transient = document.key, not resource.policy.persistent
+    session.protected = protected
     session.history_source = None
     if not resource.policy.persistent:
         panel.privacy_gate = panel.privacy_gate or getattr(resource.provider, 'privacy_gate', None)
@@ -413,6 +465,10 @@ def adopt_notebook_document(app, panel, document):
         panel.mount_canvas()
     if old is not None:
         old.close()
+    if previous_release:
+        previous_release()
+    if owners is not None and previous_identity != new_identity:
+        owners.release(app.window_id, previous_identity)
 
 
 def retire_stale_notebooks(app):

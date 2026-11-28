@@ -85,6 +85,7 @@ class NotesHost:
     playlists: Callable = None
     playlist_speech: Callable = None
     file_actions: Callable = lambda owner, row: ()
+    hold_document: Callable = lambda provider, path, **options: lambda: None
 
 
 from .library_file_forms import LibraryFileForms
@@ -1188,6 +1189,8 @@ class VaultBrowser(LibraryFileForms, LibraryPanels):
         side = self.sidebar.side
         origin = self.host.destination()
         action_view = getattr(self, 'file_action_view', None)
+        from contextlib import ExitStack
+        moving = ExitStack()
 
         def current_view():
             return self.valid() and self.host.destination() == origin and (
@@ -1195,6 +1198,8 @@ class VaultBrowser(LibraryFileForms, LibraryPanels):
 
         try:
             source, destination = self.contained(source), self.contained(destination)
+            for path in (source, destination):
+                moving.callback(self.host.hold_document(self.provider, path, subtree=True))
             moving_open = bool(self.path and (self.path == source or self.path.startswith(source + '/')))
             if moving_open and not await self.prepare_leave():
                 return False
@@ -1223,6 +1228,7 @@ class VaultBrowser(LibraryFileForms, LibraryPanels):
             return False
         finally:
             self._move_worker = None
+            moving.close()
             self._moving_entry = False
             self.article.enabled = article_enabled
             self.file_command_busy = False

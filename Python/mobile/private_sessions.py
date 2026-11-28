@@ -15,7 +15,7 @@ from .composition.assembly import composed_workflow
 from features.books.mobile.provider_controller import ProviderBookController
 from features.comics.mobile.provider_controller import ProviderComicController
 
-from hashlib import sha256
+from .window_owners import DocumentAlreadyOpen, provider_identity, hold_document
 from pathlib import Path
 from mobile.provider_ui import ProviderUI
 from .reader_host import ReaderHost
@@ -68,6 +68,8 @@ class PrivateController(ReaderHost, ProviderUI):
             self.operation_idle.clear()
         else:
             self.operation_idle.set()
+            if self.manager.terminal:
+                return
         self.manager.update_session(self)
         if not busy:
             self.manager.revoke_stale()
@@ -329,10 +331,45 @@ class PrivateSessions:
         for owner in self.controllers.values():
             try:
                 owner.provider_document().dispose()
+                release = getattr(owner.session, 'release_source', None)
+                if release is not None:
+                    release()
+                    owner.session.release_source = None
             except Exception:
                 failed = True
         if failed:
             raise OSError('Private document cleanup is incomplete; retry retirement.')
+
+    def retire_scene(self):
+        """An OS disconnect can arrive while a document worker still owns a reader."""
+        import asyncio
+        self._admit_retirement()
+        waiters = []
+        for owner in self.controllers.values():
+            if owner._crypt_cancel is not None:
+                owner._crypt_cancel.set()
+            if not owner.operation_idle.is_set():
+                waiters.append(owner.operation_idle)
+            progress = getattr(getattr(owner, '_provider_progress', None), 'worker', None)
+            if progress is not None and not progress.done():
+                waiters.append(progress)
+        if not waiters:
+            return self.retire()
+        task = getattr(self, '_scene_retirement', None)
+        if task is not None and not task.done():
+            return
+        async def finish():
+            for waiter in waiters:
+                if isinstance(waiter, asyncio.Event):
+                    await waiter.wait()
+                else:
+                    await asyncio.wait({waiter})
+            try:
+                self.retire()
+            except OSError:
+                import logging
+                logging.getLogger(__name__).error('Secondary document cleanup requires a retry')
+        self._scene_retirement = self.app.loop.create_task(finish())
 
     def privacy_gates(self):
         return tuple(owner.privacy_gate for owner in self.controllers.values())
@@ -371,11 +408,7 @@ class PrivateSessions:
                 view.add(toga.Label('Private session locked. Reopen after unlocking.'))
 
     def identity(self, copies, key):
-        from services.documents.progress import document_identity
-        identity = document_identity(copies, key, app=self.app)
-        # The transient workspace model uses strings. Keep protected lookup
-        # tuples inside the progress layer and never publish them as references.
-        return sha256(repr(identity).encode()).hexdigest()
+        return provider_identity(self.app, copies, key)[1]
 
     def available(self, key):
         owner = self.controllers.get(key)
@@ -475,10 +508,20 @@ class PrivateSessions:
             return False
         try:
             identity = self.identity(copies, key)
+            owners = self.app.workspace.live_owners()
+            if owners is not None:
+                owners.check(self.app.window_id, ('provider-session', identity))
         except (OSError, ValueError) as error:
             return await self.opening_rejected(str(error))
         existing = next((owner for owner in self.controllers.values()
                          if owner.session.resource == identity), None)
+        if existing is not None and prepared is not None:
+            if not self.available(existing.session.id) or existing.operation_busy:
+                return await self.opening_rejected('Wait for the open document before replacing it.')
+            if existing.privacy_gate is not privacy_gate or existing.private_dirty():
+                return await self.opening_rejected('Close the open document before replacing it.')
+            existing.presentation_destination = destination
+            return await existing.provider_document().opening.open(copies=copies, key=key, prepared=prepared, edit=edit)
         if existing is not None and prepared is None and not self.available(existing.session.id):
             self.app.document_status.value = 'Unlock the connection again before reopening this private document.'
             return False
@@ -532,13 +575,18 @@ class PrivateSessions:
         origin = self.app.native_host.state.destination, self.app.navigation_generation, selection
         capabilities = reading_capabilities(copies)
         password = self.app.document_password.value
-        protected = capabilities.private or capabilities.credential_bound or bool(password) or privacy_gate is not None
+        gate_for = getattr(copies, 'privacy_gate_for', None)
+        source_gate = gate_for(key) if gate_for is not None else getattr(copies, 'privacy_gate', None)
+        protected = (capabilities.private or capabilities.credential_bound or bool(password)
+                     or privacy_gate is not None or source_gate is not None)
         from features.images.document import IMAGE_EXTENSIONS
         suffix = Path(key).suffix.lower()
         shared_read = not protected and (not capabilities.writable or suffix in {'.pdf', *IMAGE_EXTENSIONS})
         try:
             session = self.app.workspace.open('provider-session', identity, 'text', transient=True,
                                               protected=protected, shared_read=shared_read)
+        except DocumentAlreadyOpen as error:
+            return await self.opening_rejected(str(error))
         except ValueError as error:
             return await self.opening_rejected(str(error) + '\n\nGo to Documents → Recent to manage open items.')
         self.app.workspace.active = selection
@@ -549,6 +597,11 @@ class PrivateSessions:
             self.app.workspace.close(session.id, guard=lambda session: True)
             return await self.opening_rejected(str(error))
         token = self.app.workspace.token(session.id)
+        try:
+            release_opening = hold_document(self.app, copies, key, private=protected, identity=session.identity)
+        except ValueError as error:
+            self.close(session.id, discard=True, force=True)
+            return await self.opening_rejected(str(error))
         owner._opening_origin, owner._opening_token, owner._open_presented = origin, token, False
         owner.initial_image_immersive = image_immersive
         def retire_open():
@@ -581,12 +634,17 @@ class PrivateSessions:
                     'This document would exceed the shared 32 MiB file content memory budget. '
                     'Go to Documents → Recent and close an item, then try again. '
                     'A document that exceeds the budget by itself cannot be opened. Existing documents and unsaved edits were kept.')
-            return await self._publish_opened_session(owner, session, reader, copies, key,
-                                                      privacy_gate=privacy_gate)
+            published = await self._publish_opened_session(owner, session, reader, copies, key,
+                                                          privacy_gate=privacy_gate)
+            if published:
+                session.release_source, release_opening = release_opening, None
+            return published
         except (Exception, asyncio.CancelledError):
             retire_open()
             raise
         finally:
+            if release_opening:
+                release_opening()
             password = None
             owner._opening_origin = owner._opening_token = owner.initial_image_immersive = None
             owner._independent_operation = False

@@ -286,6 +286,11 @@ class MobileRoutes(Routes):
         if self._retired:
             return False
         body = self.body()
+        scene_browser = getattr(self.app, '_scene_browser', None)
+        if scene_browser is not None and contains(body, scene_browser.browser.widget):
+            action = scene_browser.browser.back_action()
+            if action is not None:
+                return self.invoke_back(action)
         search = next((getattr(child, '_search_route', None) for child in body.children
                        if hasattr(child, '_search_route')), None)
         if search is not None:

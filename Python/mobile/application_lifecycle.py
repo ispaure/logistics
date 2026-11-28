@@ -234,6 +234,15 @@ class HostLifecycle:
                     if not self.secondary_checkpoint_saved:
                         logger.error('Secondary scene checkpoint failed before terminal retirement')
             finally:
+                self.host.active_host = False
+                private = getattr(self.host, 'private_sessions', None)
+                if private is not None:
+                    # May still be draining a borrowed reader after disconnect.
+                    # A later notification may retry its terminal cleanup.
+                    try:
+                        private.retire_scene()
+                    except Exception:
+                        logger.error('Secondary document cleanup requires a retry')
                 self._retire_resources()
                 self._retire(self, '_detach_scene_navigation')
         finally:
@@ -271,6 +280,7 @@ class HostLifecycle:
         for name in ('startup_task', 'startup_document_task', 'cloud_startup_task', 'incoming_task'):
             self._cancel_task(name)
         self._retire(self, 'stop_local_searches')
+        self._retire(getattr(host, '_scene_browser', None), 'dispose')
         self._retire(getattr(host, '_layout_participants', None), 'dispose')
         from .markdown_speech import stop_markdown_speech
         self._retire(getattr(host, 'video_player', None), 'retire')

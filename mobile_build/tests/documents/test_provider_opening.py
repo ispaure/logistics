@@ -26,6 +26,31 @@ from mobile.provider_view import ProviderView
 
 
 class ProviderOpeningTests(unittest.IsolatedAsyncioTestCase):
+    async def test_sibling_lock_and_reauthorization_during_preview_cannot_publish_old_bytes(self):
+        from services.protection import ProtectionScope
+        from services.session_auth import ResumePassword
+        operation, owner, reader, copies = self.fixture()
+        gate = owner.privacy_gate = ResumePassword('generated-fixture')
+        scope = ProtectionScope(lambda: (gate,))
+        origin, sibling = scope.window(), scope.window()
+        started, release = asyncio.Event(), asyncio.Event()
+        async def delayed(*args, **kwargs):
+            started.set()
+            await release.wait()
+            return 'generated stale preview', None
+        with patch.object(operation, '_prepare_initial_preview', side_effect=delayed):
+            task = asyncio.create_task(operation.open(copies=copies, key='generated.md'))
+            try:
+                await asyncio.wait_for(started.wait(), 5)
+                sibling.gates()[0].lock()
+                self.assertTrue(origin.gates()[0].authorize(gate.revision))
+            finally:
+                release.set()
+            self.assertFalse(await task)
+        operation.view.build.assert_not_called()
+        owner.show_view.assert_not_called()
+        reader.source.close.assert_called_once_with()
+
     def fixture(self, *, remote=False):
         root = TemporaryDirectory()
         self.addCleanup(root.cleanup)

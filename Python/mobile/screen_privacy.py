@@ -203,6 +203,24 @@ class ScreenPrivacy:
         if notes is not None:
             notes.pause_index_work()
 
+    def shield_scene(self):
+        """Another Logistics scene is foreground. Fence this window's pending UI."""
+        self.scene_shielded = True
+        self.wifi_revision = getattr(self, 'wifi_revision', 0) + 1
+        self._pause_folder_work()
+        self.browser_refresh_pending = True
+        self.prepare_native_protection()
+        picker = getattr(self.app, '_editor_picker', None)
+        if picker is not None:
+            picker.cancel(interrupted=True)
+        if self.sensitive():
+            from .privacy_effects import dismiss_floating_panels
+            dismiss_floating_panels(self.app)
+            video = getattr(self.app, 'video_player', None)
+            if video is not None:
+                video.conceal()
+        self.refresh()
+
     def interrupt(self):
         """Lock protected sessions on app switcher and Control Center interruptions."""
         if self.disposed:
@@ -293,6 +311,8 @@ class ScreenPrivacy:
     def reveal(self):
         if self.disposed:
             return
+        if getattr(self.app, 'scene_active', True):
+            self.scene_shielded = False
         values = getattr(getattr(self.app, 'preferences', None), 'values', {})
         self.wifi_revision = getattr(self, 'wifi_revision', 0) + 1
         if (self.backend.startswith(('toga_iOS.', 'toga_android.')) and hasattr(self, 'wifi_resume')
@@ -363,7 +383,8 @@ class ScreenPrivacy:
                 captured = captured or native_value(traits, 'sceneCaptureState') == 1
             self.captured = captured
             scene = window.windowScene
-            scene_inactive = scene is not None and native_value(scene, 'activationState') != 0
+            scene_inactive = (getattr(self.app, 'scene_active', True) is False
+                              or (scene is not None and native_value(scene, 'activationState') != 0))
             if protected or self.inactive or self.interrupted or scene_inactive or captured:
                 output = getattr(getattr(self.app, 'scene_manager', None), 'external_comics', None)
                 if output is not None and (protected or (output.source is not None and output.source() is self.app)):
@@ -686,7 +707,8 @@ class ScreenPrivacy:
 
     async def unlock(self, widget=None, **kwargs):
         import asyncio
-        if self.unlock_busy or self.inactive or getattr(self, 'interrupted', False):
+        if (self.unlock_busy or self.inactive or getattr(self, 'interrupted', False)
+                or getattr(self, 'scene_shielded', False)):
             return
         lifecycle_revision = getattr(self, 'wifi_revision', 0)
         snapshot = self.gates()
@@ -698,18 +720,28 @@ class ScreenPrivacy:
         if not secret or (setup and secret != confirmation):
             self.lock_status.text = 'Enter matching, nonempty passwords.' if setup else 'Enter the session password.'
             return
-        self.unlock_busy = True
-        self.lock_button.enabled = False
+        from .protection import for_app
+        verification = for_app(self.app).process.unlock_verification
+        if not verification.acquire(blocking=False):
+            self.lock_status.text = 'Unlock is already in progress in another Logistics window.'
+            return
         try:
+            self.unlock_busy = True
+            self.lock_button.enabled = False
             # Each remaining credential/view gate must be authenticated. Multiple
             # different passwords are entered in successive attempts.
             accepted = []
             for gate in gates:
-                if gate.proof is None:
-                    accepted.append(await asyncio.to_thread(gate.configure, secret))
-                else:
-                    accepted.append(await asyncio.to_thread(gate.verify, secret))
+                verify = gate.configure if gate.proof is None else gate.verify
+                worker = asyncio.create_task(asyncio.to_thread(verify, secret))
+                try:
+                    accepted.append(await asyncio.shield(worker))
+                except asyncio.CancelledError:
+                    from services.worker_retirement import drain_worker
+                    await drain_worker(worker)
+                    raise
             if (self.disposed or self.inactive or getattr(self, 'interrupted', False)
+                    or getattr(self, 'scene_shielded', False)
                     or getattr(self, 'wifi_revision', 0) != lifecycle_revision or self.gates() != snapshot
                     or tuple(gate.revision for gate in gates) != revisions):
                 if not self.disposed:
@@ -726,6 +758,7 @@ class ScreenPrivacy:
             self.refresh()
             self.refresh_other_windows()
         finally:
+            verification.release()
             secret = confirmation = None
             self.unlock_busy = False
             self.lock_button.enabled = True

@@ -59,6 +59,11 @@ class ReaderController(ReaderHost, ReaderUI):
     async def open_book(self, key, *, password=None):
         if self.session is None or key != self.session.resource:
             return await self.manager.open(key, password=password)
+        if password is not None:
+            owners = self.app.workspace.live_owners()
+            if owners is not None:
+                owners.check(self.app.window_id, self.session.identity, private=True)
+            self.session.transient = True
         if self.book_reader is not None and password is None:
             self.show_library()
             if self.book_record['kind'] == 'epub':
@@ -197,6 +202,8 @@ class Readers:
         manager = getattr(self.app, 'scene_manager', None)
         if password is not None and manager is not None and len(manager.owners.hosts) > 1:
             raise ValueError('Close other windows before opening protected content.')
+        if not self.app.document_available(('library', resource)):
+            return False
         if not self.app.checkpoint():
             return False
         record = self.catalog.library_store.read_record(resource)[0]
@@ -204,6 +211,8 @@ class Readers:
             return False
         existing = next((value for value in self.app.workspace.sessions.values()
                          if value.identity == ('library', resource)), None)
+        selection = self.app.workspace.active
+        previous = self.active
         session = self.app.workspace.open('library', resource, record['kind'], record['name'],
                                          transient=existing.transient if existing else False)
         owner = self.controllers.get(session.id)
@@ -223,11 +232,22 @@ class Readers:
         if deferred:
             self.bind(owner)
         navigation = self.app.navigation_generation
-        selection = self.app.workspace.active
-        opened = await owner.open_book(resource, password=password)
+        opening_selection = self.app.workspace.active
+        try:
+            opened = await owner.open_book(resource, password=password)
+        finally:
+            if (self.app.active_host and existing is None and self.controllers.get(session.id) is owner and owner.book_reader is None
+                    and owner.book_pending_key is None):
+                was_current = self.app.workspace.active == opening_selection
+                self.close(session.id)
+                if was_current and selection in self.app.workspace.sessions:
+                    self.app.workspace.activate(selection)
+                    if previous is not None and previous is not owner:
+                        self.bind(previous)
+                    self.app.save_workspace()
         if (deferred and (opened or owner.book_pending_key is not None)
                 and self.app.active_host and self.app.navigation_generation == navigation
-                and self.app.workspace.active == selection
+                and self.app.workspace.active == opening_selection
                 and self.app.native_host.state.destination == destination):
             owner.show_library()
         return opened
@@ -255,14 +275,13 @@ class Readers:
             owner.request_position_flush()
             owner.book_status.text = 'Wait for this reader operation before closing.'
             return False
-        if not self.app.workspace.close(key, guard=lambda session: True):
-            return False
         if owner is not None:
             footer = getattr(owner, 'page_footer', None)
             if footer is not None:
                 footer.dispose()
             owner.suspend()
             self.controllers.pop(key, None)
+        self.app.workspace.close(key, guard=lambda session: True)
         if self.active is owner:
             self.active = self.catalog
             self.update_session(self.catalog)
@@ -293,6 +312,8 @@ class ReaderWorkspace:
     async def open_book(self, key, *, password=None, destination=None):
         import asyncio
         from .document_sources import opening_status
+        if not self.document_available(('library', key)):
+            return False
         manager = self.reader_manager()
         record = manager.catalog.library_store.read_record(key)[0]
         with opening_status(self, dict(key=record['name']), destination=destination):

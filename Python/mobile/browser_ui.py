@@ -305,7 +305,7 @@ class FileBrowser(RecycledBrowser):
         self.folder_tree = folder
         self.set_tree(tree, preserve=True)
 
-    def __init__(self, *, folder_visible=None, local_search=None, inline_search=False, **kwargs):
+    def __init__(self, *, folder_visible=None, local_search=None, inline_search=False, host=None, **kwargs):
         self.on_check_entry = None
         self.inline_search = inline_search
         self.checked_entries = set()
@@ -317,10 +317,11 @@ class FileBrowser(RecycledBrowser):
         from functools import partial
         from .recycled_file_list import RecycledFileList
         self.folder_visible = folder_visible
-        if local_search is None and getattr(toga.App.app, 'private_root', None) is not None:
+        host = host or toga.App.app
+        if local_search is None and getattr(host, 'private_root', None) is not None:
             from .device_name_cache import FILENAME_DATABASE
             from .local_search import LocalSearch
-            local_search = LocalSearch(toga.App.app.private_root / 'Cache' / FILENAME_DATABASE,
+            local_search = LocalSearch(host.private_root / 'Cache' / FILENAME_DATABASE,
                                        shared_filenames=True)
         self.local_search = local_search
         self._index_cancel = Event()
@@ -335,6 +336,7 @@ class FileBrowser(RecycledBrowser):
         super().__init__(presentation=LogisticsBrowserPresentation(),
                          list_factory=partial(RecycledFileList, title_lines=2, icon_size=48),
                          inline_details=False, **kwargs)
+        self._app = host
         from commonUtils.ui.native.presentation import allow_label_to_shrink
         self._search_location_caption = toga.Label('', style=Pack(font_size=12, margin_bottom=2, display='none'))
         allow_label_to_shrink(self._search_location_caption)
@@ -454,7 +456,7 @@ class FileBrowser(RecycledBrowser):
         provider = self.search_provider
         if isinstance(provider, ResourceSelection):
             provider = provider.provider
-        app = toga.App.app
+        app = self._app
         target = file_target(app, provider, entry.payload)
         if target is None:
             return
@@ -578,7 +580,7 @@ class FileBrowser(RecycledBrowser):
         from .local_search import search_location_label
         from .local_sources import PhoneFiles, device_files_label
 
-        name = (device_files_label(toga.App.app) if type(self.search_provider) is PhoneFiles
+        name = (device_files_label(self._app) if type(self.search_provider) is PhoneFiles
                 else self.location[0] if isinstance(self.location, tuple) and self.location else '')
         caption = self._search_location_caption
         caption.text = search_location_label(name, self.search_provider)
@@ -688,7 +690,7 @@ class FileBrowser(RecycledBrowser):
         # The visible control follows the same state history as Android Back.
         fallback = parent_button.on_press
         def back(widget=None, **kwargs):
-            routes = getattr(parent_button.app or toga.App.app, 'routes', None)
+            routes = getattr(self._app, 'routes', None)
             if routes is not None and not routes.apple:
                 return routes.system_back()
             # Toga's retained handler already binds this button as its first

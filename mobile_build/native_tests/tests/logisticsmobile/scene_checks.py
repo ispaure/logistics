@@ -1,4 +1,4 @@
-"""Actual system scene creation and writer separation on supported iPads."""
+"""System scene identity, screen geometry and document ownership on Apple devices."""
 
 # AUTHORSHIP INFORMATION
 
@@ -13,6 +13,29 @@ from commonUtils.testing.stages import TestStage
 
 TEST_STAGE = TestStage.REGRESSION
 import asyncio
+import os
+
+
+def side_by_side(first, second):
+    windows = [owner.main_window._impl.native for owner in (first, second)]
+    screen = windows[0].windowScene.screen
+    same_screen = screen == windows[1].windowScene.screen
+    frames = []
+    visible = same_screen
+    for window in windows:
+        scene = window.windowScene
+        rect = window.convertRect(window.bounds, toCoordinateSpace=scene.screen.coordinateSpace)
+        x, y = float(rect.origin.x), float(rect.origin.y)
+        w, h = float(rect.size.width), float(rect.size.height)
+        bounds = scene.screen.coordinateSpace.bounds
+        left, top = float(bounds.origin.x), float(bounds.origin.y)
+        right, bottom = left + float(bounds.size.width), top + float(bounds.size.height)
+        frames.append((max(x, left), max(y, top), min(x + w, right), min(y + h, bottom)))
+        visible &= int(scene.activationState) in (0, 1) and not window.hidden and float(window.alpha) > 0
+    a, b = sorted(frames)
+    adjacent = (visible and a[2] > a[0] and b[2] > b[0] and a[2] <= b[0] + 1
+                and min(a[3], b[3]) > max(a[1], b[1]))
+    return dict(same_screen=same_screen, visible=visible, visible_frames=frames, side_by_side=adjacent)
 
 
 async def exercise_scenes(app):
@@ -21,6 +44,8 @@ async def exercise_scenes(app):
         from rubicon.objc import ObjCClass
         if ObjCClass('UIDevice').currentDevice.userInterfaceIdiom == 1:
             assert manager.supported, 'iPad scene configuration is missing.'
+        if os.environ.get('LOGISTICS_SIDE_BY_SIDE_PROBE') == '1':
+            assert manager.supported, 'Side-by-side qualification requires a multi-window display.'
     if not manager.supported:
         assert len(manager.owners.hosts) == 1
         return
@@ -38,6 +63,16 @@ async def exercise_scenes(app):
     child.show_documents()
     assert child.main_window._impl.native.windowScene != app.main_window._impl.native.windowScene
     assert child.main_window._impl.native.windowScene is not None
+    if type(app._impl).__module__.startswith('toga_iOS.'):
+        from mobile.fold_layout import is_iphone_duo
+        required = is_iphone_duo() or os.environ.get('LOGISTICS_SIDE_BY_SIDE_PROBE') == '1'
+        for _ in range(100 if required else 1):
+            app.scene_geometry = side_by_side(app, child)
+            if app.scene_geometry['side_by_side'] or not required:
+                break
+            await asyncio.sleep(.1)
+        if required:
+            assert app.scene_geometry['side_by_side'], app.scene_geometry
     assert child.routes is not app.routes and child.editor is not app.editor
     original = app.current.id
     original_text = app.editor.value
@@ -52,7 +87,6 @@ async def exercise_scenes(app):
     assert child.editor.value == 'Independent window draft\n'
     # Keep the launch-scene diagnostic opt-in: this beta simulator can
     # terminate the process instead of delivering an in-process close callback.
-    import os
     app.original_scene_close_tested = False
     app.scene_environment_limit = 'Physical original-window closure and process restoration remain unverified; the beta simulator may terminate the launch scene process.'
     if os.environ.get('LOGISTICS_PRIMARY_SCENE_PROBE') == '1':

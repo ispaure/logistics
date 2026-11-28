@@ -168,6 +168,8 @@ class MobileVideo:
         for subtitle in self.subtitles:
             subtitle.close()
         self.content.close()
+        if release := getattr(self, 'release_document', None):
+            release()
         # Release protection only after every source consumer has retired.
         self._release_protection()
         self._release_retirement()
@@ -521,11 +523,19 @@ async def open_video(app, provider, path, *, fullscreen=False, continuation=Fals
         return False
     # A protected opening already carries a Play gesture. Keep watching for
     # a route change that could invalidate it during provider I/O.
-    with app.audio_output.monitor_opening() as play_context:
-        return await _open_video(app, provider, path, play_context, fullscreen, continuation)
+    with ExitStack() as opening, app.audio_output.monitor_opening() as play_context:
+        hold = getattr(app, 'hold_document', None)
+        if hold is not None:
+            try:
+                opening.callback(hold(provider, path))
+            except (OSError, ValueError) as error:
+                from services.mobile_prompts import message
+                await message(app.main_window, 'Could not open video', str(error))
+                return False
+        return await _open_video(app, provider, path, play_context, fullscreen, continuation, opening)
 
 
-async def _open_video(app, provider, path, play_context, fullscreen, continuation):
+async def _open_video(app, provider, path, play_context, fullscreen, continuation, opening):
     previous = getattr(app, 'video_player', None)
     navigation = getattr(app, 'navigation_generation', None)
     acquisition = asyncio.create_task(asyncio.to_thread(VideoContent, provider, path))
@@ -548,6 +558,7 @@ async def _open_video(app, provider, path, play_context, fullscreen, continuatio
         raise
     try:
         player = MobileVideo(app, content)
+        player.release_document = opening.pop_all().close
     except BaseException:
         content.close()
         raise

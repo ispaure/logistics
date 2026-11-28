@@ -39,6 +39,8 @@ class ProviderDocumentOpening:
         owner = self.owner
         session = self.session
         capabilities = reading_capabilities(copies)
+        gate = getattr(owner, 'privacy_gate', None)
+        revision = getattr(gate, 'revision', None)
         if session.busy or key is None:
             return
         if session.cancel is not None:
@@ -91,6 +93,10 @@ class ProviderDocumentOpening:
             initial_preview, initial_preview_error = await self._prepare_initial_preview(
                 owner, reader, copies, content, edit=edit, cancelled=cancelled)
             check_cancelled(cancelled.is_set)
+            owner.document_access()
+            if (gate is not getattr(owner, 'privacy_gate', None)
+                    or (gate is not None and (gate.locked or gate.revision != revision))):
+                return False
             view = self.view.build(reader, copies, kind, content, progress=progress)
             if getattr(owner, 'privacy_gate', None) is not None:
                 view.privacy_gate = owner.privacy_gate

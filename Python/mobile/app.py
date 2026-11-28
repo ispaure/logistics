@@ -316,6 +316,7 @@ class LogisticsMobile(ManagedDocumentWorkflows, ReaderLifecycle, ReaderWorkspace
 
     def _prepare_startup_navigation(self):
         self.native_host = NativeNavigationHost(DESTINATION_ITEMS, on_select=self.select_destination)
+        self.native_host.workspace_owner = self
         self.routes = MobileRoutes(self, self.native_host, guard=self.checkpoint, changed=self.route_changed,
                              intent=self.mark_navigation)
         self.adaptive = AdaptiveWorkspace(self)
@@ -433,6 +434,9 @@ class LogisticsMobile(ManagedDocumentWorkflows, ReaderLifecycle, ReaderWorkspace
         return True
 
     def select_destination(self, destination):
+        if destination == 'chat' and self.window_id != 'primary':
+            self.show_window_boundary()
+            return False
         if destination == 'chat' and not self.feature_enabled('lm'):
             return False
         if not self.checkpoint(save_workspace=False):
@@ -705,6 +709,8 @@ class LogisticsMobile(ManagedDocumentWorkflows, ReaderLifecycle, ReaderWorkspace
         def activate(widget=None, **kwargs):
             session = self.workspace.sessions.get(key)
             if session is not None and self.checkpoint():
+                if not self.document_available(session.identity):
+                    return
                 if session.provider == 'notes-library':
                     owner = getattr(self, 'vault_browser', None)
                     if owner is not None and owner.session is session:
@@ -1074,6 +1080,9 @@ class LogisticsMobile(ManagedDocumentWorkflows, ReaderLifecycle, ReaderWorkspace
             return await self.cloud_controller().open_download(widget, destination=destination, **kwargs)
         if not self.require_document_feature(str(path)):
             return False
+        from .window_owners import local_open_available
+        if not await local_open_available(self, path):
+            return False
         from .document_sources import opening_status
         from .document_imports import open_local_document
         with opening_status(self, dict(path=str(path)), destination=destination):
@@ -1085,6 +1094,13 @@ class LogisticsMobile(ManagedDocumentWorkflows, ReaderLifecycle, ReaderWorkspace
         if not hasattr(self, 'private_sessions'):
             self.private_sessions = PrivateSessions(self)
         return self.private_sessions
+
+    def hold_document(self, provider, path):
+        from services.access_policy import session_only
+        from services.documents.storage import DocumentPolicy
+        from .window_owners import hold_document
+        private = not DocumentPolicy.for_provider(provider).persistent or session_only(provider)
+        return hold_document(self, provider, path, private=private)
 
     @property
     def protection(self):
@@ -1104,10 +1120,23 @@ class LogisticsMobile(ManagedDocumentWorkflows, ReaderLifecycle, ReaderWorkspace
         if key is None:
             return False
         from .document_sources import opening_status, opening_ready
-        with opening_status(self, dict(key=key), destination=destination):
-            if not await opening_ready(self):
-                return False
-            return await self.provider_sessions().open(copies, key, prepared=prepared, destination=destination, privacy_gate=privacy_gate, edit=edit)
+        from .window_owners import hold_document
+        release = None
+        sessions = self.provider_sessions()
+        try:
+            if len(self.scene_manager.owners.hosts) > 1:
+                try:
+                    release = hold_document(self, copies, key)
+                except (ValueError, OSError) as error:
+                    return await sessions.opening_rejected(str(error))
+            with opening_status(self, dict(key=key), destination=destination):
+                if not await opening_ready(self):
+                    return False
+                return await sessions.open(copies, key, prepared=prepared, destination=destination,
+                                           privacy_gate=privacy_gate, edit=edit)
+        finally:
+            if release:
+                release()
 
     def private_dirty(self):
         return self.provider_sessions().dirty()

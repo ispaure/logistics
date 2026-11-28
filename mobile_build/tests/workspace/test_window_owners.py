@@ -15,12 +15,12 @@ TEST_STAGE = TestStage.REGRESSION
 import unittest
 from tempfile import TemporaryDirectory
 from types import SimpleNamespace
-from mobile.window_owners import WindowOwners
+from mobile.window_owners import DocumentAlreadyOpen, WindowOwners, hold_document
 from mobile.workspace import Workspace
 from pathlib import Path
 import toga
 from mobile.app import LogisticsMobile
-from unittest.mock import Mock, patch
+from unittest.mock import AsyncMock, Mock, patch
 from mobile.window_scenes import SceneManager
 import sys
 
@@ -35,6 +35,7 @@ class SceneRetirementTests(unittest.TestCase):
         self.manager.owners = WindowOwners()
         self.manager.owners.attach('primary', self.manager.app)
         self.manager.scenes = {}
+        self.manager.pending = {}
         self.manager.external_comics = Mock()
         self.manager.primary_disconnected = False
         self.manager.primary_disconnects = 0
@@ -61,8 +62,10 @@ class SceneRetirementTests(unittest.TestCase):
 
     def install_delegate(self):
         class NativeObject:
+            sharedApplication = Mock()
             def __init_subclass__(cls, **kwargs):
                 pass
+        self.native_application = NativeObject.sharedApplication
         self.enterContext(patch.dict(sys.modules, {
             'rubicon.objc': SimpleNamespace(ObjCClass=lambda name: NativeObject,
                 ObjCProtocol=lambda name: name, objc_method=lambda method: method, objc_property=lambda: None),
@@ -74,6 +77,34 @@ class SceneRetirementTests(unittest.TestCase):
         delegate = self.manager.external_scene_delegate()
         delegate.host = self.host
         return delegate
+
+    def test_connection_rechecks_fold_and_rejects_replayed_workspace_activities(self):
+        self.install_delegate()
+        from hashlib import sha256
+        manager = self.manager
+        manager.application = self.native_application
+        manager.application.supportsMultipleScenes = True
+        manager.workspace_device, manager.ipad = True, False
+        manager.app.native_scene = object()
+        manager.app.workspace = Workspace(self.enterContext(TemporaryDirectory()))
+        manager.app._hinge_status = 1
+        self.host._hinge_status = 1
+        self.host.workspace.sessions.clear()
+        activity = SimpleNamespace(activityType='io.github.ispaure.logistics.workspace',
+                                   userInfo={'workspace': 'c' * 32})
+        session = SimpleNamespace(role='UIWindowSceneSessionRoleApplication',
+            stateRestorationActivity=None, persistentIdentifier='generated-session')
+        options = SimpleNamespace(userActivities=SimpleNamespace(allObjects=lambda: [activity]), URLContexts=None)
+        manager.pending['c' * 32] = (self.host, Mock(), False, Mock())
+        scene = SimpleNamespace(session=session)
+        with patch.object(manager, 'make_host') as create:
+            manager.external_scene_delegate().scene_willConnectToSession_options_(scene, session, options)
+            self.host._hinge_status = 3
+            manager.external_scene_delegate().scene_willConnectToSession_options_(scene, session, options)
+            create.assert_not_called()
+        self.assertFalse(manager.pending)
+        self.assertEqual(self.native_application.requestSceneSessionDestruction.call_count, 2)
+        self.assertNotIn(sha256(b'generated-session').hexdigest()[:32], manager.scenes)
 
     def test_secondary_uses_complete_host_retirement_and_releases_its_registrations(self):
         self.manager.disconnect(self.host)
@@ -204,6 +235,303 @@ class SceneRetirementTests(unittest.TestCase):
 
 
 class WindowOwnerTests(unittest.TestCase):
+    def test_creation_rechecks_originating_display_and_coalesces_requests(self):
+        from mobile.window_scenes import is_external_scene, is_workspace_scene
+        manager = object.__new__(SceneManager)
+        host = SimpleNamespace(_hinge_status=3, settings_status=SimpleNamespace(text=''), loop=Mock(),
+            native_scene=object(), active_host=True, workspace=SimpleNamespace(sessions={}))
+        manager.app = SimpleNamespace(settings_status=SimpleNamespace(text=''), _hinge_status=1)
+        manager.owners = WindowOwners()
+        manager.owners.attach('origin', host)
+        manager.application = Mock(supportsMultipleScenes=True)
+        manager.workspace_device, manager.ipad = True, False
+        manager.primary_disconnected = False
+        manager.pending = {}
+        manager.reconcile_scenes = Mock()
+        native = Mock()
+        with patch.dict(sys.modules, {'rubicon.objc': SimpleNamespace(
+                ObjCClass=lambda name: native, Block=lambda function, *args: function, objc_id=object)}):
+            self.assertTrue(manager.new_window(origin=host))
+            self.assertFalse(manager.new_window(origin=host))
+            call = manager.application.requestSceneSessionActivation.call_args.kwargs
+            self.assertIs(call['options'].requestingScene, host.native_scene)
+            call['errorHandler'](None)
+            self.assertEqual(host.settings_status.text, 'The system could not open another window.')
+            self.assertEqual(manager.app.settings_status.text, '')
+            self.assertFalse(manager.pending)
+            host._hinge_status = 1
+            self.assertFalse(manager.new_window(origin=host))
+            self.assertEqual(manager.application.requestSceneSessionActivation.call_count, 1)
+            host._hinge_status = 2
+            self.assertTrue(manager.creation_available(host))
+            manager.application.supportsMultipleScenes = False
+            self.assertFalse(manager.creation_available(host))
+            manager.application.supportsMultipleScenes = True
+            manager.workspace_device = False
+            self.assertFalse(manager.creation_available(host))
+            manager.workspace_device = manager.ipad = True
+            self.assertTrue(manager.creation_available(manager.app))
+        for role in ('UIWindowSceneSessionRoleExternalDisplayNonInteractive', 'UIWindowSceneSessionRoleExternalDisplay'):
+            self.assertTrue(is_external_scene(role))
+            self.assertFalse(is_workspace_scene(role))
+        self.assertFalse(is_workspace_scene('UIWindowSceneSessionRoleReaderCover'))
+        self.assertFalse(is_external_scene('UIWindowSceneSessionRoleReaderCover'))
+
+    def test_inflight_holds_outlive_retirement_and_retained_protection_blocks_admission(self):
+        from services.protection import ProtectionScope
+        with TemporaryDirectory() as directory:
+            owners = WindowOwners()
+            process = ProtectionScope()
+            def attach():
+                workspace = Workspace(directory)
+                host = SimpleNamespace(workspace=workspace, _protection=process.window())
+                owners.attach('window', host)
+                workspace.window_owners, workspace.window_id = owners, 'window'
+                return host
+            old = attach()
+            identity = ('provider-session', 'generated-key')
+            finish = old.workspace.hold(identity, private=True)
+            self.assertFalse(owners.can_add())
+            owners.detach('window')
+            new = attach()
+            with self.assertRaises(DocumentAlreadyOpen) as denied:
+                new.workspace.hold(identity)
+            self.assertEqual(denied.exception.window_id, 'window')
+            with self.assertRaisesRegex(ValueError, 'closed'):
+                old.workspace.hold(identity)
+            retain = process.retain(object(), lambda: (), protected=lambda: True)
+            finish()
+            self.assertFalse(owners.can_add())
+            retain()
+            self.assertTrue(owners.can_add())
+            fresh = new.workspace.hold(identity)
+            finish()
+            self.assertEqual(len(owners._holds), 1)
+            fresh()
+
+    def test_open_image_from_files_during_an_alias_open_then_retry_after_close(self):
+        import asyncio
+        from threading import Event
+        from commonUtils.runtime.resources.local import LocalFiles
+        from mobile.document_imports import open_local_document
+        from mobile_build.tests.support.app import mobile_app
+        from mobile_build.tests.support.pdf import PNG
+        from services.documents.mobile_storage import document_copies
+        with mobile_app(retire_documents=True) as app:
+            manager = app.scene_manager
+            manager.window_class = toga.Window
+            child = manager.make_host('b' * 32)
+            base = app.private_root / 'Generated'
+            (base / 'Nested').mkdir(parents=True)
+            image = base / 'Nested' / 'image.png'
+            image.write_bytes(PNG)
+            copy = base / 'copy.png'
+            copy.write_bytes(PNG)
+            copies = document_copies(LocalFiles(base))
+            original = copies.open
+            started, release = Event(), Event()
+            def blocked(*args, **kwargs):
+                started.set()
+                if not release.wait(5):
+                    raise RuntimeError('Timed out waiting for the competing open')
+                return original(*args, **kwargs)
+            async def exercise():
+                child.show_documents()
+                child.editor.value = 'Sibling draft'
+                child.show_settings()
+                before = child.workspace.active, child.body, child.navigation_generation
+                task = asyncio.create_task(app.open_crypt(copies=copies, key='Nested/image.png'))
+                try:
+                    self.assertTrue(await asyncio.to_thread(started.wait, 5))
+                    with patch('mobile.private_sessions.prompt_message', new_callable=AsyncMock) as notice:
+                        self.assertFalse(await open_local_document(child, image))
+                        notice.assert_awaited_once_with(child.main_window, 'Could not open document',
+                            'This document is already open in another Logistics window.')
+                    self.assertEqual((child.workspace.active, child.body, child.navigation_generation), before)
+                    self.assertEqual(child.editor.value, 'Sibling draft')
+                    with self.assertRaises(ValueError):
+                        hold_document(child, LocalFiles(base), 'Nested', subtree=True)
+                finally:
+                    release.set()
+                    self.assertTrue(await task)
+                owner = app.private_sessions.active
+                self.assertTrue(owner.session.shared_read)
+                self.assertTrue(await open_local_document(child, copy))
+                self.assertTrue(app.private_sessions.close(owner.session.id, discard=True, force=True))
+                self.assertTrue(await open_local_document(child, image))
+                closing = child.private_sessions.active
+                closing.set_document_busy(True)
+                manager.disconnect(child)
+                try:
+                    with patch('mobile.private_sessions.prompt_message', new_callable=AsyncMock) as notice:
+                        self.assertFalse(await open_local_document(app, image))
+                        self.assertEqual(notice.await_args.args[2],
+                            'This document is already open in another Logistics window.')
+                finally:
+                    closing.set_document_busy(False)
+                    await child.private_sessions._scene_retirement
+                self.assertIsNone(closing.crypt_reader)
+                self.assertTrue(await open_local_document(app, image))
+            try:
+                with patch.object(copies, 'open', side_effect=blocked):
+                    app.loop.run_until_complete(exercise())
+            finally:
+                release.set()
+                manager.disconnect(child)
+
+    def test_secondary_folder_and_open_callbacks_belong_to_its_window(self):
+        from mobile_build.tests.support.app import mobile_app
+        with mobile_app(retire_documents=True) as app:
+            manager = app.scene_manager
+            manager.window_class = toga.Window
+            child = manager.make_host('b' * 32)
+            try:
+                app.show_settings()
+                before = app.body, app.navigation_generation, app.workspace.active
+                from mobile.ios_destination_rail import DestinationRail
+                rail = object.__new__(DestinationRail)
+                rail.host, rail.active, rail.layout = child.native_host, True, Mock()
+                rail.select('files')
+                browser = child.ordinary_scene_browser()
+                self.assertIn(browser.root_view(), child.routes.roots['files'].children)
+                label = next(iter(browser.roots))
+                root = child.storage_provider(label, browser.roots).root
+                (root / 'Generated').mkdir()
+                (root / 'Generated' / 'note.txt').write_text('Secondary window note')
+                self.assertTrue(app.loop.run_until_complete(browser.browse((label, ''))))
+                self.assertTrue(app.loop.run_until_complete(browser.open_folder({'path': 'Generated'})))
+                self.assertEqual(browser.browser.location, (label, 'Generated'))
+                self.assertTrue(app.loop.run_until_complete(browser.open_file({'path': 'Generated/note.txt'})))
+                self.assertEqual(child.private_sessions.active.crypt_reader.text, 'Secondary window note')
+                from mobile.document_sources import show_in_folder
+                self.assertTrue(app.loop.run_until_complete(show_in_folder(child, child.private_sessions.active.session)))
+                self.assertTrue(browser.browser.selected)
+                self.assertEqual((app.body, app.navigation_generation, app.workspace.active), before)
+                self.assertIs(child.app, child)
+                self.assertIs(child.preferences.feature_preferences, app.preferences)
+                child.preferences.save(text_font_size='18')
+                app.preferences.save(text_font_size='20')
+                self.assertEqual(child.preferences.reload()['text_font_size'], '18')
+                self.assertEqual(app.preferences.reload()['text_font_size'], '20')
+                self.assertNotEqual(child.recent_documents.path, app.recent_documents.path)
+                self.assertTrue(any(item.title == 'note.txt' for item in child.recent_documents.sessions()))
+                self.assertFalse(any(item.title == 'note.txt' for item in app.recent_documents.sessions()))
+            finally:
+                manager.disconnect(child)
+
+    def test_scene_focus_and_app_interruption_with_shared_credential(self):
+        import asyncio
+        from threading import Event
+        from services.session_auth import ResumePassword
+        from mobile_build.tests.support.app import mobile_app
+        with mobile_app(retire_documents=True) as app:
+            manager = app.scene_manager
+            manager.window_class = toga.Window
+            child = manager.make_host('b' * 32)
+            manager.application = SimpleNamespace(applicationState=0)
+            app.native_scene = SimpleNamespace(activationState=0)
+            app.scene_active = True
+            manager.scenes['a'] = app
+            gate = ResumePassword('generated-password')
+            process = app.protection.process
+            release = process.register_credentials(self, lambda: (gate,))
+            started, finish = Event(), Event()
+            original = gate.verify
+            def blocked(secret):
+                started.set()
+                if not finish.wait(5):
+                    raise RuntimeError('Verification fixture timed out')
+                return original(secret)
+            async def exercise():
+                manager.scene_activity(child, False)
+                self.assertFalse(gate.locked)
+                self.assertTrue(child.screen_privacy._folder_work_paused)
+                manager.application.applicationState = 1
+                manager.scene_activity(child, False)
+                self.assertTrue(gate.locked)
+                manager.application.applicationState = 0
+                manager.scene_activity(child, True)
+                app.screen_privacy.refresh()
+                child.screen_privacy.lock_password.value = 'generated-password'
+                checking = asyncio.create_task(child.screen_privacy.unlock())
+                try:
+                    self.assertTrue(await asyncio.to_thread(started.wait, 5))
+                    app.screen_privacy.lock_password.value = 'generated-password'
+                    await app.screen_privacy.unlock()
+                    self.assertIn('already in progress', app.screen_privacy.lock_status.text)
+                    gate.lock()
+                finally:
+                    finish.set()
+                    await checking
+                self.assertTrue(gate.locked)
+                app.screen_privacy.lock_password.value = 'generated-password'
+                await app.screen_privacy.unlock()
+                self.assertFalse(gate.locked)
+                self.assertIs(child.screen_privacy.gates()[0], gate)
+            try:
+                with patch.object(gate, 'verify', side_effect=blocked):
+                    app.loop.run_until_complete(exercise())
+            finally:
+                finish.set()
+                release()
+                del app.native_scene
+                manager.application = None
+                manager.disconnect(child)
+
+    def test_notes_alias_notebook_recovery_and_save_as_use_the_requesting_window(self):
+        from commonUtils.runtime.resources.local import LocalFiles
+        from features.notebooks.notebook import Notebook
+        from mobile.document_imports import open_local_document
+        from mobile.obsidian import open_vault_note
+        from mobile_build.tests.support.app import mobile_app
+        from services.documents.mobile_notebooks import open_notebook
+        from services.documents.locations import collection_path
+        with mobile_app(retire_documents=True) as app:
+            manager = app.scene_manager
+            manager.window_class = toga.Window
+            child = manager.make_host('b' * 32)
+            root = collection_path(app.private_root)
+            (root / '.obsidian').mkdir(exist_ok=True)
+            note = root / 'reference.md'
+            note.write_text('Generated note')
+            book = root / 'drawing.rmdoc'
+            book.write_bytes(Notebook.new('Generated notebook').to_bytes())
+            async def exercise():
+                self.assertTrue(await open_local_document(app, note))
+                app.private_sessions.active.crypt_text.value = 'Original unsaved draft'
+                child.show_settings()
+                before = child.workspace.active, child.body, child.navigation_generation
+                with patch('services.mobile_prompts.message', new_callable=AsyncMock) as notice:
+                    self.assertFalse(await open_vault_note(child, LocalFiles(root), '', note.name))
+                    notice.assert_awaited_once_with(child.main_window, 'Could not open document',
+                        'This document is already open in another Logistics window.')
+                self.assertEqual((child.workspace.active, child.body, child.navigation_generation), before)
+                await child.show_text_destination(note.name, b'Sibling draft')
+                with patch('mobile.editor_picker.prompt_confirm', new_callable=AsyncMock, return_value=True), patch(
+                        'mobile.editor_picker.prompt_message', new_callable=AsyncMock) as notice:
+                    await child.save_text_destination()
+                    notice.assert_awaited_once_with(child.main_window, 'Could not open document',
+                        'This document is already open in another Logistics window.')
+                self.assertEqual(note.read_text(), 'Generated note')
+                self.assertEqual(app.private_sessions.active.crypt_text.value, 'Original unsaved draft')
+                self.assertEqual(child.save_as_data, b'Sibling draft')
+                child.cancel_text_destination()
+                self.assertTrue(await open_notebook(app, path=book))
+                session = app.notebook_panel.session
+                before = child.workspace.active, child.body
+                with patch('services.documents.mobile_notebooks.prompt_message', new_callable=AsyncMock) as notice:
+                    self.assertFalse(await open_notebook(child, key=session.resource))
+                    self.assertFalse(await open_notebook(child, path=book))
+                    self.assertEqual(notice.await_count, 2)
+                    for call in notice.await_args_list:
+                        self.assertEqual(call.args, (child.main_window, 'Could not open document',
+                            'This document is already open in another Logistics window.'))
+                self.assertEqual((child.workspace.active, child.body), before)
+            try:
+                app.loop.run_until_complete(exercise())
+            finally:
+                manager.disconnect(child)
+
     def test_failed_secondary_startup_releases_its_identity_and_leaves_primary_live(self):
         from unittest.mock import patch
         from mobile.application_lifecycle import _active_hosts
@@ -295,7 +623,7 @@ class WindowOwnerTests(unittest.TestCase):
                 owners.attach(key, SimpleNamespace(workspace=workspace))
                 workspace.window_owners, workspace.window_id = owners, key
             first = a.open('managed-text', 'a' * 32, 'text')
-            with self.assertRaisesRegex(ValueError, 'another window'):
+            with self.assertRaisesRegex(ValueError, 'already open in another Logistics window'):
                 b.open('managed-text', 'a' * 32, 'text')
             with self.assertRaisesRegex(ValueError, 'protected'):
                 b.open('provider-session', 'secret', 'text', transient=True)

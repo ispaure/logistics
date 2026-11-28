@@ -70,9 +70,8 @@ def close_managed_text(host, key, choice, *, leaving_reader=False):
                 host.close_notice.text = owner.status.text
             return False
     was_current = owner is host.editor_view
-    if not host.workspace.close(key, guard=guard):
+    if not guard(host.workspace.sessions[key]):
         return False
-    host.text_views.pop(key, None)
     if owner is not None:
         from ..reader_lifecycle import scroll_position
         owner.capture()
@@ -82,6 +81,8 @@ def close_managed_text(host, key, choice, *, leaving_reader=False):
         while len(positions) > 256:
             del positions[next(iter(positions))]
         owner.dispose()
+    host.text_views.pop(key, None)
+    host.workspace.close(key, guard=lambda session: True)
     if was_current:
         host.current = None
         remaining = host.workspace.sessions.get(host.workspace.active)

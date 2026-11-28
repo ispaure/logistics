@@ -10,6 +10,7 @@ __email__ = "marcandre.voyer@gmail.com"
 __status__ = "Production"
 
 from dataclasses import dataclass
+from contextlib import ExitStack
 from pathlib import Path, PurePosixPath
 
 from commonUtils.persistence.publication import mutation_lock
@@ -115,6 +116,7 @@ class DocumentMutation:
         self.app, self.request = app, request
         self.progress = progress
         self.bindings = []
+        self.locations = ExitStack()
         from .notebook_mutations import NotebookMutations
         self.notebooks = NotebookMutations(app, request)
         manager = app.provider_sessions()
@@ -143,6 +145,19 @@ class DocumentMutation:
             for binding in self.bindings:
                 binding.owner.set_cloud_busy(True)
                 binding.owner.crypt_text.readonly = True
+            from .window_owners import hold_document
+            if not request.provider.private:
+                self.locations.callback(hold_document(app, request.provider, request.path, subtree=True))
+            if request.kind == 'rename':
+                destination = request.provider
+                target = '/'.join(filter(None, (request.path.rpartition('/')[0], request.target)))
+            elif request.destination.location is None:
+                destination, target = request.destination.resolve(), request.target
+            else:
+                destination, target = request.destination.location, request.target
+            from services.documents.progress_identity import ordinary_local_provider
+            if ordinary_local_provider(destination) is not None:
+                self.locations.callback(hold_document(app, destination, target, subtree=True))
         except BaseException:
             self.release()
             raise
@@ -285,7 +300,23 @@ class DocumentMutation:
             if progress is not None:
                 progress.close()
             return
+        from .window_owners import hold_document
         old_identity = session.identity
+        new_key = app.private_sessions.identity(copies, reader.key)
+        owners = app.workspace.live_owners()
+        protected = session.private_access or private
+        if owners is not None:
+            release = hold_document(app, copies, reader.key, private=protected)
+            try:
+                owners.claim(app.window_id, (session.provider, new_key), private=protected)
+            except BaseException:
+                release()
+                raise
+            if old_identity != (session.provider, new_key):
+                owners.release(app.window_id, old_identity)
+            if previous_release := getattr(session, 'release_source', None):
+                previous_release()
+            session.release_source = release
         previous_source = getattr(session, 'history_source', None)
         try:
             app.credential_document_lists.relocated(session)
@@ -298,12 +329,9 @@ class DocumentMutation:
         owner.document_access = document.check_access
         owner.credential_client = app.cloud_client
         owner.credential_generation = getattr(app.cloud_client, 'generation', None)
-        session.resource = app.private_sessions.identity(copies, reader.key)
+        session.resource = new_key
+        session.protected = protected
         session.title = Path(reader.name).name
-        owners = getattr(app.workspace, 'window_owners', None)
-        if owners is not None and session.identity != old_identity:
-            owners.claim(app.workspace.window_id, session.identity, private=session.private_access)
-            owners.release(app.workspace.window_id, old_identity)
         app.workspace.invalidate(session.id)
         owner.crypt_text.set_filename(reader.name)
         owner.crypt_title.text = private_label(session.title)
@@ -345,6 +373,7 @@ class DocumentMutation:
             app.credential_document_lists.notice()
 
     def release(self):
+        self.locations.close()
         self.notebooks.release()
         for binding in self.bindings:
             owner = binding.owner

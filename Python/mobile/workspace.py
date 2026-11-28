@@ -124,7 +124,7 @@ class Workspace:
                 or kind not in KINDS or (not transient and (provider not in PROVIDERS or not uuid(resource)))):
             raise ValueError('Unsupported workspace resource.')
         existing = next((session for session in self.sessions.values() if session.identity == (provider, resource)), None)
-        owners = getattr(self, 'window_owners', None)
+        owners = self.live_owners()
         private_access = transient if protected is None else protected
         if shared_read and private_access:
             raise ValueError('Protected documents require an exclusive window.')
@@ -132,13 +132,13 @@ class Workspace:
             if (existing.transient != transient or existing.private_access != private_access
                     or existing.shared_read != shared_read):
                 raise ValueError('Resource privacy cannot change while it is open.')
-            if owners is not None and not shared_read:
+            if owners is not None:
                 owners.claim(self.window_id, (provider, resource), private=private_access)
             self.active = existing.id
             return existing
         if len(self.sessions) >= MAX_SESSIONS:
             raise ValueError('Close an open document before opening another (limit: 32).')
-        if owners is not None and not shared_read:
+        if owners is not None:
             owners.claim(self.window_id, (provider, resource), private=private_access)
         session = Session(uuid4().hex, provider, resource, kind, title, transient,
                           protected=protected, shared_read=shared_read)
@@ -146,9 +146,23 @@ class Workspace:
         self.active = session.id
         return session
 
+    def live_owners(self):
+        owners = getattr(self, 'window_owners', None)
+        if owners is not None and getattr(owners.hosts.get(self.window_id), 'workspace', None) is not self:
+            raise ValueError('This window has closed.')
+        return owners
+
+    def hold(self, identity, *, private=False):
+        owners = self.live_owners()
+        return owners.hold(self.window_id, identity, private=private) if owners else lambda: None
+
     def activate(self, key):
         if key not in self.sessions:
             raise ValueError('This document is no longer open.')
+        session = self.sessions[key]
+        owners = self.live_owners()
+        if owners is not None:
+            owners.claim(self.window_id, session.identity, private=session.private_access)
         self.active = key
         return self.sessions[key]
 
@@ -168,8 +182,11 @@ class Workspace:
             return False
         self.invalidate(key)
         del self.sessions[key]
+        release = getattr(session, 'release_source', None)
+        if release is not None:
+            release()
         owners = getattr(self, 'window_owners', None)
-        if owners is not None and not session.shared_read:
+        if owners is not None and getattr(owners.hosts.get(self.window_id), 'workspace', None) is self:
             owners.release(self.window_id, session.identity)
         if self.active == key:
             self.active = next(reversed(self.sessions), None)

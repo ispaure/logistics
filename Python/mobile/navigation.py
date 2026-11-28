@@ -14,6 +14,10 @@ from commonUtils.ui.native.navigation_state import NavigationState as Destinatio
 DESTINATIONS = ('home', 'files', 'documents', 'chat', 'settings')
 
 
+def navigation_owner(host):
+    return getattr(host, 'workspace_owner', None) or host.window.app
+
+
 DESTINATION_ITEMS = (
     ('home', 'Home', 'house', 'home'),
     ('files', 'Workspaces', 'square.grid.2x2', 'ic_menu_mapmode'),
@@ -146,7 +150,7 @@ def install_android_navigation_appearance(host):
         if adapter.rail is not None:
             from android.view import Gravity
             adapter.rail.setMenuGravity(Gravity.TOP)
-        if getattr(host.window.app, '_document_tabs_hidden', False):
+        if getattr(navigation_owner(host), '_document_tabs_hidden', False):
             adapter.impl.native_navigationview.setVisibility(8)
 
     def set_mode(mode):
@@ -198,7 +202,7 @@ def install_apple_destination_icons(host):
     from toga_iOS.images import nsdata_to_bytes
     from .hub_icons import ICONS
 
-    cache = Path(host.window.app.paths.cache) / 'navigation-icons-v2'
+    cache = Path(navigation_owner(host).paths.cache) / 'navigation-icons-v2'
     cache.mkdir(parents=True, exist_ok=True)
     renderer = UIGraphicsImageRenderer.alloc().initWithSize(CGSize(24, 24))
     scale = int(renderer.format.scale)
@@ -277,7 +281,7 @@ def install_apple_destination_layout(host):
         original(value)
         if host.adapter is adapter and not pending:
             pending = True
-            host.window.app.loop.call_soon(refresh)
+            navigation_owner(host).loop.call_soon(refresh)
 
     container.on_native_layout = layout
     layout(container)

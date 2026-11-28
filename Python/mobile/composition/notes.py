@@ -121,7 +121,12 @@ def notes_host(app):
         return row_actions(app, provider, row, anchor=owner.reader_actions_button,
                            opener=dict(kind='notes', root=root), favourite=True)
 
+    def reserve_document(provider, path, **options):
+        from ..window_owners import hold_document
+        return hold_document(app, provider, path, private=provider.private, **options)
+
     return NotesHost(
+        hold_document=reserve_document,
         playlists=partial(_playlists, app),
         playlist_speech=partial(_playlist_speech, app),
         audio_output=lambda: for_app(app),

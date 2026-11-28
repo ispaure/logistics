@@ -815,8 +815,17 @@ class LibraryPanels:
         if not confirmed or not current():
             return
         self.file_command_busy = True
+        release = None
         try:
-            await asyncio.to_thread(library_files.remove, self.library, path, cancelled=lambda: not self.valid())
+            release = self.host.hold_document(self.provider, path, subtree=True)
+            from services.worker_retirement import drain_worker
+            worker = asyncio.create_task(asyncio.to_thread(
+                library_files.remove, self.library, path, cancelled=lambda: not self.valid()))
+            try:
+                await asyncio.shield(worker)
+            except asyncio.CancelledError:
+                await drain_worker(worker)
+                raise
             if not self.valid():
                 return
             try:
@@ -849,6 +858,8 @@ class LibraryPanels:
             if self.valid():
                 self.notice.text = str(error)[:180]
         finally:
+            if release:
+                release()
             self.file_command_busy = False
 
     def dispose_panels(self):

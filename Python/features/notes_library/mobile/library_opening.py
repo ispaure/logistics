@@ -66,6 +66,7 @@ class LibraryDocuments:
         self.browser = browser
         self.epoch = 0
         self.path = self.embedded = None
+        self.release_document = lambda: None
         self._page = None
         self.editing = False
         self.positions = {}
@@ -169,6 +170,8 @@ class LibraryDocuments:
         self.speech.button.enabled = False
         self.retire_editor()
         self.path = None
+        self.release_document()
+        self.release_document = lambda: None
         self._page, self._load_marker = None, None
         self._open_timing = None
 
@@ -264,6 +267,18 @@ class LibraryDocuments:
 
 
     async def open_note(self, path, *, epoch, remember=True, fragment="", resolve_link=False):
+        try:
+            release = self.browser.host.hold_document(self.browser.provider, self.browser.contained(path)) if not resolve_link else None
+        except (ValueError, OSError) as error:
+            await self.document_error('Could not open document', error)
+            return False
+        try:
+            return await self._open_note(path, epoch, remember, fragment, resolve_link)
+        finally:
+            if release:
+                release()
+
+    async def _open_note(self, path, epoch, remember, fragment, resolve_link):
         started = perf_counter()
         if not await self.prepare_leave(epoch=epoch):
             return False
@@ -322,7 +337,14 @@ class LibraryDocuments:
             if cancelled():
                 return False
             self.mark_open_timing('prepared', epoch)
-            self._adopt_markdown(prepared, pages, fragment=fragment, remember=remember, epoch=epoch)
+            release = self.browser.host.hold_document(self.browser.provider, prepared.path)
+            try:
+                self._adopt_markdown(prepared, pages, fragment=fragment, remember=remember, epoch=epoch)
+            except BaseException:
+                release()
+                raise
+            self.release_document()
+            self.release_document = release
             self.mark_open_timing('published', epoch)
             return True
         except OperationCancelled:
@@ -615,13 +637,21 @@ class LibraryDocuments:
         epoch = self.cancel_open() if epoch is None else epoch
         if not self.accepts(epoch):
             return False
+        release = None
         try:
             path = self.browser.contained(path)
+            release = self.browser.host.hold_document(self.browser.provider, path)
             self.page_loading.start(path)
             pages = await self.browser.breadcrumb_pages(path, lambda: not self.accepts(epoch))
             if not self.accepts(epoch):
                 return False
             editor = await opener(self.browser, path)
+            if not self.accepts(epoch):
+                editor.dispose()
+                return False
+            self._adopt_embedded(path, editor, pages, remember=remember)
+            self.release_document()
+            self.release_document, release = release, None
         except (OSError, ValueError, OperationCancelled) as error:
             if self.accepts(epoch):
                 self.page_loading.finish()
@@ -629,12 +659,10 @@ class LibraryDocuments:
                     await self.document_error('Could not open document', error)
             return False
         finally:
+            if release:
+                release()
             if epoch == self.epoch:
                 self.page_loading.finish()
-        if not self.accepts(epoch):
-            editor.dispose()
-            return False
-        self._adopt_embedded(path, editor, pages, remember=remember)
         await asyncio.to_thread(self.browser.library.release_media, path,
                                 active=lambda: self.accepts(epoch))
         return True

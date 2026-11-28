@@ -47,7 +47,7 @@ In the Workspaces browser or Home file picker, native Back moves up a
 folder. At the storage root it returns to the opening screen. In a picker,
 **Cancel** leaves from any level and keeps the original document and draft.
 
-## Use another window on iPad
+## Use another window
 
-See [iPad windows](windows.md) to open a separate document workspace and
-check which actions still belong in the original window.
+Open a separate workspace on a supported display and browse ordinary files
+beside a document. [Independent windows on iPad and iPhone Duo](windows.md)

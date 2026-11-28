@@ -133,6 +133,7 @@ def install(app):
                          reserved_divisions(host.main_window, include_inactive=True))
             if signature != getattr(host, '_fold_geometry', None):
                 host._fold_geometry = signature
+                host.scene_manager.refresh_command(host)
                 host.resize_workspace()
 
     def update(interaction, value):

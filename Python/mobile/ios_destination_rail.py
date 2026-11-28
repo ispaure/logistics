@@ -34,6 +34,11 @@ def clear_landscape_gutters(width, left, right, sensor_x, regions):
 
 
 class DestinationRail:
+    @property
+    def app(self):
+        from .navigation import navigation_owner
+        return navigation_owner(self.host)
+
     def __init__(self, host):
         from rubicon.objc import Block, ObjCClass, objc_id
 
@@ -56,7 +61,7 @@ class DestinationRail:
             def select(_, key=destination):
                 owner = reference()
                 if owner is not None:
-                    owner.host.window.app.loop.call_soon(owner.select, key)
+                    owner.app.loop.call_soon(owner.select, key)
             handler = Block(select, None, objc_id)
             action = ObjCClass('UIAction').actionWithHandler(handler)
             button = ObjCClass('UIButton').buttonWithType(1)
@@ -77,7 +82,7 @@ class DestinationRail:
         self.view.removeFromSuperview()
 
     def select(self, destination):
-        app = self.host.window.app
+        app = self.app
         if self.active and app.active_host:
             app.routes.return_to(destination)
             self.layout()
@@ -127,7 +132,7 @@ class DestinationRail:
             return
         active = uses_leading_rail(phone=int(ObjCClass('UIDevice').currentDevice.userInterfaceIdiom) == 0,
             duo=is_iphone_duo(), landscape=bounds.width > bounds.height, native_edge=vertical_edge(controller))
-        app = self.host.window.app
+        app = self.app
         hidden = (getattr(app, '_document_tabs_hidden', False)
                   or (self.adapter.keyboard_visible and self.host.chrome.context is None))
         visible = active and not hidden
@@ -181,7 +186,7 @@ class DestinationRail:
 
     def reflow_content(self):
         if self.host.adapter is self.adapter:
-            app = self.host.window.app
+            app = self.app
             if not app.active_host:
                 return
             for child in app.routes.body().children:

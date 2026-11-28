@@ -161,8 +161,9 @@ class FolderHubUI(WorkspacesScreen):
         self.discovery.invalidate()
 
     def show_folder_picker(self, *, initialize=True):
-        if self.window_id != 'primary':
-            return self.show_window_boundary()
+        browser = getattr(self.app, 'ordinary_scene_browser', None)
+        if browser is not None:
+            return browser().show_root()
         if initialize and getattr(self, 'folder_source', 'Local') != 'Local':
             self.start_cloud_restore()
         box = self.folder_picker_or_error()

@@ -706,7 +706,8 @@ class SecondarySelectionTests(TestCase):
                 panel = toga.Box(children=[transient, persistent])
                 parent, child = SimpleNamespace(controller=object()), SimpleNamespace(controller=object())
                 app = SimpleNamespace(
-                    routes=SimpleNamespace(clear_view_selection=MobileRoutes.clear_view_selection),
+                    routes=SimpleNamespace(clear_view_selection=MobileRoutes.clear_view_selection,
+                                           retire_notes_routes=Mock()),
                     native_host=SimpleNamespace(adapter=Mock(), state=SimpleNamespace(
                         routes={}, destination='documents')),
                     mark_navigation=Mock(), route_changed=Mock())

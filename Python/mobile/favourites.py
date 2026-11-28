@@ -279,11 +279,9 @@ async def reopen(app, row, *, error_title='Open favourite'):
         else:
             raise ValueError('Notes Library requires Local or LocalCrypt storage.')
         try:
-            from .obsidian import open_vault
+            from .obsidian import open_vault_note
             root = '' if source['type'] == 'local' else opener['root']
-            owner = await open_vault(app, provider, root)
-            if owner is not None:
-                return await owner.open_note(path)
+            return await open_vault_note(app, provider, root, path)
         finally:
             if hasattr(provider, 'close'):
                 provider.close()

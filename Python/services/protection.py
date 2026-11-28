@@ -14,7 +14,7 @@ __email__ = "marcandre.voyer@gmail.com"
 __status__ = "Production"
 
 from weakref import WeakSet
-from threading import RLock
+from threading import Lock, RLock
 
 
 def unique_gates(gates):
@@ -24,6 +24,7 @@ def unique_gates(gates):
 class ProtectionScope:
     def __init__(self, credentials=lambda: ()):
         self._lock = RLock()
+        self.unlock_verification = Lock()
         self._credential_sources = {None: (None, credentials)}
         self.windows = WeakSet()
         self.listeners = WeakSet()

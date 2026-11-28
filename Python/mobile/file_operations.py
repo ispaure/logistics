@@ -109,6 +109,7 @@ class FileOperationsHost:
     report: Callable
     finish: Callable
     prepare: Callable = lambda request, mutation: None
+    reserve: Callable = lambda request: None
 
 
 async def retiring_work(work, cancel, *, completed=lambda result: None, failed=lambda error: None):
@@ -180,9 +181,11 @@ class FileOperations:
     async def _execute(self, request, mutation, view, cancel, *, completed=lambda: None):
         import inspect
 
-        prepared = self.host.prepare(request, mutation)
-        plan = await prepared if inspect.isawaitable(prepared) else prepared
+        release = self.host.reserve(request)
+        plan = None
         try:
+            prepared = self.host.prepare(request, mutation)
+            plan = await prepared if inspect.isawaitable(prepared) else prepared
             command = plan or request
             work = command.execute if plan or isinstance(command, FileOperationRequest) else command
 
@@ -194,8 +197,12 @@ class FileOperations:
             return await retiring_work(work, cancel, completed=apply,
                                        failed=lambda error: self.report_failure(view, error))
         finally:
-            if plan:
-                plan.release()
+            try:
+                if plan:
+                    plan.release()
+            finally:
+                if release:
+                    release()
 
     async def run_selection(self, requests, completed, *, verb):
         from commonUtils.runtime.operations import OperationCancelled
