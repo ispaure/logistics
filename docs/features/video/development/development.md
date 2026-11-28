@@ -144,6 +144,8 @@ with a Manager-built simulator app or Debug APK and a folder containing
 SRT to exercise cue changes before measuring settled work. Android uses the
 same VP8 and stereo AAC inputs as the idle playback probe and checks the painted
 subtitle bounds independently of the production PixelCopy request counter.
+Add `--inline-pre-seek` on Android to exercise fade, nonintersecting geometry,
+track disable, and output retirement on the same paused-cue fixture.
 
 ### Dedicated iOS display output
 

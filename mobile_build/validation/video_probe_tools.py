@@ -141,7 +141,8 @@ def audio_route_fixture(root):
     return path
 
 
-def prepare(apk, workspace, *, cloud=False, rclone=None, decode_only=False, probe=None, authored=None):
+def prepare(apk, workspace, *, cloud=False, rclone=None, decode_only=False, probe=None, authored=None,
+            inline_pre_seek=False):
     fixtures = codec_matrix(workspace / 'fixtures', duration=30) if not cloud and probe is None else []
     if not cloud and probe is None:
         fixtures += hdr_movies(workspace / 'fixtures')
@@ -181,6 +182,8 @@ def prepare(apk, workspace, *, cloud=False, rclone=None, decode_only=False, prob
             result.writestr('tests/logisticsmobile/__main__.py', entrypoint)
             if decode_only:
                 result.writestr('tests/logisticsmobile/video-decode-only', 'Decoder/privacy coverage; no chrome assertions.\n')
+            if inline_pre_seek:
+                result.writestr('tests/logisticsmobile/video-inline-pre-seek', 'Independent Android placement and retirement checks.\n')
             for _, _, _, path in fixtures:
                 result.writestr('tests/logisticsmobile/video-fixtures/' + path.name, path.read_bytes())
             if fixture_root is not None:
@@ -201,7 +204,7 @@ def prepare(apk, workspace, *, cloud=False, rclone=None, decode_only=False, prob
 
 
 def run(apk, output, *, cloud=False, rclone=None, decode_only=False, idle_counters=False,
-        authored=None, audio_routes=False):
+        authored=None, audio_routes=False, inline_pre_seek=False):
     output.mkdir(parents=True, exist_ok=False)
     environment, _ = tools_environment(deployment_environment())
     tools = build_tools(environment)
@@ -213,7 +216,7 @@ def run(apk, output, *, cloud=False, rclone=None, decode_only=False, idle_counte
         if audio_routes:
             options = {'probe': 'audio_route_probe'}
         if authored is not None:
-            options = {'probe': 'video_inline_subtitle_probe', 'authored': authored}
+            options = {'probe': 'video_inline_subtitle_probe', 'authored': authored, 'inline_pre_seek': inline_pre_seek}
         unsigned = prepare(apk, workspace, cloud=cloud, rclone=rclone, decode_only=decode_only, **options)
         provenance = workspace / 'video-cloud-fixtures/fixture-tool.json'
         if provenance.is_file():
@@ -454,6 +457,8 @@ if __name__ == '__main__':
                        help='Count Android route queries through idle, playback, pause and retirement.')
     modes.add_argument('--inline-subtitles', type=Path, metavar='AUTHORED_FIXTURES',
                         help='Count inline sampling using generated text and the provided positioned.ass and bitmap.sup.')
+    parser.add_argument('--inline-pre-seek', action='store_true',
+                        help='Check Android placement, disable and retirement before paused seek.')
     parser.add_argument('--rclone', type=Path, help='Explicit host fixture tool for cloud probes in frozen source snapshots.')
     parser.add_argument('--ios-model', choices=('iPad', 'iPhone', 'iPhone Duo'), default='iPad')
     parser.add_argument('--ui', action='store_true', help='Inspect native iOS video buttons and rotate the retained player.')
@@ -465,6 +470,8 @@ if __name__ == '__main__':
     arguments = parser.parse_args()
     if bool(arguments.apk) == bool(arguments.ios_app):
         parser.error('Choose exactly one managed Android APK or iOS app.')
+    if arguments.inline_pre_seek and not (arguments.apk and arguments.inline_subtitles):
+        parser.error('--inline-pre-seek requires --apk and --inline-subtitles.')
     if arguments.decode_only and (not arguments.apk or arguments.cloud):
         parser.error('--decode-only requires an APK and cannot combine with cloud checks.')
     if (arguments.idle_counters or arguments.inline_subtitles or arguments.audio_route_counters) and (
@@ -482,7 +489,8 @@ if __name__ == '__main__':
     if arguments.apk:
         run(arguments.apk.resolve(), arguments.output.resolve(), cloud=arguments.cloud, rclone=arguments.rclone,
             decode_only=arguments.decode_only, idle_counters=arguments.idle_counters,
-            authored=arguments.inline_subtitles, audio_routes=arguments.audio_route_counters)
+            authored=arguments.inline_subtitles, audio_routes=arguments.audio_route_counters,
+            inline_pre_seek=arguments.inline_pre_seek)
     else:
         run_ios(arguments.ios_app.resolve(), arguments.output.resolve(), cloud=arguments.cloud, model_name=arguments.ios_model,
                 ui=arguments.ui, duoctl=arguments.duoctl, pose=arguments.pose,

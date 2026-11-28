@@ -130,6 +130,7 @@ async def exercise(app):
         shutil.copytree(source, root)
         split = '--split-subtitles' in sys.argv
         android = type(app._impl).__module__.startswith('toga_android.')
+        pre_seek = android and source.with_name('video-inline-pre-seek').is_file()
 
         async def load(name):
             nonlocal playback
@@ -171,6 +172,82 @@ async def exercise(app):
             row = record(name, playback.count() - before)
             row['seconds'] = seconds
             assert row['scans'] == 0, row
+            return row
+
+        async def independent_android(shifted_cue, clearance):
+            movie = playback.movie
+            geometry = playback.frame(movie)
+            translation = float(movie.getTranslationY())
+
+            async def hide():
+                playback.show_controls(False)
+                await until(playback.hidden)
+                assert playback.clearance() == 0
+
+            def native_placement(cue, frame):
+                assert playback.frame(movie) == frame
+                offset = frame[1] - geometry[1]
+                assert cue is not None and abs(cue[1] - shifted_cue[1] - clearance - offset) <= 12, cue
+
+            await hide()
+            hidden = await quiet('hidden_after_fade', 2)
+            hidden['cue'] = await playback.painted_cue()
+            native_placement(hidden['cue'], geometry)
+
+            _, video_y, _, video_h = geometry
+            _, deck_y, _, _ = playback.frame(playback.deck)
+            # Separate the actual viewport and visible deck while retaining
+            # the paused surface buffer and the same subtitle track.
+            movie.setTranslationY(translation + deck_y - video_y - video_h - 12)
+            divided_geometry = playback.frame(movie)
+            playback.show_controls(True)
+            assert not playback.overlaps() and playback.clearance() == 0
+            split_row = await quiet('visible_nonintersecting_deck', 2)
+            assert not split_row['hidden'] and not playback.overlaps()
+            split_row['cue'] = await playback.painted_cue()
+            native_placement(split_row['cue'], divided_geometry)
+
+            await hide()
+            movie.setTranslationY(translation)
+            before = playback.count()
+            playback.show_controls(True)
+            await until(lambda: playback.count() > before and playback.clearance() == clearance)
+            record('intersecting_deck_restored', playback.count() - before)
+
+            selected, track = playback.tracks(True)[0]
+            key = playback.key(track, True)
+            await playback.owner.controls.command('settings', '{"subtitle_track": -1}')
+            await until(lambda: not playback.selected(True) and playback.clearance() == 0)
+            playback.owner.native.play()
+            await until(lambda: playback.playing() and playback.clock() > 4200)
+            playback.show_controls(True)
+            disabled = await quiet('subtitles_off_during_playback', 2)
+            assert playback.playing() and not disabled['hidden'] and disabled['clearance'] == 0
+
+            playback.show_controls(True)
+            before = playback.count()
+            await playback.owner.controls.command('settings', json.dumps(dict(subtitle_track=selected, subtitle_track_key=key)))
+            await until(lambda: playback.selected(True) == [key] and playback.count() > before and playback.clearance() > 0)
+            record('active_output_before_close', playback.count() - before)
+
+        async def close_android_output():
+            controller = playback.controller
+            worker = java_field(controller, 'inlineSubtitles')
+            root_view = java_field(controller, 'root')
+            surface = playback.movie.findViewById(playback.subtitle_id)
+            await playback.owner.close()
+            assert root_view.getParent() is None
+            before = playback.count()
+            await asyncio.sleep(2)
+            row = dict(name='closed_output', seconds=2, scans=playback.count() - before,
+                       root_detached=root_view.getParent() is None, clearance=-float(surface.getTranslationY()),
+                       observer_released=java_field(worker, 'observed') is None,
+                       target_released=java_field(worker, 'target') is None,
+                       bitmap_released=java_field(worker, 'bitmap') is None,
+                       sample_pending=java_field(controller, 'handler').hasCallbacks(java_field(worker, 'sample')))
+            report['cases'].append(row)
+            assert row['scans'] == row['clearance'] == 0 and not row['sample_pending'], row
+            assert all(row[key] for key in ('root_detached', 'observer_released', 'target_released', 'bitmap_released')), row
 
         async def observe_cues():
             playback.arrange_android_overlap()
@@ -227,6 +304,15 @@ async def exercise(app):
                 record('painted_above_deck', 0)['cue'] = shifted_cue
             await quiet('paused_cue', 3)
             assert playback.clearance() == original
+
+            if pre_seek:
+                report['scope'] = 'independent Android placement, disable and output retirement before paused seek'
+                try:
+                    await independent_android(shifted_cue, original)
+                finally:
+                    await close_android_output()
+                report['success'] = True
+                return
 
             before = playback.count()
             playback.owner.native.seek(9000)
@@ -293,10 +379,11 @@ async def exercise(app):
                 record('failure_state', playback.count())
             except Exception:
                 report['diagnostic_error'] = traceback.format_exc()
-    output = Path(app.paths.cache) / 'video-probe-result.json'
-    temporary = output.with_suffix('.tmp')
-    temporary.write_text(json.dumps(report, indent=2))
-    temporary.replace(output)
+    finally:
+        output = Path(app.paths.cache) / 'video-probe-result.json'
+        temporary = output.with_suffix('.tmp')
+        temporary.write_text(json.dumps(report, indent=2))
+        temporary.replace(output)
 
 
 class InlineSubtitleProbe(LogisticsMobile):
