@@ -141,7 +141,9 @@ external drawable handoff. Use
 For scan counters, use `video_probe_tools --inline-subtitles AUTHORED_FIXTURES`
 with a Manager-built simulator app or Debug APK and a folder containing
 `positioned.ass` and `bitmap.sup`. The probe uses generated embedded and sidecar
-SRT to exercise cue changes before measuring settled work.
+SRT to exercise cue changes before measuring settled work. Android uses the
+same VP8 and stereo AAC inputs as the idle playback probe and checks the painted
+subtitle bounds independently of the production PixelCopy request counter.
 
 ### Dedicated iOS display output
 

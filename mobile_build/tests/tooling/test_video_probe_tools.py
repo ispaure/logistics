@@ -21,10 +21,35 @@ import unittest
 from unittest.mock import patch
 from zipfile import ZipFile
 
-from mobile_build.validation.video_probe_tools import prepare
+from mobile_build.validation.video_probe_tools import inline_subtitle_fixtures, prepare
 
 
 class VideoProbeRestagingTests(unittest.TestCase):
+    def test_android_subtitle_fixtures_keep_the_qualified_idle_video_and_audio(self):
+        with TemporaryDirectory() as directory:
+            workspace = Path(directory)
+            fixtures = workspace / 'fixtures'
+            seed = fixtures / 'tracks.mkv'
+
+            def idle_fixtures(root, *, android):
+                self.assertEqual(root, fixtures)
+                self.assertTrue(android)
+                seed.write_bytes(b'qualified VP8 with stereo AAC')
+                return seed
+
+            def mux(command, **kwargs):
+                self.assertIn('0:a', command)
+                self.assertIn('copy', command)
+                Path(command[-1]).touch()
+
+            with patch('mobile_build.validation.video_probe_tools.idle_fixtures', side_effect=idle_fixtures), patch(
+                    'mobile_build.validation.video_probe_tools.subprocess.run', side_effect=mux) as remux:
+                paths = inline_subtitle_fixtures(fixtures, workspace, android=True)
+            self.assertEqual([path.name for path in paths],
+                             ['bitmap.mkv', 'embedded.mkv', 'external.mkv', 'positioned.mkv', 'timeline.srt'])
+            self.assertEqual((fixtures / 'external.mkv').read_bytes(), b'qualified VP8 with stereo AAC')
+            self.assertEqual(remux.call_count, 3)
+
     def test_release_apk_is_rejected_before_staging_or_starting_an_emulator(self):
         from mobile_build.validation.video_probe_tools import run
         with TemporaryDirectory() as directory:

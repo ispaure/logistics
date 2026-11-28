@@ -14,7 +14,7 @@ from commonUtils.testing.stages import TestStage
 from mobile.app import LogisticsMobile
 from .rotation_checks import rotate
 from .unified_progress_video_probe import Playback, java_field
-from .video_probe import until
+from .video_probe import android_frame, until
 
 TEST_STAGE = TestStage.REGRESSION
 
@@ -70,11 +70,41 @@ class InlinePlayback(Playback):
         a, b, u, v = self.frame(self.deck)
         return max(x, a) < min(x + w, a + u) and max(y, b) < min(y + h, b + v)
 
-    def disable_subtitles(self):
-        if self.android:
-            assert self.player.setSpuTrack(-1)
-        else:
-            self.player.deselectAllTextTracks()
+    async def painted_cue(self):
+        from java import dynamic_proxy, jarray, jclass, jint
+
+        surface = self.movie.findViewById(self.subtitle_id)
+        assert surface is not None
+        x, y, width, height = self.frame(surface)
+        assert width > 0 and height > 0
+        stride, lines = 160, max(1, round(160 * height / width))
+        bitmap_type = jclass('android.graphics.Bitmap')
+        bitmap = bitmap_type.createBitmap(stride, lines, bitmap_type.Config.ARGB_8888)
+        pixel_copy = jclass('android.view.PixelCopy')
+        completed = []
+
+        class Listener(dynamic_proxy(pixel_copy.OnPixelCopyFinishedListener)):
+            def onPixelCopyFinished(self, result):
+                completed.append(int(result))
+
+        listener = Listener()
+        handler = jclass('android.os.Handler')(jclass('android.os.Looper').getMainLooper())
+        try:
+            pixel_copy.request(surface.getHolder().getSurface(), bitmap, listener, handler)
+            await until(lambda: completed, timeout=3)
+            assert completed == [0], completed
+            pixels = jarray(jint)(stride * lines)
+            bitmap.getPixels(pixels, 0, stride, 0, 0, stride, lines)
+            painted = [(i % stride, i // stride) for i, pixel in enumerate(pixels) if pixel & 0xff000000]
+            if not painted:
+                return None
+            left, top = map(min, zip(*painted))
+            right, bottom = map(max, zip(*painted))
+            return (x + left * width // stride, y + top * height // lines,
+                    (right - left + 1) * width // stride, (bottom - top + 1) * height // lines)
+        finally:
+            if completed:
+                bitmap.recycle()
 
 
 async def exercise(app):
@@ -97,12 +127,16 @@ async def exercise(app):
             playback = InlinePlayback(app.video_player)
             report['platform'] = 'android' if playback.android else 'ios'
             report['fixture'] = name
-            await until(lambda: playback.playing() and playback.clock() > 250, timeout=45)
+            await until(lambda: playback.playing() and playback.clock() > 1000, timeout=60)
+            if playback.android:
+                record('decoded_video', 0)['sampled_colors'] = await android_frame(playback.owner)
+            else:
+                assert playback.value(playback.player, 'hasVideoOut')
             playback.show_controls(True)
             return playback
 
         def record(name, scans):
-            row = dict(name=name, scans=scans, clearance=playback.clearance(), clock=playback.clock(),
+            row = dict(name=name, fixture=report['fixture'], scans=scans, clearance=playback.clearance(), clock=playback.clock(),
                        hidden=playback.hidden(), deck=playback.frame(playback.deck), video=playback.frame(playback.movie))
             report['cases'].append(row)
             return row
@@ -111,6 +145,7 @@ async def exercise(app):
             before = playback.count()
             await asyncio.sleep(seconds)
             row = record(name, playback.count() - before)
+            row['seconds'] = seconds
             assert row['scans'] == 0, row
 
         async def observe_cues():
@@ -123,10 +158,14 @@ async def exercise(app):
             while asyncio.get_running_loop().time() < deadline:
                 clock, clearance = playback.clock(), playback.clearance()
                 if not first and 500 <= clock < 1800 and clearance > 0:
-                    record('first_cue', playback.count() - previous)
+                    current = playback.count()
+                    record('first_cue', current - previous)
+                    previous = current
                     first = True
                 if first and not gap and 1850 < clock < 2500 and clearance == 0:
-                    record('cue_gap', playback.count() - previous)
+                    current = playback.count()
+                    record('cue_gap', current - previous)
+                    previous = current
                     gap = True
                 if gap and 2500 <= clock < 2900 and clearance > 0:
                     record('short_cue', playback.count() - previous)
@@ -153,6 +192,10 @@ async def exercise(app):
             await asyncio.sleep(.6)
             original = playback.clearance()
             assert original > 0
+            if playback.android:
+                shifted_cue = await playback.painted_cue()
+                assert shifted_cue is not None and shifted_cue[1] + shifted_cue[3] <= playback.frame(playback.deck)[1] + 12
+                record('painted_above_deck', 0)['cue'] = shifted_cue
             await quiet('paused_cue', 3)
             assert playback.clearance() == original
 
@@ -160,7 +203,11 @@ async def exercise(app):
             playback.owner.native.seek(9000)
             await asyncio.sleep(3)
             assert playback.count() > before and not playback.playing()
-            record('paused_seek', playback.count() - before)
+            seek = record('paused_seek', playback.count() - before)
+            assert abs(seek['clock'] - 9000) <= 750, seek
+            if playback.android:
+                seek['cue'] = await playback.painted_cue()
+                assert seek['cue'] is not None and seek['cue'][3] > shifted_cue[3], seek
             await quiet('settled_after_seek')
 
             before = playback.count()
@@ -170,18 +217,32 @@ async def exercise(app):
             record('paused_rotation', playback.count() - before)
             await quiet('settled_after_rotation')
             geometry = playback.frame(playback.movie)
+            shifted = playback.clearance()
+            shifted_cue = await playback.painted_cue() if playback.android else None
+            assert not playback.android or (shifted > 0 and shifted_cue is not None)
             playback.show_controls(False)
             await until(playback.hidden)
             assert playback.clearance() == 0 and playback.frame(playback.movie) == geometry
             await quiet('hidden_after_fade')
+            if playback.android:
+                restored_cue = await playback.painted_cue()
+                assert restored_cue is not None and abs(restored_cue[1] - shifted_cue[1] - shifted) <= 12
+                record('painted_at_native_position', 0)['cue'] = restored_cue
             playback.show_controls(True)
-            playback.disable_subtitles()
+            selected, track = playback.tracks(True)[0]
+            key = playback.key(track, True)
+            await playback.owner.controls.command('settings', '{"subtitle_track": -1}')
+            await until(lambda: not playback.selected(True))
             await asyncio.sleep(.6)
             assert playback.clearance() == 0
             await quiet('subtitles_off')
+            before = playback.count()
+            await playback.owner.controls.command('settings', json.dumps(dict(subtitle_track=selected, subtitle_track_key=key)))
+            await until(lambda: playback.selected(True) == [key] and playback.count() > before)
+            record('paused_track_reselected', playback.count() - before)
 
             await load('external.mkv')
-            playback.owner.native.add_subtitle((root / 'timeline.srt').as_uri())
+            await playback.owner.controls.command('subtitleAttach', 'timeline.srt')
             await until(lambda: playback.selected(True))
             await observe_cues()
 
@@ -190,6 +251,10 @@ async def exercise(app):
                 await until(lambda: playback.selected(True) and playback.clock() > 700)
                 assert playback.overlaps() and playback.clearance() == 0
                 await quiet(name.removesuffix('.mkv'))
+                if playback.android:
+                    cue = await playback.painted_cue()
+                    assert cue is not None, name
+                    record('painted_at_native_position', 0)['cue'] = cue
         report['success'] = True
     except Exception:
         report['error'] = traceback.format_exc()

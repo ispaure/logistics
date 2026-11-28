@@ -115,12 +115,14 @@ def inline_subtitle_fixtures(root, authored, *, android=False):
         '3\n00:00:03,200 --> 00:00:07,500\nPause cue\n\n'
         '4\n00:00:08,000 --> 00:00:16,000\nSeek cue\nSecond line\n')
     external = root / 'external.mkv'
-    # Use software-decodable VP8 on Android to avoid the known AVC
-    # MediaCodec startup stall in the ARM64 emulator.
-    video = ['-c:v', 'libvpx', '-deadline', 'realtime'] if android else ['-c:v', 'libx264', '-preset', 'ultrafast']
-    subprocess.run(['ffmpeg', '-v', 'error', '-f', 'lavfi', '-i', 'color=c=0x102040:size=640x360:rate=24',
-        '-f', 'lavfi', '-i', 'sine=frequency=440:sample_rate=48000', '-t', '18',
-        *video, '-threads', '1', '-c:a', 'aac', str(external)], check=True, capture_output=True, timeout=45)
+    if android:
+        # Keep the VP8 picture and both AAC tracks from the qualified Android idle probe.
+        idle_fixtures(root, android=True).replace(external)
+    else:
+        subprocess.run(['ffmpeg', '-v', 'error', '-f', 'lavfi', '-i', 'color=c=0x102040:size=640x360:rate=24',
+            '-f', 'lavfi', '-i', 'sine=frequency=440:sample_rate=48000', '-t', '18',
+            '-c:v', 'libx264', '-preset', 'ultrafast', '-threads', '1', '-c:a', 'aac', str(external)],
+            check=True, capture_output=True, timeout=45)
     for name, subtitle in (('embedded', captions), ('positioned', authored / 'positioned.ass'),
                            ('bitmap', authored / 'bitmap.sup')):
         subprocess.run(['ffmpeg', '-v', 'error', '-i', str(external), '-i', str(subtitle),
@@ -225,13 +227,14 @@ def run(apk, output, *, cloud=False, rclone=None, decode_only=False, idle_counte
         subprocess.run([str(tools / 'zipalign'), '-f', '-P', '16', '4', str(unsigned), str(aligned)], env=environment, check=True)
         subprocess.run([str(tools / 'apksigner'), 'sign', '--ks', str(key), '--ks-pass', 'pass:android',
             '--out', str(signed), str(aligned)], env=environment, check=True)
+        video_counters = idle_counters or authored is not None
         emulator = AndroidEmulator(environment['ANDROID_HOME'], workspace / 'device', environment=environment,
-                                   gpu='host' if idle_counters else 'auto')
+                                   gpu='host' if video_counters else 'auto')
         record = None
         try:
             record = emulator.start('system-images;android-36;google_apis;arm64-v8a', 'pixel_9')
             prefix = ('-s', record['serial'])
-            if idle_counters:
+            if video_counters:
                 emulator.invoke(*prefix, 'shell', 'settings', 'put', 'system', 'screen_off_timeout', '600000')
                 emulator.invoke(*prefix, 'shell', 'input', 'keyevent', 'KEYCODE_WAKEUP')
                 emulator.invoke(*prefix, 'shell', 'wm', 'dismiss-keyguard')
