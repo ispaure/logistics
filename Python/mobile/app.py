@@ -371,6 +371,7 @@ class LogisticsMobile(ManagedDocumentWorkflows, ReaderLifecycle, ReaderWorkspace
         self.adaptive.install()
         from .snow import SeasonalSnow
         self.seasonal_snow = SeasonalSnow(self)
+        self.seasonal_snow.clock_changed()
         from .fold_layout import install as install_fold_layout
         install_fold_layout(self)
         from commonUtils.ui.native.memory import MemoryPressure
@@ -565,6 +566,9 @@ class LogisticsMobile(ManagedDocumentWorkflows, ReaderLifecycle, ReaderWorkspace
         from .layout_events import native_resize_changed
         if not native_resize_changed(self, widget):
             return
+        snow = getattr(self, 'seasonal_snow', None)
+        if snow is not None:
+            snow.resize()
         from .keyboard import fit_editors
         fit_editors(self)
         from .settings.forms import fit_section
@@ -895,7 +899,6 @@ class LogisticsMobile(ManagedDocumentWorkflows, ReaderLifecycle, ReaderWorkspace
         from .appearance import configure_android_eink
         configure_android_eink(self)
         self.refresh_native_theme()
-        self.seasonal_snow.refresh()
         self.settings_status.text = ''
 
     def change_session_speech(self, widget, **kwargs):

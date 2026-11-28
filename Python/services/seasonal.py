@@ -11,8 +11,20 @@ __status__ = "Production"
 
 from datetime import date
 
+_START = (12, 15)
+_END = (1, 3)
+
 
 def snow_enabled(enabled=True, high_contrast=False, today=None):
     today = today or date.today()
     return bool(enabled and not high_contrast and
-                ((today.month, today.day) >= (12, 15) or (today.month, today.day) <= (1, 2)))
+                ((today.month, today.day) >= _START or (today.month, today.day) < _END))
+
+
+def next_snow_boundary(today):
+    month_day = today.month, today.day
+    if month_day >= _START:
+        return date(today.year + 1, *_END)
+    if month_day < _END:
+        return date(today.year, *_END)
+    return date(today.year, *_START)

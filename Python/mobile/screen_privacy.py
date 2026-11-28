@@ -208,6 +208,7 @@ class ScreenPrivacy:
         if self.disposed:
             return
         self.interrupted = True
+        self.sync_snow()
         from .transfer_notifications import sync as sync_transfer_notices
         sync_transfer_notices(self.app)
         self._pause_folder_work()
@@ -225,6 +226,7 @@ class ScreenPrivacy:
         if self.disposed:
             return
         self.inactive = True  # Deny reentrant playback before native/UI effects.
+        self.sync_snow()
         from .transfer_notifications import sync as sync_transfer_notices
         sync_transfer_notices(self.app)
         self._pause_folder_work()
@@ -392,6 +394,7 @@ class ScreenPrivacy:
                 self.shield.accessibilityLabel = 'Private content hidden'
                 self.shield.accessibilityViewIsModal = True
             self.shield.frame = window.bounds
+            self.sync_snow()
             window.addSubview(self.shield)  # Reattach after native root replacement.
             window.endEditing(True)
         elif self.shield is not None:
@@ -452,6 +455,7 @@ class ScreenPrivacy:
         # Reveal only after all required protection effects completed.
         if self.backend.startswith('toga_iOS.'):
             self.set_ios_shield(hidden)
+        self.sync_snow()
         ready = (not self.inactive and not getattr(self, 'interrupted', False) and not hidden
                  and not any(gate.locked for gate in gates)
                  and getattr(self.app, 'scene_active', True) is not False)
@@ -467,6 +471,14 @@ class ScreenPrivacy:
         from .transfer_notifications import sync as sync_transfer_notices
         sync_transfer_notices(self.app)
 
+    def sync_snow(self):
+        snow = getattr(self.app, 'seasonal_snow', None)
+        if snow is not None:
+            try:
+                snow.sync_activity()
+            except Exception:
+                logging.getLogger(__name__).error('Could not update seasonal decoration during a privacy transition.')
+
     def sync_lock_view(self, gates):
         """Replace the entire navigation root; routes may update safely behind it."""
         locked = any(gate.locked for gate in gates)
@@ -478,6 +490,7 @@ class ScreenPrivacy:
             from features.books.mobile.media_controls import enforce_privacy
             enforce_privacy(self.app)
             self.lock_gates = gates
+            self.sync_snow()
             if self.lock_view is None:
                 import toga
                 from toga.style import Pack

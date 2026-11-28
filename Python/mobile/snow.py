@@ -9,21 +9,25 @@ __maintainer__ = "Marc-André Voyer"
 __email__ = "marcandre.voyer@gmail.com"
 __status__ = "Production"
 
-import asyncio
+from datetime import datetime
 from random import Random
+import time
 
-from services.seasonal import snow_enabled
+from services.seasonal import next_snow_boundary, snow_enabled
 
 
 class SeasonalSnow:
-    def __init__(self, app):
+    def __init__(self, app, *, now=datetime.now):
         self.app = app
+        self.now = now
         self.backend = type(app._impl).__module__
         self.view = None
         self.size = None
-        self.task = None
-        if self.backend.startswith(('toga_iOS.', 'toga_android.')):
-            self.task = app.loop.create_task(self.watch())
+        self.deadline = self.boundary = None
+        self.active = self.disposed = False
+        self.center = self.android_signals = None
+        self.observers = []
+        self.trait_registration = self.trait_block = None
 
     def high_contrast(self):
         if self.app.preferences.values['android_eink'] == 'true':
@@ -36,22 +40,112 @@ class SeasonalSnow:
                                           'high_text_contrast_enabled', 0) == 1
         return False
 
-    def refresh(self):
-        enabled = snow_enabled(self.app.preferences.values['seasonal_snow'] == 'true', self.high_contrast())
-        # Do not animate over a privacy shield or while the app is inactive.
+    def can_draw(self):
         privacy = getattr(self.app, 'screen_privacy', None)
-        enabled = enabled and not getattr(privacy, 'inactive', False)
-        if not enabled:
+        return (not self.disposed and self.backend.startswith(('toga_iOS.', 'toga_android.'))
+                and getattr(self.app, 'active_host', True) and getattr(self.app, 'scene_active', True)
+                and not any(getattr(privacy, flag, False)
+                            for flag in ('inactive', 'interrupted', 'shield', 'lock_gates')))
+
+    def sync_activity(self):
+        if self.active != self.can_draw():
+            self.clock_changed()
+
+    def clock_changed(self):
+        self.cancel_deadline()
+        if self.can_draw() and hasattr(time, 'tzset'):
+            time.tzset()
+        self.refresh()
+
+    def refresh(self):
+        self.active = self.can_draw()
+        if not self.active or self.app.preferences.values['seasonal_snow'] != 'true':
+            self.cancel_deadline()
+            try:
+                self.remove()
+            finally:
+                self.stop_signals()
+            return
+        self.start_signals()
+        if self.high_contrast():
+            self.cancel_deadline()
             self.remove()
             return
-        if self.backend.startswith('toga_android.'):
-            if self.view is None:
-                from java import jclass
-                from android.widget import FrameLayout
-                self.view = jclass('io.github.ispaure.logisticsmobile.SnowView')(self.app._impl.native)
-                self.app._impl.native.getWindow().getDecorView().addView(
-                    self.view, FrameLayout.LayoutParams(-1, -1))
+
+        now = self.now()
+        today = now.date()
+        boundary = datetime.combine(next_snow_boundary(today), datetime.min.time(), now.tzinfo).timestamp()
+        if self.boundary != boundary:
+            self.cancel_deadline()
+            self.boundary = boundary
+            # The loop's clock is monotonic. Convert both local times to
+            # timestamps so a change of UTC offset between them is included.
+            self.deadline = self.app.loop.call_later(max(0.001, boundary - now.timestamp()), self.boundary_reached)
+
+        if not snow_enabled(today=today):
+            self.remove()
         elif self.backend.startswith('toga_iOS.'):
+            self.refresh_ios()
+        elif self.view is None:
+            from java import jclass
+            from android.widget import FrameLayout
+            self.view = jclass('io.github.ispaure.logisticsmobile.SnowView')(self.app._impl.native)
+            self.app._impl.native.getWindow().getDecorView().addView(
+                self.view, FrameLayout.LayoutParams(-1, -1))
+
+    def start_signals(self):
+        if self.backend.startswith('toga_android.'):
+            if self.android_signals is not None:
+                return
+            from java import dynamic_proxy, jclass
+            from java.lang import Runnable
+            owner = self
+
+            class ClockOrContrastChanged(dynamic_proxy(Runnable)):
+                def run(self):
+                    owner.clock_changed()
+
+            self.android_signals = jclass('io.github.ispaure.logisticsmobile.SnowSignals')(
+                self.app._impl.native, ClockOrContrastChanged())
+        elif not self.observers:
+            from ctypes import CDLL, c_void_p
+            from rubicon.objc import Block, ObjCClass, ObjCInstance, objc_id
+            self.center = ObjCClass('NSNotificationCenter').defaultCenter
+            queue = ObjCClass('NSOperationQueue').mainQueue
+            window = self.app.main_window._impl.native
+            notifications = [
+                ('UIApplicationSignificantTimeChangeNotification', self.clock_changed),
+                ('NSSystemTimeZoneDidChangeNotification', self.clock_changed),
+            ]
+            if window.respondsToSelector('registerForTraitChanges:withHandler:'):
+                self.trait_block = Block(lambda view, previous: self.refresh(), None, objc_id, objc_id)
+                self.trait_registration = window.registerForTraitChanges(
+                    [ObjCClass('UITraitAccessibilityContrast')], withHandler=self.trait_block)
+            else:
+                notifications.append(('UIAccessibilityDarkerSystemColorsStatusDidChangeNotification', self.refresh))
+            library = CDLL(None)
+            for name, callback in notifications:
+                block = Block(lambda notification, callback=callback: callback(), None, objc_id)
+                notification = ObjCInstance(c_void_p.in_dll(library, name).value)
+                token = self.center.addObserverForName(notification, object=None, queue=queue, usingBlock=block)
+                self.observers.append((token, block))
+
+    def stop_signals(self):
+        if self.android_signals is not None:
+            self.android_signals.close()
+            self.android_signals = None
+        if self.trait_registration is not None:
+            window = self.app.main_window._impl.native
+            window.unregisterForTraitChanges(self.trait_registration)
+            self.trait_registration = self.trait_block = None
+        while self.observers:
+            token, _ = self.observers[-1]
+            self.center.removeObserver(token)
+            self.observers.pop()
+        self.center = None
+
+    def resize(self):
+        if self.view is not None and self.backend.startswith('toga_iOS.'):
             self.refresh_ios()
 
     def refresh_ios(self):
@@ -96,12 +190,15 @@ class SeasonalSnow:
             self.view = None
             self.size = None
 
-    async def watch(self):
-        while True:
-            self.refresh()
-            await asyncio.sleep(1)
+    def boundary_reached(self):
+        self.deadline = self.boundary = None
+        self.refresh()
+
+    def cancel_deadline(self):
+        if self.deadline is not None:
+            self.deadline.cancel()
+            self.deadline = self.boundary = None
 
     def dispose(self):
-        if self.task is not None:
-            self.task.cancel()
-        self.remove()
+        self.disposed = True
+        self.refresh()

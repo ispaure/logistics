@@ -11,8 +11,8 @@ stays open when the window resizes. Preferences save as you change them.
 
 Use **Settings → Appearance → Accent color** to preview Hue and Saturation.
 Release the slider to save, or choose **Reset to Default Accent Color**.
-**Seasonal snow** runs December 15 through January 2. System high contrast and
-Android E Ink suppress it.
+**Seasonal snow** runs December 15 through January 2 while the workspace is
+active and visible. System high contrast and Android E Ink suppress it.
 
 ### Interface size on phones and tablets
 

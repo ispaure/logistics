@@ -233,6 +233,11 @@
       "platform": "ios",
       "backend": "This Mac"
     },
+    "Android development build only": {
+      "operation": "Build",
+      "platform": "android",
+      "backend": "This Mac"
+    },
     "iOS Subtitle PiP checks": {
       "operation": "Test",
       "platform": "ios",
