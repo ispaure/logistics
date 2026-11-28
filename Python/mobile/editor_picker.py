@@ -22,7 +22,7 @@ from commonUtils.runtime.operations import MutationIncomplete, OperationCancelle
 from commonUtils.runtime.resources.selection import ResourceSelection
 from commonUtils.runtime.resources.paths import resource_name
 from commonUtils.runtime.resources.provider import capabilities
-from .document_destination_form import DestinationForm, PickerMessage as PickerMessage
+from .document_destination_form import DestinationForm
 from .local_sources import destination_location_labels
 from .archive_operations import ACTION_KINDS, ordinary
 from services.documents.storage import DocumentPolicy
@@ -302,6 +302,10 @@ class EditorPicker(DestinationForm):
             # its route would trim away that newer source before downloading.
             self.app.routes.retire_destination_picker(self.app.native_host.state.destination)
         await self.show_editor_browser('destination', name, destination_action=action, start_folder=start_folder)
+
+    async def show_move_destination(self, action, *, start_folder):
+        name = action.path.rpartition('/')[2] if action.kind == 'move' else ''
+        await self.show_destination(name, action, start_folder=start_folder)
 
     async def show_editor_browser(self, mode, name='', data=None, *, creation=None, destination_action=None,
                                   operation=None, start_folder=None):
@@ -660,6 +664,10 @@ class EditorPicker(DestinationForm):
         self.close_destination_search()
         if action == 'move-selection':
             return await self.complete_selected_move()
+        if action == 'move':
+            return await self.complete_move()
+
+    async def complete_move(self):
         work = self._begin_work()
         work.mutation = True
         self.save_as_name.enabled = False

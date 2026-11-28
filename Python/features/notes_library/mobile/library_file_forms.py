@@ -9,7 +9,6 @@ __maintainer__ = "Marc-André Voyer"
 __email__ = "marcandre.voyer@gmail.com"
 __status__ = "Production"
 
-import asyncio
 import posixpath
 from pathlib import PurePosixPath
 from textwrap import fill
@@ -22,6 +21,7 @@ from commonUtils.runtime.operations import OperationCancelled
 from services.documents.names import document_name
 from ..library_files import renamed_path
 from ..notes import MARKDOWN
+from .library_destination import LibraryDestination
 
 
 class LibraryFileForms:
@@ -29,14 +29,17 @@ class LibraryFileForms:
 
     def new_note(self, widget=None, **kwargs):
         async def choose():
-            if not self.valid() or not self.library.supports('create'):
+            if not self.valid() or self.file_command_busy or not self.library.supports('create'):
                 return False
+            side, origin = self.sidebar.side, self.host.destination()
+            request = self.file_action_request = getattr(self, 'file_action_request', 0) + 1
             extension = await self.host.choose_type() if self.host.choose_type else 'md'
-            if self.valid() and extension in ('md', 'rmdoc'):
-                self.name_document(extension)
+            if (self.valid() and self.file_action_request == request and self.host.destination() == origin
+                    and self.host.view_current(self.view) and extension in ('md', 'rmdoc')):
+                return self.name_document(extension, return_side=side)
         return self.host.loop.create_task(choose())
 
-    def name_document(self, extension, filename=''):
+    def name_document(self, extension, filename='', *, return_side=None):
         suffixes = MARKDOWN if extension == 'md' else {'.' + extension}
         suffix = PurePosixPath(filename).suffix
         suffix = suffix if suffix.lower() in suffixes else '.' + extension
@@ -45,6 +48,8 @@ class LibraryFileForms:
         status = toga.Label('')
 
         async def next_step(widget=None, **kwargs):
+            if not self.file_action_current(form):
+                return
             try:
                 filename = document_name(name.value or 'Untitled.' + extension)
                 if PurePosixPath(filename).suffix.lower() not in suffixes:
@@ -55,51 +60,31 @@ class LibraryFileForms:
         form = toga.Box(children=[toga.Label('Name your document', style=Pack(font_size=20)),
             toga.Label('Remarkable Document' if extension == 'rmdoc' else 'Markdown'), name, status,
             toga.Button('Choose location', on_press=next_step, style=Pack(height=48)),
-            toga.Button('Cancel', on_press=lambda widget: self.present(), style=Pack(height=48))],
+            toga.Button('Cancel', on_press=lambda widget: self.return_from_file_action(view=form), style=Pack(height=48))],
             style=Pack(direction=COLUMN, margin=16))
-        return self.host.show_view(form, destination=self.destination, route='notes-new', title='New document')
+        return self.show_file_action(form, title='New document', route='notes-new', return_side=return_side)
 
     async def choose_location(self, name, extension, parent):
-        if not self.valid():
+        naming = getattr(self, 'file_action_view', None)
+        if not self.file_action_current(naming) or not self.host.view_current(naming):
             return
-        parent = self.contained(parent)
-        rows = await asyncio.to_thread(self.library.folders, parent, cancelled=lambda: not self.valid())
-        if not self.valid():
-            return
-        status = toga.Label('')
-        create = toga.Button('Create here', style=Pack(height=48))
+        relative = posixpath.relpath(self.contained(parent) or '.', self.root or '.')
 
-        async def submit(widget=None, **kwargs):
-            if not self.valid() or not create.enabled:
-                return
-            create.enabled = False
-            try:
-                await self._create_document(name, extension, parent)
-            except OperationCancelled:
-                return
-            except (OSError, ValueError) as error:
-                if self.valid():
-                    status.text = str(error)
-            finally:
-                create.enabled = True
-        create.on_press = submit
-        folders = toga.Box(style=Pack(direction=COLUMN))
-        if parent != self.root:
-            async def up(widget=None, **kwargs):
-                await self.choose_location(name, extension, posixpath.dirname(parent))
-            folders.add(toga.Button('Parent folder', on_press=up, style=Pack(height=48)))
-        for row in rows:
-            if row['directory']:
-                async def enter(widget=None, path=row['path'], **kwargs):
-                    await self.choose_location(name, extension, path)
-                folders.add(toga.Button(row['name'], on_press=enter, style=Pack(height=48)))
-        form = toga.Box(children=[toga.Label('Save inside Notes Library', style=Pack(font_size=20)),
-            toga.Label(parent or 'Library root'), toga.Label(name),
-            toga.ScrollContainer(content=folders, horizontal=False, style=Pack(flex=1)), status, create,
-            toga.Button('Back to name', on_press=lambda widget: self.name_document(extension, name), style=Pack(height=48)),
-            toga.Button('Cancel', on_press=lambda widget: self.present(), style=Pack(height=48))],
-            style=Pack(direction=COLUMN, flex=1, margin=16))
-        self.host.show_view(form, destination=self.destination, route='notes-new', title='Choose location')
+        async def create(target, chooser):
+            await self._create_document(name, extension, target, current=chooser.current)
+
+        def back():
+            self.host.show_view(naming, destination=self.destination, route='notes-new', title='New document')
+
+        chooser = LibraryDestination(self, title=name, primary='Create here',
+            eligible=lambda target: self.library.supports('create'), submit=create,
+            cancel=lambda: self.return_from_file_action(view=naming), back=back)
+        self.folder_chooser = chooser
+        if not self.host.show_view(chooser.view, destination=self.destination,
+                                   route='notes-new-location', title='Choose location'):
+            self.clear_folder_chooser()
+            return
+        await chooser.navigate('' if relative == '.' else relative)
 
     def manage_entry(self, *, folder=False, move=False, return_side=None):
         if not self.valid() or not self.library.supports('rename' if move else 'create'):

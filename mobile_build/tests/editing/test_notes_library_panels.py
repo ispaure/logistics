@@ -24,6 +24,111 @@ TEST_STAGE = TestStage.REGRESSION
 
 
 class NotesLibraryPanelTests(unittest.TestCase):
+    def test_new_document_location_recycles_rows_and_back_restores_the_naming_step(self):
+        from dataclasses import replace
+        from mobile.routes import contains
+
+        async def exercise():
+            for index in range(180):
+                (self.vault / f'Folder {index:03}').mkdir()
+            (self.root / 'Outside').mkdir()
+            owner = await open_vault(self.app, self.provider, 'Vault', 'files')
+            owner.host = replace(owner.host, choose_type=AsyncMock(return_value='md'))
+            owner.sidebar.show('files')
+            owner.selected_path = 'Vault/Projects/Plan.MD'
+            await owner.new_card.on_press()
+            naming = owner.file_action_view
+            name, choose = naming.children[2], naming.children[4]
+            name.value = 'Retained title.md'
+            await choose.on_press()
+            chooser = owner.folder_chooser
+            view, browser = chooser.view, chooser.browser
+            self.assertEqual(view.location.text, 'Projects')
+            self.assertIn('No subfolders.', view.status.value)
+            await view.parent_button.on_press()
+            self.assertIs(owner.folder_chooser.browser, browser)
+            self.assertEqual(len(browser.entries), 181)
+            self.assertTrue(browser.native_list.parent is not None)
+            self.assertFalse(browser.buttons)
+            self.assertNotIn('Outside', {entry.label for entry in browser.entries})
+            await browser.on_open_folder({'path': 'Folder 179'})
+            self.assertTrue(view.primary.enabled)
+            self.assertEqual(view.location.text, 'Folder 179')
+
+            title = view.heading
+            view.fit(140)
+            title.style.font_size = 36
+            view.fit(140)
+            self.assertIn('\n', title.text)
+            with patch('mobile.appearance.refresh_appearance') as refresh:
+                self.app.refresh_native_theme()
+                refresh.assert_called_once_with(self.app)
+            self.assertIs(owner.folder_chooser.view, view)
+            self.assertEqual(view.location.text, 'Folder 179')
+
+            self.assertTrue(self.app.routes.system_back())
+            self.assertIs(owner.file_action_view, naming)
+            self.assertTrue(contains(self.app.body, naming))
+            self.assertTrue(browser.closed)
+            self.assertEqual(name.value, 'Retained title.md')
+            await choose.on_press()
+            owner.folder_chooser.view.cancel.on_press()
+            self.assertTrue(contains(self.app.body, owner.view))
+            self.assertEqual(owner.sidebar.side, 'files')
+            self.assertFalse(list(self.vault.rglob('Retained title.md')))
+
+        self.run_async(exercise())
+
+    def test_late_folder_reads_cannot_replace_a_newer_location_or_retired_move(self):
+        from services.documents.authoring.document_dialogs import DocumentTypeDialog
+
+        async def exercise():
+            (self.vault / 'Later' / 'Child').mkdir(parents=True)
+            (self.vault / 'Empty').mkdir()
+            owner = await open_vault(self.app, self.provider, 'Vault', 'files')
+            owner.sidebar.show('files')
+            original = library_files.LibraryFolderProvider.list
+            entered, release = Event(), Event()
+
+            def slow(projection, path, *, cancelled):
+                if path == 'Later':
+                    entered.set()
+                    release.wait(5)
+                # Simulate a backend that has already produced a result as it is cancelled.
+                return original(projection, path)
+
+            with patch.object(owner.sidebar, 'choose_action', AsyncMock(return_value='move')) as action:
+                await owner.file_actions('Vault/Projects')
+                self.assertIsInstance(action.await_args.args[0], DocumentTypeDialog)
+            chooser = owner.folder_chooser
+            view, browser = chooser.view, chooser.browser
+            self.assertFalse(view.primary.enabled)
+            self.assertNotIn('Projects', {entry.label for entry in browser.entries})
+            for retire in (False, True):
+                entered.clear()
+                release.clear()
+                with patch.object(library_files.LibraryFolderProvider, 'list', slow):
+                    pending = asyncio.create_task(browser.on_open_folder({'path': 'Later'}))
+                    try:
+                        self.assertTrue(await asyncio.to_thread(entered.wait, 2))
+                        await browser.on_open_folder({'path': 'Empty'})
+                        self.assertTrue(view.primary.enabled)
+                        self.assertIn('Links are not rewritten.', view.status.value)
+                        if retire:
+                            view.cancel.on_press()
+                    finally:
+                        release.set()
+                        await pending
+                if not retire:
+                    self.assertEqual(view.location.text, 'Empty')
+                    self.assertFalse(browser.entries)
+            self.assertIsNone(owner.folder_chooser)
+            self.assertTrue(browser.closed)
+            self.assertEqual(owner.sidebar.side, 'files')
+            self.assertTrue((self.vault / 'Projects' / 'Plan.MD').exists())
+
+        self.run_async(exercise())
+
     async def search_library(self, *, provider=None):
         for index in range(12):
             (self.vault / f'Match {index:02}.md').write_text(f'# Original {index}\n\nMatch fixture\n')
@@ -515,9 +620,11 @@ class NotesLibraryPanelTests(unittest.TestCase):
                             self.assertIsNone(owner.sidebar.side)
                             view = owner.file_action_view
                             if dismiss == 'cancel':
-                                form = view.content if isinstance(view, toga.ScrollContainer) else view
-                                next(child for child in form.children if isinstance(child, toga.Button)
-                                     and child.text == 'Cancel').on_press()
+                                if action == 'move':
+                                    view.cancel.on_press()
+                                else:
+                                    next(child for child in view.children if isinstance(child, toga.Button)
+                                         and child.text == 'Cancel').on_press()
                             elif dismiss == 'system-back':
                                 self.assertTrue(self.app.routes.system_back())
                             else:

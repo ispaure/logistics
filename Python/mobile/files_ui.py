@@ -127,7 +127,7 @@ class FileSelectionUI:
         folder = self.file_path
         self.end_file_selection()
         action = FileSelectionMove(provider, selection, on_complete=self.selection_destination_finished)
-        await self.app.editor_picker().show_destination('', action, start_folder=folder)
+        await self.app.editor_picker().show_move_destination(action, start_folder=folder)
 
     def selected_file_roots(self):
         entries = {row['path']: row['revision'] for row in self.file_checked.values()}
@@ -508,9 +508,7 @@ class FilesUI(FileSelectionUI):
             from .file_operations import FileOperationRequest
             row = self.file_rows.get(self.file_selection.value)
             request = FileOperationRequest('move', provider, path, expected_revision=row.get('revision'))
-            name = path.rpartition('/')[2]
-            return self.loop.create_task(self.editor_picker().show_destination(
-                name, request, start_folder=self.file_path))
+            return self.loop.create_task(self.editor_picker().show_move_destination(request, start_folder=self.file_path))
         box = self.file_operation_view.content
         for child in list(box.children):
             box.remove(child)

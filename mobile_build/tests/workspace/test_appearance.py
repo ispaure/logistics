@@ -20,6 +20,21 @@ from features.lm.mobile.presentation import transcript_document
 
 
 class AppearanceTests(unittest.TestCase):
+    def test_destination_status_and_transfer_webview_share_muted_palette_role(self):
+        from features.rclone.transfers.mobile.surface import surface_html
+        from mobile.destination_controls import DestinationMessage
+        from mobile.palette import EINK
+
+        status = DestinationMessage(250)
+        status.value = 'Loading folders…'
+        role = status.label._impl._surface_roles[1]
+        html = surface_html()
+        self.assertEqual(role, 'muted')
+        self.assertRegex(html, r'\.status\{[^}]*color:var\(--muted\)')
+        for colors in (LIGHT, DARK, EINK):
+            self.assertIn(f'--{role}:{colors[role]}', html)
+            self.assertGreaterEqual(contrast_ratio(colors[role], colors['window']), 4.5)
+
     def test_confirmation_commands_use_accent_and_delete_keeps_danger(self):
         import toga
         from mobile.appearance import action_button

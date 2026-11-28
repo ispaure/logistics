@@ -377,17 +377,15 @@ class NotesLibraryModeTests(unittest.TestCase):
             owner = await open_vault(self.app, Leased(self.root), 'Vault', 'files')
             self.assertTrue(await owner.open_note('Vault/Home.md'))
             picker = await owner.move_picker(owner.path)
-            browser = picker._folder_browser
+            browser = owner.folder_chooser.browser
             await browser.on_open_folder({'path': 'Projects'})
-            move = next(child for child in picker.children if isinstance(child, toga.Button) and child.text == 'Move here')
-            await move.on_press()
+            await picker.primary.on_press()
             await browser.close()
             self.assertFalse(owner.provider.closed)
             self.assertTrue(await owner.open_note('Vault/Projects/Home.md'))
             picker = await owner.move_picker(owner.path)
-            browser = picker._folder_browser
-            cancel = next(child for child in picker.children if isinstance(child, toga.Button) and child.text == 'Cancel')
-            cancel.on_press()
+            browser = owner.folder_chooser.browser
+            picker.cancel.on_press()
             await browser.close()
             self.assertFalse(owner.provider.closed)
             self.assertTrue(owner.library.read(owner.path))
@@ -408,7 +406,7 @@ class NotesLibraryModeTests(unittest.TestCase):
                 return browser
             owner.host = replace(owner.host, folder_browser=supplied_browser)
             picker = await owner.move_picker('Vault/Projects')
-            browser = picker._folder_browser
+            browser = owner.folder_chooser.browser
             self.assertEqual(created, [browser])
             self.assertIsNone(browser.local_search)
             self.assertIsNone(browser.resource_search)
@@ -416,8 +414,7 @@ class NotesLibraryModeTests(unittest.TestCase):
             self.assertNotIn('Projects', paths)
             with self.assertRaises(ValueError):
                 browser.search_provider.relative('../outside')
-            cancel = next(child for child in picker.children if isinstance(child, toga.Button) and child.text == 'Cancel')
-            cancel.on_press()
+            picker.cancel.on_press()
             self.assertIsNone(owner.file_action_view)
             self.assertTrue((self.vault / 'Projects/Plan.MD').exists())
             await browser.on_open_folder({'path': 'Projects'})
@@ -459,12 +456,11 @@ class NotesLibraryModeTests(unittest.TestCase):
             await find(form, toga.Button).on_press()
             self.assertEqual(owner.path, 'Vault/Renamed.md')
             picker = await owner.move_picker(owner.path)
-            browser = picker._folder_browser
+            browser = owner.folder_chooser.browser
             self.assertTrue(browser.entries)
             self.assertTrue(all(entry.container for entry in browser.entries))
             await browser.on_open_folder({'path': 'New folder'})
-            move = next(child for child in picker.children if isinstance(child, toga.Button) and child.text == 'Move here')
-            await move.on_press()
+            await picker.primary.on_press()
             await owner.search_task
             self.assertEqual([row['path'] for row in owner.search_rows], ['Vault/New folder/Renamed.md'])
             self.assertEqual(owner.path, 'Vault/New folder/Renamed.md')

@@ -16,6 +16,7 @@
     "mobile/file_preview.py",
     "mobile/inline_video.py",
     "mobile/library_document.py",
+    "mobile/library_destination.py",
     "mobile/library_drag.py",
     "mobile/library_editing.py",
     "mobile/library_file_forms.py",

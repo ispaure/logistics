@@ -17,27 +17,9 @@ from toga.style import Pack
 from toga.style.pack import COLUMN, ROW, NONE
 
 from .control_icons import ICONS, button_icons, icon_button
-
-
-class PickerMessage(toga.Box):
-    """A message only occupies space when present; it is never a text field."""
-    def __init__(self, width):
-        from commonUtils.ui.native.forms import FittedLabel, fit_text
-        self.label = FittedLabel('', style=Pack(font_size=14, margin_top=8))
-        fit_text(self.label, max(120, width - 48))
-        super().__init__(style=Pack(direction=COLUMN))
-
-    @property
-    def value(self):
-        return self.label.text
-
-    @value.setter
-    def value(self, message):
-        self.label.text = message
-        if message and not self.children:
-            self.add(self.label)
-        elif not message and self.children:
-            self.remove(self.label)
+from .destination_controls import (DestinationActions, DestinationMessage, destination_button, destination_label,
+                                   fit_destination_text)
+from .ui_metrics import DESTINATION_PADDING
 
 
 class DestinationForm:
@@ -75,7 +57,8 @@ class DestinationForm:
         self.editor_browser = NativeBrowser(
             folder_visible=self.folder_path_visible, selected=self.browser_editor_selected,
             open_folder=self.browser_editor_folder, navigate=self.browser_editor_location,
-            open_file=self.browser_editor_file, contextual_selection=False, preview=False)
+            open_file=self.browser_editor_file, contextual_selection=False, preview=False,
+            inline_search=self._folder_move)
         from .filename_input import FilenameInput
         directory = mode in ('open', 'folder') or getattr(destination_action, 'kind', '') in (
             'archive-create', 'archive-extract', 'archive-add')
@@ -88,7 +71,7 @@ class DestinationForm:
         self.effective_name.style.flex = 0
         self.save_as_name.on_change = self.update_effective_name
         self.update_effective_name()
-        self.save_as_status = PickerMessage(self.app.main_window.size.width)
+        self.save_as_status = DestinationMessage(self.app.main_window.size.width)
         self.move_progress = toga.ProgressBar(max=None)
         self.move_notice = toga.Box(style=Pack(direction=COLUMN, margin_left=12, margin_right=12))
         title, primary = self._destination_labels()
@@ -98,29 +81,24 @@ class DestinationForm:
             self.editor_browser.status_label(''), self.picker_parent)
         if creation is not None:
             self.picker_parent.on_press = self.parent_editor_folder
-        if creation is not None:
-            from commonUtils.ui.native.forms import FittedLabel, fit_text
-            self.picker_destination = FittedLabel('', style=Pack(font_size=13))
-            fit_text(self.picker_destination, max(120, self.app.main_window.size.width - 48))
-        else:
-            self.picker_destination = self.editor_browser.status_label('')
+        self.picker_destination = destination_label(status=True)
         self.picker_destination.style.flex = 0
-        from .appearance import action_button
-        self.picker_primary = action_button(toga.Button(primary, on_press=self.confirm_editor_file, style=Pack(height=48, flex=1)))
+        self.picker_primary = destination_button(primary, self.confirm_editor_file, primary=True, flex=1)
         if primary_icon:
             button_icons(self.picker_primary, [(primary_icon, '')])
         if self._folder_move:
             self.picker_new_folder = icon_button('folder_add', 'New folder', on_press=self.toggle_editor_new_folder)
         else:
-            self.picker_new_folder = button_icons(toga.Button(
-                'New folder', on_press=self.toggle_editor_new_folder, style=Pack(height=48)), [('folder_add', '')])
+            self.picker_new_folder = button_icons(destination_button('New folder', self.toggle_editor_new_folder),
+                                                  [('folder_add', '')])
         self.new_folder_name = toga.TextInput(placeholder='New folder name', style=Pack(height=48, flex=0 if creation is not None else 1))
         from .keyboard import prepare_picker_input
         for control in (self.save_as_name, self.new_folder_name):
             prepare_picker_input(control)
-        folder_actions = toga.Box(children=[toga.Button('Create folder' if creation is not None else 'Create', on_press=self.create_picker_folder, style=Pack(height=48)),
-            toga.Button('Cancel', on_press=self.hide_new_folder, style=Pack(height=48))], style=Pack(direction=ROW))
-        self.new_folder_form = toga.Box(children=[self.new_folder_name, folder_actions], style=Pack(
+        self.new_folder_actions = DestinationActions(
+            destination_button('Create folder' if creation is not None else 'Create', self.create_picker_folder, primary=True),
+            destination_button('Cancel', self.hide_new_folder))
+        self.new_folder_form = toga.Box(children=[self.new_folder_name, self.new_folder_actions], style=Pack(
             direction=COLUMN if creation is not None else ROW))
         name_fields = [toga.Label('Name' if destination_action is not None else name_label), self.save_as_name]
         if action == 'archive-add':
@@ -145,10 +123,8 @@ class DestinationForm:
                                         style=Pack(direction=COLUMN, margin_left=12, margin_right=12,
                                                    margin_top=4 if self._folder_move else 12,
                                                    margin_bottom=4 if self._folder_move else 12))
-        self.picker_actions = toga.Box(children=[
-                toga.Button('Cancel', on_press=self.cancel_text_destination, style=Pack(height=48)),
-                self.picker_primary],
-                style=Pack(direction=ROW, margin_left=12, margin_right=12, margin_bottom=12))
+        self.picker_actions = DestinationActions(destination_button('Cancel', self.cancel_text_destination),
+                                                 self.picker_primary, inset=DESTINATION_PADDING)
         self.picker_form = toga.ScrollContainer(content=self.save_as_view, horizontal=False,
                                                 style=Pack(height=44 if self._folder_move else 80 if creation is not None else 180))
         # Keep the named action outside the compact location header: that
@@ -353,6 +329,15 @@ class DestinationForm:
             for control, field, value in changes:
                 if getattr(control.style, field) != value:
                     setattr(control.style, field, value)
+            if not naming:
+                width = self.app.adaptive.content_width(self.app.native_host.state.destination, margin=0)
+                form_width = max(48, width - 112) if tight else width
+                self.save_as_status.fit(form_width)
+                fit_destination_text(self.picker_destination, form_width - 2 * DESTINATION_PADDING)
+                self.picker_actions.fit(112 if tight else width)
+                if self.new_folder_form in self.save_as_view.children:
+                    available = form_width - 2 * DESTINATION_PADDING
+                    self.new_folder_actions.fit(available if self.creation is not None else available / 2)
             expand_form = naming or editing_folder or (compact and not paired)
             flex = 1 if expand_form else 0
             form = self.name_form if naming else self.picker_form

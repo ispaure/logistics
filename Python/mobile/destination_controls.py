@@ -1,0 +1,131 @@
+"""Retained text and actions for the native destination forms."""
+
+import toga
+from toga.style import Pack
+from toga.style.pack import COLUMN, ROW
+
+from commonUtils.ui.native.adaptive import allocated_width
+from commonUtils.ui.native.forms import FittedLabel, fit_text
+
+from .appearance import action_button, surface
+from .control_icons import icon_button
+from .ui_metrics import (BODY_TEXT, CAPTION_TEXT, CONTROL_TEXT, DESTINATION_GAP,
+                         DESTINATION_PADDING, DESTINATION_TITLE_TEXT, TOUCH_TARGET)
+
+
+def destination_label(text='', *, title=False, status=False):
+    size = DESTINATION_TITLE_TEXT if title else CAPTION_TEXT if status else BODY_TEXT
+    return surface(FittedLabel(text, style=Pack(font_size=size)), radius=0,
+                   background='transparent', foreground='muted' if status else 'text')
+
+
+def destination_button(text, on_press, *, primary=False, enabled=True, flex=0):
+    return action_button(toga.Button(text, on_press=on_press, enabled=enabled,
+        style=Pack(font_size=CONTROL_TEXT, height=TOUCH_TARGET, flex=flex)), secondary=not primary)
+
+
+def drawer_prompt_content(dialog, finish, width):
+    from services.mobile_prompts import Role
+
+    content = toga.Box(style=Pack(direction=COLUMN, gap=DESTINATION_GAP, margin=DESTINATION_PADDING))
+    content.add(destination_label(dialog.title, title=True), destination_label(dialog.message))
+    for action in dialog.actions:
+        def select(widget, value=action.id, **kwargs):
+            finish(value)
+        control = toga.Button(action.label, on_press=select, style=Pack(font_size=CONTROL_TEXT, height=TOUCH_TARGET))
+        if action.role is Role.DESTRUCTIVE or action.role is Role.CANCEL or action.id == dialog.preferred:
+            action_button(control, destructive=action.role is Role.DESTRUCTIVE, secondary=action.role is Role.CANCEL)
+        else:
+            surface(control, radius=8, background='transparent', foreground='text')
+        content.add(control)
+    for control in content.children:
+        fit_destination_text(control, width - 2 * DESTINATION_PADDING)
+    return content
+
+
+def fit_destination_text(control, width):
+    impl = control._impl
+    android = type(impl).__module__.startswith('toga_android.')
+    if android:
+        # Toga's Android SP size can grow independently of the Pack viewport.
+        text_size = impl.scale_out(impl.native.getTextSize())
+        width /= max(1, text_size / control.style.font_size)
+    fit_text(control, width)
+    if android and isinstance(control, toga.Button):
+        lines = len(control._settings_rendered_text.split('\n'))
+        height = max(TOUCH_TARGET, int(impl.scale_out(impl.native.getLineHeight()) * lines) + 20)
+        if height != control.style.height:
+            control.style.height = height
+
+
+class DestinationActions(toga.Box):
+    """Lay out the same controls again when the available width changes."""
+
+    def __init__(self, *buttons, inset=0):
+        super().__init__(children=buttons, style=Pack(direction=ROW,
+            gap=DESTINATION_GAP, margin_left=inset, margin_right=inset, margin_bottom=inset))
+
+    def fit(self, width):
+        buttons = [button for button in self.children if button.style.display != 'none']
+        if not buttons:
+            return
+        width -= self.style.margin_left + self.style.margin_right
+        if self.style.direction == ROW:
+            width = (width - DESTINATION_GAP * (len(buttons) - 1)) / len(buttons)
+        for button in buttons:
+            fit_destination_text(button, width)
+
+
+class DestinationMessage(toga.Box):
+    """An empty status takes no space in the destination form."""
+
+    def __init__(self, width):
+        self.label = destination_label(status=True)
+        self.label.style.margin_top = DESTINATION_GAP
+        super().__init__(style=Pack(direction=COLUMN))
+        self.fit(width)
+
+    def fit(self, width):
+        fit_destination_text(self.label, max(24, width - 2 * DESTINATION_PADDING))
+
+    @property
+    def value(self):
+        return getattr(self.label, '_settings_source_text', self.label.text)
+
+    @value.setter
+    def value(self, message):
+        self.label.text = message
+        if message and not self.children:
+            self.add(self.label)
+        elif not message and self.children:
+            self.remove(self.label)
+
+
+class FolderDestinationPanel(toga.Box):
+    """Compose a pane around an already-owned folder browser."""
+
+    def __init__(self, title, browser, *, primary, submit, parent, cancel, back=None):
+        self.heading = destination_label(title, title=True)
+        self.location = destination_label()
+        self.location.style.flex = 1
+        self.parent_button = icon_button('up', 'Parent folder', on_press=parent, enabled=False)
+        location_row = toga.Box(children=[self.parent_button, self.location],
+                                style=Pack(direction=ROW, align_items='center', gap=DESTINATION_GAP))
+        self.status = DestinationMessage(0)
+        self.primary = destination_button(primary, submit, primary=True, enabled=False, flex=1)
+        self.cancel = destination_button('Cancel', cancel, flex=1)
+        self.back = destination_button('Back to name', back, flex=1) if back else None
+        buttons = [self.cancel, self.primary] if self.back is None else [self.cancel, self.back, self.primary]
+        self.actions = DestinationActions(*buttons)
+        super().__init__(children=[self.heading, location_row,
+            browser.scroll_container(), self.status, self.actions],
+            style=Pack(direction=COLUMN, flex=1, gap=DESTINATION_GAP, margin=DESTINATION_PADDING))
+        surface(self, radius=0, background='window')
+
+    def fit(self, width):
+        width = allocated_width(self, width)
+        available = max(24, width - 2 * DESTINATION_PADDING)
+        fit_destination_text(self.heading, available)
+        fit_destination_text(self.location, available - TOUCH_TARGET - DESTINATION_GAP)
+        self.status.fit(width)
+        self.actions.fit(available)

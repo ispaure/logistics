@@ -68,6 +68,8 @@ class NotesHost:
     drawer_host: DrawerHost
     tab_style: Callable
     folder_browser: Callable
+    destination_panel: Callable
+    view_current: Callable
     document_editor: Callable = None
     confirm: Callable = None
     choose_type: Callable = None
@@ -1145,9 +1147,9 @@ class VaultBrowser(LibraryFileForms, LibraryPanels):
             return selected
         return posixpath.dirname(selected) if selected else self.root
 
-    async def _create_document(self, name, extension, parent):
+    async def _create_document(self, name, extension, parent, *, current):
         path = await asyncio.to_thread(self.library.create, name, parent, extension=extension,
-                                      cancelled=lambda: not self.valid())
+                                      cancelled=lambda: not current())
         if not self.valid():
             return
         await self.load_folder(parent)
@@ -1156,8 +1158,7 @@ class VaultBrowser(LibraryFileForms, LibraryPanels):
         self.invalidate_search_interfaces()
         if self.search.value:
             self.search_changed()
-        self.present()
-        if await self.open_note(path) and extension == 'md':
+        if current() and self.present() and await self.open_note(path) and extension == 'md':
             await self.open_editor()
 
     async def _create_folder(self, name, parent):
@@ -1190,7 +1191,7 @@ class VaultBrowser(LibraryFileForms, LibraryPanels):
 
         def current_view():
             return self.valid() and self.host.destination() == origin and (
-                action_view is None or self.file_action_current(action_view))
+                action_view is None or (self.file_action_current(action_view) and self.host.view_current(action_view)))
 
         try:
             source, destination = self.contained(source), self.contained(destination)

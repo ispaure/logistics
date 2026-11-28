@@ -18,6 +18,7 @@ from pathlib import Path
 def notes_drawer_host(app):
     from features.notes_library.mobile.drawers import DrawerHost
     from ..appearance import surface
+    from ..destination_controls import drawer_prompt_content
     from ..fold_layout import division
     from ..scroll_edges import sync_bottom
     from ..speech_overlay import SpeechOverlay
@@ -31,9 +32,12 @@ def notes_drawer_host(app):
     return DrawerHost(
         loop=app.loop,
         window=lambda: app.main_window._impl.native,
+        prompt_window=lambda: app.main_window,
         division=lambda view: division(app, view),
         overlay=lambda panel, owner, **options: SpeechOverlay(panel, owner, app, **options),
         surface=surface,
+        prompt_content=lambda dialog, finish: drawer_prompt_content(
+            dialog, finish, min(420, app.adaptive.content_width(app.native_host.state.destination, margin=32))),
         sync_bottom=sync_bottom,
         opening_blocked=opening_blocked,
         eink=lambda: app.preferences.values.get('android_eink') == 'true',
@@ -53,9 +57,11 @@ def notes_host(app):
     from ..browser_ui import (
         FileBrowser, breadcrumb_separator, entry_icon, highlight_entry, middle_filename,
     )
+    from ..destination_controls import FolderDestinationPanel
     from ..favourites import relocate
     from ..folder_hub_style import source_tab
     from ..markdown_speech import MarkdownSpeech
+    from ..routes import contains
 
     tree_rows = _tree_row_factory(app)
     timing_marker = Path(app.paths.cache) / 'notes-open-timing.enabled'
@@ -84,7 +90,7 @@ def notes_host(app):
     def folder_browser(*, open_folder, navigate):
         """Use supplied folder snapshots without storage indexing."""
         browser = FileBrowser(
-            open_folder=open_folder, navigate=navigate, contextual_selection=False, preview=False,
+            open_folder=open_folder, navigate=navigate, contextual_selection=False, preview=False, inline_search=True,
         )
         browser.local_search = None
         browser.resource_search = None
@@ -120,6 +126,8 @@ def notes_host(app):
         playlist_speech=partial(_playlist_speech, app),
         audio_output=lambda: for_app(app),
         folder_browser=folder_browser,
+        destination_panel=FolderDestinationPanel,
+        view_current=lambda view: contains(app.body, view),
         show_error=partial(_show_error, app),
         remember_document=lambda owner: obsidian.remember_note(app, owner),
         open_resource=partial(_open_resource, app),

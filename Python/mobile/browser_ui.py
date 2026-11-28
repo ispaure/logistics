@@ -305,8 +305,9 @@ class FileBrowser(RecycledBrowser):
         self.folder_tree = folder
         self.set_tree(tree, preserve=True)
 
-    def __init__(self, *, folder_visible=None, local_search=None, **kwargs):
+    def __init__(self, *, folder_visible=None, local_search=None, inline_search=False, **kwargs):
         self.on_check_entry = None
+        self.inline_search = inline_search
         self.checked_entries = set()
         self._resource_provider = None
         self._release_resource = lambda: None
@@ -730,7 +731,7 @@ class FileBrowser(RecycledBrowser):
     def open_search(self, widget=None, **kwargs):
         if getattr(self, '_search_navigation', None) is not None:
             return self._search_navigation
-        if self.on_check_entry is None and self.widget.parent is not None:
+        if not self.inline_search and self.on_check_entry is None and self.widget.parent is not None:
             from .search_panels import FileSearchRoute
             panel = FileSearchRoute(self)
             panel.show()

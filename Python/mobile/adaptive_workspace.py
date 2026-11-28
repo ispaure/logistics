@@ -93,6 +93,7 @@ class AdaptiveWorkspace:
         self.secondary.delegate = None
         self.changing = True
         self.secondary.setViewControllers([self.placeholder_container.controller], animated=False)
+        self.app.routes.retire_notes_routes(self.detail_routes)
         for _, _, container in self.detail_routes:
             adapter.release_pane(container)
         self.detail_routes.clear()
@@ -120,6 +121,7 @@ class AdaptiveWorkspace:
             if existing is not None:
                 retained = self.detail_routes[:existing + 1]
                 self.secondary.setViewControllers([item[2].controller for item in retained], animated=False)
+                self.app.routes.retire_notes_routes(self.detail_routes[existing + 1:])
                 for _, _, container in self.detail_routes[existing + 1:]:
                     adapter.release_pane(container)
                 self.detail_routes = retained
@@ -175,6 +177,7 @@ class AdaptiveWorkspace:
             retained = self.detail_routes[:count]
             self.secondary.setViewControllers([item[2].controller for item in retained]
                 or [self.placeholder_container.controller], animated=False)
+            self.app.routes.retire_notes_routes(removed)
             for _, _, container in self.detail_routes[count:]:
                 self.app.native_host.adapter.release_pane(container)
             self.detail_routes = retained
@@ -190,8 +193,15 @@ class AdaptiveWorkspace:
         shown = next((index for index, item in enumerate(self.detail_routes) if item[2].controller == controller), None)
         if shown is not None:
             returning = shown < len(self.detail_routes) - 1
+            side = None
             if returning:
                 self.app.mark_navigation()
+                from .routes import contains
+                library = getattr(self.app, 'vault_browser', None)
+                if library is not None and contains(self.detail_routes[-1][1],
+                                                   getattr(library, 'file_action_view', None)):
+                    side = library.file_action_side
+                self.app.routes.retire_notes_routes(self.detail_routes[shown + 1:])
             for _, _, container in self.detail_routes[shown + 1:]:
                 self.app.native_host.adapter.release_pane(container)
             self.detail_routes = self.detail_routes[:shown + 1]
@@ -201,6 +211,8 @@ class AdaptiveWorkspace:
             if self.app.native_host.state.destination == 'documents':
                 self.app.body = self.detail_routes[-1][1]
                 self.app.route_changed(self.app.body)
+                if side is not None and library.valid() and contains(self.app.body, library.view):
+                    library.sidebar.show(side)
             self.in_detail = True
         elif controller == self.app.native_host.adapter.containers[DESTINATIONS.index('documents')][1]:
             # UIKit also reports the primary root while presenting/collapsing

@@ -203,13 +203,7 @@ class MobileRoutes(Routes):
         library_retirements = [child._document_library_drawer
             for _, panel, _ in self.screens[destination][count:]
             for child in panel.children if hasattr(child, '_document_library_drawer')]
-        library = getattr(self.app, 'vault_browser', None)
-        action_view = getattr(library, 'file_action_view', None)
-        removed_action = action_view is not None and any(
-            contains(panel, action_view) for _, panel, _ in self.screens[destination][count:])
-        library_view = getattr(library, 'view', None)
-        removed_library = library_view is not None and any(
-            contains(panel, library_view) for _, panel, _ in self.screens[destination][count:])
+        self.retire_notes_routes(self.screens[destination][count:])
         removed = [screen[0] for screen in self.screens[destination][count:]]
         if {'import-credentials', 'import-credentials-password'}.intersection(removed):
             self.retire_credential_import()
@@ -226,13 +220,22 @@ class MobileRoutes(Routes):
             retire()
         for drawer in library_retirements:
             drawer.retire_library()
-        if removed_action or removed_library:
-            library.clear_file_action()
         for route in removed:
             self.origins.pop((destination, route), None)
             self.folders.forget(destination, route)
         if removed:
             self._selection_returns[destination] = self.body(destination)
+
+    def retire_notes_routes(self, routes):
+        library = getattr(self.app, 'vault_browser', None)
+        if library is None:
+            return
+        action = getattr(library, 'file_action_view', None)
+        chooser = getattr(library, 'folder_chooser', None)
+        if any(contains(panel, action) or contains(panel, library.view) for _, panel, _ in routes):
+            library.clear_file_action()
+        elif chooser is not None and any(contains(panel, chooser.view) for _, panel, _ in routes):
+            library.clear_folder_chooser()
 
     def retire_credential_import(self):
         owner = self.app.__dict__.get('_cloud_controller')
@@ -301,6 +304,11 @@ class MobileRoutes(Routes):
                 and self.back_from_documents_overview()):
             return True
         library = getattr(self.app, 'vault_browser', None)
+        chooser = getattr(library, 'folder_chooser', None)
+        if chooser is not None and chooser.back is not None and contains(body, chooser.view):
+            if self.guard():
+                chooser.return_to_name()
+            return True
         if library is not None and contains(self.body(), getattr(library, 'file_action_view', None)):
             if not self.guard():
                 return True

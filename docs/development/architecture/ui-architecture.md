@@ -55,6 +55,7 @@ its own lazy category declarations in `mobile/settings/categories.py`.
 | --- | --- | --- |
 | Home, Documents | `mobile/{home,documents_hub,hub_controls}.py`; `hub_ui.py` retains sessions and reopen | `test_navigation.py`, `test_document_navigation.py` |
 | Workspaces, browser heading, drawer | `mobile/{workspaces_screen,browser_location,file_drawer}.py`; `folder_hub_ui.py` owns discovery and workflows | `test_workspace_navigation.py`, `test_files_ui.py` |
+| Workspaces → item menu → Move… or selected-items toolbar → Move… | `files_ui.py` → `text-destination` → `document_destination_form.py:DestinationForm.build_destination_form` → `editor_picker.py:EditorPicker.show_move_destination`, `complete_move` and `complete_selected_move` | `test_destination_workflows.py`, `test_document_mutations.py` |
 | Home → New Document, Workspaces file browsing and editor Save As | `mobile/home.py` offers New, `document_choices.py` selects formats, and `files_ui.py` handles browser opens. `document_destination_form.py` and `editor_picker.py` own the New/Open/Save As form and state | `test_document_navigation.py`, `test_storage_reader_opening.py` |
 | Settings → Appearance, App, Privacy & Security, Workspaces, Help; Text, Markdown, EPUB | `mobile/settings/{appearance,app,privacy_security,workspaces,help,text,epub}.py`. Accent, audio and trusted Wi-Fi have sibling modules; EPUB Reader reuses its Settings form | `test_settings_navigation.py`, `test_settings_ui.py` |
 | Settings → Features, Camera, Read aloud | `mobile/settings/categories.py:SettingsCategories` mounts feature toggles from `mobile/feature_settings.py`, camera controls from `features/images/mobile/burst_camera.py`, and the voice setting | `test_settings_ui.py` |
@@ -63,6 +64,9 @@ its own lazy category declarations in `mobile/settings/categories.py`.
 | Cloud credential packages and unlock; Workspaces → Transfers | `features/rclone/mobile/{cloud_ui,credential_panels}.py`; `mobile/transfer_status.py` mounts the shortcut to `features/rclone/transfers/mobile/{ui,review_ui,surface,native_fallback}.py`. `transfers/assets/surface.{html,css,js}` supplies the offline WebView | `test_credential_packages.py`, `test_mirror_ui.py`, `test_transfer_feedback.py` |
 | Chat → Model & server settings, Conversations | `features/lm/mobile/ui.py:ChatUI` → `chat_settings.py:ChatSettingsPanel`; `presentation.py` owns the embedded transcript, `laptop.py` the server connection UI | `test_chat_ui.py`, `test_chat_dom.py` |
 | Documents → Libraries → Notes; Markdown | `mobile/documents_hub.py` → `mobile/notes_discovery.py` → `features/notes_library/mobile/{notes_library,library_panels,library_opening,library_document}.py`. Host capabilities are composed in `mobile/composition/notes.py:notes_host`; shared Markdown authoring is in `services/documents/authoring/markdown_editor.py` | `test_notes_library.py`, `test_markdown_library_workflow.py` |
+| Notes → New Document or Files drawer → New document → Choose location | `library_file_forms.py:LibraryFileForms.name_document` (`notes-new`) → `choose_location` (`notes-new-location`) → `library_destination.py:LibraryDestination` and `mobile/destination_controls.py:FolderDestinationPanel` | `test_notes_library_panels.py`, `test_markdown_library_workflow.py` |
+| Notes → Files drawer → file actions → Move… | `library_panels.py:LibraryPanels.file_actions` → `notes-move` → `move_picker` → `LibraryDestination` and `FolderDestinationPanel`. `notes_library.py:VaultBrowser.move_entry_to` handles the move | `test_notes_library_panels.py`, `test_notes_library_modes.py` |
+| Destination location, status, Move here, Create here, Cancel, Back to name | `mobile/destination_controls.py` builds retained controls used by Notes and Workspaces. Typography and spacing come from `ui_metrics.py`. Semantic colors come from `appearance.py` and `services/appearance_palette.py` | `test_notes_library_panels.py`, `test_destination_workflows.py`, `test_appearance.py` |
 | PDF opened from a file or provider; Contents / Search | `mobile/provider_opening.py` → `mobile/provider_view.py` supplies host artwork to `features/pdf/mobile/canvas.py`; `contents.py` and `search.py` own dialogs, `continuous.py` and `scroll_script.py` the continuous WebView | `test_pdf_reader.py`, `test_pdf_scroll.py` |
 | Books & Comics → Refresh / Import…; EPUB and comic readers | `mobile/{reader_ui,reader_sessions}.py` mounts `features/books/mobile/library/{catalog_panel,catalog}.py`. EPUB content uses `features/books/mobile/{content,provider_reader,text_reader}.py`; comics use `features/comics/mobile/reader_controller.py` | `test_library_catalog.py`, `test_reader_cohesion.py` |
 | Notebook → Layers; Burst camera | `services/documents/mobile_notebooks.py:open_notebook` mounts `features/notebooks/mobile/panel.py:NotebookPanel`. `surface.py` loads the shared canvas and `features/notebooks/assets/mobile.js` owns the Layers sheet. `features/images/mobile/burst_camera.py` owns capture | `test_notebook_panel.py`, `test_notebook_native_tools.py`, `test_navigation.py` |
@@ -75,6 +79,12 @@ provider opens, follow [provider to reader](document-storage.md#trace-a-mobile-p
 For new mobile Python or embedded assets, update the owning
 `mobile_sources.json` and run `test_mobile_packaging.py` (desktop) and
 `test_packaged_startup.py` (mobile).
+
+`mobile/speech_overlay.py:SpeechOverlay` mounts anchored and modal overlays.
+The feature or browser builder owns the contents and the dismissal callback.
+Notes builds its Files and Links drawers and file-action choice in `drawers.py`.
+`destination_controls.py:drawer_prompt_content` supplies the shared text and
+button treatment for that choice. Native alerts are rendered by `services/mobile_prompts.py`.
 
 ## Try the lookup on each platform
 

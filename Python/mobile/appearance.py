@@ -126,12 +126,14 @@ def template_icon(widget):
     return widget
 
 
-def action_button(button, *, destructive=False):
-    """Use the browser's filled surface for ordinary commands."""
-    button.action_role = 'destructive' if destructive else 'primary'
+def action_button(button, *, destructive=False, secondary=False):
+    """Apply the command role while retaining native disabled and focus states."""
+    role = 'destructive' if destructive else 'secondary' if secondary else 'primary'
+    button.action_role = role
     button._impl._action_role = button.action_role
     _widgets.add(button._impl)
-    return surface(button, radius=8, foreground='destructive' if destructive else 'accent', outlined=False)
+    foreground = {'destructive': 'destructive', 'secondary': 'text', 'primary': 'accent'}[role]
+    return surface(button, radius=8, foreground=foreground, outlined=role == 'secondary')
 
 
 def outline_command(impl):

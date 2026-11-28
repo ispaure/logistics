@@ -16,7 +16,7 @@ from typing import Callable
 import toga
 from toga.style import Pack
 from toga.style.pack import ROW
-from services.mobile_prompts import Role, choose as prompt_choose
+from services.mobile_prompts import choose as prompt_choose
 
 from . import drawer_gestures, drawer_motion
 
@@ -26,9 +26,11 @@ class DrawerHost:
     """Native window and presentation capabilities supplied by the mobile host."""
     loop: object
     window: Callable
+    prompt_window: Callable
     division: Callable
     overlay: Callable
     surface: Callable
+    prompt_content: Callable
     sync_bottom: Callable
     opening_blocked: Callable
     eink: Callable
@@ -173,6 +175,7 @@ class NotesDrawers:
         backend = type(self.sidebar._impl).__module__
         if self.action_choice is not None:
             return None
+        window = window or self.host.prompt_window()
         if apple_native and backend.startswith('toga_iOS.'):
             outside_tap = drawer.outside_tap if drawer is not None else None
             if outside_tap is not None:
@@ -205,21 +208,12 @@ class NotesDrawers:
             if not result.done():
                 result.set_result(value)
 
-        surface = self.host.surface
-        content = toga.Box(style=Pack(direction='column', margin=12))
-        content.add(toga.Label(dialog.title, style=Pack(font_weight='bold', margin_bottom=4)),
-                    toga.Label(dialog.message, style=Pack(margin_bottom=8)))
-        for action in dialog.actions:
-            def select(widget, value=action.id, **kwargs):
-                finish(value)
-            content.add(surface(toga.Button(action.label, on_press=select, style=Pack(height=44)),
-                                    radius=8, background='transparent',
-                                    foreground='destructive' if action.role is Role.DESTRUCTIVE else 'text',
-                                    outlined=False))
+        content = self.host.prompt_content(dialog, finish)
         panel = toga.ScrollContainer(content=content, horizontal=False)
-        panel.overlay_height = 76 + 44 * len(dialog.actions)
+        panel.overlay_height = 76 + sum(control.style.height for control in content.children
+                                        if isinstance(control, toga.Button))
         panel.hide = lambda: finish(None)
-        surface(panel, radius=12, background='surface', outlined=False)
+        self.host.surface(panel, radius=12, background='surface', outlined=False)
         if drawer.outside_tap is not None:
             drawer.outside_tap.enabled = False
         choice = None
