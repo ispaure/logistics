@@ -9,6 +9,8 @@ __maintainer__ = "Marc-André Voyer"
 __email__ = "marcandre.voyer@gmail.com"
 __status__ = "Production"
 
+from services.mobile_prompts import choose as prompt_choose, message as prompt_message
+
 from pathlib import Path
 import sys
 
@@ -352,11 +354,10 @@ def close_notebook(app, key, choice, *, leaving_reader=False):
 
 def show_notebook_close_error(app, panel, error):
     """A native close prompt must not leave failures in a detached status label."""
-    import toga
     message = 'Could not close the notebook. Your draft is retained. ' + str(error)
     panel.status.text = message
     async def explain():
-        await app.main_window.dialog(toga.ErrorDialog('Notebook could not close', message))
+        await prompt_message(app.main_window, 'Notebook could not close', message, severity='error')
     app.loop.create_task(explain())
 
 
@@ -532,7 +533,7 @@ async def delete_notebook(panel):
     was_busy, panel.busy = panel.busy, True
     panel._delete_pending = True
     try:
-        choice = await app.main_window.dialog(DocumentDialog(
+        choice = await prompt_choose(app.main_window, DocumentDialog(
             'Delete ' + notebook_title(panel) + '?', warning, delete=True))
         if choice != 'delete' or not current():
             return False

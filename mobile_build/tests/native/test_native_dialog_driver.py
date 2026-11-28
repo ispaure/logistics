@@ -105,6 +105,7 @@ class NativeDialogDriverTests(unittest.IsolatedAsyncioTestCase):
 
         class InfoDialog:
             _impl = dialog._impl
+            kind = 'info'
 
         dialog._impl.native = None
         copies = State(open=Mock(side_effect=ArchivePasswordError('Wrong archive password')))

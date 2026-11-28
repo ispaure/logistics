@@ -18,8 +18,9 @@ import asyncio
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from threading import Event
+from types import SimpleNamespace
 import unittest
-from unittest.mock import AsyncMock, patch
+from unittest.mock import AsyncMock, Mock, patch
 from mobile.app import LogisticsMobile
 from mobile_build.tests.support.mirror import MirrorClient
 
@@ -167,6 +168,46 @@ async def drive_review(app, *, declined=False, early=False):
     if declined:
         view.cancel_review()
     return await asyncio.wait_for(app.transfer_task, timeout=5)
+
+
+class PullStoragePromptTests(unittest.IsolatedAsyncioTestCase):
+    def host(self):
+        client = SimpleNamespace(generation=1, package_records=[{'remotes': ['Secret']}],
+            request=Mock(return_value=dict(crypt=True, identity='fixture', prefix='folder')))
+        return SimpleNamespace(active_host=True, navigation_generation=0, cloud_open_remote='Secret',
+            cloud_rows={'row': {'path': 'folder', 'directory': True}}, cloud_entries=SimpleNamespace(value='row'),
+            cloud_path='', cloud_client=client, selected_cloud_remote=lambda: 'Secret',
+            set_cloud_busy=Mock(), mirror_store=lambda: SimpleNamespace(jobs={}),
+            begin_transfer_review=Mock(), main_window=SimpleNamespace(dialog=AsyncMock()))
+
+    async def test_only_explicit_storage_actions_can_open_review(self):
+        from features.rclone.transfers.mobile.ui import MirrorUI
+        for answer in ('LocalCrypt', 'Local', 'cancel', None, False, True):
+            with self.subTest(answer=answer):
+                host = self.host()
+                host.main_window.dialog.return_value = answer
+                await MirrorUI.pull_remote_copy(host)
+                prompt = host.main_window.dialog.await_args.args[0]
+                self.assertEqual([(action.id, action.label) for action in prompt.actions], [
+                    ('LocalCrypt', 'Use encrypted copy'), ('Local', 'Use decrypted copy'), ('cancel', 'Cancel')])
+                self.assertEqual(prompt.preferred, 'cancel')
+                if answer in ('LocalCrypt', 'Local'):
+                    host.begin_transfer_review.assert_called_once_with(remote='Secret', folder='folder', storage=answer)
+                else:
+                    host.begin_transfer_review.assert_not_called()
+
+    async def test_stale_route_folder_or_credentials_cannot_open_review(self):
+        from features.rclone.transfers.mobile.ui import MirrorUI
+        for change in (lambda host: setattr(host, 'navigation_generation', 1),
+                       lambda host: setattr(host.cloud_entries, 'value', 'different'),
+                       lambda host: setattr(host.cloud_client, 'generation', 2)):
+            host = self.host()
+            async def approve(prompt):
+                change(host)
+                return 'Local'
+            host.main_window.dialog.side_effect = approve
+            await MirrorUI.pull_remote_copy(host)
+            host.begin_transfer_review.assert_not_called()
 
 
 class MirrorUITests(unittest.TestCase):

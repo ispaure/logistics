@@ -111,7 +111,7 @@ class RecentDeletionProbe(LogisticsMobile):
             async def acknowledge(dialog):
                 task = self.loop.create_task(original_dialog(dialog))
                 await asyncio.sleep(.4)
-                native = dialog._impl.native
+                native = dialog.native
                 assert native.isShowing()
                 dialogs.append(str(native.getWindow().getDecorView()))
                 native.getButton(-1).performClick()

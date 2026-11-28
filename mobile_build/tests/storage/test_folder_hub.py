@@ -1036,8 +1036,8 @@ class FolderHubTests(unittest.TestCase):
             app.cloud_remote.items = ['Secret', 'Remote']
             async def exercise():
                 for remote, saved, response, expected in [
-                        ('Secret', False, True, 'LocalCrypt'),
-                        ('Secret', False, False, 'Local'),
+                        ('Secret', False, 'LocalCrypt', 'LocalCrypt'),
+                        ('Secret', False, 'Local', 'Local'),
                         ('Secret', True, True, 'Local'),
                         ('Remote', False, True, 'Local')]:
                     with self.subTest(remote=remote, saved=saved, response=response):
@@ -1065,7 +1065,7 @@ class FolderHubTests(unittest.TestCase):
                 client.package_records = (dict(package_name='Fixture.zip', remotes=['Secret'], saved=False),)
                 async def changed(dialog):
                     client.generation += 1
-                    return True
+                    return 'LocalCrypt'
                 with patch.object(app.main_window, 'dialog', new=AsyncMock(side_effect=changed)), \
                      patch.object(app, 'begin_transfer_review') as review:
                     await app.pull_remote_copy()

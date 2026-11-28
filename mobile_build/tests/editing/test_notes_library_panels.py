@@ -432,14 +432,19 @@ class NotesLibraryPanelTests(unittest.TestCase):
                     first = asyncio.create_task(owner.file_actions('Vault/Home.md'))
                     await asyncio.wait_for(shown.wait(), 5)
                     shown.clear()
+                    request = owner.file_action_request
                     second = asyncio.create_task(owner.file_actions('Vault/Projects/Plan.MD'))
+                    async with asyncio.timeout(5):
+                        while owner.file_action_request == request:
+                            await asyncio.sleep(.01)
+                    self.assertFalse(shown.is_set())
+                    answers[0].set_result(stale_result)
+                    await first
+                    self.assertIsNone(getattr(owner, 'file_action_view', None))
                     await asyncio.wait_for(shown.wait(), 5)
                     answers[1].set_result('rename')
                     await second
                     form = owner.file_action_view
-                    answers[0].set_result(stale_result)
-                    await first
-                self.assertIs(owner.file_action_view, form)
                 self.assertEqual(owner.selected_path, 'Vault/Projects/Plan.MD')
                 self.assertEqual(form.content.children[2].value, 'Plan.MD')
                 owner.return_from_file_action()
@@ -1122,7 +1127,7 @@ class NotesLibraryPanelTests(unittest.TestCase):
             self.assertTrue(choose.await_args.kwargs['apple_native'])
             self.assertEqual(menu.title, 'Plan.MD')
             self.assertEqual(menu.message, 'Vault/Projects/Plan.MD')
-            self.assertIn(('Move down', 'down', 0), menu.choices)
+            self.assertIn(('Move down', 'down', 0), [(action.label, action.id, action.role) for action in menu.actions])
             await panel.reload()
             self.assertEqual(panel.playlist.entries[1], second)
 
@@ -1218,13 +1223,13 @@ class NotesLibraryPanelTests(unittest.TestCase):
             owner.select_panel_tab('Files')
             with patch.object(owner.sidebar, 'choose_action', new=AsyncMock(side_effect=['playlist', record.id])) as choose:
                 await owner.file_actions('Vault/Projects')
-                self.assertIn('playlist', [choice[1] for choice in choose.call_args_list[0].args[0].choices])
+                self.assertIn('playlist', [action.id for action in choose.call_args_list[0].args[0].actions])
             await panel.reload()
             self.assertEqual([entry.path for entry in panel.playlist.entries], ['Vault/Projects/Projects.md'])
             owner.select_panel_tab('Files')
             with patch.object(owner.sidebar, 'choose_action', new=AsyncMock(return_value='cancel')) as choose:
                 await owner.file_actions('Vault/Plain')
-                self.assertNotIn('playlist', [choice[1] for choice in choose.call_args.args[0].choices])
+                self.assertNotIn('playlist', [action.id for action in choose.call_args.args[0].actions])
         self.run_async(exercise())
 
     def test_calendar_indexes_nested_names_without_reading_documents(self):
@@ -1549,7 +1554,7 @@ class NotesLibraryPanelTests(unittest.TestCase):
                 dialog.assert_not_awaited()
                 await owner.file_actions('Vault/Home.md')
                 dialog.assert_awaited_once()
-                self.assertEqual([choice[1] for choice in dialog.call_args.args[0].choices],
+                self.assertEqual([action.id for action in dialog.call_args.args[0].actions],
                                  ['playlist', 'cancel'])
                 with self.assertRaises(PermissionError):
                     library_files.copy(owner.library, 'Vault/Home.md', 'Vault/Copy.md')

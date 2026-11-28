@@ -9,6 +9,8 @@ __maintainer__ = "Marc-André Voyer"
 __email__ = "marcandre.voyer@gmail.com"
 __status__ = "Production"
 
+from services.mobile_prompts import confirm as prompt_confirm, message as prompt_message
+
 import asyncio
 import json
 from io import BytesIO
@@ -828,7 +830,7 @@ class NotebookPanel:
             window = self.view.window
             location = notebook_location(self)
             if window is not None and location:
-                await canvas.wait(window.dialog(toga.InfoDialog('Document location', location)))
+                await canvas.wait(prompt_message(window, 'Document location', location))
         elif op == 'show-in-folder':
             self.busy = True
             from services.documents.mobile_notebooks import show_notebook_in_folder
@@ -906,8 +908,8 @@ class NotebookPanel:
         if op == 'paste-cutout' and self.cutout_restricted():
             raise ValueError('Clipboard access is restricted.')
         if op == 'delete-page':
-            if not await command.canvas.wait(self.app.main_window.dialog(toga.ConfirmDialog(
-                    'Delete this page?', 'This removes the current page. Undo is available.'))):
+            if not await command.canvas.wait(prompt_confirm(self.app.main_window,
+                    'Delete this page?', 'This removes the current page. Undo is available.')):
                 self.busy = False
                 await command.respond(update_script(self.state(), ''), acknowledges=True)
                 return True

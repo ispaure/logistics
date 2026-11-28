@@ -20,6 +20,7 @@ owns preparation, deployment and native validation. Paths below are relative to
 | --- | --- |
 | Startup, lazy services, feature presentation ports | `app.py`, `composition/{assembly,notes,presentation}.py` |
 | Session identity, generation, windows and scenes | `workspace.py`, `window_owners.py`, `window_scenes.py` |
+| Mobile alert lifetime and native action roles | [Prompts](#window-scoped-prompts) |
 | Home and Documents | `home.py`, `documents_hub.py`, `hub_controls.py`; summaries and reopen in `hub_ui.py` |
 | Destination routes, panes and retained drawers | `routes.py`, `workspace_navigation.py`, `adaptive_workspace.py`, `file_drawer.py` |
 | Managed text and checkpoints | `documents.py`, `managed_documents.py`; controls under `Python/features/text_editor/mobile/` |
@@ -64,6 +65,29 @@ an await, validate the selected browser and navigation generation as well as
 the connection. An individual open shields the shared startup credential
 restore from cancellation. Encrypted folders are ineligible for persistent
 pins. Exercise these boundaries in `test_locations.py`.
+
+## Window-scoped prompts
+
+`Python/services/mobile_prompts.py` provides async `message`, `confirm` and
+`choose`. Pass the initiating window. A confirmation only returns true on
+approval. A named choice returns the selected action ID or `None` on
+dismissal. Task cancellation propagates so callers can release their busy
+state and retry. Host retirement and scene disconnect cancel active and
+queued prompts for that window.
+
+Callers supply copy, native action roles and checks for the original route,
+target and credentials. Keep the operation's checks after receipt of an
+approval. Notes drawers render the same action data and manage their own
+gestures and focus. On iOS, alerts and the system share sheet resolve a settled
+presenter from the initiating window. On Android, named alerts can be
+dismissed with Back. Both choices in the Notes Library folder prompt require
+a button press. For a session-only Rclone source, only an explicit encrypted
+or decrypted storage choice opens transfer review.
+
+Run `test_document_dialogs.py`, `test_mirror_ui.py` and `test_app_reset.py` in
+the mobile host environment for result, cancellation and stale approval
+checks. Use native UI coverage to verify button roles, dismissal, scene
+ownership and focus after the prompt closes.
 
 ## Workspaces folder discovery
 

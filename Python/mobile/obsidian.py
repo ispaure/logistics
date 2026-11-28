@@ -9,6 +9,8 @@ __maintainer__ = "Marc-André Voyer"
 __email__ = "marcandre.voyer@gmail.com"
 __status__ = "Production"
 
+from services.mobile_prompts import choose as prompt_choose
+
 import asyncio
 from functools import partial
 from pathlib import PurePosixPath
@@ -55,7 +57,7 @@ async def open_search_note(app, provider, path, *, regular):
         return await regular()
     if mode == 'ask':
         from services.documents.authoring.document_dialogs import SearchNoteOpenDialog
-        mode = await app.main_window.dialog(SearchNoteOpenDialog())
+        mode = await prompt_choose(app.main_window, SearchNoteOpenDialog())
         if not app.active_host or generation != app.navigation_generation:
             return False
         if isinstance(mode, str) and mode.startswith('remember-'):
@@ -207,7 +209,7 @@ async def offer_vault(app, browser, provider, root, rows):
 
 async def _choose_vault(app, browser, provider, root, rows, location, origin, client, generation):
     from services.documents.authoring.document_dialogs import LibraryOpenDialog
-    choice = await app.main_window.dialog(LibraryOpenDialog())
+    choice = await prompt_choose(app.main_window, LibraryOpenDialog())
     if (not app.active_host or not app.feature_enabled('notes_library') or app.navigation_generation != origin
             or browser._notes_location != location
             or getattr(browser, '_notes_requested_location', location) != location):

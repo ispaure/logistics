@@ -15,6 +15,7 @@ from contextlib import contextmanager
 from threading import get_ident
 from weakref import WeakSet
 from services.audio_output import OutputPolicy, approvals
+from services.mobile_prompts import confirm as prompt_confirm, message as prompt_message
 
 _owners = WeakSet()
 
@@ -298,8 +299,6 @@ class AudioOutput:
             self.prompt = self.app.loop.create_task(self.ask(self.policy.revision))
 
     async def ask(self, revision):
-        import toga
-        from .audio_output_native import show_approval
         def valid():
             return revision == self.policy.revision and self.protected() and self.interactive()
         try:
@@ -307,26 +306,26 @@ class AudioOutput:
                 return
             pending = self.policy.pending(self.approved())
             if not self.policy.identified():
-                await show_approval(self.app, toga.InfoDialog('Audio output unavailable',
+                await prompt_message(self.app.main_window, 'Audio output unavailable',
                     'Playback is paused because the selected audio output cannot be identified. '
                     'Select an identifiable output in system controls and press Play again. '
-                    'Manage saved approvals in Settings → Privacy & Security.'), valid=valid)
+                    'Manage saved approvals in Settings → Privacy & Security.', valid=valid)
                 return
             if not pending:
                 return
             names = ', '.join(item.label for item in pending)
-            accepted = await show_approval(self.app, toga.ConfirmDialog('Approve Bluetooth audio?',
+            accepted = await prompt_confirm(self.app.main_window, 'Approve Bluetooth audio?',
                 f'Allow session-only audio playback through {names}? This applies to video and read-aloud while session-only protection is active. '
                 'Adding approval leaves playback paused. Press Play separately when ready. '
-                'You can remove approval in Settings → Privacy & Security.'), valid=valid)
+                'You can remove approval in Settings → Privacy & Security.', valid=valid)
             self.refresh()
             # A route/credential/lifecycle transition invalidates an old decision.
             if (accepted and self.protected() and self.available() and self.policy.revision == revision
                     and self.policy.pending(self.approved()) == pending):
                 self.save({**self.approved(), **{item.identity: item.label for item in pending}})
         except (OSError, ValueError):
-            await show_approval(self.app, toga.InfoDialog('Approval was not saved',
-                'Playback remains paused. Try again in Settings → Privacy & Security.'), valid=valid)
+            await prompt_message(self.app.main_window, 'Approval was not saved',
+                'Playback remains paused. Try again in Settings → Privacy & Security.', valid=valid)
         finally:
             self.prompt = None
             # A stale decision leaves playback paused; only a new Play asks again.

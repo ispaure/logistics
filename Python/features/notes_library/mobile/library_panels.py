@@ -9,6 +9,8 @@ __maintainer__ = "Marc-André Voyer"
 __email__ = "marcandre.voyer@gmail.com"
 __status__ = "Production"
 
+from services.mobile_prompts import choose as prompt_choose, confirm as prompt_confirm
+
 import asyncio
 import calendar
 import posixpath
@@ -528,7 +530,7 @@ class LibraryPanels:
             if len(paths) > 1:
                 dialog = DocumentTypeDialog(choices=[(posixpath.relpath(path, self.root or '.'), path) for path in paths])
                 dialog.title, dialog.message = 'Choose daily note', key
-                path = await self.view.window.dialog(dialog)
+                path = await prompt_choose(self.view.window, dialog)
                 if path not in paths or not self.valid():
                     return False
             else:
@@ -537,8 +539,8 @@ class LibraryPanels:
         if not self.library.supports('create'):
             self.render_calendar('This library is read-only. Choose a day with an existing note.')
             return False
-        if not await self.view.window.dialog(toga.ConfirmDialog('Create daily note?',
-                'Create ' + key + '.md in the Notes Library root?')) or not self.valid():
+        if not await prompt_confirm(self.view.window, 'Create daily note?',
+                'Create ' + key + '.md in the Notes Library root?') or not self.valid():
             return False
         if not await self.prepare_leave():
             return False
@@ -838,7 +840,7 @@ class LibraryPanels:
             answer = await self.sidebar.choose_action(DocumentDialog(title, message, delete=True), self.view.window)
             confirmed = answer is True or answer == 'delete'
         else:
-            confirmed = await self.view.window.dialog(toga.ConfirmDialog(title, message))
+            confirmed = await prompt_confirm(self.view.window, title, message)
         if not confirmed or not current():
             return
         self.file_command_busy = True

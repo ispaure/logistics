@@ -9,6 +9,8 @@ __maintainer__ = "Marc-André Voyer"
 __email__ = "marcandre.voyer@gmail.com"
 __status__ = "Production"
 
+from services.mobile_prompts import choose as prompt_choose, message as prompt_message
+
 from functools import partial
 from pathlib import Path
 
@@ -161,15 +163,14 @@ def notes_host(app):
 
 
 async def _show_error(app, /, title, message):
-    import toga
 
-    await app.main_window.dialog(toga.ErrorDialog(title, message))
+    await prompt_message(app.main_window, title, message, severity='error')
 
 
 async def _confirm_save(app):
     from services.documents.authoring.document_dialogs import DocumentDialog
 
-    return await app.main_window.dialog(DocumentDialog(
+    return await prompt_choose(app.main_window, DocumentDialog(
         'Save document changes?', 'Save this document before leaving it.',
         discard_label='Discard changes',
     ))
@@ -181,7 +182,7 @@ async def _choose_type(app):
     choices = [('Ⓜ  Markdown', 'md')]
     if app.feature_enabled('notebooks'):
         choices.append(('▧  Remarkable Document', 'rmdoc'))
-    return await app.main_window.dialog(DocumentTypeDialog(choices=choices))
+    return await prompt_choose(app.main_window, DocumentTypeDialog(choices=choices))
 
 
 def _open_timing(marker):

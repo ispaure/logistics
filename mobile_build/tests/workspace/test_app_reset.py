@@ -169,6 +169,23 @@ class AppResetUITests(unittest.TestCase):
         erase.assert_called_once_with(self.app)
         self.assertFalse((self.app.private_root / RESET_MARKER).exists())
 
+    def test_reset_approval_expires_when_the_phrase_or_page_changes(self):
+        for replacement in ('phrase', 'page'):
+            self.app.reset_phrase.value = 'ERASE'
+            async def change_before_approval(dialog):
+                self.assertEqual(dialog.actions[0].label, 'Erase')
+                self.assertEqual(dialog.preferred, 'decline')
+                if replacement == 'phrase':
+                    self.app.reset_phrase.value = ''
+                else:
+                    self.app.show_app_reset()
+                    self.app.reset_phrase.value = 'ERASE'
+                return 'approve'
+            with patch.object(self.app.main_window, 'dialog', side_effect=change_before_approval), \
+                    patch('mobile.reset_ui.reset_android') as erase:
+                self.run_reset()
+                erase.assert_not_called()
+
     def test_ios_schedules_durable_reset_locks_ui_and_does_not_save_on_exit(self):
         self.app.reset_phrase.value = 'ERASE'
         with patch('mobile.reset_ui.is_ios', return_value=True), \

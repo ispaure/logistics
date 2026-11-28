@@ -9,6 +9,8 @@ __maintainer__ = "Marc-André Voyer"
 __email__ = "marcandre.voyer@gmail.com"
 __status__ = "Production"
 
+from services.mobile_prompts import confirm as prompt_confirm
+
 from contextlib import ExitStack
 from dataclasses import dataclass
 from pathlib import PurePosixPath
@@ -54,9 +56,8 @@ class RemoteDownload:
                 destination=f'{getattr(destination, "remote", "Local")} / {target}', **authority)
         result = await run()
         if not result and reason and self.provider.client is app.cloud_client and self.provider.generation == app.cloud_client.generation:
-            import toga
             title = 'Download without resume?' if self.directory else 'Download from byte zero?'
-            if await app.main_window.dialog(toga.ConfirmDialog(title, str(reason))):
+            if await prompt_confirm(app.main_window, title, str(reason)):
                 from_zero, approved, resume_key = True, reason.checkpoint, None
                 return await run()
         return result

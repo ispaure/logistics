@@ -152,7 +152,7 @@ class Audit(LogisticsMobile):
                 from .dialog_driver import respond_ios_dialog
                 await respond_ios_dialog(dialog, True)
             else:
-                dialog._impl.native.getButton(-1).performClick()
+                dialog.native.getButton(-1).performClick()
             return await task
         with patch.object(self.main_window, 'dialog', side_effect=accept):
             return await action

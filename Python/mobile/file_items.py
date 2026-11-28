@@ -9,12 +9,13 @@ __maintainer__ = "Marc-André Voyer"
 __email__ = "marcandre.voyer@gmail.com"
 __status__ = "Production"
 
+from services.mobile_prompts import message as prompt_message
+
 import asyncio
 from functools import partial
 from pathlib import Path
 from types import SimpleNamespace
 
-import toga
 
 from commonUtils.runtime.resources.local import LocalFiles
 from services.documents.storage import FileItem, document_display_name
@@ -122,7 +123,7 @@ def reference_actions(app, source, title, opener, *, anchor=None, favourite=Fals
                 item, close = await asyncio.to_thread(resolve)
             except (OSError, ValueError) as error:
                 if app.active_host:
-                    await app.main_window.dialog(toga.InfoDialog(outbound_share.SEND, str(error)))
+                    await prompt_message(app.main_window, outbound_share.SEND, str(error))
                 return False
             try:
                 return await outbound_share.send(app, item, anchor=anchor)

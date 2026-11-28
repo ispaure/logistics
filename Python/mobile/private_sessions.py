@@ -9,6 +9,8 @@ __maintainer__ = "Marc-André Voyer"
 __email__ = "marcandre.voyer@gmail.com"
 __status__ = "Production"
 
+from services.mobile_prompts import message as prompt_message
+
 from .composition.assembly import composed_workflow
 from features.books.mobile.provider_controller import ProviderBookController
 from features.comics.mobile.provider_controller import ProviderComicController
@@ -337,9 +339,8 @@ class PrivateSessions:
 
     async def opening_rejected(self, message):
         """Admission failures must be visible from every folder entry point."""
-        import toga
         self.app.document_status.value = message
-        await self.app.main_window.dialog(toga.InfoDialog('Could not open document', message))
+        await prompt_message(self.app.main_window, 'Could not open document', message)
         return False
 
     def revoke_stale(self):

@@ -9,6 +9,8 @@ __maintainer__ = "Marc-André Voyer"
 __email__ = "marcandre.voyer@gmail.com"
 __status__ = "Production"
 
+from services.mobile_prompts import message as prompt_message
+
 import asyncio
 from threading import Event
 
@@ -422,7 +424,7 @@ class DocumentsHub:
                         try:
                             provider = app.storage_provider(label, app.ordinary_file_roots(include_collections=False))
                         except (OSError, ValueError) as error:
-                            await app.main_window.dialog(toga.InfoDialog('Could not open library', str(error)))
+                            await prompt_message(app.main_window, 'Could not open library', str(error))
                             return False
                         return await self.browse_document_library(record['source'], folder=folder,
                             title=record['name'], provider=provider, category='Books')
@@ -495,7 +497,7 @@ class DocumentsHub:
                 try:
                     await open_search_file(self.app, hit)
                 except (OSError, ValueError) as error:
-                    await self.main_window.dialog(toga.InfoDialog('Could not open file', str(error)))
+                    await prompt_message(self.main_window, 'Could not open file', str(error))
             button = list_button(toga.Button(hit['name'], on_press=open_result,
                 style=Pack(height=WRAPPED_FILENAME_ROW_HEIGHT, flex=1, font_size=FILENAME_FONT)))
             wrapped_filename(button)
@@ -622,7 +624,7 @@ class DocumentsHub:
             if notes is not None:
                 notes.recent_notes.clear()
         except (OSError, ValueError) as error:
-            await self.main_window.dialog(toga.InfoDialog('Could not clear recent documents', str(error)))
+            await prompt_message(self.main_window, 'Could not clear recent documents', str(error))
             return
         self.refresh_document_list()
         self.refresh_hub('home')

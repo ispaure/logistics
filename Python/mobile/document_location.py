@@ -9,6 +9,8 @@ __maintainer__ = "Marc-André Voyer"
 __email__ = "marcandre.voyer@gmail.com"
 __status__ = "Production"
 
+from services.mobile_prompts import message as prompt_message
+
 import toga
 from toga.style import Pack
 from toga.style.pack import ROW
@@ -137,7 +139,7 @@ def show_location(view, title, location):
     if window is None:
         return
     if location:
-        view.app.loop.create_task(window.dialog(toga.InfoDialog(title, str(location))))
+        view.app.loop.create_task(prompt_message(window, title, str(location)))
 
 
 def show_document_path(view):

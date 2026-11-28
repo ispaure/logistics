@@ -9,6 +9,12 @@ __maintainer__ = "Marc-André Voyer"
 __email__ = "marcandre.voyer@gmail.com"
 __status__ = "Production"
 
+from services.mobile_prompts import (
+    choose as prompt_choose,
+    confirm as prompt_confirm,
+    message as prompt_message,
+)
+
 import asyncio
 
 import toga
@@ -34,7 +40,7 @@ def controls(app, box):
                 and (privacy is None or not (privacy.inactive or privacy.captured or privacy.resume_locked)))
 
     async def choose(dialog):
-        task = app.loop.create_task(app.main_window.dialog(dialog))
+        task = app.loop.create_task(prompt_choose(app.main_window, dialog))
         app._playlist_settings_dialog = task
         try:
             return await task
@@ -48,8 +54,8 @@ def controls(app, box):
 
     async def failed():
         if current():
-            await app.main_window.dialog(toga.InfoDialog(
-                'Could not update playlists', 'Check storage access and try again.'))
+            await prompt_message(app.main_window,
+                'Could not update playlists', 'Check storage access and try again.')
 
     async def delete(widget, **kwargs):
         if not current():
@@ -61,8 +67,8 @@ def controls(app, box):
             if not current():
                 return
             if not records:
-                await app.main_window.dialog(toga.InfoDialog('Delete playlist',
-                    'There are no available playlists. Unlock protected storage to see its saved playlists.'))
+                await prompt_message(app.main_window, 'Delete playlist',
+                    'There are no available playlists. Unlock protected storage to see its saved playlists.')
                 return
             dialog = DocumentTypeDialog(choices=[
                 (record.name + (' · This session' if record.session_only else ''), record.id)
@@ -91,12 +97,12 @@ def controls(app, box):
             if not current():
                 return
             if count == 0:
-                await app.main_window.dialog(toga.InfoDialog('Clear locked playlists',
-                    'There are no locked playlist records.'))
+                await prompt_message(app.main_window, 'Clear locked playlists',
+                    'There are no locked playlist records.')
                 return
-            if await app.main_window.dialog(toga.ConfirmDialog('Clear locked playlists?',
+            if await prompt_confirm(app.main_window, 'Clear locked playlists?',
                 'Delete playlist records whose credentials are locked or unreadable? The source notes will be kept.'
-            )) and current():
+            ) and current():
                 await asyncio.to_thread(store.clear_locked, ciphers=tuple(unlocked_ciphers(app)))
         except (OSError, ValueError):
             await failed()

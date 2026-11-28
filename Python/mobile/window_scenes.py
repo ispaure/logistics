@@ -13,6 +13,8 @@ from hashlib import sha256
 from pathlib import Path
 import json
 
+from services.mobile_prompts import set_window_available
+
 from .window_owners import WindowOwners
 
 
@@ -225,6 +227,7 @@ class SceneManager:
                 if not requested_workspace and (manager.primary_disconnected or not hasattr(manager.app, 'native_scene')):
                     host = manager.app
                     manager.primary_disconnected = False
+                    set_window_available(host.main_window, True)
                 else:
                     if not manager.owners.can_add():
                         manager.failed(None)
@@ -352,6 +355,7 @@ class SceneManager:
             if not host.active_host or self.primary_disconnected:
                 return
             from commonUtils.ui.native.documents import cancel_document_picker
+            set_window_available(host.main_window, False)
             cancel_document_picker(host.main_window)
             host.checkpoint()
             self.primary_disconnected = True

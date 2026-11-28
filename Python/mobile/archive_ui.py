@@ -9,6 +9,8 @@ __maintainer__ = "Marc-André Voyer"
 __email__ = "marcandre.voyer@gmail.com"
 __status__ = "Production"
 
+from services.mobile_prompts import confirm as prompt_confirm, message as prompt_message
+
 import asyncio
 from dataclasses import dataclass
 from typing import Callable
@@ -133,7 +135,7 @@ class ArchiveWorkspace:
         result = []
         if not await self.run(item.inspect, completed=result.append):
             if self.enabled() and generation == self.app.navigation_generation:
-                await self.app.main_window.dialog(toga.InfoDialog('Could not open archive', self.message))
+                await prompt_message(self.app.main_window, 'Could not open archive', self.message)
             return False
         if not self.enabled() or generation != self.app.navigation_generation:
             return False
@@ -293,8 +295,8 @@ class ArchiveWorkspace:
         if selected is None:
             self.status.text = 'Select a member or folder first.'
             return
-        if not await self.app.main_window.dialog(toga.ConfirmDialog(
-                'Remove archive member?', f'{selected}\n\nThis removes the member and any contents from the archive.')):
+        if not await prompt_confirm(self.app.main_window,
+                'Remove archive member?', f'{selected}\n\nThis removes the member and any contents from the archive.'):
             return
         if item is not self.item or not self.visible():
             return

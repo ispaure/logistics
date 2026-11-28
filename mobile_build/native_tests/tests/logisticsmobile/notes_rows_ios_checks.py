@@ -39,7 +39,7 @@ async def check_tree_interactions(owner, report):
     choices = []
 
     async def cancel(dialog):
-        choices.extend(value for _, value, _ in dialog.choices)
+        choices.extend(action.id for action in dialog.actions)
         return 'cancel'
 
     before = owner.path

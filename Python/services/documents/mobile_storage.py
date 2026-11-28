@@ -9,6 +9,8 @@ __maintainer__ = "Marc-André Voyer"
 __email__ = "marcandre.voyer@gmail.com"
 __status__ = "Production"
 
+from services.mobile_prompts import choose as prompt_choose, confirm as prompt_confirm
+
 
 def document_source(provider, path):
     """The sole mobile choice of provider-backed reader adapter and mapped key."""
@@ -90,10 +92,9 @@ async def confirm_export(app, resource):
     """An OS export or ordinary recovery target publishes outside private storage."""
     if resource is None or resource.policy.persistent:
         return True
-    import toga
-    return await app.main_window.dialog(toga.ConfirmDialog(
+    return await prompt_confirm(app.main_window,
         'Export to unencrypted storage?',
-        'This creates a decrypted copy outside private storage. Continue?'))
+        'This creates a decrypted copy outside private storage. Continue?')
 
 
 def notebook_binding(recovery, key):
@@ -266,7 +267,7 @@ def attach_notes_return(app, library, owner):
             owner.crypt_title.text = str(error)
             return
         if owner.private_dirty():
-            choice = await app.main_window.dialog(DocumentDialog(
+            choice = await prompt_choose(app.main_window, DocumentDialog(
                 'Save changes before returning?', 'Save this note or discard its unsaved changes.',
                 discard_label='Discard changes'))
             if not library.valid() or owner.session.id not in app.workspace.sessions:

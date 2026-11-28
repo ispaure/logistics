@@ -9,6 +9,8 @@ __maintainer__ = "Marc-André Voyer"
 __email__ = "marcandre.voyer@gmail.com"
 __status__ = "Production"
 
+from services.mobile_prompts import message as prompt_message
+
 import base64
 import asyncio
 from copy import deepcopy
@@ -448,8 +450,7 @@ class CredentialDocumentLists:
         try:
             opened = await self.reopen(session.cache_source)
         except (OSError, ValueError, KeyError) as error:
-            import toga
-            await self.app.main_window.dialog(toga.InfoDialog('Could not reopen file', str(error)))
+            await prompt_message(self.app.main_window, 'Could not reopen file', str(error))
             return False
         if opened and session.id in self.app.workspace.sessions:
             self.app.workspace.close(session.id, guard=lambda session: True)

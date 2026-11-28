@@ -60,17 +60,17 @@ class DocumentLocationTests(unittest.TestCase):
         label = Mock()
         modules = {'android.view': NS(View=NS(OnLongClickListener=object)),
                    'java': NS(dynamic_proxy=lambda interface: interface)}
-        with patch.dict('sys.modules', modules), patch('toga.InfoDialog') as dialog:
+        with patch.dict('sys.modules', modules), patch('mobile.document_location.prompt_message', new=Mock()) as prompt:
             bind_android_hold(view, label)
             listener = label.setOnLongClickListener.call_args.args[0]
             for path in ('Vault/First note.md', 'Vault/Nested/Second note.md'):
                 view._document_path.return_value = path
                 self.assertTrue(listener.onLongClick(label))
-                dialog.assert_called_with('Document location', path)
-                view.window.dialog.assert_called_with(dialog.return_value)
+                prompt.assert_called_with(view.window, 'Document location', path)
+                view.app.loop.create_task.assert_called_with(prompt.return_value)
             view._document_path.return_value = None
             listener.onLongClick(label)
-            self.assertEqual(dialog.call_count, 2)
+            self.assertEqual(prompt.call_count, 2)
 
     def test_apple_hold_shows_location_once_in_the_reader_window(self):
         from mobile.document_location import bind_apple_hold
@@ -88,17 +88,17 @@ class DocumentLocationTests(unittest.TestCase):
         view, native = Mock(), Mock()
         with patch.dict('sys.modules', {'rubicon.objc': objc}), \
                 patch('mobile.document_location._apple_hold_target', None), \
-                patch('toga.InfoDialog') as dialog:
+                patch('mobile.document_location.prompt_message', new=Mock()) as prompt:
             bind_apple_hold(view, native)
             native.addGestureRecognizer.assert_called_once()
             view._document_path.return_value = 'Vault/Projects/Report.md'
             for state in (1, 2, 3):
                 view._title_hold_target.hold_(NS(state=state))
-            dialog.assert_called_once_with('Document location', 'Vault/Projects/Report.md')
-            view.window.dialog.assert_called_once_with(dialog.return_value)
+            prompt.assert_called_once_with(view.window, 'Document location', 'Vault/Projects/Report.md')
+            view.app.loop.create_task.assert_called_once_with(prompt.return_value)
             view.window = None
             view._title_hold_target.hold_(NS(state=1))
-            self.assertEqual(dialog.call_count, 1)
+            self.assertEqual(prompt.call_count, 1)
 
     def test_side_header_reserves_title_height_after_bar_compression(self):
         from mobile.document_location import place_title_in_header

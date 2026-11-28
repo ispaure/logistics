@@ -309,7 +309,7 @@ class RemoteProbe(LogisticsMobile):
                     row = next(row for row in self.cloud_rows.values() if row['path'].endswith('unsupported.bin'))
                     assert not await self.open_remote_document(row)
                     dialog.assert_awaited_once()
-                    assert type(dialog.call_args.args[0]).__name__ == 'InfoDialog'
+                    assert dialog.call_args.args[0].kind == 'info'
                 cases.append(remote.lower() + '_manual_copy_dialog')
 
                 for filename in ('large.txt', 'broken.png', 'broken.cbz', 'broken.epub', 'missing.txt'):

@@ -108,12 +108,12 @@ class EditorPickerTests(unittest.TestCase):
     def test_retired_notebook_serialization_cannot_replace_new_picker(self):
         picker = self.app.editor_picker()
         started, release = Event(), Event()
-        def serialize():
+        def serialize(notebook):
             started.set()
             release.wait(5)
             return b'notebook'
         panel = SimpleNamespace(session=None, privacy_gate=None,
-            editor=SimpleNamespace(notebook=SimpleNamespace(name='Old', to_bytes=serialize)))
+            editor=SimpleNamespace(notebook=SimpleNamespace(name='Old')))
         async def exercise():
             for replacement in ('picker', 'navigation'):
                 started.clear()
@@ -132,7 +132,8 @@ class EditorPickerTests(unittest.TestCase):
                 self.assertIs(picker.operation, selected)
                 self.assertEqual(picker.operation.mode, 'open')
                 self.assertIsNone(picker.operation.binary_owner)
-        self.app.loop.run_until_complete(exercise())
+        with patch('features.notebooks.remarkable_export.save_rmdoc', side_effect=serialize):
+            self.app.loop.run_until_complete(exercise())
 
     def test_keyboard_naming_layout_retains_focus_tree_draft_and_browsing_state(self):
         picker = self.app.editor_picker()

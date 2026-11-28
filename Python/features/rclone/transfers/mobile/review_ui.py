@@ -9,6 +9,8 @@ __maintainer__ = "Marc-André Voyer"
 __email__ = "marcandre.voyer@gmail.com"
 __status__ = "Production"
 
+from services.mobile_prompts import confirm as prompt_confirm
+
 import asyncio
 from typing import Protocol
 
@@ -163,13 +165,19 @@ class MobileReviewPresentation:
         self.review_snapshot = None
 
     async def confirm(self, request):
+        origin = self.owner.navigation_generation
+
+        def current():
+            return (self.review_snapshot is not None and self.visible()
+                    and self.owner.navigation_generation == origin)
+
         counts = self.review_snapshot.counts
         message = (f'{counts["add"]:,} added · {counts["replace"]:,} replaced · {counts["delete"]:,} deleted.\n'
                    + (f'{counts["cleanup"]:,} local generated entries removed before Push.\n' if counts['cleanup'] else '')
                    + f'Source: {request.source}\nDestination: {request.destination}\n\n'
                    + 'Destination replacements and deletions have no backup or undo.')
-        return await self.owner.main_window.dialog(toga.ConfirmDialog(
-            request.operation + ' these changes?', message))
+        return await prompt_confirm(self.owner.main_window,
+            request.operation + ' these changes?', message, valid=current)
 
     def scanning(self, session):
         self.owner._transfer_cancel = session.scan.cancelled

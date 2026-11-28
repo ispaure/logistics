@@ -300,24 +300,26 @@ async def exercise_document_actions(app):
         raise AssertionError('Document action blocked the drawing bridge')
     original = DocumentDialog._show
     choices, presented = [], []
-    def respond(dialog, window):
-        future = original(dialog, window)
+    async def respond(dialog, window):
         choice = choices.pop(0)
+        task = app.loop.create_task(original(dialog, window))
         async def decide():
             await asyncio.sleep(.35)
             native = dialog.native
             assert native is not None
             if type(app._impl).__module__.startswith('toga_iOS.'):
                 assert native.presentingViewController is not None
-                from .dialog_driver import dismiss_ios_controller
-                await dismiss_ios_controller(native)
-                if not future.done():
-                    future.set_result(choice)
+                from .dialog_driver import respond_ios_dialog
+                await respond_ios_dialog(dialog, choice)
             else:
                 native.getButton(-2 if choice == 'cancel' else -1).performClick()
             presented.append(choice)
-        app.loop.create_task(decide())
-        return future
+        try:
+            await decide()
+            return await task
+        finally:
+            if not task.done():
+                task.cancel()
     async def await_choice(count):
         for _ in range(200):
             if len(presented) == count and not app.__dict__.get('_document_close_tasks') and not panel.busy:

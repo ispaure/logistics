@@ -3,6 +3,8 @@
 __author__ = 'Marc-André Voyer'
 __license__ = 'MIT License'
 
+
+from services.mobile_prompts import confirm as prompt_confirm, message as prompt_message
 import asyncio
 from pathlib import PurePosixPath
 
@@ -215,7 +217,7 @@ class SearchFolder(FileSelectionUI):
         return [*actions, *app.file_item_actions(provider, row), *archive_commands(app, provider, row)]
 
     async def delete_item(self, row):
-        if await self.app.main_window.dialog(toga.ConfirmDialog('Delete ' + row['name'], 'Delete this item permanently?')):
+        if await prompt_confirm(self.app.main_window, 'Delete ' + row['name'], 'Delete this item permanently?'):
             return await self.mutate('delete', row)
         return False
 
@@ -282,7 +284,7 @@ async def visit_folder(app, provider, path, open_file, destination, *, release=l
         folder.retire()
         raise
     if not loaded and generation == app.navigation_generation and app.active_host:
-        await app.main_window.dialog(toga.InfoDialog('Could not open folder', folder.file_status.value))
+        await prompt_message(app.main_window, 'Could not open folder', folder.file_status.value)
     if (not loaded or generation != app.navigation_generation or not app.show_view(folder.page,
             destination=destination, route=f'search-folder:{id(folder)}', title=PurePosixPath(path).name or 'Files')):
         folder.retire()
@@ -299,7 +301,7 @@ async def visit_document_folder(app, hit, *, parent=False):
     try:
         item, release = await asyncio.to_thread(_resolve_reference, app, hit['source'])
     except (OSError, ValueError) as error:
-        await app.main_window.dialog(toga.InfoDialog('Could not open folder', str(error)))
+        await prompt_message(app.main_window, 'Could not open folder', str(error))
         return False
     if generation != app.navigation_generation or not app.active_host:
         release()

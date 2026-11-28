@@ -1,5 +1,7 @@
 """List and file-menu access to the same checkpoints the native readers use."""
 
+
+from services.mobile_prompts import message as prompt_message
 import asyncio
 from collections import OrderedDict
 from contextlib import ExitStack, contextmanager
@@ -269,7 +271,6 @@ def mark_labels(target):
 
 
 async def mark(app, target, read):
-    import toga
     from services.worker_retirement import drain_worker
 
     label = mark_labels(target)[0 if read else 1]
@@ -290,7 +291,7 @@ async def mark(app, target, read):
         raise
     except _READ_ERRORS as error:
         if app.active_host:
-            await app.main_window.dialog(toga.InfoDialog(label, str(error)))
+            await prompt_message(app.main_window, label, str(error))
         return False
     finally:
         await asyncio.to_thread(stack.close)

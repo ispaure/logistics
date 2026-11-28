@@ -9,6 +9,8 @@ __maintainer__ = "Marc-André Voyer"
 __email__ = "marcandre.voyer@gmail.com"
 __status__ = "Production"
 
+from services.mobile_prompts import choose as prompt_choose
+
 import asyncio
 from pathlib import Path
 import toga
@@ -770,7 +772,7 @@ class LogisticsMobile(ManagedDocumentWorkflows, ReaderLifecycle, ReaderWorkspace
             if owner.document.modified:
                 warning += ' Your unsaved changes will be lost.'
             from services.documents.authoring.document_dialogs import DocumentDialog
-            if await self.main_window.dialog(DocumentDialog(
+            if await prompt_choose(self.main_window, DocumentDialog(
                     'Delete ' + owner.document.name + '?', warning, delete=True)) != 'delete':
                 return False
             if not self.active_host or self.text_views.get(key) is not owner or key not in self.workspace.sessions:

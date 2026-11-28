@@ -9,6 +9,8 @@ __maintainer__ = "Marc-André Voyer"
 __email__ = "marcandre.voyer@gmail.com"
 __status__ = "Production"
 
+from services.mobile_prompts import message as prompt_message
+
 import toga
 from .control_icons import icon_button
 from toga.style import Pack
@@ -271,7 +273,7 @@ class ReaderChrome:
         if self.book_reader is None or self.session.kind != 'comic':
             return
         path = self.library_store.path(self.session.resource, '.cbz')
-        await self.main_window.dialog(toga.InfoDialog('Comic path', str(path)))
+        await prompt_message(self.main_window, 'Comic path', str(path))
 
     def toggle_reading_mode(self, widget=None, **kwargs):
         if self.book_reader is None or self.book_busy:

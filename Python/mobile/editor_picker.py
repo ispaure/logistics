@@ -9,6 +9,8 @@ __maintainer__ = "Marc-André Voyer"
 __email__ = "marcandre.voyer@gmail.com"
 __status__ = "Production"
 
+from services.mobile_prompts import confirm as prompt_confirm, message as prompt_message
+
 from commonUtils.formats.code_syntax import SOURCE_EXTENSIONS
 
 import asyncio
@@ -16,7 +18,6 @@ from pathlib import Path
 import threading
 from dataclasses import dataclass, replace
 
-import toga
 from commonUtils.runtime.operations import MutationIncomplete, OperationCancelled
 from commonUtils.runtime.resources.selection import ResourceSelection
 from commonUtils.runtime.resources.paths import resource_name
@@ -499,8 +500,8 @@ class EditorPicker(DestinationForm):
             return False
         operation = self.operation
         if key is None:
-            await self.app.main_window.dialog(toga.InfoDialog(
-                'Unlock required', 'Load the matching credential ZIP in Workspaces to unlock this copy.'))
+            await prompt_message(self.app.main_window,
+                'Unlock required', 'Load the matching credential ZIP in Workspaces to unlock this copy.')
             return False
 
         async def resume():
@@ -686,9 +687,9 @@ class EditorPicker(DestinationForm):
             target = '/'.join(p for p in (self.picker_folder.value, name) if p)
             source = action.provider
             if source.private and not provider.private:
-                confirmed = await self.app.main_window.dialog(toga.ConfirmDialog(
+                confirmed = await prompt_confirm(self.app.main_window,
                     'Move to unencrypted storage?',
-                    'The destination will contain a decrypted copy. Continue?'))
+                    'The destination will contain a decrypted copy. Continue?')
                 if not confirmed or not self._accepts(work):
                     if not confirmed and self._accepts(work):
                         self.save_as_status.value = 'Move cancelled.'
@@ -747,8 +748,8 @@ class EditorPicker(DestinationForm):
             provider = self.editor_provider(label)
             plaintext = action.provider.private and not provider.private
             if plaintext:
-                confirmed = await self.app.main_window.dialog(toga.ConfirmDialog(
-                    'Move to unencrypted storage?', 'The destination will contain decrypted files. Continue?'))
+                confirmed = await prompt_confirm(self.app.main_window,
+                    'Move to unencrypted storage?', 'The destination will contain decrypted files. Continue?')
                 if not confirmed or not self._accepts(work):
                     return
             destination = FileDestination(self.app.private_root, work.client, provider, work.credential_generation)
@@ -885,9 +886,9 @@ class EditorPicker(DestinationForm):
             target = '/'.join(p for p in (self.picker_folder.value, name) if p)
             provider = self.editor_provider(self.save_as_storage.value)
             if not provider.private:
-                confirmed = await self.app.main_window.dialog(toga.ConfirmDialog(
+                confirmed = await prompt_confirm(self.app.main_window,
                     'Download to unencrypted storage?',
-                    'The selected item will remain readable locally after the connection locks. Continue?'))
+                    'The selected item will remain readable locally after the connection locks. Continue?')
                 if not confirmed:
                     return False
             if not self._accepts(work):
@@ -1202,8 +1203,8 @@ class EditorPicker(DestinationForm):
         try:
             await open_vault(app, provider, root, 'documents')
         except (OSError, ValueError) as error:
-            await app.main_window.dialog(toga.ErrorDialog(
-                'Library created', 'The library could not be opened. ' + str(error)[:160]))
+            await prompt_message(app.main_window,
+                'Library created', 'The library could not be opened. ' + str(error)[:160], severity='error')
 
 
     async def save_text_destination(self, widget=None, **kwargs):
@@ -1270,8 +1271,8 @@ class EditorPicker(DestinationForm):
         confirm_plaintext = source_policy is not None and source_policy.confirm_plaintext(
             DocumentPolicy.for_provider(request.provider))
         if confirm_plaintext:
-            confirmed = await self.app.main_window.dialog(toga.ConfirmDialog(
-                'Save to unencrypted storage?', 'The destination will contain a decrypted copy. Continue?'))
+            confirmed = await prompt_confirm(self.app.main_window,
+                'Save to unencrypted storage?', 'The destination will contain a decrypted copy. Continue?')
             if not self._accepts(work) or not confirmed:
                 return None
 
@@ -1279,10 +1280,10 @@ class EditorPicker(DestinationForm):
         if not self._accepts(work):
             return None
         if revision is not None:
-            confirmed = await self.app.main_window.dialog(toga.ConfirmDialog(
+            confirmed = await prompt_confirm(self.app.main_window,
                 f'Replace “{Path(request.filename).name}”?',
                 f'A file with this name already exists in {request.folder or label}. '
-                'Replacing it will overwrite its contents.'))
+                'Replacing it will overwrite its contents.')
             if not self._accepts(work) or not confirmed:
                 return None
 

@@ -24,7 +24,6 @@ from .settings import READER_READY_TIMEOUT
 
 async def _check_wrong_archive_password(app, name):
     """Reject the fixture password and acknowledge the actual native alert."""
-    import toga
     from unittest.mock import patch
     from commonUtils.archives.zip_access import ArchivePasswordError
     from commonUtils.runtime.platform import get_os, OS
@@ -50,7 +49,7 @@ async def _check_wrong_archive_password(app, name):
 
     async def acknowledge_password_error(dialog):
         mark('dialog_entered')
-        assert isinstance(dialog, toga.InfoDialog), 'Unexpected native password-error dialog'
+        assert dialog.kind == 'info', 'Unexpected native password-error dialog'
         task = asyncio.create_task(original_dialog(dialog))
         try:
             if get_os() is OS.IOS:
@@ -64,7 +63,7 @@ async def _check_wrong_archive_password(app, name):
             else:
                 await asyncio.sleep(.2)
                 from java import jclass
-                native = dialog._impl.native
+                native = dialog.native
                 assert native.isShowing()
                 mark('dialog_presented')
                 message = str(native.findViewById(jclass('android.R$id').message).getText())
@@ -521,13 +520,12 @@ async def exercise_localcrypt(app, passed, *, notebook_images=None):
     original_dialog = app.main_window.dialog
     answered = []
     async def answer_confirmation(dialog, *, title, answer):
-        import toga
         from commonUtils.runtime.platform import get_os, OS
-        assert isinstance(dialog, toga.ConfirmDialog)
+        assert dialog.kind == 'confirm'
         task = asyncio.create_task(original_dialog(dialog))
         try:
             await asyncio.sleep(.2)
-            native = dialog._impl.native
+            native = dialog.native
             if get_os() is OS.IOS:
                 from .dialog_driver import presented_ios_dialog
                 native = await presented_ios_dialog(dialog)

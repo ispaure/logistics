@@ -59,7 +59,7 @@ class NotesDrawersProbe(NotesInteractionChecks, LogisticsMobile):
                 await touch(dict(action='long-press', points=[float(frame.origin.x + frame.size.width / 2),
                                                             float(frame.origin.y + frame.size.height / 2)]))
                 assert len(dialogs) == before + 1, ('Hold did not open options', path)
-                assert [value for _, value, _ in dialogs[-1].choices] == ['rename', 'move', 'copy', 'delete', 'cancel']
+                assert [action.id for action in dialogs[-1].actions] == ['rename', 'move', 'copy', 'delete', 'cancel']
                 assert owner.file_drag.source is None
                 assert owner.sidebar.overlay is None and not owner.sidebar.retiring
                 await capture_window(self, output / 'notes-file-hold.png')

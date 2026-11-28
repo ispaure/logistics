@@ -260,6 +260,12 @@ class HostLifecycle:
         """
         host = self.host
         host.active_host = False
+        from services.mobile_prompts import set_window_available
+        try:
+            window = host.main_window
+        except (AttributeError, ValueError):
+            window = None
+        set_window_available(window, False)
         from .outbound_share import cancel as cancel_outbound_share
         cancel_outbound_share(host)
         for name in ('startup_task', 'startup_document_task', 'cloud_startup_task', 'incoming_task'):

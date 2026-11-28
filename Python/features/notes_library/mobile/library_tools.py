@@ -20,6 +20,7 @@ from commonUtils.formats.markdown import (
     RawYAML,
 )
 from services.documents.authoring.document_dialogs import DocumentTypeDialog
+from services.mobile_prompts import choose as prompt_choose
 
 
 def select_source(source, start, end):
@@ -70,7 +71,7 @@ async def show_contents(library, widget=None, **kwargs):
             return
         dialog = DocumentTypeDialog(choices=choices)
         dialog.title, dialog.message = 'Contents', 'Jump to a heading.'
-        selected = await library.view.window.dialog(dialog)
+        selected = await prompt_choose(library.view.window, dialog)
         if library.valid() and library.epoch == epoch and selected in {value for _, value in choices}:
             library.scroll_fragment(headings[int(selected)]['id'])
     except (TypeError, ValueError) as error:
@@ -133,7 +134,7 @@ class LibraryTools:
             return
         dialog = DocumentTypeDialog(choices=[(title, str(index)) for index, (title, _) in enumerate(headings)])
         dialog.title, dialog.message = 'Contents', 'Jump to a heading in Source.'
-        selected = await self.library.view.window.dialog(dialog)
+        selected = await prompt_choose(self.library.view.window, dialog)
         if self.tools_current() and self.text == text and selected in {str(i) for i in range(len(headings))}:
             if not await self.choose_mode(False):
                 return

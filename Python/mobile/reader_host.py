@@ -9,6 +9,8 @@ __maintainer__ = "Marc-André Voyer"
 __email__ = "marcandre.voyer@gmail.com"
 __status__ = "Production"
 
+from services.mobile_prompts import message as prompt_message
+
 
 from services.workflow_host import HostService
 
@@ -16,7 +18,6 @@ from services.workflow_host import HostService
 class ReaderHost:
     async def document_open_failed(self, error, *, remote, key):
         """Translate source-specific failures at the host presentation boundary."""
-        import toga
         self.cloud_status.value = 'Document opening failed: ' + str(error)[:300]
         if remote:
             from commonUtils.archives.zip_access import ArchivePasswordError
@@ -26,10 +27,10 @@ class ReaderHost:
                 self.app.cloud_controller().show_remote_item_password(row)
                 return
             from features.rclone.remote_policy import LOCAL_COPY_MESSAGE
-            await self.main_window.dialog(toga.InfoDialog('Remote preview unavailable',
-                str(error)[:200] + '\n\n' + LOCAL_COPY_MESSAGE))
+            await prompt_message(self.main_window, 'Remote preview unavailable',
+                str(error)[:200] + '\n\n' + LOCAL_COPY_MESSAGE)
         else:
-            await self.main_window.dialog(toga.InfoDialog('Could not open document', str(error)[:300]))
+            await prompt_message(self.main_window, 'Could not open document', str(error)[:300])
 
     def document_open_cancelled(self, *, remote):
         self.cloud_status.value = 'Remote opening cancelled.' if remote else 'Document opening cancelled.'

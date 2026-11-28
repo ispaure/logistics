@@ -9,6 +9,8 @@ __maintainer__ = "Marc-André Voyer"
 __email__ = "marcandre.voyer@gmail.com"
 __status__ = "Production"
 
+from services.mobile_prompts import confirm as prompt_confirm, message as prompt_message
+
 from commonUtils.ui.native.password_input import PasswordInput
 import asyncio
 from pathlib import Path
@@ -31,7 +33,7 @@ async def explain_remote_busy(app):
     message = ('Cloud previews are unavailable while a transfer is running. Wait for the transfer to finish, or open a Local copy.'
                if transferring else 'The connection is busy. Wait for the current request to finish, then open the file again.')
     app.cloud_status.value = message
-    await app.main_window.dialog(toga.InfoDialog('Transfer in progress' if transferring else 'Connection busy', message))
+    await prompt_message(app.main_window, 'Transfer in progress' if transferring else 'Connection busy', message)
 
 
 
@@ -578,7 +580,7 @@ class CloudUI(LocalCryptUI):
             if not getattr(self.cloud_client, 'supports_streaming', False):
                 raise LocalCopyRequired()
         except LocalCopyRequired:
-            await self.main_window.dialog(toga.InfoDialog('Local copy required', LOCAL_COPY_MESSAGE))
+            await prompt_message(self.main_window, 'Local copy required', LOCAL_COPY_MESSAGE)
             return False
         opening = 'Opening remote file: ' + row['path'] + '…'
         self.show_cloud(present=False)
@@ -600,8 +602,8 @@ class CloudUI(LocalCryptUI):
         except Exception as error:
             # Session setup can fail before the provider reader's error handler.
             self.cloud_status.value = 'Remote opening failed: ' + str(error)[:300]
-            await self.main_window.dialog(toga.InfoDialog('Remote preview unavailable',
-                str(error)[:200] + '\n\n' + LOCAL_COPY_MESSAGE))
+            await prompt_message(self.main_window, 'Remote preview unavailable',
+                str(error)[:200] + '\n\n' + LOCAL_COPY_MESSAGE)
             return False
         if opened:
             self.cloud_status.value = 'Opened remote file: ' + row['path']
@@ -632,10 +634,10 @@ class CloudUI(LocalCryptUI):
         client, origin = self.cloud_client, self.navigation_generation
         generation = getattr(client, 'generation', 0)
         if widget is not None:
-            if not await self.main_window.dialog(toga.ConfirmDialog('Forget all saved credentials?',
+            if not await prompt_confirm(self.main_window, 'Forget all saved credentials?',
                     'WARNING: This removes ALL saved and session credentials, retained credential ZIPs, and encrypted open/recent file lists from this device. '
                     'Every associated remote will disappear from Cloud. You must import the packages again to reconnect. This cannot be undone.\n\n'
-                    'Cloud files and local folders will not be deleted.')):
+                    'Cloud files and local folders will not be deleted.'):
                 return
             if (self.cloud_busy or self.cloud_client is not client or self.navigation_generation != origin
                     or getattr(client, 'generation', 0) != generation):

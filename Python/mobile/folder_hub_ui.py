@@ -9,6 +9,8 @@ __maintainer__ = "Marc-André Voyer"
 __email__ = "marcandre.voyer@gmail.com"
 __status__ = "Production"
 
+from services.mobile_prompts import confirm as prompt_confirm
+
 import asyncio
 import inspect
 from textwrap import fill
@@ -442,8 +444,8 @@ class FolderHubUI(WorkspacesScreen):
         else:
             return False
         try:
-            if not await self.main_window.dialog(toga.ConfirmDialog('Delete local folder?',
-                    'Delete ' + entry['name'] + ' from this device? This permanently deletes the folder and everything inside it. It cannot be undone. Online files are kept.')):
+            if not await prompt_confirm(self.main_window, 'Delete local folder?',
+                    'Delete ' + entry['name'] + ' from this device? This permanently deletes the folder and everything inside it. It cannot be undone. Online files are kept.'):
                 return False
             if self.cloud_busy or getattr(self, 'transfer_busy', False) or not self.active_host:
                 return False

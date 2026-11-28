@@ -9,6 +9,8 @@ __maintainer__ = "Marc-André Voyer"
 __email__ = "marcandre.voyer@gmail.com"
 __status__ = "Production"
 
+from services.mobile_prompts import message as prompt_message
+
 from pathlib import Path
 
 import toga
@@ -159,7 +161,7 @@ class HubUI(HomeScreen, DocumentsHub):
                     else:
                         await reopen_file(self.app, source)
                 except (OSError, ValueError, KeyError) as error:
-                    await self.main_window.dialog(toga.InfoDialog('Could not open file', str(error)))
+                    await prompt_message(self.main_window, 'Could not open file', str(error))
                     self.refresh_document_list()
                     self.refresh_hub(self.app.native_host.state.destination)
             elif session.provider == 'library':
@@ -194,8 +196,8 @@ class HubUI(HomeScreen, DocumentsHub):
                             return False
                         if (target == app.delete_file
                                 and app.file_provider.entry(row['path'])['revision'] != row['revision']):
-                            await app.main_window.dialog(toga.InfoDialog(
-                                'File changed', 'Review the current file before deleting it.'))
+                            await prompt_message(app.main_window,
+                                'File changed', 'Review the current file before deleting it.')
                             return False
                         result = target()
                         return await result if inspect.isawaitable(result) else result

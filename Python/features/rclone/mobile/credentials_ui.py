@@ -9,6 +9,8 @@ __maintainer__ = "Marc-André Voyer"
 __email__ = "marcandre.voyer@gmail.com"
 __status__ = "Production"
 
+from services.mobile_prompts import confirm as prompt_confirm
+
 import asyncio
 from contextlib import contextmanager
 from dataclasses import dataclass, field
@@ -226,7 +228,7 @@ class CredentialWorkflow:
                    'Its retained ZIP and encrypted open/recent lists will also be removed. '
                    'You must import the package again to reconnect. This cannot be undone.\n\n'
                    'Cloud files and local folders will not be deleted.')
-        if not await cloud.main_window.dialog(toga.ConfirmDialog('Forget this credential package?', warning)):
+        if not await prompt_confirm(cloud.main_window, 'Forget this credential package?', warning):
             return
         if cloud.cloud_busy or not self._current(client, navigation=origin, generation=generation):
             return

@@ -9,6 +9,8 @@ __maintainer__ = "Marc-André Voyer"
 __email__ = "marcandre.voyer@gmail.com"
 __status__ = "Production"
 
+from services.mobile_prompts import confirm as prompt_confirm, set_window_available
+
 import toga
 from toga.style import Pack
 from toga.style.pack import COLUMN
@@ -61,8 +63,14 @@ class ResetUI:
 
     async def confirm_app_reset(self, widget=None, **kwargs):
         app = self.app
-        if (getattr(app, '_reset_scheduled', False) or getattr(self, '_reset_confirming', False)
-                or self.reset_phrase.value != 'ERASE'):
+        page, phrase, origin = self.reset_page, self.reset_phrase, app.navigation_generation
+
+        def current():
+            return (app.active_host and not getattr(app, '_reset_scheduled', False)
+                    and self.reset_page is page and self.reset_phrase is phrase and phrase.value == 'ERASE'
+                    and app.navigation_generation == origin)
+
+        if getattr(self, '_reset_confirming', False) or not current():
             return
         self._reset_confirming = True
         self.reset_button.enabled = False
@@ -70,19 +78,20 @@ class ResetUI:
             if not self.reset_available():
                 return
             ios = is_ios(app)
-            if not await app.main_window.dialog(toga.ConfirmDialog('Permanently erase all app data?',
+            if not await prompt_confirm(app.main_window, 'Permanently erase all app data?',
                 'All private app files, drafts, settings, metadata, chat and saved credentials will be lost. '
                 + ('All files in the Logisticks folder in Files will also be lost. Erasure starts when you fully close and reopen the app. ' if ios else 'Internal Local and LocalCrypt files and app-owned SD-card folders will also be lost. Android will close the app. ')
                 + ('Remote server files are kept. ' if ios else 'Public shared collections outside app-owned storage and remote server files are kept. ')
-                + 'This cannot be undone.')):
+                + 'This cannot be undone.', destructive_label='Erase', valid=current):
                 return
-            if not self.reset_available():
+            if not current() or not self.reset_available():
                 return
             if ios:
                 schedule_reset(app.private_root)
                 app._reset_scheduled = True
                 app.scene_manager.app._reset_scheduled = True
                 app.active_host = False
+                set_window_available(app.main_window, False)
                 from .markdown_speech import stop_markdown_speech
                 from features.books.mobile.media_controls import stop_media
                 stop_markdown_speech(app)

@@ -25,6 +25,7 @@ from commonUtils.runtime.platform import get_os, OS
 from commonUtils.runtime.streams import copy_stream
 from services.documents.mobile_storage import confirm_export
 from services.documents.storage import DocumentPolicy, document_display_name, document_operation
+from services.mobile_prompts import ios_presenter, message as prompt_message
 
 SEND = 'Send to App…'
 SHARE_LIFETIME = 15 * 60
@@ -84,7 +85,6 @@ def stage(item, directory, cancelled):
 
 
 async def send(app, item, *, anchor=None):
-    import toga
     from types import SimpleNamespace
     if not supported() or not app.active_host or getattr(app, '_sending_file', False):
         return False
@@ -139,7 +139,7 @@ async def send(app, item, *, anchor=None):
         return False
     except (OSError, ValueError, RuntimeError) as error:
         if app.active_host:
-            await app.main_window.dialog(toga.InfoDialog(SEND, str(error)))
+            await prompt_message(app.main_window, SEND, str(error))
         return False
     finally:
         app._sending_file = False
@@ -183,24 +183,14 @@ def _send_android(app, path):
 
 
 async def _ios_presenter(app, validate):
-    from rubicon.objc import ObjCClass
-    window = app.main_window._impl.native
-    presenter = window.rootViewController
-    # A browser action sheet dismisses itself after the row action is pressed.
-    while presenter.presentedViewController:
-        previous = presenter.presentedViewController
-        if previous.isKindOfClass(ObjCClass('UIAlertController')):
-            for _ in range(30):
-                await asyncio.sleep(0.05)
-                validate()
-                if presenter.presentedViewController != previous:
-                    break
-            else:
-                raise RuntimeError('Close the current dialog and try sharing again.')
-        else:
-            presenter = previous
-    validate()
-    return window, presenter
+    def valid():
+        validate()
+        return True
+
+    presenter = await ios_presenter(app.main_window, valid)
+    if presenter is None:
+        raise RuntimeError('Close the current dialog and try sharing again.')
+    return app.main_window._impl.native, presenter
 
 
 def _ios_file_provider(path):

@@ -9,6 +9,9 @@ __maintainer__ = "Marc-André Voyer"
 __email__ = "marcandre.voyer@gmail.com"
 __status__ = "Production"
 
+from services.mobile_prompts import Action, ChoicePrompt, Role
+from services.mobile_prompts import choose as prompt_choose, confirm as prompt_confirm
+
 from services.documents.locations import collection_path
 from services.transfer_notifications import start_transfer_notice, transfer_notice
 from services.folders.labels import encrypted_copy_label
@@ -187,8 +190,8 @@ class MirrorUI(TransferReviewUI):
                     self.routes.back()
                 elif action == 'stop' and self.transfer_busy:
                     epoch = self.transfer_epoch
-                    confirmed = await self.main_window.dialog(toga.ConfirmDialog('Stop this transfer?',
-                        'Files already copied, replaced or deleted will stay changed.'))
+                    confirmed = await prompt_confirm(self.main_window, 'Stop this transfer?',
+                        'Files already copied, replaced or deleted will stay changed.')
                     if confirmed and visible() and self.transfer_busy and epoch == self.transfer_epoch:
                         self.cancel_mirror_transfer()
                 return
@@ -209,8 +212,8 @@ class MirrorUI(TransferReviewUI):
                 cutoff = time_ns()
                 client = self.cloud_client
                 generation = getattr(client, 'generation', None)
-                confirmed = await self.main_window.dialog(toga.ConfirmDialog('Clear transfer history?',
-                    'Clear completed records for saved and unlocked connections? Files and interrupted downloads stay in place.'))
+                confirmed = await prompt_confirm(self.main_window, 'Clear transfer history?',
+                    'Clear completed records for saved and unlocked connections? Files and interrupted downloads stay in place.')
                 if (confirmed and visible() and not self.transfer_busy and client is self.cloud_client
                         and getattr(client, 'generation', None) == generation):
                     await self.refresh_transfer_history(clear_through=cutoff)
@@ -300,9 +303,9 @@ class MirrorUI(TransferReviewUI):
             return False
         store = self.mirror_store()
         job = store.jobs[key]
-        confirmed = await self.main_window.dialog(toga.ConfirmDialog('Delete local folder?',
+        confirmed = await prompt_confirm(self.main_window, 'Delete local folder?',
             'Delete ' + job['remote'] + ' from ' + ('LocalCrypt' if job['crypt'] else 'Local') +
-            '? This permanently deletes the folder and everything inside it. It cannot be undone. Online files are kept.'))
+            '? This permanently deletes the folder and everything inside it. It cannot be undone. Online files are kept.')
         if not confirmed or self.cloud_busy or getattr(self, 'transfer_busy', False):
             return False
         self.set_cloud_busy(True)
@@ -357,16 +360,26 @@ class MirrorUI(TransferReviewUI):
         if not remote or remote != self.cloud_open_remote:
             self.cloud_status.value = 'Open a remote before pulling its folder.'
             return
-        selected = self.cloud_rows.get(self.cloud_entries.value)
-        folder = selected['path'] if selected and selected['directory'] else self.cloud_path
+        def selected_folder():
+            row = self.cloud_rows.get(self.cloud_entries.value)
+            return row['path'] if row and row['directory'] else self.cloud_path
+
+        folder = selected_folder()
         client, generation = self.cloud_client, self.cloud_client.generation
+        origin = self.navigation_generation
+
+        def current():
+            return (self.active_host and self.cloud_client is client and client.generation == generation
+                    and self.navigation_generation == origin and self.cloud_open_remote == remote
+                    and self.selected_cloud_remote() == remote and selected_folder() == folder)
+
         self.set_cloud_busy(True)
         try:
             raw = await asyncio.to_thread(client.request, 'mirror_info', remote=remote, path=folder)
             logical = await asyncio.to_thread(client.request, 'mirror_info', remote=remote, path=folder, decrypted=True)
             matches = [job for job in self.mirror_store().jobs.values() if job['remote'] == remote
                        and job['identity'] == raw['identity'] and job['prefix'] == (raw if job['crypt'] else logical)['prefix']]
-            if not self.active_host or client.generation != generation:
+            if not current():
                 return
         except Exception as error:
             self.cloud_status.value = 'Could not prepare pull: ' + str(error)[:250]
@@ -385,15 +398,18 @@ class MirrorUI(TransferReviewUI):
                            for record in getattr(client, 'package_records', ()))
         storage = 'Local'
         if raw['crypt'] and session_only:
-            encrypted = await self.main_window.dialog(toga.QuestionDialog(
+            storage = await prompt_choose(self.main_window, ChoicePrompt(
                 'Use an encrypted copy (recommended)?',
                 'An encrypted copy is strongly recommended for session-only credentials. '
-                'Yes: keep the existing encrypted names and file contents on disk. '
-                'No: create a regular Local copy with decrypted files that remain '
+                'An encrypted copy keeps the existing encrypted names and file contents on disk. '
+                'A decrypted copy creates a regular Local copy with files that remain '
                 'readable after credentials lock or the app exits. Both copies remain '
-                'on disk. You can review and cancel the transfer after choosing.'))
-            storage = 'LocalCrypt' if encrypted else 'Local'
-        if not self.active_host or client is not self.cloud_client or client.generation != generation:
+                'on disk. You can review and cancel the transfer after choosing.',
+                [Action('LocalCrypt', 'Use encrypted copy'), Action('Local', 'Use decrypted copy'),
+                 Action('cancel', 'Cancel', Role.CANCEL)], preferred='cancel', valid=current))
+            if storage not in ('LocalCrypt', 'Local'):
+                return
+        if not current():
             self.cloud_status.value = 'Connections changed. Select the source again.'
             return
         self.begin_transfer_review(remote=remote, folder=folder, storage=storage)

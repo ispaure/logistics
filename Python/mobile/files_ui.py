@@ -9,6 +9,8 @@ __maintainer__ = "Marc-André Voyer"
 __email__ = "marcandre.voyer@gmail.com"
 __status__ = "Production"
 
+from services.mobile_prompts import confirm as prompt_confirm, message as prompt_message
+
 from commonUtils.ui.native.password_input import PasswordInput
 
 from services.documents.locations import collection_path
@@ -148,8 +150,8 @@ class FileSelectionUI:
                          for path, revision in selection)
         count = len(requests)
         items = 'item' if count == 1 else 'items'
-        if not await self.app.main_window.dialog(toga.ConfirmDialog(f'Delete {count} selected {items}?',
-                'This permanently deletes the selected files, folders and their contents.')):
+        if not await prompt_confirm(self.app.main_window, f'Delete {count} selected {items}?',
+                'This permanently deletes the selected files, folders and their contents.'):
             return
         if (not self.app.active_host or self.file_browser is not browser or browser.on_check_entry is None
                 or self.file_provider is not provider or self.app.cloud_busy or self.app.cloud_client is not client
@@ -301,7 +303,7 @@ class FilesUI(FileSelectionUI):
         try:
             collection_path(self.private_root)
         except (OSError, ValueError) as error:
-            await self.main_window.dialog(toga.InfoDialog('Collection drive unavailable', str(error)))
+            await prompt_message(self.main_window, 'Collection drive unavailable', str(error))
             return False
         if self.cloud_busy and not self.can_browse_local():
             return False
@@ -661,8 +663,8 @@ class FilesUI(FileSelectionUI):
         source, entries, (client, generation) = cut
         folder = self.file_path
         plaintext = source.private and not destination.private
-        if plaintext and not await self.main_window.dialog(toga.ConfirmDialog(
-                'Move to unencrypted storage?', 'The destination will contain decrypted files. Continue?')):
+        if plaintext and not await prompt_confirm(self.main_window,
+                'Move to unencrypted storage?', 'The destination will contain decrypted files. Continue?'):
             return
         if (self.pending_file_cut() is not cut or self.file_provider is not destination or self.file_path != folder
                 or self.cloud_busy):
@@ -922,9 +924,9 @@ class FilesUI(FileSelectionUI):
             return
         request = FileOperationRequest('delete', provider, path, expected_revision=revision)
         from services.documents.storage import display_path
-        if not await self.main_window.dialog(toga.ConfirmDialog(
+        if not await prompt_confirm(self.main_window,
                 f'Delete {Path(path).name}?',
-                f'{display_path(provider, path)}\n\nThis permanently deletes the selected item and its contents.')):
+                f'{display_path(provider, path)}\n\nThis permanently deletes the selected item and its contents.'):
             return
         if await self.file_operations().run(lambda: request):
             await self.browse_files()
@@ -939,8 +941,8 @@ class FilesUI(FileSelectionUI):
             location = request.destination.location if request.destination else None
             plaintext = location is None or (isinstance(location, LocalFiles) and not location.private)
             if request.provider is not None and request.provider.private and plaintext:
-                if not await self.main_window.dialog(toga.ConfirmDialog('Move to unencrypted storage?',
-                        'The destination will contain a decrypted copy. Continue?')):
+                if not await prompt_confirm(self.main_window, 'Move to unencrypted storage?',
+                        'The destination will contain a decrypted copy. Continue?'):
                     return
                 from dataclasses import replace
                 request = replace(request, plaintext_approved=True)

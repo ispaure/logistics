@@ -16,6 +16,8 @@ from typing import Callable
 import toga
 from toga.style import Pack
 from toga.style.pack import ROW
+from services.mobile_prompts import Role, choose as prompt_choose
+
 from . import drawer_gestures, drawer_motion
 
 
@@ -41,6 +43,7 @@ class NotesDrawers:
         self.policy = SimpleNamespace(sidebar_width=320, gap=0)
         self.overlay = None
         self.action_choice = None
+        self._dismissed_action = None
         self.action_overlay = None
         self.side = None
         self.wide = False
@@ -169,26 +172,34 @@ class NotesDrawers:
         drawer = self.overlay
         backend = type(self.sidebar._impl).__module__
         if self.action_choice is not None:
-            return 'cancel'
+            return None
         if apple_native and backend.startswith('toga_iOS.'):
             outside_tap = drawer.outside_tap if drawer is not None else None
             if outside_tap is not None:
                 # The drawer's window-level recognizer also sees taps on UIKit alerts.
                 outside_tap.enabled = False
-            task = self.action_choice = self.host.loop.create_task(window.dialog(dialog))
+            task = self.action_choice = self.host.loop.create_task(prompt_choose(window, dialog))
             try:
                 return await task
             except asyncio.CancelledError:
-                if asyncio.current_task().cancelling():
+                if self._dismissed_action is not task or asyncio.current_task().cancelling():
                     raise
-                return 'cancel'
+                return None
             finally:
                 if outside_tap is not None and self.overlay is drawer:
                     outside_tap.enabled = True
+                self._dismissed_action = None
                 self.action_choice = None
         if drawer is None or not backend.startswith(('toga_iOS.', 'toga_android.')):
-            return await window.dialog(dialog)
+            return await prompt_choose(window, dialog)
 
+        async def render(prompt):
+            if self.overlay is drawer and self.action_choice is None:
+                return await self._render_action(prompt, drawer)
+
+        return await prompt_choose(window, dialog, render=render)
+
+    async def _render_action(self, dialog, drawer):
         result = self.action_choice = self.host.loop.create_future()
         def finish(value):
             if not result.done():
@@ -198,15 +209,16 @@ class NotesDrawers:
         content = toga.Box(style=Pack(direction='column', margin=12))
         content.add(toga.Label(dialog.title, style=Pack(font_weight='bold', margin_bottom=4)),
                     toga.Label(dialog.message, style=Pack(margin_bottom=8)))
-        for label, value, role in dialog.choices:
-            def select(widget, value=value, **kwargs):
+        for action in dialog.actions:
+            def select(widget, value=action.id, **kwargs):
                 finish(value)
-            content.add(surface(toga.Button(label, on_press=select, style=Pack(height=44)),
+            content.add(surface(toga.Button(action.label, on_press=select, style=Pack(height=44)),
                                     radius=8, background='transparent',
-                                    foreground='destructive' if role == 2 else 'text', outlined=False))
+                                    foreground='destructive' if action.role is Role.DESTRUCTIVE else 'text',
+                                    outlined=False))
         panel = toga.ScrollContainer(content=content, horizontal=False)
-        panel.overlay_height = 76 + 44 * len(dialog.choices)
-        panel.hide = lambda: finish('cancel')
+        panel.overlay_height = 76 + 44 * len(dialog.actions)
+        panel.hide = lambda: finish(None)
         surface(panel, radius=12, background='surface', outlined=False)
         if drawer.outside_tap is not None:
             drawer.outside_tap.enabled = False
@@ -225,9 +237,10 @@ class NotesDrawers:
     def cancel_action(self):
         if self.action_choice is not None and not self.action_choice.done():
             if isinstance(self.action_choice, asyncio.Task):
+                self._dismissed_action = self.action_choice
                 self.action_choice.cancel()
             else:
-                self.action_choice.set_result('cancel')
+                self.action_choice.set_result(None)
 
     def swipe(self, direction):
         if self.action_choice is not None:

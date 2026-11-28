@@ -9,6 +9,8 @@ __maintainer__ = "Marc-André Voyer"
 __email__ = "marcandre.voyer@gmail.com"
 __status__ = "Production"
 
+from services.mobile_prompts import message as prompt_message
+
 from weakref import WeakKeyDictionary, WeakSet, ref
 
 MIN_ZOOM, MAX_ZOOM, ZOOM_STEP = 150, 300, 25
@@ -61,9 +63,8 @@ def save(preferences, value):
 
 
 def report(app, error):
-    import toga
     if app is not None and app.active_host:
-        app.loop.create_task(app.main_window.dialog(toga.InfoDialog('Magnifier zoom was not saved', str(error))))
+        app.loop.create_task(prompt_message(app.main_window, 'Magnifier zoom was not saved', str(error)))
 
 
 def bind(host, view):

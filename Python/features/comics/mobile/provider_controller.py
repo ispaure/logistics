@@ -9,8 +9,9 @@ __maintainer__ = "Marc-André Voyer"
 __email__ = "marcandre.voyer@gmail.com"
 __status__ = "Production"
 
+from services.mobile_prompts import message as prompt_message
+
 import asyncio
-import toga
 from services.workflow_host import HostAttribute
 
 
@@ -73,7 +74,7 @@ class ProviderComicController:
         path = self.format_services.comic_path(
             self._crypt_reader_store, self.crypt_reader
         )
-        await self.main_window.dialog(toga.InfoDialog("Comic path", path))
+        await prompt_message(self.main_window, "Comic path", path)
 
     def fit_private_page(self, widget=None, **kwargs):
         view = getattr(self, "provider_spread", self.crypt_image)

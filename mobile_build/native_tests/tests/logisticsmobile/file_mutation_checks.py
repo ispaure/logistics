@@ -109,7 +109,7 @@ async def exercise_destination_edges(app):
     async def cancel_replace(dialog):
         task = asyncio.create_task(original_dialog(dialog))
         await asyncio.sleep(.3)
-        native = dialog._impl.native
+        native = dialog.native
         if type(app._impl).__module__.startswith('toga_iOS.'):
             assert native.presentingViewController is not None
             from .dialog_driver import respond_ios_dialog
@@ -324,11 +324,10 @@ async def exercise_cross_storage(app, encrypted):
     picker = await destination(encrypted, local)
     original_dialog = app.main_window.dialog
     async def accept(dialog):
-        import toga
-        assert isinstance(dialog, toga.ConfirmDialog)
+        assert dialog.kind == 'confirm'
         task = asyncio.create_task(original_dialog(dialog))
         await asyncio.sleep(.3)
-        native = dialog._impl.native
+        native = dialog.native
         if type(app._impl).__module__.startswith('toga_iOS.'):
             from .dialog_driver import respond_ios_dialog
             await respond_ios_dialog(dialog, True)

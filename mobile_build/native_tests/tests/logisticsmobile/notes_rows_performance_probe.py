@@ -167,7 +167,7 @@ class NotesRowsPerformanceProbe(DocumentWorkspaceProbe):
         assert title.getPaintFlags() & Paint.UNDERLINE_TEXT_FLAG
         choices = []
         async def cancel(dialog):
-            choices.extend(value for _, value, _ in dialog.choices)
+            choices.extend(action.id for action in dialog.actions)
             return 'cancel'
         before = owner.path
         action = await native_row_control(owner, 'Library/Folder/Note 00.md', 'actions')

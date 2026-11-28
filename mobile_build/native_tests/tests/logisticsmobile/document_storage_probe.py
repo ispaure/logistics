@@ -86,7 +86,7 @@ class DocumentStorageProbe(LogisticsMobile):
         async def answer_dialog(dialog):
             task = self.loop.create_task(original(dialog))
             await asyncio.sleep(.3)
-            native = dialog._impl.native
+            native = dialog.native
             if type(self._impl).__module__.startswith('toga_android.'):
                 assert native.isShowing()
                 native.getButton(-1 if answer else -2).performClick()
@@ -227,7 +227,7 @@ class DocumentStorageProbe(LogisticsMobile):
         original_dialog = self.main_window.dialog
         answer = 'cancel'
         async def decision(dialog):
-            assert dialog.choices[0][1] == 'delete'
+            assert dialog.actions[0].id == 'delete'
             report['dialogs'].append(dict(title=dialog.title, response=answer, controlled=True))
             return answer
         self.main_window.dialog = decision

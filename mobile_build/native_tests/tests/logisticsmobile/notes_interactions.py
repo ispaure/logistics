@@ -115,7 +115,7 @@ class NotesInteractionChecks:
                 before = owner.path
                 choices = []
                 async def choose(dialog):
-                    choices.extend(value for _, value, _ in dialog.choices)
+                    choices.extend(action.id for action in dialog.actions)
                     return 'copy'
                 with patch.object(owner.view.window, 'dialog', new=choose):
                     # Hit both edges of the native accessory outside the visible

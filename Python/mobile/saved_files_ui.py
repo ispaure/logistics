@@ -9,6 +9,8 @@ __maintainer__ = "Marc-André Voyer"
 __email__ = "marcandre.voyer@gmail.com"
 __status__ = "Production"
 
+from services.mobile_prompts import confirm as prompt_confirm
+
 import asyncio
 import toga
 from toga.style import Pack
@@ -107,9 +109,9 @@ class SavedFilesController:
             else:
                 title = 'Clear cached copy?'
                 description = f"Check {targets[0]['name']} ({stored_size(targets[0]['size'])}), "
-            if not await self.main_window.dialog(toga.ConfirmDialog(title, description +
+            if not await prompt_confirm(self.main_window, title, description +
                     'and clear copies identical to their originals, including imported reading progress and bookmarks? '
-                    'Original files, unsaved drafts, changed copies and copies with missing originals are kept.')):
+                    'Original files, unsaved drafts, changed copies and copies with missing originals are kept.'):
                 return
             if not self.active_host:
                 return

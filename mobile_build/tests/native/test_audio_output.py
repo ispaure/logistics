@@ -786,32 +786,3 @@ class AppleRouteEventTests(unittest.TestCase):
             changed.assert_called_with(lost=True, display_lost=True)
         finally:
             monitor.dispose()
-
-
-class AppleApprovalPresentationTests(unittest.IsolatedAsyncioTestCase):
-    async def test_full_screen_presenter_and_dismissal_leave_dialog_retryable(self):
-        from mobile.audio_output_native import show_approval
-        root = NS(presentViewController=Mock())
-        video = root.presentedViewController = NS(presentedViewController=None,
-            isBeingPresented=False, isBeingDismissed=False, view=NS(window=object()),
-            isKindOfClass=lambda cls: False)
-        backend = type('WindowHost', (), {'__module__': 'toga_iOS.app'})
-        loop = asyncio.get_running_loop()
-        app = NS(_impl=backend(), loop=loop,
-                 main_window=NS(_impl=NS(native=NS(rootViewController=root))))
-        outcomes = [None, False, True]
-        for outcome in outcomes:
-            alert = NS(presentingViewController=None)
-            dialog = NS(_impl=NS(native=alert))
-            def present(controller, **kwargs):
-                self.assertIs(controller, alert)
-                alert.presentingViewController = video
-                if outcome is not None:
-                    loop.call_soon(dialog._impl.future.set_result, outcome)
-                else:
-                    loop.call_soon(setattr, alert, 'presentingViewController', None)
-            video.presentViewController = Mock(side_effect=present)
-            with patch.dict(sys.modules, {'rubicon.objc': NS(ObjCClass=lambda name: name)}):
-                self.assertIs(await asyncio.wait_for(show_approval(app, dialog, valid=lambda: True), 1), outcome)
-            video.presentViewController.assert_called_once()
-            root.presentViewController.assert_not_called()

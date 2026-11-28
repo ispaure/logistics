@@ -9,8 +9,9 @@ __maintainer__ = "Marc-André Voyer"
 __email__ = "marcandre.voyer@gmail.com"
 __status__ = "Production"
 
+from services.mobile_prompts import message as prompt_message
+
 import asyncio
-import toga
 from features.pdf.annotation import duplicate_pdf, LABEL
 from features.notebooks.notebook import MAX_ARCHIVE
 from services.documents.storage import DocumentResource
@@ -37,7 +38,7 @@ async def annotate_pdf(owner, reader):
         return await open_notebook(app, resource=transferred)
     except Exception as error:
         if owner.active_host:
-            await app.main_window.dialog(toga.ErrorDialog(LABEL, str(error)))
+            await prompt_message(app.main_window, LABEL, str(error), severity='error')
         return False
     finally:
         if resource is not None:

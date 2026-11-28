@@ -9,6 +9,8 @@ __maintainer__ = "Marc-André Voyer"
 __email__ = "marcandre.voyer@gmail.com"
 __status__ = "Production"
 
+from services.mobile_prompts import choose as prompt_choose
+
 from dataclasses import dataclass
 
 
@@ -393,7 +395,7 @@ class SessionTransitions:
         token = host.workspace.token(key)
         async def decide():
             try:
-                choice = await host.main_window.dialog(DocumentDialog(
+                choice = await prompt_choose(host.main_window, DocumentDialog(
                     'Save changes to ' + title + '?',
                     'Your unsaved changes will be lost if you quit without saving.'))
                 if not host.active_host or not host.workspace.accepts(token):

@@ -9,6 +9,8 @@ __maintainer__ = "Marc-André Voyer"
 __email__ = "marcandre.voyer@gmail.com"
 __status__ = "Production"
 
+from services.mobile_prompts import confirm as prompt_confirm, message as prompt_message
+
 import asyncio
 from pathlib import Path
 import toga
@@ -76,8 +78,8 @@ class StorageUI:
             Intent = jclass('android.content.Intent')
             self._impl.native.startActivity(Intent('android.settings.APPLICATION_DEVELOPMENT_SETTINGS'))
         except Exception:
-            await self.main_window.dialog(toga.InfoDialog('Developer settings unavailable',
-                'Android could not open developer settings. Developer mode must be enabled first.'))
+            await prompt_message(self.main_window, 'Developer settings unavailable',
+                'Android could not open developer settings. Developer mode must be enabled first.')
 
     async def _open_android_storage_settings(self, widget=None, **kwargs):
         from java import jclass
@@ -85,8 +87,8 @@ class StorageUI:
         try:
             self._impl.native.startActivity(Intent('android.settings.MEMORY_CARD_SETTINGS'))
         except Exception:
-            await self.main_window.dialog(toga.InfoDialog('Storage settings unavailable',
-                'Open Android Settings and look for Storage to safely eject the SD card.'))
+            await prompt_message(self.main_window, 'Storage settings unavailable',
+                'Open Android Settings and look for Storage to safely eject the SD card.')
 
     def _storage_note(self, text):
         from .settings.forms import connection_note
@@ -464,7 +466,7 @@ class StorageUI:
         progress_bar = None
         done_button = None
         try:
-            if not await self.main_window.dialog(toga.ConfirmDialog(title, message)):
+            if not await prompt_confirm(self.main_window, title, message):
                 return
             if getattr(self, 'cloud_busy', False) or getattr(self, 'transfer_busy', False):
                 self.collection_storage_status.text = 'Wait for the current operation to finish.'
@@ -541,7 +543,7 @@ class StorageUI:
                 widget.enabled = True
         self.collection_target_changed()
         if changed:
-            await self.main_window.dialog(toga.InfoDialog('Collection location saved', 'Reopen Logistics to use the new drive. The app will close now.'))
+            await prompt_message(self.main_window, 'Collection location saved', 'Reopen Logistics to use the new drive. The app will close now.')
             self.exit()
 
     def _collection_prompt(self, action, volume):

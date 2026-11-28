@@ -68,6 +68,7 @@
     "license_inventory.py",
     "mobile_features.py",
     "mobile_presentation.py",
+    "mobile_prompts.py",
     "open_source.py",
     "protection.py",
     "seasonal.py",

@@ -9,6 +9,8 @@ __maintainer__ = "Marc-André Voyer"
 __email__ = "marcandre.voyer@gmail.com"
 __status__ = "Production"
 
+from services.mobile_prompts import confirm as prompt_confirm, message as prompt_message
+
 import base64
 from hashlib import sha256
 import os
@@ -319,7 +321,6 @@ def forget_checkpoint(queue, recovery, job):
 
 async def queue_command(controller, action, args, visible):
     import asyncio
-    import toga
     from .folder_recovery import FolderQueue
     from .remote_downloads import RemoteDownload
     from .service import native_service
@@ -351,14 +352,14 @@ async def queue_command(controller, action, args, visible):
             except (OSError, ValueError):
                 if action != 'discard-download':
                     raise
-                confirmed = await app.main_window.dialog(toga.ConfirmDialog('Remove interrupted download?',
-                    'The saved folder cannot be verified. Remove this entry from Transfers and leave any partial data in place?'))
+                confirmed = await prompt_confirm(app.main_window, 'Remove interrupted download?',
+                    'The saved folder cannot be verified. Remove this entry from Transfers and leave any partial data in place?')
                 if confirmed and current():
                     await asyncio.to_thread(forget_checkpoint, queue, recovery, job)
                 return
             if action == 'discard-download':
-                confirmed = await app.main_window.dialog(toga.ConfirmDialog('Discard interrupted download?',
-                    'Remove this job and its partial data?'))
+                confirmed = await prompt_confirm(app.main_window, 'Discard interrupted download?',
+                    'Remove this job and its partial data?')
                 if confirmed and current():
                     target = destination_target(destination, job)
                     await asyncio.to_thread(recovery.discard, job['id'], target,
@@ -374,5 +375,5 @@ async def queue_command(controller, action, args, visible):
             source.close()
     except (OSError, ValueError) as error:
         if current():
-            await app.main_window.dialog(toga.ErrorDialog(
-                'Could not discard download' if action == 'discard-download' else 'Could not resume download', str(error)))
+            await prompt_message(app.main_window,
+                'Could not discard download' if action == 'discard-download' else 'Could not resume download', str(error), severity='error')

@@ -1,4 +1,4 @@
-"""Native route monitoring and approval presentation; consent lives in AudioOutput."""
+"""Native route monitoring; consent lives in AudioOutput."""
 
 # AUTHORSHIP INFORMATION
 
@@ -9,7 +9,6 @@ __maintainer__ = "Marc-André Voyer"
 __email__ = "marcandre.voyer@gmail.com"
 __status__ = "Production"
 
-import asyncio
 import logging
 
 from services.audio_output import output
@@ -18,46 +17,6 @@ from services.audio_output import output
 def value(owner, name):
     result = getattr(owner, name)
     return result() if callable(result) else result
-
-
-async def show_approval(app, dialog, *, valid):
-    if not type(getattr(app, '_impl', None)).__module__.startswith('toga_iOS.'):
-        return await app.main_window.dialog(dialog)
-
-    # Toga 0.5.7 presents alerts from the root controller. Full-screen video
-    # and the reader's native panels can already be presented above it.
-    from rubicon.objc import ObjCClass
-    impl = dialog._impl
-    alert = impl.native
-    root = app.main_window._impl.native.rootViewController
-    for _ in range(20):
-        if not valid():
-            return None
-        presenter = root
-        while presenter.presentedViewController:
-            presenter = presenter.presentedViewController
-        if not value(presenter, 'isBeingPresented') and not value(presenter, 'isBeingDismissed'):
-            break
-        await asyncio.sleep(.05)
-    else:
-        return None
-    if (value(value(presenter, 'view'), 'window') is None
-            or presenter.isKindOfClass(ObjCClass('UIAlertController'))):
-        return None
-
-    response = impl.future = app.loop.create_future()
-    try:
-        presenter.presentViewController(alert, animated=False, completion=None)
-        while not response.done():
-            await asyncio.wait({response}, timeout=.1)
-            # Locking or closing video may dismiss the entire presented stack.
-            if not response.done() and (not valid() or alert.presentingViewController is None):
-                return None
-        return response.result()
-    finally:
-        presenter = alert.presentingViewController
-        if not response.done() and presenter is not None and presenter.presentedViewController == alert:
-            presenter.dismissViewControllerAnimated(False, completion=None)
 
 
 def monitor(app, changed, interrupted):

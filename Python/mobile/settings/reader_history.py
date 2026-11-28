@@ -9,6 +9,8 @@ __maintainer__ = "Marc-André Voyer"
 __email__ = "marcandre.voyer@gmail.com"
 __status__ = "Production"
 
+from services.mobile_prompts import confirm as prompt_confirm, message as prompt_message
+
 import asyncio
 import toga
 from toga.style import Pack
@@ -26,7 +28,7 @@ def controls(app, box):
             else "Clears recent files for all sources and windows, including locked credentials. "
             "Legacy encrypted reopen references are also removed. Open documents and positions are kept."
         )
-        if not await app.main_window.dialog(toga.ConfirmDialog(title, detail)):
+        if not await prompt_confirm(app.main_window, title, detail):
             return
         from services.documents.history_controls import (
             clear_saved_positions,
@@ -42,9 +44,7 @@ def controls(app, box):
             for destination in ("home", "documents"):
                 app.refresh_hub(destination)
         except (OSError, ValueError) as error:
-            await app.main_window.dialog(
-                toga.InfoDialog("Could not finish clearing history", str(error))
-            )
+            await prompt_message(app.main_window, "Could not finish clearing history", str(error))
 
     async def positions(widget, **kwargs):
         await clear(True)
@@ -83,17 +83,13 @@ def migration_controls(app, box):
             if manager is not None:
                 manager.forget_memory()
                 manager.refresh()
-            await app.main_window.dialog(
-                toga.InfoDialog(
-                    "Reader history migration",
-                    f"Migrated {result['migrated']} records. Preserved {result['preserved']} records that could not be migrated. "
-                    "Reopen affected readers to restore their saved positions.",
-                )
+            await prompt_message(app.main_window,
+                "Reader history migration",
+                f"Migrated {result['migrated']} records. Preserved {result['preserved']} records that could not be migrated. "
+                "Reopen affected readers to restore their saved positions.",
             )
         except (OSError, ValueError) as error:
-            await app.main_window.dialog(
-                toga.InfoDialog("History was preserved", str(error))
-            )
+            await prompt_message(app.main_window, "History was preserved", str(error))
         finally:
             secret = None
 

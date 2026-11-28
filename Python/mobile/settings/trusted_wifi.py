@@ -9,6 +9,8 @@ __maintainer__ = "Marc-André Voyer"
 __email__ = "marcandre.voyer@gmail.com"
 __status__ = "Production"
 
+from services.mobile_prompts import confirm as prompt_confirm, message as prompt_message
+
 import json
 import toga
 from toga.style import Pack
@@ -134,9 +136,9 @@ def show(app):
                     message = ('Wi-Fi identification needs precise foreground location access. The system cannot '
                         'show the permission prompt again. Enable location access and Precise Location for Logistics '
                         'in system Settings, then reopen this panel. You can still enter network names manually.')
-                    await app.main_window.dialog(toga.InfoDialog('Allow Wi-Fi identification', message))
+                    await prompt_message(app.main_window, 'Allow Wi-Fi identification', message)
                     return
-                if not await app.main_window.dialog(toga.ConfirmDialog('Allow Wi-Fi identification?', message)):
+                if not await prompt_confirm(app.main_window, 'Allow Wi-Fi identification?', message):
                     return
             allowed = await request_access(app)
             add_button.enabled = allowed

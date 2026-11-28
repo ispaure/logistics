@@ -107,20 +107,14 @@ class PDFAnnotationProbe(NotebookProbe):
             # awaiting manual dismissal in a disposable automated test.
             from features.pdf.mobile.annotation import annotate_pdf
             dialogs = []
-            import toga
-            real_error = toga.ErrorDialog
-            def error_dialog(title, message):
-                dialogs.append(message)
-                return real_error(title, message)
             real_dialog = app.main_window.dialog
             async def capture(dialog):
-                return None
-            toga.ErrorDialog = error_dialog
+                assert dialog.kind == 'error'
+                dialogs.append(dialog.message)
             app.main_window.dialog = capture
             try:
                 assert not await annotate_pdf(owner, owner.crypt_reader)
             finally:
-                toga.ErrorDialog = real_error
                 app.main_window.dialog = real_dialog
             assert dialogs and 'already exists' in dialogs[0], dialogs
             assert destination.read_bytes() == saved

@@ -9,6 +9,8 @@ __maintainer__ = "Marc-André Voyer"
 __email__ = "marcandre.voyer@gmail.com"
 __status__ = "Production"
 
+from services.mobile_prompts import message as prompt_message
+
 import asyncio
 from pathlib import Path
 from types import SimpleNamespace
@@ -97,7 +99,7 @@ async def favourite(app, host=None, *, session=None):
         await asyncio.to_thread(catalog(app).remember, source, title, opener, favourite=True, cipher=cipher)
         refresh(app)
     except (OSError, ValueError, PermissionError) as error:
-        await app.main_window.dialog(toga.InfoDialog('Favourite file', str(error)))
+        await prompt_message(app.main_window, 'Favourite file', str(error))
 
 
 async def favourite_resource(app, provider, path, *, kind):
@@ -135,7 +137,7 @@ def favourite_action(app, source, title, opener, cipher, *, validate=lambda: Non
                 refresh(app)
         except (OSError, ValueError) as error:
             if app.active_host:
-                await app.main_window.dialog(toga.InfoDialog(label, str(error)))
+                await prompt_message(app.main_window, label, str(error))
     return label, invoke
 
 
@@ -286,7 +288,7 @@ async def reopen(app, row, *, error_title='Open favourite'):
             if hasattr(provider, 'close'):
                 provider.close()
     except (OSError, ValueError, PermissionError) as error:
-        await app.main_window.dialog(toga.InfoDialog(error_title, str(error)))
+        await prompt_message(app.main_window, error_title, str(error))
     return False
 
 
@@ -317,7 +319,7 @@ def populate(app, container, *, heading=True, row_font=None, allow_remove=False,
                 await asyncio.to_thread(catalog(app).remove, row['id'], cipher=cipher)
                 refresh(app)
             except (OSError, ValueError, PermissionError) as error:
-                await app.main_window.dialog(toga.InfoDialog('Remove favourite', str(error)))
+                await prompt_message(app.main_window, 'Remove favourite', str(error))
         opener = toga.Button(row['title'], on_press=open_row,
                              style=Pack(height=48, flex=1))
         controls = [opener]
