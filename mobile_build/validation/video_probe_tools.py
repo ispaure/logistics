@@ -86,8 +86,14 @@ def cloud_fixtures(workspace, *, rclone=None):
     return root
 
 
-def idle_fixtures(root):
+def idle_fixtures(root, *, android=False):
     root.mkdir(parents=True, exist_ok=True)
+    if android:
+        from mobile_build.validation.video_android_audio_tail import make_fixture
+
+        source = root / 'tracks.mkv'
+        make_fixture(source, 25, 25, vp8_aac=True)
+        return source
     source = root / 'tracks.mp4'
     subprocess.run(['ffmpeg', '-hide_banner', '-loglevel', 'error', '-y',
         '-f', 'lavfi', '-i', 'testsrc2=size=128x72:rate=12',
@@ -138,7 +144,7 @@ def prepare(apk, workspace, *, cloud=False, rclone=None, decode_only=False, prob
     if not cloud and probe is None:
         fixtures += hdr_movies(workspace / 'fixtures')
     if probe == 'video_idle_probe':
-        fixtures = [(None, None, None, idle_fixtures(workspace / 'fixtures'))]
+        fixtures = [(None, None, None, idle_fixtures(workspace / 'fixtures', android=True))]
     elif probe == 'audio_route_probe':
         fixtures = [(None, None, None, audio_route_fixture(workspace / 'fixtures'))]
     elif probe == 'video_inline_subtitle_probe':
@@ -219,11 +225,16 @@ def run(apk, output, *, cloud=False, rclone=None, decode_only=False, idle_counte
         subprocess.run([str(tools / 'zipalign'), '-f', '-P', '16', '4', str(unsigned), str(aligned)], env=environment, check=True)
         subprocess.run([str(tools / 'apksigner'), 'sign', '--ks', str(key), '--ks-pass', 'pass:android',
             '--out', str(signed), str(aligned)], env=environment, check=True)
-        emulator = AndroidEmulator(environment['ANDROID_HOME'], workspace / 'device', environment=environment)
+        emulator = AndroidEmulator(environment['ANDROID_HOME'], workspace / 'device', environment=environment,
+                                   gpu='host' if idle_counters else 'auto')
         record = None
         try:
             record = emulator.start('system-images;android-36;google_apis;arm64-v8a', 'pixel_9')
             prefix = ('-s', record['serial'])
+            if idle_counters:
+                emulator.invoke(*prefix, 'shell', 'settings', 'put', 'system', 'screen_off_timeout', '600000')
+                emulator.invoke(*prefix, 'shell', 'input', 'keyevent', 'KEYCODE_WAKEUP')
+                emulator.invoke(*prefix, 'shell', 'wm', 'dismiss-keyguard')
             emulator.invoke(*prefix, 'install', str(signed), timeout=180)
             if cloud:
                 # Mount a disposable CA store inside this owned emulator. The SDK image

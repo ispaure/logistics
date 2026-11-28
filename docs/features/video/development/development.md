@@ -428,9 +428,11 @@ exact payload. Use [hardware acceptance](hardware-acceptance.md) for physical
 touch, audible sync, route changes, Split View and receivers.
 
 Run `video_probe_tools --idle-counters` with a managed `--apk` or `--ios-app`
-and a fresh `--output` directory on an owned disposable test device. The
-generated two-track clip exercises Pause, End, Replay, seek and checkpoint
-reopening. The recorded deltas cover native watchdog and timeline callbacks,
+and a fresh `--output` directory on an owned disposable test device. The Android
+probe uses VP8 with two stereo AAC tracks in Matroska and host graphics on the
+ARM64 emulator. The iOS probe uses AVC with two AAC tracks in MP4. The generated
+clips exercise Pause, End, Replay, seek and checkpoint reopening. The recorded
+deltas cover native watchdog and timeline callbacks,
 cache updates and checkpoint dispatches. Cache invalidation uses a controlled
 snapshot, while the separate cloud probe exercises the real range service.
 

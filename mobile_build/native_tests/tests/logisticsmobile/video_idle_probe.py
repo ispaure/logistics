@@ -31,7 +31,8 @@ async def exercise(app):
     try:
         if getattr(app, 'startup_task', None) is not None:
             await asyncio.shield(app.startup_task)
-        fixture = Path(__file__).with_name('video-fixtures') / 'tracks.mp4'
+        android = type(app._impl).__module__.startswith('toga_android.')
+        fixture = Path(__file__).with_name('video-fixtures') / ('tracks.mkv' if android else 'tracks.mp4')
         path = app.private_root / fixture.name
         path.write_bytes(fixture.read_bytes())
         provider = LocalFiles(path.parent)
@@ -52,6 +53,7 @@ async def exercise(app):
         owner, playback = await open_fixture()
         controller = playback.controller
         report['platform'] = 'android' if playback.android else 'ios'
+        report['fixture'] = fixture.name
         await until(lambda: playback.playing() and playback.clock() > 1000, timeout=60)
         colors = await android_frame(owner) if playback.android else None
         if not playback.android:
