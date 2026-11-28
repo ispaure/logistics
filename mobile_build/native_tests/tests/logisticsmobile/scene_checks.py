@@ -79,7 +79,26 @@ async def exercise_scenes(app):
     app.editor.value = 'Original window draft\n'
     child.editor.value = 'Independent window draft\n'
     child_key = child.current.id
-    assert not child.open_document(original)
+    from unittest.mock import patch
+    from commonUtils.ui.native.keyboard import native_value
+    from .dialog_driver import presented_ios_dialog, respond_ios_dialog
+    seen = asyncio.get_running_loop().create_future()
+    dismissed = asyncio.Event()
+    show = child.main_window.dialog
+    async def observe(dialog):
+        seen.set_result(dialog)
+        try:
+            return await show(dialog)
+        finally:
+            dismissed.set()
+    with patch.object(child.main_window, 'dialog', new=observe):
+        assert not child.open_document(original)
+        dialog = await asyncio.wait_for(seen, 5)
+        native = await presented_ios_dialog(dialog)
+        assert str(native.message) == 'This document is already open in another Logistics window.'
+        assert native_value(native.view.window).windowScene == child.native_scene
+        await respond_ios_dialog(dialog, 'ok')
+        await asyncio.wait_for(dismissed.wait(), 5)
     assert child.current.id == child_key
     child.show_settings()
     app.show_documents()

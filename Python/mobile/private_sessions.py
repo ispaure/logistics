@@ -606,7 +606,9 @@ class PrivateSessions:
         owner.initial_image_immersive = image_immersive
         def retire_open():
             bound = self.active is owner
-            self.close(session.id, discard=True, force=True)
+            closed = self.close(session.id, discard=True, force=True)
+            if closed and self.app.active_host and owner._open_presented:
+                self.app.reader_closed(session.id)
             if bound and self.app.active_host and previous is not None and previous.session.id in self.controllers:
                 previous.resume_crypt()
         remote_open = reading_capabilities(copies).remote
@@ -621,9 +623,18 @@ class PrivateSessions:
                 owner.privacy_gate = ResumePassword(password)
                 from .protection import for_app
                 for_app(self.app).changed()
+            gate = owner.privacy_gate
+            revision = getattr(gate, 'revision', None)
             opened = await owner.provider_document().opening.open(
                 copies=copies, key=key, password=password, prepared=prepared, edit=edit)
-            if not opened or not self.app.active_host or not self.app.workspace.accepts(token):
+            if (not opened or not self.app.active_host or not self.app.workspace.accepts(token)
+                    or owner.privacy_gate is not gate
+                    or (gate is not None and (gate.locked or gate.revision != revision))):
+                retire_open()
+                return False
+            try:
+                owner.document_access()
+            except (OSError, ValueError):
                 retire_open()
                 return False
             reader = owner.crypt_reader

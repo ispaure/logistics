@@ -177,6 +177,7 @@
     "resource_imports.py",
     "routes.py",
     "saved_files_ui.py",
+    "scene_browser.py",
     "screen_privacy.py",
     "session_workflows/__init__.py",
     "session_workflows/adapters.py",

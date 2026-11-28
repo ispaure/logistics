@@ -55,6 +55,26 @@ class PrivateSessionTests(unittest.TestCase):
         self.assertEqual(reopened._crypt_reader_store.provider.root, self.local)
         self.assertEqual(reopened.crypt_text.value, '# Original')
 
+    def test_adopted_reader_cannot_publish_history_after_lock_and_reauthorization(self):
+        from mobile.provider_opening import ProviderDocumentOpening
+        from services.session_auth import ResumePassword
+        gate = ResumePassword('generated-password')
+        filename = 'generated-protected.md'
+        (self.local / filename).write_text('Generated fixture')
+        publish = ProviderDocumentOpening._publish_view
+        async def revoke(opening, *args, **kwargs):
+            opened = await publish(opening, *args, **kwargs)
+            gate.lock()
+            self.assertTrue(gate.authorize(gate.revision))
+            return opened
+        manager = self.app.provider_sessions()
+        with patch.object(ProviderDocumentOpening, '_publish_view', revoke), patch.object(
+                manager, '_publish_opened_session', wraps=manager._publish_opened_session) as remember:
+            self.assertFalse(self.run_async(self.app.open_crypt(copies=self.copies, key=filename, privacy_gate=gate)))
+        remember.assert_not_awaited()
+        self.assertFalse(manager.controllers)
+        self.assertFalse(self.app.scene_manager.owners._holds)
+
     def test_open_and_resume_use_the_document_name_as_navigation_title(self):
         with patch.object(self.app, 'show_view', wraps=self.app.show_view) as present:
             first = self.open('First.md', b'# First')
