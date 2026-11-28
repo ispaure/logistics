@@ -232,7 +232,8 @@ class MobileRoutes(Routes):
             return
         action = getattr(library, 'file_action_view', None)
         chooser = getattr(library, 'folder_chooser', None)
-        if any(contains(panel, action) or contains(panel, library.view) for _, panel, _ in routes):
+        library_view = getattr(library, 'view', None)
+        if any(contains(panel, action) or contains(panel, library_view) for _, panel, _ in routes):
             library.clear_file_action()
         elif chooser is not None and any(contains(panel, chooser.view) for _, panel, _ in routes):
             library.clear_folder_chooser()
@@ -307,7 +308,7 @@ class MobileRoutes(Routes):
         chooser = getattr(library, 'folder_chooser', None)
         if chooser is not None and contains(body, chooser.view):
             if chooser.browser.search_open:
-                return self.invoke_back(chooser.browser.close_search())
+                return self.invoke_back(chooser.browser.close_search)
             if chooser.back is not None:
                 if self.guard():
                     chooser.return_to_name()

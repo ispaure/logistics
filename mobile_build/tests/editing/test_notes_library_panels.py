@@ -67,6 +67,11 @@ class NotesLibraryPanelTests(unittest.TestCase):
             self.assertIs(owner.folder_chooser.view, view)
             self.assertEqual((chooser.folder, view.location.text), ('Folder 179', location_text))
 
+            browser.open_search()
+            self.assertTrue(browser.search_open)
+            self.assertTrue(self.app.routes.system_back())
+            self.assertFalse(browser.search_open)
+            self.assertIs(owner.folder_chooser.view, view)
             self.assertTrue(self.app.routes.system_back())
             self.assertIs(owner.file_action_view, naming)
             self.assertTrue(contains(self.app.body, naming))
