@@ -84,7 +84,12 @@ static char LGVideoActionHandlerKey, LGVideoDialogHandlersKey;
     if (!settings.dialog.textFields.count) [settings dismissViewControllerAnimated:YES completion:nil];
 }
 - (void)dismissalTransitionDidEnd:(BOOL)completed {
-    if (completed) { [self.backdrop removeFromSuperview]; [NSNotificationCenter.defaultCenter removeObserver:self]; }
+    if (completed) {
+        LGVideoDeckSettings *settings = (LGVideoDeckSettings *)self.presentedViewController;
+        [settings.owner playbackDialogDismissed:settings];
+        [self.backdrop removeFromSuperview];
+        [NSNotificationCenter.defaultCenter removeObserver:self];
+    }
 }
 - (void)dealloc { [NSNotificationCenter.defaultCenter removeObserver:self]; }
 @end

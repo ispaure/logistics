@@ -97,6 +97,21 @@ selected VideoToolbox for an older packed Xvid stream. The alternative
 demuxer selected avcodec and retained the sample-buffer display and MP3
 audio decoder in the simulator. Cloud opens skip the additional header read.
 
+### VLC Cast discovery
+
+Opening the VLC receiver picker starts a scan. After dismissal, local playback
+keeps the scan and its results for up to ten seconds so reopening can show
+receivers found while the picker was closed. Reopening after the deadline
+starts a fresh scan. Closing the video or revoking access retires the scan
+immediately and discards its results. An established Cast route retains the
+scan until playback returns to the device so Android can still detect a receiver
+disconnect. iOS shows the current results each time its picker opens.
+
+`test_video_cast_discovery.py` supplies generated receiver events and a virtual
+deadline to both native discovery owners. On an owned test device, open and
+dismiss the picker and check the `VideoCastDiscovery` start and stop logs. Reopen
+before and after the ten-second deadline to check reuse and a fresh scan.
+
 ### Inline subtitle clearance
 
 The inline controllers compare the painted bounds of a supported text cue with

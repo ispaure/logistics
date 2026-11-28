@@ -1102,6 +1102,7 @@ class VideoBuildTests(unittest.TestCase):
         _, sources = load_source_modules(Path(__file__).resolve().parents[3])
         self.assertIn('features/video/playback.py', sources)
         self.assertIn('features/video/mobile/ios/VideoPlayer.m', sources)
+        self.assertIn('features/video/mobile/android/io/github/ispaure/logistics/video/CastDiscovery.java', sources)
         # Local native compilation can mask a helper omitted from staged sources.
         import re
         owner = Path(__file__).resolve().parents[3] / 'Python/features/video/mobile/ios'

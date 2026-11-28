@@ -52,7 +52,6 @@ import org.json.JSONObject;
 import org.videolan.libvlc.LibVLC;
 import org.videolan.libvlc.Media;
 import org.videolan.libvlc.MediaPlayer;
-import org.videolan.libvlc.RendererDiscoverer;
 import org.videolan.libvlc.RendererItem;
 import org.videolan.libvlc.interfaces.IMedia;
 import org.videolan.libvlc.util.VLCVideoLayout;
@@ -135,10 +134,10 @@ public final class VideoPlayer {
     String pendingSubtitleURL;
     private String selectedSubtitleURL;
     private final JSONArray subtitles;
-    private final ArrayList<RendererDiscoverer> discoverers = new ArrayList<>();
-    private final ArrayList<RendererItem> renderers = new ArrayList<>();
+    private final CastDiscovery castDiscovery;
     private ExternalVideoDisplay externalDisplay;
     private RendererItem activeRenderer;
+    private AlertDialog outputDialog;
     private android.widget.ArrayAdapter<String> outputLabels;
     private final ArrayList<Runnable> outputActions = new ArrayList<>();
     private final DisplayManager.DisplayListener outputDisplays = new DisplayManager.DisplayListener() {
@@ -205,6 +204,7 @@ public final class VideoPlayer {
         catch (Exception error) { throw new IllegalArgumentException("Invalid subtitle list", error); }
         vlc = createVlc();
         player = new MediaPlayer(vlc);
+        castDiscovery = new CastDiscovery(vlc, handler, this::updateOutputChoices, this::castReceiverRemoved);
 
         root = createRoot();
         video = new VLCVideoLayout(activity);
@@ -1954,46 +1954,52 @@ public final class VideoPlayer {
             status("Close Picture in picture before changing video output.");
             return;
         }
-        if (discoverers.isEmpty()) {
-            for (RendererDiscoverer.Description description : RendererDiscoverer.list(vlc)) {
-                RendererDiscoverer discoverer = new RendererDiscoverer(vlc, description.name);
-                discoverer.setEventListener(event -> {
-                    if (done) return;
-                    if (event.type == RendererDiscoverer.Event.ItemAdded) {
-                        event.getItem().retain(); renderers.add(event.getItem());
-                    } else if (event.type == RendererDiscoverer.Event.ItemDeleted) {
-                        RendererItem removed = event.getItem();
-                        if (renderers.remove(removed)) {
-                            if (activeRenderer == removed) {
-                                pause();
-                                selectRenderer(null);
-                                status("Cast receiver disconnected. Press Play to continue on this device.");
-                            }
-                            removed.release();
-                        }
-                    }
-                    updateOutputChoices();
-                });
-                discoverer.start(); discoverers.add(discoverer);
-            }
-        }
+        if (outputDialog != null) return;
         outputLabels = new android.widget.ArrayAdapter<>(activity, android.R.layout.simple_list_item_1);
         DisplayManager displays = (DisplayManager) activity.getSystemService(Context.DISPLAY_SERVICE);
-        updateOutputChoices();
         AlertDialog dialog = new AlertDialog.Builder(activity).setTitle("Video output")
             .setAdapter(outputLabels, (selectionDialog, index) -> {
-                if (allowed(true) && index < outputActions.size()) outputActions.get(index).run();
+                if (outputDialog != selectionDialog) return;
+                if (!allowed(true)) { revokeCastDiscovery(); return; }
+                if (index < outputActions.size()) outputActions.get(index).run();
             }).setNegativeButton("Cancel", null).create();
-        dialog.setOnDismissListener(value -> {
-            displays.unregisterDisplayListener(outputDisplays);
-            outputLabels = null;
-            outputActions.clear();
-            if (openDialog == dialog) openDialog = null;
-            scheduleControls();
-        });
-        openDialog = dialog;
-        displays.registerDisplayListener(outputDisplays, handler);
+        dialog.setOnDismissListener(value -> outputPickerDismissed(dialog));
+        openDialog = outputDialog = dialog;
         dialog.show();
+        castDiscovery.open();
+        updateOutputChoices();
+        displays.registerDisplayListener(outputDisplays, handler);
+    }
+
+    private void outputPickerDismissed(AlertDialog dialog) {
+        if (outputDialog != dialog) return;
+        outputDialog = null;
+        DisplayManager displays = (DisplayManager) activity.getSystemService(Context.DISPLAY_SERVICE);
+        displays.unregisterDisplayListener(outputDisplays);
+        outputLabels = null;
+        outputActions.clear();
+        if (openDialog == dialog) openDialog = null;
+        castDiscovery.dismiss();
+        scheduleControls();
+    }
+
+    private void closeOutputPicker() {
+        AlertDialog dialog = outputDialog;
+        if (dialog == null) return;
+        outputPickerDismissed(dialog);
+        dialog.dismiss();
+    }
+
+    private void revokeCastDiscovery() {
+        castDiscovery.stop();
+        closeOutputPicker();
+    }
+
+    private void castReceiverRemoved(RendererItem item) {
+        if (activeRenderer != item) return;
+        pause();
+        selectRenderer(null);
+        status("Cast receiver disconnected. Press Play to continue on this device.");
     }
 
     private void updateOutputChoices() {
@@ -2011,10 +2017,10 @@ public final class VideoPlayer {
             outputLabels.add(display.getName() + " · Connected display");
             outputActions.add(() -> showExternalDisplay(display));
         }
-        for (RendererItem renderer : renderers) {
+        for (RendererItem renderer : castDiscovery.items()) {
             outputLabels.add(renderer.name + " · Cast");
             outputActions.add(() -> {
-                if (!renderers.contains(renderer)) return;
+                if (!castDiscovery.contains(renderer)) return;
                 stopExternalDisplay(true);
                 selectRenderer(renderer);
             });
@@ -2031,6 +2037,7 @@ public final class VideoPlayer {
         player.setRenderer(renderer);
         activeRenderer = renderer;
         casting = renderer != null;
+        castDiscovery.casting(casting);
         inlineSubtitles.refresh();
         if (wasPlaying) startByUser();
     }
@@ -2111,6 +2118,7 @@ public final class VideoPlayer {
         if (done || lockHidden) return;
         lockHidden = true;
         pausedSeekDeadline = 0;
+        revokeCastDiscovery();
         if (optionsMenu != null) optionsMenu.dismiss();
         if (openDialog != null) { openDialog.dismiss(); openDialog = null; }
         stopExternalDisplay(false);
@@ -2232,6 +2240,7 @@ public final class VideoPlayer {
             tools.emit("paused", pausedConfirmedPosition < 0 ? "" : Long.toString(pausedConfirmedPosition));
     }
     public void background() {
+        closeOutputPicker();
         pausePresentation.clear();
         root.setKeepScreenOn(false);
         boolean pip = Build.VERSION.SDK_INT >= 26 && activity.isInPictureInPictureMode();
@@ -2258,9 +2267,7 @@ public final class VideoPlayer {
         restoreAudioCapturePolicy();
         if (Build.VERSION.SDK_INT >= 26 && focusRequest != null) audio.abandonAudioFocusRequest(focusRequest);
         else audio.abandonAudioFocus(focusListener);
-        for (RendererDiscoverer discoverer : discoverers) { discoverer.stop(); discoverer.release(); }
-        for (RendererItem item : renderers) item.release();
-        renderers.clear(); discoverers.clear();
+        castDiscovery.stop();
         player.setEventListener(null);
         player.stop(); player.release(); vlc.release();
         listener = null;

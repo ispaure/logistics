@@ -24,6 +24,7 @@
 #endif
 
 #import "ScreenAwake.m"
+#import "CastDiscovery.m"
 
 static NSString *const LGVideoChapterHint = @"Open Chapters to jump to a chapter.";
 static const int64_t LGVideoChapterRestartMilliseconds = 1000;
@@ -119,7 +120,8 @@ static NSString *LGVideoAudioLabel(NSUInteger number, NSArray<NSString *> *names
 
 @interface LGVideoController : UIViewController
     <VLCDrawable, VLCPictureInPictureDrawable, VLCPictureInPictureMediaControlling,
-     VLCMediaPlayerDelegate, CXCallObserverDelegate, UIGestureRecognizerDelegate, AVRoutePickerViewDelegate>
+     VLCMediaPlayerDelegate, CXCallObserverDelegate, UIGestureRecognizerDelegate, AVRoutePickerViewDelegate,
+     UIPopoverPresentationControllerDelegate>
 @property(nonatomic, copy) NSString *videoURL;
 @property(nonatomic) VLCMediaStats lastPlaybackStats;
 @property(nonatomic, weak) VLCMedia *statisticsMedia;
@@ -245,7 +247,8 @@ static NSString *LGVideoAudioLabel(NSUInteger number, NSArray<NSString *> *names
 @property(nonatomic, strong) id<VLCPictureInPictureWindowControlling> pipController;
 @property(nonatomic, strong) id<LGCaptionPiPControlling> captionPiP;
 @property(nonatomic, strong) LGCaptionVideoDrawable *captionDrawable;
-@property(nonatomic, strong) NSMutableArray<VLCRendererDiscoverer *> *discoverers;
+@property(nonatomic, strong) LGVideoCastDiscovery *castDiscovery;
+@property(nonatomic, weak) UIAlertController *castMenu;
 @property(nonatomic) BOOL pipActive, subtitlePiPEnabled;
 @property(nonatomic) BOOL casting;
 @property(nonatomic) BOOL retired;
@@ -278,6 +281,7 @@ static NSString *LGVideoAudioLabel(NSUInteger number, NSArray<NSString *> *names
 - (void)invalidatePiPPlaybackState;
 - (NSString *)trackKey:(VLCMediaPlayerTrack *)track;
 - (void)revokeExternalVideo;
+- (void)playbackDialogDismissed:(UIViewController *)presentation;
 - (BOOL)isExternalAudioPort:(NSString *)type;
 - (BOOL)protectedDataAvailable;
 - (VLCMediaStats)playbackStats;
@@ -369,6 +373,8 @@ typedef struct {
 
 #import "DuoDeck.m"
 
+static char LGVideoCastMenuKey;
+
 @implementation LGVideoController
 - (void)setScreenAwake:(BOOL)awake {
     if (self.holdsIdleTimer == awake) return;
@@ -428,7 +434,7 @@ typedef struct {
     } else self.player.drawable = self;
     self.player.delegate = self;
     self.player.media = [self playbackMedia];
-    self.discoverers = [NSMutableArray array];
+    self.castDiscovery = [LGVideoCastDiscovery new];
 }
 
 - (void)startPlaybackMonitoring {
@@ -1262,6 +1268,7 @@ typedef struct {
 - (void)suspendForLock {
     if (self.lockHidden) return;
     self.lockHidden = YES;
+    [self revokeCastDiscovery];
     self.pausedSeekDeadline = 0;
     [self detachAirPlay];
     [self revokeExternalVideo];
@@ -1292,6 +1299,7 @@ typedef struct {
 - (void)background {
     [self traceAirPlay:@"background"];
     [self setScreenAwake:NO];
+    [self closeCastPicker];
     [self.controlsTimer invalidate]; self.controlsTimer = nil;
     if (self.restricted) [self suspendForLock];
     else if (!self.pipActive && !self.casting && ![self hasEstablishedAirPlay] &&
@@ -1958,28 +1966,63 @@ typedef struct {
         [self showStatus:@"Use the AirPlay picker to change the current output."];
         return;
     }
-    if (![self canPlay:YES]) return;
-    if (self.discoverers.count == 0) {
-        for (VLCRendererDiscovererDescription *description in [VLCRendererDiscoverer list]) {
-            VLCRendererDiscoverer *discoverer = [[VLCRendererDiscoverer alloc] initWithName:description.name];
-            if (discoverer) { [self.discoverers addObject:discoverer]; [discoverer start]; }
-        }
-    }
+    if (![self canPlay:YES] || !self.view.window || self.castDiscovery.pickerOpen) return;
+    LGVideoCastScan *scan = [self.castDiscovery open];
     UIAlertController *menu = [self menu:@"Cast video" sender:sender];
+    self.castMenu = menu;
+    objc_setAssociatedObject(menu, &LGVideoCastMenuKey, @YES, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    menu.popoverPresentationController.delegate = self;
+    menu.presentationController.delegate = self;
+    __weak LGVideoController *weakSelf = self;
+    __weak UIAlertController *weakMenu = menu;
+    __weak LGVideoCastScan *weakScan = scan;
     [menu lg_videoAddAction:[UIAlertAction lg_videoActionWithTitle:@"This device" style:UIAlertActionStyleDefault handler:^(UIAlertAction *action) {
-        [self selectRenderer:nil];
+        [weakSelf chooseCastRenderer:nil local:YES menu:weakMenu scan:weakScan];
     }]];
-    NSUInteger count = 0;
-    for (VLCRendererDiscoverer *discoverer in self.discoverers) {
-        for (VLCRendererItem *renderer in discoverer.renderers) {
-            count++;
-            [menu lg_videoAddAction:[UIAlertAction lg_videoActionWithTitle:renderer.name style:UIAlertActionStyleDefault handler:^(UIAlertAction *action) {
-                [self selectRenderer:renderer];
-            }]];
-        }
+    for (VLCRendererItem *renderer in scan.items) {
+        __weak VLCRendererItem *weakRenderer = renderer;
+        [menu lg_videoAddAction:[UIAlertAction lg_videoActionWithTitle:renderer.name style:UIAlertActionStyleDefault handler:^(UIAlertAction *action) {
+            [weakSelf chooseCastRenderer:weakRenderer local:NO menu:weakMenu scan:weakScan];
+        }]];
     }
-    if (count == 0) menu.message = @"Looking for receivers. Open Cast again in a few seconds.";
+    if (!scan.items.count) menu.message = @"Looking for receivers. Open Cast again in a few seconds.";
+    [menu lg_videoAddAction:[UIAlertAction lg_videoActionWithTitle:@"Cancel" style:UIAlertActionStyleCancel handler:^(UIAlertAction *action) {
+        [weakSelf playbackDialogDismissed:weakMenu];
+    }]];
     [self presentPlaybackDialog:menu];
+}
+- (void)chooseCastRenderer:(VLCRendererItem *)renderer local:(BOOL)local
+                       menu:(UIAlertController *)menu scan:(LGVideoCastScan *)scan {
+    if (!menu || menu != self.castMenu || !scan || scan != self.castDiscovery.scan) return;
+    if (![self canPlay:YES]) { [self revokeCastDiscovery]; return; }
+    if (local || (renderer && [scan.items containsObject:renderer])) [self selectRenderer:renderer];
+    [self playbackDialogDismissed:menu];
+}
+- (UIAlertController *)playbackDialogForPresentation:(UIViewController *)presentation {
+    if ([presentation isKindOfClass:LGVideoDeckSettings.class]) return ((LGVideoDeckSettings *)presentation).dialog;
+    if ([presentation isKindOfClass:UIAlertController.class]) return (UIAlertController *)presentation;
+    return nil;
+}
+- (void)playbackDialogDismissed:(UIViewController *)presentation {
+    if (self.castMenu && [self playbackDialogForPresentation:presentation] == self.castMenu)
+        [self.castDiscovery dismiss];
+}
+- (void)presentationControllerDidDismiss:(UIPresentationController *)presentationController {
+    [self playbackDialogDismissed:presentationController.presentedViewController];
+}
+- (void)popoverPresentationControllerDidDismissPopover:(UIPopoverPresentationController *)popoverPresentationController {
+    [self playbackDialogDismissed:popoverPresentationController.presentedViewController];
+}
+- (void)closeCastPicker {
+    UIViewController *presented = self.presentedViewController;
+    if (self.castMenu && [self playbackDialogForPresentation:presented] == self.castMenu)
+        [presented dismissViewControllerAnimated:NO completion:nil];
+    self.castMenu = nil;
+    [self.castDiscovery dismiss];
+}
+- (void)revokeCastDiscovery {
+    [self.castDiscovery stop];
+    [self closeCastPicker];
 }
 - (void)selectRenderer:(VLCRendererItem *)renderer {
     if ([self hasAirPlay] || ![self canPlay:YES]) return;
@@ -1991,6 +2034,7 @@ typedef struct {
     [self cancelAudioSwitch];
     [self.player stop];
     self.casting = [self.player setRendererItem:renderer] && renderer != nil;
+    self.castDiscovery.casting = self.casting;
     if (self.casting) [self moveVideoToExternalHost:nil];
     [self updateScreenAwake];
     [self startByUser];
@@ -2097,6 +2141,7 @@ typedef struct {
     // Remove the movie before releasing its source. Leave the empty AVPlayer
     // available for another explicit AirPlay request in this window.
     self.retired = YES;
+    [self revokeCastDiscovery];
     self.buffering = NO;
     [self cancelAudioSwitch];
     // A closed video must not leave the window's reusable AVPlayer opted into
@@ -2125,18 +2170,11 @@ typedef struct {
     // VLC teardown joins a decoder which may synchronously enter UIKit. Keep
     // MAIN available, and ensure the *last* strong reference dies on the worker.
     __block VLCMediaPlayer *retiringPlayer = self.player;
-    __block NSMutableArray *retiringDiscoverers = self.discoverers;
     self.player = nil;
-    self.discoverers = nil;
     self.allowed = nil; self.requestPlay = nil; self.closed = nil;
     self.externalDisplayAllowed = nil; self.externalOutputChanged = nil;
-    static dispatch_queue_t teardownQueue;
-    static dispatch_once_t once;
-    dispatch_once(&once, ^{ teardownQueue = dispatch_queue_create("logistics.video.teardown", DISPATCH_QUEUE_SERIAL); });
-    dispatch_async(teardownQueue, ^{
+    dispatch_async(LGVideoTeardownQueue(), ^{
         @autoreleasepool {
-            for (VLCRendererDiscoverer *discoverer in retiringDiscoverers) [discoverer stop];
-            retiringDiscoverers = nil;
             [retiringPlayer stop];
             retiringPlayer = nil;
         }

@@ -68,11 +68,23 @@
 
 @implementation LGVideoController (PlaybackControls)
 - (void)presentPlaybackDialog:(UIAlertController *)dialog {
-    if (self.retired || self.lockHidden || ![self canPlay:NO]) return;
+    if (objc_getAssociatedObject(dialog, &LGVideoCastMenuKey) &&
+        (dialog != self.castMenu || ![self canPlay:YES])) {
+        [self playbackDialogDismissed:dialog];
+        return;
+    }
+    if (self.retired || self.lockHidden || ![self canPlay:NO]) {
+        [self playbackDialogDismissed:dialog];
+        return;
+    }
     if (self.portraitTabletop) { [self presentPortraitMenu:dialog]; return; }
     UIViewController *presented = self.presentedViewController;
     if (presented) {
-        if (![presented isKindOfClass:UIAlertController.class]) return;
+        if (![presented isKindOfClass:UIAlertController.class]) {
+            [self playbackDialogDismissed:dialog];
+            return;
+        }
+        [self playbackDialogDismissed:presented];
         [presented dismissViewControllerAnimated:NO completion:^{ [self presentPlaybackDialog:dialog]; }];
     } else {
         [self.menuOutsideTap.view removeGestureRecognizer:self.menuOutsideTap];
@@ -91,6 +103,7 @@
 - (void)dismissPlaybackMenu:(id)sender {
     [self.menuOutsideTap.view removeGestureRecognizer:self.menuOutsideTap];
     self.menuOutsideTap = nil;
+    [self playbackDialogDismissed:self.presentedViewController];
     [self.presentedViewController dismissViewControllerAnimated:YES completion:^{ [self scheduleControls]; }];
 }
 - (void)emitCommand:(NSString *)name value:(NSString *)value {
