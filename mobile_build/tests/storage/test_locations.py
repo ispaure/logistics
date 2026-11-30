@@ -17,7 +17,7 @@ from tempfile import TemporaryDirectory
 import unittest
 from mobile.locations import Locations
 from types import SimpleNamespace
-from unittest.mock import Mock
+from unittest.mock import AsyncMock, Mock
 
 
 class LocationTests(unittest.TestCase):
@@ -61,10 +61,11 @@ class LocationTests(unittest.TestCase):
 
 
 class SecondaryWindowNavigationTests(unittest.IsolatedAsyncioTestCase):
-    async def test_secondary_window_routes_explicitly_deny_local_and_remote_navigation(self):
+    async def test_secondary_window_routes_allow_local_files_and_keep_remote_on_primary(self):
         from mobile.window_scenes import workspace_class
         workspace = workspace_class()
-        host = SimpleNamespace(show_window_boundary=Mock())
+        host = SimpleNamespace(show_window_boundary=Mock(), show_files=AsyncMock(return_value=True))
         self.assertFalse(workspace.show_cloud(host))
-        self.assertFalse(await workspace.show_local_location(host))
-        self.assertEqual(host.show_window_boundary.call_count, 2)
+        self.assertTrue(await workspace.show_local_location(host))
+        host.show_files.assert_awaited_once_with(local_root=True)
+        host.show_window_boundary.assert_called_once_with()

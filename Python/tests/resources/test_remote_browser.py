@@ -351,8 +351,8 @@ class RemoteBrowserTests(QtTestCase):
 
                 copy = remote_download._copy
 
-                def throttle(arguments, *args):
-                    return copy([arguments[0], '--bwlimit', '128k', *arguments[1:]], *args)
+                def throttle(arguments, *args, **kwargs):
+                    return copy([arguments[0], '--bwlimit', '128k', *arguments[1:]], *args, **kwargs)
 
                 with patch.object(remote_download, '_copy', side_effect=throttle), \
                      patch.object(qt.QFileDialog, 'getExistingDirectory', return_value=str(copies)), \

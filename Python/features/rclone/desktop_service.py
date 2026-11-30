@@ -20,12 +20,13 @@ def _open_localcrypt(connection):
     return CryptResources(connection)
 
 
-def _open_remote(location):
+def open_remote(location, *, binary=None):
     if not isinstance(location, DesktopRemoteLocation):
         raise TypeError('Choose an explicit credential config and remote.')
     from .remote_resources import RemoteResources
     from . import executable
-    binary = executable.ensure_rclone()
+    if binary is None:
+        binary = executable.ensure_rclone()
     if binary is None:
         raise ValueError('The rclone executable is required to browse remotes.')
     return RemoteResources(location.config, location.remote, binary=binary)
@@ -41,7 +42,7 @@ def _create_service():
     return RcloneService(
         credentials=credentials,
         localcrypt=LocalCryptService(_open_localcrypt),
-        remotes=RemoteService(_open_remote),
+        remotes=RemoteService(open_remote),
         transfers=TransferService(transfer_plan))
 
 

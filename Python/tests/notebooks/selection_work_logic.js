@@ -223,6 +223,8 @@ function checkSelectionGestures(source, inputSource = '', linksSource = '', imag
     assert.equal(controls.get('pdfPassword').value,'');
     run("imageClipboard={src:'data:image/png;base64,synthetic',width:100,height:80}");
     sandbox.state.stroke_clipboard=true;
+    sandbox.state.cutout_clipboard={id:'synthetic-cutout',size:[100,80]};
+    run('imageRender()');
     const key=letter=>({key:letter,ctrlKey:true,target:{tagName:'BODY'},preventDefault(){}});
     const dispatch=letter=>document.dispatchEvent({...key(letter),type:'keydown'});
     let before=commands.length;
@@ -232,7 +234,9 @@ function checkSelectionGestures(source, inputSource = '', linksSource = '', imag
     sandbox.selected=new Set(['Pasted']);before=commands.length;dispatch('c');
     assert.equal(commands.length,before+1);assert.equal(commands.at(-1).op,'copy-strokes');
     sandbox.mode='capture';before=commands.length;dispatch('v');
-    assert.equal(commands.length,before+1);assert.equal(commands.at(-1).op,'paste-image','Capture paste uses only image clipboard');
+    assert.equal(commands.length,before+1);
+    assert.equal(commands.at(-1).op,'paste-cutout','Capture paste uses only image clipboard');
+    assert.equal(commands.at(-1).clipboard_id,'synthetic-cutout');
     sandbox.mode='ink';before=commands.length;dispatch('v');
     assert.equal(commands.length,before,'Inactive clipboard modes must not paste');
     sandbox.mode='select';

@@ -265,12 +265,14 @@ def check_paper_appearance(view, js, wait, preferences, book, output):
     })())"""
     choose('dark')
     assert js('darkNotebookPaper()')
-    assert json.loads(js(pixels)) == [[255,255,255],[0,0,0],[48,74,224],[223,191,159],[0,0,0]]
+    dark_pixels = json.loads(js(pixels))
+    assert dark_pixels == [[255,255,255],[0,0,0],[125,155,255],[223,191,159],[0,0,0]], dark_pixels
     assert Preferences(preferences.path.parent).values['notebook_paper_appearance'] == 'dark'
     view.grab().save(str(output / 'dark-paper.png'))
     choose('light')
     assert not js('darkNotebookPaper()')
-    assert json.loads(js(pixels)) == [[0,0,0],[255,255,255],[48,74,224],[32,64,96],[255,255,255]]
+    light_pixels = json.loads(js(pixels))
+    assert light_pixels == [[0,0,0],[255,255,255],[48,74,224],[32,64,96],[255,255,255]], light_pixels
     choose('system')
     assert js("darkNotebookPaper() === matchMedia('(prefers-color-scheme: dark)').matches")
     assert book.page(0).to_bytes() == original
@@ -313,6 +315,8 @@ def main(output, *, palm_only=False, laptop_only=False, native_only=False, toolb
                         return
                     if action['op'] == 'page-previews':
                         self.runJavaScript('window.notebookPagePreviews(' + json.dumps(page_previews(book, action['start'])) + ')')
+                    elif action['op'] == 'working-brush':
+                        editor.working_brush = action['brush']
                     elif action['op'] != 'document-location':
                         editor.apply(action)
                     self.runJavaScript(update_script(dict(editor.state(), **header_state)))

@@ -10,7 +10,7 @@ __email__ = "marcandre.voyer@gmail.com"
 __status__ = "Production"
 
 import asyncio
-from contextlib import contextmanager
+from contextlib import contextmanager, nullcontext
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from types import SimpleNamespace
@@ -146,7 +146,8 @@ class ContinuationTests(unittest.TestCase):
             panel = ReadAloudPanel(loop=loop, source=source, on_range=Mock(), close=Mock(),
                                    engine=Engine(loop), next_chapter=advance)
             panel.playback = SimpleNamespace(request_start=Mock(return_value=True),
-                can_start=Mock(return_value=True), changed=Mock(), dispose=Mock(), timer_changed=Mock())
+                can_start=Mock(return_value=True), changed=Mock(), dispose=Mock(), timer_changed=Mock(),
+                monitor_pending_output=lambda: nullcontext(lambda: True))
             try:
                 await panel.ready_task
                 await panel.play()

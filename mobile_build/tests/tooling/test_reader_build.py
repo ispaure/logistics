@@ -109,11 +109,8 @@ class ReaderBuildTests(unittest.TestCase):
             self.assertEqual(application.get('{http://schemas.android.com/tools}replace'), 'android:label')
             self.assertEqual(application.get('{http://schemas.android.com/apk/res/android}label'), '@string/formal_name')
             actions = ET.parse(manifest).getroot().findall("queries/intent/action")
-            self.assertEqual(len(actions), 1)
-            self.assertEqual(
-                actions[0].get("{http://schemas.android.com/apk/res/android}name"),
-                "android.intent.action.TTS_SERVICE",
-            )
+            names = [action.get('{http://schemas.android.com/apk/res/android}name') for action in actions]
+            self.assertEqual(names.count('android.intent.action.TTS_SERVICE'), 1)
 
             permissions = ET.parse(manifest).getroot().findall("uses-permission")
             removed = [item for item in permissions if item.get('{http://schemas.android.com/tools}node') == 'remove']

@@ -36,6 +36,13 @@ def protected_book():
 class PdfPrewarmTests(unittest.TestCase):
     def setUp(self):
         self.app = create_template_notebook_app(self)
+        open_resource = NotebookPanel.open_resource
+
+        def capture_panel(panel, *args, **kwargs):
+            self.opening_panel = panel
+            return open_resource(panel, *args, **kwargs)
+
+        self.enterContext(patch.object(NotebookPanel, 'open_resource', capture_panel))
 
     def blocked_classifier(self):
         started, released = threading.Event(), threading.Event()
@@ -61,10 +68,12 @@ class PdfPrewarmTests(unittest.TestCase):
                 self.assertTrue(await asyncio.to_thread(started.wait, 2))
                 await asyncio.sleep(0)
                 self.assertFalse(task.done())
-                self.assertIsNone(self.app.notebook_panel.web)
+                self.assertIsNone(self.opening_panel.web)
+                self.assertIsNone(getattr(self.app, 'notebook_panel', None))
             finally:
                 released.set()
             self.assertTrue(await task)
+            self.assertIs(self.app.notebook_panel, self.opening_panel)
             self.assertIs(self.app.notebook_panel.editor, editors[0])
             self.assertIsNotNone(self.app.notebook_panel.web)
         with patch('features.notebooks.notebook.Notebook.new', return_value=book), patch.object(Editor, 'pdf_data', classify):
@@ -81,8 +90,9 @@ class PdfPrewarmTests(unittest.TestCase):
             finally:
                 released.set()
             self.assertFalse(await task)
-            self.assertTrue(self.app.notebook_panel.closed)
-            self.assertIsNone(self.app.notebook_panel.editor)
+            self.assertTrue(self.opening_panel.closed)
+            self.assertIsNone(self.opening_panel.editor)
+            self.assertIsNone(getattr(self.app, 'notebook_panel', None))
         with patch('features.notebooks.notebook.Notebook.new', return_value=book), patch.object(Editor, 'pdf_data', classify):
             self.app.loop.run_until_complete(scenario())
 
@@ -106,8 +116,9 @@ class PdfPrewarmTests(unittest.TestCase):
                 task.cancel()
                 with self.assertRaises(asyncio.CancelledError):
                     await task
-                self.assertTrue(self.app.notebook_panel.closed)
-                self.assertIsNone(self.app.notebook_panel.editor)
+                self.assertTrue(self.opening_panel.closed)
+                self.assertIsNone(self.opening_panel.editor)
+                self.assertIsNone(getattr(self.app, 'notebook_panel', None))
             finally:
                 released.set()
         with patch('features.notebooks.notebook.Notebook.new', return_value=book), patch.object(Editor, 'pdf_data', classify):
@@ -134,7 +145,7 @@ class PdfPrewarmTests(unittest.TestCase):
             task = asyncio.create_task(open_notebook(self.app, resource=resource))
             try:
                 self.assertTrue(await asyncio.to_thread(started.wait, 2))
-                self.assertIs(self.app.notebook_panel.document.resource, resource)
+                self.assertIs(self.opening_panel.document.resource, resource)
                 provider.expired = True
             finally:
                 released.set()

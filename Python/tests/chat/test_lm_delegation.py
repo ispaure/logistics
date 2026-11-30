@@ -128,7 +128,11 @@ class DelegationTests(unittest.TestCase):
         self.store.save(self.chat)
         self.policy = {}
         self.grant = dict(profile_id='fixture', base_url=self.url, root=str(self.root))
-        self.command = [sys.executable, str(ROOT / 'logistics'), 'lm']
+        # Manager snapshots use the caller's interpreter without a checkout-local venv.
+        self.command = [sys.executable, '-I', '-c',
+                        'import sys; sys.path.insert(0, sys.argv.pop(1)); '
+                        'from features.lm.delegation.command import main; raise SystemExit(main())',
+                        str(ROOT / 'Python')]
 
     def approve(self, **fields):
         self.policy['grants'] = {'test': dict(self.grant, **fields)}
@@ -154,6 +158,7 @@ class DelegationTests(unittest.TestCase):
             args += ('--token-fd', str(r))
         child = subprocess.run([*self.command, *args], **options)
         self.assertNotIn(TOKEN, child.stdout + child.stderr)
+        self.assertTrue(child.stdout, child.stderr)
         result = json.loads(child.stdout)
         self.assertEqual(status, result['status'], (result, child.stderr))
         self.assertEqual(child.returncode == 0, status in ('complete', 'preview', 'applied', 'undone'))

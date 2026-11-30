@@ -49,6 +49,7 @@ EXPECTED_TESTS = (
     'test_mobile_markdown_preview_is_offline_and_escapes_active_content',
     'test_mobile_preferences_preserve_invalid_and_concurrent_files',
     'test_mobile_preferences_survive_restart_without_hard_links',
+    'test_old_restart_switches_migrate_to_one_choice',
     'test_legacy_visibility_never_survives_restart_or_save',
     'test_preference_writes_filter_session_only_credential_associations',
     'test_mobile_comic_reads_native_page_bytes_in_natural_order',

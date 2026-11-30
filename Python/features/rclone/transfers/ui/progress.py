@@ -142,12 +142,13 @@ def open_transfer_progress(arguments, *, source, destination, dry_run,
     observer = None
     if playback_config is not None:
         from pathlib import Path
-        from features.rclone.remote_resources import RemoteResources
+        from features.rclone.desktop_service import open_remote
+        from features.rclone.remote_access import DesktopRemoteLocation
         from ..desktop_playback import DesktopCopyFiles
         from ..playback import TransferFiles
         remote, _, folder = source.partition(':')
         try:
-            provider = RemoteResources(playback_config, remote, binary=arguments[0])
+            provider = open_remote(DesktopRemoteLocation(playback_config, remote), binary=arguments[0])
         except (OSError, ValueError):
             provider = None
         if provider is not None:

@@ -169,7 +169,7 @@ class MobileProviderCheckpointTests(TestCase):
 
             app.loop.run_until_complete(exercise())
 
-    def test_read_only_scenes_share_observation_order(self):
+    def test_read_only_document_checkpoints_follow_the_exclusive_scene_owner(self):
         import toga
         path = self.shelf / 'Fixture.pdf'
         with mobile_app(root=self.root) as app, patch('features.pdf.document.PDFDocument.open', native_pdf):
@@ -180,15 +180,18 @@ class MobileProviderCheckpointTests(TestCase):
             async def exercise():
                 reference = dict(type='local', path=str(path))
                 self.assertTrue(await _reopen_file(app, reference))
-                self.assertTrue(await _reopen_file(child, reference))
-                first, second = app.private_sessions.active, child.private_sessions.active
-                self.assertEqual(first.session.identity, second.session.identity)
-                self.assertTrue(first.session.shared_read)
-                self.assertTrue(second.session.shared_read)
+                first = app.private_sessions.active
                 await first.move_private_page(2)
-                await second.move_private_page(1)
-                # Closing the older window must not make page 3 newer again.
+                child.main_window._impl.dialog_responses.setdefault('InfoDialog', []).append(None)
+                self.assertFalse(await _reopen_file(child, reference))
+                self.assertIn('already open in another Logistics window', child.document_status.value)
                 await close_reader(app, first)
+
+                self.assertTrue(await _reopen_file(child, reference))
+                second = child.private_sessions.active
+                self.assertEqual(second.session.identity, first.session.identity)
+                self.assertEqual(second._provider_displayed_index, 2)
+                await second.move_private_page(1)
                 await close_reader(child, second)
                 self.assertTrue(await _reopen_file(app, reference))
                 self.assertEqual(app.private_sessions.active._provider_displayed_index, 1)

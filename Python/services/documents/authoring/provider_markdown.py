@@ -84,7 +84,8 @@ class ProviderMarkdown:
         reader = reader or self.host.reader()
         if reader is None:
             return
-        dirty = self.source.value != reader.text and not getattr(reader, 'read_only', False)
+        read_only = getattr(reader, 'read_only', False)
+        dirty = self.source.value != reader.text and not read_only
         self.save.enabled = dirty and not self.host.busy()
         native_toolbar = type(self.toolbar._impl).__module__.startswith('toga_iOS.')
         if dirty and not native_toolbar and self.save not in self.toolbar.children:
@@ -98,15 +99,15 @@ class ProviderMarkdown:
             self.footer.style.height = 0
         self.native_buttons[:] = [self.save] if dirty else [self.preview_button]
         reading = self.speech is not None and self.preview is not None and self.preview in self.content.children
-        state = dirty, reading
+        state = dirty, reading, read_only
         if state != self.menu_state:
             actions = list(self.action_items)
-            if not getattr(reader, 'read_only', False):
+            if not read_only:
                 actions[0:0] = [('Formatted editing', lambda: self.choose_mode('Formatted')),
                                 ('Source editing', lambda: self.choose_mode('Source'))]
-            mode = ('View source text' if getattr(reader, 'read_only', False) else 'Edit Markdown') if reading else 'View Markdown'
+            mode = ('View source text' if read_only else 'Edit Markdown') if reading else 'View Markdown'
             actions.insert(0, (mode, self.request_preview))
-            if self.host.attachment is not None:
+            if self.host.attachment is not None and not read_only:
                 from .media_attachments import LABEL
                 actions.insert(0, (LABEL, self.host.attachment))
             if reading:

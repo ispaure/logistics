@@ -41,7 +41,7 @@ class NotesDrawerTests(unittest.TestCase):
         async def exercise():
             started = asyncio.Event()
             closed = asyncio.Event()
-            dialog = object()
+            dialog = SimpleNamespace(valid=lambda: True)
 
             async def show(value):
                 self.assertIs(value, dialog)
@@ -62,10 +62,12 @@ class NotesDrawerTests(unittest.TestCase):
             drawer.action_choice = None
             choosing = asyncio.create_task(drawer.choose_action(
                 dialog, SimpleNamespace(dialog=show), apple_native=True))
-            await started.wait()
-            self.assertFalse(outside_tap.enabled)
-            drawer.cancel_action()
-            self.assertEqual(await choosing, 'cancel')
+            try:
+                await asyncio.wait_for(started.wait(), 2)
+                self.assertFalse(outside_tap.enabled)
+            finally:
+                drawer.cancel_action()
+                self.assertIsNone(await choosing)
             self.assertTrue(closed.is_set())
             self.assertTrue(outside_tap.enabled)
             self.assertIsNone(drawer.action_choice)

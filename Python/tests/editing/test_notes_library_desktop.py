@@ -1044,7 +1044,7 @@ class NotesLibraryDesktopTests(QtTestCase):
                 release.wait(5)
                 return document
             try:
-                with patch('features.notebooks.storage.NotebookDocument', side_effect=construct):
+                with patch('features.notebooks.desktop_storage.NotebookDocument', side_effect=construct):
                     window.open_note('Drawing.rmdoc')
                     self.wait_until(entered.is_set)
                     window.close()

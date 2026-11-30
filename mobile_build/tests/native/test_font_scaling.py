@@ -220,8 +220,8 @@ class FontScalingTests(unittest.TestCase):
         self.assertEqual(self.app.preferences.values['epub_justify'], 'true')
         typography = options(self.app.preferences.values)
         self.assertTrue(typography['justify'])
-        self.assertIn('p,li{text-align:var(--logistics-text-align,justify)}', css(16, 16, 'system', **typography))
-        self.assertIn('p,li{text-align:var(--logistics-text-align,start)}', css(16, 16, 'system'))
+        self.assertIn('p,li{text-align:var(--logistics-text-align,justify)', css(16, 16, 'system', **typography))
+        self.assertIn('p,li{text-align:var(--logistics-text-align,start)', css(16, 16, 'system'))
 
 
     def test_pinch_commits_once_clamps_and_updates_other_editors_of_same_format(self):

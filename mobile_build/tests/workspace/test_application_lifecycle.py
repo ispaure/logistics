@@ -32,7 +32,7 @@ class HostLifecycleTests(unittest.TestCase):
     def test_secondary_retirement_checkpoints_before_teardown_without_closing_sessions(self):
         host = self.host()
         host.checkpoint = Mock(return_value=True)
-        host.main_window = NS(on_gain_focus=Mock(), on_lose_focus=Mock(), on_resize=Mock())
+        host.main_window = NS(_impl=NS(), on_gain_focus=Mock(), on_lose_focus=Mock(), on_resize=Mock())
         host.navigation = NS(window=host.main_window, app=host)
         host.scene_manager = NS(external_comics=Mock())
         host.audio_output, host._layout_participants = Mock(), Mock()

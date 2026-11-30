@@ -10,6 +10,7 @@ __email__ = "marcandre.voyer@gmail.com"
 __status__ = "Production"
 
 from commonUtils.ui import pyside as qt
+from shiboken6 import isValid
 from services.documents.protection import document_protections
 from weakref import WeakSet
 
@@ -114,6 +115,8 @@ class PrivateViewGuard(qt.QObject):
             self.bind(current)
 
     def check_revocation(self):
+        if not isValid(self.window):
+            return
         self.follow_provider()
         try:
             for protection in self.protections:

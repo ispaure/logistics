@@ -30,9 +30,8 @@ class CameraHomeTests(unittest.TestCase):
     def test_camera_at_bottom_and_action_presents(self):
         from features.images.mobile import burst_camera
         with patch.object(burst_camera, 'available', return_value=True), patch.object(burst_camera, 'present') as present:
-            self.app.build_home()
-            heading, button = self.app.home_content.children[-2:]
-            self.assertEqual(heading.text, 'Camera')
+            home = self.app.build_home()
+            button = home.trailing.children[-1]
             self.assertEqual(button.text, 'Burst camera')
             button.on_press()
             present.assert_called_once_with(self.app)

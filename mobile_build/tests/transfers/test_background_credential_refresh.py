@@ -47,16 +47,18 @@ class HomeCredentialRefreshTests(TestCase):
         app = self.app
         root = app.home_content
         button = app.hub_controller()._home_recent_buttons[0]
-        self.assertEqual(button.leading_icons[-1][0], 'storage_crypt')
+        caption = button._source_caption
+        self.assertEqual(caption._source_caption_state[0][-1][0], 'storage_crypt')
         app.cloud_client.package_records = (dict(package_name='Saved.zip', saved=True, remotes=['Cloud'], identities={'Cloud': 'a' * 64}, crypt_identities={}),)
         app.refresh_hub('home')
         self.assertIs(app.home_content, root)
         self.assertIs(app.hub_controller()._home_recent_buttons[0], button)
-        self.assertEqual(button.leading_icons[-1][0], 'storage_unlocked')
+        self.assertIs(button._source_caption, caption)
+        self.assertEqual(caption._source_caption_state[0][-1][0], 'storage_unlocked')
         app.cloud_client.package_records = ()
         app.refresh_hub('home')
         self.assertIs(app.home_content, root)
-        self.assertEqual(button.leading_icons[-1][0], 'storage_crypt')
+        self.assertEqual(caption._source_caption_state[0][-1][0], 'storage_crypt')
 
     def test_changed_history_and_notices_still_rebuild_home(self):
         app = self.app

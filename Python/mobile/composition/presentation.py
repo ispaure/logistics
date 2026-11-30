@@ -300,9 +300,10 @@ def provider_markdown(owner, view, footer):
         def current():
             return shown(reader) and app.navigation_generation == navigation and access_stamp() == access
         source = getattr(reader, 'source', None)
+        provider = getattr(source, 'provider', None)
         if getattr(reader, 'read_only', False):
             await attachment_edit_prompt(app, current, workflow.show_editor, read_only=True)
-        elif source is None or not writable_destination(source.provider):
+        elif provider is None or not writable_destination(provider):
             from services.mobile_prompts import message
             await message(app.main_window, 'Add image or video',
                           'Choose a Markdown file in a writable ordinary local folder.', valid=current)
@@ -319,13 +320,14 @@ def provider_markdown(owner, view, footer):
                 surface = workflow.source
             else:
                 return
-            await add_markdown_media(app, workflow.attachments, source.provider, source.path,
+            await add_markdown_media(app, workflow.attachments, provider, source.path,
                                      source.expected, current=lambda: current() and not owner.cloud_busy
                                      and surface in workflow.content.children, **editor)
 
     def attachment_preview(reader, content, size, **options):
         source = getattr(reader, 'source', None)
-        ordinary = source is not None and writable_destination(source.provider)
+        provider = getattr(source, 'provider', None)
+        ordinary = provider is not None and writable_destination(provider)
         html = preview.markdown_preview(content, size, local_links=ordinary, **options)
         if ordinary:
             from services.documents.authoring.media_attachments import preview_video_links
@@ -336,17 +338,18 @@ def provider_markdown(owner, view, footer):
         from urllib.parse import parse_qs, urlsplit
         reader = owner.crypt_reader
         source = getattr(reader, 'source', None)
+        provider = getattr(source, 'provider', None)
         parsed = urlsplit(url)
         target = parse_qs(parsed.query).get('attachment', [''])[0]
-        if (parsed.hostname == 'logistics.invalid' and source is not None
-                and writable_destination(source.provider) and shown(reader)):
+        if (parsed.hostname == 'logistics.invalid' and provider is not None
+                and writable_destination(provider) and shown(reader)):
             path = relative_video(source.path, target)
             if path is not None:
                 from services.documents.mobile_storage import open_provider_document
                 async def open_video():
                     if shown(reader):
                         try:
-                            await open_provider_document(app, source.provider, path)
+                            await open_provider_document(app, provider, path)
                         except (OSError, ValueError) as error:
                             from services.mobile_prompts import message
                             await message(app.main_window, 'Could not open video', str(error),

@@ -157,13 +157,15 @@ class FooterLifetimeTests(unittest.TestCase):
     def test_real_close_guard_preserves_then_permanently_retires_footer(self):
         close = definitions('Python/mobile/reader_sessions.py', 'Readers', 'close')
         events = []
-        owner = NS(book_busy=False, request_position_flush=Mock(return_value=None), page_footer=NS(dispose=lambda: events.append('retire')),
+        owner = NS(book_busy=True, book_status=NS(text=''), request_position_flush=Mock(return_value=None),
+                   page_footer=NS(dispose=lambda: events.append('retire')),
                    suspend=lambda: events.append('suspend'))
-        app = NS(workspace=NS(close=Mock(return_value=False)), save_workspace=Mock(), reader_closed=Mock())
+        app = NS(workspace=NS(close=Mock(return_value=True)), save_workspace=Mock(), reader_closed=Mock())
         manager = NS(controllers={'key': owner}, app=app, active=object())
         self.assertFalse(close(manager, 'key'))
         self.assertEqual(events, [])
-        app.workspace.close.return_value = True
+        app.workspace.close.assert_not_called()
+        owner.book_busy = False
         self.assertTrue(close(manager, 'key'))
         self.assertEqual(events, ['retire', 'suspend'])
         self.assertNotIn('key', manager.controllers)
@@ -208,7 +210,7 @@ class FooterLifetimeTests(unittest.TestCase):
         content = Box()
         widget = Box([content, control])
         frame = NS(content=content, controls=[control], widget=widget,
-                   margin=16, top_controls=0, restore=None)
+                   margin=16, top_controls=0, restore=None, text_overlap=0)
         footer.request_edge_refresh.side_effect = lambda: self.assertIn(control, widget.children)
         immersive(frame, True, comic=True)
         footer.request_edge_refresh.assert_not_called()
