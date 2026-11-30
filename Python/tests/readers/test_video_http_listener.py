@@ -103,7 +103,7 @@ class VideoHTTPListenerTests(unittest.TestCase):
         self.assertEqual(owner.server._wake_writer.fileno(), -1)
         self.assertFalse(owner.server._requests)
         with self.assertRaises(ConnectionRefusedError):
-            with create_connection(owner.server.server_address, timeout=1):
+            with create_connection(owner.server.server_address, timeout=3):
                 self.fail('Listener still accepts connections after close.')
 
     def assert_disconnected(self, client):

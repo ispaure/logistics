@@ -83,7 +83,10 @@ class DesktopCopyFiles:
             check_local_path(local)
             stream, _ = _open_stage(local, os.O_RDONLY)
             with stream:
-                before = os.fstat(stream.fileno())
+                before = local.lstat()
+                opened = os.fstat(stream.fileno())
+                if _stamp(before)[:4] != _stamp(opened)[:4]:
+                    return
                 if type(size) is not int or before.st_size != size:
                     return
                 existing = self.files.files.get(name)
@@ -100,7 +103,8 @@ class DesktopCopyFiles:
                     if not same:
                         self.files.discard(member)
                         member = None
-                if _stamp(local.lstat()) != _stamp(before):
+                if (_stamp(local.lstat()) != _stamp(before)
+                        or _stamp(os.fstat(stream.fileno())) != _stamp(opened)):
                     return
                 member = member or self.files.member(name, size, self.provider)
                 member.ready(local, before, published=not self.staged)

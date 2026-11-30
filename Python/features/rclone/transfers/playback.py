@@ -280,8 +280,10 @@ class TransferFile:
                 return None
             raise
         with stream:
-            before = _stamp(os.fstat(stream.fileno()))
-            if self.snapshot and self.snapshot != before:
+            opened = _stamp(os.fstat(stream.fileno()))
+            # Windows can report different ctimes through a path and an open
+            # handle. Check both views against their own observations.
+            if self.snapshot and (self.snapshot != _stamp(self.local.lstat()) or self.snapshot[:4] != opened[:4]):
                 raise ValueError('The finished file changed. Reopen it.')
             if self.decode is not None:
                 if self.cipher_header is not None and stream.read(32) != self.cipher_header:
@@ -297,7 +299,8 @@ class TransferFile:
                             if self.native_stage:
                                 return None
                             raise ValueError('The staged bytes changed. Reopen the transfer.')
-            if self.snapshot and _stamp(os.fstat(stream.fileno())) != before:
+            if self.snapshot and (self.snapshot != _stamp(self.local.lstat())
+                                  or _stamp(os.fstat(stream.fileno())) != opened):
                 raise ValueError('The finished file changed during playback.')
             self.check()
             return data

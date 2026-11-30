@@ -12,9 +12,11 @@ __status__ = "Production"
 from contextlib import ExitStack, contextmanager
 from queue import Queue, Empty, Full
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from select import select
 from selectors import EVENT_READ, DefaultSelector
-from socket import SHUT_RDWR, socketpair
+from socket import SHUT_RDWR, socket, socketpair
 from socketserver import TCPServer
+import sys
 from commonUtils.runtime.operations import OperationCancelled
 from secrets import token_urlsafe
 from threading import BoundedSemaphore, Event, Lock, Thread
@@ -117,6 +119,18 @@ def read_ahead(stream, remaining, check, *, waiting=lambda active: None, stall_a
             pending.get_nowait()
 
 
+class _VideoRequestSocket(socket):
+    def recv_into(self, buffer, nbytes=0, flags=0):
+        # A pending header read must wake even if shutdown does not make the
+        # accepted socket readable. The server leaves its wake byte queued.
+        readable, _, _ = select([self, self.wake_reader], [], [], self.gettimeout())
+        if self.wake_reader in readable:
+            raise ConnectionAbortedError('Video listener closed.')
+        if not readable:
+            raise TimeoutError('Video request read timed out.')
+        return super().recv_into(buffer, nbytes, flags)
+
+
 class VideoHTTPServer(ThreadingHTTPServer):
     daemon_threads = False
 
@@ -149,6 +163,14 @@ class VideoHTTPServer(ThreadingHTTPServer):
             # The wake socket is written only after admission has stopped.
             if self._selector.select() and not self._stopping.is_set():
                 self._handle_request_noblock()
+
+    def get_request(self):
+        request, address = super().get_request()
+        if sys.platform != 'win32':
+            return request, address
+        client = _VideoRequestSocket(request.family, request.type, request.proto, fileno=request.detach())
+        client.wake_reader = self._wake_reader
+        return client, address
 
     def process_request(self, request, address):
         with self._requests_lock:
@@ -187,8 +209,6 @@ class VideoHTTPServer(ThreadingHTTPServer):
             self._wake_writer.sendall(b'\0')
             self.thread.join()
             self._selector.close()
-            self._wake_reader.close()
-            self._wake_writer.close()
             with self._requests_lock:
                 requests = tuple(self._requests)
             for request in requests:
@@ -198,7 +218,11 @@ class VideoHTTPServer(ThreadingHTTPServer):
                     request.shutdown(SHUT_RDWR)
                 except OSError:
                     pass  # The handler may have already closed this socket.
-            self.server_close()
+            try:
+                self.server_close()
+            finally:
+                self._wake_reader.close()
+                self._wake_writer.close()
 
 
 class VideoTransport:
