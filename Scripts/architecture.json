@@ -603,6 +603,43 @@
       "reason": "Verifies publication of the just-written app-owned stroke record after a write failure."
     },
     {
+      "module": "features.notebooks.source_binding",
+      "scope": "read_binding",
+      "operation": "raw-method:read_text",
+      "reason": "Read a bounded source reference under the ordinary notebook recovery key. This record belongs to app state and contains no document contents."
+    },
+    {
+      "module": "features.notebooks.source_binding",
+      "scope": "write_binding",
+      "operation": "raw-call:commonUtils.persistence.atomic_write_json",
+      "reason": "Durably publish the ordinary notebook recovery source reference in app state."
+    },
+    {
+      "module": "features.notebooks.source_binding",
+      "scope": "write_binding.observed",
+      "operation": "raw-method:read_bytes",
+      "reason": "Compare the exact app-owned source reference bytes before publication or rollback."
+    },
+    {
+      "module": "features.notebooks.source_binding",
+      "scope": "write_binding.rollback",
+      "operation": "raw-call:commonUtils.persistence.atomic.atomic_write_bytes",
+      "reason": "Restore the previous app-state source reference only while the failed publication still owns the observed bytes."
+    },
+    {
+      "module": "features.notebooks.source_binding",
+      "scope": "write_binding.rollback",
+      "operation": "raw-method:unlink",
+      "reason": "Remove the failed app-state publication when the ordinary draft had no earlier source reference."
+    },
+    {
+      "module": "features.notebooks.source_binding",
+      "scope": "release_binding",
+      "operation": "raw-method:unlink",
+      "via": "recovery.check_revision",
+      "reason": "Remove only the revision-checked recovery source reference after Save As. The original notebook and the recovery draft are preserved."
+    },
+    {
       "module": "features.pdf.backends.android",
       "scope": "_pdf_source",
       "operation": "raw-call:os.fdopen",

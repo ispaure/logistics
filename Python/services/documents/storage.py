@@ -139,6 +139,12 @@ def local_document_provider(directory):
     return LocalFiles(directory)
 
 
+def persistent_local_document(resource):
+    """Identify an ordinary local source eligible for file-backed recovery."""
+    from commonUtils.runtime.resources.local import LocalFiles
+    return resource.policy.persistent and isinstance(resource.provider, LocalFiles)
+
+
 def document_remote(provider):
     return any(getattr(source, 'remote_storage', False) for source in document_sources(provider))
 

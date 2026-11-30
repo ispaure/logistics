@@ -14,8 +14,7 @@ from pathlib import Path
 
 from commonUtils.ui import pyside as qt
 from commonUtils.ui.appearance.status_line import StatusLine
-from commonUtils.runtime.resources.local import LocalFiles
-from services.documents.storage import export_local_document, read_local_bytes, local_document_resource
+from services.documents.storage import export_local_document, read_local_bytes, local_document_resource, persistent_local_document
 from PySide6 import QtQuick, QtQuickWidgets
 from PySide6.QtWebEngineCore import QWebEnginePage, QWebEngineSettings, QWebEngineProfile, QWebEngineScript
 from PySide6.QtWebEngineWidgets import QWebEngineView
@@ -658,7 +657,7 @@ def open_workspace(parent=None, path=None, *, resource=None, document=None):
     window.destroyed.connect(lambda: _windows.remove(window) if window in _windows else None)
     try:
         if resource is not None:
-            recovery = panel.repository if isinstance(resource.provider, LocalFiles) and resource.policy.persistent else None
+            recovery = panel.repository if persistent_local_document(resource) else None
             opening, resource = resource, None
             document = open_file_notebook(opening, recovery=recovery)
         if document is not None:

@@ -5,11 +5,10 @@ from pathlib import Path
 
 from commonUtils.persistence.publication import serialize_mutation
 from commonUtils.runtime.operations import check_cancelled
-from commonUtils.runtime.resources.local import LocalFiles
-from services.documents.storage import DocumentResource
+from services.documents.storage import DocumentResource, local_document_provider, persistent_local_document
 from .notebook import DESKTOP_MAX_ARCHIVE, Notebook
 from .recovery import Repository
-from .source_binding import binding_path, read_binding, remember_source
+from .source_binding import read_binding, release_binding, remember_source
 from .storage import NotebookDocument
 
 
@@ -44,7 +43,7 @@ def _find_binding(recovery, resource, cancelled):
 def open_file_notebook(resource, *, recovery=None, key=None, binding=None, cancelled=lambda: False):
     """Take ownership of the resource and resume a matching durable draft."""
     try:
-        if resource.policy.persistent and isinstance(resource.provider, LocalFiles):
+        if persistent_local_document(resource):
             if recovery is None:
                 recovery = desktop_repository()
             if key is None:
@@ -97,7 +96,8 @@ def open_draft_notebook(recovery, key):
         document = NotebookDocument(recovery.open(key), recovery=recovery, key=key)
         document.dirty = document.source_unavailable = True
         return document
-    resource = DocumentResource(LocalFiles(binding['root']), binding['path'], max_bytes=recovery.max_bytes)
+    provider = local_document_provider(binding['root'])
+    resource = DocumentResource(provider, binding['path'], max_bytes=recovery.max_bytes)
     return open_file_notebook(resource, recovery=recovery, key=key, binding=binding)
 
 
@@ -116,10 +116,8 @@ def release_source_binding(document):
     """After Save As, leave the previous recovery available as a standalone draft."""
     if document.recovery is None or not document.dirty:
         return
-    path = binding_path(document.recovery, document.key)
     try:
-        document.recovery.check_revision(document.key, document.book)
-        path.unlink(missing_ok=True)
+        release_binding(document.recovery, document.key, document.book)
     except (OSError, ValueError) as error:
         # Saving the new file succeeded. Another editor may still own a
         # newer draft of the original, so leave that recovery available.

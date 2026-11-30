@@ -82,6 +82,13 @@ def remember_source(document, storage_root=str):
 
 
 @serialize_mutation
+def release_binding(recovery, key, notebook):
+    """Detach the current ordinary draft from its source after Save As."""
+    recovery.check_revision(key, notebook)
+    binding_path(recovery, key).unlink(missing_ok=True)
+
+
+@serialize_mutation
 def copy_page_to_draft(recovery, key, notebook, index):
     from .storage import NotebookDocument
 

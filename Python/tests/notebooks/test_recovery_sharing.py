@@ -83,7 +83,7 @@ class RecoverySharingTests(unittest.TestCase):
         from features.notebooks.recovery import RecoveryIncomplete
         from features.notebooks.storage import NotebookDocument
         from services.documents.storage import local_document_resource
-        from services.documents.mobile_storage import notebook_binding, remember_notebook_resource
+        from features.notebooks.source_binding import binding_path, remember_source
 
         with TemporaryDirectory() as directory:
             root = Path(directory)
@@ -93,8 +93,8 @@ class RecoverySharingTests(unittest.TestCase):
             repository = Repository(root / 'recovery')
             with local_document_resource(source, max_bytes=MAX_ARCHIVE) as resource:
                 document = NotebookDocument(Notebook.read(resource.read()), resource=resource,
-                    recovery=repository, changed=remember_notebook_resource)
-                remember_notebook_resource(document)
+                    recovery=repository, changed=remember_source)
+                remember_source(document)
                 editor = Editor(document.book, document.checkpoint)
                 def write_manifest(*args, **kwargs):
                     # Inject the failure after publication on every platform.
@@ -114,7 +114,7 @@ class RecoverySharingTests(unittest.TestCase):
                     self.assertEqual(len(repository.open(document.key).page(0).strokes), strokes)
                     self.assertEqual((len(editor.undo), len(editor.redo)), history)
                     self.assertTrue(document.dirty)
-                    self.assertTrue(json.loads(notebook_binding(repository, document.key).read_bytes())['dirty'])
+                    self.assertTrue(json.loads(binding_path(repository, document.key).read_bytes())['dirty'])
                     self.assertTrue(all(path.exists() for path in prior_objects),
                                     'Unconfirmed directory durability must retain the prior manifest objects')
                 with patch('features.notebooks.recovery.atomic_write_json', side_effect=OSError('Before publication')):
@@ -135,7 +135,7 @@ class RecoverySharingTests(unittest.TestCase):
         from features.notebooks.recovery import RecoveryIncomplete
         from features.notebooks.storage import NotebookDocument
         from services.documents.storage import local_document_resource
-        from services.documents.mobile_storage import notebook_binding, remember_notebook_resource
+        from features.notebooks.source_binding import binding_path, remember_source
 
         with TemporaryDirectory() as directory:
             root = Path(directory)
@@ -144,11 +144,11 @@ class RecoverySharingTests(unittest.TestCase):
             repository = Repository(root / 'recovery')
             with local_document_resource(source, max_bytes=MAX_ARCHIVE) as resource:
                 document = NotebookDocument(Notebook.read(resource.read()), resource=resource,
-                    recovery=repository, changed=remember_notebook_resource)
-                remember_notebook_resource(document)
-                binding = notebook_binding(repository, document.key)
+                    recovery=repository, changed=remember_source)
+                remember_source(document)
+                binding = binding_path(repository, document.key)
                 other = NotebookDocument(repository.open(document.key), resource=resource,
-                    recovery=repository, key=document.key, changed=remember_notebook_resource)
+                    recovery=repository, key=document.key, changed=remember_source)
                 Editor(other.book, other.checkpoint).apply(dict(op='rename', name='Other window'))
                 before = binding.read_bytes()
                 editor = Editor(document.book, document.checkpoint)
@@ -177,7 +177,7 @@ class RecoverySharingTests(unittest.TestCase):
         from features.notebooks.recovery import RecoveryIncomplete
         from features.notebooks.storage import NotebookDocument
         from services.documents.storage import local_document_resource
-        from services.documents.mobile_storage import notebook_binding, remember_notebook_resource
+        from features.notebooks.source_binding import binding_path, remember_source
 
         for rollback_fails in (False, True):
             with self.subTest(rollback_fails=rollback_fails), TemporaryDirectory() as directory:
@@ -187,9 +187,9 @@ class RecoverySharingTests(unittest.TestCase):
                 repository = Repository(root / 'recovery')
                 with local_document_resource(source, max_bytes=MAX_ARCHIVE) as resource:
                     document = NotebookDocument(Notebook.read(resource.read()), resource=resource,
-                        recovery=repository, changed=remember_notebook_resource)
-                    remember_notebook_resource(document)
-                    binding = notebook_binding(repository, document.key)
+                        recovery=repository, changed=remember_source)
+                    remember_source(document)
+                    binding = binding_path(repository, document.key)
                     before = binding.read_bytes()
                     editor = Editor(document.book, document.checkpoint)
                     def write_binding(*args, **kwargs):
@@ -343,7 +343,7 @@ class RecoverySharingTests(unittest.TestCase):
         from features.notebooks.notebook import MAX_ARCHIVE
         from features.notebooks.storage import NotebookDocument
         from services.documents.storage import DocumentResource
-        from services.documents.mobile_storage import notebook_binding, remember_notebook_resource
+        from features.notebooks.source_binding import binding_path, remember_source
 
         with TemporaryDirectory() as directory:
             root = Path(directory)
@@ -356,9 +356,9 @@ class RecoverySharingTests(unittest.TestCase):
             book = Notebook.read(resource.read())
             repository = Repository(root / 'recovery')
             document = NotebookDocument(book, resource=resource, recovery=repository,
-                                        changed=remember_notebook_resource)
-            remember_notebook_resource(document)
-            binding = notebook_binding(repository, document.key)
+                                        changed=remember_source)
+            remember_source(document)
+            binding = binding_path(repository, document.key)
             binding_before = binding.read_bytes()
             manifest = repository.root / document.key / 'state.json'
             manifest_before = manifest.read_bytes()
