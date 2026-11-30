@@ -320,7 +320,7 @@ class NotesLibrary:
         with DocumentResource(self.provider, path, max_bytes=MAX_NOTE, independent=False) as resource:
             return decode_bytes(resource.read(cancelled=cancelled)).text
 
-    def create(self, name, parent=None, *, extension='md', cancelled=lambda: False):
+    def create(self, name, parent=None, *, extension='md', notebook_max_bytes=None, cancelled=lambda: False):
         from services.documents.names import document_name
         if not self.writable:
             raise ValueError('This Notes Library is read-only.')
@@ -334,7 +334,8 @@ class NotesLibrary:
         data, limit = b'', MAX_NOTE
         if extension == 'rmdoc':
             from features.notebooks.notebook import Notebook, MAX_ARCHIVE
-            data, limit = Notebook.new(PurePosixPath(name).stem).to_bytes(), MAX_ARCHIVE
+            limit = MAX_ARCHIVE if notebook_max_bytes is None else notebook_max_bytes
+            data = Notebook.new(PurePosixPath(name).stem, max_bytes=limit).to_bytes()
         DocumentResource.publish(self.provider, path, data, max_bytes=limit, cancelled=cancelled)
         return path
 

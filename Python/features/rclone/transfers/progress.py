@@ -24,7 +24,8 @@ def _number(value):
 
 
 class RcloneProgressParser:
-    def __init__(self):
+    def __init__(self, observe=None):
+        self.observe = observe
         self.reset()
 
     def reset(self):
@@ -55,6 +56,8 @@ class RcloneProgressParser:
     def parse_record(self, record):
         if not isinstance(record, dict):
             return None
+        if self.observe is not None:
+            self.observe(record)
         message = str(record.get('msg', ''))
         stats = record.get('stats')
         level = str(record.get('level', '')).casefold()

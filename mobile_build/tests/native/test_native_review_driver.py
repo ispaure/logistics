@@ -20,6 +20,24 @@ from mobile_build.native_tests.tests.logisticsmobile.review_checks import approv
 
 
 class NativeReviewDriverTests(unittest.IsolatedAsyncioTestCase):
+    async def test_native_screenshot_retries_only_bounded_pixelcopy_timeouts(self):
+        from pathlib import Path
+        from mobile_build.native_tests.tests.logisticsmobile.fixtures import capture_window
+
+        app, path = object(), Path('native-review.png')
+        timeout = OSError('The Android window screenshot failed: PixelCopy 2.')
+        invalid = OSError('The Android window screenshot failed: PixelCopy 4.')
+        target = 'commonUtils.testing.screenshots.capture_window'
+        with patch(target, new=AsyncMock(side_effect=[timeout, path])) as capture:
+            self.assertEqual(await capture_window(app, path), path)
+            self.assertEqual(capture.await_count, 2)
+        for error, attempts in ((timeout, 3), (invalid, 1)):
+            with patch(target, new=AsyncMock(side_effect=error)) as capture:
+                with self.assertRaises(OSError) as caught:
+                    await capture_window(app, path)
+                self.assertIs(caught.exception, error)
+                self.assertEqual(capture.await_count, attempts)
+
     async def test_native_fallback_click_uses_revision_guard_and_restores_observer(self):
         from features.rclone.transfers.mobile.surface import TransferSurface
         handler = AsyncMock()

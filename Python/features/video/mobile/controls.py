@@ -83,8 +83,10 @@ class PlaybackControls:
     async def command(self, name, value):
         owner = self.owner
         if name == "airplayDetached":
-            if not owner.closed and not owner.native.airplay_active():
-                await owner.release_airplay_stream()
+            await owner.finish_airplay(int(value))
+            return
+        if name == "airplay":
+            await owner.prepare_airplay(int(value))
             return
         if owner.closed or owner.hidden or not owner.allowed():
             return
@@ -120,8 +122,6 @@ class PlaybackControls:
                 await owner.flush_progress()
             elif name == "cacheVisible":
                 owner.publish_cache_ranges()
-            elif name == "airplay":
-                await owner.prepare_airplay()
             elif name == "seek":
                 owner.native.seek(parse_time(value))
             elif name in ("previous", "next", "queue", "ended"):

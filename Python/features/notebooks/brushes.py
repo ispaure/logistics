@@ -15,6 +15,7 @@ __email__ = "marcandre.voyer@gmail.com"
 __status__ = "Production"
 
 import math
+from functools import lru_cache
 
 TOOLS = {'Ballpoint': 15, 'Fineliner': 17, 'Highlighter': 18,
          'Pencil': 14, 'Mechanical pencil': 13, 'Calligraphy': 21,
@@ -83,19 +84,28 @@ BRUSHES = {
 EXPANDED_INK_SCALE = (227 / 72) / NATIVE_SCALES[0]
 
 
-def expanded_profile(brush):
-    result = dict(brush, widths=tuple(width * EXPANDED_INK_SCALE for width in brush['widths']))
+def scaled_profile(brush, scale):
+    result = dict(brush, widths=tuple(width * scale for width in brush['widths']))
     if 'pressure_widths' in brush:
         result['pressure_widths'] = tuple(
-            (pressure, tuple(width * EXPANDED_INK_SCALE for width in widths))
+            (pressure, tuple(width * scale for width in widths))
             for pressure, widths in brush['pressure_widths'])
     if 'tilt_widths' in brush:
-        result['tilt_widths'] = tuple(width * EXPANDED_INK_SCALE for width in brush['tilt_widths'])
+        result['tilt_widths'] = tuple(width * scale for width in brush['tilt_widths'])
     return result
 
 
-EXPANDED_BRUSHES = {tool: expanded_profile(brush) for tool, brush in BRUSHES.items()}
+EXPANDED_BRUSHES = {tool: scaled_profile(brush, EXPANDED_INK_SCALE) for tool, brush in BRUSHES.items()}
 EXPANDED_BRUSHES[17]['widths'] = (6.25, 12.5, 19)
+
+
+@lru_cache(maxsize=16)
+def pdf_fit_brushes(scale):
+    """Use the Move's measured 4-unit Medium Fineliner and 30-unit Highlighter."""
+    brushes = {tool: scaled_profile(brush, scale / NATIVE_SCALES[0]) for tool, brush in BRUSHES.items()}
+    brushes[17] = scaled_profile(BRUSHES[17], scale * (4 / BRUSHES[17]['widths'][1]))
+    brushes[18]['widths'] = (30 * scale,) * 3
+    return brushes
 
 
 def valid_intensity(tool, intensity):
@@ -122,8 +132,11 @@ def validate_brush_settings(values):
         raise ValueError('Invalid brush width.')
 
 
-def native_scale(tool, width, *, expanded=False):
-    scale = NATIVE_SCALES[0 if BRUSHES[tool].get('fixed_width') else int(width) - 1]
+def native_scale(tool, width, *, expanded=False, pdf_fit_scale=None):
+    index = 0 if BRUSHES[tool].get('fixed_width') else int(width) - 1
+    if pdf_fit_scale is not None:
+        return (index + 1) * pdf_fit_scale
+    scale = NATIVE_SCALES[index]
     return scale * EXPANDED_INK_SCALE if expanded else scale
 
 
@@ -140,8 +153,11 @@ def pressure_width(brush, width, pressure):
     return curve[-1][1][width - 1]
 
 
-def stroke_points(points, tool, width, *, expanded=False):
-    brush = (EXPANDED_BRUSHES if expanded else BRUSHES)[tool]
+def stroke_points(points, tool, width, *, expanded=False, pdf_fit_scale=None):
+    brushes = EXPANDED_BRUSHES if expanded else BRUSHES
+    if pdf_fit_scale is not None:
+        brushes = pdf_fit_brushes(pdf_fit_scale)
+    brush = brushes[tool]
     tilt_widths = brush.get('tilt_widths')
     result = []
     for index, point in enumerate(points):
@@ -157,5 +173,5 @@ def stroke_points(points, tool, width, *, expanded=False):
             delta = angle - brush['nib_angle']
             value *= math.hypot(math.sin(delta), brush['nib_ratio'] * math.cos(delta))
         # Match the codec's quarter-unit precision in the live preview too.
-        result.append([x, y, pressure, max(.25, math.floor(value * 4 + .5) / 4)])
+        result.append([x, y, pressure, max(1, min(65535, math.floor(value * 4 + .5))) / 4])
     return result

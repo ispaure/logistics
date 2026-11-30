@@ -83,8 +83,16 @@ try{
     canvas.dispatchEvent(event('pointerup',72,'pen',60,60,0));
     require(captured.length===1&&captured[0].op==='stroke','Pen did not complete a stroke');
     const pressures=captured[0].points.map(p=>p[2]);
-    require(pressures.some(p=>Math.abs(p-.2)<.001)&&pressures.some(p=>Math.abs(p-.4)<.001)
-        &&pressures.some(p=>Math.abs(p-.8)<.001),'Pen/coalesced pressure was not retained');
+    require(pressures.length===3,'Pen did not retain the coalesced point');
+    if(state.iphone_duo){
+        // Duo uses the brush's fixed intensity for stylus input.
+        const brush=brushFor(inkSettings.tool);
+        const intensity=brush.default_intensity===undefined?fallbackPressure:fixedBrushPressure(inkSettings.tool);
+        require(pressures.every(p=>Math.abs(p-intensity)<.001),'Duo stylus did not keep fixed intensity');
+    }else{
+        require([.2,.4,.8].every((value,index)=>Math.abs(pressures[index]-value)<.001),
+            'Pen/coalesced pressure was not retained');
+    }
     result.pen_pressure=pressures;result.coalesced_samples=true;
     canvas.dispatchEvent(event('pointerup',71,'touch',80,80,0));
     require(captured.length===1,'Finger pan created unwanted ink');

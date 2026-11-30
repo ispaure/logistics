@@ -138,6 +138,26 @@ class DestinationWorkflowTests(unittest.TestCase):
     def test_android_move_search_keeps_browser_mounted_through_keyboard_resize(self):
         self.check_move_search_keyboard_resize('toga_android.app')
 
+    def test_android_save_uses_the_native_ime_viewport_when_the_window_size_is_stale(self):
+        from toga.style.pack import COLUMN, ROW
+
+        picker = self.picker
+        size = SimpleNamespace(width=869, height=335)
+        rect = SimpleNamespace(height=lambda: 418)
+        impl = SimpleNamespace(native=SimpleNamespace(getWindowVisibleDisplayFrame=lambda frame: None),
+                               scale_out=lambda pixels: pixels / 2.625)
+        with (patch.object(type(self.app._impl), '__module__', 'toga_android.app'),
+              patch.object(type(self.app.main_window), 'size', size),
+              patch.object(self.app.native_host, 'adapter', SimpleNamespace(impl=impl)),
+              patch.dict('sys.modules', {'android.graphics': SimpleNamespace(Rect=lambda: rect)})):
+            picker.fit_keyboard(True)
+            self.assertEqual(picker.panel.style.direction, ROW)
+            self.assertEqual(picker.picker_actions.style.direction, COLUMN)
+            self.assertIs(picker.picker_primary.parent, picker.picker_actions)
+            picker.fit_keyboard(False)
+            self.assertEqual(picker.panel.style.direction, COLUMN)
+            self.assertEqual(picker.picker_actions.style.direction, ROW)
+
     def check_move_search_keyboard_resize(self, platform):
         destination = self.root / 'Search destination'
         destination.mkdir()

@@ -21,6 +21,10 @@ def response_reasoning(delta):
     return text
 
 
+class ToolAccessDenied(ValueError):
+    """A response requested tools outside this request's capabilities."""
+
+
 class StreamDecoder:
     """SSE framing accepts arbitrary UTF-8/network boundaries and CRLF lines."""
 
@@ -76,7 +80,7 @@ class StreamDecoder:
                 or choice.get("finish_reason") in ("tool_calls", "function_call")
             ):
                 if not self.allow_tools:
-                    raise ValueError("This chat client does not execute model tools.")
+                    raise ToolAccessDenied("This chat client does not execute model tools.")
                 for fragment in delta.get("tool_calls", []):
                     index = fragment["index"]
                     if type(index) is not int or not 0 <= index < 8:

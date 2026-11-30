@@ -9,9 +9,10 @@ __maintainer__ = "Marc-André Voyer"
 __email__ = "marcandre.voyer@gmail.com"
 __status__ = "Production"
 
+from features.rclone.transfers.playback import transfer_listing
 from services.mobile_prompts import confirm as prompt_confirm
 
-from contextlib import ExitStack
+from contextlib import ExitStack, nullcontext
 from dataclasses import dataclass
 from pathlib import PurePosixPath
 from uuid import uuid4
@@ -122,11 +123,18 @@ class RemoteDownload:
                     destination_identity=destination.identity if encrypted else ''))
             check(client, job, cancelled)
             staged = temporary if self.directory else temporary + '/' + PurePosixPath(self.path).name
-            if from_zero:
-                from commonUtils.persistence.publication import rename_exclusive
-                rename_exclusive(destination.transfer_location(staged), destination.transfer_location(target))
-            else:
-                destination.rename(staged, target)
+            listing = transfer_listing(progress) if not encrypted else None
+            with listing.changed if listing is not None else nullcontext():
+                if listing is not None or from_zero:
+                    stage_path = destination.transfer_location(staged, directory=self.directory)
+                    final_path = destination.transfer_location(target, directory=self.directory)
+                if from_zero:
+                    from commonUtils.persistence.publication import rename_exclusive
+                    rename_exclusive(stage_path, final_path)
+                else:
+                    destination.rename(staged, target)
+                if listing is not None:
+                    listing.relocate(stage_path, final_path)
             return TransferOutcome('download', status='complete')
         finally:
             try:

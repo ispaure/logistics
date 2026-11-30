@@ -9,6 +9,7 @@ __maintainer__ = "Marc-André Voyer"
 __email__ = "marcandre.voyer@gmail.com"
 __status__ = "Production"
 
+from dataclasses import dataclass
 from functools import partial
 from pathlib import Path
 
@@ -20,6 +21,25 @@ from .control_icons import ICONS, button_icons, icon_button
 from .destination_controls import (DestinationActions, DestinationMessage, destination_button, destination_label,
                                    fit_destination_text)
 from .ui_metrics import DESTINATION_GAP, DESTINATION_PADDING
+
+
+@dataclass(frozen=True)
+class _PickerKeyboardLayout:
+    visible_height: float
+    searching: bool
+    hide_browser: bool
+    compact_actions: bool
+    expand_form: bool
+
+
+def _picker_keyboard_layout(*, visible_height, compact, naming, paired,
+                            editing_folder, search_active, apple, creating):
+    searching = search_active and not paired and not naming and not editing_folder
+    hide_browser = editing_folder or (compact and not paired and not searching)
+    compact_actions = (compact and not paired and not searching and visible_height < 220
+                       and (not apple or not creating))
+    expand_form = naming or editing_folder or (compact and not paired)
+    return _PickerKeyboardLayout(visible_height, searching, hide_browser, compact_actions, expand_form)
 
 
 class DestinationForm:
@@ -255,38 +275,28 @@ class DestinationForm:
         """Keep naming and completion usable without reparenting the focused input."""
         if self.panel is None or not hasattr(self, 'picker_form') or getattr(self, '_fitting_keyboard', False):
             return
-        from .keyboard import _tuck_control, reset_picker_keyboard
+        from .keyboard import _tuck_control, picker_visible_height, reset_picker_keyboard
         self._fitting_keyboard = True
         try:
             self._compact_keyboard = compact
             apple = type(self.app._impl).__module__.startswith('toga_iOS.')
             if apple and not compact:
                 reset_picker_keyboard(self)
-            def focused(control):
-                native = getattr(control._impl, 'native', None)
-                if apple:
-                    return bool(getattr(native, 'isFirstResponder', False))
-                has_focus = getattr(native, 'hasFocus', None)
-                return has_focus is not None and has_focus()
-            if not compact or focused(self.save_as_storage):
-                self._naming_keyboard_active = False
-                self._search_keyboard_active = False
-            elif focused(self.save_as_name) or focused(self.new_folder_name):
-                self._naming_keyboard_active = apple
-                self._search_keyboard_active = False
-            elif (apple or self._folder_move) and self.editor_browser.search_open and focused(self.editor_browser.search):
-                self._naming_keyboard_active = False
-                self._search_keyboard_active = True
+            self._update_keyboard_focus(compact, apple)
             naming = self.panel is self.name_panel
             paired = self.creation_layout is not None and self.creation_layout.paired
             controls = () if naming else self._browse_controls
             editing_folder = self.entering_creation_folder()
-            searching = self._search_keyboard_active and not paired and not naming and not editing_folder
+            layout = _picker_keyboard_layout(
+                visible_height=picker_visible_height(self.app, compact),
+                compact=compact, naming=naming, paired=paired, editing_folder=editing_folder,
+                search_active=self._search_keyboard_active, apple=apple, creating=self.creation_type is not None,
+            )
+            searching, hide_browser = layout.searching, layout.hide_browser
             # The search field is mounted inside the browser header or list.
             # Keep both attached while typing, with the list using the space
             # normally reserved for the destination details.
             _tuck_control(self.picker_form, searching)
-            hide_browser = editing_folder or (compact and not paired and not searching)
             if not hide_browser:
                 controls = reversed(controls)
             for control in controls:
@@ -304,11 +314,6 @@ class DestinationForm:
             # A landscape keyboard can leave only ~100 logical pixels.
             # Put full-size completion buttons beside the scrollable form;
             # stacking both areas would squash the native buttons to a sliver.
-            visible_height = self.app.main_window.size.height
-            # UIKit keeps the outer window size and reserves the keyboard in
-            # safe-area insets. Android already reports its resized viewport.
-            if compact and apple:
-                visible_height -= self.app.native_host.adapter.keyboard_inset
             if self.creation_type is not None:
                 width = (self.name_panel.style.width if paired else
                          self.app.adaptive.content_width(self.app.native_host.state.destination, margin=0))
@@ -316,11 +321,10 @@ class DestinationForm:
                 # Only collapse formats for text entry, not location browsing;
                 # retain the naming-session flag across transient focus loss.
                 format_keyboard = compact and (not apple or self._naming_keyboard_active)
-                self.creation_formats.fit(format_keyboard, visible_height - 120, width)
+                self.creation_formats.fit(format_keyboard, layout.visible_height - 120, width)
             # Creation's UIKit completion lives in its native navigation bar.
             # Other picker forms retain their existing short-viewport layout.
-            tight = (compact and not paired and not searching and visible_height < 220
-                     and (not apple or self.creation_type is None))
+            tight = layout.compact_actions
             actions = self.name_actions if naming else self.picker_actions
             changes = ((self.panel, 'direction', ROW if tight else COLUMN),
                        (actions, 'direction', COLUMN if tight else ROW),
@@ -345,7 +349,7 @@ class DestinationForm:
                             self.new_folder_form.style.update(direction=direction, gap=DESTINATION_GAP if stacked else 0)
                             self.new_folder_name.style.flex = 0 if stacked else 1
                     self.new_folder_actions.fit(available if stacked else available / 2)
-            expand_form = naming or editing_folder or (compact and not paired)
+            expand_form = layout.expand_form
             flex = 1 if expand_form else 0
             form = self.name_form if naming else self.picker_form
             if form.style.flex != flex:
@@ -379,6 +383,23 @@ class DestinationForm:
                     from .keyboard import reveal_picker_input
                     reveal_picker_input(self)
             self._keyboard_reveal = self.app.loop.call_soon(reveal)
+
+    def _update_keyboard_focus(self, compact, apple):
+        def focused(control):
+            native = getattr(control._impl, 'native', None)
+            if apple:
+                return bool(getattr(native, 'isFirstResponder', False))
+            has_focus = getattr(native, 'hasFocus', None)
+            return has_focus is not None and has_focus()
+        if not compact or focused(self.save_as_storage):
+            self._naming_keyboard_active = False
+            self._search_keyboard_active = False
+        elif focused(self.save_as_name) or focused(self.new_folder_name):
+            self._naming_keyboard_active = apple
+            self._search_keyboard_active = False
+        elif (apple or self._folder_move) and self.editor_browser.search_open and focused(self.editor_browser.search):
+            self._naming_keyboard_active = False
+            self._search_keyboard_active = True
 
     def update_effective_name(self, widget=None, **kwargs):
         if self.operation.mode != 'save':

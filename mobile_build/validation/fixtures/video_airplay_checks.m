@@ -38,7 +38,7 @@
 @property(nonatomic) BOOL fixtureDataUnavailable;
 @end
 @implementation LGVideoRouteProbe
-- (BOOL)hasAirPlayAudioRoute { return self.fixtureRoute; }
+- (NSString *)airPlayAudioRoute { return self.fixtureRoute ? @"fixture-route" : nil; }
 - (BOOL)protectedDataAvailable { return !self.fixtureDataUnavailable; }
 @end
 @interface LGVideoAirPlayChecks : UIResponder <UIApplicationDelegate, UIWindowSceneDelegate, AVPlayerItemLegibleOutputPushDelegate>
@@ -83,6 +83,9 @@
     v.allowed = ^BOOL(BOOL external) { return YES; };
     v.requestPlay = ^BOOL { return YES; };
     v.airPlayAllowed = ^BOOL { return YES; };
+    v.castTransition = ^uint64_t(NSInteger output, NSInteger action, uint64_t token) {
+        return token ?: 1; // This fixture drives synthetic receiver events on one controller.
+    };
     v.airPlayAvailable = YES;
     self.window.rootViewController = [[LGVideoNavigationController alloc] initWithRootViewController:v];
     [self.window makeKeyAndVisible];
@@ -117,6 +120,7 @@
     player.seeks = [NSMutableArray array];
     player.fixtureItem = [[LGReceiverItem alloc] initWithURL:[NSBundle.mainBundle URLForResource:@"fixture" withExtension:@"mp4"]];
     LGVideoRouteProbe *v = self.video;
+    v.airPlayCastToken = 1;
     v.airPlayPlayer = player;
     v.fixtureRoute = YES;
     v.airPlayWasExternal = NO;
@@ -556,6 +560,8 @@
     LGVideoRouteProbe *probe = [LGVideoRouteProbe new];
     probe.allowed = ^BOOL(BOOL external) { return YES; };
     probe.airPlayAllowed = ^BOOL { return YES; };
+    probe.castTransition = self.video.castTransition;
+    probe.airPlayCastToken = 1;
     LGReceiverPlayer *receiver = [LGReceiverPlayer new];
     receiver.fixtureItem = (id)item;
     receiver.fixtureExternal = YES;
@@ -787,7 +793,8 @@
     if (player.allowsExternalPlayback || player.currentItem) { [self finish:@"Timeout did not retire the failed route player"]; return; }
     LGReceiverPlayer *retry = [LGReceiverPlayer new];
     NSURL *url = [NSBundle.mainBundle URLForResource:@"fixture" withExtension:@"mp4"];
-    if (![v beginAirPlay:retry URL:url title:@"Generated media"] || v.airPlayPlayer != retry ||
+    if (![v requestAirPlayOnSelectedRoute] ||
+        ![v beginAirPlay:retry URL:url title:@"Generated media"] || v.airPlayPlayer != retry ||
         v.airPlayRecovered || v.airPlayStartPosition != position || retry.playCalls != 1) {
         [self finish:@"An explicit retry did not start a fresh player at the confirmed point"]; return;
     }

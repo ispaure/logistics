@@ -646,10 +646,14 @@ async def exercise_localcrypt(app, passed, *, notebook_images=None):
     await browser.select(entry)
     await asyncio.gather(*tuple(browser.tasks))
     assert app.selected_file()[1] == 'large-browser.cbz'
-    assert any('Title: Large native browser sentinel' == child.text for child in browser.info.children if hasattr(child, 'text'))
-    from .browser_thumbnail_checks import cached, wait_for
-    await wait_for(lambda: cached(browser, 'large-browser.cbz').startswith(b'\x89PNG'),
-                   'The large encrypted comic did not use the native cover preview')
+    fields = [child.text for child in browser.info.children if hasattr(child, 'text')]
+    assert 'Title: Large native browser sentinel' in fields, fields
+    from .browser_thumbnail_checks import cached, preview_attached, wait_for
+    # An encrypted cover is rendered on its live tile without entering the
+    # ordinary thumbnail cache.
+    await wait_for(lambda: entry.identity in browser._tile_previews and preview_attached(browser, entry.identity),
+                   'The large encrypted comic did not attach its cover preview')
+    assert not cached(browser, entry.label), 'Encrypted cover leaked into the thumbnail cache'
     await browser.activate_entry(entry)
     assert app.private_sessions.active.crypt_reader.name == 'large-browser.cbz'
     await app.show_files()
@@ -658,13 +662,13 @@ async def exercise_localcrypt(app, passed, *, notebook_images=None):
     assert browser.mode == 'List'
     browser.sort.value = 'Name Z–A'
     assert browser.entries[0].container
+    folder_parent = browser.widget.parent
     browser.search_button.on_press()
+    search = browser._search_navigation
+    assert search is not None and search.active
+    assert search.view in app.routes.body('files').children
+    assert browser.widget.parent is search.view and browser.search_panel.parent is browser.widget
     assert browser.search_open
-    header = browser.location_bar
-    # UIKit mounts search in native header actions; inline Android headers
-    # keep it in the browser body immediately beneath the folder header.
-    toolbar = getattr(header, 'native_actions', None)
-    assert browser.search_panel.parent is (toolbar if toolbar is not None else browser.widget)
     browser.search.value = 'nested-search'
     while browser.tasks:
         await asyncio.gather(*tuple(browser.tasks))
@@ -672,7 +676,12 @@ async def exercise_localcrypt(app, passed, *, notebook_images=None):
     assert [item.payload['path'] for item in browser.entries] == ['navigation/nested-search.md']
     await browser.activate_entry(browser.entries[0])
     assert app.selected_file()[1] == 'navigation/nested-search.md'
-    await app.show_files()
+    owner = app.private_sessions.active
+    assert owner is not None and owner.crypt_reader.key == 'navigation/nested-search.md', app.file_status.value
+    assert app.routes.back()
+    await wait_for(lambda: app.routes.body('files').children[0] is search.view and search.active,
+                   'Returning from the file lost the retained search')
+    assert browser.search.value == 'nested-search'
     browser.search.value = 'LARGE-BROWSER'
     while browser.tasks:
         await asyncio.gather(*tuple(browser.tasks))
@@ -687,11 +696,12 @@ async def exercise_localcrypt(app, passed, *, notebook_images=None):
         pass
     else:
         raise AssertionError('Hidden filtered selection remained actionable')
-    browser.close_search_button.on_press()
+    search.close_button.on_press()
     while browser.tasks:
         await asyncio.gather(*tuple(browser.tasks))
     assert browser.search.value == '' and not browser.search_open
     assert browser.search_panel.parent is None
+    assert not search.active and browser.widget.parent is folder_parent
     # Start a fresh navigation case and exercise the visible header control.
     # The generic history button is detached from this browser's presentation.
     # Earlier reader cases leave routes underneath the browser; enter from

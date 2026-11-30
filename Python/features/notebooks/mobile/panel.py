@@ -63,6 +63,128 @@ async def _bounded_input_result(awaitable, timeout):
             query.add_done_callback(_consume_input_result)
 
 
+class _CanvasPresentationUpdate:
+    """Deliver view state to one WebView and bridge while its layout changes."""
+
+    def __init__(self, panel):
+        self.panel, self.web, self.bridge = panel, panel.web, panel.bridge
+
+    def current(self):
+        panel = self.panel
+        return panel.web is self.web and panel.bridge is self.bridge and not panel.closed
+
+    async def run(self):
+        panel = self.panel
+        try:
+            panel.refresh_native_canvas_layout()
+            if not await self._publish_header_preferences():
+                return
+            if not await self._acknowledge_portrait_band():
+                return
+            await self._publish_fold_viewport()
+            await self._publish_paper_and_presets()
+        finally:
+            if getattr(panel, '_fold_pending', None) is asyncio.current_task():
+                panel._fold_pending = None
+                if panel._fold_refresh_requested and panel.web is self.web and panel.bridge is self.bridge:
+                    panel.app.loop.call_soon(panel.refresh_fold)
+
+    async def _publish_header_preferences(self):
+        panel, web = self.panel, self.web
+        editor = getattr(panel, 'editor', None)
+        capture = getattr(editor, 'capture_clipboard', None)
+        if capture is not None:
+            clipboard = (None if panel.cutout_restricted() else
+                         capture.state(editor.notebook))
+            if clipboard != getattr(panel, '_cutout_clipboard_sent', None):
+                accepted = await web.evaluate_javascript('window.notebookRefreshCutout?.(' + json.dumps(clipboard) + ')')
+                if not self.current():
+                    return False
+                if _input_true(accepted):
+                    panel._cutout_clipboard_sent = clipboard
+        title_layout = getattr(panel.view, '_notebook_title_layout', 'auto')
+        if title_layout != getattr(panel, '_title_layout_sent', 'auto'):
+            accepted = await web.evaluate_javascript(
+                'window.notebookTitleLayout?.(' + json.dumps(title_layout) + ')')
+            if not self.current():
+                return False
+            if _input_true(accepted):
+                panel._title_layout_sent = title_layout
+        return True
+
+    async def _acknowledge_portrait_band(self):
+        panel, web = self.panel, self.web
+        band = getattr(panel.view, '_reader_top_band_state', None)
+        candidate = band.get('notebook_candidate') if band is not None else None
+        ready = getattr(panel.view, '_notebook_dom_ready', None)
+        needs_update = candidate != ready or (candidate is None and getattr(panel, '_portrait_css_enabled', False))
+        query = getattr(panel, '_portrait_band_query', None)
+        if needs_update and (query is None or query.done()):
+            query = panel._portrait_band_query = asyncio.ensure_future(web.evaluate_javascript(
+                'window.notebookPortraitBand?.(' + json.dumps(candidate is not None) + ')'))
+            try:
+                enabled = _input_true(await _bounded_input_result(query, 1))
+            except Exception:
+                enabled = False
+            if not self.current():
+                return False
+            current = getattr(panel.view, '_reader_top_band_state', None)
+            current_candidate = current.get('notebook_candidate') if current is not None else None
+            if current_candidate == candidate and (candidate is None or candidate[0] == getattr(panel.view, '_notebook_dom_epoch', 0)):
+                panel._portrait_css_enabled = enabled
+                acknowledged = candidate if enabled else None
+                if ready != acknowledged:
+                    panel.view._notebook_dom_ready = acknowledged
+                    panel.app.adaptive.render()
+            else:
+                # Retirement/rotation invalidates this acknowledgement,
+                # even if the same numeric geometry later reappears.
+                panel.app.adaptive.render()
+                panel.app.loop.call_soon(panel.refresh_fold)
+        return True
+
+    async def _publish_fold_viewport(self):
+        panel, web, bridge = self.panel, self.web, self.bridge
+        region = panel.app.presentation.fold_division(web)
+        geometry = None
+        if region is not None and not region.vertical:
+            height = float(web._impl.native.bounds.size.height)
+            geometry = [region.y / height, (region.y + region.height) / height]
+        signature = tuple(geometry) if geometry else None
+        if panel.web is web and signature != panel._fold_signature:
+            await web.evaluate_javascript('window.notebookFold?.(' + json.dumps(geometry) + ')')
+            if panel.web is web:
+                panel._fold_signature = signature
+        insets = getattr(panel.view, '_notebook_viewport_insets', None)
+        if panel.web is web and insets != getattr(panel, '_viewport_insets_sent', None):
+            accepted = await web.evaluate_javascript(
+                'window.notebookViewportInsets?.(' + json.dumps(insets) + ')')
+            if panel.web is web and panel.bridge is bridge and _input_true(accepted):
+                panel._viewport_insets_sent = insets
+
+    async def _publish_paper_and_presets(self):
+        panel, web, bridge = self.panel, self.web, self.bridge
+        if panel.web is web and panel.bridge is bridge and hasattr(panel, '_paper_preview_sent'):
+            preview = panel.paper_preview
+            if preview != panel._paper_preview_sent:
+                accepted = await web.evaluate_javascript('window.notebookRefreshPaperPreview?.(' + json.dumps(preview) + ')')
+                if panel.web is web and panel.bridge is bridge and _input_true(accepted):
+                    panel._paper_preview_sent = preview
+            appearance = panel.paper_appearance
+            if appearance != getattr(panel, '_paper_appearance_sent', None):
+                accepted = await web.evaluate_javascript(
+                    'window.notebookRefreshPaperAppearance?.(' + json.dumps(appearance) + ')')
+                if panel.web is web and panel.bridge is bridge and _input_true(accepted):
+                    panel._paper_appearance_sent = appearance
+        if panel.web is web and hasattr(panel, '_brush_presets_sent'):
+            raw = panel.app.preferences.values.get(BRUSH_PRESETS, '[]')
+            if raw != panel._brush_presets_sent:
+                presets = json.dumps(read_presets(raw))
+                accepted = await web.evaluate_javascript('window.notebookRefreshBrushPresets?.(' + presets + ')')
+                if panel.web is web and _input_true(accepted):
+                    panel._brush_presets_sent = raw
+
+
 class _CanvasCommand:
     """Owners captured at admission, plus the response state for one JS action."""
 
@@ -280,7 +402,6 @@ class NotebookPanel:
         state = document_state(self.editor, self.document)
         if self.editor.capture_clipboard is not None and not self.cutout_restricted():
             state['cutout_clipboard'] = self.editor.capture_clipboard.state(self.editor.notebook)
-        state['brush_intensities'] = self.editor.brush_intensities
         state['brush_preset_limit'] = TOOLBAR_PRESET_LIMIT
         state['brush_presets'] = read_presets(self.app.preferences.values.get(BRUSH_PRESETS, '[]'))
         if self.document is not None and self.document.resource is not None:
@@ -305,8 +426,12 @@ class NotebookPanel:
         state['pressure_stylus_only'] = is_boox(self.view)
         state['tablet'] = tablet_viewport(self.web)
         state['iphone_duo'] = self.app.presentation.is_iphone_duo()
-        from .ios_photos import photo_sources
-        state['photo_sources'] = photo_sources(self.web)
+        if self.web is not None and native_backend(self.web).startswith('toga_android.'):
+            from .android_photos import photo_sources
+            state['photo_sources'] = photo_sources(self.app)
+        else:
+            from .ios_photos import photo_sources
+            state['photo_sources'] = photo_sources(self.web)
         return state
 
     def cutout_restricted(self):
@@ -525,96 +650,8 @@ class NotebookPanel:
             self._fold_refresh_requested = True
             return
         self._fold_refresh_requested = False
-        web = self.web
-        bridge = self.bridge
-        async def update():
-            try:
-                self.refresh_native_canvas_layout()
-                if self.editor.capture_clipboard is not None:
-                    clipboard = (None if self.cutout_restricted() else
-                                 self.editor.capture_clipboard.state(self.editor.notebook))
-                    if clipboard != getattr(self, '_cutout_clipboard_sent', None):
-                        accepted = await web.evaluate_javascript('window.notebookRefreshCutout?.(' + json.dumps(clipboard) + ')')
-                        if self.web is not web or self.bridge is not bridge or self.closed:
-                            return
-                        if _input_true(accepted):
-                            self._cutout_clipboard_sent = clipboard
-                title_layout = getattr(self.view, '_notebook_title_layout', 'auto')
-                if title_layout != getattr(self, '_title_layout_sent', 'auto'):
-                    accepted = await web.evaluate_javascript(
-                        'window.notebookTitleLayout?.(' + json.dumps(title_layout) + ')')
-                    if self.web is not web or self.bridge is not bridge or self.closed:
-                        return
-                    if _input_true(accepted):
-                        self._title_layout_sent = title_layout
-                band = getattr(self.view, '_reader_top_band_state', None)
-                candidate = band.get('notebook_candidate') if band is not None else None
-                ready = getattr(self.view, '_notebook_dom_ready', None)
-                needs_update = candidate != ready or (candidate is None and getattr(self, '_portrait_css_enabled', False))
-                query = getattr(self, '_portrait_band_query', None)
-                if needs_update and (query is None or query.done()):
-                    query = self._portrait_band_query = asyncio.ensure_future(web.evaluate_javascript(
-                        'window.notebookPortraitBand?.(' + json.dumps(candidate is not None) + ')'))
-                    try:
-                        enabled = _input_true(await _bounded_input_result(query, 1))
-                    except Exception:
-                        enabled = False
-                    if self.web is not web or self.bridge is not bridge or self.closed:
-                        return
-                    current = getattr(self.view, '_reader_top_band_state', None)
-                    current_candidate = current.get('notebook_candidate') if current is not None else None
-                    if current_candidate == candidate and (candidate is None or candidate[0] == getattr(self.view, '_notebook_dom_epoch', 0)):
-                        self._portrait_css_enabled = enabled
-                        acknowledged = candidate if enabled else None
-                        if ready != acknowledged:
-                            self.view._notebook_dom_ready = acknowledged
-                            self.app.adaptive.render()
-                    else:
-                        # Retirement/rotation invalidates this acknowledgement,
-                        # even if the same numeric geometry later reappears.
-                        self.app.adaptive.render()
-                        self.app.loop.call_soon(self.refresh_fold)
-                region = self.app.presentation.fold_division(web)
-                geometry = None
-                if region is not None and not region.vertical:
-                    height = float(web._impl.native.bounds.size.height)
-                    geometry = [region.y / height, (region.y + region.height) / height]
-                signature = tuple(geometry) if geometry else None
-                if self.web is web and signature != self._fold_signature:
-                    await web.evaluate_javascript('window.notebookFold?.(' + json.dumps(geometry) + ')')
-                    if self.web is web:
-                        self._fold_signature = signature
-                insets = getattr(self.view, '_notebook_viewport_insets', None)
-                if self.web is web and insets != getattr(self, '_viewport_insets_sent', None):
-                    accepted = await web.evaluate_javascript(
-                        'window.notebookViewportInsets?.(' + json.dumps(insets) + ')')
-                    if self.web is web and self.bridge is bridge and _input_true(accepted):
-                        self._viewport_insets_sent = insets
-                if self.web is web and self.bridge is bridge and hasattr(self, '_paper_preview_sent'):
-                    preview = self.paper_preview
-                    if preview != self._paper_preview_sent:
-                        accepted = await web.evaluate_javascript('window.notebookRefreshPaperPreview?.(' + json.dumps(preview) + ')')
-                        if self.web is web and self.bridge is bridge and _input_true(accepted):
-                            self._paper_preview_sent = preview
-                    appearance = self.paper_appearance
-                    if appearance != getattr(self, '_paper_appearance_sent', None):
-                        accepted = await web.evaluate_javascript(
-                            'window.notebookRefreshPaperAppearance?.(' + json.dumps(appearance) + ')')
-                        if self.web is web and self.bridge is bridge and _input_true(accepted):
-                            self._paper_appearance_sent = appearance
-                if self.web is web and hasattr(self, '_brush_presets_sent'):
-                    raw = self.app.preferences.values.get(BRUSH_PRESETS, '[]')
-                    if raw != self._brush_presets_sent:
-                        presets = json.dumps(read_presets(raw))
-                        accepted = await web.evaluate_javascript('window.notebookRefreshBrushPresets?.(' + presets + ')')
-                        if self.web is web and _input_true(accepted):
-                            self._brush_presets_sent = raw
-            finally:
-                if getattr(self, '_fold_pending', None) is asyncio.current_task():
-                    self._fold_pending = None
-                    if self._fold_refresh_requested and self.web is web and self.bridge is bridge:
-                        self.app.loop.call_soon(self.refresh_fold)
-        self._fold_pending = self.app.loop.create_task(update())
+        update = _CanvasPresentationUpdate(self)
+        self._fold_pending = self.app.loop.create_task(update.run())
 
     def navigate(self, widget, url, **kwargs):
         if self.busy or self.closed or not self.app.active_host or widget is not self.web:
@@ -643,6 +680,7 @@ class NotebookPanel:
         status = getattr(self, 'status', None)
         if status is not None:
             status.text = message
+            status._reader_warning_message = message
             self.view._native_reader_status = status
             render = getattr(getattr(self.app, 'adaptive', None), 'render', None)
             if render is not None:
@@ -878,7 +916,6 @@ class NotebookPanel:
     async def _insert_photo(self, command):
         from commonUtils.formats.image_headers import image_header
         from ..images import image_source
-        from .ios_photos import choose_photo
 
         action, editor = command.action, command.editor
         page = editor.notebook.pages[editor.index]
@@ -888,7 +925,13 @@ class NotebookPanel:
             raise ValueError('Choose an editable page and a visible layer before inserting a photo.')
         if editor.notebook.content.get('fileType') == 'pdf' and editor.pdf_data() is None:
             raise ValueError('Unlock the PDF before inserting a photo.')
-        data = await command.canvas.wait(choose_photo(command.web, action['source']))
+        if getattr(command.web, '_impl', None) is not None and native_backend(command.web).startswith('toga_android.'):
+            from .android_photos import choose_photo
+            pending = choose_photo(self.app, action['source'])
+        else:
+            from .ios_photos import choose_photo
+            pending = choose_photo(command.web, action['source'])
+        data = await command.canvas.wait(pending)
         if (data is None or self.closed or not self.app.active_host or self.web is not command.web
                 or self.editor is not editor or command.canvas is not self.bridge
                 or editor.notebook.pages[editor.index] is not page):
@@ -1006,6 +1049,33 @@ class NotebookPanel:
     async def save_as(self, prepared):
         await self.app.editor_picker().show_notebook_destination(self)
 
+    async def copy_page_to(self, key):
+        from services.documents.mobile_notebooks import panels
+        from ..protocol import page_appended_script
+        from ..source_binding import copy_page_to_draft
+        source = self.editor
+        target = next((panel for panel in panels(self.app).values()
+                       if panel is not self and panel.key == key and panel.editor is not None and not panel.closed), None)
+        if target is None:
+            return await asyncio.to_thread(copy_page_to_draft, self.repository, key, source.notebook, source.index)
+        if target.busy or target.editor.checkpoint_unconfirmed:
+            raise ValueError('The receiving notebook has an edit or save in progress. Try again after it finishes.')
+        target.busy = True
+        try:
+            editor, document = target.editor, target.document
+            await asyncio.to_thread(editor.copy_page_from, source.notebook, source.index)
+            if target.web is not None and not target.closed and target.editor is editor:
+                try:
+                    await target._respond(target.web, page_appended_script(editor, document),
+                                          target.bridge, release_busy=False)
+                except RetiredCanvas:
+                    pass
+                except Exception:
+                    target._response_unavailable()
+            return document is not None and (document.resource is not None or document.source_unavailable)
+        finally:
+            target.busy = False
+
     def transfer_panel(self):
         for child in list(self.view.children):
             self.view.remove(child)
@@ -1017,17 +1087,14 @@ class NotebookPanel:
         for key, name in self.repository.list():
             if key == self.key:
                 continue
-            async def transfer(widget, key=key, **kwargs):
+            async def transfer(widget, key=key, name=name, **kwargs):
                 if self.busy:
                     return
                 self.busy = True
                 try:
-                    def copy_page():
-                        target = self.repository.open(key)
-                        target.copy_page(self.editor.notebook, self.editor.index)
-                        self.repository.save(key, target)
-                    await asyncio.to_thread(copy_page)
-                    status.text = 'Page copied. Both notebooks are saved.'
+                    file_backed = await self.copy_page_to(key)
+                    status.text = (f'Page copied to the draft of {name}. Open it and save to write the copy to a file.'
+                                   if file_backed else f'Page copied to {name}.')
                 except Exception as error:
                     status.text = str(error)
                 finally:

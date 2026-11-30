@@ -27,6 +27,10 @@ def open_download_progress(provider, path, destination, *, published=lambda dest
     from features.rclone.transfers.progress import RcloneProgressParser
     from features.rclone.transfers.remote_download import download_remote_item
 
+    from ..playback import TransferFiles
+    from .playback import TransferFileControls
+    files = TransferFiles(provider.check)
+
     class DownloadRunner(qt.QObject):
         output = qt.Signal(str)
         status = qt.Signal(str, int, str)
@@ -54,7 +58,7 @@ def open_download_progress(provider, path, destination, *, published=lambda dest
             from features.rclone.transfers.download_recovery import RestartRequired
             try:
                 return download_remote_item(provider, path, destination,
-                    cancelled=self.cancelled.is_set, progress=self.report, resume_key=resume_key, from_zero=from_zero, approved=approved)
+                    cancelled=self.cancelled.is_set, progress=self.report, listing=files, resume_key=resume_key, from_zero=from_zero, approved=approved)
             except RestartRequired as error:
                 self.restart_offered = True
                 self.checkpoint = error.checkpoint
@@ -62,6 +66,7 @@ def open_download_progress(provider, path, destination, *, published=lambda dest
             except OperationCancelled:
                 return None
             finally:
+                files.stop()
                 self.release()
 
         def report(self, stats):
@@ -101,6 +106,8 @@ def open_download_progress(provider, path, destination, *, published=lambda dest
             context={'operation': 'Pull', 'source': provider.storage_label, 'destination': str(destination),
                      'notify_transfer': True},
             presentation=transfer_presentation(dry_run=False))
+        window.destroyed.connect(provider.acquire())
+        window.transfer_files = TransferFileControls(window, files)
         def offer_restart(result):
             if window.runner.restart_offered:
                 button = qt.QPushButton('Download from byte zero')
@@ -127,18 +134,51 @@ def open_download_progress(provider, path, destination, *, published=lambda dest
 
 def open_transfer_progress(arguments, *, source, destination, dry_run,
                            credential_path, revoked, cancelled, session_bound,
-                           environment=None):
+                           environment=None, playback_config=None):
     """Launch the existing process window and bind rclone presentation/lifetime."""
     from commonUtils.ui.tasks.process_progress import open_process
     from features.rclone.transfers.progress import RcloneProgressParser
 
+    observer = None
+    if playback_config is not None:
+        from pathlib import Path
+        from features.rclone.remote_resources import RemoteResources
+        from ..desktop_playback import DesktopCopyFiles
+        from ..playback import TransferFiles
+        remote, _, folder = source.partition(':')
+        try:
+            provider = RemoteResources(playback_config, remote, binary=arguments[0])
+        except (OSError, ValueError):
+            provider = None
+        if provider is not None:
+            release = provider.acquire()
+            files = TransferFiles(provider.check)
+            observer = DesktopCopyFiles(files, provider, folder.strip('/'), Path(destination).resolve())
+            arguments = [arguments[0], '--log-level', 'INFO', *arguments[1:]]
     window = open_process('rclone sync (dry run)' if dry_run else 'rclone sync',
-        arguments[0], arguments[1:], parser=RcloneProgressParser(),
+        arguments[0], arguments[1:], parser=RcloneProgressParser(observer.record if observer else None),
         context={'operation': 'Sync (dry run)' if dry_run else 'Sync',
                  'source': source, 'destination': destination, 'dry_run': dry_run,
                  'notify_transfer': not dry_run, 'transfer_revoked': revoked},
         presentation=transfer_presentation(dry_run=dry_run, show_removals=True),
         **({'environment': environment} if environment is not None else {}))
+    if observer is not None:
+        from threading import Thread
+        from .playback import TransferFileControls
+        from services.documents.ui.private_views import protect_private_view
+        protect_private_view(window, provider)
+        window.transfer_files = TransferFileControls(window, files)
+        window.destroyed.connect(release)
+        worker_release = provider.acquire()
+        def finish(*_):
+            def retire():
+                try:
+                    observer.drain()
+                    files.stop()
+                finally:
+                    worker_release()
+            Thread(target=retire, name='Logistics copy receipt retirement').start()
+        window.runner.completed.connect(finish)
     watch_transfer(window, credential_path, revoked, cancelled, session_bound=session_bound)
     return window
 

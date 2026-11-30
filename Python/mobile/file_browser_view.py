@@ -410,17 +410,7 @@ class LocalFileBrowser(FileBrowser):
         if mode == 'Tiles':
             position = self._tile_anchor_position()
             self._update_tile_window(position)
-            impl = self._tile_scroll._impl
-            if type(impl).__module__.startswith('toga_iOS.'):
-                # The Toga setter animates on iOS. Finish this mode change
-                # immediately so a second tap captures the intended tile row.
-                from rubicon.objc import CGPoint
-                restore = getattr(self, '_tile_restore', None)
-                if restore is not None:
-                    restore.cancel()
-                impl.native.layoutIfNeeded()
-                position = min(position, self._tile_scroll.max_vertical_position)
-                impl.native.setContentOffset(CGPoint(0, position), animated=False)
+            if self._restore_apple_tile_position(position):
                 return
         else:
             index = self._list_indices.get(anchor, 0)
@@ -488,14 +478,7 @@ class LocalFileBrowser(FileBrowser):
                 if not getattr(self, '_tile_updating', False) and self._tile_row_views:
                     # A circle changes each caption's geometry. Rebuild only
                     # the recycled viewport and keep its original scroll offset.
-                    position = self.vertical_position
-                    for row in tuple(self._tile_row_views.values()):
-                        self._tile_rows.remove(row)
-                    self._tile_row_views.clear()
-                    for identity in tuple(self._tile_cards):
-                        self._retire_tile(identity)
-                    self._tile_range = None
-                    self._update_tile_window(position)
+                    self._rebuild_tile_window(self.vertical_position)
                     return
             for entry, card, _, _, _ in self._tile_cards.values():
                 if hasattr(card, '_tile_selection'):

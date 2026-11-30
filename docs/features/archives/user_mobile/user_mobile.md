@@ -8,7 +8,7 @@ from File Browser. ZIP and CBZ keep their existing reader action, so use
 ## Create from a selection
 
 1. Open the folder actions and choose **Select items**. Tap the files and folders
-   to include, then tap **Create archive…** in the selection bar.
+   to include, then tap **Archive** in the selection bar.
 2. Browse to an on-device destination, enter a name, and select ZIP, TAR, TAR.GZ
    or TAR.XZ.
 3. Tap **Create here**. If that name is already in use, choose a new name. Keep
@@ -40,8 +40,8 @@ password and runtime support. For a protected EPUB, CBZ or ZIP, choose
 
 ## Return to an archive
 
-Use **Documents → Open** to return to the retained archive view. **Close archive**
-closes that view. **Recent** reopens a recently managed archive, and **Favourite
+Use **Documents → Recent** to return to the retained archive view or reopen
+a recently managed archive. **Close archive** closes the view, and **Favourite
 archive** adds a shortcut to **Favourites**. If a file was removed outside
 Logistics, Recent hides its missing entry and a favourite reports that the
 file is unavailable. You can remove that favourite.

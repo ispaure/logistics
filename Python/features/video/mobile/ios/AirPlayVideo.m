@@ -31,42 +31,96 @@ static NSString *LGAirPlayTrackKey(AVMediaSelectionOption *option, AVMediaSelect
 
 static NSString * const LGAirPlaySelectedPrompt = @"TV selected. Press Play to watch on TV or choose iPhone in AirPlay.";
 
+@interface LGVideoRoutePicker : AVRoutePickerView
+@property(nonatomic, copy) BOOL (^canOpen)(void);
+@end
+
+@implementation LGVideoRoutePicker
+- (UIView *)hitTest:(CGPoint)point withEvent:(UIEvent *)event {
+    return self.canOpen && self.canOpen() ? [super hitTest:point withEvent:event] : nil;
+}
+@end
+
 // Keep the Logistics deck in front of AVKit so the phone and Siri Remote
 // control the same playback clock during native AirPlay.
 @implementation LGVideoController (AirPlay)
 - (void)installAirPlayControls {
-    self.airPlayPicker = [[AVRoutePickerView alloc] initWithFrame:CGRectZero];
+    LGVideoRoutePicker *picker = [[LGVideoRoutePicker alloc] initWithFrame:CGRectZero];
+    __weak LGVideoController *owner = self;
+    picker.canOpen = ^BOOL { return [owner canOpenAirPlayPicker]; };
+    self.airPlayPicker = picker;
     self.airPlayPicker.prioritizesVideoDevices = YES;
     self.airPlayPicker.tintColor = UIColor.whiteColor;
     self.airPlayPicker.delegate = self;
     self.airPlayPicker.accessibilityIdentifier = @"video.AirPlay";
     self.airPlayPicker.accessibilityLabel = @"AirPlay";
-    [self.airPlayPicker.widthAnchor constraintEqualToConstant:48].active = YES;
+    NSLayoutConstraint *pickerWidth = [self.airPlayPicker.widthAnchor constraintEqualToConstant:48];
+    pickerWidth.priority = UILayoutPriorityRequired - 1;
+    pickerWidth.active = YES;
     [self.airPlayPicker.heightAnchor constraintEqualToConstant:48].active = YES;
     [self.transport addArrangedSubview:self.airPlayPicker];
+    self.airPlayDisabled = [UIButton buttonWithType:UIButtonTypeSystem];
+    [self.airPlayDisabled setImage:[UIImage systemImageNamed:@"airplay.video"] forState:UIControlStateNormal];
+    self.airPlayDisabled.tintColor = [UIColor colorWithWhite:1 alpha:.4];
+    self.airPlayDisabled.enabled = NO;
+    self.airPlayDisabled.isAccessibilityElement = YES;
+    self.airPlayDisabled.accessibilityTraits = UIAccessibilityTraitButton | UIAccessibilityTraitNotEnabled;
+    self.airPlayDisabled.accessibilityIdentifier = @"video.AirPlay.disabled";
+    NSLayoutConstraint *disabledWidth = [self.airPlayDisabled.widthAnchor constraintEqualToConstant:48];
+    disabledWidth.priority = UILayoutPriorityRequired - 1;
+    disabledWidth.active = YES;
+    [self.airPlayDisabled.heightAnchor constraintEqualToConstant:48].active = YES;
+    [self.transport addArrangedSubview:self.airPlayDisabled];
+    [self refreshAirPlayPicker];
 }
 
-- (BOOL)hasAirPlayAudioRoute {
-    for (AVAudioSessionPortDescription *port in AVAudioSession.sharedInstance.currentRoute.outputs) {
-        if ([port.portType isEqualToString:AVAudioSessionPortAirPlay]) return YES;
-    }
-    return NO;
+- (BOOL)canOpenAirPlayPicker {
+    return !self.airPlayPreparing && !self.airPlayRetiringToken && !self.pipActive &&
+        [self castOutput:LGCastAirPlay action:LGCastCheck token:self.airPlayCastToken] && [self allowsAirPlay];
 }
+
+- (void)refreshAirPlayPicker {
+    if (!self.airPlayPicker) return;
+    BOOL enabled = [self canOpenAirPlayPicker];
+    self.airPlayPicker.userInteractionEnabled = enabled;
+    self.airPlayPicker.accessibilityElementsHidden = !enabled;
+    self.airPlayPicker.hidden = !enabled;
+    self.airPlayDisabled.hidden = enabled;
+    self.airPlayDisabled.accessibilityLabel = [self castIsBlocked]
+        ? [@"AirPlay. " stringByAppendingString:LGCastBlockedReason] : @"AirPlay";
+    self.airPlayDisabled.accessibilityValue = [self castIsBlocked] ? nil :
+        (self.airPlayPreparing ? @"Connecting to TV…" : @"AirPlay is unavailable.");
+}
+
+- (NSString *)airPlayAudioRoute {
+    for (AVAudioSessionPortDescription *port in AVAudioSession.sharedInstance.currentRoute.outputs) {
+        if ([port.portType isEqualToString:AVAudioSessionPortAirPlay]) return port.UID ?: port.portName;
+    }
+    return nil;
+}
+
+- (BOOL)hasAirPlayAudioRoute { return [self airPlayAudioRoute] != nil; }
 
 - (BOOL)requestAirPlayOnSelectedRoute {
     if (self.airPlayPreparing) return YES;
     if (self.airPlayPickerOpen || self.controlsLocked || self.pipActive ||
         ![self allowsAirPlay] || UIApplication.sharedApplication.applicationState != UIApplicationStateActive ||
+        ![self castOutput:LGCastAirPlay action:LGCastCheck token:self.airPlayCastToken] ||
         !self.requestPlay || !self.requestPlay() || ![self canPlay:NO] || ![self hasAirPlayAudioRoute]) return NO;
+    if (!self.airPlayCastToken)
+        self.airPlayCastToken = [self castOutput:LGCastAirPlay action:LGCastAcquire token:0];
+    if (!self.airPlayCastToken ||
+        ![self castOutput:LGCastAirPlay action:LGCastPrepare token:self.airPlayCastToken]) return NO;
     self.airPlayRouteDeadline = 0;
     self.airPlayPreparing = YES;
+    [self refreshAirPlayPicker];
     [self showStatus:@"Connecting to TV…"];
-    [self emitCommand:@"airplay" value:@""];
+    [self emitCommand:@"airplay" value:[NSString stringWithFormat:@"%llu", (unsigned long long)self.airPlayCastToken]];
     return YES;
 }
 
 - (BOOL)holdLocalPlayForAirPlayRequestingCast:(BOOL)requestCast {
-    if (!self.airPlayAvailable || self.casting || ![self hasAirPlayAudioRoute]) return NO;
+    if (!self.airPlayAvailable || self.casting || [self castIsBlocked] || ![self hasAirPlayAudioRoute]) return NO;
     self.airPlayResumeLocal = YES;
     if (!(requestCast && [self requestAirPlayOnSelectedRoute]) && !self.airPlayPreparing)
         [self showStatus:[self allowsAirPlay] ? LGAirPlaySelectedPrompt : @"Choose iPhone in AirPlay to play here."];
@@ -74,13 +128,24 @@ static NSString * const LGAirPlaySelectedPrompt = @"TV selected. Press Play to w
 }
 
 - (void)routePickerViewWillBeginPresentingRoutes:(AVRoutePickerView *)picker {
+    if (![self canOpenAirPlayPicker]) return;
+    if (!self.airPlayCastToken)
+        self.airPlayCastToken = [self castOutput:LGCastAirPlay action:LGCastAcquire token:0];
+    if (!self.airPlayCastToken) return;
     self.airPlayPickerOpen = YES;
+    self.airPlayPickerRoute = [self airPlayAudioRoute];
     self.airPlayRouteDeadline = 0;
     [self setControlsShown:YES];
 }
 
 - (void)routePickerViewDidEndPresentingRoutes:(AVRoutePickerView *)picker {
+    if (!self.airPlayPickerOpen) return;
     self.airPlayPickerOpen = NO;
+    if (self.airPlayRetiringToken) {
+        [self completeAirPlayDetach];
+        return;
+    }
+    if (self.retired) return;
     // Route notifications can arrive after the sheet closes.
     self.airPlayRouteDeadline = NSProcessInfo.processInfo.systemUptime + 3;
     [self startPlaybackMonitoring];
@@ -93,7 +158,9 @@ static NSString * const LGAirPlaySelectedPrompt = @"TV selected. Press Play to w
 
 - (void)updateAirPlayRoute {
     if (!self.airPlayAvailable || self.retired || self.casting || self.pipActive) return;
-    BOOL external = [self hasAirPlayAudioRoute];
+    NSString *route = [self airPlayAudioRoute];
+    BOOL external = route != nil;
+    if ([self castIsBlocked]) return; // Sibling playback is already locally muted.
     if (external) self.localAudioNeedsRefresh = YES;
     if (external && self.playRequested) {
         [self pause];
@@ -108,17 +175,25 @@ static NSString * const LGAirPlaySelectedPrompt = @"TV selected. Press Play to w
     if (self.airPlayRouteDeadline <= 0) return;
     if (NSProcessInfo.processInfo.systemUptime > self.airPlayRouteDeadline) {
         self.airPlayRouteDeadline = 0;
+        if (self.airPlayCastToken && !self.airPlayPreparing && !self.airPlayPickerOpen)
+            [self detachAirPlay];
         return;
     }
-    if (external) [self requestAirPlayOnSelectedRoute];
+    if (external && ![route isEqualToString:self.airPlayPickerRoute])
+        [self requestAirPlayOnSelectedRoute];
 }
 
 - (void)airPlayPreparationFailed:(NSString *)message {
-    self.airPlayPreparing = NO;
+    if (self.retired || self.lockHidden) return;
+    if (self.airPlayPreparing) [self detachAirPlay];
     if ([self hasAirPlayAudioRoute])
         message = [NSString stringWithFormat:@"%@ %@", message, LGAirPlaySelectedPrompt];
     [self showStatus:message];
     [self updateAirPlayRoute];
+}
+
+- (void)cancelAirPlayPreparation:(uint64_t)token {
+    if (self.airPlayPreparing && self.airPlayCastToken == token) [self detachAirPlay];
 }
 
 - (BOOL)hasAirPlay { return self.airPlayPlayer != nil; }
@@ -130,7 +205,9 @@ static NSString * const LGAirPlaySelectedPrompt = @"TV selected. Press Play to w
 - (BOOL)allowsAirPlay {
     return !self.retired && !self.restricted && !self.lockHidden &&
         ([self protectedDataAvailable] || [self hasEstablishedAirPlay]) &&
-        self.airPlayAllowed && self.airPlayAllowed();
+        self.airPlayAllowed && self.airPlayAllowed() &&
+        (![self hasAirPlay] || (self.airPlayCastToken &&
+            [self castOutput:LGCastAirPlay action:LGCastCheck token:self.airPlayCastToken]));
 }
 
 - (int64_t)airPlayTime:(CMTime)time {
@@ -139,8 +216,9 @@ static NSString * const LGAirPlaySelectedPrompt = @"TV selected. Press Play to w
 }
 
 - (BOOL)beginAirPlay:(AVPlayer *)player URL:(NSURL *)url title:(NSString *)title {
-    self.airPlayPreparing = NO;
-    if ([self hasAirPlay] || ![self protectedDataAvailable] ||
+    if (!self.airPlayPreparing || !self.airPlayCastToken ||
+        ![self castOutput:LGCastAirPlay action:LGCastCheck token:self.airPlayCastToken] ||
+        [self hasAirPlay] || ![self protectedDataAvailable] ||
         UIApplication.sharedApplication.applicationState != UIApplicationStateActive ||
         ![self allowsAirPlay] || ![self canPlay:NO] ||
         self.pipActive || self.casting || ![self hasAirPlayAudioRoute]) return NO;
@@ -183,7 +261,11 @@ static NSString * const LGAirPlaySelectedPrompt = @"TV selected. Press Play to w
     [self applyPictureSize];
     [self showStatus:@"Connecting to TV…"];
     [self startAirPlayPlayback];
-    if (self.playRequested) return YES;
+    if (self.playRequested) {
+        self.airPlayPreparing = NO;
+        [self refreshAirPlayPicker];
+        return YES;
+    }
     [self detachAirPlay];
     [self revealSurface];
     return NO;
@@ -587,6 +669,7 @@ static NSString * const LGAirPlaySelectedPrompt = @"TV selected. Press Play to w
     BOOL ready = external && itemReady;
     if (ready && !self.airPlayWasExternal) {
         self.airPlayWasExternal = YES;
+        [self castOutput:LGCastAirPlay action:LGCastActive token:self.airPlayCastToken];
         [self sampleAirPlayTrackSelection:player.currentItem publish:NO];
         [self applyAirPlayPlaybackOptions];
         if (self.airPlaySeekTarget < 0 &&
@@ -707,11 +790,20 @@ static NSString * const LGAirPlaySelectedPrompt = @"TV selected. Press Play to w
 }
 
 - (void)detachAirPlay {
+    uint64_t token = self.airPlayCastToken;
+    if (token) {
+        self.airPlayRetiringToken = token;
+        self.airPlayCastToken = 0;
+        [self castOutput:LGCastAirPlay action:LGCastRetire token:token];
+    }
     self.airPlayPreparing = NO;
     self.airPlayRouteDeadline = 0;
     self.airPlayResumeLocal = NO;
     AVPlayer *player = self.airPlayPlayer;
-    if (!player) return;
+    if (!player) {
+        [self completeAirPlayDetach];
+        return;
+    }
     self.startMilliseconds = self.ended ? 0 : self.airPlayConfirmedPosition;
     self.lastPosition = self.startMilliseconds;
     [self removeAirPlayItemObservers];
@@ -734,9 +826,14 @@ static NSString * const LGAirPlaySelectedPrompt = @"TV selected. Press Play to w
     self.airPlayPicker.accessibilityValue = nil;
     self.localAudioNeedsRefresh = YES;
     self.playRequested = NO;
-    if (!self.retired) {
-        [self showStatus:@""];
-        [self emitCommand:@"airplayDetached" value:@""];
-    }
+    if (!self.retired) [self showStatus:@""];
+    [self completeAirPlayDetach];
+}
+
+- (void)completeAirPlayDetach {
+    uint64_t token = self.airPlayRetiringToken;
+    if (!token || self.airPlayPickerOpen || self.retired) return;
+    self.airPlayRetiringToken = 0;
+    [self emitCommand:@"airplayDetached" value:[NSString stringWithFormat:@"%llu", (unsigned long long)token]];
 }
 @end

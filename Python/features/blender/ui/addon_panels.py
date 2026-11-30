@@ -9,6 +9,7 @@ __maintainer__ = "Marc-André Voyer"
 __email__ = "marcandre.voyer@gmail.com"
 __status__ = "Production"
 
+from dataclasses import dataclass
 from pathlib import Path
 
 from commonUtils.ui import pyside as qt
@@ -101,6 +102,78 @@ def build_installed_files(page):
     page.tabs.addTab(page.table, 'Installed files')
 
 
+@dataclass(frozen=True)
+class AddonChoiceRow:
+    values: tuple[str, ...]
+    selected: bool
+    selectable: bool
+    selection_detail: str = ''
+    compatibility_detail: str = ''
+    install_detail: str = ''
+
+
+def addon_choice_row(identity, releases, resolved, selected, managed, found, unmanaged_copy):
+    latest = max(releases, key=lambda addon: version_tuple(addon.version), default=None)
+    installed = managed.get(resolved.identity) if resolved else None
+    if not installed and managed:
+        installed = next((entry for entry in managed.values() if entry['module'] in found),
+                         next(iter(managed.values())))
+    physical = found.get(installed['module']) if installed else unmanaged_copy
+    installed_version = '—'
+    if physical:
+        installed_version = physical.get('version') or (installed or {}).get('version') or 'Unknown'
+    status = addon_choice_status(
+        resolved, selected, installed, physical, unmanaged_copy, len(managed), installed_version, bool(releases))
+    if latest:
+        title = latest.name
+    else:
+        title = (installed or physical or {}).get('name', identity)
+    kind = resolved.kind if resolved else physical['kind'] if physical else latest.kind if latest else '—'
+    values = (title, installed_version, resolved.version if resolved else '—', status,
+              source_label(resolved.source) if resolved else '—', kind)
+
+    selection_detail = ''
+    if unmanaged_copy:
+        selection_detail = 'These files are not managed by Logistics; use Installed files to inspect them.'
+    compatibility_detail = ''
+    if resolved:
+        upper = f"; below {resolved.maximum}" if resolved.maximum else ''
+        published = f"\nPackage date: {resolved.published}" if resolved.published else ''
+        compatibility_detail = f"Blender {resolved.minimum}+{upper}\n{resolved.package_name or resolved.package.name}{published}"
+    install_detail = ''
+    if installed:
+        kind = 'Extension' if installed['module'].startswith('bl_ext.') else 'Legacy addon'
+        install_detail = (f"{kind} · {source_label(installed.get('source', 'Managed'))}\n"
+                          f"{installed['path']}\n{installed.get('package_name', '')}")
+    return AddonChoiceRow(values, selected, selected or bool(resolved and not unmanaged_copy),
+                          selection_detail, compatibility_detail, install_detail)
+
+
+def addon_choice_status(resolved, selected, installed, physical, unmanaged_copy, managed_count, installed_version, has_releases):
+    if unmanaged_copy:
+        return 'Installed outside library'
+    if installed and not physical:
+        return 'Installed files missing'
+    if physical:
+        if not selected:
+            return 'Removal pending'
+        if not resolved:
+            return 'No compatible version' if has_releases else 'Missing from library'
+        if managed_count > 1:
+            return 'Package cleanup pending'
+        if installed['digest'] == resolved.digest:
+            return 'Up to date'
+        try:
+            if version_tuple(resolved.version) < version_tuple(installed_version):
+                return 'Different package available'
+        except ValueError:
+            pass
+        return 'Update available'
+    if selected:
+        return 'Installation pending' if resolved else 'No compatible version'
+    return 'Available' if resolved else 'Incompatible'
+
+
 class PresetAddonPresentation:
     """Populate retained controls from the page’s current preset and catalog."""
 
@@ -166,64 +239,25 @@ class PresetAddonPresentation:
         self.choices.setRowCount(len(identities))
         for row, identity in enumerate(identities):
             releases = groups.get(identity, [])
-            latest = max(releases, key=lambda a: version_tuple(a.version), default=None)
-            replacements = {addon.identity: identity for addon in releases}
-            resolved = (self.library.resolve(identity, self.release, entries=releases, replacements=replacements)
-                        if self.release else None)
+            resolved = None
+            if self.release:
+                replacements = {addon.identity: identity for addon in releases}
+                resolved = self.library.resolve(identity, self.release, entries=releases, replacements=replacements)
+            choice = addon_choice_row(identity, releases, resolved, identity in selected,
+                                      installed_groups.get(identity, {}), found, unmanaged.get(identity))
             check = qt.QTableWidgetItem('')
             check.setData(qt.Qt.ItemDataRole.UserRole, identity)
             check.setFlags(qt.Qt.ItemFlag.ItemIsEnabled | qt.Qt.ItemFlag.ItemIsUserCheckable)
-            check.setCheckState(qt.Qt.CheckState.Checked if identity in selected else qt.Qt.CheckState.Unchecked)
-            if not resolved and identity not in selected:
+            check.setCheckState(qt.Qt.CheckState.Checked if choice.selected else qt.Qt.CheckState.Unchecked)
+            if not choice.selectable:
                 check.setFlags(qt.Qt.ItemFlag.NoItemFlags)
             self.choices.setItem(row, 0, check)
-            managed = installed_groups.get(identity, {})
-            installed = managed.get(resolved.identity) if resolved else None
-            if not installed and managed:
-                installed = next((entry for entry in managed.values() if entry['module'] in found),
-                                 next(iter(managed.values())))
-            unmanaged_copy = unmanaged.get(identity)
-            physical = found.get(installed['module']) if installed else unmanaged_copy
-            installed_version = (physical.get('version') or (installed.get('version') if installed else None) or 'Unknown') if physical else '—'
-            if unmanaged_copy:
-                status = 'Installed outside library'
-                check.setToolTip('These files are not managed by Logistics; use Installed files to inspect them.')
-                if identity not in selected:
-                    check.setFlags(qt.Qt.ItemFlag.NoItemFlags)
-            elif installed and not physical:
-                status = 'Installed files missing'
-            elif physical and identity not in selected:
-                status = 'Removal pending'
-            elif physical and not resolved:
-                status = 'Missing from library' if not releases else 'No compatible version'
-            elif physical and len(managed) > 1:
-                status = 'Package cleanup pending'
-            elif physical and resolved and installed['digest'] == resolved.digest:
-                status = 'Up to date'
-            elif physical:
-                status = 'Update available'
-                try:
-                    if version_tuple(resolved.version) < version_tuple(installed_version):
-                        status = 'Different package available'
-                except ValueError:
-                    pass
-            elif identity in selected:
-                status = 'Installation pending' if resolved else 'No compatible version'
-            else:
-                status = 'Available' if resolved else 'Incompatible'
-            title = latest.name if latest else installed.get('name', identity) if installed else physical.get('name', identity) if physical else identity
-            kind = resolved.kind if resolved else physical['kind'] if physical else latest.kind if latest else '—'
-            values = (title, installed_version, resolved.version if resolved else '—', status,
-                      source_label(resolved.source) if resolved else '—', kind)
-            for column, value in enumerate(values, 1):
+            if choice.selection_detail:
+                check.setToolTip(choice.selection_detail)
+            for column, value in enumerate(choice.values, 1):
                 self.choices.setItem(row, column, qt.QTableWidgetItem(value))
-            if resolved:
-                detail = f"Blender {resolved.minimum}+" + (f"; below {resolved.maximum}" if resolved.maximum else '')
-                detail += f"\n{resolved.package_name or resolved.package.name}" + (f"\nPackage date: {resolved.published}" if resolved.published else '')
-                self.choices.item(row, 3).setToolTip(detail)
-            if installed:
-                installed_kind = 'Extension' if installed['module'].startswith('bl_ext.') else 'Legacy addon'
-                self.choices.item(row, 2).setToolTip(
-                    f"{installed_kind} · {source_label(installed.get('source', 'Managed'))}\n"
-                    f"{installed['path']}\n{installed.get('package_name', '')}")
+            if choice.compatibility_detail:
+                self.choices.item(row, 3).setToolTip(choice.compatibility_detail)
+            if choice.install_detail:
+                self.choices.item(row, 2).setToolTip(choice.install_detail)
         self.choices.resizeColumnsToContents()

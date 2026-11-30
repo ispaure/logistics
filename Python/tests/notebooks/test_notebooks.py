@@ -49,6 +49,106 @@ def archive(members):
 
 
 class NotebookTests(unittest.TestCase):
+    def test_desktop_file_and_notes_library_open_the_same_guarded_draft(self):
+        from commonUtils.runtime.resources.local import LocalFiles
+        from features.notebooks.desktop_storage import desktop_repository, open_draft_notebook, open_file_notebook
+        from features.notebooks.notebook import DESKTOP_MAX_ARCHIVE
+        from features.notes_library.notes import NotesLibrary
+        from features.notes_library.preparation import prepare_document
+        from services.documents.storage import local_document_resource
+
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            folder = root / 'notebooks'
+            folder.mkdir()
+            source = folder / 'source.rmdoc'
+            original = Notebook.new('Original').to_bytes()
+            source.write_bytes(original)
+            recovery = desktop_repository(root / 'recovery')
+
+            def open_source():
+                resource = local_document_resource(source, max_bytes=DESKTOP_MAX_ARCHIVE)
+                return open_file_notebook(resource, recovery=recovery)
+
+            document = open_source()
+            key = document.key
+            Editor(document.book, document.checkpoint).apply(dict(op='stroke', points=[[120, 80, .5], [240, 80, .5]]))
+            document.close()
+            self.assertEqual(source.read_bytes(), original)
+
+            library = NotesLibrary(LocalFiles(root), 'notebooks')
+            with patch('features.notebooks.desktop_storage.desktop_repository', return_value=recovery):
+                result = prepare_document(library, 'notebooks/source.rmdoc', open_notebook=open_file_notebook)
+            try:
+                self.assertEqual(result.notebook.key, key)
+                self.assertEqual(result.notebook.resource.max_bytes, DESKTOP_MAX_ARCHIVE)
+                self.assertTrue(result.notebook.dirty)
+                self.assertEqual(len(result.notebook.book.page(0).strokes), 1)
+            finally:
+                result.close()
+
+            replacement = Notebook.new('External edit').to_bytes()
+            source.write_bytes(replacement)
+            document = open_source()
+            self.assertEqual(document.key, key)
+            self.assertTrue(document.source_unavailable)
+            self.assertIsNone(document.resource)
+            self.assertEqual(len(document.book.page(0).strokes), 1)
+            document.close()
+            self.assertEqual(source.read_bytes(), replacement)
+            source.unlink()
+            folder.rmdir()
+            document = open_draft_notebook(recovery, key)
+            self.assertTrue(document.source_unavailable)
+            self.assertTrue(document.dirty)
+            self.assertEqual(len(document.book.page(0).strokes), 1)
+            document.close()
+
+    def test_page_copy_marks_a_file_backed_draft_dirty_without_saving_either_file(self):
+        from features.notebooks.desktop_storage import desktop_repository, open_file_notebook
+        from features.notebooks.notebook import DESKTOP_MAX_ARCHIVE
+        from features.notebooks.source_binding import copy_page_to_draft
+        from services.documents.storage import local_document_resource
+
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            source = root / 'target.rmdoc'
+            original = Notebook.new('Receiving notebook').to_bytes()
+            source.write_bytes(original)
+            recovery = desktop_repository(root / 'recovery')
+
+            def open_target():
+                resource = local_document_resource(source, max_bytes=DESKTOP_MAX_ARCHIVE)
+                return open_file_notebook(resource, recovery=recovery)
+
+            target = open_target()
+            donor = Notebook.new('Donor')
+            Editor(donor).apply(dict(op='stroke', points=[[120, 80, .5], [240, 80, .5]]))
+            editor = Editor(target.book, target.checkpoint)
+            editor.copy_page_from(donor, 0)
+            self.assertEqual(len(target.book.pages), 2)
+            editor.apply(dict(op='undo'))
+            self.assertEqual(len(target.book.pages), 1)
+            self.assertTrue(copy_page_to_draft(recovery, target.key, donor, 0))
+            self.assertEqual(source.read_bytes(), original)
+            with self.assertRaisesRegex(ValueError, 'another window'):
+                target.save()
+            target.close()
+
+            reopened = open_target()
+            self.assertTrue(reopened.dirty)
+            self.assertEqual(len(donor.pages), 1)
+            self.assertEqual(len(reopened.book.pages), 2)
+            self.assertEqual(len(reopened.book.page(1).strokes), 1)
+            with patch.object(reopened, 'changed', side_effect=OSError('Recovery metadata unavailable')):
+                with self.assertRaisesRegex(OSError, 'Recovery metadata unavailable'):
+                    reopened.save()
+            self.assertTrue(reopened.dirty)
+            self.assertEqual(len(Notebook.read(source.read_bytes()).pages), 2)
+            reopened.save()
+            reopened.close()
+            self.assertEqual(len(Notebook.read(source.read_bytes()).pages), 2)
+
     def test_large_android_pdf_streams_edits_and_reopens_with_unchanged_pdf(self):
         import hashlib
         from pypdf import PdfWriter

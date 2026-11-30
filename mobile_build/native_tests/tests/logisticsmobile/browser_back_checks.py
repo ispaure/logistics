@@ -17,6 +17,7 @@ import base64
 import json
 from zipfile import ZipFile
 from commonUtils.runtime.platform import get_os, OS
+from commonUtils.testing.waiting import wait_until
 
 
 async def wait_for_private_reader(owner):
@@ -184,7 +185,7 @@ async def exercise_browser_back(app):
     browser.mode = 'List'
     browser.page = 0
     browser.render()
-    tree = browser.tree
+    paths = tuple(entry.identity for entry in browser.entries)
     scroll = browser
     for filename in ('Comic.cbz', 'A Notes.md', 'Comic.cbz'):
         def trace_viewport(phase):
@@ -267,6 +268,8 @@ async def exercise_browser_back(app):
             await wait_for_private_reader(owner)
         await prepare_android_back(app)
         trace_viewport('before-return')
+        listing = app.folder_listing()
+        previous_read = listing.work
         if get_os() is OS.IOS:
             app.native_host.adapter.navigation[
                 app.native_host.destinations.index('files')].popViewControllerAnimated(True)
@@ -278,19 +281,18 @@ async def exercise_browser_back(app):
             # Android Back requests a close. Dirty drafts require a decision;
             # cancelling that decision and selecting Files preserves the draft.
             await app.show_files()
-        # didShow arrives after UIKit's transition and layout work. A fixed
-        # delay races cold hosted iPads; wait for the retained viewport itself.
-        for _ in range(100):
-            if (app.body is panel and browser.tree is tree
-                    and abs(scroll.vertical_position - position) < 2):
-                break
-            await asyncio.sleep(.05)
-        assert app.body is panel and browser.tree is tree, (
-            filename, app.body is panel, browser.tree is tree,
-            app.native_host.state.routes['files'], app.file_path)
+        if get_os() is OS.IOS:
+            # Wait for the refresh scheduled by native Back itself. Starting a
+            # second read here can supersede the one we mean to verify.
+            await wait_until(lambda: listing.work is not None and listing.work is not previous_read
+                and listing.work.task is None, timeout=12, message='Native Back did not finish its folder refresh')
+        await wait_until(lambda: app.body is panel and app.file_browser is browser
+            and abs(scroll.vertical_position - position) < 2, timeout=12,
+            message=lambda: (filename, app.native_host.state.routes['files'], app.file_path,
+                             position, scroll.vertical_position))
         assert app.file_path == 'Back review'
         trace_viewport('after-return')
-        assert abs(scroll.vertical_position - position) < 2, (position, scroll.vertical_position)
+        assert tuple(entry.identity for entry in browser.entries) == paths
         if filename.endswith('.cbz') and get_os() is OS.ANDROID:
             assert owner.session.id not in app.workspace.sessions
         else:

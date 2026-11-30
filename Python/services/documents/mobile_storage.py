@@ -98,25 +98,19 @@ async def confirm_export(app, resource):
 
 
 def notebook_binding(recovery, key):
-    from pathlib import Path
-    from features.notebooks.notebook import identifier
-    return Path(recovery.root) / identifier(key) / 'source.json'
+    from features.notebooks.source_binding import binding_path
+    return binding_path(recovery, key)
 
 
 def notebook_source_binding(recovery, key):
     """Ordinary recovery references only; private sessions never call this adapter."""
-    import json
-    path = notebook_binding(recovery, key)
-    if not path.exists():
-        return None, None
-    if path.is_symlink() or path.stat().st_size > 16384:
-        raise ValueError('Invalid notebook source binding.')
-    value = json.loads(path.read_text())
     from pathlib import Path
+    from features.notebooks.source_binding import read_binding
+    value = read_binding(recovery, key)
+    if value is None:
+        return None, None
     source_root = value['root']
     relative = Path(value['path'])
-    if relative.is_absolute() or '..' in relative.parts:
-        raise ValueError('Invalid notebook source path.')
     from .mobile_locations import split_alias
     from .progress_identity import local_document_path
     private_root = Path(recovery.root).parent
@@ -154,54 +148,10 @@ def restore_notebook_resource(recovery, key):
 
 def remember_notebook_resource(document):
     """Publish ordinary references and return a rollback for this exact write."""
-    import json
     from pathlib import Path
-    from commonUtils.persistence import atomic_write_json
-    from commonUtils.persistence.atomic import atomic_write_bytes
-    from commonUtils.persistence.publication import mutation_lock
-    from features.notebooks.protocol import RecoveryIncomplete
-    resource = document.resource
-    if resource is None or not resource.policy.persistent or document.recovery is None:
-        return
-    path = notebook_binding(document.recovery, document.key)
+    from features.notebooks.source_binding import remember_source
     from .mobile_locations import storage_reference
-    root = storage_reference(Path(document.recovery.root).parent, resource.provider.root)
-    state = dict(root=root, path=resource.path,
-                 revision=resource.revision, dirty=document.dirty)
-    expected = json.dumps(state, ensure_ascii=False, allow_nan=False).encode('utf-8')
-    def observed():
-        try:
-            return path.read_bytes()
-        except FileNotFoundError:
-            return None
-    with mutation_lock:
-        previous = observed()
-        def rollback():
-            with mutation_lock:
-                def validate():
-                    if observed() != expected:
-                        raise ValueError('Notebook source binding changed in another window.')
-                if observed() == previous:
-                    return
-                validate()
-                try:
-                    if previous is None:
-                        path.unlink()
-                    else:
-                        atomic_write_bytes(path, previous, validate=validate)
-                except Exception:
-                    if observed() != previous:
-                        raise
-        try:
-            atomic_write_json(path, state, durable_directory=True)
-        except Exception:
-            try:
-                rollback()
-            except Exception as error:
-                raise RecoveryIncomplete('Notebook source binding could not be restored. '
-                                         'Keep this draft open and use Save As.', published=None) from error
-            raise
-        return rollback
+    return remember_source(document, lambda root: storage_reference(Path(document.recovery.root).parent, root))
 
 
 class NotesDocumentAccess:

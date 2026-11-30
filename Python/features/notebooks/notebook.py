@@ -29,7 +29,7 @@ from commonUtils.runtime.streams import iter_chunks
 
 # Android and some Android Python builds identify themselves differently.
 IS_ANDROID = sys.platform == 'android' or hasattr(sys, 'getandroidapilevel')
-MAX_ARCHIVE = (256 if IS_ANDROID else 512) * 1024 * 1024
+MAX_ARCHIVE = 512 * 1024 * 1024
 STREAMED_PDF_THRESHOLD = 256 * 1024 * 1024
 STREAMED_PDF_MAX_ARCHIVE = 512 * 1024 * 1024
 STREAMED_PDF_SIDECAR_LIMIT = 64 * 1024 * 1024

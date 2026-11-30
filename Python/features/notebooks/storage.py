@@ -81,8 +81,11 @@ class NotebookDocument:
     def checkpoint_stroke(self, book, index):
         self.checkpoint(book, stroke_page=index)
 
+    @serialize_mutation
     def save(self, *, cancelled=lambda: False):
         self._check_editable()
+        if self.recovery is not None:
+            self.recovery.check_revision(self.key, self.book)
         if self.resource is not None:
             if self.book.large_pdf_view:
                 self._save_large_archive(cancelled)
@@ -92,8 +95,13 @@ class NotebookDocument:
                                    cancelled=cancelled)
         elif self.recovery is not None:
             self.recovery.save(self.key, self.book)
+        previous_dirty = self.dirty
         self.dirty = False
-        self.changed(self)
+        try:
+            self.changed(self)
+        except Exception:
+            self.dirty = previous_dirty
+            raise
 
     def _save_large_archive(self, cancelled):
         from os import fstat

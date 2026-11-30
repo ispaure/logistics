@@ -29,6 +29,9 @@ func localCryptRead(action string) bool {
 }
 
 func scopedOperation(action string) (context.Context, func()) {
+	if action == "remarkable_probe" || action == "remarkable_list" {
+		return context.WithTimeout(context.Background(), 30*time.Second)
+	}
 	if action == "protect_package" || action == "unprotect_package" || action == "file_archive" || action == "file_thumbnail" || action == "image_thumbnail" || action == "sd_publish" {
 		return context.WithTimeout(context.Background(), 2*time.Minute)
 	}

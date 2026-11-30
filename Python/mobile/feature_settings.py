@@ -83,6 +83,9 @@ def refresh_features(app):
             app.routes.trim(destination, index)
     folder = app.__dict__.get('_folder_controller')
     if folder is not None:
+        tablet = getattr(folder, 'tablet_panel', None)
+        if tablet is not None and not all(enabled(app.preferences, key) for key in ('notebooks', 'rclone')):
+            tablet.disconnect()
         folder.folder_picker_view = None
         if not enabled(app.preferences, 'rclone'):
             folder.folder_source = 'Local'

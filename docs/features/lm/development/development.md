@@ -67,4 +67,26 @@ Version-one records accept additive `mode`, `project_id` and `allow_edits`. Proj
 
 ## Choose a focused check
 
+The checkout's `logistics lm` launcher enters `delegation/command.py` with a
+Qt core event loop. It loads the desktop selection, builds a fresh one-turn
+request and uses `AgentClient` for authenticated streaming and bounded tool
+rounds. The CLI bypasses network proxies, pins `localhost` to loopback and
+uses the desktop client's manual redirect policy.
+
+`delegation/scope.py` resolves the user's exact profile and file grant.
+`ScopedTools` uses the project tool limits and exact replacement rules.
+`delegation/files.py` walks directory descriptors without following links.
+For publication it binds staging and rename to the same checked directory
+and uses the shared verified save transaction. `delegation/runs.py` checks
+the preview, its original byte revisions and the separate action approval.
+It checkpoints each write with before/after digests and uses LM Chat's
+reverse patch matching for undo. A retry reconciles an interrupted save
+only when one of those byte revisions still matches.
+
+Run `python3 dev.py test desktop --exact-file Python/tests/chat/test_lm_delegation.py`
+for subprocess checks with generated home directories, profiles, credentials,
+project registrations, files and a loopback HTTP peer. The suite also injects
+a publication failure to exercise checkpoint recovery. See the
+[CLI guide](../user/cli.md) for the grant format and JSON results.
+
 Use `python3 dev.py test desktop --exact-file` with paths under `Python/tests/chat/`. Select `test_lm_session.py` or `test_lm_generation.py` for publication, `test_lm_streaming.py` for decoding, or `test_lm_edits.py`, `test_lm_changes.py` and `test_lm_undo.py` for writes. `test_lm_ui.py` includes loopback HTTP. See [LM Chat integration](lm.md) for mobile and record checks.

@@ -313,6 +313,45 @@ class TransferFeedbackTests(TestCase):
         self.app.cloud_client = RemoteClient()
         self.app.show_cloud(present=False)
 
+    def test_play_and_search_retain_finished_folder_paths_in_transfer_details(self):
+        from types import SimpleNamespace
+        from features.rclone.transfers.playback import TransferFiles
+        app = self.app
+        files = TransferFiles(lambda: None)
+        app.transfer_controller().state.transfer_files = files
+        app.transfer_busy = True
+        app.transfer_epoch = 9
+        authority = SimpleNamespace()
+        root = Path(LogisticsMobile.storage_root)
+        for index in range(33):
+            name = f'Season {index}/episode.mp4'
+            member = files.member(name, 1, authority)
+            path = root/name
+            path.parent.mkdir()
+            path.write_bytes(b'x')
+            member.ready(path, path.stat(), published=False)
+        active = files.member('current.mp4', 1024, authority)
+        active.playable = True
+        app.show_transfers(detail=True)
+        app.publish_mirror_progress(9, dict(phase='Transferring', files=33, total_files=34,
+            done=99, total=1024, active=1, active_files=[dict(name=active.name, bytes=99, size=1024)]))
+        view = app.transfer_view
+        self.assertEqual(len(view.model['finished_files']), 30)
+        self.assertIn(active.name, view.model['playing_files'])
+        native = view.native_fallback
+        self.assertIs(native.finished_group.parent, native.body)
+        with patch('features.video.mobile.player.open_video', new_callable=AsyncMock) as play:
+            app.loop.run_until_complete(view.dispatch('play-file', dict(id=active.token)))
+            play.assert_awaited_once_with(app, active, active.name)
+            app.loop.run_until_complete(view.dispatch('find-finished', dict(query='Season 32/')))
+            name, token = view.model['finished_files'][0]
+            self.assertEqual(name, 'Season 32/episode.mp4')
+            app.routes.back()
+            app.show_transfers(detail=True)
+            self.assertEqual(app.transfer_view.model['finished_files'], [(name, token)])
+            app.loop.run_until_complete(app.transfer_view.dispatch('play-file', dict(id=token)))
+            play.assert_awaited_with(app, files.select(token), name)
+
     def test_progress_uses_compact_metrics_and_discloses_secondary_counters(self):
         app = self.app
         app.transfer_busy = True

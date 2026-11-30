@@ -12,6 +12,7 @@ __status__ = "Production"
 from commonUtils.ui.appearance.typography import point_size, setting_size
 from commonUtils.ui import pyside as qt
 from commonUtils.ui.appearance.icons import set_painted_icon
+from .navigation.catalog import rail_entries
 
 
 class DestinationIcon(qt.QIconEngine):
@@ -322,8 +323,6 @@ class DestinationRail(qt.QWidget):
         self.feature_destinations.setSpacing(6)
         layout.addLayout(self.feature_destinations)
         self.feature_buttons = set()
-        self.workspace_buttons = set()
-        self.sync_buttons = set()
         # Retain the Misc/Tools menu and glyph for future nested destinations.
         # Remove them only when the user explicitly asks (see AGENTS.md).
         layout.addWidget(self._button('tools', 'Misc tools'))
@@ -363,69 +362,35 @@ class DestinationRail(qt.QWidget):
         self.home_requested.emit()
 
     def refresh(self, tabs, core, *, catalog=None):
-        core = {page: (order, name) for order, name, page in core}
         self.pages = {}
-        destinations = catalog.by_page if catalog is not None else {}
         for key in self.feature_buttons:
             self.buttons[key].hide()
         self.tools_menu.clear()
-        workspace_entries = []
-        sync_entries = []
-        feature_entries = []
-        for index in range(tabs.count()):
-            page = tabs.widget(index)
-            if page is self.documents:
-                continue
-            if page is self.actions:
-                continue
-            if tabs.tabText(index) == "Bulk Rename":
-                self.pages["rename"] = page
-                continue
-            info = core.get(page)
-            key = ('browser' if info and info[0] == 0 else
-                   'hub' if info and info[0] == 5 else
-                   'debug' if info and info[1] == 'Debug' else
-                   'settings' if info and info[1] == 'Settings' else None)
-            destination = destinations.get(page)
-            icon = destination.icon if destination is not None else page.property('navigation_icon')
-            if key is None and icon:
-                key = (destination.rail_key or destination.key) if destination is not None else page.property('navigation_key') or f'feature:{id(page)}'
-                if key not in self.buttons:
-                    button = self._button(key, tabs.tabText(index), icon)
-                    if page.property('navigation_position') == 'notes_library':
-                        self.library_destinations.addWidget(button)
-                    elif page.property('navigation_position') == 'workspace' and icon == 'actions':
-                        self.sync_destinations.addWidget(button)
-                        self.sync_buttons.add(key)
-                    elif page.property('navigation_position') == 'workspace':
-                        self.workspace_destinations.addWidget(button)
-                        self.workspace_buttons.add(key)
-                    else:
-                        self.feature_destinations.addWidget(button)
-                    self.feature_buttons.add(key)
-                self.buttons[key].show()
-                if page.property('navigation_position') == 'notes_library':
-                    pass
-                elif key in self.workspace_buttons:
-                    workspace_entries.append((page.property('navigation_order') or 100, tabs.tabText(index), self.buttons[key]))
-                elif key in self.sync_buttons:
-                    sync_entries.append((page.property('navigation_order') or 100, tabs.tabText(index), self.buttons[key]))
-                else:
-                    order = {'smart_home': 30, 'aviation': 40, 'links': 50}.get(icon, 60)
-                    feature_entries.append((order, tabs.tabText(index), self.buttons[key]))
-            if key:
-                self.pages[key] = page
-            else:
-                action = self.tools_menu.addAction(tabs.tabText(index))
+        groups = {'library': self.library_destinations, 'sync': self.sync_destinations,
+                  'workspace': self.workspace_destinations, 'feature': self.feature_destinations}
+        ordered = {group: [] for group in ('sync', 'workspace', 'feature')}
+        for entry in rail_entries(tabs, core, catalog, documents=self.documents, actions=self.actions):
+            page, key = entry.page, entry.key
+            if not key:
+                action = self.tools_menu.addAction(entry.title)
                 action.setData(page)
                 action.setCheckable(True)
                 action.setChecked(page is tabs.currentWidget())
                 action.triggered.connect(lambda checked=False, target=page: self.selected.emit(target))
-        for target, entries in ((self.sync_destinations, sync_entries),
-                                (self.workspace_destinations, workspace_entries),
-                                (self.feature_destinations, feature_entries)):
-            for position, (_, _, button) in enumerate(sorted(entries, key=lambda entry: (entry[0], entry[1].casefold()))):
-                target.insertWidget(position, button)
+                continue
+            self.pages[key] = page
+            if entry.group:
+                if key not in self.buttons:
+                    button = self._button(key, entry.title, entry.icon)
+                    groups[entry.group].addWidget(button)
+                    self.feature_buttons.add(key)
+                button = self.buttons[key]
+                button.show()
+                if entry.group in ordered:
+                    ordered[entry.group].append((entry.order, entry.title, button))
+        for group, entries in ordered.items():
+            for position, (_, _, button) in enumerate(sorted(entries, key=lambda item: (item[0], item[1].casefold()))):
+                groups[group].insertWidget(position, button)
         for key in ('browser', 'hub', 'debug', 'settings'):
             self.buttons[key].setVisible(key in self.pages)
         self.buttons['tools'].setVisible(bool(self.tools_menu.actions()))
@@ -439,7 +404,7 @@ class DestinationRail(qt.QWidget):
             button.setToolTip(f'Workspace actions ({self.actions.count}; {button.unread} unseen results)')
             button.setAccessibleName(button.toolTip())
             button.update()
-        detached = sum(record['detached'] and not record['closed'] for record in self.documents.records.values())
+        detached = sum(record.detached and not record.closed for record in self.documents.records.values())
         self.buttons['documents'].setToolTip(f'Open documents ({self.documents.count}; {detached} detached)')
         self.set_current(tabs.currentWidget())
         self._populate_document_tree()

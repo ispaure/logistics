@@ -10,9 +10,7 @@ The saved EPUB font size is independent of Markdown and plain-text sizes.
 Opening covers that wrap an archive-local raster image in SVG display that
 image; unsupported images show an omission message.
 
-Use the following pages for this documentation scope.
-
-## Further reading
+## Libraries and reading controls
 
 - [Books and comics on mobile](library.md)
 - [Books mobile workflows](reading.md)

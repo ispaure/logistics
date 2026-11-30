@@ -2,18 +2,18 @@
 
 ## Browse a Calibre library
 
-Open **Documents → Libraries → Books** and tap a library to browse it in
-Workspaces. Logistics looks for a `metadata.db` file at each ordinary local
-storage root and up to two folder levels below it. This includes readable
-Rclone Copies. The database serves as a folder marker. Browse the author
+Copy the Calibre library folder, including `metadata.db`, to ordinary local
+storage. Logistics looks for the database at each storage root and up to two
+folder levels below it, including readable Rclone Copies. Open **Documents →
+Libraries** and tap a library under **Books**. Browse the author
 and title folders and tap an EPUB to open it in the reader. Tap the
-**Documents** tab again to rescan after adding a library.
+**Books** shortcut under **Your libraries** on Home to rescan after adding a library.
 
 ## Browse comics and import individual files
 
-Open **Books & Comics** and tap a configured Local or unlocked LocalCrypt library folder. In its root `remoteConfig.ini`, set `[LogisticsComics]` and `libraries = Comics,Mangas` on separate lines to list those immediate child folders. Existing ComicRack and YACReaderLibrary configurations are also detected. Use **Refresh** after changing configuration or pulling files.
+Open **Documents → Libraries** and tap a configured Local or unlocked LocalCrypt folder under **Comics**. In its root `remoteConfig.ini`, set `[LogisticsComics]` and `libraries = Comics,Mangas` on separate lines to list those immediate child folders. Existing ComicRack and YACReaderLibrary configurations are also detected. Reopen the list from **Home → Your libraries → Comics** after changing configuration or pulling files.
 
-Use **Import…** for a standalone EPUB or CBZ/ZIP. This creates a private copy and preserves the external source. Reopen through document sessions or Recent. **Show in folder** reveals an available original. **Show cached copy in folder** reveals the private copy when the original is unavailable.
+For an individual EPUB or CBZ/ZIP, open the file from [Workspaces](../../../user_mobile/folder_hub/folder_hub.md). If it is in another app, [share a copy to Logistics](../../../user_mobile/documents/workflows.md#receive-files-from-another-app) and open the copy. Reopen it through **Documents → Recent**. **Show in folder** reveals an available original. **Show cached copy in folder** reveals a retained private copy when the original is unavailable.
 
 For an AES or ZipCrypto comic import, enter the ZIP password and tap **Unlock comic**. A wrong password clears the field for retry. Cancel keeps the encrypted import. Closing clears the active password and decoded pages, so opening asks again. Entry names remain visible. Folder readers can use configured archive passwords.
 

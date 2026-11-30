@@ -49,6 +49,7 @@ class UploadReceipt:
 class PreparedUpload:
     archive: bytes
     receipt: UploadReceipt
+    title: str
 
 
 @dataclass(frozen=True)
@@ -134,7 +135,7 @@ def prepare_upload(data: bytes, *, cancelled=lambda: False) -> PreparedUpload:
     receipt = UploadReceipt(book.id, tuple(page.id for page in book.pages),
                             book.content.get('fileType') or 'notebook', sha256(data).hexdigest(),
                             sha256(archive).hexdigest(), converted, tuple(members))
-    return PreparedUpload(archive, receipt)
+    return PreparedUpload(archive, receipt, str(book.name or 'Notebook'))
 
 
 def compare_upload_members(receipt: UploadReceipt, observed: Mapping[str, bytes], *, cancelled=lambda: False) -> UploadComparison:

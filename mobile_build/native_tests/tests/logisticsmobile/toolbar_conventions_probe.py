@@ -65,7 +65,7 @@ def native_geometry(app, *, verify=True):
     def views(view, hidden=False):
         hidden = hidden or bool(view.isHidden()) or float(view.alpha) == 0
         if not hidden and view.isKindOfClass(ObjCClass('UIControl')):
-            button = dict(kind=str(view.objc_class.name),
+            button = dict(kind=str(view.objc_class.name), native_id=int(view.ptr.value),
                           label=str(view.accessibilityLabel or ''), frame=rect(view))
             button['visible_frame'] = visible_rect(view)
             if button['kind'] in ('_UIButtonBarButton', '_UITabButton'):

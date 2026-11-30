@@ -131,6 +131,28 @@ class Store:
     def load(self, key):
         return self._load_path(self.path(key))
 
+    def remember_selection(self, key):
+        atomic_write_json(self.root / 'selected-conversation.json', identity(key))
+
+    def selected_key(self):
+        path = self.root / 'selected-conversation.json'
+        return identity(self._read(path)) if path.exists() else None
+
+    def recent_configurations(self):
+        """Read legacy selections one at a time without retaining conversation history."""
+        candidates = []
+        for path in self._paths():
+            try:
+                candidates.append((path.stat().st_mtime_ns, path))
+            except FileNotFoundError:
+                continue
+        for _, path in sorted(candidates, reverse=True):
+            try:
+                record = self._load_path(path)
+            except (ValueError, OSError):
+                continue
+            yield {key: record[key] for key in ('settings', 'model', 'profile_id')}
+
     def list(self, query=''):
         records, warnings = [], []
         if not self.folder.exists():

@@ -12,19 +12,41 @@ OpenSSH and working SSH access are required. macOS can prompt for the password a
 
 Retrieval reads native ink, images and embedded PDF from the tablet without editing the device. A retrieved archive can exceed editor limits.
 
+### Download folders and notebooks together
+
+1. In the connected desktop tablet browser, select a folder or select multiple folders and notebooks with Shift or the platform selection modifier. Expand folders in the list to select across levels. Selecting a folder includes its whole subtree, including empty folders. A notebook selected inside an included folder is downloaded once.
+2. Click **Download selected…** and choose a local folder. Review the notebook count and relative paths. Each notebook gets a separate `.rmdoc` file. The preview marks names adjusted for filename safety, duplicate names or local conflicts. **Keep both** creates a numbered sibling when a file or folder already exists. **Skip conflicting files and folders** skips each conflicting item and any notebooks beneath it. A download can include up to 1,024 entries and 64 path components per entry.
+3. Click **Download**. The browser shows overall progress and the current notebook. After cancellation or a connection drop, open **Download results…** to see completed and unfinished paths. Keep the browser open, reconnect if needed, and choose **Retry unfinished** to continue using the original paths. Verified files and existing local contents are preserved.
+
+The browser labels the tablet root **My files** and shows the current send destination beside the actions. **Send to tablet…** is disabled until a supported transfer route passes tablet qualification.
+
+### Preview a folder upload
+
+In the connected browser, open the tablet destination, choose **Upload folder…** and select a local folder. The preview shows the selected folder, its empty and nested folders, and the tablet title read from each supported `.rmdoc`. It lists unrelated files, links and invalid notebooks with the reason each will be skipped. The preview accepts up to 1,024 local entries, 64 path components per entry and 256 MiB of notebook archives within the single-file size limit.
+
+When names collide, select a choice to see the resulting tree and counts.
+
+- **Merge folders** reuses an existing folder when its name identifies one folder in that parent. A colliding notebook is skipped. An ambiguous or conflicting folder is skipped with its descendants.
+- **Keep both** gives the incoming item an available numbered name. The preview shows that name beside the local file or folder.
+- **Skip** omits colliding items, including a colliding folder’s subtree.
+
+The **Upload** confirmation stays disabled pending physical qualification of folder creation and batch transfers. You can inspect the preview and close it without changing the local tree or the tablet.
+
 ### Editing and storage
 
 - Choose a brush with **1–9** or the toolbar. **B** draws, **E** opens eraser settings and **V** selects. Choose the active layer or use the adjacent menu to add or hide layers.
-- **Select and Move** lassos fully enclosed strokes and pictures on visible layers. Drag inside the box to move, drag a corner to scale or use the round rotation handle. Use **Copy**, **Cut** or **Delete**. **Paste selection** uses the original page position.
-- **Pages Overview** shows thumbnails and loads more on demand. **Add Page** inserts after the current page and inherits its template. **Page** also duplicates, deletes, reorders and copies to an open notebook. Keep at least one page.
+- **Select and Move** lassos fully enclosed strokes and pictures on visible layers. Drag inside the box to move, drag a corner to scale or use the round rotation handle. Use **Copy**, **Cut** or **Delete**. You can paste the same selection repeatedly at its original page position.
+- **Pages Overview** shows thumbnails and loads more on demand. **Add Page** inserts after the current page and inherits its template. **Page** also duplicates, deletes, reorders and copies pages. When copying to a file-backed notebook, open the receiving draft and save it to update the file. Keep at least one page.
 - **Fit page** is the default. Choose **Fit width**, pinch, or use **Ctrl/⌘ +**, **Ctrl/⌘ −** and **Ctrl/⌘ 0**. Ctrl/Command while scrolling zooms around the pointer. Manual zoom spans 10%–400%. **View** controls Grayscale Preview, Draw with Finger and toolbar visibility.
 - **File → Save** (**Ctrl/⌘+S**) or **Save As…** (**Ctrl/⌘+Shift+S**) uses Local or unlocked LocalCrypt. **Export Copy…** writes a separate copy. Undo/Redo keeps up to 50 edits in the current session.
 
-Local existing notebooks support recovery. Private drafts stay in memory until saved. LocalCrypt verifies ciphertext before publication and asks before writing a decrypted export. Cloud notebook editing is unavailable.
+Use **Open .rmdoc…** or select its entry in Notebooks to resume retained edits. **Import copy…** creates a separate editable draft. If the source changed or is unavailable, use **Save As** to save the recovered draft to a new location. Private drafts stay in memory until saved. LocalCrypt verifies ciphertext before publication and asks before writing a decrypted export. Cloud notebook editing is unavailable.
 
 ## Paper Pro / Move brush settings
 
 Pens, pencils and paintbrush offer nine opaque colors. Highlighter uses tints and one **Fixed** width. Shader uses pressure and builds translucent color with overlapping strokes. Other brushes use **Thin**, **Medium** or **Thick**. Tilt a supported stylus with Pencil for broader shading. Fineliner and Mechanical Pencil keep an even width. Other writing tools respond to pressure, and Calligraphy responds to direction. Per-brush colors follow saved notebook positions.
+
+For a mouse or other fixed-pressure input, use **Intensity** to adjust each pressure-sensitive brush. Pencil starts at 80%, Mechanical Pencil at 95%, and other adjustable brushes at 50%. The notebook remembers each brush’s value. Supported pen tablets use the pressure reported by the stylus.
 
 Editor rendering approximates tablet brushes. **Grayscale Preview** affects display. Exports keep native geometry and colors.
 
@@ -36,7 +58,7 @@ Supported ordinary v6 ink is editable in legacy and modern `cPages` notebooks. U
 
 Use **⋯ → Duplicate as .rmdoc to annotate** in a PDF Reader to create an editable sibling with the PDF as its background. A writable folder is required and an existing notebook is preserved. PDF-backed pages can be duplicated or reordered within their notebook.
 
-The compressed and expanded RMDOC limits are 2 GiB each on desktop, 512 MiB each on iOS, and 256 MiB each on Android. All three allow up to 65,536 entries. Storage providers can impose additional limits. See the [development guide](../development/development.md).
+The compressed and expanded RMDOC limits are 2 GiB each in the desktop File Editor and Notes Library, and 512 MiB each on iOS and Android. All allow up to 65,536 entries. Storage providers can impose additional limits. See the [development guide](../development/development.md).
 
 iOS and Android can stream local, unencrypted PDF-backed RMDOC files over 256 MiB, up to 512 MiB compressed and expanded when other archive members total at most 64 MiB expanded. The app removes the cached PDF when you close the notebook. Use **Save** to update the open file. Streamed notebooks keep unsaved edits in the open session.
 

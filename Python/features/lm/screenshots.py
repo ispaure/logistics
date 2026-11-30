@@ -14,6 +14,7 @@ import struct
 from uuid import uuid4
 
 MAX_IMAGES = 4
+MAX_IMAGE_INPUT = 16 * 1024 * 1024
 MAX_IMAGE_BYTES = 2 * 1024 * 1024
 IMAGE_TOKENS = 2048  # Approximate reserve; the server's vision tokenizer is authoritative.
 
@@ -78,13 +79,16 @@ def encode_screenshot(image):
 def read_clipboard_image_file(path):
     """Finder offers file URLs plus an icon preview; read the file, not that icon."""
     from pathlib import Path
-    from commonUtils.ui import pyside as qt
     source = Path(path)
-    if not source.is_file() or source.stat().st_size > 16 * 1024 * 1024:
+    if not source.is_file() or source.stat().st_size > MAX_IMAGE_INPUT:
         raise ValueError('Paste an image file smaller than 16 MiB.')
     with source.open('rb') as stream:
-        content = stream.read(16 * 1024 * 1024 + 1)
-    if len(content) > 16 * 1024 * 1024:
+        return decode_image_file(stream.read(MAX_IMAGE_INPUT + 1))
+
+
+def decode_image_file(content):
+    from commonUtils.ui import pyside as qt
+    if len(content) > MAX_IMAGE_INPUT:
         raise ValueError('Paste an image file smaller than 16 MiB.')
     data = qt.QByteArray(content)
     buffer = qt.QBuffer(data)

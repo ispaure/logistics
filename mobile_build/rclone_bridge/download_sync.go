@@ -107,6 +107,10 @@ func downloadSync(ctx context.Context, request bridgeRequest) (int64, error) {
 	if err != nil {
 		return 0, err
 	}
+	if request.DestinationRemote == "" {
+		opts, _ := ctx.Value(transferOptionsKey{}).(transferOptions)
+		destination = observePlayback(destination, opts.Playback)
+	}
 	mirrorPhase(request.Run, "Discovering / checking files", 0)
 	done, stopped := make(chan struct{}), make(chan struct{})
 	go func() {

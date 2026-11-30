@@ -13,6 +13,9 @@ header{grid-row:1;max-height:35dvh;background:#f7f9f5;border-bottom:1px solid va
 #brushes{gap:2px}.brush svg{width:21px;height:23px}.brush span{display:none}
 #widths{gap:2px}#widths button{display:flex;align-items:center;justify-content:center;width:30px;height:30px;padding:5px;border-color:transparent}#widths button[aria-pressed=true]{border-color:#8ca697}#widths i{display:block;width:18px;height:var(--weight);background:currentColor;border-radius:8px}
 .hidden-control,#title,#notebookName,#renameNotebook,#focus,#toolHint{display:none!important}
+#fixedIntensity:not([hidden]){display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
+#brushIntensity{width:72px;padding:0;border:0;background:transparent}
+#intensityValue{min-width:4ch;text-align:right;font-variant-numeric:tabular-nums}
 .tool-popup{position:relative;font-size:12px}.tool-popup>summary{list-style:none;display:flex;align-items:center;gap:6px;min-height:30px;padding:4px 7px;border:1px solid transparent;border-radius:4px;cursor:pointer}.tool-popup summary::-webkit-details-marker{display:none}.tool-popup>summary:after{content:'⌄';color:var(--muted);margin-left:3px}.tool-popup[open]>summary{background:var(--wash);border-color:var(--line)}
 .popup-panel{position:absolute;right:0;top:36px;width:230px;max-height:calc(100dvh - 125px);overflow:auto;background:#fcfdf9;border:1px solid var(--line);border-radius:6px;padding:14px;box-shadow:0 5px 18px #17291b22}
 .popup-heading{display:flex;align-items:center;justify-content:space-between;font-weight:600;margin-bottom:14px}.hint{color:var(--muted);font-size:11px}

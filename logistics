@@ -1,0 +1,27 @@
+#!/usr/bin/env python3
+"""Run the Logistics headless command with this checkout's desktop dependencies."""
+
+import os
+from pathlib import Path
+import sys
+
+
+def main():
+    root = Path(__file__).resolve().parent
+    if sys.argv[1:2] != ['lm']:
+        print('Usage: logistics lm [--help]', file=sys.stderr)
+        return 2
+    environment = root / '.venv'
+    python = environment / ('Scripts/python.exe' if os.name == 'nt' else 'bin/python')
+    if not python.is_file():
+        print('Prepare the desktop environment with python3 dev.py setup desktop.', file=sys.stderr)
+        return 1
+    if Path(sys.prefix) != environment or not sys.flags.isolated:
+        os.execv(str(python), [str(python), '-I', str(root / 'logistics'), *sys.argv[1:]])
+    sys.path.insert(0, str(root / 'Python'))
+    from features.lm.delegation.command import main as lm
+    return lm(sys.argv[2:])
+
+
+if __name__ == '__main__':
+    raise SystemExit(main())

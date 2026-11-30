@@ -244,7 +244,10 @@ class NativeCheckApp(LogisticsMobile):
         self.show_documents()
         self.show_home()
         mark(self, 'on-running-navigation-ready')
-        if self.workspace_hold:
+        if os.environ.get('LOGISTICS_REMARKABLE_FIXTURE') == '1':
+            from .remarkable_workspace import exercise_tablet
+            start_traced_check(self, exercise_tablet)
+        elif self.workspace_hold:
             from .workspace_hold import hold_workspace
             start_traced_check(self, hold_workspace)
         elif self.navigation_hold:

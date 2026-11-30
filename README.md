@@ -41,9 +41,9 @@ project folder to fetch any missing shared files.
 ## Find your way around
 
 After opening Logistics, start with **File Browser** and a local text or Markdown
-file. **Documents** brings you back to open readers and editors. **Workspaces**
-collects local libraries, cloud locations and SMB servers. Use **Home Server →
-Add server…** to browse and download files from a Mac, PC or NAS. **Settings**
+file. **Open documents** brings you back to open readers and editors. **Workspaces**
+collects local libraries, cloud locations and SMB servers. Use **Workspaces →
+Server → Add server…** to browse and download files from a Mac, PC or NAS. **Settings**
 controls feature availability and configuration.
 
 The [desktop guide](docs/user/user.md) walks through the first local document and
@@ -59,7 +59,7 @@ explains those parts of the app. Continue with
 | View and process media | [Images](docs/features/images/images.md), [Video Player](docs/features/video/video.md) and [audio chapter tools](docs/features/media/media.md) |
 | Organize files | [File Browser](docs/user/files-and-documents.md), [Bulk Rename](docs/features/bulk_rename/bulk_rename.md) and [Archives](docs/features/archives/archives.md) |
 | Connect storage, keep offline copies and resume interrupted downloads | [rclone connections and LocalCrypt](docs/features/rclone/rclone.md), [FUSE mounts](docs/features/fuse/fuse.md) and [Dropbox tools](docs/features/dropbox/dropbox.md) |
-| Work with code and language models | [Git](docs/features/git/git.md), [IDE](docs/features/ide/ide.md) and [LM Chat](docs/features/lm/lm.md) |
+| Work with code and language models | [Git](docs/features/git/git.md), [IDE](docs/features/ide/ide.md), [LM Chat](docs/features/lm/lm.md) and its [headless delegation command](docs/features/lm/user/cli.md) |
 | Use configured applications and utilities | [Feature catalog](docs/features/features.md), including Calibre, Blender, Plex, Obsidian and platform tools |
 
 The [feature catalog](docs/features/features.md) explains each tool's purpose and
@@ -103,7 +103,7 @@ manuals and contributor documentation. In-app Help opens the same guides.
 
 Use **Update Logistics** in the hub to update from published main, beta or alpha
 releases. Update checks are on by default; choose a channel or turn them off in
-**Settings → Configuration → Updates**. See
+**Settings → Configuration → configFile.ini → Updates**. See
 [update settings](docs/user/configuration.md#logistics-updates) for user controls
 and [release packaging](docs/development/build-release/releasing.md) for publishing.
 

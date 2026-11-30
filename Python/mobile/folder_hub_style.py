@@ -189,7 +189,8 @@ def source_actions(host):
     if not hasattr(host, 'folder_source_actions'):
         return
     configured = getattr(host, 'folder_configured_sources', set())
-    action = (host.folder_add_share_button if host.folder_source == 'Network shares' and 'Network shares' not in configured else
+    action = (host.folder_add_share_button if (host.folder_source == 'Network shares' and 'Network shares' not in configured
+                                            and getattr(host, 'folder_server_group', 'Computer') == 'Computer') else
               host.folder_add_remote_button if host.folder_source == 'rclone' and 'rclone' not in configured else None)
     actions = [action] if action is not None else []
     if list(host.folder_source_actions.children) != actions:

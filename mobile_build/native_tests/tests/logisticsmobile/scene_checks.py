@@ -31,7 +31,7 @@ def side_by_side(first, second):
         left, top = float(bounds.origin.x), float(bounds.origin.y)
         right, bottom = left + float(bounds.size.width), top + float(bounds.size.height)
         frames.append((max(x, left), max(y, top), min(x + w, right), min(y + h, bottom)))
-        visible &= int(scene.activationState) in (0, 1) and not window.hidden and float(window.alpha) > 0
+        visible &= int(scene.activationState) in (0, 1) and not window.isHidden() and float(window.alpha) > 0
     a, b = sorted(frames)
     adjacent = (visible and a[2] > a[0] and b[2] > b[0] and a[2] <= b[0] + 1
                 and min(a[3], b[3]) > max(a[1], b[1]))

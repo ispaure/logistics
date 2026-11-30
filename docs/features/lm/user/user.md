@@ -4,6 +4,9 @@ LM Chat uses a model running on your LM Studio or compatible chat server.
 Logistics keeps the conversation and draft on your computer and sends the
 request to the selected server.
 
+Scripts can send a prompt to the saved model while the desktop app is closed.
+See [Delegate a task from the command line](cli.md).
+
 ## Connect and start a conversation
 
 1. Enable **LM Chat** in **Settings → Features** if it is hidden, then open it

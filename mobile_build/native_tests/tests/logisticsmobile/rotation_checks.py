@@ -132,6 +132,21 @@ async def rotate(app, orientation, *, settle=ROTATION_SETTLE, timeout=None):
     del acknowledged
 
 
+def content_side_insets(app, window, *, container=None):
+    native = window if container is None else container.native
+    safe = native.safeAreaInsets
+    adapter = getattr(getattr(app, 'native_host', None), 'adapter', None)
+    rail = getattr(adapter, 'destination_rail', None)
+    if rail is None or not rail.active:
+        return float(safe.left), float(safe.right)
+    if container is not None:
+        return rail.content_insets(native)
+    # The landscape rail releases only the empty mirrored gutter. Recheck
+    # the live hardware and reserved regions before admitting controls there.
+    left, right = rail.hardware_gutters(window)
+    return max(0, float(safe.left) - left), max(0, float(safe.right) - right)
+
+
 def safe_geometry(app):
     if sys.platform != 'ios':
         from android.graphics import Rect
@@ -210,7 +225,11 @@ def safe_geometry(app):
             assert 0 <= title_rect.origin.y <= 44, result
         else:
             assert 4 <= title_gap - outer_top <= 8, result
-        assert 4 <= content_gap <= 8, result
+        if getattr(reader, '_epub_reader', False):
+            # The Duo EPUB page starts directly after the in-content title.
+            assert 0 <= content_gap <= 2, result
+        else:
+            assert 4 <= content_gap <= 8, result
         origin = container.native.convertRect(container.native.bounds, toView=window).origin
         minimum_top = (float(safe.top) if reader is not None else title_bottom + 4) - float(origin.y)
     # An internal navigation inset can exceed the window's hardware clearance.
@@ -231,15 +250,17 @@ def safe_geometry(app):
                 x + w <= insets.left or x >= size.width - insets.right for x, _, w, _ in regions):
             minimum_top = max(0, float(layout_top))
             minimum_window_top = max(0, float(origin.y) + minimum_top)
-    assert window_rect.origin.x >= (0 if edge == 1 else safe.left) - 1, result
-    assert window_rect.origin.x + window_rect.size.width <= window.bounds.size.width - (0 if edge == 2 else safe.right) + 1, result
+    window_left, window_right = content_side_insets(app, window)
+    left, right = content_side_insets(app, window, container=container)
+    assert window_rect.origin.x >= (0 if edge == 1 else window_left) - 1, result
+    assert window_rect.origin.x + window_rect.size.width <= window.bounds.size.width - (0 if edge == 2 else window_right) + 1, result
     assert window_rect.origin.y >= minimum_window_top - 1, result
     # A root background/scroll surface may extend beneath the Home indicator
     # and keyboard. Fixed foreground controls have their own stricter audit.
     assert window_rect.origin.y + window_rect.size.height <= window.bounds.size.height + 1, result
     assert result['view_width'] > 0 and result['view_height'] > 0, result
-    assert rect.origin.x >= (0 if edge == 1 else insets.left) - 1, result
-    assert rect.origin.x + rect.size.width <= size.width - (0 if edge == 2 else insets.right) + 1, result
+    assert rect.origin.x >= (0 if edge == 1 else left) - 1, result
+    assert rect.origin.x + rect.size.width <= size.width - (0 if edge == 2 else right) + 1, result
     assert rect.origin.y >= minimum_top - 1, result
     assert rect.origin.y + rect.size.height <= size.height + 1, result
     return result
@@ -390,6 +411,7 @@ def assert_visible_controls(app, *, frames=None, phase=None):
         return 0
     import toga
     window = app.main_window._impl.native
+    side_insets = content_side_insets(app, window)
     checked = (toga.Button, toga.Selection, toga.TextInput, toga.MultilineTextInput)
     count = 0
     seen = set()
@@ -412,7 +434,7 @@ def assert_visible_controls(app, *, frames=None, phase=None):
                 label = getattr(widget, 'accessible_name', None) or getattr(widget, 'text', type(widget).__name__)
                 from mobile.reading.reader_edges import footer_touch_extension
                 extension = footer_touch_extension(footer_view, float(window.safeAreaInsets.bottom)) if footer_view else 0
-                assert_control_bounds(rect, window, label, bottom_extension=extension)
+                assert_control_bounds(rect, window, label, bottom_extension=extension, side_insets=side_insets)
                 if frames is not None:
                     frames.append((id(widget), rect_geometry(rect)))
         # Promoted actions retain callbacks outside the Toga content tree.
@@ -427,6 +449,7 @@ def assert_visible_controls(app, *, frames=None, phase=None):
     # UIKit bar items retain Toga callbacks, but mount UIKit-owned controls:
     # the original UIButton has no window and cannot provide their geometry.
     def visit_navigation_bar():
+        nonlocal count
         adapter = getattr(getattr(app, 'native_host', None), 'adapter', None)
         if adapter is None:
             return
@@ -452,7 +475,27 @@ def assert_visible_controls(app, *, frames=None, phase=None):
                         frames.append((int(native.ptr.value), rect_geometry(rect)))
             for child in native_value(native.subviews):
                 visit_bar(child)
+        before = count
         visit_bar(bar)
+        controller = getattr(adapter, 'controller', None)
+        if count != before or controller is None:
+            return
+        from mobile.ios_toolbar import vertical_edge
+        if not vertical_edge(controller):
+            return
+        # On Duo, UIKit can project the folder's native buttons into its
+        # shared vertical stack outside UINavigationBar's view hierarchy.
+        from .toolbar_conventions_probe import native_geometry
+        geometry = native_geometry(app, verify=False)
+        for action in geometry['buttons']:
+            visible = action['visible_frame']
+            if action['kind'] == '_UIButtonBarButton' and action.get('hit_target') and visible:
+                assert min(visible[2:]) >= 32, action
+                collisions = [issue for issue in geometry['collisions'] if issue[1] is action]
+                assert not collisions, collisions
+                count += 1
+                if frames is not None:
+                    frames.append((action['native_id'], tuple(visible)))
 
     with phase('navigation_bar') if phase is not None else nullcontext():
         visit_navigation_bar()
@@ -648,7 +691,8 @@ async def assert_welcome_actions_reachable(app):
             # Toga's iOS ScrollContainer animates setContentOffset. Observe the
             # completed movement rather than measuring a partial animation.
             await wait_for_assertion(lambda: assert_control_bounds(
-                native.convertRect(native.bounds, toView=window), window, button.text),
+                native.convertRect(native.bounds, toView=window), window, button.text,
+                side_insets=content_side_insets(app, window)),
                 timeout=CONTROL_SETTLE_TIMEOUT)
     finally:
         scroll.vertical_position = original
@@ -662,12 +706,13 @@ def assert_bar_control_bounds(rect, bounds, label):
     assert rect.origin.y + rect.size.height <= bounds.origin.y + bounds.size.height + 1, details
 
 
-def assert_control_bounds(rect, window, label, *, bottom_extension=0):
+def assert_control_bounds(rect, window, label, *, bottom_extension=0, side_insets=None):
     safe, size = window.safeAreaInsets, window.bounds.size
+    left, right = side_insets if side_insets is not None else (safe.left, safe.right)
     details = (label, float(rect.origin.x), float(rect.origin.y),
                float(rect.size.width), float(rect.size.height))
-    assert rect.origin.x >= safe.left - 1, details
-    assert rect.origin.x + rect.size.width <= size.width - safe.right + 1, details
+    assert rect.origin.x >= left - 1, details
+    assert rect.origin.x + rect.size.width <= size.width - right + 1, details
     assert rect.origin.y >= safe.top - 1, details
     assert rect.origin.y + rect.size.height <= size.height - safe.bottom + bottom_extension + 1, details
 

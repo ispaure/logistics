@@ -1,12 +1,50 @@
 # reMarkable upload preparation and mutation qualification
 
-The desktop **Debug → Notebooks → Retrieve RMDOC from reMarkable Tablet…** browser remains read-only. `remarkable_ssh.list_snapshot` builds the display tree from native UUID metadata. `export_document` streams opaque members unchanged. `ui/remarkable_destination.py` uses native Save mode, sets the suffix before confirmation and checks destination revision. See [streaming local exports](../../../development/architecture/document-storage.md#streaming-local-exports).
+The desktop **Debug → Notebooks → Retrieve RMDOC from reMarkable Tablet…** browser shows the current folder under **My files** and keeps **Retrieve…** available for selected notebooks. `remarkable_ssh.list_snapshot` builds the display tree from native UUID metadata. `export_document` streams opaque members unchanged. `ui/remarkable_destination.py` uses native Save mode, sets the suffix before confirmation and checks destination revision. See [streaming local exports](../../../development/architecture/document-storage.md#streaming-local-exports).
 
 ```sh
 python3 dev.py test desktop --exact-file Python/tests/notebooks/test_remarkable_retrieval.py
 ```
 
-Expect synthetic folders and documents to keep their UUID identities across refresh and reconnect.
+## Mobile read-only browsing and retrieval
+
+The Server tab in Workspaces opens Computer first. The reMarkable tab uses the mobile Go SSH client to read metadata or the members of one UUID. The client verifies the session’s approved SHA256 host-key fingerprint during every authenticated handshake. Fingerprint discovery sends no password. A disconnected window closes its request signals, forgets credentials and invalidates pending results.
+
+Both hosts use `remarkable_archive` for metadata and archive checks and `TabletSnapshot` for folder membership. Mobile keeps the transport response and constructed RMDOC in memory with a 16 MiB limit on each. The destination picker dispatches a single retrieval through Transfers. `DocumentResource.publish` creates an exclusive copy, verifies staged bytes and verifies the reopened destination. Ordinary and unlocked LocalCrypt destinations retain their provider policies.
+
+The host regression in `mobile_build/tests/storage/test_remarkable_workspace.py` checks ordinary and encrypted destinations with generated records. The Go tests in `mobile_build/rclone_bridge/remarkable_test.go` use temporary loopback SSH identities. A disposable Android guest exercised phone and tablet layouts, declined trust, a failed login, reconnect in a nested folder and a Local retrieval. All five notebook members matched the synthetic peer after reopening the saved archive. The iPhone and iPad runtime, native LocalCrypt retrieval and physical tablet compatibility still require separate checks.
+
+## Desktop bulk download
+
+`remarkable_download.plan_download` expands selected native UUIDs from the current immutable browser snapshot, removes selected descendants already covered by an ancestor, and allocates safe relative names in stable order. Its limits are 1,024 entries and 64 path components. Local names are reserved using Unicode normalization and case folding. A conflicting folder gets a fresh sibling or is skipped with its subtree. The batch creates folders exclusively and records the local directory identities for subsequent writes.
+
+Each notebook uses the same read-only SSH export and archive verification as **Retrieve…**. POSIX reuses one SSH session per attempt and stages and publishes relative to the pinned directory descriptor. Windows holds open the local directory ancestry through publication. Exclusive creation preserves files that appear after the preview. Each verified UUID is recorded only after publication and is omitted from retry. Retry retains the original plan and uses the current snapshot to check that unfinished UUIDs are still visible. The result is available while the browser remains open.
+
+Host regression coverage includes mixed selections, recursive duplicate and unsafe names, empty folders, both conflict choices, cancellation and disconnect during a streamed archive, retry after reconnect, concurrent local file creation, POSIX directory substitution and single **Retrieve…**. The test tablet supplies generated archives without a physical connection.
+
+## Desktop Send workflow
+
+**Send to tablet…** is visible and disabled in the shipped browser. The desktop host accepts an explicitly qualified route for the connected tablet. The regression tests inject an in-memory fake endpoint.
+
+The host prepares one local RMDOC and asks for confirmation of its notebook title and the current tablet folder. With a same-name item, the prompt offers **Keep both** and **Cancel**. The route must guard the folder ancestry and collisions when it commits. Publication must allocate the fresh UUID supplied by the host and preserve existing notebooks. A successful readback selects the new copy in the refreshed folder so it can be retrieved immediately.
+
+After an interrupted submission, **Check Send Status…** reads the original UUID without resubmitting. The host verifies the notebook title and parent UUID. It permits a new submission after finding the copy or after the route confirms the original can no longer appear. An unresolved check survives closing and reopening the browser within the running desktop app.
+
+The fake round trip covers My files and a nested folder, same-name handling, source and existing notebook preservation, and retrieved ink, images and PDF bytes. Physical indexing and native editing still require tablet qualification.
+
+## Desktop folder upload
+
+The connected browser can preview a local folder against its current tablet snapshot. `remarkable_upload_source.scan_upload` visits at most 1,024 entries and 64 path components, including the selected folder. It bounds the total compressed input to 256 MiB for archives within the single-send file limit. The scan records empty directories, unsupported entries and individual validation failures. Each eligible notebook goes through `prepare_upload`. The plan retains local file and folder identities, the source digest and the archive title. Publication reopens and validates one file at a time and checks its digest against the preview.
+
+`services.documents.local_transfer` owns the pinned directory handles used by bulk download and upload, and the bounded ordinary-local reads shared with single-send. It checks provider-owned filesystem boundaries before access. Missing native titles or parent fields may have display fallbacks in the tablet browser. Write verification requires the native fields and a unique readable observation of each UUID.
+
+`remarkable_upload.plan_upload` reserves a fresh UUID for each new folder and notebook. The confirmed plan binds every target to the UUIDs and names of its ancestors. **Merge folders** reuses one unambiguous existing folder and skips other collisions. **Keep both** allocates numbered siblings and **Skip** omits the matching subtree. Sibling comparisons use Unicode normalization and case folding. The preview requires an explicit choice on conflict. A changed connection generation, route, snapshot or destination invalidates confirmation.
+
+`UploadBatch.run` records the intended UUID before each submission. After an interruption it looks up the original UUID and verifies its type, title, immediate parent and named ancestry. A missing UUID can be retried only when the original route confirms that the previous submission can never appear. Retry checks previously verified folders and notebooks before publishing unfinished items. The final snapshot is checked against the whole confirmed tree. Progress and per-item outcomes are available in the browser. The unfinished plan survives reopening the browser in the same app process. After app exit an operator would need separate reconciliation before retrying on hardware.
+
+The desktop launcher supplies no batch writer. Its **Upload** confirmation requires an independently qualified `QualifiedFolderRoute` for the same tablet. A single-send route alone enables no batch publication. The batch route must enforce create-only UUID, ancestry and name checks at commit and return authoritative readback and settlement. Only the in-memory fixture implements folder creation here.
+
+Run the generated-tree and desktop browser checks with `python3 dev.py test desktop --exact-file Python/tests/notebooks/test_remarkable_upload.py`. They exercise empty folders, repeated names and source IDs, invalid and unrelated files, links, late conflicts, archive changes, cancellation after notebook creation, and a lost folder acknowledgement across browser windows. Independent tablet qualification still requires collection creation and indexing, a supported folder-targeting notebook import, a pen edit and verified re-export, and interrupted batch recovery without duplicate IDs. Direct publication also requires a qualified service restart strategy and verified service health on the target firmware.
 
 ## Local preparation and recovery
 
@@ -37,7 +75,7 @@ Host coverage includes `test_remarkable_transfer.py`, `test_remarkable_mutations
 ## Remaining acceptance
 
 1. **Read-only corpus:** use the stable-ID enumeration and export contract for authorized reruns. Preserve the existing USB fixtures and native organization receipts.
-2. **Two-way browser:** resolve the restart and index refresh behavior before another live write trial. Selected-folder upload, fresh-ID copies, folder creation, recursive operations, and their collision and recovery controls remain incomplete. Complete synthetic checks first, then propose a bounded device test for the exact hardware and software.
+2. **Two-way browser:** qualify a supported route that accepts the selected folder and verifies the new copy by identity. Confirm indexing, native pen editing and re-export with preserved ink, images and PDF on the exact hardware and firmware. Any direct SSH publication also requires the restart and recovery checks above. The folder upload fixture covers desktop batch behavior. Physical collection creation, batch publication and recovery remain open.
 
 The November 15 read-only diagnostic confirmed the reboot chain. Next verify the start-window check on compatible firmware using read-only service and journal queries. Any later writer qualification needs a separate, authorized single operation on a disposable copy, a verified stable interval before stopping, and readback after reindexing.
 

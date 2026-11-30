@@ -18,7 +18,7 @@ from commonUtils.ui import pyside as qt
 def open_notebook_choice(choice, parent=None, *, create=False):
     from features.notebooks.notebook import Notebook, DESKTOP_MAX_ARCHIVE
     from features.notebooks.remarkable_export import save_rmdoc
-    from features.notebooks.storage import NotebookDocument
+    from features.notebooks.desktop_storage import open_file_notebook
     from features.notebooks.ui.workspace import open_workspace
     created_book = None
     if create:
@@ -35,11 +35,10 @@ def open_notebook_choice(choice, parent=None, *, create=False):
             if create:
                 DocumentResource.publish(choice.provider, choice.path, save_rmdoc(created_book, cancelled=cancelled),
                     max_bytes=DESKTOP_MAX_ARCHIVE, validate=lambda data: Notebook.read(data, max_bytes=DESKTOP_MAX_ARCHIVE), cancelled=cancelled)
-            book = Notebook.read(resource.read(cancelled=cancelled), max_bytes=DESKTOP_MAX_ARCHIVE)
-            return NotebookDocument(book, resource=resource)
         except Exception:
             resource.close()
             raise
+        return open_file_notebook(resource, cancelled=cancelled)
     def completed(document, error):
         try:
             if error:

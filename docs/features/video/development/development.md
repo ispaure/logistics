@@ -236,6 +236,26 @@ fixture and Match Frame Rate enabled. Check saved position when switching back
 to VLC and verify TV output stops when the app enters session-only protection.
 Local playback and SDK compilation cannot establish receiver compatibility.
 
+#### Process ownership across iOS windows
+
+The scene manager owns one cast admission for its interactive workspaces.
+Each claim identifies the live player and one attempt. AirPlay reserves before
+route selection or preparation, promotes once AVKit is ready on the receiver,
+and holds through pause and reconnect. VLC reserves before discovery and waits
+for the asynchronous libVLC stop before clearing its renderer. The dedicated
+external drawable stays bound to the owning player across a sibling focus
+change. Retirement waits for native output, dismissal and AirPlay stream cleanup.
+
+The native AirPlay picker is hidden and excluded from touch and accessibility
+navigation in a blocked window. A disabled AirPlay control carries the reason.
+The admission checks also run when starting preparation and binding native
+output. While another player owns the cast, local playback pauses and newly
+opened videos wait for Play. Local playback during the cast uses a VLC input
+without audio. The user can restore sound after release.
+Host tests cover races and teardown using stub receivers. Use the
+[two-window hardware matrix](hardware-acceptance.md#two-window-video-casting)
+to verify UIKit route presentation, VoiceOver and receiver behavior.
+
 #### MKV and MP4 stream copy
 
 The host validation driver exercises H.264/AAC and HEVC/AAC MKVs with 24 fps

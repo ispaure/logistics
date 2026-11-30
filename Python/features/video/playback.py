@@ -52,7 +52,8 @@ class VideoContent:
                 self.size = stream.tell()
             if not self.size:
                 raise ValueError('This video is empty.')
-            if self.remote and self.retain_ranges:
+            self.transfer_range = getattr(self.provider, 'open_transfer_range', None)
+            if self.remote and self.retain_ranges and self.transfer_range is None:
                 self.memory = MemoryRanges(self.size, buffering, self.check_access)
         except BaseException:
             self.close()
@@ -94,9 +95,17 @@ class VideoContent:
                     max_read=16 * 1024 * 1024, validate=self.check_access) as buffered:
                 yield buffered
 
+    def open_request(self, cancelled):
+        self.check_access()
+        if self.transfer_range is not None:
+            return self.transfer_range(self.path, cancelled)
+        return self.open()
+
     def buffered_ranges(self):
         self.check_access()
         ranges = self.memory.ranges() if self.memory else []
+        if self.transfer_range is not None:
+            ranges = [[0, self.provider.prefix / self.size]] if self.provider.prefix else []
         mapped = map_cached_ranges_to_time(ranges, self.timestamp_byte_anchors) if self.remote else None
         return dict(local=not self.remote, approximate=mapped is None,
                     ranges=mapped if mapped is not None else ranges)

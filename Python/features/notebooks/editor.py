@@ -18,11 +18,15 @@ from pathlib import Path
 from .protocol import validate_action, RecoveryIncomplete
 from .ink import WIDTH, HEIGHT, TOOLS, COLORS, notebook_ink_height
 from .notebook import DESKTOP_MAX_ARCHIVE
-from .brushes import BRUSHES, DARK_INK_COLORS, EXPANDED_BRUSHES, EXPANDED_INK_SCALE, PALETTE, HIGHLIGHTS, HIGHLIGHT_IDS, NATIVE_HIGHLIGHTS, SHADERS, WIDTHS
+from .brushes import (
+    BRUSHES, DARK_INK_COLORS, EXPANDED_BRUSHES, EXPANDED_INK_SCALE, HIGHLIGHTS, HIGHLIGHT_IDS,
+    NATIVE_HIGHLIGHTS, PALETTE, SHADERS, WIDTHS, pdf_fit_brushes,
+)
 
 
 PDF_BACKGROUND_BYTES = 12 * 1024 * 1024
 PDF_BACKGROUND_PAGES = 3
+MOVE_PDF_VIEWPORT = (954, 1696)
 
 
 @contextmanager
@@ -107,6 +111,17 @@ class Editor:
 
     def expanded_ink(self):
         return self.expanded_pdf_layout() and self.pdf_bounds() is not None
+
+    def pdf_fit_ink_scale(self, bounds):
+        content = self.notebook.content
+        width, height = MOVE_PDF_VIEWPORT
+        if (bounds is None or content.get('formatVersion') != 2 or content.get('zoomMode') != 'bestFit'
+                or content.get('orientation', 'portrait') != 'portrait'
+                or bounds['width'] * height < bounds['height'] * width):
+            return None
+        # The tablet stores width relative to its initial PDF fit at 227 dpi.
+        # pdf_bounds uses 226 dpi for scene coordinates. Pinch zoom is display-only.
+        return bounds['width'] * (227 / 226) / width
 
     def eraser_scale(self):
         return EXPANDED_INK_SCALE if self.expanded_ink() else 1
@@ -349,6 +364,16 @@ class Editor:
         with self._checkpoint_transaction(retain):
             self.restore(source[-1])
 
+    def copy_page_from(self, source, index):
+        """Append a page to this live draft and make the copy undoable."""
+        with self._checkpoint_transaction(self._retain_edit):
+            self.notebook.copy_page(source, index)
+
+    def _retain_edit(self, previous):
+        self.undo.append(previous)
+        del self.undo[:-50]
+        self.redo.clear()
+
     def _apply_edit(self, op, action):
         selection_ids = []
         pasted_indexes = []
@@ -362,9 +387,7 @@ class Editor:
                 self._selection_ids = [getattr(ink, group)[i].id for group, i in pasted_indexes]
             else:
                 self._selection_ids = selection_ids
-            self.undo.append(previous)
-            del self.undo[:-50]
-            self.redo.clear()
+            self._retain_edit(previous)
 
         with self._checkpoint_transaction(retain, stroke_page=self.index if op == 'stroke' else None):
             left = self.canvas_left()
@@ -391,7 +414,8 @@ class Editor:
         if op == 'stroke':
             ink.add(action['points'], action.get('tool', 17), action.get('color', 0),
                     action.get('width', 2), action.get('layer'), page_height=height,
-                    x_bounds=(left, right), x_offset=left, expanded=self.expanded_ink())
+                    x_bounds=(left, right), x_offset=left, expanded=self.expanded_ink(),
+                    pdf_fit_scale=self.pdf_fit_ink_scale(self.pdf_bounds()))
         elif op == 'paste-image':
             from .images import paste
             paste(self.notebook, self.index, action)
@@ -655,11 +679,15 @@ class Editor:
         locked = pdf and self.pdf_data() is None
         paper_bounds = self.pdf_bounds()
         expanded = self.expanded_pdf_layout() and paper_bounds is not None
+        fit_scale = self.pdf_fit_ink_scale(paper_bounds)
+        brushes = EXPANDED_BRUSHES if expanded else BRUSHES
+        if fit_scale is not None:
+            brushes = pdf_fit_brushes(fit_scale)
         move_paper = view_bounds([], True)
         compact_paper = move_paper
         if expanded:
             from .remarkable_export import PDF_SCALE
-            compact_paper = dict(width=954 / PDF_SCALE, height=1696 / PDF_SCALE)
+            compact_paper = dict(width=MOVE_PDF_VIEWPORT[0] / PDF_SCALE, height=MOVE_PDF_VIEWPORT[1] / PDF_SCALE)
         left = self.canvas_left()
         images = image_payloads(self.notebook, self.index)
         if left:
@@ -677,7 +705,7 @@ class Editor:
                     template_bounds=None if pdf else view_bounds([]),
                     template_background_bounds=artwork.bounds if isinstance(artwork, TemplatePDF) else None,
                     fit_pdf_page=paper_bounds is not None and not expanded,
-                    brushes=EXPANDED_BRUSHES if expanded else BRUSHES, palette=PALETTE,
+                    brushes=brushes, palette=PALETTE,
                     dark_ink_colors=DARK_INK_COLORS, highlights=HIGHLIGHTS,
                     highlight_ids=HIGHLIGHT_IDS, native_highlights=NATIVE_HIGHLIGHTS,
                     shaders=SHADERS, widths=WIDTHS, eraser_scale=self.eraser_scale(),

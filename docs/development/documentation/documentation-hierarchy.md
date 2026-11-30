@@ -48,7 +48,8 @@ handles scope switching and history.
 
 ## Mobile packaging
 
-`mobile_build/tools.py` mirrors the root wiki into `mobile/help/`.
+`mobile_build/tools.py` mirrors the root wiki into `mobile/help/docs/` and
+copies the root README into `mobile/help/`.
 Settings opens `docs/user_mobile/user_mobile.md`. Relative wiki links stay
 in the bundled tree. Links to source and the commonUtils wiki require a checkout.
 The mirror excludes `mobile-evidence/`. Keep raw evidence outside the wiki and

@@ -16,6 +16,8 @@ func executeRequest(ctx context.Context, action string, request bridgeRequest) (
 	var result any
 	var err error
 	switch action {
+	case "remarkable_probe", "remarkable_list", "remarkable_get":
+		return scopedTabletRead(ctx, action, request)
 	case "add_smb":
 		result, err = addSMB(request.Remote, request.Host, request.User, request.Password, request.Domain, request.Port, request.Session)
 	case "import":
@@ -99,7 +101,15 @@ func executeRequest(ctx context.Context, action string, request bridgeRequest) (
 	case "mirror_validate":
 		result, err = mirrorValidate(ctx, request.Remote, request.Path, request.Identity, request.FD)
 	case "mirror_sync":
-		ctx = context.WithValue(ctx, transferOptionsKey{}, transferOptions{TrackRenames: request.TrackRenames, Excludes: request.Excludes})
+		var pipe *playbackPipe
+		if request.OutputFD != 0 && request.Decrypted && !request.Push && request.DestinationRemote == "" {
+			pipe, err = openPlaybackPipe(request.OutputFD)
+			if err != nil {
+				return nil, err
+			}
+			defer pipe.file.Close()
+		}
+		ctx = context.WithValue(ctx, transferOptionsKey{}, transferOptions{TrackRenames: request.TrackRenames, Excludes: request.Excludes, Playback: pipe})
 		if store.failure() {
 			err = errors.New("credentials could not be saved securely; sync was not started")
 		} else if request.Download {

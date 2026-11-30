@@ -79,6 +79,15 @@ class NativeTransferFallback(toga.Box):
                                       foreground='accent', eink_outlined=False)
         self.review_page = self.label('', size=13, muted=True)
         self.review_navigation = toga.Box(style=Pack(direction=ROW, gap=8))
+        self.finished_group = toga.Box(style=Pack(direction=COLUMN, gap=8))
+        self.finished_rows = toga.Box(style=Pack(direction=COLUMN, gap=6))
+        self.finished_search = toga.TextInput(placeholder='Search finished files')
+        self.finished_signature = None
+        async def search_finished(widget, **kwargs):
+            if self.surface is not None:
+                await self.surface.dispatch('find-finished', dict(query=widget.value))
+        self.finished_search.on_change = search_finished
+        self.finished_group.add(self.label('Finished copying', size=17, bold=True), self.finished_search, self.finished_rows)
         self.review_filters = None
         self.history_signature = None
         self.active_card = None
@@ -193,13 +202,10 @@ class NativeTransferFallback(toga.Box):
             if getattr(self.paths, '_settings_source_text', self.paths.text) != paths:
                 self.paths.text = paths
         buttons = []
+        presentation = model['presentation']
         if mode == 'progress':
             phase = model.get('phase', 'idle')
-            title = {'idle': 'Transfers', 'complete': 'Transfer complete',
-                'failed': 'Transfer stopped', 'cancelled': 'Transfer cancelled',
-                'conflict': 'Files changed during sync'}.get(phase, {
-                    'Download': 'Downloading', 'Pull': 'Pulling', 'Push': 'Pushing',
-                }.get(model.get('operation'), 'Transferring'))
+            title = presentation['phase_title']
             status = progress_status(model)
             if getattr(self.title, '_settings_source_text', self.title.text) != title:
                 self.title.text = title
@@ -212,10 +218,13 @@ class NativeTransferFallback(toga.Box):
                 self.body.remove(self.card)
             self.render_progress_summary(model, phase)
             active_files = model.get('active_files', ())
-            rows = tuple((str(row.get('name', '')), row.get('size', 0) > 0) for row in active_files)
-            if model.get('busy'):
-                buttons.append(('Stop transfer', 'stop', phase != 'stopping', {}))
-            if phase != 'idle':
+            playing = model.get('playing_files', {})
+            rows = tuple((str(row.get('name', '')), row.get('size', 0) > 0, playing.get(row.get('name')))
+                         for row in active_files)
+            self.render_finished(model)
+            if presentation['show_stop']:
+                buttons.append(('Stop transfer', 'stop', presentation['stop_enabled'], {}))
+            if presentation['show_native_continue']:
                 buttons.append(('Continue browsing', 'background', True, {}))
             if buttons and self.buttons.parent is not self.body:
                 if self.buttons.parent is self:
@@ -230,7 +239,7 @@ class NativeTransferFallback(toga.Box):
             title = f'Review {operation.lower()} changes'
             status = review_status(model)
             metrics = 'Destination replacements and deletions have no undo.'
-            if model.get('can_early') and not model.get('complete'):
+            if presentation['skip_review']:
                 metrics += ' Skipping the review can replace or delete additional files.'
             for label, value in ((self.title, title), (self.status, status), (self.metrics, metrics)):
                 if getattr(label, '_settings_source_text', label.text) != value:
@@ -240,9 +249,9 @@ class NativeTransferFallback(toga.Box):
             self.render_fields(review_fields(model))
             self.render_review_navigation(model)
             rows = tuple(model.get('rows', ()))
-            if model.get('complete') or model.get('can_confirm'):
-                buttons.append(('Start ' + operation.lower(), 'approve', bool(model.get('can_confirm')), {}))
-            if model.get('can_early') and not model.get('complete'):
+            if presentation['show_native_approve']:
+                buttons.append(('Start ' + operation.lower(), 'approve', presentation['approve'], {}))
+            if presentation['skip_review']:
                 buttons.append(('Skip preview and start', 'early', True, {}))
             buttons.append(('Cancel review', 'background', True, {}))
         else:
@@ -331,7 +340,7 @@ class NativeTransferFallback(toga.Box):
         self.file_cells = []
         for index, key in enumerate(rows):
             if key not in self.active_cards:
-                name, known = key
+                name, known, token = key
                 detail = self.label('', size=13, muted=True)
                 bar = toga.ProgressBar(max=100, value=0, style=Pack(height=6)) if known else None
                 controls = [self.label(name, size=14, bold=True), detail]
@@ -343,6 +352,8 @@ class NativeTransferFallback(toga.Box):
                         bar.style.flex = 1
                     else:
                         controls.append(bar)
+                if token:
+                    controls.append(self.button('Play', 'play-file', id=token))
                 card = self.history_card(*controls)
                 if self.android:
                     card.children[0].style.update(margin_top=6, margin_bottom=6)
@@ -353,6 +364,36 @@ class NativeTransferFallback(toga.Box):
                     self.rows.remove(card)
                 self.rows.insert(index, card)
             self.file_cells.append((detail, bar))
+
+    def render_finished(self, model):
+        rows = tuple(model.get('finished_files', ()))
+        page, count = model.get('finished_page', 0), model.get('finished_count', 0)
+        query = model.get('finished_query', '')
+        if not rows and not query:
+            if self.finished_group.parent is self.body:
+                self.body.remove(self.finished_group)
+            self.finished_signature = None
+            return
+        signature = rows, page, count, query
+        if signature == self.finished_signature:
+            return
+        self.finished_signature = signature
+        if self.finished_search.value != query:
+            self.finished_search.value = query
+        self.finished_rows.clear()
+        for name, token in rows:
+            controls = [self.label(name)]
+            if token:
+                controls.append(self.button('Play', 'play-file', id=token))
+            self.finished_rows.add(self.history_card(*controls))
+        from ..presentation import PAGE_SIZE
+        if not rows:
+            self.finished_rows.add(self.label('No matching files'))
+        if page or count > PAGE_SIZE:
+            self.finished_rows.add(self.button('Previous', 'finished-page', page > 0, direction='previous'),
+                                   self.button('Next', 'finished-page', (page + 1) * PAGE_SIZE < count, direction='next'))
+        if self.finished_group.parent is None:
+            self.body.add(self.finished_group)
 
     def reflow_file_rows(self, width):
         width -= self.rows.style.margin_left + self.rows.style.margin_right
@@ -612,7 +653,8 @@ class NativeTransferFallback(toga.Box):
         if self.active_card is not None:
             clear_text(self.active_card)
             self.remove_active_card()
-        for section in (self.rows, self.history, self.buttons):
+        self.finished_search.value = ''
+        for section in (self.rows, self.finished_rows, self.history, self.buttons):
             clear_text(section)
             section.clear()
         if self.review_filters is not None:

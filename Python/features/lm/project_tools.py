@@ -17,6 +17,16 @@ from time import monotonic
 MAX_FILE_BYTES = 256 * 1024
 
 
+def project_snapshot(content, path):
+    if len(content) > MAX_FILE_BYTES:
+        raise ValueError('File exceeds the 256 KiB reading limit.')
+    if b'\0' in content:
+        raise ValueError('Binary files are unavailable.')
+    content.decode('utf-8-sig')
+    from commonUtils.persistence.text import decode_bytes
+    return decode_bytes(content, path=path)
+
+
 def tool(name, description, properties):
     return dict(type='function', function=dict(name=name, description=description,
         parameters=dict(type='object', properties=properties, required=list(properties), additionalProperties=False)))
@@ -108,18 +118,12 @@ class ProjectTools:
             if os.fstat(stream.fileno()).st_size > MAX_FILE_BYTES:
                 raise ValueError('File exceeds the 256 KiB reading limit.')
             content = stream.read(MAX_FILE_BYTES + 1)
-        if len(content) > MAX_FILE_BYTES:
-            raise ValueError('File exceeds the 256 KiB reading limit.')
-        if b'\0' in content:
-            raise ValueError('Binary files are unavailable.')
-        content.decode('utf-8-sig')  # Project tools only accept UTF-8.
-        from commonUtils.persistence.text import decode_bytes
-        return decode_bytes(content, path=path)
+        return project_snapshot(content, path)
 
     def files(self, cancelled):
         visited = 0
         deadline = monotonic() + 5
-        for directory, dirs, files in os.walk(self.root, followlinks=False):
+        for directory, dirs, files in self.walk():
             if cancelled() or monotonic() >= deadline:
                 return
             relative = Path(directory).relative_to(self.root)
@@ -145,10 +149,12 @@ class ProjectTools:
                     continue
                 yield value
 
-    def apply_edit(self, args, *, validate_editors, publish_editors, cancelled=lambda: False):
-        """Host calls on the GUI thread so editor validation and publication cannot interleave typing."""
-        from commonUtils.persistence.text import write_text_file, decode_bytes
-        path = self.path(args['path'])
+    def walk(self):
+        return os.walk(self.root, followlinks=False)
+
+    def replacement(self, args):
+        """Validate a versioned exact replacement before preview or publication."""
+        self.path(args['path'])
         baseline = self.reads.get(args['path'])
         if baseline is None or baseline[0] != args['version']:
             raise ValueError('Read the file again and use its current version before editing.')
@@ -167,6 +173,14 @@ class ProjectTools:
         content = snapshot.encode(changed)
         if len(content) > MAX_FILE_BYTES:
             raise ValueError('Edited file exceeds the 256 KiB limit.')
+        return snapshot, changed, content
+
+    def apply_edit(self, args, *, validate_editors, publish_editors, cancelled=lambda: False):
+        """Host calls on the GUI thread so editor validation and publication cannot interleave typing."""
+        from commonUtils.persistence.text import write_text_file, decode_bytes
+        path = self.path(args['path'])
+        snapshot, changed, content = self.replacement(args)
+        previous = self.edit_snapshots.get(args['path'])
         editors = validate_editors(path, snapshot)
         if cancelled():
             raise ValueError('Edit cancelled.')
@@ -174,7 +188,7 @@ class ProjectTools:
         write_text_file(path, content, expected=snapshot.original)
         saved = decode_bytes(content, path=path)
         from .changes import file_change
-        before = previous[0] if previous is not None else text
+        before = previous[0] if previous is not None else snapshot.text
         self.edit_snapshots[args['path']] = (before, content)
         change = file_change(args['path'], before, saved.text)
         self.changes = [item for item in self.changes if item['path'] != args['path']]

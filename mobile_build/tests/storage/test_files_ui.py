@@ -22,6 +22,28 @@ TEST_STAGE = TestStage.REGRESSION
 
 
 class FileUITests(unittest.TestCase):
+    def test_managed_collection_refresh_keeps_provider_and_retained_listing(self):
+        from mobile_build.tests.support.app import mobile_app
+        from services.documents.locations import collection_path
+
+        with mobile_app() as app:
+            root = collection_path(app.private_root) / 'Retained folder'
+            root.mkdir(parents=True)
+            (root / 'Original.txt').write_text('Original')
+            run = app.loop.run_until_complete
+            self.assertTrue(run(app.show_files(location=('Local files', root.name))))
+            browser, provider = app.file_browser, app.file_provider
+            (root / 'New.txt').write_text('Added while the reader was open')
+
+            with patch.object(browser, 'refresh_entries', wraps=browser.refresh_entries) as refresh:
+                self.assertTrue(run(app.browse_files(preserve_listing=True)))
+
+            refresh.assert_called_once()
+            self.assertIs(app.file_provider, provider)
+            self.assertIs(browser.search_provider, provider)
+            self.assertEqual(browser.location, ('Local files', root.name))
+            self.assertEqual({entry.label for entry in browser.entries}, {'Original.txt', 'New.txt'})
+
     def test_automatic_thumbnails_refuse_unscoped_private_and_remote_providers(self):
         from types import SimpleNamespace
         from unittest.mock import Mock

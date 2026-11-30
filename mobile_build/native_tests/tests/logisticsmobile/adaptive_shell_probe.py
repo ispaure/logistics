@@ -95,15 +95,19 @@ class ShellProbe(ToolbarProbe):
                 await self.record(f'{phase}-home-unlock-{locked}')
         self.show_documents_hub()
         view = self.routes.body().children[0]
-        if getattr(view, '_destination_heading_state', None):
+        actions = getattr(view, '_ios_toolbar_buttons', None)
+        if actions is not None:
             from .sync_status_probe import tap
+            search, = (action for action in actions() if action.accessible_name == 'Search documents')
+            overview = self.routes.body('documents')
             await asyncio.sleep(.75)
-            tap(self, view._document_search_button)
+            tap(self, search)
             await asyncio.sleep(.5)
             assert self.documents_search_open
             tap(self, self.hub_controller()._document_search_route.close_button)
             await asyncio.sleep(.5)
             assert not self.documents_search_open
+            assert self.routes.body('documents') is overview
             self.main_window._impl.native.endEditing(True)
             await self.record(phase + '-native-search-round-trip')
         self.show_settings()

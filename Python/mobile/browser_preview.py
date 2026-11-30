@@ -31,7 +31,9 @@ def dark_notebook_thumbnails(app):
     backend = type(app._impl).__module__
     if backend.startswith('toga_iOS.'):
         window = getattr(app, '_main_window', None)
-        return window is not None and window._impl.native.traitCollection.userInterfaceStyle == 2
+        native = getattr(getattr(window, '_impl', None), 'native', None)
+        traits = getattr(native, 'traitCollection', None)
+        return getattr(traits, 'userInterfaceStyle', None) == 2
     if backend.startswith('toga_android.'):
         from .appearance import native_theme_configuration
         return native_theme_configuration(app) == 0x20

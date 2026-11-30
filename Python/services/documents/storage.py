@@ -378,12 +378,14 @@ def export_local_document(path, data, *, max_bytes, validate=lambda data: None,
 
 
 @contextmanager
-def stage_local_document_export(path, *, expected_revision=None, cancelled=lambda: False):
+def stage_local_document_export(path, *, expected_revision=None, cancelled=lambda: False,
+                                directory_fd=None, validate_parent=lambda: None):
     """Publish a verified stream; replace only a caller-approved file revision.
 
     None retains exclusive creation. Capture an existing destination's LocalFiles
     revision when its replacement is approved, before starting the export worker.
     The caller must finish archive verification before leaving this context.
+    A directory descriptor anchors create-only publication to the verified parent.
     """
     import os
     from tempfile import NamedTemporaryFile
@@ -396,6 +398,36 @@ def stage_local_document_export(path, *, expected_revision=None, cancelled=lambd
     target = Path(path).absolute()
     check_local_path(target)
     check_cancelled(cancelled)
+    if directory_fd is not None:
+        # Recursive exports pin the parent and publish a new name in that same
+        # directory even if a pathname to it is concurrently replaced.
+        if expected_revision is not None:
+            raise ValueError('An anchored export only creates new files.')
+        try:
+            os.stat(target.name, dir_fd=directory_fd, follow_symlinks=False)
+        except FileNotFoundError:
+            pass
+        else:
+            raise FileExistsError('A file already exists at the chosen destination.')
+        stage_name = '.document-export-' + uuid4().hex
+        flags = os.O_RDWR | os.O_CREAT | os.O_EXCL
+        fd = os.open(stage_name, flags, 0o600, dir_fd=directory_fd)
+        try:
+            with os.fdopen(fd, 'w+b') as stream:
+                yield stream
+                stream.flush()
+                os.fsync(stream.fileno())
+            check_local_path(target)
+            validate_parent()
+            check_cancelled(cancelled)
+            _publish_anchored_export(directory_fd, stage_name, target.name)
+        finally:
+            try:
+                os.unlink(stage_name, dir_fd=directory_fd)
+            except FileNotFoundError:
+                pass  # Exclusive rename already retired the temporary name.
+        return
+
     provider = with_local_save_policy(LocalFiles(target.parent))
     if expected_revision is None:
         if os.path.lexists(target):
@@ -414,6 +446,7 @@ def stage_local_document_export(path, *, expected_revision=None, cancelled=lambd
             stream.flush()
             os.fsync(stream.fileno())
         check_local_path(target)
+        validate_parent()
         check_cancelled(cancelled)
         if expected_revision is None:
             rename_exclusive(stage, target)
@@ -422,6 +455,29 @@ def stage_local_document_export(path, *, expected_revision=None, cancelled=lambd
     finally:
         if stage is not None:
             stage.unlink(missing_ok=True)
+
+
+def _publish_anchored_export(directory_fd, stage_name, target_name):
+    """Exclusive rename relative to a pinned directory."""
+    import ctypes
+    import errno
+    import os
+    import sys
+
+    libc = ctypes.CDLL(None, use_errno=True)
+    if sys.platform == 'darwin':
+        rename = getattr(libc, 'renameatx_np', None)
+        exclusive = 4  # RENAME_EXCL
+    else:
+        rename = getattr(libc, 'renameat2', None)
+        exclusive = 1  # RENAME_NOREPLACE
+    if rename is None:
+        raise OSError(errno.ENOTSUP, 'This platform lacks anchored exclusive rename support', target_name)
+    rename.argtypes = (ctypes.c_int, ctypes.c_char_p, ctypes.c_int, ctypes.c_char_p, ctypes.c_uint)
+    rename.restype = ctypes.c_int
+    if rename(directory_fd, os.fsencode(stage_name), directory_fd, os.fsencode(target_name), exclusive):
+        error = ctypes.get_errno()
+        raise OSError(error, os.strerror(error), target_name)
 
 
 def local_document_export_revision(path):

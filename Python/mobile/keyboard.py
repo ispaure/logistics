@@ -155,6 +155,26 @@ def picker_keyboard_visible(app, adapter):
     return visible
 
 
+def picker_visible_height(app, compact):
+    height = app.main_window.size.height
+    if not compact:
+        return height
+    adapter = app.native_host.adapter
+    backend = type(app._impl).__module__
+    if backend.startswith('toga_iOS.'):
+        return height - adapter.keyboard_inset
+    impl = getattr(adapter, 'impl', None)
+    if backend.startswith('toga_android.') and impl is not None:
+        from android.graphics import Rect
+        frame = Rect()
+        impl.native.getWindowVisibleDisplayFrame(frame)
+        # Toga can still report the full window while Android clips it for the IME.
+        pixels = frame.height()
+        if pixels > 0:
+            return min(height, impl.scale_out(pixels))
+    return height
+
+
 def _tuck_control(control, compact):
     mounted = getattr(control, '_keyboard_mount', None)
     if compact and mounted is None and control.parent is not None:

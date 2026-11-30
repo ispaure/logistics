@@ -46,7 +46,7 @@ def byte_range(value, size):
 
 
 @contextmanager
-def read_ahead(stream, remaining, check, *, waiting=lambda active: None, stall_after=None, policy=DEFAULT_BUFFERING):
+def read_ahead(stream, remaining, check, *, waiting=lambda active: None, stall_after=None, policy=DEFAULT_BUFFERING, stop_read=lambda: None):
     """Overlap remote fetches with decoder reads using a bounded queue.
 
     The caller keeps the stream alive until the producer has stopped. Queued
@@ -110,6 +110,7 @@ def read_ahead(stream, remaining, check, *, waiting=lambda active: None, stall_a
         yield consume()
     finally:
         stopped.set()
+        stop_read()
         set_waiting(False)
         worker.join()  # Never close a provider while its reader is still using it.
         while not pending.empty():
@@ -212,6 +213,8 @@ class VideoTransport:
         self.closed = Event()
         self.paused = Event()
         self.slots = BoundedSemaphore(4)
+        self.range_lock = Lock()
+        self.latest_range = None
         self.route = '/' + token_urlsafe(32) + '/video' + content.path[content.path.rfind('.'):].lower()
         self.resources = {self.route: content}
         transport = self
@@ -240,9 +243,27 @@ class VideoTransport:
                 # AVI demuxers open replacement ranges before old requests have
                 # finished unwinding their read-ahead workers. Queue that burst
                 # instead of turning ordinary seeks into a playback-ending 503.
+                transfer = body and getattr(resource, 'transfer_range', None)
+                request_id = object()
+                request_ended = Event()
+                value = self.headers.get('Range')
+                try:
+                    requested = byte_range(value, resource.size)
+                except (ValueError, OverflowError):
+                    requested = None
+                if transfer and requested is not None:
+                    with transport.range_lock:
+                        transport.latest_range = request_id
+                def superseded():
+                    return transfer and requested is not None and transport.latest_range is not request_id
+
+                def retired():
+                    return (request_ended.is_set() or transport.closed.is_set() or transport.paused.is_set()
+                            or superseded())
+
                 deadline = monotonic() + 10
                 while not transport.slots.acquire(timeout=.05):
-                    if transport.closed.is_set() or transport.paused.is_set():
+                    if retired():
                         self.send_error(403)
                         return
                     if monotonic() >= deadline:
@@ -253,19 +274,17 @@ class VideoTransport:
                 provider_io = True
                 try:
                     transport.check(resource)
-                    value = self.headers.get('Range')
-                    try:
-                        start, end = byte_range(value, resource.size)
-                    except (ValueError, OverflowError):
+                    if requested is None:
                         provider_io = False
                         self.send_response(416)
                         self.send_header('Content-Range', f'bytes */{resource.size}')
                         self.send_header('Content-Length', '0')
                         self.end_headers()
                         return
+                    start, end = requested
                     # Open and seek before sending success. Credential failures
                     # must never turn into a successful response with zero bytes.
-                    with resource.open() as stream:
+                    with (resource.open_request(retired) if transfer else resource.open()) as stream:
                         stream.seek(start)
                         provider_io = False
                         self.send_response(206 if value is not None else 200)
@@ -287,11 +306,16 @@ class VideoTransport:
                             provider_io = True
                             token = object()
                             notify = (lambda active: transport.waiting(token, active)) if resource is transport.content else (lambda active: None)
+                            def check_request():
+                                if transfer and retired():
+                                    raise OperationCancelled()
+                                transport.check(resource, metadata=False)
                             with read_ahead(stream, remaining,
-                                    lambda: transport.check(resource, metadata=False), waiting=notify,
-                                    policy=getattr(resource, 'buffering', DEFAULT_BUFFERING)) as chunks:
+                                    check_request, waiting=notify,
+                                    policy=getattr(resource, 'buffering', DEFAULT_BUFFERING),
+                                    stop_read=request_ended.set) as chunks:
                                 for data in chunks:
-                                    transport.check(resource, metadata=False)
+                                    check_request()
                                     provider_io = False
                                     self.wfile.write(data)
                                     provider_io = True
@@ -308,14 +332,14 @@ class VideoTransport:
                             remaining -= len(data)
                 except (TimeoutError, ConnectionError):
                     if (provider_io and resource is transport.content and not
-                            (transport.closed.is_set() or transport.paused.is_set())):
+                            (transport.closed.is_set() or transport.paused.is_set() or superseded())):
                         transport.failed('read')
                     self.close_connection = True
                 except OperationCancelled:
                     self.close_connection = True
                 except (OSError, ValueError, PermissionError) as error:
                     if (resource is transport.content and not
-                            (transport.closed.is_set() or transport.paused.is_set())):
+                            (transport.closed.is_set() or transport.paused.is_set() or superseded())):
                         transport.failed('access' if isinstance(error, PermissionError) else
                                          'changed' if isinstance(error, ValueError) else 'read')
                     self.close_connection = True

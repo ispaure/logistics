@@ -260,7 +260,7 @@ class WorkspaceNavigationTests(unittest.TestCase):
             self.assertEqual(list(view.children), [header, canvas])
             self.assertIsNone(view._notebook_inline_notice)
             self.assertIsNone(navigation_item.prompt)
-            mount.assert_called_once_with(controller, view, [])
+            mount.assert_called_once_with(controller, view, [], overflow=False)
 
     def setUp(self):
         self.directory = TemporaryDirectory()

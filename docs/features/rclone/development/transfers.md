@@ -134,6 +134,34 @@ mobile_build/.venv/bin/python -m mobile_build.validation.document_storage_tools 
 The probe checks free capacity and removes its managed scratch directory.
 The default fixture is 64 MiB plus 137 bytes. Use `--size` for larger runs.
 
+## Play files during a transfer
+
+Each transfer attempt owns its in-memory file list. Search covers all retained
+relative names before paging. Each member carries a separate player identity.
+Completed folder members can open on their verified staging inode. Publication
+retargets that identity under the same lock as the folder rename. The player
+keeps its decoder, loopback URL and track selection. Stopping a transfer retires
+unpublished readers. Published files retain their original credential checks.
+
+The recovery writer admits fast-start MP4 after a complete leading `moov`
+box and a verified prefix. A reader opens a bounded local handle per request.
+Ordinary partial reads verify source-block hashes. An unlocked mobile
+LocalCrypt download authenticates ciphertext ranges with the destination's
+captured grant. Reads beyond the prefix may use a separate revision-checked
+source request. Outstanding waits observe cancellation and replacement seeks.
+
+Integrated desktop workspace Pulls probe eligible MP4s on local aliases and
+supported checksum-providing remotes. A successful rclone copy event admits
+the destination. A remote preview must match the finished bytes before it can
+keep its identity. The mobile bridge reports source-block digests on ordinary
+sequential writes and emits destination identity after rclone's final move.
+Native multithread writes report completion. Raw encrypted workspace mirrors
+keep their existing LocalCrypt access path.
+
+Host coverage includes a throttled real rclone Pull, generated AVC/AAC playback,
+publication while playing and paused, interruption and resume, staged folder
+search, and authenticated reads through the rebuilt mobile bridge.
+
 ## Review and progress presentation
 
 Portable `transfers/{service,review,presentation}.py` own review and bounded display models. Desktop uses Qt. Mobile review and progress use native controls in `transfers/mobile/{surface,native_fallback}.py`. Review prepares comparison snapshots off the UI thread and displays up to 30 rows per page. An incomplete-start control stays attached as snapshots arrive. Full approval still binds the rendered comparison revision. Android batches layout during a native render, and byte updates reuse the same controls. Retire scans on close and redact private progress on revocation.

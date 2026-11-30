@@ -12,6 +12,7 @@ __status__ = "Production"
 from collections.abc import Callable
 from dataclasses import dataclass, field, replace
 from pathlib import Path
+from typing import Literal
 
 from commonUtils.runtime.operations import check_cancelled
 from features.contributions import FolderFeatureContribution, RegisteredContribution
@@ -45,6 +46,14 @@ class FolderDetailRequest:
                 found.append((contribution, actions))
         check_cancelled(cancelled)
         return found
+
+
+@dataclass(frozen=True)
+class FolderDetailCompletion:
+    outcome: Literal['stale', 'credentials_changed', 'failed', 'ready', 'empty']
+    entry: FolderEntry | None = None
+    actions: list | None = None
+    error: str | None = None
 
 
 @dataclass
@@ -84,10 +93,17 @@ class FolderController:
         self._running_detail = self._selected_detail
         return self._running_detail
 
-    def complete_detail(self, unlock_target):
+    def complete_detail(self, result, error, *, unlock_target):
         """Retire the worker and admit a completion only for the selected request."""
         request, self._running_detail = self._running_detail, None
         if request is None or request is not self._selected_detail:
-            return None, False
+            return FolderDetailCompletion('stale')
         self.clear_detail()
-        return request, request.revoked() or unlock_target(request.entry) is not None
+        entry = request.entry
+        if request.revoked() or unlock_target(entry) is not None:
+            return FolderDetailCompletion('credentials_changed', entry)
+        if error:
+            return FolderDetailCompletion('failed', entry, error=error)
+        if result is not None:
+            return FolderDetailCompletion('ready', entry, actions=result)
+        return FolderDetailCompletion('empty', entry)

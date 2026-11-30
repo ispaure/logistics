@@ -14,8 +14,10 @@ from commonUtils.testing.stages import TestStage
 TEST_STAGE = TestStage.REGRESSION
 import asyncio
 from io import BytesIO
+import toga
 from commonUtils.runtime.platform import OS, get_os
 from services.documents.locations import collection_path, CollectionFiles
+from services.documents.mobile_locations import COPIES, enabled as mobile_locations_enabled
 from .fixtures import capture_window
 from .notes_tree_helpers import row_paths
 
@@ -62,13 +64,15 @@ async def exercise_obsidian(app, encrypted):
             # Same-named libraries display the same title. The accessible label
             # retains the full source so the native test can select the right row.
             title = 'Native Obsidian Vault'
-            source = 'Local files' if label == 'local' else 'LocalCrypt: Native check'
+            source = 'LocalCrypt: Native check'
+            if label == 'local':
+                source = COPIES if mobile_locations_enabled(app.private_root) else 'Local files'
             from .documents_hub_probe import walk
-            rows = [row for row in walk(app.document_notes_list) if hasattr(row, '_source_caption')]
+            rows = [row for row in walk(app.document_notes_list) if isinstance(row, toga.Button)]
             buttons = [row for row in rows if row.text == title
-                       and row.accessible_name == f'{title} · {source}']
+                       and getattr(row, 'accessible_name', None) == f'{title} · {source}']
             assert len(buttons) == 1, dict(location=label,
-                labels=[(row.text, row.accessible_name) for row in rows],
+                labels=[(row.text, getattr(row, 'accessible_name', None)) for row in rows],
                 status=app.document_notes_list.children[2].text)
             button = buttons[0]
             assert button.parent is not None

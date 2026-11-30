@@ -562,6 +562,39 @@ class MobileRoutes(Routes):
             return True
         app, destination = self.app, self.host.state.destination
         body = self.body()
+        # Resolve in visible dismissal order. Each helper returns None when it
+        # has no applicable target and preserves the result of a direct route pop.
+        for dismiss in (self._back_from_search, self._back_from_overlay,
+                        self._back_from_workspace_chrome, self._back_from_feature_panels,
+                        self._back_from_folder_browsers):
+            handled = dismiss(body, destination)
+            if handled is not None:
+                return handled
+
+        adaptive = app.adaptive
+        if (destination == 'documents' and not self.screens[destination]
+                and not getattr(adaptive, 'in_detail', False)
+                and self.back_from_documents_overview()):
+            return True
+
+        action = app.reader_back_action(body)
+        if action is not None:
+            return self.invoke_back(action)
+
+        key = app.visible_reader()
+        if key is not None:
+            return self.invoke_back(lambda: app.request_reader_close(key))
+
+        if self.screens[destination]:
+            cancel = getattr(app, '_cancel_transfer_review', None)
+            if cancel is not None and contains(body, getattr(app, '_transfer_review_view', None)):
+                cancel()
+            return self.back()
+        if destination != 'home':
+            return self.invoke_back(lambda: self.return_to('home'))
+        return False
+
+    def _back_from_search(self, body, _destination):
         for child in body.children:
             folder = getattr(child, '_search_folder', None)
             if folder is not None and folder.on_check_entry is not None:
@@ -570,11 +603,15 @@ class MobileRoutes(Routes):
         if any(hasattr(child, '_search_route') or hasattr(child, '_search_folder') for child in body.children):
             return self.back()
 
+    def _back_from_overlay(self, _body, _destination):
+        app = self.app
         for overlay in tuple(getattr(app, '_speech_overlays', ())):
             if overlay.panel.overlay is overlay:
                 overlay.panel.hide()
                 return True
 
+    def _back_from_workspace_chrome(self, body, destination):
+        app = self.app
         adaptive = app.adaptive
         view = body.children[0] if body.children else None
         if (not adaptive.wide and adaptive.menu_open.get(destination, False)
@@ -584,18 +621,20 @@ class MobileRoutes(Routes):
                 and adaptive.width() < 640 and app.chat_drawer_open):
             return self.invoke_back(app.toggle_chat_conversations)
 
+    def _back_from_feature_panels(self, body, destination):
+        app = self.app
         picker = getattr(app, '_editor_picker', None)
-        if (picker is not None and picker.visible(body)
-                and getattr(picker.creation_layout, 'template_panel', None) is not None):
-            return self.back()
-        if picker is not None and picker.visible(body) and picker.panel is not picker.name_panel:
-            if picker.new_folder_form in picker.save_as_view.children and not picker.cloud_busy:
-                return self.invoke_back(picker.hide_new_folder)
-            action = picker.editor_browser.back_action()
+        if picker is not None:
+            action = picker.system_back_action(body, dismiss_route=self.back)
+            if action == self.back:
+                return self.back()
             if action is not None:
                 return self.invoke_back(action)
-            if picker.has_parent_folder():
-                return self.invoke_back(picker.parent_editor_folder)
+
+        tablet = getattr(getattr(app, '_folder_controller', None), 'tablet_panel', None)
+        if (destination == 'files' and not self.screens['files'] and tablet is not None
+                and tablet.snapshot is not None and tablet.folder and contains(body, tablet.view)):
+            return self.invoke_back(tablet.up)
 
         # Search is presentation state, not a reason to leave an editor.
         for owner in app.text_views.values():
@@ -615,6 +654,9 @@ class MobileRoutes(Routes):
         if archive is not None and (action := archive.back_action()) is not None:
             return self.invoke_back(action)
 
+    def _back_from_folder_browsers(self, body, destination):
+        app = self.app
+        adaptive = app.adaptive
         drawer = adaptive.browsers.get(destination)
         if drawer is not None and contains(body, drawer.browser_widget):
             action = drawer.back_action()
@@ -647,25 +689,3 @@ class MobileRoutes(Routes):
                         # Back entry into the child we have just left.
                         browser.history.locations[:] = browser.history.locations[-1:]
                 return self.invoke_back(ascend)
-
-        if (destination == 'documents' and not self.screens[destination]
-                and not getattr(adaptive, 'in_detail', False)
-                and self.back_from_documents_overview()):
-            return True
-
-        action = app.reader_back_action(body)
-        if action is not None:
-            return self.invoke_back(action)
-
-        key = app.visible_reader()
-        if key is not None:
-            return self.invoke_back(lambda: app.request_reader_close(key))
-
-        if self.screens[destination]:
-            cancel = getattr(app, '_cancel_transfer_review', None)
-            if cancel is not None and contains(body, getattr(app, '_transfer_review_view', None)):
-                cancel()
-            return self.back()
-        if destination != 'home':
-            return self.invoke_back(lambda: self.return_to('home'))
-        return False

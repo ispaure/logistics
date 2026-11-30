@@ -155,9 +155,9 @@ owns note navigation, scoped browsing and Search return. The
 [Books & Comics guide](../../features/books/development/development.md#find-the-mobile-books--comics-panel)
 owns library discovery.
 
-`RecentDocuments` caps each window's stored history at ten. Home previews the
-first three results. The full Recent collection keeps additional live sessions
-reachable, including their close controls. Ordinary and saved-credential
+`RecentDocuments` caps each window's stored history at 20. Home previews the
+first three results. The Recent collection displays up to 20 rows with close
+controls for live entries. Ordinary and saved-credential
 references can persist with an optional opened timestamp. Session-only entries
 are RAM-only in ordinary history. Password-protected retained credential ZIPs
 may restore encrypted Open/Recent metadata through
@@ -217,7 +217,8 @@ and [independent back stacks](https://developer.android.com/guide/navigation/bac
 | --- | --- |
 | Native keyboard, modal or menu | Native dismissal |
 | Compact drawer or fullscreen reader | Dismiss controls or leave fullscreen as handled by the visible owner |
-| Browser or Find | Clear query, close search, then retrace folder history or return to entry parent |
+| Inline browser Find | Clear query, close search, then retrace folder history or return to the entry parent |
+| Dedicated file Search screen | Close search and restore the same browser before retracing folder history |
 | Notes or Help | Dismiss compact browser, then follow note/page history and owning route |
 | Reader or editor | Dismiss search, chapter list or tools first; main surface requests guarded Close |
 | Settings or Chat | Pop detail/category or dismiss compact conversation drawer; root returns Home |
@@ -364,8 +365,9 @@ Bundled destination artwork comes from desktop `DestinationIcon` through
 
 Use container-owned native items, visibility priorities, overflow and
 `verticalBarCompressionBehavior` for actions. On vertical bars, allow
-optional Search/drawer actions to overflow and keep navigation controls in
-their native placement. Use live `additionalOverflowItems` providers.
+optional Search, drawer and overview Unlock actions to overflow and keep
+navigation controls in their native placement. Use live
+`additionalOverflowItems` providers.
 When vertical bar APIs are present, each navigation controller stays in
 its tab and the unused outer navigation controller leaves the window hierarchy
 so tab and document bars can coordinate. Restore toolkit ownership on disposal.

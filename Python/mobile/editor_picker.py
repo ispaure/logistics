@@ -71,8 +71,8 @@ class PickerWork:
     gate: object
     gate_revision: object
     location: tuple
-    operation: PickerOperation
-    presentation: PickerOperation
+    owner_operation: PickerOperation
+    captured_operation: PickerOperation
     mutation: bool = False
     interrupted: bool = False
     committed: bool = False
@@ -168,10 +168,14 @@ class EditorPicker(DestinationForm):
     def _begin_work(self):
         client = getattr(self.app, 'cloud_client', None)
         gate = self.operation.privacy_gate
-        work = PickerWork(threading.Event(), self._epoch, client,
-                          getattr(client, 'generation', None), self.app.navigation_generation,
-                          gate, getattr(gate, 'revision', None),
-                          (self.save_as_storage.value, self.picker_folder.value), self.operation, replace(self.operation))
+        work = PickerWork(
+            cancel=threading.Event(), epoch=self._epoch, client=client,
+            credential_generation=getattr(client, 'generation', None),
+            navigation=self.app.navigation_generation, gate=gate,
+            gate_revision=getattr(gate, 'revision', None),
+            location=(self.save_as_storage.value, self.picker_folder.value),
+            owner_operation=self.operation, captured_operation=replace(self.operation),
+        )
         if gate is not None and gate.locked:
             work.cancel.set()
         self._work = work
@@ -181,7 +185,7 @@ class EditorPicker(DestinationForm):
 
     def _accepts(self, work):
         client = getattr(self.app, 'cloud_client', None)
-        return (self._work is work and work.operation is self.operation and work.epoch == self._epoch and self.active_host
+        return (self._work is work and work.owner_operation is self.operation and work.epoch == self._epoch and self.active_host
                 and not work.cancel.is_set() and client is work.client
                 and getattr(client, 'generation', None) == work.credential_generation
                 and self.app.navigation_generation == work.navigation
@@ -218,6 +222,23 @@ class EditorPicker(DestinationForm):
         templates = getattr(self.creation_layout, 'template_panel', None)
         panel = templates if templates is not None else self.panel
         return panel is not None and contains(body or self.app.body, panel)
+
+    def system_back_action(self, body, *, dismiss_route):
+        """Return the action for the visible picker step or its retained browser."""
+        if not self.visible(body):
+            return None
+        if getattr(self.creation_layout, 'template_panel', None) is not None:
+            return dismiss_route
+        if self.panel is self.name_panel:
+            return None
+        if self.new_folder_form in self.save_as_view.children and not self.cloud_busy:
+            return self.hide_new_folder
+        action = self.editor_browser.back_action()
+        if action is not None:
+            return action
+        if self.has_parent_folder():
+            return self.parent_editor_folder
+        return None
 
     def _restore_origin(self, origin):
         app = self.app
@@ -725,14 +746,14 @@ class EditorPicker(DestinationForm):
             await self.app.browse_files()
             self.app.file_status.value = result.notice or 'Move finished. Destination verified before removing the source.'
         except Exception as error:
-            if work.operation is self.operation and self.active_host and work.cancel.is_set():
+            if work.owner_operation is self.operation and self.active_host and work.cancel.is_set():
                 self.save_as_status.value = ('Move stopped after leaving the app or locking the device.'
                     if work.interrupted else 'Move cancelled.') + '\nInspect both locations before retrying.'
             elif self._accepts(work):
                 self.save_as_status.value = 'Move failed: ' + str(error)[:250] + '\nRefresh before retrying; inspect both locations.'
         finally:
             try:
-                if work.operation is self.operation and self.active_host and work.cancel.is_set():
+                if work.owner_operation is self.operation and self.active_host and work.cancel.is_set():
                     if work.committed:
                         self.save_as_status.value = 'Move completed before it could stop. Refresh to see the destination.'
                     else:
@@ -788,7 +809,7 @@ class EditorPicker(DestinationForm):
                 finally:
                     if plan is not None:
                         plan.release()
-            if work.operation is self.operation and self.active_host:
+            if work.owner_operation is self.operation and self.active_host:
                 if work.cancel.is_set():
                     self.save_as_status.value = 'Move stopped. Inspect both folders.'
                 elif self._accepts(work) and failures:
@@ -818,7 +839,7 @@ class EditorPicker(DestinationForm):
             return
         work = self._begin_work()
         work.mutation = True
-        action = work.presentation.destination_action
+        action = work.captured_operation.destination_action
         label, folder = work.location
         self.save_as_status.value = 'Working… Use Cancel to stop.'
         try:
@@ -849,7 +870,7 @@ class EditorPicker(DestinationForm):
                 await self.app.browse_files()
                 self.app.file_status.value = 'Created ' + result.name
         except Exception as error:
-            if work.operation is self.operation and self.active_host:
+            if work.owner_operation is self.operation and self.active_host:
                 self.save_as_status.value = ('Archive operation cancelled.' if work.cancel.is_set()
                                              else str(error)[:300])
         finally:
@@ -904,22 +925,7 @@ class EditorPicker(DestinationForm):
                 return False
             destination = provider.reopen() if hasattr(provider, 'reopen') else provider
             owned = destination is not provider
-            self._finish_work(work)
-            # The transfer owns the next screen. Retire the completed form so
-            # native Back returns to the retained source folder and viewport.
-            route_destination = self.app.native_host.state.destination
-            screens = self.app.routes.screens[route_destination]
-            picker_index = next((i for i, screen in enumerate(screens)
-                                 if screen[0] == 'text-destination'), None)
-            if picker_index is not None:
-                self.app.routes.trim(route_destination, picker_index)
-                self.app.routes.render(route_destination)
-            self.clear()
-            completed = await operation.destination_action.complete(self.app, destination, target)
-            if completed:
-                from .browser_ui import refresh_download_directory
-                await refresh_download_directory(self.app, destination, target)
-            return completed
+            return await self._handoff_download(work, operation, destination, target)
         except Exception as error:
             if operation is self.operation:
                 self.save_as_status.value = 'Download failed: ' + str(error)[:250]
@@ -930,6 +936,24 @@ class EditorPicker(DestinationForm):
             self._finish_work(work)
             if owned:
                 destination.close()
+
+    async def _handoff_download(self, work, operation, destination, target):
+        self._finish_work(work)
+        # The transfer owns the next screen. Retire the completed form so
+        # native Back returns to the retained source folder and viewport.
+        route_destination = self.app.native_host.state.destination
+        screens = self.app.routes.screens[route_destination]
+        picker_index = next((i for i, screen in enumerate(screens)
+                             if screen[0] == 'text-destination'), None)
+        if picker_index is not None:
+            self.app.routes.trim(route_destination, picker_index)
+            self.app.routes.render(route_destination)
+        self.clear()
+        completed = await operation.destination_action.complete(self.app, destination, target)
+        if completed:
+            from .browser_ui import refresh_download_directory
+            await refresh_download_directory(self.app, destination, target)
+        return completed
 
     def browser_editor_selected(self, row):
         if row is None:
@@ -1223,13 +1247,13 @@ class EditorPicker(DestinationForm):
         if not self.app.require_document_feature(self.operation.filename):
             return
         work = self._begin_work()
-        origin = work.presentation.origin
-        creating = work.presentation.creation is not None
+        origin = work.captured_operation.origin
+        creating = work.captured_operation.creation is not None
         release_destination = None
         try:
             if not self._accepts(work) or (origin is not None and not self.app.workspace.accepts(origin.token)):
                 return
-            request = self._capture_save_request(work.presentation, label, folder)
+            request = self._capture_save_request(work.captured_operation, label, folder)
             if request is None:
                 return
             resolved = await self._confirm_save_destination(work, request, label)
@@ -1245,7 +1269,7 @@ class EditorPicker(DestinationForm):
                 existing = next((item for item in self.app.provider_sessions().controllers.values()
                                  if item.session.identity == identity), None)
                 if existing is not None and (existing.operation_busy or existing.private_dirty()
-                        or existing.privacy_gate is not work.presentation.privacy_gate):
+                        or existing.privacy_gate is not work.captured_operation.privacy_gate):
                     raise ValueError('Close the open document before replacing it.')
             worker = asyncio.create_task(asyncio.to_thread(request.publish, destination, revision,
                                                           cancelled=work.cancel.is_set))
@@ -1299,7 +1323,7 @@ class EditorPicker(DestinationForm):
         )
 
     async def _confirm_save_destination(self, work, request, label):
-        source_policy = work.presentation.source_policy
+        source_policy = work.captured_operation.source_policy
         confirm_plaintext = source_policy is not None and source_policy.confirm_plaintext(
             DocumentPolicy.for_provider(request.provider))
         if confirm_plaintext:
@@ -1328,7 +1352,7 @@ class EditorPicker(DestinationForm):
         from services.documents.storage import DocumentResource
 
         copies, destination, prepared = publication.require_reopened()
-        operation = work.presentation
+        operation = work.captured_operation
         creation = operation.creation
         epoch = self._epoch
         # Release the busy state before opening the editor. The epoch still guards the draft.

@@ -9,6 +9,8 @@ __maintainer__ = "Marc-André Voyer"
 __email__ = "marcandre.voyer@gmail.com"
 __status__ = "Production"
 
+from dataclasses import dataclass
+
 from features.application import registry
 from features.contributions import DocumentLauncherContribution
 
@@ -47,9 +49,6 @@ def document_launchers(registry_provider=registry):
     return {entry.editor_id: entry for entry in sorted(entries, key=lambda entry: entry.order)}
 
 
-from dataclasses import dataclass
-
-
 @dataclass(frozen=True)
 class Destination:
     key: str
@@ -65,17 +64,69 @@ class Destination:
 
 
 @dataclass(frozen=True)
+class RailEntry:
+    key: str
+    title: str
+    page: object
+    icon: str = ''
+    group: str = ''
+    order: int = 0
+
+
+def feature_rail_entry(page, title, icon, key):
+    # Optional pages may still declare rail placement through Qt properties.
+    property_value = getattr(page, 'property', lambda name: None)
+    position = property_value('navigation_position')
+    if position == 'notes_library':
+        group, order = 'library', 0
+    elif position == 'workspace':
+        group = 'sync' if icon == 'actions' else 'workspace'
+        order = property_value('navigation_order') or 100
+    else:
+        group = 'feature'
+        order = {'smart_home': 30, 'aviation': 40, 'links': 50}.get(icon, 60)
+    return RailEntry(key, title, page, icon, group, order)
+
+
+def rail_entries(tabs, core, catalog, *, documents, actions):
+    """Project the mounted tabs, including legacy and menu-only destinations."""
+    by_page = catalog.rail if catalog is not None else {}
+    legacy_core = {}
+    for order, title, page in core:
+        if id(page) in by_page:
+            continue
+        key = {0: 'browser', 5: 'hub'}.get(order)
+        if key is None:
+            key = {'Debug': 'debug', 'Settings': 'settings'}.get(title)
+        if key is not None:
+            legacy_core[id(page)] = key
+    for index in range(tabs.count()):
+        page = tabs.widget(index)
+        if page is documents or page is actions:
+            continue
+        title = tabs.tabText(index)
+        known = by_page.get(id(page))
+        if known is not None:
+            yield known
+            continue
+        key = legacy_core.get(id(page)) or ('rename' if catalog is None and title == 'Bulk Rename' else '')
+        icon = page.property('navigation_icon')
+        if key or not icon:
+            yield RailEntry(key, title, page)
+        else:
+            key = page.property('navigation_key') or f'feature:{id(page)}'
+            yield feature_rail_entry(page, title, icon, key)
+
+
+@dataclass(frozen=True)
 class LaunchSnapshot:
     destinations: tuple
     documents: dict
+    rail: dict
 
     @property
     def targets(self):
         return {entry.key: entry.page for entry in self.destinations if entry.page is not None}
-
-    @property
-    def by_page(self):
-        return {entry.page: entry for entry in self.destinations if entry.page is not None}
 
 
 def launch_key(feature, page_id):
@@ -116,6 +167,12 @@ class LaunchCatalog:
         core = [Destination(key, title, detail, icon, pages.get(key), rail)
                    for key, title, detail, icon, rail in self.CORE
                    if key == 'bulk_rename' or pages.get(key) is not None]
+        rail = {id(entry.page): RailEntry(entry.rail_key, entry.title, entry.page)
+                for entry in core if entry.page is not None}
+        for key in ('settings', 'debug'):
+            if key in pages:
+                page = pages[key]
+                rail[id(page)] = RailEntry(key, key.title(), page)
         entries = [entry for entry in core if entry.key != 'actions']
         states = {state.name: state for state in self.registry.get_feature_states()}
         for registered in self.registry.get_pages():
@@ -126,5 +183,6 @@ class LaunchCatalog:
                 key = launch_key(registered.feature_name, item.page_id)
                 detail = item.launch_description or getattr(state, 'description', '') or f'Open {item.name}.'
                 entries.append(Destination(key, item.name, detail, item.navigation_icon, page, key))
+                rail[id(page)] = feature_rail_entry(page, item.name, item.navigation_icon, key)
         entries.extend(entry for entry in core if entry.key == 'actions')
-        return LaunchSnapshot(tuple(entries), document_launchers(self.registry))
+        return LaunchSnapshot(tuple(entries), document_launchers(self.registry), rail)

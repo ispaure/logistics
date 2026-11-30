@@ -696,10 +696,18 @@ def _run_once(target, device, *, logs, local=False, require_independent_windows=
     return report
 
 
-def verify_prebuilt_android(*, local=False):
+def verify_prebuilt_android(*, local=False, manager_source=None):
     apk = Path('build/logisticsmobile/android/gradle/app/build/outputs/apk/debug/app-debug.apk')
     expected = json.loads(Path('payload/source.json').read_text())
-    if not local:
+    if manager_source is not None:
+        fingerprint = manager_source['fingerprint']
+        if (not re.fullmatch('[0-9a-f]{64}', fingerprint)
+                or expected.get('manager_source_fingerprint') != fingerprint
+                or not re.fullmatch('[0-9a-f]{64}', str(expected.get('source_sha256', '')))
+                or any(expected.get(key) != manager_source[key] for key in
+                       ('logistics_commit', 'commonUtils_commit', 'dirty', 'commonUtils_dirty'))):
+            raise ValueError('Android test application does not match the captured Build Manager source.')
+    elif not local:
         root = subprocess.check_output(['git', '-C', str(REPO), 'rev-parse', 'HEAD'], text=True).strip()
         shared = subprocess.check_output(['git', '-C', str(REPO / 'Python/commonUtils'), 'rev-parse', 'HEAD'], text=True).strip()
         if (expected.get('dirty') is not False or expected.get('logistics_commit') != root

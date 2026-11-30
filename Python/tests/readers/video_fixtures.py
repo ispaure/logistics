@@ -269,3 +269,14 @@ def luminance_movie(root, transfer='pq', *, duration=12, ffmpeg='ffmpeg'):
     finally:
         raw.unlink(missing_ok=True)
     return output, levels
+
+
+def transfer_movie(root):
+    movie = root / 'source.mp4'
+    subprocess.run(['ffmpeg', '-loglevel', 'error', '-f', 'lavfi', '-i', 'testsrc2=size=320x180:rate=24',
+                    '-f', 'lavfi', '-i', 'sine=frequency=330', '-f', 'lavfi', '-i', 'sine=frequency=550',
+                    '-t', '20', '-map', '0:v', '-map', '1:a', '-map', '2:a', '-c:v', 'libx264', '-preset', 'ultrafast',
+                    '-g', '24', '-b:v', '4M', '-minrate', '4M', '-maxrate', '4M', '-bufsize', '1M',
+                    '-x264-params', 'nal-hrd=cbr', '-c:a', 'aac', '-movflags', '+faststart', str(movie)],
+                   check=True, timeout=40)
+    return movie

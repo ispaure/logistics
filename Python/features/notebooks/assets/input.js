@@ -101,7 +101,7 @@ function recordPoint(point) {
 
 function coord(e, r = canvas.getBoundingClientRect()) {
   const brush = mode === 'ink' && inkSettings ? brushFor(inkSettings.tool) : null;
-  const fixedPressure = brush?.default_intensity !== undefined && !!state.brush_intensities;
+  const fixedPressure = brush?.default_intensity !== undefined;
   const pressure = stylusUsesPressure(e)
     ? Math.max(0, Math.min(1, e.pressure)) : fixedPressure
       ? fixedBrushPressure(inkSettings.tool) : fallbackPressure;

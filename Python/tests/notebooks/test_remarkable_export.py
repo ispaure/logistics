@@ -261,6 +261,40 @@ class RemarkableExportTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             editor.apply(dict(op='erase', points=[[700, height + 1, .5]], radius=16))
 
+    def test_new_ink_on_width_fitted_move_pdfs_matches_the_measured_page_scales(self):
+        from pypdf import PdfWriter
+        from features.pdf.annotation import notebook_from_pdf
+
+        for factor, pen, highlighter, scale in (
+                (1, 6.0, 44.25, 1.4782099723815918),
+                (2, 11.75, 88.75, 2.9564199447631836)):
+            with self.subTest(factor=factor):
+                output = BytesIO()
+                writer = PdfWriter()
+                writer.add_blank_page(width=447.292035 * factor, height=596.38938 * factor)
+                writer.write(output)
+                book = notebook_from_pdf(output.getvalue(), 'Native Move PDF')
+                book.content.update(formatVersion=2, zoomMode='bestFit', orientation='portrait',
+                                    customZoomScale=1.75)
+                book.page(0).add([[200, 300, .5], [290, 300, .5]])
+                editor = Editor(book)
+                for tool, color, width in ((17, 0, 2), (18, 13, 1)):
+                    editor.apply(dict(op='stroke', tool=tool, color=color, width=width,
+                                      points=[[200, 400, .5], [290, 400, .5]]))
+                with patch.object(editor, 'background', return_value=None):
+                    state = editor.state()
+                self.assertAlmostEqual(state['brushes'][17]['widths'][1], 4 * scale, places=5)
+                self.assertAlmostEqual(state['brushes'][18]['widths'][0], 30 * scale, places=5)
+                reopened = Notebook.read(save_rmdoc(book))
+                old, fine, highlight = reopened.page(0).strokes
+                self.assertEqual([stroke.points[0][3] for stroke in (old, fine, highlight)],
+                                 [3.5, pen, highlighter])
+                self.assertAlmostEqual(fine.scale, 2 * scale, places=5)
+                self.assertAlmostEqual(highlight.scale, scale, places=5)
+                editor.apply(dict(op='add-page'))
+                editor.apply(dict(op='stroke', points=[[200, 400, .5], [290, 400, .5]]))
+                self.assertEqual(book.page(1).strokes[-1].points[0][3], 3.5)
+
     def test_native_pdf_fit_to_height_uses_the_pdf_ink_coordinate_space(self):
         from pypdf import PdfWriter
         from features.notebooks.protocol import ink_patch_script, stroke_script

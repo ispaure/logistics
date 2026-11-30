@@ -10,6 +10,7 @@ __email__ = "marcandre.voyer@gmail.com"
 __status__ = "Production"
 
 from pathlib import Path
+from .cast_contract import CastAction, CastOutput
 
 
 def native_value(owner, name):
@@ -20,11 +21,12 @@ def native_value(owner, name):
 class IOSVideo:
     def __init__(self, owner, position, subtitles):
         import json
-        from ctypes import c_bool
+        from ctypes import c_bool, c_long, c_uint64
         from rubicon.objc import ObjCClass, Block
         self.owner = owner
         self.disposed = False
         self.disposal = None
+        self.dismissal = None
         self.presentation = None
         self.display = getattr(getattr(owner.app, 'scene_manager', None), 'external_comics', None)
         self.display_registration = None
@@ -34,6 +36,10 @@ class IOSVideo:
         self.native.startMilliseconds = position
         self.native.knownDuration = owner.progress.duration
         self.native.restricted = owner.restricted
+        self.cast_blocked = Block(lambda: owner.cast_admission.blocked(owner), c_bool)
+        self.cast_transition = Block(self.transition_cast, c_uint64, c_long, c_long, c_uint64)
+        self.native.castBlocked = self.cast_blocked
+        self.native.castTransition = self.cast_transition
         if ordinary_local_video(owner.content):
             self.background_audio_allowed = Block(lambda: not owner.restricted, c_bool)
             self.native.backgroundAudioAllowed = self.background_audio_allowed
@@ -68,9 +74,27 @@ class IOSVideo:
         self.native.loadViewIfNeeded()
 
     def present(self):
+        self.refresh_cast_admission()
         if self.display is not None:
             self.display.select(self.owner.app)
         self.show()
+
+    def transition_cast(self, output, action, token):
+        owner = self.owner
+        result = owner.cast_admission.transition(owner, CastOutput(output), CastAction(action), token)
+        if (result and output == CastOutput.AIRPLAY and action == CastAction.RETIRE
+                and owner.cancel_remux is not None):
+            owner.cancel_remux.set()
+        return result
+
+    def refresh_cast_admission(self):
+        self.native.refreshCastAdmission()
+        if self.display is None or self.disposed:
+            return
+        if self.owner.cast_admission.blocked(self.owner):
+            self.unregister_display()
+        elif self.display_registration is None and self.container.presentingViewController is not None:
+            self.display_registration = self.display.register_ios_controller(self.container)
 
     def set_external_display(self, view):
         return bool(self.native.moveVideoToExternalHost(view))
@@ -119,6 +143,9 @@ class IOSVideo:
 
     def airplay_preparation_failed(self, message):
         self.native.airPlayPreparationFailed(message)
+
+    def cancel_airplay_preparation(self, token):
+        self.native.cancelAirPlayPreparation(token)
 
     def configure(self, settings, queue):
         from .controls import native_options
@@ -184,8 +211,17 @@ class IOSVideo:
     def dismiss(self):
         # Dismiss the video and any alert or menu presented above it together.
         presenter = self.container.presentingViewController
-        if presenter is not None and presenter.presentedViewController == self.container:
-            presenter.dismissViewControllerAnimated(False, completion=None)
+        if (presenter is not None and presenter.presentedViewController == self.container
+                and (self.dismissal is None or self.dismissal.done())):
+            from rubicon.objc import Block
+            loop = self.owner.app.loop
+            done = self.dismissal = loop.create_future()
+            self.dismissal_callback = Block(lambda: loop.call_soon_threadsafe(done.set_result, None), None)
+            presenter.dismissViewControllerAnimated(False, completion=self.dismissal_callback)
+        self.unregister_display()
+        return self.dismissal
+
+    def unregister_display(self):
         registration = getattr(self, 'display_registration', None)
         if registration is not None:
             self.container.unregisterSceneAccessory(registration)
@@ -194,6 +230,9 @@ class IOSVideo:
     def show(self):
         if self.disposed or self.owner.closed or self.owner.hidden or not self.owner.allowed():
             self.presentation = None
+            return
+        if self.dismissal is not None and not self.dismissal.done():
+            self.presentation = self.owner.app.loop.call_later(.05, self.show)
             return
         self.presentation = None
         self.native.revealSurface()
@@ -210,7 +249,8 @@ class IOSVideo:
         if native_value(host, 'isBeingDismissed') or native_value(host, 'isBeingPresented'):
             self.presentation = self.owner.app.loop.call_later(.05, self.show)
             return
-        if self.display is not None and self.display_registration is None:
+        if (self.display is not None and self.display_registration is None
+                and not self.owner.cast_admission.blocked(self.owner)):
             self.display_registration = self.display.register_ios_controller(self.container)
         host.presentViewController(self.container, animated=False, completion=None)
 
@@ -236,16 +276,26 @@ class IOSVideo:
         if self.presentation is not None:
             self.presentation.cancel()
             self.presentation = None
+        remaining = 2
         def finished():
-            # Complete after returning across the ObjC block bridge.
-            loop.call_soon_threadsafe(done.set_result, None)
-        self.retirement_callback = Block(finished, None)
+            nonlocal remaining
+            remaining -= 1
+            if not remaining:
+                done.set_result(None)
+        def notify():
+            # Wait for decoder retirement and the picker/presentation dismissal.
+            loop.call_soon_threadsafe(finished)
+        self.retirement_callback = Block(notify, None)
         try:
             self.native.retireWithCompletion(self.retirement_callback)
         except BaseException:
             self.disposal = None
             raise
-        self.dismiss()
+        dismissal = self.dismiss()
+        if dismissal is not None and not dismissal.done():
+            dismissal.add_done_callback(lambda _: notify())
+        else:
+            notify()
         if self.display is not None:
             self.display.refresh()
         return self.disposal

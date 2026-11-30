@@ -73,6 +73,10 @@ func dispatch(action, input string) (output string) {
 	if action == "remote_cache_status" || action == "remote_cache_close" {
 		return remoteComicControl(action, input)
 	}
+	if action == "mirror_playback_range" {
+		result, err := playbackRange(input)
+		return encodeReply(action, result, err)
+	}
 	if action == "mirror_progress" {
 		return mirrorProgress(input)
 	}

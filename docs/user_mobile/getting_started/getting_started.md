@@ -20,7 +20,7 @@ tablet before connecting an account or bringing in files from another app.
 ## Leave the editor and find the file again
 
 Tap **Workspaces → Local → On My Phone** or **On My Tablet** to find your
-file in storage. Now go to **Documents → Open** and tap
+file in storage. Now go to **Documents → Recent** and tap
 `Friday errands.txt` to resume the editor you left open. Workspaces shows
 the files in a folder. Documents keeps track of the readers and editors
 you are using.

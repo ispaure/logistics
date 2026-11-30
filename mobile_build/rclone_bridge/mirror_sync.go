@@ -29,6 +29,7 @@ const mirrorTransferConcurrency = 10
 
 type transferOptionsKey struct{}
 type transferOptions struct {
+	Playback     *playbackPipe
 	TrackRenames bool
 	Excludes     []string
 	CleanupPaths []string
@@ -183,6 +184,9 @@ func mirrorRun(ctx context.Context, name, p, identity, localPath, run string, pu
 	if guardSD {
 		sd = newRemovablePullFS(local)
 		local = sd
+	}
+	if readablePull && review == nil {
+		local = observePlayback(local, opts.Playback)
 	}
 	source, destination := online, local
 	if push {

@@ -9,12 +9,22 @@ __maintainer__ = "Marc-André Voyer"
 __email__ = "marcandre.voyer@gmail.com"
 __status__ = "Production"
 
+from dataclasses import dataclass
+
 from commonUtils.ui import pyside as qt
 from commonUtils.ui.appearance.typography import point_size, setting_size
 from services.documentation import open_guide as open_markdown
 from commonUtils.ui.settings.settings_sections import ScopedSettings, SettingsSection
 from .configuration import ConfigurationPanel
 from features.application import registry
+
+
+@dataclass(frozen=True)
+class FeatureSettingsPlacement:
+    scope: str
+    inline: tuple[qt.QWidget, ...]
+    config: ConfigurationPanel | None
+    tabs: tuple[SettingsSection, ...]
 
 
 class FeatureSettingsPanel(qt.QWidget):
@@ -106,8 +116,27 @@ class FeatureSettingsPanel(qt.QWidget):
             for config in self.configs.values():
                 config.set_scope(self.selected_scope)
 
+    def _settings_placement(self, entries):
+        """Plan which retained editor belongs to each scope and section."""
+        scoped = self.selected_scope is not None
+        for scope in ('application', 'personal'):
+            if scoped and scope != self.selected_scope:
+                continue
+            inline, tabs = [], []
+            for entry in entries:
+                widget = self.custom.get(entry.settings_id)
+                if entry.scope != scope or widget is None:
+                    continue
+                if entry.separate_tab:
+                    tabs.append(SettingsSection(scope, entry.settings_id, entry.name, widget))
+                else:
+                    inline.append(widget)
+            config = self.config if scoped else self.configs.get(scope)
+            yield FeatureSettingsPlacement(scope, tuple(inline), config, tuple(tabs))
+
     def _project_feature_settings(self, entries):
-        """Reparent retained controls into scoped sections and reveal only active tab pages."""
+        """Reparent retained controls into the planned sections."""
+        placement = tuple(self._settings_placement(entries))
         # Keep every editor and custom widget alive during enable/disable updates.
         for body in self.bodies.values():
             content = body.layout()
@@ -118,40 +147,10 @@ class FeatureSettingsPanel(qt.QWidget):
         for widget in self.custom.values():
             widget.hide()
         sections = []
-        for scope in ('application', 'personal'):
-            if self.selected_scope is not None and scope != self.selected_scope:
-                continue
-            inline = [entry for entry in entries if entry.scope == scope and not entry.separate_tab
-                      and entry.settings_id in self.custom]
-            config = (self.configs.get('application') or self.configs.get('personal')) if self.selected_scope is not None else self.configs.get(scope)
-            if inline or config is not None:
-                if scope not in self.bodies:
-                    body = self.bodies[scope] = qt.QWidget(self)
-                    content = qt.QVBoxLayout(body)
-                    content.setContentsMargins(0, 0, 0, 0)
-                body = self.bodies[scope]
-                content = body.layout()
-                expands = False
-                for entry in inline:
-                    widget = self.custom[entry.settings_id]
-                    directions = widget.sizePolicy().expandingDirections()
-                    if widget.layout() is not None:
-                        directions |= widget.layout().expandingDirections()
-                    stretch = int(bool(directions & qt.Qt.Orientation.Vertical))
-                    content.addWidget(widget, stretch)
-                    widget.show()
-                    expands |= bool(stretch)
-                if config is not None:
-                    content.addWidget(config, 1)
-                    config.show()
-                    expands = True
-                content.addStretch(0 if expands else 1)
-                sections.append(SettingsSection(scope, 'ini' if config else 'settings',
-                                                'Options' if self.selected_scope is not None else 'INI files' if config else 'Settings', body, nested=config is not None))
-            for entry in entries:
-                if entry.scope == scope and entry.separate_tab and entry.settings_id in self.custom:
-                    sections.append(SettingsSection(scope, entry.settings_id, entry.name,
-                                                    self.custom[entry.settings_id]))
+        for group in placement:
+            if group.inline or group.config is not None:
+                sections.append(self._mount_inline_settings(group))
+            sections.extend(group.tabs)
         self.sections.set_sections(sections)
         if self.selected_scope is not None:
             self.settings_tabs.tabBar().hide()
@@ -162,6 +161,31 @@ class FeatureSettingsPanel(qt.QWidget):
             if current is not None:
                 current.show()
         self.body = self.bodies.get('application') or self.bodies.get('personal')
+
+    def _mount_inline_settings(self, group):
+        scope, config = group.scope, group.config
+        if scope not in self.bodies:
+            body = self.bodies[scope] = qt.QWidget(self)
+            content = qt.QVBoxLayout(body)
+            content.setContentsMargins(0, 0, 0, 0)
+        body = self.bodies[scope]
+        content = body.layout()
+        expands = False
+        for widget in group.inline:
+            directions = widget.sizePolicy().expandingDirections()
+            if widget.layout() is not None:
+                directions |= widget.layout().expandingDirections()
+            stretch = int(bool(directions & qt.Qt.Orientation.Vertical))
+            content.addWidget(widget, stretch)
+            widget.show()
+            expands |= bool(stretch)
+        if config is not None:
+            content.addWidget(config, 1)
+            config.show()
+            expands = True
+        content.addStretch(0 if expands else 1)
+        label = 'Options' if self.selected_scope is not None else 'INI files' if config else 'Settings'
+        return SettingsSection(scope, 'ini' if config else 'settings', label, body, nested=config is not None)
 
     def can_close(self):
         if not all(config.can_close() for config in self.configs.values()):

@@ -9,6 +9,8 @@ __maintainer__ = "Marc-André Voyer"
 __email__ = "marcandre.voyer@gmail.com"
 __status__ = "Production"
 
+from features.rclone.transfers.playback import transfer_listing
+from contextlib import nullcontext
 from threading import Event, Thread
 from uuid import uuid4
 from features.rclone.mobile.bridge_protocol import mirror_progress, validate_result
@@ -56,20 +58,28 @@ def sync_copy(
     try:
         progress(phase="Discovering / checking files", files=0, done=0, total=0)
         check(client, job, cancelled)
-        result = client.request(
-            "mirror_sync",
-            decrypted=not job["crypt"],
-            remote=job["remote"],
-            path=job["prefix"],
-            identity=job["identity"],
-            local_path=str(local_path().resolve()),
-            run=run,
-            push=push,
-            **(download or {}),
-            **(options or TransferOptions(excludes=DEFAULT_EXCLUDES)).bridge_arguments(
-                push=push
-            ),
-        )
+        receipts = nullcontext({})
+        listing = transfer_listing(progress)
+        if (listing is not None and not push and not job['crypt'] and not (download or {}).get('destination_remote')
+                and getattr(client, 'supports_download_streams', False)):
+            from .playback import native_receipts
+            receipts = native_receipts(listing, local_path().resolve(), client, job, staged=bool(download))
+        with receipts as output:
+            result = client.request(
+                "mirror_sync",
+                decrypted=not job["crypt"],
+                remote=job["remote"],
+                path=job["prefix"],
+                identity=job["identity"],
+                local_path=str(local_path().resolve()),
+                run=run,
+                push=push,
+                **(download or {}),
+                **output,
+                **(options or TransferOptions(excludes=DEFAULT_EXCLUDES)).bridge_arguments(
+                    push=push
+                ),
+            )
         result = validate_result("mirror_sync", result)
     finally:
         done.set()

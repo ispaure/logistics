@@ -71,6 +71,16 @@ function checkNativePointerContract(bundle) {
   assert.equal(report.palm_motion_ignored,true);assert.equal(report.cancellation,true);assert.equal(report.capture_loss,true);
   assert.deepEqual(report.pen_pressure,[.2,.4,.8]);
   assert.equal(corrected.snapshot(),original,'Positive result must restore original guard/hover/contact/native state');
+  const duo=scene();
+  duo.context.state.iphone_duo=true;
+  duo.context.brushFor=()=>({family:'pencil',default_intensity:80});
+  duo.context.fixedBrushPressure=()=>.8;
+  const duoInitial=JSON.parse(duo.run(bundle.begin));
+  assert.equal(duoInitial.release_grace_blocked,true,duoInitial.stack);
+  duo.advance(grace+1);
+  const duoReport=JSON.parse(duo.run(bundle.complete));
+  assert.equal(duoReport.coalesced_samples,true);
+  assert.deepEqual(duoReport.pen_pressure,[.8,.8,.8]);
   const early=scene(),before=early.snapshot();early.run(bundle.begin);
   const failure=JSON.parse(early.run(bundle.complete));
   assert.match(failure.error,/requires actual pen-release grace to expire/);

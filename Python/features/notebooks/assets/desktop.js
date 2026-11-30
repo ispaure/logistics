@@ -99,6 +99,10 @@ function syncChrome() {
   snapToText.update();
   if (mode !== 'erase' && eraserDialog.open) closeEraserSettings();
   syncSwatches();
+  const tool = Number($('tool').value);
+  $('fixedIntensity').hidden = mode !== 'ink' || brushFor(tool).default_intensity === undefined;
+  $('brushIntensity').value = Math.round(fixedBrushPressure(tool) * 100);
+  showIntensity();
   for (let b of $('widths').children) {
     let fixed = brushFor(Number($('tool').value)).fixed_width;
     b.style.display = fixed && b.dataset.value !== '1' ? 'none' : '';
@@ -118,6 +122,20 @@ function syncChrome() {
   $('toolHint').textContent = mode === 'erase' ? (eraserKind === 'whole' ? 'Erase whole strokes' : 'Erase parts of strokes') : mode === 'select' ? 'Lasso strokes or images, then drag the box or its handles' : $('tool').selectedOptions[0]?.textContent || 'Choose your instrument';
   canvas.style.cursor = mode === 'select' ? 'move' : mode === 'erase' ? 'cell' : 'crosshair';
 }
+function showIntensity() {
+  const input = $('brushIntensity');
+  const label = input.value + '%';
+  $('intensityValue').value = label;
+  input.setAttribute('aria-valuetext', label);
+}
+$('brushIntensity').oninput = showIntensity;
+$('brushIntensity').onchange = () => {
+  const tool = Number($('tool').value), intensity = Number($('brushIntensity').value);
+  if (active !== null) { syncChrome(); return; }
+  if (intensity === Math.round(fixedBrushPressure(tool) * 100)) return;
+  intensityByBrush.set(tool, intensity);
+  send({op: 'brush-intensity', tool, intensity});
+};
 $('ink').onclick = () => {
   if (active !== null) return;
   mode = 'ink';

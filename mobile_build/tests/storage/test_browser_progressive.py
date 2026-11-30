@@ -17,6 +17,7 @@ TEST_STAGE = TestStage.REGRESSION
 import asyncio
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from threading import Event
 from types import SimpleNamespace
 import unittest
 from unittest.mock import patch, AsyncMock
@@ -315,6 +316,36 @@ class RecycledBrowserTests(unittest.TestCase):
         browser.native_list.on_primary_action(row=row)
         self.app.loop.run_until_complete(asyncio.sleep(0))
         self.assertIsNone(browser.native_list.selection)
+
+    def test_tile_column_reflow_preserves_pending_context_details(self):
+        browser = self.browser
+        browser.set_entries(self.provider, '', self.rows(16))
+        browser.show_tiles()
+        entry = browser.entries[0]
+        old_card = browser.entry_rows[entry.identity]
+        started = Event()
+        release = Event()
+
+        def details(row, cancelled):
+            started.set()
+            if release.wait(3) and not cancelled():
+                return [('Title', row['name'])]
+            return []
+
+        async def reflow_with_pending_details():
+            browser.details = details
+            pending = asyncio.create_task(browser.select(entry))
+            try:
+                self.assertTrue(await asyncio.to_thread(started.wait, 3))
+                browser._reflow_tile_columns(720)
+            finally:
+                release.set()
+                await pending
+
+        self.app.loop.run_until_complete(reflow_with_pending_details())
+        self.assertEqual(browser.tile_columns, 4)
+        self.assertIsNot(browser.entry_rows[entry.identity], old_card)
+        self.assertIn(f'Title: {entry.label}', [child.text for child in browser.info.children])
 
     def test_decoded_list_thumbnails_are_bounded_and_evictions_restore_shared_icons(self):
         browser = self.browser

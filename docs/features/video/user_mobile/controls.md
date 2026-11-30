@@ -22,6 +22,14 @@ Open **More playback options → Video output** and choose a connected display o
 2. Tap **AirPlay** beside **Forward 10 seconds** and select the TV. Use the phone or tablet's normal timeline, play/pause and skip controls.
 3. Select **iPhone** in the route picker to continue on device, including after a connection or seek failure.
 
+One Logistics window at a time can choose a receiver or cast. In another
+window, AirPlay and VLC Cast are disabled while the first window owns the
+output. Playback in the other window pauses when the cast is reserved. Press
+**Play** to watch that video locally with sound muted. When the cast ends,
+use **Playback → Mute / unmute** to restore local
+sound, or press **Play** from pause. Use **Playback → Stop Casting** in the
+owning player before casting a different video.
+
 With native AirPlay, use **Chapters** on the iPhone or iPad to jump to a named position or skip between chapters. Availability of chapters on the TV itself depends on the media and receiver.
 
 Compatible MP4/MKV streams use H.264/HEVC and compatible AAC, AC-3, E-AC-3 or Opus audio. Opus converts to AAC. Embedded MP4 timed text and MKV SRT, WebVTT and ASS/SSA text are offered as TV subtitle tracks, together with discovered SRT/WebVTT sidecars. ASS styling and drawings are omitted; the TV controls subtitle appearance. Image subtitles such as PGS remain local-only. Session-only protection blocks AirPlay.

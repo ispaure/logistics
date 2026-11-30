@@ -281,6 +281,7 @@ class HostLifecycle:
         cancel_outbound_share(host)
         for name in ('startup_task', 'startup_document_task', 'cloud_startup_task', 'incoming_task'):
             self._cancel_task(name)
+        self._retire(getattr(getattr(host, '_folder_controller', None), 'tablet_panel', None), 'disconnect')
         self._retire(self, 'stop_local_searches')
         self._retire(getattr(host, '_scene_browser', None), 'dispose')
         self._retire(getattr(host, '_layout_participants', None), 'dispose')

@@ -18,7 +18,7 @@ from tempfile import TemporaryDirectory
 import unittest
 import xml.etree.ElementTree as ET
 
-from mobile_build.build_support.incoming_build import configure_android, configure_ios, GROUP, ACTIVITY, OUTGOING
+from mobile_build.build_support.incoming_build import configure_android, configure_ios, GROUP, ACTIVITY, OUTGOING, NOTEBOOK_CAMERA
 
 
 class IncomingBuildTests(unittest.TestCase):
@@ -38,12 +38,20 @@ class IncomingBuildTests(unittest.TestCase):
             self.assertEqual(receiver.get(attr('exported')), 'true')
             self.assertEqual({a.get(attr('name')) for a in receiver.findall('intent-filter/action')},
                 {'android.intent.action.SEND', 'android.intent.action.SEND_MULTIPLE'})
-            provider, = root.findall('application/provider')
-            self.assertEqual(provider.get(attr('name')), OUTGOING)
+            providers = {node.get(attr('name')): node for node in root.findall('application/provider')}
+            self.assertEqual(set(providers), {OUTGOING, NOTEBOOK_CAMERA})
+            provider = providers[OUTGOING]
             self.assertEqual(provider.get(attr('authorities')), '${applicationId}.outgoing-files')
             self.assertEqual(provider.get(attr('exported')), 'false')
             self.assertEqual(provider.get(attr('grantUriPermissions')), 'true')
             self.assertEqual(provider.find('meta-data').get(attr('resource')), '@xml/logistics_outgoing_paths')
+            camera = providers[NOTEBOOK_CAMERA]
+            self.assertEqual(camera.get(attr('authorities')), '${applicationId}.notebook-camera')
+            self.assertEqual(camera.get(attr('exported')), 'false')
+            self.assertEqual(camera.get(attr('grantUriPermissions')), 'true')
+            self.assertEqual(camera.find('meta-data').get(attr('resource')), '@xml/logistics_notebook_camera_paths')
+            self.assertEqual({node.get(attr('name')) for node in root.findall('queries/intent/action')},
+                {'android.media.action.IMAGE_CAPTURE', 'android.provider.action.PICK_IMAGES'})
             callback, = root.findall('application/receiver')
             self.assertEqual(callback.get(attr('name')), OUTGOING + '$TargetChosen')
             self.assertEqual(callback.get(attr('exported')), 'false')

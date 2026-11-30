@@ -13,6 +13,7 @@
     "mobile/drawer_gestures.py",
     "mobile/drawer_motion.py",
     "mobile/drawers.py",
+    "mobile/library_chrome.py",
     "mobile/file_preview.py",
     "mobile/inline_video.py",
     "mobile/library_document.py",

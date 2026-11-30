@@ -40,7 +40,7 @@ def rejection_hint(body):
     return ''
 
 
-from .streaming import StreamDecoder, response_reasoning
+from .streaming import StreamDecoder, ToolAccessDenied, response_reasoning
 
 
 class Client(QObject):
@@ -52,6 +52,7 @@ class Client(QObject):
     def __init__(self, parent=None, *, timeout_ms=None):
         super().__init__(parent)
         self.manager = QNetworkAccessManager(self)
+        self.pin_localhost = False
         self.reply = None
         self.mode = None
         self.cancelled = False
@@ -85,7 +86,15 @@ class Client(QObject):
         url = base_url(profile['base_url']) + ('/models' if payload is None else '/chat/completions')
         if any(ord(c) < 32 or ord(c) > 126 for c in token):
             raise ValueError('API tokens must contain printable ASCII characters.')
-        request = QNetworkRequest(QUrl(url))
+        endpoint = QUrl(url)
+        request = QNetworkRequest(endpoint)
+        if self.pin_localhost and endpoint.host().lower() == 'localhost':
+            # Keep hostname-based TLS and HTTP routing while binding the socket
+            # to loopback independently of system name-resolution settings.
+            request.setPeerVerifyName('localhost')
+            request.setRawHeader(b'Host', endpoint.authority().encode('ascii'))
+            endpoint.setHost('127.0.0.1')
+            request.setUrl(endpoint)
         request.setAttribute(QNetworkRequest.Attribute.RedirectPolicyAttribute,
                              QNetworkRequest.RedirectPolicy.ManualRedirectPolicy)
         request.setTransferTimeout(self.timeout_ms)
@@ -102,6 +111,7 @@ class Client(QObject):
         self.delivered_reasoning = 0
         self.cancelled = False
         self.failure = ''
+        self.tool_denied = False
         if payload is None:
             self.reply = self.manager.get(request)
         else:
@@ -158,7 +168,8 @@ class Client(QObject):
                 self.body += chunk
                 if len(self.body) > 2 * 1024 * 1024:
                     raise ValueError('Server JSON response exceeds the size limit.')
-        except (ValueError, UnicodeError, TypeError, AttributeError, KeyError):
+        except (ValueError, UnicodeError, TypeError, AttributeError, KeyError) as error:
+            self.tool_denied = isinstance(error, ToolAccessDenied)
             # feed() may have accepted earlier records before rejecting this chunk.
             # Preserve all decoded text, including anything not yet flushed to UI.
             if self.mode == 'chat':
@@ -204,8 +215,10 @@ class Client(QObject):
                 data = json.loads(self.body)
                 choice = data['choices'][0]
                 calls = choice['message'].get('tool_calls') or []
-                if calls and not self.decoder.allow_tools:
-                    raise ValueError('Unsupported tool call')
+                if not self.decoder.allow_tools and (calls or choice['message'].get('function_call')
+                        or choice.get('finish_reason') in ('tool_calls', 'function_call')):
+                    self.tool_denied = True
+                    raise ToolAccessDenied('Unsupported tool call')
                 text = choice['message'].get('content') or ''
                 reasoning = response_reasoning(choice['message'])
                 if not isinstance(text, str) or len(text) + len(reasoning) > MAX_TEXT:

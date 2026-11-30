@@ -851,6 +851,15 @@ runpy.run_path(sys.argv[0], run_name='__main__')
                 package(False)
                 with self.assertRaisesRegex(ValueError,'matching native test'):ui_tools.verify_prebuilt_android(local=True)
                 package(True);ui_tools.verify_prebuilt_android(local=True)
+                manager_source = dict(fingerprint='c'*64, logistics_commit='d'*40, commonUtils_commit='e'*40,
+                                      dirty=True, commonUtils_dirty=False)
+                source.update({key: manager_source[key] for key in ('logistics_commit','commonUtils_commit','commonUtils_dirty')})
+                source['manager_source_fingerprint'] = manager_source['fingerprint']
+                Path('payload/source.json').write_text(json.dumps(source))
+                package(True)
+                ui_tools.verify_prebuilt_android(manager_source=manager_source)
+                with self.assertRaisesRegex(ValueError, 'captured Build Manager source'):
+                    ui_tools.verify_prebuilt_android(manager_source=dict(manager_source, fingerprint='f'*64))
                 Path('payload/source.json').write_text(json.dumps(dict(source,source_sha256='b'*64)))
                 with self.assertRaisesRegex(ValueError,'matching native test'):ui_tools.verify_prebuilt_android(local=True)
             finally:os.chdir(previous)

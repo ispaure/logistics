@@ -39,7 +39,7 @@ class PreparedDocument:
 
 def prepare_document(library, path, *, current='', resolve_link=False,
                      cancelled=lambda: False, stage=lambda message: None,
-                     notebooks_enabled=True):
+                     open_notebook=None):
     """Read a desktop document without publishing UI or changing history."""
     from commonUtils.runtime.operations import check_cancelled
     from services.documents.storage import DocumentResource
@@ -66,14 +66,11 @@ def prepare_document(library, path, *, current='', resolve_link=False,
             result.resource = DocumentResource(provider, path, max_bytes=MAX_NOTE)
             result.snapshot = decode_bytes(result.resource.read(cancelled=cancelled), path=provider.root / path)
         elif result.kind == 'notebook':
-            if not notebooks_enabled:
+            if open_notebook is None:
                 raise ValueError('Enable Notebooks to open Remarkable Documents.')
-            from features.notebooks.notebook import Notebook, MAX_ARCHIVE
-            from features.notebooks.storage import NotebookDocument
-            result.resource = DocumentResource(provider, path, max_bytes=MAX_ARCHIVE)
-            result.notebook = NotebookDocument(Notebook.read(result.resource.read(cancelled=cancelled)),
-                                               resource=result.resource)
-            result.resource = None  # The notebook now owns this lease.
+            from features.notebooks.notebook import DESKTOP_MAX_ARCHIVE
+            resource = DocumentResource(provider, path, max_bytes=DESKTOP_MAX_ARCHIVE)
+            result.notebook = open_notebook(resource, cancelled=cancelled)
         else:
             from services.documents.markdown import prepare_markdown
             stage('Preparing embedded images…')

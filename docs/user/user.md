@@ -35,7 +35,7 @@ For interface, startup and storage preferences, see
 [configuration and resources](configuration.md). To remove old filenames from Recent or reset
 where readers resume, see [reader history and saved positions](reader-history.md).
 
-The [feature catalog](features.md) leads to the individual tools. In the app,
+The [platform availability table](features.md) links to individual tools. In the app,
 open **Logistics Settings**, select a feature and choose **User Guide** to
 read its installed guide. If a launcher is missing, check **Features**.
 Enabling a tool also enables its required features. Save the selection to

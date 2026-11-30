@@ -115,6 +115,23 @@ class ReaderTitleLayoutTests(unittest.TestCase):
 
 
 class RotationSafeGeometryTests(unittest.TestCase):
+    def test_portrait_insets_and_hardware_side_remain_required(self):
+        window = NS(bounds=rectangle(0, 0, 874, 402),
+                    safeAreaInsets=NS(left=62, right=62, top=0, bottom=0))
+        rail = NS(active=True, hardware_gutters=lambda window: (0, 62))
+        app = NS(native_host=NS(adapter=NS(destination_rail=rail)))
+        right_control = rectangle(810, 4, 48, 48)
+        left_control = rectangle(16, 4, 48, 48)
+        insets = rotation_checks.content_side_insets(app, window)
+        rotation_checks.assert_control_bounds(right_control, window, 'Clear side', side_insets=insets)
+        with self.assertRaises(AssertionError):
+            rotation_checks.assert_control_bounds(left_control, window, 'Hardware side', side_insets=insets)
+
+        rail.active = False
+        with self.assertRaises(AssertionError):
+            rotation_checks.assert_control_bounds(right_control, window, 'Ordinary content',
+                side_insets=rotation_checks.content_side_insets(app, window))
+
     def fixture(self, *, y=49.333, width=382, title_y=6):
         window = NS(bounds=rectangle(0, 0, 466, 678),
                     safeAreaInsets=NS(left=0, right=0, top=0, bottom=0))
@@ -143,6 +160,24 @@ class RotationSafeGeometryTests(unittest.TestCase):
         report = self.check(self.fixture())
         self.assertAlmostEqual(report['reader_title_content_gap'], 6)
         self.assertLess(report['y'], report['top'])
+
+    def test_compact_epub_page_can_meet_the_title_without_overlapping_it(self):
+        for y, accepted in ((43.333, True), (42, False), (49.333, False)):
+            with self.subTest(y=y):
+                app = self.fixture(y=y)
+                reader = app.body.children[0]
+                title = app.native_host.adapter.content_controller('documents').navigationItem.titleView
+                reader.style = NS(margin_top=0)
+                reader._epub_reader = True
+                reader._document_title_view = title
+                reader._document_title_header = NS(parent=reader)
+                reader._reading_frame_owner = NS(content=reader)
+                reader.children = [reader._document_title_header]
+                if accepted:
+                    self.assertAlmostEqual(self.check(app)['reader_title_content_gap'], 0)
+                else:
+                    with self.assertRaises(AssertionError):
+                        self.check(app)
 
     def test_content_cannot_overlap_the_compact_title(self):
         with self.assertRaises(AssertionError):

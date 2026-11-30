@@ -422,47 +422,7 @@ class FileDrawer(FileSelectionUI):
                 rows = await self.listing.read(request)
                 if rows is None:
                     return False
-                preserve = (preserve_listing and self.provider is provider and self.browser.location == (selected, folder)
-                            and self.browser.folder_tree is not None)
-                self.provider = provider
-                self.provider_client = getattr(self.app, 'cloud_client', None)
-                self.provider_generation = getattr(self.provider_client, 'generation', None)
-                if self.library_root is not None:
-                    can_select = self.can_select_file_entries(provider)
-                    self.folder_select_button.enabled = can_select
-                    if self.browser.on_check_entry is not None and (
-                            self.browser.location != (selected, folder) or not can_select):
-                        self.end_file_selection()
-                if self.destination == 'documents':
-                    from .browser_preview import LocalThumbnails, dark_notebook_thumbnails
-                    self.browser.configure_previews(LocalThumbnails(
-                        provider, self.provider_client, '', dark_notebooks=dark_notebook_thumbnails(self.app)))
-                if preserve:
-                    self.browser.refresh_entries(rows)
-                else:
-                    self.browser.set_entries(model, folder, rows, location=(selected, folder))
-                self.browser.location_bar.update_provider(folder, provider, name=(
-                    self.library_title if folder == self.library_root else selected if not folder else None))
-                main_browser = self.main_browser_visible()
-                self.parent_button.enabled = bool(folder) or main_browser
-                if hasattr(self, 'folder_back_button'):
-                    self.folder_back_button.enabled = self.parent_button.enabled
-                if self.library_root is not None:
-                    from .control_icons import apply_icon
-                    back_label = 'Back to Libraries' if folder == self.library_root else 'Parent folder'
-                    if self.browser.on_check_entry is None:
-                        apply_icon(self.parent_button, 'back', back_label)
-                elif main_browser and not folder:
-                    from .control_icons import apply_icon
-                    apply_icon(self.parent_button, 'back', 'Back')
-                if hasattr(self, 'page'):
-                    from .folder_navigation import record
-                    record(self.app, self.page, self.browser, 'workspace-browser', selected, folder, self.navigate)
-                self.status.value = ''
-                if self.library_root is not None:
-                    self.navigation.render()
-                    from .browser_ui import sync_browser_population
-                    sync_browser_population(self.app)
+                self._publish_listing(request, rows, preserve_listing=preserve_listing)
                 if self.destination == 'documents' and self.library_root is None:
                     self.refresh_menu()
                     catalog = self.app.reader_manager().catalog
@@ -480,6 +440,52 @@ class FileDrawer(FileSelectionUI):
                 self.browser.stop()
                 self.status.value = str(error)[:160]
                 return False
+
+    def _publish_listing(self, request, rows, *, preserve_listing):
+        """Update the retained browser only after the listing owner admits the request."""
+        provider, folder = request.provider, request.folder
+        selected = request.location[0]
+        preserve = (preserve_listing and self.provider is provider and self.browser.location == request.location
+                    and self.browser.folder_tree is not None)
+        self.provider = provider
+        self.provider_client = getattr(self.app, 'cloud_client', None)
+        self.provider_generation = getattr(self.provider_client, 'generation', None)
+        if self.library_root is not None:
+            can_select = self.can_select_file_entries(provider)
+            self.folder_select_button.enabled = can_select
+            if self.browser.on_check_entry is not None and (
+                    self.browser.location != request.location or not can_select):
+                self.end_file_selection()
+        if self.destination == 'documents':
+            from .browser_preview import LocalThumbnails, dark_notebook_thumbnails
+            self.browser.configure_previews(LocalThumbnails(
+                provider, self.provider_client, '', dark_notebooks=dark_notebook_thumbnails(self.app)))
+        if preserve:
+            self.browser.refresh_entries(rows)
+        else:
+            self.browser.set_entries(request.source, folder, rows, location=request.location)
+        self.browser.location_bar.update_provider(folder, provider, name=(
+            self.library_title if folder == self.library_root else selected if not folder else None))
+        main_browser = self.main_browser_visible()
+        self.parent_button.enabled = bool(folder) or main_browser
+        if hasattr(self, 'folder_back_button'):
+            self.folder_back_button.enabled = self.parent_button.enabled
+        if self.library_root is not None:
+            from .control_icons import apply_icon
+            back_label = 'Back to Libraries' if folder == self.library_root else 'Parent folder'
+            if self.browser.on_check_entry is None:
+                apply_icon(self.parent_button, 'back', back_label)
+        elif main_browser and not folder:
+            from .control_icons import apply_icon
+            apply_icon(self.parent_button, 'back', 'Back')
+        if hasattr(self, 'page'):
+            from .folder_navigation import record
+            record(self.app, self.page, self.browser, 'workspace-browser', selected, folder, self.navigate)
+        self.status.value = ''
+        if self.library_root is not None:
+            self.navigation.render()
+            from .browser_ui import sync_browser_population
+            sync_browser_population(self.app)
 
     browse_files = refresh
 

@@ -66,6 +66,30 @@ class FolderScreen:
         return self.scroll if self.scroll_mode == getattr(self.browser, 'mode', 'List') else 0
 
 
+def _folder_ancestry(source, path, entry_location):
+    paths = ['']
+    for part in PurePosixPath(path).parts:
+        paths.append('/'.join(filter(None, (paths[-1], part))))
+    entry_source, entry_path = entry_location
+    if entry_source == source and entry_path in paths:
+        # A Workspaces shortcut defines its own root.
+        paths = paths[paths.index(entry_path):]
+    locations = [(source, path) for path in paths]
+    if (entry_source, entry_path, source) == ('Shared files', '', 'Local files'):
+        # Local is a child of Shared files in iOS Documents, across providers.
+        locations.insert(0, ('Shared files', ''))
+    return locations
+
+
+def _retained_ancestry(desired_routes, current_routes, base):
+    keep = base
+    for wanted, current in zip(desired_routes, current_routes[base:]):
+        if wanted != current:
+            break
+        keep += 1
+    return keep
+
+
 class FolderPreview:
     """Read-only parent contents, ready before UIKit begins an interactive pop."""
     def __init__(self, app, entry, *, captured=False):
@@ -359,70 +383,60 @@ class FolderNavigation:
         # locations and receive that view when Back or an interactive pop lands.
         if info.view.parent is not None:
             info.view.parent.remove(info.view)
-        paths = ['']
-        for part in PurePosixPath(info.path).parts:
-            paths.append('/'.join(filter(None, (paths[-1], part))))
-        entry_source, entry_path = getattr(info.view, '_folder_entry_location', (None, None))
-        if entry_source == info.source and entry_path in paths:
-            paths = paths[paths.index(entry_path):]
-        desired = [FolderScreen(info.view, info.browser, info.navigate, info.source, path, info.kind,
-                               base=info.base, scope=info.scope, root_title=info.root_title)
-                   for path in paths]
-        if (entry_source, entry_path, info.source) == ('Shared files', '', 'Local files'):
-            # iOS Documents exposes Local as a child, but opening it switches
-            # providers. Keep its shared parent in the same native Back stack.
-            desired.insert(0, FolderScreen(info.view, info.browser, info.navigate, 'Shared files', '',
-                                          info.kind, base=info.base, scope=info.scope))
+        locations = _folder_ancestry(info.source, info.path,
+                                     getattr(info.view, '_folder_entry_location', (None, None)))
+        desired = [FolderScreen(info.view, info.browser, info.navigate, source, path, info.kind,
+                                base=info.base, scope=info.scope,
+                                root_title=info.root_title if source == info.source else '')
+                   for source, path in locations]
         screens = routes.screens[destination]
-        # A workspace shortcut returns directly to the overview. Only folders
-        # below its entry point belong in this navigation stack.
-        keep = info.base
-        for entry, screen in zip(desired, screens[info.base:]):
-            if entry.route != screen[0]:
-                break
-            keep += 1
+        keep = _retained_ancestry((entry.route for entry in desired), [route for route, _, _ in screens], info.base)
         if keep < len(screens):
             routes.trim(destination, keep)
         for entry in desired:
-            if (entry.source, entry.path) == (info.source, info.path):
-                self.forget(destination, entry.route)
-            if (destination, entry.route) not in self.screens:
-                self.screens[destination, entry.route] = entry
-            else:
-                retained = self.screens[destination, entry.route]
-                retained.view, retained.browser, retained.navigate = info.view, info.browser, info.navigate
-                retained.root_title = entry.root_title
-            title = entry.title
-            retained = self.screens[destination, entry.route]
-            if (entry.source, entry.path) == (info.source, info.path):
-                view = info.view
-            elif entry.route not in [screen[0] for screen in routes.screens[destination]]:
-                if hasattr(info.browser, 'search_provider'):
-                    retained.preview = FolderPreview(routes.app, retained)
-                    view = retained.preview.view
-                else:
-                    view = toga.Box(children=[toga.Label('Opening folder…')], style=Pack(flex=1))
-            else:
-                view = None
-            if entry.route in [screen[0] for screen in routes.screens[destination]]:
-                if (entry.source, entry.path) == (info.source, info.path):
-                    Routes.show(routes, view, destination=destination, route=entry.route, title=title)
-                elif retained.preview is not None:
-                    panel = next(panel for route, panel, _ in routes.screens[destination]
-                                 if route == entry.route)
-                    if not panel.children:
-                        panel.add(retained.preview.view)
-                        panel.refresh()
-                        retained.preview.browser.vertical_position = retained.restored_scroll
-                continue
-            # The previous item supplies UIKit's Back button for this folder.
-            # Keep the native chevron and pop gestures without breadcrumb text.
-            if type(getattr(routes.app, '_impl', None)).__module__.startswith('toga_iOS.'):
-                from rubicon.objc import SEL
-                previous = routes.host.adapter.content_controller(destination).navigationItem
-                if previous.respondsToSelector(SEL('setBackButtonDisplayMode:')):
-                    previous.backButtonDisplayMode = 2  # UINavigationItemBackButtonDisplayModeMinimal
-            Routes.show(routes, view, destination=destination, route=entry.route, title=title)
+            self._mount_folder_screen(info, destination, entry)
+        self._restore_folder_chrome(info, destination)
+
+    def _mount_folder_screen(self, info, destination, entry):
+        routes = self.routes
+        route = entry.route
+        tip = (entry.source, entry.path) == (info.source, info.path)
+        key = destination, route
+        if tip:
+            self.forget(destination, route)
+        retained = self.screens.setdefault(key, entry)
+        if retained is not entry:
+            retained.view, retained.browser, retained.navigate = info.view, info.browser, info.navigate
+            retained.root_title = entry.root_title
+
+        panel = next((panel for current, panel, _ in routes.screens[destination] if current == route), None)
+        if panel is not None:
+            if tip:
+                Routes.show(routes, info.view, destination=destination, route=route, title=entry.title)
+            elif retained.preview is not None and not panel.children:
+                panel.add(retained.preview.view)
+                panel.refresh()
+                retained.preview.browser.vertical_position = retained.restored_scroll
+            return
+
+        if tip:
+            view = info.view
+        elif hasattr(info.browser, 'search_provider'):
+            retained.preview = FolderPreview(routes.app, retained)
+            view = retained.preview.view
+        else:
+            view = toga.Box(children=[toga.Label('Opening folder…')], style=Pack(flex=1))
+        # The previous item supplies UIKit's Back button for this folder.
+        # Keep the native chevron and pop gestures without breadcrumb text.
+        if type(getattr(routes.app, '_impl', None)).__module__.startswith('toga_iOS.'):
+            from rubicon.objc import SEL
+            previous = routes.host.adapter.content_controller(destination).navigationItem
+            if previous.respondsToSelector(SEL('setBackButtonDisplayMode:')):
+                previous.backButtonDisplayMode = 2  # UINavigationItemBackButtonDisplayModeMinimal
+        Routes.show(routes, view, destination=destination, route=route, title=entry.title)
+
+    def _restore_folder_chrome(self, info, destination):
+        routes = self.routes
         self.paint_canvas(destination)
         for route, panel, _ in routes.screens[destination]:
             retained = self.screens.get((destination, route))

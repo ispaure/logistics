@@ -23,7 +23,7 @@ from dataclasses import dataclass
 from typing import Callable
 import toga
 from toga.style import Pack
-from toga.style.pack import COLUMN, ROW, CENTER, NONE, PACK
+from toga.style.pack import COLUMN, ROW, CENTER
 from features.notes_library.notes import NotesLibrary, MARKDOWN, document_kind
 from features.notes_library import library_files
 from ..notes import breadcrumb_folders
@@ -36,6 +36,7 @@ from commonUtils.ui.native.appearance import accessible_name
 from services.worker_retirement import drain_worker
 
 from .drawers import DrawerHost, NotesDrawers
+from .library_chrome import refresh_library_chrome
 
 
 @dataclass(frozen=True)
@@ -429,86 +430,7 @@ class VaultBrowser(LibraryFileForms, LibraryPanels):
             return
         if hasattr(self, 'panel_tab'):
             self.resume_visible_index_work()
-        if hasattr(self, 'open_card'):
-            self.open_card.style.display = NONE if self.sidebar.sidebar_open or self.sidebar.expanded else PACK
-        available = getattr(self, '_notes_available', 320)
-        policy = self.sidebar.policy
-        files_extent = policy.sidebar_width + policy.gap if self.sidebar.expanded else 0
-        article_width = max(0, available - files_extent)
-        self.welcome_content.style.width = min(360, max(0, article_width - 48))
-        left, right = (8, 8) if self.sidebar.wide else self.host.toolbar_insets(self.secondary)
-        backend = type(self.close_button._impl).__module__
-        compact_header = getattr(self.view, '_notes_compact_title', False)
-        if compact_header or backend.startswith('toga_android.'):
-            left = right = 4
-        if (self.secondary.style.margin_left, self.secondary.style.margin_right) != (left, right):
-            self.secondary.style.margin_left, self.secondary.style.margin_right = left, right
-        show = self.path is not None and not self.sidebar.sidebar_open
-        self.secondary.style.display = PACK if show else NONE
-        header = getattr(self.view, '_document_title_header', None)
-        # The Files tabs and document title share the same top edge. Keep
-        # the header in the article even when the persistent pane is hidden.
-        parent = self.article if self.host.apple or self.sidebar.expanded else self.view
-        self.view._document_title_parent = parent
-        if not self.host.apple and self.toolbar.children and self.toolbar.parent is not parent:
-            if self.toolbar.parent is not None:
-                self.toolbar.parent.remove(self.toolbar)
-            parent.insert(0, self.toolbar)
-        if (header is not None and not getattr(self.view, '_reader_top_band_state', None)
-                and (header.parent is not parent or parent.children[0] is not header)):
-            if header.parent is not None:
-                header.parent.remove(header)
-            parent.insert(0, header)
-        if show and self.secondary.parent is not parent:
-            if self.secondary.parent is not None:
-                self.secondary.parent.remove(self.secondary)
-            anchors = [child for child in (header, self.toolbar)
-                       if child is not None and child.parent is parent]
-            index = max((list(parent.children).index(child) for child in anchors), default=-1) + 1
-            parent.insert(index, self.secondary)
-        elif not show and self.secondary.parent is not None:
-            self.secondary.parent.remove(self.secondary)
-        editable = not self.path or PurePosixPath(self.path).suffix.lower() in MARKDOWN
-        if editable and self.library.writable and self.edit.parent is None:
-            self.secondary.insert(len(self.secondary.children) - 1, self.edit)
-        elif (not editable or not self.library.writable) and self.edit.parent is self.secondary:
-            self.secondary.remove(self.edit)
-        if getattr(self, '_edit_chrome', None) != self.editing:
-            self._edit_chrome = self.editing
-            self.host.presentation.apply_icon(self.edit, 'view' if self.editing else 'edit',
-                                              'View document' if self.editing else 'Edit document',
-                                              preserve_layout=True)
-        active = (self.sidebar.expanded or self.sidebar.side == 'files',
-                  self.sidebar.side == 'links', self.editing)
-        if getattr(self, '_quiet_toolbar_state', None) != active:
-            self._quiet_toolbar_state = active
-            for button, selected in zip((self.menu, self.links_button, self.edit,
-                                        self.back_button, self.forward_button, self.reader_actions_button),
-                                       (*active, False, False, False)):
-                self.host.presentation.surface(button, radius=8,
-                    background='notes_selection' if selected else 'transparent',
-                    foreground='accent' if selected else 'text',
-                    outlined=False, eink_selected=selected)
-        controls = [button for button in (self.back_button, self.forward_button, self.edit, self.reader_actions_button)
-                    if button.parent is self.secondary]
-        available = article_width - left - right
-        gap = self.secondary.style.gap
-        # Preserve a useful breadcrumb viewport without adding another toolbar row.
-        width = round(48 * .6) if available - len(controls) * (48 + gap) < 160 else 48
-        title_width = round(48 * .8) if not self.sidebar.wide and width < 48 else 48
-        for button in self.view._notes_title_controls:
-            if button.style.width != title_width:
-                button.style.width = title_width
-        for button in controls:
-            if button.style.width != width:
-                button.style.width = width
-                impl = button._impl
-                if type(impl).__module__.startswith('toga_android.'):
-                    native = impl.native
-                    padding = impl.scale_in(2 if width < 48 else 12)
-                    native.setPaddingRelative(padding, native.getPaddingTop(), padding, native.getPaddingBottom())
-        self._breadcrumb_width = max(0, available - len(controls) * (width + gap))
-        self.refresh_breadcrumbs()
+        refresh_library_chrome(self)
 
     def native_note_buttons(self):
         """Keep panel controls in the title bar and document actions below it."""

@@ -62,13 +62,13 @@ def bind_transfer_notice(host, window):
             frame.activateWindow()
             record = workspace.records.get(job)
             # The system tray provides just one click signal for all messages.
-            if native or record is None or record['closed']:
+            if native or record is None or record.closed:
                 workspace.activate()
             else:
                 workspace.present(job)
 
         notice = replace(notice, activate=None if protected else details, native=native)
-        host.records[window]['notice_id'] = notice.id
+        host.records[window].notice_id = notice.id
         service.publish(notice)
 
     window.runner.completed.connect(finish)

@@ -55,15 +55,18 @@ async def exercise_documents(app, passed):
                          if not session.transient}
     app.show_documents_hub()
     app.document_view_buttons['Recent'].on_press()
+    overview = app.routes.body('documents')
     assert app.document_search.parent is None
-    app.open_document_search()
+    search = app.open_document_search()
     assert app.document_search.parent is not None
-    assert list(app.document_results.children) == [app.document_search_results]
+    assert search.view in app.routes.body('documents').children
+    assert app.hub_controller()._document_search_scroll.content is app.document_search_results
     if get_os() is OS.ANDROID:
         app._impl.native.getOnBackPressedDispatcher().onBackPressed()
     else:
         app.close_document_search()
     assert not app.documents_search_open and app.document_search.parent is None
+    assert app.routes.body('documents') is overview
     assert list(app.document_results.children) == [app.document_recent_list]
     app.show_documents(destination='documents')
     app.editor.value = 'Draft survives actual Back'

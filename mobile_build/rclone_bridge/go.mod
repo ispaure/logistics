@@ -3,6 +3,7 @@ module io.github.ispaure/logistics/mobilecloud
 go 1.26.0
 
 require (
+	golang.org/x/crypto v0.50.0
 	github.com/rclone/rclone v1.74.1
 	github.com/yeka/zip v0.0.0-20180914125537-d046722c6feb
 	golang.org/x/sys v0.49.0
@@ -117,7 +118,6 @@ require (
 	go.opentelemetry.io/otel/metric v1.43.0 // indirect
 	go.opentelemetry.io/otel/trace v1.43.0 // indirect
 	go.yaml.in/yaml/v2 v2.4.3 // indirect
-	golang.org/x/crypto v0.50.0 // indirect
 	golang.org/x/image v0.47.0
 	golang.org/x/net v0.53.0 // indirect
 	golang.org/x/oauth2 v0.36.0 // indirect

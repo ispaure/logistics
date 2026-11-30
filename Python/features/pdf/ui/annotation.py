@@ -28,16 +28,10 @@ def annotate_pdf(provider, path, parent=None, *, refresh=lambda: None):
                 qt.QMessageBox.warning(parent, LABEL, error)
             elif not dialog.operation.cancelled.is_set():
                 from services.documents.storage import DocumentResource
-                from features.notebooks.notebook import Notebook, MAX_ARCHIVE
-                from features.notebooks.storage import NotebookDocument
+                from features.notebooks.notebook import DESKTOP_MAX_ARCHIVE
                 from features.notebooks.ui.workspace import open_workspace
-                resource = DocumentResource(provider, destination, max_bytes=MAX_ARCHIVE)
-                try:
-                    document = NotebookDocument(Notebook.read(resource.read()), resource=resource)
-                    result.append(open_workspace(parent, document=document))
-                except Exception:
-                    resource.close()
-                    raise
+                resource = DocumentResource(provider, destination, max_bytes=DESKTOP_MAX_ARCHIVE)
+                result.append(open_workspace(parent, resource=resource))
                 refresh()
         except Exception as failure:
             qt.QMessageBox.warning(parent, LABEL, str(failure))

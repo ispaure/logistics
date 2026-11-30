@@ -20,6 +20,7 @@ ROOT = Path(__file__).resolve().parents[2]
 GROUP = 'group.io.github.ispaure.logisticsmobile'
 ACTIVITY = 'io.github.ispaure.logisticsmobile.ReceiveActivity'
 OUTGOING = 'io.github.ispaure.logisticsmobile.OutgoingFiles'
+NOTEBOOK_CAMERA = 'io.github.ispaure.logistics.notebooks.NotebookPhotos$CaptureProvider'
 
 
 def configure_android(project):
@@ -55,6 +56,21 @@ def configure_android(project):
                                          attr('resource'): '@xml/logistics_outgoing_paths'})
     receiver = component('receiver', OUTGOING + '$TargetChosen')
     receiver.set(attr('exported'), 'false')
+    camera = component('provider', NOTEBOOK_CAMERA)
+    camera.attrib.update({attr('authorities'): '${applicationId}.notebook-camera',
+                          attr('exported'): 'false', attr('grantUriPermissions'): 'true'})
+    for child in list(camera):
+        camera.remove(child)
+    ET.SubElement(camera, 'meta-data', {attr('name'): 'android.support.FILE_PROVIDER_PATHS',
+                                       attr('resource'): '@xml/logistics_notebook_camera_paths'})
+    root = tree.getroot()
+    queries = root.find('queries')
+    if queries is None:
+        queries = ET.SubElement(root, 'queries')
+    actions = {node.get(attr('name')) for node in queries.findall('intent/action')}
+    for name in ('android.media.action.IMAGE_CAPTURE', 'android.provider.action.PICK_IMAGES'):
+        if name not in actions:
+            ET.SubElement(ET.SubElement(queries, 'intent'), 'action', {attr('name'): name})
     tree.write(path, encoding='utf-8', xml_declaration=True)
 
 

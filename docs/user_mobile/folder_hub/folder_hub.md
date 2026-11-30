@@ -4,7 +4,7 @@ Use **Workspaces** when you want to browse files where they are stored.
 For instance, open **Local → On My Phone** or **On My Tablet** to find a
 note you made in Logistics or a file another app shared with it. Tap a
 folder to enter it and a file to open it. You can return to the folder
-with Back or resume the file later from **Documents → Open**.
+with Back or resume the file later from **Documents → Recent**.
 
 ## Choose the folder to browse
 
@@ -13,7 +13,8 @@ with Back or resume the file later from **Documents → Open**.
 | **Local → On My Phone / On My Tablet** | Ordinary files and files shared with Logistics. |
 | **Local → Rclone Copies** | Managed offline copies, including readable copies and encrypted LocalCrypt copies. |
 | **Cloud → Rclone Remotes** | Online folders from loaded credential packages. |
-| **Server** | [SMB or Mac shares](../../features/rclone/user_mobile/connections.md#smb-and-mac-shared-folders) added through **Add share…** and their offline copies. SMB remotes from credential ZIPs appear in Cloud. |
+| **Server → Computer** | [SMB or Mac shares](../../features/rclone/user_mobile/connections.md#smb-and-mac-shared-folders) added through **Add share…** and their offline copies. SMB remotes from credential ZIPs appear in Cloud. |
+| **Server → reMarkable** | Browse tablet folders over SSH and retrieve an individual notebook. See [connecting to a tablet](../../features/notebooks/user_mobile/user_mobile.md#retrieve-a-notebook-from-a-tablet). |
 
 Read [remote and offline files](../documents/remote.md) to see where you can
 edit and when an encrypted folder needs a password. Use **Credential** to
@@ -25,12 +26,12 @@ failed to load, tap **Try again**.
 Wide windows show the workspace list beside the browser. Narrow windows
 open the browser on its own screen. Rotating or folding keeps your current
 folder. Use the folder-view button in the Workspaces header, next to Transfers,
-to switch Rclone Copies, Cloud and Server between a hierarchy and a flat list.
+to switch Rclone Copies, Cloud and Server → Computer between a hierarchy and a flat list.
 
 ## Search and act on a file
 
 Tap the magnifying glass and type a filename or part of it. Local and
-LocalCrypt search covers subfolders. Cloud and Server search filters
+LocalCrypt search covers subfolders. Cloud and computer-share search filters
 the folder you are viewing. Separate words may appear in any order. Put
 a phrase in quotes to match it in order. Tap **×** to clear the filter.
 

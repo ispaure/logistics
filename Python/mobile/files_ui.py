@@ -13,7 +13,7 @@ from services.mobile_prompts import confirm as prompt_confirm, message as prompt
 
 from commonUtils.ui.native.password_input import PasswordInput
 
-from services.documents.locations import collection_path
+from services.documents.locations import CollectionFiles, collection_path
 import asyncio
 from pathlib import Path
 import toga
@@ -251,6 +251,15 @@ class FilesUI(FileSelectionUI):
             try:
                 provider = self.file_provider_for(label)
                 path = provider.relative(folder)
+                location = label, path
+                retained = getattr(self, 'file_provider', None)
+                # Resolving the managed collection creates a fresh adapter.
+                # Reuse its live browser adapter only for the same collection
+                # and folder so a Back refresh can preserve the viewport.
+                if (preserve_listing and getattr(self, 'file_loaded_location', None) == location
+                        and type(provider) is CollectionFiles and type(retained) is CollectionFiles
+                        and retained.root == provider.root and retained.private_root == provider.private_root):
+                    provider = retained
                 request = listing.capture(work, provider, path, (label, folder))
                 browser._notes_requested_location = (str(getattr(provider, 'root', '')), getattr(provider, 'remote', ''), path)
                 rows = await listing.read(request)
@@ -261,7 +270,6 @@ class FilesUI(FileSelectionUI):
                         or not listing.accepts(work, request)):
                     restore_location()
                     return False
-                location = label, path
                 same_folder = getattr(self, 'file_loaded_location', None) == location
                 preserve = preserve_listing and same_folder and self.file_provider is provider and browser.folder_tree is not None
                 if not same_folder:

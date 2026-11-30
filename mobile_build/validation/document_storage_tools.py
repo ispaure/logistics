@@ -661,7 +661,13 @@ def exercise_ios_app(app, output, env, *, bundle=BUNDLE,
                 if pose is not None:
                     display_id = json.loads((output / 'pose.json').read_text())['displayId']
                     display = (f'--display={display_id}',)
-                client.invoke('io', device, 'screenshot', *display, str(output / screenshot))
+                try:
+                    client.invoke('io', device, 'screenshot', *display, str(output / screenshot))
+                except RuntimeError as error:
+                    if family != 'iPhone Duo' or display or 'Cannot choose between' not in str(error):
+                        raise
+                    # Both Duo displays can be powered without an explicit pose.
+                    client.invoke('io', device, 'screenshot', '--display=primary', str(output / screenshot))
                 if not result['success']:
                     raise RuntimeError(result.get('error') or result.get('errors') or 'Native layout assertions failed')
                 if restart_probe:

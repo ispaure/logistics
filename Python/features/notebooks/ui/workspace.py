@@ -14,17 +14,20 @@ from pathlib import Path
 
 from commonUtils.ui import pyside as qt
 from commonUtils.ui.appearance.status_line import StatusLine
+from commonUtils.runtime.resources.local import LocalFiles
 from services.documents.storage import export_local_document, read_local_bytes, local_document_resource
 from PySide6 import QtQuick, QtQuickWidgets
 from PySide6.QtWebEngineCore import QWebEnginePage, QWebEngineSettings, QWebEngineProfile, QWebEngineScript
 from PySide6.QtWebEngineWidgets import QWebEngineView
 from ..notebook import DESKTOP_MAX_ARCHIVE, Notebook
-from ..recovery import Repository
+from ..desktop_storage import bind_published_notebook, desktop_repository, open_draft_notebook, open_file_notebook
+from ..source_binding import copy_page_to_draft
 from ..editor import Editor
 from ..progress import notebook_progress_state, open_notebook_progress, page_location, restore_notebook_progress
 from ..bridge import Bridge
 from ..protocol import (
-    brush_color_script, canvas_state_json, document_state, save_status, stroke_script, update_script, validate_action,
+    brush_color_script, canvas_state_json, document_state, page_appended_script, save_status, stroke_script,
+    update_script, validate_action,
 )
 from ..canvas import editor_html
 from ..images import capture_clipboard, decode_picture
@@ -102,7 +105,7 @@ class NotebookWorkspace(qt.QWidget):
         if self.document is not None and self.document.recovery is not None:
             self._repository = self.document.recovery
         if self._repository is None:
-            self._repository = Repository(self.repository_root, max_bytes=DESKTOP_MAX_ARCHIVE)
+            self._repository = desktop_repository(self.repository_root)
         return self._repository
 
     def load_progress(self, book, key):
@@ -141,7 +144,10 @@ class NotebookWorkspace(qt.QWidget):
         row = qt.QWidget()
         row.setLayout(actions)
         self.layout.addWidget(row)
-        for label, callback in [('New notebook', self.new), ('Open .rmdoc…', self.choose_import)]:
+        from services.documents.ui.notebooks import choose_notebook_document
+        for label, callback in [('New notebook', self.new),
+                                ('Open .rmdoc…', lambda: choose_notebook_document(self)),
+                                ('Import copy…', self.choose_import)]:
             button = qt.QPushButton(label)
             button.clicked.connect(callback)
             actions.addWidget(button)
@@ -186,7 +192,7 @@ class NotebookWorkspace(qt.QWidget):
 
     def reopen(self, key):
         try:
-            self.open(self.repository.open(key), key)
+            self.open_resource(open_draft_notebook(self.repository, key))
         except Exception as error:
             self.status.setText(str(error))
 
@@ -195,6 +201,8 @@ class NotebookWorkspace(qt.QWidget):
             if document is not self.document:
                 document.close()
             return
+        if self.document is not None and self.document is not document:
+            self.document.close()
         self.document = document
         self.open(document.book, document.key)
 
@@ -339,9 +347,11 @@ class NotebookWorkspace(qt.QWidget):
         error = ''
         previous_page = page_location(self.editor)
         try:
-            if op in ('brush-color', 'snap-to-text', 'working-brush', 'eraser-kind'):
+            if op in ('brush-color', 'brush-intensity', 'snap-to-text', 'working-brush', 'eraser-kind'):
                 if op == 'brush-color':
                     self.editor.brush_colors[action['tool']] = action['color']
+                elif op == 'brush-intensity':
+                    self.editor.brush_intensities[action['tool']] = action['intensity']
                 elif op == 'snap-to-text':
                     self.editor.snap_to_text = action['enabled']
                 elif op == 'eraser-kind':
@@ -351,7 +361,8 @@ class NotebookWorkspace(qt.QWidget):
                 page = self.web.page()
                 self._position_sequence = page.bridge.sequence
                 status = self.progress.save(notebook_progress_state(self.editor)) if self.progress is not None else None
-                setting = {'brush-color': 'brush color', 'snap-to-text': 'snap-to-text setting',
+                setting = {'brush-color': 'brush color', 'brush-intensity': 'stroke intensity',
+                           'snap-to-text': 'snap-to-text setting',
                            'working-brush': 'working brush', 'eraser-kind': 'eraser type'}[op]
                 page.runJavaScript(brush_color_script(status, setting))
                 return
@@ -378,11 +389,10 @@ class NotebookWorkspace(qt.QWidget):
                 else:
                     label, accepted = qt.QInputDialog.getItem(self, 'Copy page', 'Destination notebook', labels, 0, False)
                     if accepted:
-                        key = choices[labels.index(label)][0]
-                        target = self.repository.open(key)
-                        target.copy_page(self.editor.notebook, self.editor.index)
-                        self.repository.save(key, target)
-                        error = 'Page copied. The source page is unchanged.'
+                        key, name = choices[labels.index(label)]
+                        file_backed = self.copy_page_to(key)
+                        error = (f'Page copied to the draft of {name}. Open it and save to write the copy to a file.'
+                                 if file_backed else f'Page copied to {name}.')
             elif op == 'copy-cutout':
                 from services.documents.ui.clipboard import clipboard_blocked
                 if clipboard_blocked():
@@ -461,13 +471,33 @@ class NotebookWorkspace(qt.QWidget):
             qt.QMessageBox.StandardButton.Yes | qt.QMessageBox.StandardButton.Cancel,
             qt.QMessageBox.StandardButton.Cancel) == qt.QMessageBox.StandardButton.Yes
 
+    def copy_page_to(self, key):
+        source = self.editor
+        recovery = self.repository
+        for target in qt.QApplication.allWidgets():
+            if (target is self or not isinstance(target, NotebookWorkspace) or target.editor is None
+                    or target.key != key or target.repository.root != recovery.root):
+                continue
+            if target.busy or target.editor.checkpoint_unconfirmed:
+                raise ValueError('The receiving notebook has an edit or save in progress. Try again after it finishes.')
+            target.editor.copy_page_from(source.notebook, source.index)
+            if target.web is not None:
+                target.web.page().runJavaScript(page_appended_script(target.editor, target.document))
+            menus = getattr(target.document_window, 'notebook_menus', None)
+            if menus is not None:
+                menus.update(dict(index=target.editor.index, count=len(target.editor.notebook.pages),
+                                  undo=bool(target.editor.undo), redo=bool(target.editor.redo)))
+            return target.document is not None and (target.document.resource is not None or
+                                                     target.document.source_unavailable)
+        return copy_page_to_draft(recovery, key, source.notebook, source.index)
+
     def save_document(self, *, save_as=False):
         if self.busy:
             return False
         from services.documents.storage import DocumentResource, DocumentPolicy
         from services.documents.ui.editors import choose_editor_resource
         from ..remarkable_export import save_rmdoc
-        from ..storage import NotebookDocument
+        from ..desktop_storage import release_source_binding
         document = self.document
         canvas = self.bridge
         book = self.editor.notebook
@@ -490,13 +520,15 @@ class NotebookWorkspace(qt.QWidget):
             recovery = self.repository if DocumentPolicy.for_provider(choice.provider).persistent else None
             def work(cancelled):
                 data = save_rmdoc(book, cancelled=cancelled)
-                DocumentResource.publish(choice.provider, choice.path, data, max_bytes=book.max_bytes,
-                                         validate=lambda data: Notebook.read(data, max_bytes=book.max_bytes),
-                                         cancelled=cancelled)
+                revision = DocumentResource.publish(choice.provider, choice.path, data, max_bytes=book.max_bytes,
+                    validate=lambda data: Notebook.read(data, max_bytes=book.max_bytes), cancelled=cancelled)
                 resource = DocumentResource(choice.provider, choice.path, max_bytes=book.max_bytes)
                 try:
-                    resource.read()
-                    return NotebookDocument(book, resource=resource, recovery=recovery)
+                    saved = bind_published_notebook(book, resource, recovery,
+                                                    expected_revision=revision, cancelled=cancelled)
+                    if document is not None:
+                        release_source_binding(document)
+                    return saved
                 except Exception:
                     resource.close()
                     raise
@@ -626,10 +658,9 @@ def open_workspace(parent=None, path=None, *, resource=None, document=None):
     window.destroyed.connect(lambda: _windows.remove(window) if window in _windows else None)
     try:
         if resource is not None:
-            from ..storage import NotebookDocument
-            book = Notebook.read(resource.read(), max_bytes=DESKTOP_MAX_ARCHIVE)
-            document = NotebookDocument(book, resource=resource,
-                                        recovery=panel.repository if resource.policy.persistent else None)
+            recovery = panel.repository if isinstance(resource.provider, LocalFiles) and resource.policy.persistent else None
+            opening, resource = resource, None
+            document = open_file_notebook(opening, recovery=recovery)
         if document is not None:
             if document.resource is not None and document.resource.policy.persistent and document.recovery is None:
                 document.recovery = panel.repository

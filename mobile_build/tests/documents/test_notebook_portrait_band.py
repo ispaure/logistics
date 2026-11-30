@@ -79,6 +79,24 @@ class PortraitAcknowledgementTests(unittest.IsolatedAsyncioTestCase):
         await panel._fold_pending
         self.assertIsNone(getattr(panel, '_viewport_insets_sent', None))
 
+    async def test_cutout_clipboard_acknowledges_only_the_captured_canvas(self):
+        for retire in (False, True):
+            with self.subTest(retired=retire):
+                panel, result = self.panel()
+                panel.view._reader_top_band_state = None
+                clipboard = {'page': 1}
+                panel.editor = NS(capture_clipboard=NS(state=Mock(return_value=clipboard)), notebook=object())
+                panel.cutout_restricted = Mock(return_value=False)
+                panel.refresh_fold()
+                pending = panel._fold_pending
+                await asyncio.sleep(0)
+                panel.web.evaluate_javascript.assert_called_once_with('window.notebookRefreshCutout?.({"page": 1})')
+                if retire:
+                    panel.bridge = object()
+                result.set_result(True)
+                await pending
+                self.assertEqual(getattr(panel, '_cutout_clipboard_sent', None), None if retire else clipboard)
+
     async def test_timeout_never_cancels_native_query_or_creates_overlap(self):
         panel,result=self.panel()
         async def timeout(query,seconds):raise TimeoutError

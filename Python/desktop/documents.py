@@ -10,13 +10,13 @@ __email__ = "marcandre.voyer@gmail.com"
 __status__ = "Production"
 
 from contextlib import contextmanager
-from dataclasses import replace
+from dataclasses import dataclass, replace
 import sys
 from weakref import WeakSet
 from commonUtils.ui import pyside as qt
 from commonUtils.ui.document_host import show_document, register_document_host, document_is_open, close_document, request_document_close, CloseOutcome
 from shiboken6 import isValid
-from commonUtils.ui.workspaces.workspace import Workspace
+from commonUtils.ui.workspaces.workspace import Workspace, WorkspaceDock
 from commonUtils.ui.workspaces.workspace_policy import WorkspacePolicy
 
 
@@ -88,8 +88,28 @@ class DocumentWorkspace(Workspace):
         page.setup_workspace(self)
 
 
+@dataclass
+class DocumentRecord:
+    container: DocumentPane | None = None
+    dock: WorkspaceDock | None = None
+    native_menu: bool | None = None
+    detached: bool = False
+    closed: bool = False
+    close_event: object = None
+
+    def __getitem__(self, name):
+        # Existing workspace probes use record lookups.
+        if name in self:
+            return getattr(self, name)
+        raise KeyError(name)
+
+    def __contains__(self, name):
+        return name in self.__dataclass_fields__ and name != 'close_event'
+
+
 class DocumentsPage(qt.QWidget):
     detached_title = 'Documents: {title}'
+    record_type = DocumentRecord
     changed = qt.Signal()
     idle = qt.Signal()
 
@@ -99,7 +119,6 @@ class DocumentsPage(qt.QWidget):
         self.records = {}
         self._choosers = WeakSet()
         self._creation_workspace = None
-        self._close_events = set()
         self.close_veto = False
         self.closing = False
         layout = qt.QVBoxLayout(self); layout.setContentsMargins(0, 0, 0, 0)
@@ -111,40 +130,37 @@ class DocumentsPage(qt.QWidget):
 
     @property
     def count(self):
-        return sum(not record['closed'] and not getattr(window, '_document_chooser', False)
+        return sum(not record.closed and not getattr(window, '_document_chooser', False)
                    for window, record in self.records.items())
 
     @property
     def attached_count(self):
-        return sum(not record['closed'] and not record['detached'] and not getattr(window, '_document_chooser', False)
+        return sum(not record.closed and not record.detached and not getattr(window, '_document_chooser', False)
                    for window, record in self.records.items())
 
     def document_entries(self):
         for dock in self.workspace.all_docks:
             window = dock.widget().document
             record = self.records[window]
-            if not record['closed'] and not getattr(window, '_document_chooser', False):
+            if not record.closed and not getattr(window, '_document_chooser', False):
                 entries = getattr(window, 'document_entries', lambda: [(window.windowTitle(), None)])()
                 for title, tab in entries:
                     if tab is None:
                         from desktop.location_context import document_title
                         title = document_title(window, title)
-                    yield window, title, tab, record['detached']
+                    yield window, title, tab, record.detached
 
     def present(self, window, *, detached=False, allow_new_tabs=True):
         destination = self._creation_workspace or self.workspace
         record = self.records.get(window)
-        if self._creation_workspace is None and record and record['detached'] and not record['closed']:
-            dock = record['dock']
+        if self._creation_workspace is None and record and record.detached and not record.closed:
+            dock = record.dock
             dock.window().showNormal() if dock.window().isMinimized() else dock.window().show()
             dock.raise_(); dock.workspace._activate(dock); dock.window().raise_(); dock.window().activateWindow()
             return
         if record is None:
-            record = dict(container=None, dock=None, flags=window.windowFlags(), native=None,
-                          detached=False, closed=False, waiting=set())
-            self.records[window] = record
-            if isinstance(window, qt.QMainWindow):
-                record['native'] = window.menuBar().isNativeMenuBar()
+            native_menu = window.menuBar().isNativeMenuBar() if isinstance(window, qt.QMainWindow) else None
+            record = self.records[window] = self.record_type(native_menu=native_menu)
             window.installEventFilter(self)
             window.windowTitleChanged.connect(lambda title, view=window: self._title_changed(view, title))
             window.destroyed.connect(lambda obj=None, view=window: self._destroyed(view))
@@ -153,7 +169,7 @@ class DocumentsPage(qt.QWidget):
                     signal.connect(self.idle)
             if isinstance(window, qt.QDialog):
                 window.finished.connect(lambda result, view=window: self._dialog_finished(view))
-        if detached and record['dock'] is None:
+        if detached and record.dock is None:
             from commonUtils.ui.workspaces.workspace_window import WorkspaceWindow
             main = self.workspace
             policy = replace(main.policy, max_tabs=None if allow_new_tabs else 1)
@@ -163,42 +179,44 @@ class DocumentsPage(qt.QWidget):
                                         if container in main.detached_windows else None)
             destination = container.workspace
             container.show()
-        record['closed'] = False
-        record['detached'] = destination.is_detached
+        record.closed = False
+        record.detached = destination.is_detached
         if not destination.is_detached:
             self.activate()
-        if record['dock'] is None:
-            if record['native'] is not None:
+        if record.dock is None:
+            if record.native_menu is not None:
                 window.menuBar().setNativeMenuBar(False)
                 if sys.platform == "darwin":
                     window.menuBar().hide()
             pane = destination.add_view(window)
             pane.title_changed.connect(self.changed)
             dock = next(item for item in destination.docks if item.widget() is pane)
-            record['container'], record['dock'] = pane, dock
+            record.container, record.dock = pane, dock
             dock.tab_header.installEventFilter(self.workspace)
             dock.topLevelChanged.connect(lambda floating, view=window: self._docking_changed(view, floating))
             dock.owner_changed.connect(lambda owner, view=window: self._owner_changed(view, owner))
-        elif record['dock'].workspace is not destination or record['dock'].isFloating():
-            destination.adopt(record['dock'], force=True)
-        record['dock'].show(); record['dock'].raise_()
-        record['dock'].workspace._activate(record['dock'])
+        elif record.dock.workspace is not destination or record.dock.isFloating():
+            destination.adopt(record.dock, force=True)
+        record.dock.show(); record.dock.raise_()
+        record.dock.workspace._activate(record.dock)
         window.show()
         from commonUtils.ui.workspaces.workspace_menus import sync_native_menus
-        sync_native_menus(record["dock"].window(), window)
-        record['dock'].widget().refresh_title()
+        sync_native_menus(record.dock.window(), window)
+        record.dock.widget().refresh_title()
         self.changed.emit()
 
     def _docking_changed(self, window, floating):
-        if window in self.records:
-            self.records[window]['detached'] = floating or self.records[window]['dock'].workspace.is_detached
-            if not self.records[window]['detached'] and not self.closing and not self.records[window]['closed']:
+        record = self.records.get(window)
+        if record is not None:
+            record.detached = floating or record.dock.workspace.is_detached
+            if not record.detached and not self.closing and not record.closed:
                 self.activate()
             self.changed.emit()
 
     def _owner_changed(self, window, owner):
-        if window in self.records:
-            self.records[window]['detached'] = owner.is_detached
+        record = self.records.get(window)
+        if record is not None:
+            record.detached = owner.is_detached
             self.changed.emit()
 
     def document_launchers(self):
@@ -231,8 +249,8 @@ class DocumentsPage(qt.QWidget):
 
     def new_document_chooser(self, workspace):
         for window, record in self.records.items():
-            dock = record['dock']
-            if getattr(window, '_document_chooser', False) and not record['closed'] and dock is not None and dock.workspace is workspace:
+            dock = record.dock
+            if getattr(window, '_document_chooser', False) and not record.closed and dock is not None and dock.workspace is workspace:
                 with self.creation_scope(workspace):
                     self.present(window)
                 return window
@@ -275,7 +293,7 @@ class DocumentsPage(qt.QWidget):
             workspace = origin
         else:
             record = self.records.get(origin)
-            dock = record['dock'] if record else None
+            dock = record.dock if record else None
             workspace = dock.workspace if dock is not None and isValid(dock) else self.workspace
         if not isValid(workspace) or workspace._closing:
             workspace = self.workspace
@@ -288,21 +306,21 @@ class DocumentsPage(qt.QWidget):
 
     def _title_changed(self, window, title):
         record = self.records.get(window)
-        if record and record['dock'] is not None:
-            record['container'].refresh_title()
+        if record and record.dock is not None:
+            record.container.refresh_title()
         self.changed.emit()
 
     def _unembed(self, window):
         record = self.records.get(window)
-        if record is None or record['dock'] is None:
+        if record is None or record.dock is None:
             return
-        dock = record['dock']
+        dock = record.dock
         if isValid(window):
             # Closed readers stay as hidden children while workers retire. Restoring
             # a native window/menu here races Cocoa's pending menu destruction.
             window.hide()
             window.setParent(self, qt.Qt.WindowType.Widget)
-        record['container'] = record['dock'] = None
+        record.container = record.dock = None
         dock.hide()
         if dock in dock.workspace.docks:
             dock.workspace.remove_view(dock)
@@ -312,7 +330,7 @@ class DocumentsPage(qt.QWidget):
         self.workspace.detach_active()
 
     def attach(self, window):
-        self.records[window]['detached'] = False
+        self.records[window].detached = False
         self.present(window)
 
     def close_tab(self, index):
@@ -322,34 +340,46 @@ class DocumentsPage(qt.QWidget):
 
     def document_close_finished(self, window, accepted):
         """A rejected close must not turn a subsequent docking hide into retirement."""
-        if not accepted:
-            self._close_events.discard(window)
+        record = self.records.get(window)
+        if not accepted and record is not None:
+            record.close_event = None
 
     def eventFilter(self, watched, event):
-        if watched in self.records:
+        record = self.records.get(watched)
+        if record is not None:
             if event.type() == qt.QEvent.Type.Close:
-                self._close_events.add(watched)
-                qt.QTimer.singleShot(0, self, lambda view=watched: self._close_events.discard(view))
-            elif event.type() == qt.QEvent.Type.Hide and watched in self._close_events:
-                self.records[watched]['closed'] = True
-                qt.QTimer.singleShot(0, self, lambda view=watched: self._retire(view))
+                close_event = record.close_event = object()
+
+                def expire_close_event():
+                    if record.close_event is close_event:
+                        record.close_event = None
+
+                qt.QTimer.singleShot(0, self, expire_close_event)
+            elif event.type() == qt.QEvent.Type.Hide and record.close_event is not None:
+                self._accept_close(watched, record)
         return super().eventFilter(watched, event)
+
+    def _accept_close(self, window, record):
+        record.closed = True
+        record.close_event = None
+        qt.QTimer.singleShot(0, self, lambda: self._retire(window))
 
     def _retire(self, window):
         if not isValid(self) or not isValid(self.workspace):
             return
-        self._unembed(window)
-        self.changed.emit()
+        record = self.records.get(window)
+        if record is not None and record.closed:
+            self._unembed(window)
+            self.changed.emit()
 
     def _dialog_finished(self, window):
-        if window in self.records:
-            self.records[window]['closed'] = True
-            qt.QTimer.singleShot(0, self, lambda view=window: self._retire(view))
+        record = self.records.get(window)
+        if record is not None:
+            self._accept_close(window, record)
             self.idle.emit()
 
     def _destroyed(self, window):
         record = self.records.get(window)
-        self._close_events.discard(window)
         if not isValid(self.workspace):
             self.records.pop(window, None)
             return

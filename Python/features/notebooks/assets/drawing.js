@@ -146,7 +146,7 @@ function strokePoint(samples, i, tool, width) {
     let delta = angle - brush.nib_angle;
     w *= Math.hypot(Math.sin(delta), brush.nib_ratio * Math.cos(delta))
   }
-  return [x, y, p, Math.max(.25, Math.round(w * 4) / 4)];
+  return [x, y, p, Math.max(1, Math.min(65535, Math.round(w * 4))) / 4];
 }
 
 function strokePoints(samples, tool, width) {

@@ -171,8 +171,8 @@ source information. **Open-source licenses** supports search and works offline.
 
 ## Mobile documentation
 
-Open **Settings → Help → Mobile documentation**. Tap a folder title to open its
-landing page and its disclosure button to expand the list. On Android,
+Open **Settings → Help → Mobile documentation**. See [Using documentation](../documentation/documentation.md)
+for offline browsing and search. On Android,
 **Help → More → Android Developer Settings…** opens system developer options.
 
 ## Speech while locked

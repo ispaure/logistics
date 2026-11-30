@@ -13,6 +13,61 @@ from commonUtils.ui import pyside as qt
 from features.video.session import RATES, ASPECTS, parse_time
 
 
+class _PlaybackPanelForm:
+    def __init__(self, layout, settings, change_setting):
+        self.layout = layout
+        self.settings = settings
+        self.change_setting = change_setting
+
+    def note(self, text):
+        label = qt.QLabel(text)
+        label.setTextFormat(qt.Qt.TextFormat.PlainText)
+        label.setWordWrap(True)
+        label.setMinimumWidth(0)
+        self.layout.addWidget(label)
+
+    def action(self, text, callback):
+        button = qt.QPushButton(text)
+        button.setMinimumWidth(0)
+        button.setSizePolicy(qt.QSizePolicy.Policy.Ignored, qt.QSizePolicy.Policy.Fixed)
+        button.clicked.connect(callback)
+        self.layout.addWidget(button)
+        return button
+
+    def choice(self, label, key, items):
+        box = qt.QComboBox()
+        box.setAccessibleName(label)
+        box.setMinimumWidth(0)
+        box.setSizePolicy(qt.QSizePolicy.Policy.Ignored, qt.QSizePolicy.Policy.Fixed)
+        for title, value in items:
+            box.addItem(title, value)
+        box.setCurrentIndex(box.findData(getattr(self.settings, key)))
+        box.activated.connect(lambda index: self.change_setting(key, box.itemData(index)))
+        self.note(label)
+        self.layout.addWidget(box)
+        return box
+
+    def delay(self, label, key):
+        spin = qt.QSpinBox()
+        spin.setAccessibleName(label)
+        spin.setRange(-600000, 600000)
+        spin.setSingleStep(50)
+        spin.setSuffix(' ms')
+        spin.setKeyboardTracking(False)
+        spin.setValue(getattr(self.settings, key))
+        spin.valueChanged.connect(lambda value: self.change_setting(key, value))
+        self.note(label + ' · positive = later')
+        self.layout.addWidget(spin)
+
+    def language(self, label, key):
+        edit = qt.QLineEdit(getattr(self.settings, key))
+        edit.setAccessibleName(label)
+        edit.setPlaceholderText('en, fr…; blank = default')
+        edit.editingFinished.connect(lambda: self.change_setting(key, edit.text().strip()))
+        self.note(label)
+        self.layout.addWidget(edit)
+
+
 class PlaybackPanels:
     def controls_allowed(self):
         if self.closing or getattr(self, 'controls_locked', False) or (
@@ -118,179 +173,152 @@ class PlaybackPanels:
         layout.setContentsMargins(0, 0, 0, 0)
         layout.setSpacing(6)
 
-        def note(text):
-            label = qt.QLabel(text)
-            label.setTextFormat(qt.Qt.TextFormat.PlainText)
-            label.setWordWrap(True)
-            label.setMinimumWidth(0)
-            layout.addWidget(label)
-
-        def action(text, callback):
-            button = qt.QPushButton(text)
-            button.setMinimumWidth(0)
-            button.setSizePolicy(qt.QSizePolicy.Policy.Ignored, qt.QSizePolicy.Policy.Fixed)
-            button.clicked.connect(callback)
-            layout.addWidget(button)
-            return button
-
-        def choice(label, key, items):
-            box = qt.QComboBox()
-            box.setAccessibleName(label)
-            box.setMinimumWidth(0)
-            box.setSizePolicy(qt.QSizePolicy.Policy.Ignored, qt.QSizePolicy.Policy.Fixed)
-            for title, value in items:
-                box.addItem(title, value)
-            box.setCurrentIndex(box.findData(getattr(self.settings, key)))
-            box.activated.connect(lambda index: self.change_setting(key, box.itemData(index)))
-            note(label)
-            layout.addWidget(box)
-            return box
-
-        def delay(label, key):
-            spin = qt.QSpinBox()
-            spin.setAccessibleName(label)
-            spin.setRange(-600000, 600000)
-            spin.setSingleStep(50)
-            spin.setSuffix(' ms')
-            spin.setKeyboardTracking(False)
-            spin.setValue(getattr(self.settings, key))
-            spin.valueChanged.connect(lambda value: self.change_setting(key, value))
-            note(label + ' · positive = later')
-            layout.addWidget(spin)
-
-        def language(label, key):
-            edit = qt.QLineEdit(getattr(self.settings, key))
-            edit.setAccessibleName(label)
-            edit.setPlaceholderText('en, fr…; blank = default')
-            edit.editingFinished.connect(lambda: self.change_setting(key, edit.text().strip()))
-            note(label)
-            layout.addWidget(edit)
-
-        if name == 'speed':
-            choice('Speed · pitch preserved', 'rate', [(f'{value:g}×', value) for value in RATES])
-        elif name == 'picture':
-            choice('Framing', 'aspect', [(dict(fit='Fit · whole picture', fill='Fill · crop edges',
-                                              original='Original size')[value], value) for value in ASPECTS])
-            choice('Renderer', 'renderer', [('Automatic · HDR on macOS', 'auto'),
-                                             ('Compatibility (VLC)', 'compatibility')])
-            if getattr(self.backend, 'colour_managed', False):
-                choice('Output', 'colour_output', [('Automatic HDR / SDR', 'auto'), ('SDR', 'sdr')])
-                choice('HDR tone mapping', 'tone_mapping', [('BT.2390', 'bt.2390'), ('Mobius', 'mobius'),
-                                                            ('Hable', 'hable'), ('Reinhard', 'reinhard')])
-                note('HDR uses the current screen’s available brightness range. SDR screens receive tone-mapped video.')
-            else:
-                note('Compatibility playback displays SDR. Colour-managed playback provides native HDR and improved tone mapping on macOS.')
-        elif name == 'audio':
-            note('Audio track')
-            layout.addWidget(self.audio_tracks)
-            self.audio_tracks.show()
-            volume = qt.QSlider(qt.Qt.Orientation.Horizontal)
-            volume.setRange(0, 100)
-            volume.setValue(round(self.audio.volume() * 100))
-            volume.setAccessibleName('Volume')
-            volume.valueChanged.connect(self.volume.setValue)
-            self.volume.valueChanged.connect(volume.setValue)
-            note('Volume')
-            layout.addWidget(volume)
-            action('Mute / unmute (M)', self.mute.click)
-            if self.backend.capabilities.audio_delay:
-                delay('Audio delay', 'audio_delay_ms')
-            else:
-                note('Audio delay is unavailable with this decoder.')
-            language('Preferred audio language', 'audio_language')
-        elif name == 'subtitles':
-            note('Subtitle track')
-            layout.addWidget(self.subtitle_tracks)
-            self.subtitle_tracks.show()
-            layout.addWidget(self.attach)
-            self.attach.show()
-            brightness = self.backend.capabilities.subtitle_brightness
-            if brightness == 'text':
-                choice('Subtitle brightness', 'subtitle_brightness',
-                       [('Dim', 'dim'), ('Default', 'default'), ('Bright', 'bright')])
-                note('Previews on the current plain-text cue. Bright adds brightness for HDR video. '
-                     'Styled and image subtitles keep their own colors.')
-            elif brightness == 'sidecar':
-                box = choice('Subtitle brightness · SRT and VTT files', 'subtitle_brightness',
-                             [('Dim', 'dim'), ('Default', 'default')])
-                if box.currentIndex() < 0:
-                    box.setCurrentIndex(box.findData('default'))
-                note('Previews on the current cue from a subtitle file.')
-            else:
-                note('Subtitle brightness is unavailable with this decoder.')
-            scope = '' if self.backend.capabilities.embedded_subtitle_adjustment else 'External '
-            choice(scope + 'subtitle size', 'subtitle_scale', [(f'{value:g}×', value) for value in (.75, 1., 1.25, 1.5, 2.)])
-            delay(scope + 'subtitle delay', 'subtitle_delay_ms')
-            language('Preferred subtitle language', 'subtitle_language')
-            note('Embedded ASS styling can limit appearance overrides.' if not scope else
-                 'Embedded subtitle appearance and delay are unavailable with this decoder.')
-        elif name == 'playback':
-            note('Go to time · seconds, MM:SS or HH:MM:SS')
-            entry = qt.QLineEdit()
-            entry.setAccessibleName('Go to time')
-            layout.addWidget(entry)
-            def go():
-                try:
-                    self.seek_to(parse_time(entry.text()))
-                except ValueError as error:
-                    self.status.setText(str(error))
-            entry.returnPressed.connect(go)
-            action('Go (G)', go)
-            action('Start over', lambda: self.seek_to(0))
-            action('Undo seek (Ctrl+Z)', self.undo_seek).setEnabled(self.undo_position is not None)
-            action('Lock controls', lambda: self.lock_controls(True))
-        elif name == 'queue':
-            action('Previous video (P)', lambda: self.queue_move(-1))
-            action('Next video (N)', lambda: self.queue_move(1))
-            auto = qt.QCheckBox('Play next automatically')
-            auto.setChecked(self.settings.autoplay_next)
-            auto.toggled.connect(lambda value: self.change_setting('autoplay_next', value))
-            layout.addWidget(auto)
-            if self.queue is None:
-                note('Loading folder…')
-                self.load_queue()
-            else:
-                for row in self.queue.rows():
-                    button = action(row['name'], lambda checked=False, path=row['path']: self.queue_open(path))
-                    button.setToolTip(row['name'])
-                    button.setCheckable(True)
-                    button.setChecked(row['current'])
-        elif name == 'chapters':
-            if self.resource_changed:
-                note('The video changed. Reopen it to see its chapters.')
-            elif self.chapter_data is None:
-                note('Loading chapters…')
-            elif not self.chapter_data:
-                note('This video has no supported embedded chapters.')
-            elif not self.seek.chapter_starts:
-                note('Chapter positions are unavailable for the current timeline.')
-            else:
-                from .player import clock
-                self.chapter_skip_buttons = (
-                    action('Previous chapter', lambda: self.skip_chapter(0)),
-                    action('Next chapter', lambda: self.skip_chapter(1)),
-                )
-                self.update_chapter_actions()
-                for chapter in self.chapter_data:
-                    if chapter.start_ms in self.seek.chapter_starts:
-                        label = f'{clock(chapter.start_ms)} · {chapter.title}'
-                        button = action(label.replace('&', '&&'),
-                                        lambda checked=False, position=chapter.start_ms: self.seek_chapter(position))
-                        button.setAccessibleName(label)
-        elif name == 'cast':
-            receivers = self.backend.receivers
-            action('Return playback to this window', lambda: receivers.choose(self, None))
-            for identity, label in receivers.rows():
-                action(label, lambda checked=False, key=identity: receivers.choose(self, key))
-            action('Refresh receivers', lambda: self.refresh_settings('cast'))
-            note('Subtitle brightness applies in supported local playback only. '
-                 'Receiver discovery can take a few seconds. Refresh to update the list.')
+        builders = {
+            'playback': self._build_playback_panel,
+            'speed': self._build_speed_panel,
+            'picture': self._build_picture_panel,
+            'audio': self._build_audio_panel,
+            'subtitles': self._build_subtitles_panel,
+            'chapters': self._build_chapters_panel,
+            'queue': self._build_queue_panel,
+            'cast': self._build_cast_panel,
+        }
+        builders[name](_PlaybackPanelForm(layout, self.settings, self.change_setting))
         layout.addStretch(1)
         self.settings_scroll.setWidget(page)
         for button, panel in zip(getattr(self, 'utility_buttons', ()),
                                  ('speed', 'picture', 'audio', 'subtitles', 'chapters', 'queue', 'playback')):
             button.setCheckable(True)
             button.setChecked(name == panel)
+
+    def _build_speed_panel(self, form):
+        form.choice('Speed · pitch preserved', 'rate', [(f'{value:g}×', value) for value in RATES])
+
+    def _build_picture_panel(self, form):
+        form.choice('Framing', 'aspect', [(dict(fit='Fit · whole picture', fill='Fill · crop edges',
+                                               original='Original size')[value], value) for value in ASPECTS])
+        form.choice('Renderer', 'renderer', [('Automatic · HDR on macOS', 'auto'),
+                                             ('Compatibility (VLC)', 'compatibility')])
+        if getattr(self.backend, 'colour_managed', False):
+            form.choice('Output', 'colour_output', [('Automatic HDR / SDR', 'auto'), ('SDR', 'sdr')])
+            form.choice('HDR tone mapping', 'tone_mapping', [('BT.2390', 'bt.2390'), ('Mobius', 'mobius'),
+                                                             ('Hable', 'hable'), ('Reinhard', 'reinhard')])
+            form.note('HDR uses the current screen’s available brightness range. SDR screens receive tone-mapped video.')
+        else:
+            form.note('Compatibility playback displays SDR. Colour-managed playback provides native HDR and improved tone mapping on macOS.')
+
+    def _build_audio_panel(self, form):
+        form.note('Audio track')
+        form.layout.addWidget(self.audio_tracks)
+        self.audio_tracks.show()
+        volume = qt.QSlider(qt.Qt.Orientation.Horizontal)
+        volume.setRange(0, 100)
+        volume.setValue(round(self.audio.volume() * 100))
+        volume.setAccessibleName('Volume')
+        volume.valueChanged.connect(self.volume.setValue)
+        self.volume.valueChanged.connect(volume.setValue)
+        form.note('Volume')
+        form.layout.addWidget(volume)
+        form.action('Mute / unmute (M)', self.mute.click)
+        if self.backend.capabilities.audio_delay:
+            form.delay('Audio delay', 'audio_delay_ms')
+        else:
+            form.note('Audio delay is unavailable with this decoder.')
+        form.language('Preferred audio language', 'audio_language')
+
+    def _build_subtitles_panel(self, form):
+        form.note('Subtitle track')
+        form.layout.addWidget(self.subtitle_tracks)
+        self.subtitle_tracks.show()
+        form.layout.addWidget(self.attach)
+        self.attach.show()
+        brightness = self.backend.capabilities.subtitle_brightness
+        if brightness == 'text':
+            form.choice('Subtitle brightness', 'subtitle_brightness',
+                        [('Dim', 'dim'), ('Default', 'default'), ('Bright', 'bright')])
+            form.note('Previews on the current plain-text cue. Bright adds brightness for HDR video. '
+                      'Styled and image subtitles keep their own colors.')
+        elif brightness == 'sidecar':
+            box = form.choice('Subtitle brightness · SRT and VTT files', 'subtitle_brightness',
+                              [('Dim', 'dim'), ('Default', 'default')])
+            if box.currentIndex() < 0:
+                box.setCurrentIndex(box.findData('default'))
+            form.note('Previews on the current cue from a subtitle file.')
+        else:
+            form.note('Subtitle brightness is unavailable with this decoder.')
+        scope = '' if self.backend.capabilities.embedded_subtitle_adjustment else 'External '
+        form.choice(scope + 'subtitle size', 'subtitle_scale', [(f'{value:g}×', value) for value in (.75, 1., 1.25, 1.5, 2.)])
+        form.delay(scope + 'subtitle delay', 'subtitle_delay_ms')
+        form.language('Preferred subtitle language', 'subtitle_language')
+        form.note('Embedded ASS styling can limit appearance overrides.' if not scope else
+                  'Embedded subtitle appearance and delay are unavailable with this decoder.')
+
+    def _build_playback_panel(self, form):
+        form.note('Go to time · seconds, MM:SS or HH:MM:SS')
+        entry = qt.QLineEdit()
+        entry.setAccessibleName('Go to time')
+        form.layout.addWidget(entry)
+
+        def go():
+            try:
+                self.seek_to(parse_time(entry.text()))
+            except ValueError as error:
+                self.status.setText(str(error))
+
+        entry.returnPressed.connect(go)
+        form.action('Go (G)', go)
+        form.action('Start over', lambda: self.seek_to(0))
+        form.action('Undo seek (Ctrl+Z)', self.undo_seek).setEnabled(self.undo_position is not None)
+        form.action('Lock controls', lambda: self.lock_controls(True))
+
+    def _build_queue_panel(self, form):
+        form.action('Previous video (P)', lambda: self.queue_move(-1))
+        form.action('Next video (N)', lambda: self.queue_move(1))
+        auto = qt.QCheckBox('Play next automatically')
+        auto.setChecked(self.settings.autoplay_next)
+        auto.toggled.connect(lambda value: self.change_setting('autoplay_next', value))
+        form.layout.addWidget(auto)
+        if self.queue is None:
+            form.note('Loading folder…')
+            self.load_queue()
+        else:
+            for row in self.queue.rows():
+                button = form.action(row['name'], lambda checked=False, path=row['path']: self.queue_open(path))
+                button.setToolTip(row['name'])
+                button.setCheckable(True)
+                button.setChecked(row['current'])
+
+    def _build_chapters_panel(self, form):
+        if self.resource_changed:
+            form.note('The video changed. Reopen it to see its chapters.')
+        elif self.chapter_data is None:
+            form.note('Loading chapters…')
+        elif not self.chapter_data:
+            form.note('This video has no supported embedded chapters.')
+        elif not self.seek.chapter_starts:
+            form.note('Chapter positions are unavailable for the current timeline.')
+        else:
+            from .player import clock
+            self.chapter_skip_buttons = (
+                form.action('Previous chapter', lambda: self.skip_chapter(0)),
+                form.action('Next chapter', lambda: self.skip_chapter(1)),
+            )
+            self.update_chapter_actions()
+            for chapter in self.chapter_data:
+                if chapter.start_ms in self.seek.chapter_starts:
+                    label = f'{clock(chapter.start_ms)} · {chapter.title}'
+                    button = form.action(label.replace('&', '&&'),
+                                         lambda checked=False, position=chapter.start_ms: self.seek_chapter(position))
+                    button.setAccessibleName(label)
+
+    def _build_cast_panel(self, form):
+        receivers = self.backend.receivers
+        form.action('Return playback to this window', lambda: receivers.choose(self, None))
+        for identity, label in receivers.rows():
+            form.action(label, lambda checked=False, key=identity: receivers.choose(self, key))
+        form.action('Refresh receivers', lambda: self.refresh_settings('cast'))
+        form.note('Subtitle brightness applies in supported local playback only. '
+                  'Receiver discovery can take a few seconds. Refresh to update the list.')
 
     def refresh_settings(self, name):
         if self.panel_name == name and self.controls_allowed():

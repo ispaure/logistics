@@ -49,6 +49,22 @@ class DocumentWorkspaceTests(QtTestCase):
     def settle(self):
         for _ in range(5): self.app.processEvents()
 
+    def test_reopening_before_deferred_close_keeps_the_same_dock(self):
+        window = qt.QMainWindow()
+        window.setCentralWidget(qt.QLabel('Reopen'))
+        show_document(window)
+        self.settle()
+        record = self.page.records[window]
+        dock = record.dock
+
+        self.assertTrue(window.close())
+        self.assertTrue(record.closed)
+        show_document(window)
+        self.settle()
+
+        self.assertIs(record.dock, dock)
+        self.assertTrue(document_is_open(window))
+
     def test_mac_menus_follow_active_document_and_restore_host_actions(self):
         from commonUtils.ui.workspaces.workspace_menus import sync_native_menus
         original = self.host.menuBar().addMenu('Host').menuAction()

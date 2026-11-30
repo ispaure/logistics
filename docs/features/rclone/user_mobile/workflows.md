@@ -87,6 +87,25 @@ encrypted names and bytes. Use transfer details to follow or cancel the
 download. The destination listing updates after the item is saved. You can
 keep browsing the folder without reopening it.
 
+### Play a video during a transfer
+
+Open **Transfer progress** during a readable workspace Pull or selected download.
+Tap **Play** on an eligible fast-start MP4 under **Copying now**. Under **Finished
+copying**, search by filename or relative folder to find an earlier episode,
+including matches beyond the visible page. A finished episode in a selected
+folder can open before the rest of that folder has finished copying.
+
+A seek beyond the downloaded bytes uses the original connection when it can
+verify the same source version. Otherwise the player shows **Waiting for
+download**. A later seek can return to an available part of the video. Closing
+the player leaves the transfer running. Once the file is published, the open
+player can seek offline with its current tracks and playback state.
+
+A supported resumable single-file download into LocalCrypt can play while its
+credential session is unlocked. Staging and final storage stay encrypted.
+Encrypted workspace mirrors and full-copy encrypted destinations use their
+usual LocalCrypt browser after the transfer.
+
 ## Transfer history and interrupted downloads
 
 Open **Workspaces → Transfers**. The panel shows the current transfer,

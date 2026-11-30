@@ -65,7 +65,8 @@ class FolderSourceTabTests(unittest.TestCase):
         self.assertEqual(app.folder_picker_header.style.direction, 'row')
         self.assertIs(app.folder_credential.parent, app.folder_credential_row)
         app.change_folder_source('Network shares')
-        self.assertFalse(app.folder_subtab_header.children)
+        self.assertEqual([button.text for button in app.folder_subtab_header.children[0].children],
+                         ['Computer', 'reMarkable'])
         app.change_folder_source('Local')
         self.assertEqual(list(app.folder_subtab_header.children), [app.folder_local_tabs])
 

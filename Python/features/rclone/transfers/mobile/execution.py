@@ -100,6 +100,7 @@ class TransferState:
     finished_at: float = 0
     metrics: dict = field(default_factory=dict)
     display_revoked: bool = False
+    transfer_files: object = None
 
 
 class TransferPresentation(Protocol):
@@ -151,6 +152,11 @@ class TransferExecution:
         state.epoch += 1
         epoch = state.epoch
         progress = coalesced_progress(asyncio.get_running_loop(), lambda values: view.progress(epoch, values))
+        from ..playback import TransferFiles
+        def authorize():
+            if not view.current(client, generation):
+                raise PermissionError('Unlock the original connection to view transfer files.')
+        state.transfer_files = progress.transfer_files = TransferFiles(authorize)
         try:
             view.started()
             worker = asyncio.create_task(asyncio.to_thread(work, client, cancel.is_set, progress))
@@ -185,6 +191,7 @@ class TransferExecution:
                 state.message += ' ' + str(error)[:350]
             return False
         finally:
+            state.transfer_files.stop()
             state.finished_at = monotonic()
             state.epoch += 1
             state.cancel = None

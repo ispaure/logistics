@@ -172,6 +172,7 @@ class AndroidBackTests(unittest.TestCase):
         browser = app.file_browser
         button = browser.location_bar.parent_button
         self.assertEqual(button.control_icon, 'back')
+        browser.inline_search = True
         browser.open_search()
         browser.search.value = 'missing'
         for query, opened in (('', True), ('', False)):
@@ -272,7 +273,7 @@ class AndroidBackTests(unittest.TestCase):
         self.assertEqual(app.native_host.state.destination, 'files')
         self.assertFalse(self.routes.screens['files'])
 
-    def test_local_folder_history_search_and_hub_are_separate_back_steps(self):
+    def test_search_route_returns_to_retained_folder_before_history_and_hub(self):
         app = self.app
         app.loop.run_until_complete(app.show_files())
         root = app.private_root / 'LocalFiles'
@@ -281,13 +282,14 @@ class AndroidBackTests(unittest.TestCase):
         for folder in ('First', 'Second'):
             self.assertTrue(app.loop.run_until_complete(app.browser_file_location(('Local files', folder))))
         browser = app.file_browser
+        panel = app.body
         browser.open_search()
         browser.search.value = 'missing'
-        panel = app.body
+        self.assertIsNot(app.body, panel)
         self.assertTrue(self.routes.system_back())
         self.assertEqual(browser.search.value, '')
         self.assertEqual(app.file_path, 'Second')
-        self.assertTrue(self.routes.system_back())
+        self.assertIs(app.body, panel)
         self.assertNotIn(browser.search_panel, browser.widget.children)
         self.assertFalse(browser.search_open)
         self.assertTrue(self.routes.system_back())

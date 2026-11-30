@@ -94,6 +94,19 @@ retry after a recoverable error. **Cancel** stops further work and leaves change
 already written. Closing Logistics cancels integrated transfers and waits for
 them to stop.
 
+In an integrated Pull or selected download, open the transfer details. **Play**
+appears under **Copying now** for a fast-start MP4 once Logistics can read its
+opening metadata from verified bytes. **Finished copying** lists files as each
+copy completes. Search by filename or relative folder, including entries on
+later pages. An episode can be ready while its containing folder is still being
+prepared. Closing the player leaves the copy running.
+
+Seeking ahead uses the original source when Logistics can verify its revision.
+Otherwise the player shows **Waiting for download** until the bytes arrive.
+After publication the same player reads the local file and keeps its position,
+tracks and play or pause state. Return to the transfer window to open another
+episode. Encrypted workspace mirrors keep their existing LocalCrypt open flow.
+
 When a transfer runs for at least 30 seconds and you are away from its progress
 view, Logistics announces completion or a problem. In the app, **Details** opens
 the transfer. When Logistics is in the background, the system tray can show a

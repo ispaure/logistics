@@ -13,6 +13,7 @@ from commonUtils.testing.stages import TestStage
 
 import asyncio
 from commonUtils.runtime.platform import get_os, OS
+from .fixtures import assert_home_creator
 
 TEST_STAGE = TestStage.REGRESSION
 
@@ -42,14 +43,22 @@ async def open_review_folder_from_shared_files(app):
     await wait_for_file_entry(app, 'UI Review/Meeting notes.md')
 
 
-def assert_home_creator(app):
-    creator, = app.home_sections._home_primary_buttons
-    if app.routes.apple:
-        assert creator.text == 'New Document'
-    else:
-        header, _ = app.body.children[0]._destination_actions
-        assert creator.parent is header and not creator.text
-        assert creator.control_icon == 'compose' and creator.accessible_name == 'New document'
+def assert_android_browser_controls(app, controls, *, icons):
+    from java import jarray, jint
+    viewport = app.main_window._impl.container.native_content
+    origin = jarray(jint)(2)
+    viewport.getLocationOnScreen(origin)
+    density = viewport.getResources().getDisplayMetrics().density
+    for control in controls:
+        native = control._impl.native
+        position = jarray(jint)(2)
+        native.getLocationOnScreen(position)
+        x, width = position[0] - origin[0], native.getWidth()
+        label = getattr(control, 'accessible_name', type(control).__name__)
+        assert native.isAttachedToWindow() and native.isShown(), (label, 'Control is not mounted')
+        assert x >= -1 and x + width <= viewport.getWidth() + 1, (label, x, width, viewport.getWidth())
+        if control in icons:
+            assert width >= round(44 * density), (label, width, density)
 
 
 async def exercise_ui_review(app):
@@ -224,12 +233,18 @@ async def exercise_ui_review(app):
         for source, action in (('rclone', app.folder_add_remote_button),
                                ('Network shares', app.folder_add_share_button), ('Local', None)):
             app.folder_source_buttons[source].on_press()
+            if source == 'Local':
+                app.folder_local_buttons['Others'].on_press()
             assert list(app.folder_source_actions.children) == ([action] if action is not None else [])
-            assert list(app.folder_picker_header.children) == {
-                'rclone': [app.folder_credential_row, app.folder_view_toggle],
-                'Network shares': [app.folder_view_toggle],
-                'Local': [],
-            }[source]
+            assert list(app.folder_picker_header.children) == ([app.folder_credential_row] if source == 'rclone' else [])
+            workspaces = app.routes.body('files').children[0]
+            heading = getattr(workspaces, '_destination_heading_state', None)
+            if heading is not None and heading['native_actions']:
+                from .fixtures import ios_toolbar_items
+                controller = app.native_host.adapter.content_controller('files')
+                assert app.folder_view_toggle._ios_action_item in ios_toolbar_items(controller)
+            else:
+                assert app.folder_view_toggle in workspaces._destination_inline_actions
             assert all(button.enabled for button in app.folder_source_buttons.values())
             assert not app.folder_loading_box.children
         folder = app.folder_buttons['All files']
@@ -297,25 +312,20 @@ async def exercise_ui_review(app):
         from .rotation_checks import settled_visible_controls
         await settled_visible_controls(app, minimum=2)
     else:
-        from java import jarray, jint
-        viewport = app.main_window._impl.container.native_content
-        origin = jarray(jint)(2)
-        viewport.getLocationOnScreen(origin)
-        controls = [browser.search, browser.close_search_button, *header_controls]
-        controls.extend(child for row in browser.items.children if isinstance(row, toga.Box)
-                        for child in row.children[0].children if isinstance(child, toga.Button))
-        for control in controls:
-            native = control._impl.native
-            position = jarray(jint)(2)
-            native.getLocationOnScreen(position)
-            x = position[0] - origin[0]
-            assert x >= -1 and x + native.getWidth() <= viewport.getWidth() + 1, f'Android browser control clipped: {control}: {x}, {native.getWidth()}, viewport={viewport.getWidth()}'
-        density = viewport.getResources().getDisplayMetrics().density
-        for control in (*header_controls, browser.close_search_button):
-            assert control._impl.native.getWidth() / density >= 44, 'Browser icon hit target too narrow'
+        from commonUtils.testing.waiting import wait_for_assertion
+        search = browser._search_navigation
+        assert search is not None and search.active and browser.widget.parent is search.view
+        await wait_for_assertion(lambda: assert_android_browser_controls(app,
+            (browser.search, search.close_button), icons=(search.close_button,)), timeout=5)
     icons = [control.control_icon for control in (*header_controls, app.file_actions_button)]
     assert icons == ['back', 'find', 'overflow'], icons
-    browser.close_search()
+    if get_os() is OS.IOS:
+        browser.close_search()
+    else:
+        search.close_button.on_press()
+        assert not search.active
+        await wait_for_assertion(lambda: assert_android_browser_controls(app,
+            header_controls, icons=header_controls), timeout=5)
     while browser.tasks:
         await asyncio.gather(*tuple(browser.tasks))
     assert all(not button.text.startswith('✓') for button in browser.buttons.values())

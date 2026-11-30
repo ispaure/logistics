@@ -41,12 +41,14 @@ def _watch_transfer(window, config_path, revoked, cancelled, *, session_bound):
 def rclone_sync(source_path, destination_path, *, config_path, query=False, wait_for_output=False,
                 dry_run=False, track_renames=False, bw_limit=None, integrated=True, copy_links=True,
                 cancelled=lambda: False, executable_path=None, excludes=None, on_launch=None,
-                skip_localcrypt_integrity=False):
+                skip_localcrypt_integrity=False, playback_config=None):
     """Preflight pushes; explicit desktop incomplete approval skips full crypt I/O."""
     options = dict(source_path=source_path, destination_path=destination_path, config_path=config_path,
                    query=query, wait_for_output=wait_for_output, dry_run=dry_run, track_renames=track_renames,
                    bw_limit=bw_limit, integrated=integrated, copy_links=copy_links, cancelled=cancelled,
                    executable_path=executable_path, on_launch=on_launch)
+    if playback_config is not None:
+        options['playback_config'] = playback_config
     # Existing local paths also support synthetic/local rclone remotes in tests.
     is_push = Path(source_path).is_dir() and ':' in str(destination_path) and not Path(destination_path).is_absolute()
     if is_push:
@@ -126,7 +128,7 @@ def _execute_sync(
     executable_path=None,
     excludes=(),
     delete_excluded=False,
-    on_launch=None
+    on_launch=None, playback_config=None
 ):
     """Return a named outcome; STARTED never claims transfer completion."""
     mode = LaunchMode.from_legacy(query=query, wait_for_output=wait_for_output, integrated=integrated)
@@ -194,7 +196,7 @@ def _execute_sync(
                 credential_path=credential_path,
                 revoked=revoked if environment is not None else lambda: False,
                 cancelled=cancelled, session_bound=environment is not None,
-                environment=environment)
+                environment=environment, **(dict(playback_config=playback_config) if playback_config and not dry_run else {}))
             if on_launch is not None:
                 on_launch(window)
             return SyncOutcome(SyncState.STARTED)

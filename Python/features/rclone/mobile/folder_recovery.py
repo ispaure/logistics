@@ -9,6 +9,7 @@ __maintainer__ = "Marc-André Voyer"
 __email__ = "marcandre.voyer@gmail.com"
 __status__ = "Production"
 
+from features.rclone.transfers.playback import transfer_listing
 from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, wait
 from contextlib import nullcontext
 from hashlib import sha256
@@ -368,10 +369,13 @@ def _copy_members(folders, job, files, stage, source, path, destination, bandwid
                 verifying[tracker.index] = done
                 report()
 
+        listing = transfer_listing(progress)
+        playback = listing.member(name, version['size'], source) if listing is not None else None
         try:
             with _VersionedRanges(source, member, destination, check_member, version, throttle) as ranges:
                 recover(tracker, {'path': member}, target, ranges, check=check_member,
-                        progress=copied, verify_progress=verify_progress, verified=verified)
+                        progress=copied, verify_progress=verify_progress, verified=verified,
+                        playback=playback, folder_member=True)
         except RestartRequired as error:
             raise ValueError('A file no longer supports verified resume. Discard the interrupted job before starting again.') from error
         with lock:
@@ -453,6 +457,15 @@ def _check_publication(directories, files, check):
 
 
 def run_folder_download(root, source, path, destination, target, cancelled, progress, options, key=None, *, parallel=True):
+    listing = transfer_listing(progress)
+
+    def restored(snapshots, base, *, published):
+        if listing is not None:
+            for local, info in snapshots.items():
+                name = local.relative_to(base).as_posix()
+                member = listing.files.get(name) or listing.member(name, info.st_size, source)
+                member.ready(local, info, published=published)
+
     path = resource_path(path)
     if destination.private:
         if key:
@@ -516,6 +529,7 @@ def run_folder_download(root, source, path, destination, target, cancelled, prog
             snapshots = _verify(physical, files, job, check, verify_progress)
             _check_publication(directories, snapshots, check)
             _sync_directory(physical.parent)
+            restored(snapshots, physical, published=True)
             folders.remove(job)
             return True
         if job['state'] == 'creating':
@@ -537,6 +551,7 @@ def run_folder_download(root, source, path, destination, target, cancelled, prog
         # Rehash the sealed prefix once after a restart. Files completed in
         # this run contribute the verified inode returned by the file writer.
         snapshots = _verify(stage, files, job, check_stage, verify_progress)
+        restored(snapshots, stage, published=False)
         for name, row in entries.items():
             check_stage()
             if row is None:
@@ -561,7 +576,12 @@ def run_folder_download(root, source, path, destination, target, cancelled, prog
         folders.save(job)
         _check_publication(directories, snapshots, check_stage)
         check_stage()
-        rename_exclusive(stage, physical)
+        with listing.changed if listing is not None else nullcontext():
+            rename_exclusive(stage, physical)
+            if listing is not None:
+                for local, info in snapshots.items():
+                    name = local.relative_to(stage).as_posix()
+                    listing.files[name].ready(physical / name, info, published=True)
         _sync_directory(physical.parent)
         folders.remove(job)
         return True

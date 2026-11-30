@@ -797,21 +797,20 @@ class FoldersPage(pyside.QWidget):
             self.details.start(request.detect, show_progress=False)
 
     def _details_ready(self, result, error):
-        request, credentials_changed = self.controller.complete_detail(self._entry_unlock_target)
+        completion = self.controller.complete_detail(result, error, unlock_target=self._entry_unlock_target)
         if self._closing:
             if not self.discovery.busy:
                 self.window().close()
             return
-        if request is None:
+        if completion.outcome == 'stale':
             self._start_details()
-        elif credentials_changed:
-            # Credential changes can race with provider detection on its worker.
-            self._show_entry(request.entry)
+        elif completion.outcome == 'credentials_changed':
+            self._show_entry(completion.entry)
             self._refresh_lock_icons()
-        elif error:
-            self._tools_status.setText(f'Workspace tools unavailable: {error}')
-        elif result is not None:
-            self._mount_action_sections(request.entry, result)
+        elif completion.outcome == 'failed':
+            self._tools_status.setText(f'Workspace tools unavailable: {completion.error}')
+        elif completion.outcome == 'ready':
+            self._mount_action_sections(completion.entry, completion.actions)
 
     def _mount_action_sections(self, entry, found):
         """Mount the accepted detail result on the GUI thread."""

@@ -9,10 +9,33 @@ __maintainer__ = "Marc-André Voyer"
 __email__ = "marcandre.voyer@gmail.com"
 __status__ = "Production"
 
+from dataclasses import dataclass
+
 from commonUtils.ui.appearance.typography import point_size, setting_size
 from commonUtils.ui import pyside as qt
 from commonUtils.ui.appearance.icons import set_painted_icon
 from desktop.sidebar import DestinationGlyph, DestinationIcon
+
+
+@dataclass(frozen=True)
+class _LaunchColumns:
+    width: int
+    choices_width: int
+    saved_width: int
+    split: bool
+    document_columns: int
+    tool_columns: int
+
+    @classmethod
+    def measure(cls, viewport_width, *, documents_only, column_spacing, tool_spacing):
+        margin, maximum = (16, 880) if documents_only else (36, 1200)
+        width = max(240, min(maximum, viewport_width - 2 * margin))
+        split = not documents_only and width >= 720
+        choices_width = (width - column_spacing) * 2 // 3 if split else width
+        saved_width = width - column_spacing - choices_width if split else width
+        document_columns = 1 + int(documents_only and width >= 560) + int(documents_only and width >= 840)
+        tool_columns = 2 if choices_width >= 680 + tool_spacing else 1
+        return cls(width, choices_width, saved_width, split, document_columns, tool_columns)
 
 
 class LaunchCard(qt.QPushButton):
@@ -235,25 +258,8 @@ class LandingPage(qt.QWidget):
                 widget.ensurePolished()
             previous = None
             for _ in range(6):
-                self.layout().activate()
-                self.scroll.widget().layout().activate()
-                self._fit_content()
-                self.content.layout().activate()
-                for card in self._tool_cards + self._document_cards:
-                    card.layout().activate()
-                self._fit_card_heights()
-                self.content.layout().invalidate()
-                self.content.layout().activate()
-                self.content.updateGeometry()
-                self.scroll.widget().layout().invalidate()
-                self.scroll.widget().layout().activate()
-                # Drain only our layout requests while the reentrancy guard is
-                # active. Otherwise this pass schedules another pass indefinitely.
-                for widget in widgets:
-                    qt.QCoreApplication.sendPostedEvents(widget, qt.QEvent.Type.LayoutRequest)
-                state = (self.content.geometry().getRect(), self.scroll.viewport().size(),
-                         self._tool_columns, self._document_columns,
-                         tuple(c.geometry().getRect() for c in self._tool_cards + self._document_cards))
+                self._settle_layout_pass(widgets)
+                state = self._layout_signature()
                 if state == previous:
                     break
                 previous = state
@@ -261,6 +267,29 @@ class LandingPage(qt.QWidget):
             self._layout_pending = False
         finally:
             self._preparing_layout = False
+
+    def _settle_layout_pass(self, widgets):
+        self.layout().activate()
+        self.scroll.widget().layout().activate()
+        self._fit_content()
+        self.content.layout().activate()
+        for card in self._tool_cards + self._document_cards:
+            card.layout().activate()
+        self._fit_card_heights()
+        self.content.layout().invalidate()
+        self.content.layout().activate()
+        self.content.updateGeometry()
+        self.scroll.widget().layout().invalidate()
+        self.scroll.widget().layout().activate()
+        # Drain only our layout requests while the reentrancy guard is
+        # active. Otherwise this pass schedules another pass indefinitely.
+        for widget in widgets:
+            qt.QCoreApplication.sendPostedEvents(widget, qt.QEvent.Type.LayoutRequest)
+
+    def _layout_signature(self):
+        return (self.content.geometry().getRect(), self.scroll.viewport().size(),
+                self._tool_columns, self._document_columns,
+                tuple(card.geometry().getRect() for card in self._tool_cards + self._document_cards))
 
     def _watch_card(self, card):
         card.installEventFilter(self)
@@ -308,26 +337,28 @@ class LandingPage(qt.QWidget):
         return margins.top() + content + margins.bottom()
 
     def _fit_content(self):
-        margin = 16 if self._documents_only else 36
-        width = max(240, min(880 if self._documents_only else 1200, self.scroll.viewport().width() - 2 * margin))
-        if self.content.minimumWidth() != width or self.content.maximumWidth() != width:
-            self.content.setFixedWidth(width)
-        split = not self._documents_only and width >= 720
-        position = (0, 1) if split else (1, 0)
+        tool_grid = getattr(self, 'tool_grid', None)
+        columns = _LaunchColumns.measure(
+            self.scroll.viewport().width(), documents_only=self._documents_only,
+            column_spacing=self.columns.horizontalSpacing(),
+            tool_spacing=tool_grid.spacing() if tool_grid is not None else 0,
+        )
+        if self.content.minimumWidth() != columns.width or self.content.maximumWidth() != columns.width:
+            self.content.setFixedWidth(columns.width)
+        position = (0, 1) if columns.split else (1, 0)
         if self.columns.getItemPosition(self.columns.indexOf(self.saved_files))[:2] != position:
             self.columns.removeWidget(self.saved_files)
             self.columns.addWidget(self.saved_files, *position)
         # Saved filenames and large fonts must not steal width from the tools.
-        choices_width = (width - self.columns.horizontalSpacing()) * 2 // 3 if split else width
-        self.choices.setFixedWidth(choices_width)
-        self.saved_files.setFixedWidth(width - self.columns.horizontalSpacing() - choices_width if split else width)
-        self.columns.setColumnStretch(0, 2 if split else 1)
-        self.columns.setColumnStretch(1, int(split))
-        self._document_columns = (3 if width >= 840 else 2 if width >= 560 else 1) if self._documents_only else 1
-        if hasattr(self, 'tool_grid'):
+        self.choices.setFixedWidth(columns.choices_width)
+        self.saved_files.setFixedWidth(columns.saved_width)
+        self.columns.setColumnStretch(0, 2 if columns.split else 1)
+        self.columns.setColumnStretch(1, int(columns.split))
+        self._document_columns = columns.document_columns
+        if tool_grid is not None:
             # Keep at least 340 pixels per feature card for wrapped descriptions.
-            self._tool_columns = 2 if choices_width >= 680 + self.tool_grid.spacing() else 1
-            self._arrange_cards(self.tool_grid, self._tool_cards, self._tool_columns)
+            self._tool_columns = columns.tool_columns
+            self._arrange_cards(tool_grid, self._tool_cards, self._tool_columns)
         self._arrange_cards(self.document_grid, self._document_cards, self._document_columns)
         self._schedule_layout()
 

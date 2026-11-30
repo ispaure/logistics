@@ -439,6 +439,9 @@ static void LGChooseVideoAction(UIAlertController *menu, NSUInteger index) {
         [NSJSONSerialization dataWithJSONObject:playback options:0 error:nil] encoding:NSUTF8StringEncoding];
     self.video.allowed = ^BOOL(BOOL external) { return YES; };
     self.video.requestPlay = ^BOOL { return YES; };
+    self.video.castTransition = ^uint64_t(NSInteger output, NSInteger action, uint64_t token) {
+        return token ?: 1; // Exercise a single controller's simulated connected display.
+    };
     self.window.rootViewController = [[LGVideoNavigationController alloc] initWithRootViewController:self.video];
     [self.window makeKeyAndVisible];
     [self.video tick:nil];

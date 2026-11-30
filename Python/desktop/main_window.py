@@ -221,7 +221,8 @@ class MainWindow(pyside.Window):
         if not refresh and hasattr(self, 'launch_catalog'):
             return self.launch_catalog
         from .navigation.catalog import LaunchCatalog
-        catalog = LaunchCatalog(core_types={'browser': FileBrowserPage, 'folders': FoldersPage})
+        catalog = LaunchCatalog(core_types={'browser': FileBrowserPage, 'folders': FoldersPage,
+                                            'settings': SettingsPage, 'debug': DebugPage})
         self.launch_catalog = catalog.snapshot(self._core_pages, self._feature_pages,
                                 is_present=lambda page: self.tabs.indexOf(page) >= 0,
                                 actions=self.actions, bulk_rename=self.bulk_rename)

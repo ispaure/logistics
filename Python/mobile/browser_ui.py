@@ -372,7 +372,45 @@ class FileBrowser(RecycledBrowser):
             row, offset = divmod(max(0, self.vertical_position), self.TILE_ROW_HEIGHT)
             first = int(row) * self.tile_columns
             self.tile_columns = columns
-            self._render_tiles((first // columns) * self.TILE_ROW_HEIGHT + offset)
+            position = (first // columns) * self.TILE_ROW_HEIGHT + offset
+            self._rebuild_tile_window(position)
+            self._restore_apple_tile_position(position)
+
+    def _rebuild_tile_window(self, position):
+        if not self._tile_row_views:
+            return
+        # Layout changes retire the visible cards. The listing and any
+        # contextual details it owns are still current.
+        restore = getattr(self, '_tile_restore', None)
+        if restore is not None:
+            restore.cancel()
+        self._tile_updating = True
+        try:
+            for row in self._tile_row_views.values():
+                self._tile_rows.remove(row)
+            self._tile_row_views.clear()
+            for identity in tuple(self._tile_cards):
+                self._retire_tile(identity)
+            self._tile_range = None
+        finally:
+            self._tile_updating = False
+        self._update_tile_window(position)
+
+    def _restore_apple_tile_position(self, position):
+        impl = self._tile_scroll._impl
+        if not type(impl).__module__.startswith('toga_iOS.'):
+            return False
+        from rubicon.objc import CGPoint
+
+        # Toga animates scroll assignments. A reflow or mode switch must be
+        # settled before a subsequent tap captures the first visible tile.
+        restore = getattr(self, '_tile_restore', None)
+        if restore is not None:
+            restore.cancel()
+        impl.native.layoutIfNeeded()
+        position = min(position, self._tile_scroll.max_vertical_position)
+        impl.native.setContentOffset(CGPoint(0, position), animated=False)
+        return True
 
     def _show_completion(self):
         return (not self.closed and self.on_item_actions is not None and self.search_provider is not None

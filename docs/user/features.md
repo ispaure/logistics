@@ -5,12 +5,12 @@ controls and workflows; its development branch explains implementation.
 Workspaces, navigation and general file browsing remain in the
 [Logistics guide](files-and-documents.md).
 
-Mobile links describe supported subsets; they do not imply all desktop tools or
-formats are available on mobile. See each guide for platform and validation limits.
+Mobile guide links cover Android, iPhone and iPad unless the row or guide
+specifies a platform. See each guide for supported workflows and limits.
 
 | Feature | Mobile help |
 | --- | --- |
-| [Archive manager](../features/archives/user/user.md) | Desktop only |
+| [Archive manager](../features/archives/user/user.md) | [Browse, create, edit and extract on-device archives](../features/archives/user_mobile/user_mobile.md) |
 | [Aviation Tools](../features/aviation_tools/user/user.md) | Desktop only |
 | [Bulk Rename](../features/bulk_rename/user/user.md) | Desktop only |
 | [Blender installations and presets](../features/blender/user/user.md) | Desktop only |
@@ -23,7 +23,7 @@ formats are available on mobile. See each guide for platform and validation limi
 | [Open a mounted remote folder](../features/fuse/user/user.md) | Desktop only |
 | [Git](../features/git/user/user.md) | Desktop only |
 | [Using IDE](../features/ide/user/user.md) | Desktop only |
-| [View images, compress and edit JPG comments](../features/images/user/user.md) | [Mobile viewer and iPhone camera](../features/images/user_mobile/user_mobile.md) |
+| [View images, compress and edit JPG comments](../features/images/user/user.md) | [Mobile viewer and iOS Burst camera](../features/images/user_mobile/user_mobile.md) |
 | [Open configured service shortcuts](../features/links/user/user.md) | Desktop only |
 | [Notes Library](../features/notes_library/user/user.md) | [Mobile guide](../features/notes_library/user_mobile/user_mobile.md) |
 | [PDF Reader](../features/pdf/user/user.md) | [Mobile guide](../features/pdf/user_mobile/user_mobile.md) |
@@ -32,8 +32,8 @@ formats are available on mobile. See each guide for platform and validation limi
 | [LM Chat](../features/lm/user/user.md) | [Mobile guide](../features/lm/user_mobile/user_mobile.md) |
 | [Rename MKA chapters from a CSV](../features/media/user/user.md) | Desktop only |
 | [Manage Minecraft servers](../features/minecraft/user/user.md) | Desktop only |
-| [Open Obsidian vaults](../features/obsidian/user/user.md) | Desktop only |
-| [Launch a local Perforce server](../features/perforce/user/user.md) | Desktop only |
+| [Open Obsidian vaults](../features/obsidian/user/user.md) | [Read and edit local vault notes in Notes Library](../features/obsidian/user_mobile/user_mobile.md) |
+| [Launch a local Perforce server (Linux)](../features/perforce/user/user.md) | Desktop only |
 | [Back up and restore Plex server data](../features/plex/user/user.md) | Desktop only |
 | [Connect and transfer remote folders](../features/rclone/user/user.md) | [Mobile guide](../features/rclone/user_mobile/user_mobile.md) |
 | [Control Philips Hue lights](../features/smart_home/user/user.md) | Desktop only |

@@ -118,20 +118,14 @@ async def exercise_first_selection(app):
             if get_os() is OS.IOS:
                 from mobile.fold_layout import has_fold
                 if has_fold(app, app.main_window):
-                    from .fixtures import ios_toolbar_items
+                    from .fixtures import assert_home_creator
                     home = adapter.navigation[host.destinations.index('home')]
                     adapter.controller.selectedViewController = home
                     app._apple_tab_selection_delegate.tabBarController_didSelectViewController_(
                         adapter.controller, home)
                     await asyncio.sleep(.15)
                     assert host.state.destination == 'home'
-                    view = app.routes.body('home').children[0]
-                    assert not home.isNavigationBarHidden()
-                    creator, = view._home_primary_buttons
-                    assert creator.text == 'New Document' and creator.parent is None
-                    item = creator._ios_action_item
-                    assert item in ios_toolbar_items(adapter.content_controller('home'))
-                    assert item.isEnabled()
+                    assert_home_creator(app)
     app.show_home()
     return samples
 

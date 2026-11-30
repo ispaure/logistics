@@ -118,7 +118,7 @@ class RepositoryView(ApplicationPreferences, GitJobs, RepositoryLayout, qt.QMain
     def busy(self):
         return self.worker is not None
 
-    def _set_busy(self, busy):
+    def _set_busy(self, busy, *, snapshot_changed=False):
         if busy:
             focused = qt.QApplication.focusWidget()
             if focused is not None and self.content.isAncestorOf(focused):
@@ -126,15 +126,8 @@ class RepositoryView(ApplicationPreferences, GitJobs, RepositoryLayout, qt.QMain
         available = self.snapshot is not None
         self.repository_menu.setEnabled(not busy)
         self.toolbar.setEnabled(not busy)
-        for title, button in self.action_buttons.items():
-            button.defaultAction().setEnabled(not busy and (available or title == 'Settings'))
         status = self.snapshot.status if available else None
-        can_push = not busy and status is not None and status.branch != '(detached)'
-        self.action_buttons['Push'].defaultAction().setEnabled(can_push)
-        self.push_menu.setEnabled(can_push)
-        self.publish_action.setEnabled(can_push)
-        self.force_push_action.setVisible(self.preferences.options['allow_force_push'])
-        self.force_push_action.setEnabled(can_push and bool(status.upstream))
+        self._apply_repository_actions(status, busy, snapshot_changed=snapshot_changed)
         self.content.setEnabled(available and not busy)
         self.operation_bar.setEnabled(available and not busy)
         self.cancel_button.setEnabled(busy)
@@ -258,7 +251,6 @@ class RepositoryView(ApplicationPreferences, GitJobs, RepositoryLayout, qt.QMain
         status = self._render_repository_identity(snapshot)
         self.changes.set_changes(status.changes)
         self.changes.set_push_target(status.branch, 'origin' in snapshot.remotes and status.branch not in ('', '(detached)'))
-        self._render_action_badges(status)
         if not self.changes.amend.isChecked():
             self._apply_template({'template_text': snapshot.template_text if snapshot.template_configured else self.preferences.options['commit_template'] or snapshot.template_text})
         if snapshot.template_warning:
@@ -278,7 +270,7 @@ class RepositoryView(ApplicationPreferences, GitJobs, RepositoryLayout, qt.QMain
         self.changes.amend.setEnabled(bool(snapshot.commits) and not snapshot.operation)
         if snapshot.operation:
             self.changes.amend.setChecked(False)
-        self._set_busy(self.busy)
+        self._set_busy(self.busy, snapshot_changed=True)
         self._restore_change_preview(status)
 
     def _render_repository_identity(self, snapshot):
@@ -294,8 +286,20 @@ class RepositoryView(ApplicationPreferences, GitJobs, RepositoryLayout, qt.QMain
         self.repository_label.setToolTip(str(snapshot.root))
         return status
 
-    def _render_action_badges(self, status):
-        """Update action counts from the admitted snapshot, without querying Git."""
+    def _apply_repository_actions(self, status, busy, *, snapshot_changed):
+        """Project the shared toolbar and menu actions from the admitted snapshot."""
+        can_push = not busy and status is not None and status.branch != '(detached)'
+        ready = not busy and status is not None
+        for title, button in self.action_buttons.items():
+            enabled = can_push if title == 'Push' else ready or (not busy and title == 'Settings')
+            button.defaultAction().setEnabled(enabled)
+        self.push_menu.setEnabled(can_push)
+        self.publish_action.setEnabled(can_push)
+        self.force_push_action.setVisible(self.preferences.options['allow_force_push'])
+        self.force_push_action.setEnabled(can_push and bool(status.upstream))
+        if not snapshot_changed or status is None:
+            return
+
         from .chrome import action_icon
         for title, icon, count, description in (
                 ('Commit', 'commit', len(status.changes), 'uncommitted files'),

@@ -14,6 +14,7 @@ import android.view.View;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.FrameLayout;
+import java.util.function.Consumer;
 import org.json.JSONArray;
 import org.json.JSONObject;
 import org.videolan.libvlc.Media;
@@ -175,47 +176,84 @@ final class PlaybackControls {
                 catch (NumberFormatException error) { owner.status("Enter a delay in milliseconds."); }
             }).setNegativeButton("Cancel", null).create());
     }
+    static final class MenuChoice {
+        final String label;
+        final Runnable action;
+
+        MenuChoice(String label, Runnable action) {
+            this.label = label;
+            this.action = action;
+        }
+    }
+
+    private void choose(String title, MenuChoice... choices) {
+        String[] labels = new String[choices.length];
+        for (int i = 0; i < choices.length; i++) {
+            labels[i] = choices[i].label;
+        }
+        choose(title, labels, index -> choices[index].action.run());
+    }
+
+    static MenuChoice[] queueChoices(JSONArray queue, Consumer<String> select) {
+        MenuChoice[] choices = new MenuChoice[queue.length()];
+        for (int i = 0; i < choices.length; i++) {
+            JSONObject row = queue.optJSONObject(i);
+            String path = row.optString("path");
+            choices[i] = new MenuChoice(row.optString("name"), () -> select.accept(path));
+        }
+        return choices;
+    }
+
     void show() {
         if (!owner.allowed(false) || locked) return;
-        choose("Playback", new String[] {"Go to time…", "Start over", "Speed…", "Picture size…",
-            "Subtitles and audio…", "Current folder…", "Previous episode", "Next episode",
-            (settings.optBoolean("autoplay_next") ? "✓ " : "") + "Play next automatically", "Mute / unmute", "Lock controls", "Show in folder", "Favourite file"}, index -> {
-            switch (index) {
-                case 0: prompt("Seconds, MM:SS or HH:MM:SS", "", "seek"); break;
-                case 1: owner.seekTo(0); break;
-                case 2:
-                    double[] rates = {.5, .75, 1, 1.25, 1.5, 1.75, 2};
-                    String[] labels = {"0.5×", "0.75×", "1×", "1.25×", "1.5×", "1.75×", "2×"};
-                    choose("Speed · pitch preserved", labels, i -> setting("rate", rates[i])); break;
-                case 3: choose("Picture size", new String[] {"Fit", "Fill (crop edges)", "Original size"},
-                    i -> setting("aspect", new String[] {"fit", "fill", "original"}[i])); break;
-                case 4: subtitles(); break;
-                case 5:
-                    String[] names = new String[queue.length()];
-                    for (int i=0; i<names.length; i++) names[i] = queue.optJSONObject(i).optString("name");
-                    choose("Current folder", names, i -> emit("queue", queue.optJSONObject(i).optString("path"))); break;
-                case 6: emit("previous", ""); break;
-                case 7: emit("next", ""); break;
-                case 8: setting("autoplay_next", !settings.optBoolean("autoplay_next")); break;
-                case 9: mute(); break;
-                case 10: lock(true); break;
-                case 11: emit("showInFolder", ""); break;
-                case 12: emit("favourite", ""); break;
-            }
-        });
+        choose("Playback",
+            new MenuChoice("Go to time…", () -> prompt("Seconds, MM:SS or HH:MM:SS", "", "seek")),
+            new MenuChoice("Start over", () -> owner.seekTo(0)),
+            new MenuChoice("Speed…", this::speedChoices),
+            new MenuChoice("Picture size…", this::pictureChoices),
+            new MenuChoice("Subtitles and audio…", this::subtitles),
+            new MenuChoice("Current folder…", () -> choose("Current folder", queueChoices(queue, path -> emit("queue", path)))),
+            new MenuChoice("Previous episode", () -> emit("previous", "")),
+            new MenuChoice("Next episode", () -> emit("next", "")),
+            new MenuChoice((settings.optBoolean("autoplay_next") ? "✓ " : "") + "Play next automatically",
+                () -> setting("autoplay_next", !settings.optBoolean("autoplay_next"))),
+            new MenuChoice("Mute / unmute", this::mute),
+            new MenuChoice("Lock controls", () -> lock(true)),
+            new MenuChoice("Show in folder", () -> emit("showInFolder", "")),
+            new MenuChoice("Favourite file", () -> emit("favourite", "")));
     }
+
+    private void speedChoices() {
+        double[] rates = {.5, .75, 1, 1.25, 1.5, 1.75, 2};
+        String[] labels = {"0.5×", "0.75×", "1×", "1.25×", "1.5×", "1.75×", "2×"};
+        choose("Speed · pitch preserved", labels, i -> setting("rate", rates[i]));
+    }
+
+    private void pictureChoices() {
+        String[] modes = {"fit", "fill", "original"};
+        choose("Picture size", new String[] {"Fit", "Fill (crop edges)", "Original size"},
+            i -> setting("aspect", modes[i]));
+    }
+
     void subtitles() {
-        choose("Subtitles and audio", new String[] {"Choose subtitle file…", "Subtitle size…", "Subtitle delay (ms; positive = later)",
-            "Audio delay (ms; positive = later)", "Preferred audio language (e.g. fr)", "Preferred subtitle language (e.g. en)"}, index -> {
-            if (index == 0) emit("subtitleBrowse", "");
-            else if (index == 1) choose("Subtitle size", new String[] {"0.75×", "1×", "1.25×", "1.5×", "2×"},
-                i -> setting("subtitle_scale", new double[] {.75, 1, 1.25, 1.5, 2}[i]));
-            else {
-                String key = new String[] {"", "", "subtitle_delay_ms", "audio_delay_ms", "audio_language", "subtitle_language"}[index];
-                prompt(index < 4 ? "Delay in ms; positive = later" : "Language code; blank = default", settings.optString(key), key);
-            }
-        });
+        choose("Subtitles and audio",
+            new MenuChoice("Choose subtitle file…", () -> emit("subtitleBrowse", "")),
+            new MenuChoice("Subtitle size…", () -> choose("Subtitle size", new String[] {"0.75×", "1×", "1.25×", "1.5×", "2×"},
+                i -> setting("subtitle_scale", new double[] {.75, 1, 1.25, 1.5, 2}[i]))),
+            new MenuChoice("Subtitle delay (ms; positive = later)", () -> delayChoice("subtitle_delay_ms")),
+            new MenuChoice("Audio delay (ms; positive = later)", () -> delayChoice("audio_delay_ms")),
+            new MenuChoice("Preferred audio language (e.g. fr)", () -> languageChoice("audio_language")),
+            new MenuChoice("Preferred subtitle language (e.g. en)", () -> languageChoice("subtitle_language")));
     }
+
+    private void delayChoice(String key) {
+        prompt("Delay in ms; positive = later", settings.optString(key), key);
+    }
+
+    private void languageChoice(String key) {
+        prompt("Language code; blank = default", settings.optString(key), key);
+    }
+
     void browser(String json) {
         if (!owner.allowed(false)) return;
         try {

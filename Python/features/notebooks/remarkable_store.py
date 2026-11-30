@@ -14,7 +14,7 @@ from collections.abc import Mapping
 from types import MappingProxyType
 
 from commonUtils.runtime.operations import check_cancelled
-from .remarkable_ssh import UUID
+from .remarkable_archive import UUID
 
 ROOT = ''
 UNFILED = 'unfiled'
@@ -80,8 +80,12 @@ class TabletSnapshot:
             if hidden[identity] or kind not in ('DocumentType', 'CollectionType'):
                 continue
             directory = kind == 'CollectionType'
-            title = str(value.get('visibleName') or ('Untitled folder' if directory else 'Untitled'))
-            entries[identity] = TabletEntry(identity, title, ROOT, directory)
+            native_title = value.get('visibleName')
+            title = str(native_title or ('Untitled folder' if directory else 'Untitled'))
+            issue = ''
+            if not isinstance(native_title, str) or not native_title or value.get('parent') is None:
+                issue = 'Display-only location with a missing or invalid native title or parent'
+            entries[identity] = TabletEntry(identity, title, ROOT, directory, issue)
         for identity, entry in tuple(entries.items()):
             parent = raw[identity].get('parent')
             if parent is None or parent == ROOT:
@@ -109,7 +113,7 @@ class TabletSnapshot:
         if any(entry.parent == UNFILED for entry in entries.values()):
             entries[UNFILED] = TabletEntry(UNFILED, 'Unfiled (invalid folder links)', ROOT, True,
                                            'Display-only group; the tablet is unchanged')
-        entries[ROOT] = TabletEntry(ROOT, 'reMarkable', ROOT, True)
+        entries[ROOT] = TabletEntry(ROOT, 'My files', ROOT, True)
         children = {identity: [] for identity, entry in entries.items() if entry.directory}
         for identity, entry in entries.items():
             if identity != ROOT:

@@ -9,6 +9,8 @@ __maintainer__ = "Marc-André Voyer"
 __email__ = "marcandre.voyer@gmail.com"
 __status__ = "Production"
 
+from dataclasses import dataclass
+
 from services.mobile_prompts import message as prompt_message
 
 import toga
@@ -17,6 +19,29 @@ from toga.style import Pack
 from toga.style.pack import COLUMN, ROW
 from .action_menu import FeatureCommands
 from .reader_controls import ReadingFrame, PageFooter, ComicHeader, comic_actions, comic_pages
+
+
+_LEGACY_READER_WARNINGS = ('save failed', 'cannot ', 'unsaved changes:', 'book import failed', 'could not ')
+
+
+@dataclass(frozen=True)
+class ReaderNotice:
+    label: toga.Label | None
+    message: str
+    warning: bool
+
+    @property
+    def prompt(self):
+        return self.message if self.warning else None
+
+
+def reader_notice(view):
+    label = getattr(view, '_native_reader_status', None)
+    message = str(getattr(label, 'text', '') or '')
+    recorded_warning = getattr(label, '_reader_warning_message', None)
+    # Some readers still publish through an ordinary status label.
+    warning = bool(message) and (message == recorded_warning or message.lower().startswith(_LEGACY_READER_WARNINGS))
+    return ReaderNotice(label, message, warning)
 
 
 def refresh_transfer_chrome(app):

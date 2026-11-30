@@ -293,7 +293,7 @@ class ConsentTests(unittest.IsolatedAsyncioTestCase):
         self.app.require_feature = self.app.checkpoint = lambda *args: True
         attempts = []
         player = NS(allowed=lambda: True, audio_output=self.owner, prepare=lambda: (0, []),
-                    present=Mock(), transport=NS(resume=Mock()), closed=False)
+                    present=Mock(), transport=NS(resume=Mock()), closed=False, cast_admission=None)
         async def wait_ready():
             self.native.set_polling.assert_called_once_with(True)
             self.route = (CAR,)

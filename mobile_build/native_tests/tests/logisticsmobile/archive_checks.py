@@ -16,6 +16,7 @@ from unittest.mock import AsyncMock, patch
 from zipfile import ZipFile
 
 from commonUtils.testing.stages import TestStage
+from commonUtils.testing.waiting import wait_until
 from services.documents.locations import collection_path
 
 TEST_STAGE = TestStage.REGRESSION
@@ -59,7 +60,10 @@ async def exercise_archives(app):
         await picker.confirm_editor_file()
         path = root / 'Bundle.zip'
         assert path.is_file(), picker.save_as_status.value
-        row = next(row for row in app.file_rows.values() if row['name'] == path.name)
+        # On UIKit the retained folder can publish its refreshed rows after
+        # the destination form has completed and the native pop has settled.
+        row = await wait_until(lambda: next((item for item in app.file_rows.values() if item['name'] == path.name), None),
+            timeout=6, message=lambda: ('Archive missing after returning to its folder', app.file_path, app.file_status.value))
         commands = dict(app.file_item_commands(context=(app.file_provider, 'Local files', row)))
         assert 'Open' in commands
         assert await commands['Manage archive…']()

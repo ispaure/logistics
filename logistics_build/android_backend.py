@@ -90,7 +90,8 @@ def build(root, output):
         command([sys.executable,'cloud_build.py','android'],mobile)
         command([sys.executable,'-m','briefcase','build','android','--test','--no-input'],mobile)
     from mobile_build.validation.ui_tools import verify_prebuilt_android
-    os.chdir(mobile);verify_prebuilt_android()
+    os.chdir(mobile)
+    verify_prebuilt_android(manager_source=source)
     key['sdk']=sdk_build_identity()
     digest=checksum(apk)
     retained=retain_test_apk(apk,output.parent/'validated-test.apk',digest)

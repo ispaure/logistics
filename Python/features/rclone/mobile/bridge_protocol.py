@@ -50,6 +50,7 @@ ACTIONS = frozenset(
         "import",
         "list",
         "mirror_info",
+        "mirror_playback_range",
         "mirror_progress",
         "mirror_review",
         "mirror_review_clear",
@@ -58,6 +59,9 @@ ACTIONS = frozenset(
         "mirror_validate",
         "probe",
         "protect_package",
+        "remarkable_probe",
+        "remarkable_list",
+        "remarkable_get",
         "remote_archive",
         "remote_cache_archive",
         "remote_cache_close",
@@ -128,7 +132,7 @@ def validate_result(action, value):
     elif action == "download_stream":
         if type(value) is not int or value <= 0:
             invalid()
-    elif action == "download_range":
+    elif action in ("download_range", "mirror_playback_range"):
         if not isinstance(value, str) or len(value) > 6 * PACKAGE_LIMIT:
             invalid()
     elif action == "crypt_path":

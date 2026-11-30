@@ -392,8 +392,13 @@ class NotesLibraryWindow(LibraryPanels, DocumentPresentation, qt.QMainWindow):
                 self.viewer.status.setText(str(error))
                 return
         def create(cancelled):
-            action = self.library.create_folder if folder else self.library.create
-            return action(name, parent, cancelled=cancelled) if folder else action(name, parent, extension=extension, cancelled=cancelled)
+            if folder:
+                return self.library.create_folder(name, parent, cancelled=cancelled)
+            if extension == 'rmdoc':
+                from features.notebooks.notebook import DESKTOP_MAX_ARCHIVE
+                return self.library.create(name, parent, extension=extension, notebook_max_bytes=DESKTOP_MAX_ARCHIVE,
+                                           cancelled=cancelled)
+            return self.library.create(name, parent, extension=extension, cancelled=cancelled)
         self.mutate(create, created=not folder)
 
     def rename_entry(self):

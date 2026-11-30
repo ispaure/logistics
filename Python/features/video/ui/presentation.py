@@ -164,7 +164,7 @@ class PlaybackPresentation:
         self.open_deadline = None
         if not self.network_hold:
             self.wait_indicator.hide()
-            if self.status.text() in ('Opening video…', 'Waiting for video data…'):
+            if self.status.text() in ('Opening video…', 'Waiting for video data…', 'Waiting for download'):
                 self.status.setText('Playing.' if self.requested_play else 'Paused.')
 
     def audio_only_changed(self, active):
@@ -278,7 +278,7 @@ class PlaybackPresentation:
                 self.player.hold_position(position)
             else:
                 self.player.setPosition(position)
-            self.status.setText('Waiting for video data…')
+            self.status.setText('Waiting for download' if getattr(self.content, 'transfer_range', None) else 'Waiting for video data…')
             self.show_controls()
 
     def show_controls(self):

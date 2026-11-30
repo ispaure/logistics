@@ -99,7 +99,7 @@ class EditorPickerTests(unittest.TestCase):
         work = picker._begin_work()
         try:
             picker.save_as_data = b'later'
-            self.assertEqual(work.presentation.data, b'original')
+            self.assertEqual(work.captured_operation.data, b'original')
             picker.operation = replace(picker.operation)
             self.assertFalse(picker._accepts(work))
         finally:

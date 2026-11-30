@@ -209,7 +209,9 @@ for appearance, personal settings and updates.
 
 ## Documentation browsing
 
-Feature **User Guide** buttons open read-only Help. Expand folders or search
+Open **Logistics → Help / Guides → Logistics Guide** for this guide, or
+**File Browser → Help → File Browser Guide** for file workflows. Feature
+**User Guide** buttons in Settings also open read-only Help. Expand folders or search
 by filename, title or page text. Relative Markdown links stay in Help.
 Web links open your browser, and local code links open Text Editor. Hold
 **Alt/Option** when you intend to edit a guide.

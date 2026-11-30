@@ -6,7 +6,8 @@
 // video together, rather than playing several seconds of silent queued video.
 @implementation LGVideoController (AudioSwitch)
 - (BOOL)switchAudioTrack:(VLCMediaPlayerTrack *)track {
-    if (self.retired || ![self canPlay:NO] || [self hasAirPlay]) return NO;
+    if (self.retired || ![self canPlay:NO] || [self hasAirPlay] ||
+        self.siblingCastMuted || [self castIsBlocked]) return NO;
     if ([self.audioSwitchTrack isEqual:track.trackId] || (track.isSelected && !self.audioSwitchTrack.length)) return YES;
     if (self.hasPlayed && !self.player.isSeekable) {
         [self showStatus:@"Audio switching is unavailable until this video can seek."];

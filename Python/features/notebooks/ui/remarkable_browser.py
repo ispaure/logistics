@@ -77,6 +77,7 @@ class TabletBreadcrumbs(BreadcrumbBar):
 
 class TabletBrowser(qt.QWidget):
     selection_changed = qt.Signal()
+    directory_changed = qt.Signal()
     retrieve = qt.Signal()
     refresh_requested = qt.Signal()
 
@@ -129,8 +130,11 @@ class TabletBrowser(qt.QWidget):
         self.navigate(ROOT, remember=False)
 
     def selected(self):
-        rows = self.views.selected_rows()
-        return self.model.browse_identity(rows[0]) if len(rows) == 1 else None
+        identities = self.selected_identities()
+        return identities[0] if len(identities) == 1 else None
+
+    def selected_identities(self):
+        return tuple(self.model.browse_identity(row) for row in self.views.selected_rows())
 
     def navigate(self, identity, *, remember=True):
         if self.closing or identity not in self.snapshot.children:
@@ -148,6 +152,7 @@ class TabletBrowser(qt.QWidget):
         self.back.setEnabled(self.history_index > 0)
         self.forward.setEnabled(self.history_index < len(self.history) - 1)
         self.up.setEnabled(identity != ROOT)
+        self.directory_changed.emit()
 
     def step(self, offset):
         index = self.history_index + offset

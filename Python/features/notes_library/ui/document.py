@@ -412,11 +412,14 @@ class DocumentPresentation:
         self.viewer.setEnabled(False)
         self.set_navigation_enabled(False)
         from features.application import registry
-        notebooks_enabled = registry.is_feature_enabled('notebooks')
+        open_notebook = None
+        if registry.is_feature_enabled('notebooks'):
+            from features.notebooks.desktop_storage import open_file_notebook
+            open_notebook = open_file_notebook
         current = self.history[self.index] if self.index >= 0 else ''
         def read(report, cancelled):
             result = prepare_document(self.library, path, current=current, resolve_link=resolve_link,
-                cancelled=cancelled, notebooks_enabled=notebooks_enabled,
+                cancelled=cancelled, open_notebook=open_notebook,
                 stage=lambda message: self.progress.progress_changed.emit(0, 0, message))
             if result.preview is not None and result.rendered is not None:
                 from commonUtils.runtime.operations import check_cancelled
@@ -477,6 +480,12 @@ class DocumentPresentation:
                 return False
             if answer == qt.QMessageBox.StandardButton.Save:
                 self.canvas.save_document()
+                return False
+            try:
+                self.canvas.document.discard()
+            except (OSError, ValueError, KeyError) as error:
+                qt.QMessageBox.warning(self, 'Notebook could not close',
+                    'Could not discard the changes. Your draft remains open. ' + str(error))
                 return False
         return True
 
@@ -563,7 +572,7 @@ class DocumentPresentation:
         return False
 
 
-    def show_canvas(self, document):
+    def show_canvas(self, document, path):
         self.viewer.status.clear()
         if getattr(self, 'file_preview', None) is not None:
             self.file_preview.clear()
@@ -571,7 +580,7 @@ class DocumentPresentation:
         if self.text_document is not None:
             self.text_document.clear()
         self.storage.path = None
-        self.document_resource_path = self.provider.root / document.resource.path
+        self.document_resource_path = self.provider.root / path
         self.document_provider = self.provider
         self.viewer.editor.document().setModified(False)
         self.viewer.formatted_editor.document().setModified(False)
@@ -604,8 +613,7 @@ class DocumentPresentation:
             self.document_stack.addWidget(self.canvas)
         else:
             self.canvas.dispose()
-        self.canvas.document = document
-        self.canvas.open(document.book, document.key)
+        self.canvas.open_resource(document)
         self.document_stack.setCurrentWidget(self.canvas)
         self.save_drawing.setVisible(True)
         self.save_drawing.setEnabled(document.writable)
@@ -744,7 +752,7 @@ class DocumentPresentation:
             self.idle.emit()
             return
         if result.kind == 'notebook':
-            self.show_canvas(result.notebook)
+            self.show_canvas(result.notebook, path)
             self.back.setEnabled(self.index > 0)
             self.forward.setEnabled(self.index < len(self.history) - 1)
             self.up.setEnabled(True)

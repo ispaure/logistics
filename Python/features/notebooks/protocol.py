@@ -136,6 +136,8 @@ def save_status(document):
         return 'Saved on this device.'
     if document.deletion_started:
         return 'Deleted; retry Delete to close or use Save As'
+    if document.source_unavailable:
+        return 'Recovered draft. Use Save As because the source changed or is unavailable.'
     if document.dirty:
         return 'Unsaved changes'
     if document.resource is None and document.recovery is None:
@@ -150,6 +152,7 @@ def document_state(editor, document):
                  has_source=bool(document and document.resource))
     state['can_delete'] = document is not None and (document.writable or document.deletion_started)
     state['brush_colors'] = editor.brush_colors
+    state['brush_intensities'] = editor.brush_intensities
     state['eraser_kind'] = editor.eraser_kind
     return state
 
@@ -172,6 +175,11 @@ def update_script(state, error=''):
 def brush_color_script(status, setting='brush color'):
     error = f'Could not save the notebook {setting}.' if status in {'write-failed', 'locked', 'fenced'} else ''
     return 'window.notebookBrushColorUpdate(' + json.dumps(error) + ')'
+
+
+def page_appended_script(editor, document):
+    args = [len(editor.notebook.pages), bool(editor.undo), bool(editor.redo), save_status(document)]
+    return 'window.notebookPageAppended?.(...' + json.dumps(args) + ')'
 
 
 def stroke_script(editor, document):

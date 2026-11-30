@@ -28,11 +28,13 @@ CENTERED_TITLE_WIDTH = 192
 def prepare(app, view, destination):
     if hasattr(view, '_destination_actions'):
         return view
-    if getattr(view, '_hub_sections', False):
+    hub_sections = getattr(view, '_hub_sections', False)
+    if hub_sections or not isinstance(view, toga.Box):
         original = view
         view = toga.Box(children=[original], style=Pack(direction=COLUMN, flex=1))
-        view.content = original.content
-        view._home_primary_buttons = original._home_primary_buttons
+        if hub_sections:
+            view.content = original.content
+            view._home_primary_buttons = original._home_primary_buttons
 
     header = getattr(view, '_chat_destination_header', None)
     if header is None:
@@ -49,7 +51,8 @@ def prepare(app, view, destination):
                          on_press=app.show_home_unlock), foreground='accent')
         unlock._toolbar_symbol = 'lock.open'
         unlock._toolbar_group = 'credentials'
-        unlock._toolbar_priority = True
+        # Let Unlock overflow with the other overview actions on a short
+        # Duo rail. High-priority Unlock can force UIKit to collapse the tabs.
         buttons.append(unlock)
     if destination == 'files':
         view._workspace_search = icon_button('find', 'Search local files',
@@ -82,7 +85,9 @@ def actions_for(app, view):
         buttons = list(getattr(view, '_home_primary_buttons', ()))
     elif destination == 'files':
         if hasattr(view, '_workspaces_source_row') and app.feature_enabled('rclone'):
-            buttons.extend((app.folder_view_toggle, app.folder_transfers_button))
+            if (getattr(app, 'folder_source', None) != 'Network shares' or getattr(app, 'folder_server_group', 'Computer') == 'Computer'):
+                buttons.append(app.folder_view_toggle)
+            buttons.append(app.folder_transfers_button)
         if getattr(app, 'folder_source', None) == 'Local':
             buttons.insert(0, view._workspace_search)
     if app.home_unlock_candidates():

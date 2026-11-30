@@ -19,7 +19,7 @@ the individual mobile guides explain supported workflows and limits.
 | [Books](books/books.md) | EPUB reading and book metadata |
 | [Comics](comics/comics.md) | Comic reading and collection tools |
 | [PDF](pdf/pdf.md) | Reading and searching PDF documents |
-| [Images](images/images.md) | Image viewing, compression and metadata; iPhone burst capture |
+| [Images](images/images.md) | Image viewing, compression and metadata, plus burst capture on iOS |
 | [Video Player](video/video.md) | Video playback, subtitles and audio tracks |
 | [LM Chat](lm/lm.md) | Conversations with configured language models |
 

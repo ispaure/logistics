@@ -9,9 +9,11 @@ __maintainer__ = "Marc-André Voyer"
 __email__ = "marcandre.voyer@gmail.com"
 __status__ = "Production"
 
+from dataclasses import dataclass
 from hashlib import sha256
 from pathlib import Path
 import json
+from typing import Literal
 from uuid import uuid4
 
 from services.mobile_prompts import set_window_available
@@ -28,10 +30,19 @@ def is_external_scene(role):
                          'UIWindowSceneSessionRoleExternalDisplay')
 
 
+@dataclass(frozen=True)
+class WorkspaceSceneAdmission:
+    outcome: Literal['reuse-primary', 'create-secondary', 'reject', 'invalid-activity']
+    identifier: str
+    origin: object = None
+
+
 class SceneManager:
     def __init__(self, app, *, prepare_only=False):
         self.app = app
         self.owners = WindowOwners()
+        from .cast_admission import CastAdmission
+        self.cast_admission = CastAdmission(self.cast_ownership_changed)
         from .external_display import ExternalComicDisplay
         self.external_comics = ExternalComicDisplay(self)
         if not prepare_only:
@@ -48,6 +59,25 @@ class SceneManager:
         self.delegate = self.old_delegate = None
         if type(app._impl).__module__.startswith('toga_iOS.'):
             self.install_ios()
+
+    def cast_ownership_changed(self):
+        # Apply audio isolation before a new native output can start. Defer
+        # display rebinding until the native call that changed ownership returns.
+        from threading import current_thread, main_thread
+        owner = self.cast_admission.owner
+        if owner is not None and current_thread() is main_thread():
+            self.refresh_cast_controls(excluding=owner)
+        self.app.loop.call_soon_threadsafe(self.refresh_cast_controls)
+        self.app.loop.call_soon_threadsafe(self.external_comics.refresh)
+
+    def refresh_cast_controls(self, excluding=None):
+        for host in tuple(self.owners.hosts.values()):
+            player = self.external_comics.current_video(host)
+            if player is excluding:
+                continue
+            refresh = getattr(getattr(player, 'native', None), 'refresh_cast_admission', None)
+            if refresh is not None:
+                refresh()
 
     def activate(self):
         if type(self.app._impl).__module__.startswith('toga_iOS.'):
@@ -230,6 +260,54 @@ class SceneManager:
             raise ValueError('Window state was preserved; it cannot be restored.')
         return 'documents' if value['destination'] == 'notebooks' else value['destination']
 
+    def _workspace_activity(self, session, options):
+        """Resolve activity identity without consuming a pending request."""
+        identifier = sha256(str(session.persistentIdentifier).encode()).hexdigest()[:32]
+        from .workspace import uuid
+        requested_workspace = False
+        workspace_activity = False
+        activities = list(options.userActivities.allObjects()) if options.userActivities is not None else []
+        if session.stateRestorationActivity is not None:
+            activities.append(session.stateRestorationActivity)
+        for activity in activities:
+            if str(activity.activityType) == 'io.github.ispaure.logistics.workspace':
+                workspace_activity = True
+                info = activity.userInfo
+                candidate = info['workspace'] if info is not None and 'workspace' in info else None
+                if uuid(str(candidate)):
+                    candidate = str(candidate)
+                    if candidate in self.pending or (activity == session.stateRestorationActivity
+                            and self.saved_workspace(candidate)):
+                        identifier = candidate
+                        requested_workspace = True
+                        break
+        return identifier, workspace_activity, requested_workspace
+
+    def admit_workspace_scene(self, session, options):
+        """Resolve a workspace connection before assigning any native ownership."""
+        identifier, workspace_activity, requested_workspace = self._workspace_activity(session, options)
+        if workspace_activity and not requested_workspace:
+            return WorkspaceSceneAdmission('invalid-activity', identifier)
+
+        pending = self.take_request(identifier)
+        origin = pending[0] if pending else self.app
+        primary_available = self.primary_disconnected or not hasattr(self.app, 'native_scene')
+        primary_request = (not requested_workspace or (
+            pending and pending[2] and self.creation_available(origin) and self.accepts_scene_events(origin)
+        ))
+        if primary_request and primary_available:
+            return WorkspaceSceneAdmission('reuse-primary', identifier, origin)
+
+        restoring = requested_workspace and not pending and session.stateRestorationActivity is not None
+        if (not hasattr(self.app, 'workspace') or not self.owners.can_add()
+                or (pending and pending[2]) or identifier in self.owners.hosts
+                or not self.workspace_device
+                or (not restoring and not self.creation_available(origin))
+                or (pending and (not self.accepts_scene_events(origin)
+                                 or (origin is self.app and self.primary_disconnected)))):
+            return WorkspaceSceneAdmission('reject', identifier, origin)
+        return WorkspaceSceneAdmission('create-secondary', identifier, origin)
+
     def install_ios(self):
         from rubicon.objc import ObjCClass, ObjCProtocol, objc_method, objc_property
         from rubicon.objc.types import NSInteger
@@ -304,49 +382,19 @@ class SceneManager:
                             manager.scene_activity(self.host, True)
                     startup.add_done_callback(ready)
                     return
-                identifier = sha256(str(session.persistentIdentifier).encode()).hexdigest()[:32]
-                from .workspace import uuid
-                requested_workspace = False
-                workspace_activity = False
-                activities = list(options.userActivities.allObjects()) if options.userActivities is not None else []
-                if session.stateRestorationActivity is not None:
-                    activities.append(session.stateRestorationActivity)
-                for activity in activities:
-                    if str(activity.activityType) == 'io.github.ispaure.logistics.workspace':
-                        workspace_activity = True
-                        info = activity.userInfo
-                        candidate = info['workspace'] if info is not None and 'workspace' in info else None
-                        if uuid(str(candidate)):
-                            candidate = str(candidate)
-                            if candidate in manager.pending or (activity == session.stateRestorationActivity
-                                    and manager.saved_workspace(candidate)):
-                                identifier = candidate
-                                requested_workspace = True
-                                break
-                if workspace_activity and not requested_workspace:
+                admission = manager.admit_workspace_scene(session, options)
+                identifier, origin = admission.identifier, admission.origin
+                if admission.outcome in ('invalid-activity', 'reject'):
+                    if admission.outcome == 'reject':
+                        manager.failed(origin)
                     ObjCClass('UIApplication').sharedApplication.requestSceneSessionDestruction(
                         session, options=None, errorHandler=None)
                     return
-                pending = manager.take_request(identifier)
-                origin = pending[0] if pending else manager.app
-                if ((not requested_workspace or (pending and pending[2] and manager.creation_available(origin)
-                                                   and manager.accepts_scene_events(origin)))
-                        and (manager.primary_disconnected or not hasattr(manager.app, 'native_scene'))):
+                if admission.outcome == 'reuse-primary':
                     host = manager.app
                     manager.primary_disconnected = False
                     set_window_available(host.main_window, True)
                 else:
-                    restoring = requested_workspace and not pending and session.stateRestorationActivity is not None
-                    if (not hasattr(manager.app, 'workspace') or not manager.owners.can_add()
-                            or (pending and pending[2]) or identifier in manager.owners.hosts
-                            or not manager.workspace_device
-                            or (not restoring and not manager.creation_available(origin))
-                            or (pending and (not manager.accepts_scene_events(origin)
-                                            or (origin is manager.app and manager.primary_disconnected)))):
-                        manager.failed(origin)
-                        ObjCClass('UIApplication').sharedApplication.requestSceneSessionDestruction(
-                            session, options=None, errorHandler=None)
-                        return
                     try:
                         host = manager.make_host(identifier)
                     except Exception:

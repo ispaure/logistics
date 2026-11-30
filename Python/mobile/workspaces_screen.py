@@ -9,6 +9,9 @@ __maintainer__ = "Marc-André Voyer"
 __email__ = "marcandre.voyer@gmail.com"
 __status__ = "Production"
 
+from dataclasses import dataclass
+import json
+
 import toga
 from toga.style import Pack
 from toga.style.pack import CENTER, COLUMN, END, ROW
@@ -44,6 +47,14 @@ def subtab_button(label, *, on_press=None):
         native.setSingleLine(False)
         native.setMaxLines(2)
     return button
+
+
+@dataclass(frozen=True)
+class _WorkspaceSources:
+    configured: set
+    credentials: dict
+    loaded_remotes: set
+    crypt_remotes: set
 
 
 class WorkspacesScreen:
@@ -122,6 +133,16 @@ class WorkspacesScreen:
         source_tab(remotes_tab, True, quiet=True)
         accessible_name(remotes_tab, f'{RCLONE_REMOTES} selected')
         self.folder_cloud_tabs = toga.Box(children=[remotes_tab], style=Pack(direction=ROW, margin_bottom=4))
+        self.folder_server_group = getattr(self, 'folder_server_group', 'Computer')
+        self.folder_server_tabs = toga.Box(style=Pack(direction=ROW, margin_bottom=4))
+        for group in ('Computer', 'reMarkable'):
+            def select_server(widget=None, selected=group, **kwargs):
+                if self.folder_server_group != selected:
+                    self.folder_server_group = selected
+                    self.update_folder_list(self.folder_all_choices)
+                    self.app.refresh_transfer_status()
+                    self.app.adaptive.render()
+            self.folder_server_tabs.add(subtab_button(group, on_press=select_server))
         self.folder_subtab_header = toga.Box(style=Pack(direction=COLUMN))
         self.folder_list = toga.Box(style=Pack(direction=COLUMN))
         self.folder_tab_views = {}
@@ -192,28 +213,33 @@ class WorkspacesScreen:
         reflow_folder_notice(self.app)
         return box
 
-    @batch_surfaces()
-    def update_folder_list(self, choices):
-        import json
-        network_remotes = self.network_share_remotes()
+    def _workspace_sources(self, choices, source, network_remotes):
+        """Read source and credential metadata once for this presentation."""
         # Setup hints depend on configuration, not search/visibility filters or
         # the selected credential. Retained locked connections count too.
         associations = (json.loads(self.preferences.values['remote_packages'])
                         + self.retained_credential_associations()
                         + list(getattr(self, 'session_credential_packages', ())))
         loaded_remotes = set(self.loaded_remote_names())
+        packages = getattr(getattr(self, 'cloud_client', None), 'package_records', ())
         configured = set(loaded_remotes)
         configured.update(remote for item in associations for remote in item['remotes'])
-        configured.update(remote for item in getattr(getattr(self, 'cloud_client', None), 'package_records', ())
-                          for remote in item['remotes'])
-        self.folder_configured_sources = set()
+        configured.update(remote for item in packages for remote in item['remotes'])
+        configured_sources = set()
         if network_remotes:
-            self.folder_configured_sources.add('Network shares')
+            configured_sources.add('Network shares')
         if configured - network_remotes:
-            self.folder_configured_sources.add('rclone')
+            configured_sources.add('rclone')
         credentials = self.credential_groups(source_choices(choices,
-            'Local' if self.folder_source == 'Local' else 'rclone', network_remotes, local_group='Rclone'),
+            'Local' if source == 'Local' else 'rclone', network_remotes, local_group='Rclone'),
             loaded_remotes=loaded_remotes)
+        crypt_remotes = set(getattr(self.app, 'cloud_crypt_remotes', ()))
+        crypt_remotes.update(remote for package in packages
+                             for remote in package.get('crypt_identities', {}))
+        crypt_remotes.update(remote for package in associations for remote in package.get('crypt_remotes', ()))
+        return _WorkspaceSources(configured_sources, credentials, loaded_remotes, crypt_remotes)
+
+    def _sync_source_credentials(self, credentials):
         if credentials != self.folder_credentials:
             self.folder_credentials = credentials
             selected = self.selected_folder_credential()
@@ -222,42 +248,77 @@ class WorkspacesScreen:
             self.folder_credential.value = selected if selected in credentials else 'All'
             self.folder_credential_name = selected if selected in credentials else 'All'
             self.folder_credential.on_change = self.change_folder_credential
-        self.folder_all_choices = choices
-        self.folder_picker_choices = choices
         credential = self.selected_folder_credential()
         if type(self.folder_credential._impl).__module__.startswith('toga_android.'):
             # Android's native spinner supplies the arrow. Name the current
             # value explicitly because the content description labels the spinner.
             accessible_name(self.folder_credential, f'Credential filter: {credential}')
-        selected = self.folder_credentials.get(credential)
-        local_group = self.folder_local_group if self.folder_source == 'Local' else None
-        visible = source_choices(choices, self.folder_source, network_remotes, local_group=local_group)
-        subtabs = {'Local': self.folder_local_tabs, 'rclone': self.folder_cloud_tabs}.get(self.folder_source)
+        return credential
+
+    @batch_surfaces()
+    def update_folder_list(self, choices):
+        source = self.folder_source
+        network_remotes = self.network_share_remotes()
+        metadata = self._workspace_sources(choices, source, network_remotes)
+        self.folder_configured_sources = metadata.configured
+        credential = self._sync_source_credentials(metadata.credentials)
+        self.folder_all_choices = choices
+        self.folder_picker_choices = choices
+
+        local_group = self.folder_local_group if source == 'Local' else None
+        visible = source_choices(choices, source, network_remotes, local_group=local_group)
+        has_device_root = any(entry.get('device_root') for entry in visible.values())
+        credential_filter = source == 'rclone' or local_group == 'Rclone'
+        selected = metadata.credentials.get(credential)
+        if credential_filter and selected is not None:
+            visible = credential_choices(visible, selected)
+        tablet = source == 'Network shares' and self.folder_server_group == 'reMarkable'
+        panel = getattr(self, 'tablet_panel', None)
+        if not tablet and panel is not None and panel.pending is not None:
+            panel.disconnect()
+        self._mount_source_controls(source, local_group, has_device_root, credential_filter)
+        source_actions(self.app)
+        if tablet:
+            self._mount_tablet_source(panel)
+            return
+
+        visible = {name: entry for name, entry in visible.items()
+                   if entry.get('device_root') or (self.folder_path_visible(name)
+                                                  and self.folder_path_visible(entry.get('remote') or ''))}
+        self.folder_picker_choices = {**choices, **visible}
+        # Discovery can change without changing the rows of the current source.
+        self._render_folder_tab(visible, metadata.loaded_remotes, metadata.crypt_remotes)
+
+    def _mount_source_controls(self, source, local_group, has_device_root, credential_filter):
+        subtabs = {'Local': self.folder_local_tabs, 'rclone': self.folder_cloud_tabs,
+                   'Network shares': self.folder_server_tabs}.get(source)
+        if source == 'Network shares':
+            for button in self.folder_server_tabs.children:
+                active = button.text == self.folder_server_group
+                source_tab(button, active, quiet=True)
+                accessible_name(button, button.text + (' selected' if active else ''))
         subtab_header = self.folder_subtab_header
         if list(subtab_header.children) != ([subtabs] if subtabs is not None else []):
             for child in list(subtab_header.children):
                 subtab_header.remove(child)
             if subtabs is not None:
                 subtab_header.add(subtabs)
-        if any(entry.get('device_root') for entry in visible.values()):
+        if has_device_root:
             button = self.folder_local_buttons['Others']
             caption = device_files_label(self.app)
             if button.text != caption:
                 button.text = caption
                 self.folder_local_styled = None
-        if self.folder_source == 'Local' and self.folder_local_styled != local_group:
+        if source == 'Local' and self.folder_local_styled != local_group:
             for group, button in self.folder_local_buttons.items():
                 source_tab(button, group == local_group, quiet=True)
                 accessible_name(button, button.text + (' selected' if group == local_group else ''))
             self.folder_local_styled = local_group
-        credential_filter = self.folder_source == 'rclone' or local_group == 'Rclone'
-        if credential_filter and selected is not None:
-            visible = credential_choices(visible, selected)
-        if self.folder_source_styled != self.folder_source:
-            for source, button in self.folder_source_buttons.items():
-                source_tab(button, source == self.folder_source, quiet=True)
-                accessible_name(button, SOURCE_LABELS[source] + (' selected' if source == self.folder_source else ''))
-            self.folder_source_styled = self.folder_source
+        if self.folder_source_styled != source:
+            for key, button in self.folder_source_buttons.items():
+                source_tab(button, key == source, quiet=True)
+                accessible_name(button, SOURCE_LABELS[key] + (' selected' if key == source else ''))
+            self.folder_source_styled = source
         scope = [self.folder_credential_row] if credential_filter else []
         if list(self.folder_picker_header.children) != scope:
             for child in list(self.folder_picker_header.children):
@@ -265,21 +326,17 @@ class WorkspacesScreen:
             self.folder_picker_header.add(*scope)
             from .folder_hub_ui import reflow_folder_notice
             reflow_folder_notice(self.app)
-        source_actions(self.app)
-        visible = {name: entry for name, entry in visible.items()
-                   if entry.get('device_root') or (self.folder_path_visible(name)
-                                                  and self.folder_path_visible(entry.get('remote') or ''))}
-        self.folder_picker_choices = {**choices, **visible}
-        # Native selectors and retained metadata are relatively expensive. Read
-        # them once, rather than once for every encrypted folder in the tree.
-        crypt_remotes = set(getattr(self.app, 'cloud_crypt_remotes', ()))
-        crypt_remotes.update(remote for package in getattr(self.app.cloud_client, 'package_records', ())
-                             for remote in package.get('crypt_identities', {}))
-        crypt_remotes.update(remote for package in associations
-                             for remote in package.get('crypt_remotes', ()))
-        # Cache each source's native rows independently. Discovery/credential
-        # metadata may change without changing anything this source displays.
-        self._render_folder_tab(visible, loaded_remotes, crypt_remotes)
+
+    def _mount_tablet_source(self, panel):
+        from .remarkable_panel import TabletPanel
+        if panel is None:
+            panel = self.tablet_panel = TabletPanel(self.app)
+        elif panel.view.parent is not self.folder_list:
+            panel.render()
+        if panel.view.parent is not None and panel.view.parent is not self.folder_list:
+            panel.view.parent.remove(panel.view)
+        self.folder_buttons, self.folder_tree_buttons = {}, {}
+        self.mount_folder_tab(panel.view)
 
     def _build_folder_source_tabs(self):
         """Build source selectors with each callback bound to its own source."""

@@ -324,8 +324,19 @@ static NSArray<NSString *> *LGCaptionPictureOptions(void) {
         [self showStatus:self.resumeMuted ? @"Muted" : @"Sound on"];
         return;
     }
-    self.resumeMuted = !self.resumeMuted;
-    if (!self.audioSuppressed) self.player.audio.muted = self.resumeMuted;
+    if ([self castIsBlocked]) {
+        [self showStatus:LGCastLocalMute];
+        return;
+    }
+    BOOL restoreAudio = self.siblingCastMuted;
+    self.resumeMuted = !restoreAudio && !self.resumeMuted;
+    self.siblingCastMuted = NO;
+    if (restoreAudio && self.playRequested && self.videoOnlyInput) {
+        [self pause];
+        [self startByUser];
+        if (!self.playRequested) return; // The existing route policy may hold Play.
+    }
+    [self updateLocalMute];
     [self showStatus:self.resumeMuted ? @"Muted" : @"Sound on"];
 }
 - (void)toggleControlLock:(id)sender {
@@ -470,6 +481,10 @@ static NSArray<NSString *> *LGCaptionPictureOptions(void) {
 - (void)playbackTools:(id)sender {
     if (![self canPlay:NO] || self.controlsLocked) return;
     UIAlertController *menu = [self menu:@"Playback" sender:sender];
+    if (self.airPlayCastToken || self.casting || self.pendingRenderer || self.externalVideoHost) {
+        [menu lg_videoAddAction:[UIAlertAction lg_videoActionWithTitle:@"Stop Casting" style:UIAlertActionStyleDefault
+            handler:^(UIAlertAction *action) { [self stopCasting]; }]];
+    }
     for (NSArray *entry in @[@[@"Speed…", @"speedOptions:"], @[@"Subtitles and audio…", @"subtitleOptions:"],
         @[@"Video options…", @"videoOptions:"], @[@"Show in folder", @"showInFolder:"], @[@"Favourite file", @"favouriteFile:"],
         @[@"Mute / unmute", @"toggleMute:"], @[@"Lock controls", @"toggleControlLock:"]]) {

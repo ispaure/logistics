@@ -645,6 +645,39 @@ class NotebookStorageTests(unittest.TestCase):
         self.assertTrue(panel.document.dirty)
         self.assertEqual(len(panel.editor.notebook.page(0).strokes), 1)
 
+    def test_mobile_size_check_does_not_block_a_draft_when_the_file_was_deleted(self):
+        panel = self.create(private=False)
+        self.stroke(panel)
+        resource = panel.document.resource
+        source = resource.provider.root / resource.path
+        self.assertTrue(self.app.close_session(panel.session.id))
+        source.unlink()
+        with patch('features.notebooks.notebook.IS_ANDROID', True):
+            self.assertTrue(self.run_async(open_notebook(self.app, key=panel.key)))
+        recovered = self.app.notebook_panel.document
+        self.assertTrue(recovered.source_unavailable)
+        self.assertEqual(len(recovered.book.page(0).strokes), 1)
+
+    def test_page_copy_reaches_the_open_target_and_preserves_undo(self):
+        panel = self.create(private=False)
+        self.stroke(panel)
+        resource = panel.document.resource
+        target_path = resource.provider.root / 'Receiving.rmdoc'
+        original = Notebook.new('Receiving').to_bytes()
+        target_path.write_bytes(original)
+        self.assertTrue(self.run_async(open_notebook(self.app, path=target_path)))
+        target = self.app.notebook_panel
+        target.web.evaluate_javascript = AsyncMock(return_value=None)
+        self.assertTrue(self.run_async(panel.copy_page_to(target.key)))
+        self.assertEqual(len(target.editor.notebook.pages), 2)
+        self.assertTrue(target.document.dirty)
+        self.assertEqual(len(target.editor.notebook.page(1).strokes), 1)
+        self.assertEqual(target_path.read_bytes(), original)
+        self.assertTrue(any('notebookPageAppended' in call.args[0]
+                            for call in target.web.evaluate_javascript.await_args_list))
+        target.editor.apply(dict(op='undo'))
+        self.assertEqual(len(target.editor.notebook.pages), 1)
+
     def test_private_canvas_resume_preserves_draft_and_undo_without_repository(self):
         panel = self.create()
         self.stroke(panel)

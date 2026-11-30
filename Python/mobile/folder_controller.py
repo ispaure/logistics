@@ -59,6 +59,7 @@ class FolderController(FolderHubUI):
         "folder_local_group",
         "folder_local_tabs",
         "folder_cloud_tabs",
+        "folder_server_group",
         "folder_local_buttons",
         "folder_subtab_header",
         "folder_loading_progress",

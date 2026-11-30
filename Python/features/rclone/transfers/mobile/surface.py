@@ -24,9 +24,12 @@ from toga.platform import get_factory
 from toga.style import Pack
 from toga.style.pack import COLUMN
 
+from .surface_model import surface_presentation
+
+
 ASSETS = Path(__file__).resolve().parents[1] / 'assets'
 ACTIONS = frozenset(('approve', 'early', 'filter', 'previous', 'next', 'background', 'stop', 'scope', 'start-review', 'settings',
-                     'downloads', 'resume-download', 'discard-download', 'clear-history', 'open-transfer'))
+                     'downloads', 'resume-download', 'discard-download', 'clear-history', 'open-transfer', 'play-file', 'find-finished', 'finished-page'))
 RENDER_TIMEOUT = 15
 JAVASCRIPT_TIMEOUT = 8
 HEALTH_INTERVAL = 5
@@ -216,6 +219,7 @@ class TransferSurface(toga.Box):
             device = 'iPad' if self.host.main_window.size.width >= 720 else 'iPhone'
         model = dict(model, device=device, eink=eink_enabled(),
                      font_size=int(getattr(self.host, 'preferences', None).values.get('font_size', 16)) if hasattr(self.host, 'preferences') else 16)
+        model['presentation'] = surface_presentation(model)
         model.pop('revision', None)
         previous = dict(self.model)
         previous.pop('revision', None)
@@ -289,6 +293,9 @@ class TransferSurface(toga.Box):
         owner = getattr(self.host, '_transfer_controller', None)
         if owner is not None:
             owner.state.display_revoked = True
+            files = getattr(owner.state, 'transfer_files', None)
+            if files is not None:
+                files.revoke()
             owner.state.metrics = {}
             owner.state.endpoints = None
         self.dispose()

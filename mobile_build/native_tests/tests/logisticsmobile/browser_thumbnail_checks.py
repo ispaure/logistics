@@ -109,10 +109,10 @@ async def assert_remote_placeholders(app, sample):
             await asyncio.sleep(.2)
             assert all(not row.thumbnail for row in browser.native_list.data)
             assert not browser.icons and not app.downloads.items()
-            # iOS may refresh the ancestor listing as its navigation stack
-            # mounts. Metadata listings do not read any remote file bytes.
+            # iOS can refresh the ancestor listing or look up an entry's
+            # metadata while the navigation stack mounts.
             actions = [call.args[0] for call in request.call_args_list]
-            assert set(actions) <= {'list'}, actions
+            assert set(actions) <= {'list', 'remote_stat'}, actions
         finally:
             browser.refresh_entries(rows)
     print('LOGISTICS_NATIVE_DETAIL={"remote_thumbnail_requests":0}', flush=True)
@@ -137,6 +137,7 @@ async def exercise_browser_thumbnails(app):
     source = browser.thumbnails
     gate = Event()
     calls = []
+    admitted = []
     original = type(source).load
     build_card = browser._tile_card
     build_tiles, mount_listing = browser._render_tiles, browser._mount_listing
@@ -145,16 +146,19 @@ async def exercise_browser_thumbnails(app):
 
     def slow(source, row, size, cancelled):
         if row['path'].startswith(folder.name + '/'):
-            calls.append(Path(row['path']).name)
+            name = Path(row['path']).name
+            calls.append(name)
             # Only the test retires the hold. A wall-clock release can admit
             # more decodes while the runner is still scheduling the viewport.
             gate.wait()
+            if not cancelled():
+                admitted.append(name)
         return original(source, row, size, cancelled)
 
-    def timed_build_tiles():
+    def timed_build_tiles(position=0):
         nonlocal tile_build_seconds
         started = monotonic()
-        build_tiles()
+        build_tiles(position)
         tile_build_seconds += monotonic() - started
 
     def timed_card(entry):
@@ -208,7 +212,11 @@ async def exercise_browser_thumbnails(app):
             await wait_for(lambda: browser.vertical_position > 0, 'Tile mode lost the scrolled viewport')
             gate.set()
             await wait_for(lambda: bool(cached(browser, nearby_image.label)),
-                           f'Scrolled tile for {nearby_image.label} has no preview')
+                           lambda: (f'Scrolled tile for {nearby_image.label} has no preview',
+                               dict(position=browser.vertical_position, columns=browser.tile_columns,
+                                    rows=browser._tile_range, mounted=nearby_image.identity in browser._tile_previews,
+                                    previews_visible=browser._previews_visible, jobs=len(browser._preview_jobs),
+                                    admitted=admitted[-10:])))
             from commonUtils.formats.image_headers import image_header
             image = image_header(cached(browser, nearby_image.label), max_bytes=1024 * 1024)
             width, height = browser._tile_thumbnail_size()
@@ -248,7 +256,9 @@ async def exercise_browser_thumbnails(app):
             tile = image_header(cached(browser, '001-image.png'), max_bytes=1024 * 1024)
             assert tile.width > 160 and tile.height > 160
             assert browser.selected == image_entry.identity and browser.buttons[image_entry.identity].text == image_entry.label
-            assert calls.count('001-image.png') <= 2, calls
+            # An invocation retired at the gate never reached the decoder.
+            # The retained browser can later decode one list and one tile preview.
+            assert admitted.count('001-image.png') <= 2, (admitted, calls)
 
             old = cached(browser, '001-image.png')
             (folder / '001-image.png').write_bytes(png(21, (10, 220, 40)))

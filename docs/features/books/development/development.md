@@ -52,10 +52,13 @@ so another line can fit before the page break.
 **Documents → Libraries → Books** uses `mobile/library_ui.py:discover_book_libraries`
 to check ordinary local roots and their first two levels for `metadata.db`.
 The scan runs off the UI thread and stops descending once a folder matches.
-Rows open the existing Workspaces browser at that folder. `test_document_search.py`
+Rows open the shared file browser in the Documents destination. `test_document_search.py`
 checks the depth limit, marker type and folder navigation.
 
-`Python/mobile/reader_sessions.py` and `reader_ui.py` route to `features/books/mobile/library/catalog_panel.py`. Refresh and Import live in the native toolbar on iOS and the header on Android. Folder rows open Workspaces. `library/index.py` indexes ordinary imports and excludes protected metadata. `test_library_catalog.py` checks discovery and activation.
+`Python/mobile/reader_sessions.py` and `reader_ui.py` retain the separate
+`features/books/mobile/library/catalog_panel.py` for older library flows.
+`library/index.py` indexes ordinary imports and excludes protected metadata.
+`test_library_catalog.py` checks discovery and activation.
 
 See [imported metadata publication](../../../development/architecture/document-storage.md#imported-metadata-publication)
 for mobile EPUB and CBZ copies.

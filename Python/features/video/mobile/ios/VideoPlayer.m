@@ -29,6 +29,16 @@
 static NSString *const LGVideoChapterHint = @"Open Chapters to jump to a chapter.";
 static const int64_t LGVideoChapterRestartMilliseconds = 1000;
 
+// These selectors are shared with mobile.cast_admission.
+typedef NS_ENUM(NSInteger, LGCastOutput) {
+    LGCastAirPlay = 1, LGCastVLC, LGCastDisplay
+};
+typedef NS_ENUM(NSInteger, LGCastAction) {
+    LGCastCheck = 0, LGCastAcquire, LGCastPrepare, LGCastActive, LGCastRetire, LGCastRelease
+};
+static NSString *const LGCastBlockedReason = @"Another Logistics window is casting.";
+static NSString *const LGCastLocalMute = @"Another Logistics window is casting. Local video is muted.";
+
 @interface LGVideoTimeline : UISlider
 @property(nonatomic, copy) NSArray<NSNumber *> *chapterFractions;
 @property(nonatomic, strong) CAShapeLayer *chapterMarkers;
@@ -144,6 +154,8 @@ static NSString *LGVideoAudioLabel(NSUInteger number, NSArray<NSString *> *names
 @property(nonatomic) BOOL restricted;
 @property(nonatomic) BOOL airPlayAvailable, airPlayWasExternal, airPlaySeekPending;
 @property(nonatomic) BOOL airPlayPickerOpen, airPlayPreparing, airPlayResumeLocal;
+@property(nonatomic, copy) NSString *airPlayPickerRoute;
+@property(nonatomic) uint64_t airPlayCastToken, airPlayRetiringToken;
 @property(nonatomic) NSTimeInterval airPlayRouteDeadline;
 @property(nonatomic) int64_t airPlaySeekTarget, airPlayStartPosition;
 @property(nonatomic) int64_t airPlayClock, airPlayConfirmedPosition;
@@ -158,6 +170,7 @@ static NSString *LGVideoAudioLabel(NSUInteger number, NSArray<NSString *> *names
 @property(nonatomic, copy) void (^airPlaySourceTrace)(void);
 @property(nonatomic, strong) AVPlayerViewController *airPlayController;
 @property(nonatomic, strong) AVRoutePickerView *airPlayPicker;
+@property(nonatomic, strong) UIButton *airPlayDisabled;
 @property(nonatomic, strong) AVPlayer *airPlayPlayer;
 @property(nonatomic, strong) NSMutableDictionary<NSString *, AVMediaSelectionGroup *> *airPlayTrackGroups;
 @property(nonatomic, strong) NSMutableDictionary<NSString *, NSString *> *airPlayTrackSelections;
@@ -179,6 +192,10 @@ static NSString *LGVideoAudioLabel(NSUInteger number, NSArray<NSString *> *names
 @property(nonatomic, strong) UIView *inlineMovie, *externalVideoHost;
 @property(nonatomic, copy) BOOL (^externalDisplayAllowed)(void);
 @property(nonatomic, copy) dispatch_block_t externalOutputChanged;
+@property(nonatomic, copy) BOOL (^castBlocked)(void);
+@property(nonatomic, copy) uint64_t (^castTransition)(NSInteger output, NSInteger action, uint64_t token);
+@property(nonatomic) uint64_t displayCastToken, rendererCastToken;
+@property(nonatomic) BOOL siblingCastMuted, videoOnlyInput;
 @property(nonatomic) BOOL externalVideoRevoked;
 @property(nonatomic) NSTimeInterval externalDisconnectTime;
 @property(nonatomic, strong) UITapGestureRecognizer *menuOutsideTap;
@@ -250,6 +267,9 @@ static NSString *LGVideoAudioLabel(NSUInteger number, NSArray<NSString *> *names
 @property(nonatomic, strong) LGCaptionVideoDrawable *captionDrawable;
 @property(nonatomic, strong) LGVideoCastDiscovery *castDiscovery;
 @property(nonatomic, weak) UIAlertController *castMenu;
+@property(nonatomic, strong) VLCRendererItem *pendingRenderer;
+@property(nonatomic) BOOL rendererStopping, rendererStarted, resumeAfterRenderer;
+@property(nonatomic) BOOL rendererWaitingForStop;
 @property(nonatomic) BOOL pipActive, subtitlePiPEnabled;
 @property(nonatomic) BOOL casting;
 @property(nonatomic) BOOL retired;
@@ -287,6 +307,15 @@ static NSString *LGVideoAudioLabel(NSUInteger number, NSArray<NSString *> *names
 - (BOOL)protectedDataAvailable;
 - (VLCMediaStats)playbackStats;
 - (int64_t)nativeTimeMilliseconds;
+- (uint64_t)castOutput:(LGCastOutput)output action:(LGCastAction)action token:(uint64_t)token;
+- (BOOL)castIsBlocked;
+- (void)updateLocalMute;
+- (void)stopCasting;
+- (void)stopRenderer;
+- (void)stopForRendererChange;
+- (void)releaseUnusedRendererChoice;
+- (void)finishRendererChange;
+- (UIAction *)rendererMenuAction:(id)sender;
 @end
 
 static id<LGCaptionPiPControlling> LGCreateCaptionPiP(LGVideoController *owner);
@@ -299,6 +328,9 @@ static id<LGCaptionPiPControlling> LGCreateCaptionPiP(LGVideoController *owner);
 
 @interface LGVideoController (AirPlay)
 - (void)installAirPlayControls;
+- (BOOL)canOpenAirPlayPicker;
+- (void)completeAirPlayDetach;
+- (void)refreshAirPlayPicker;
 - (BOOL)beginAirPlay:(AVPlayer *)player URL:(NSURL *)url title:(NSString *)title;
 - (BOOL)hasAirPlay;
 - (BOOL)hasEstablishedAirPlay;
@@ -313,6 +345,7 @@ static id<LGCaptionPiPControlling> LGCreateCaptionPiP(LGVideoController *owner);
 - (void)updateAirPlayRoute;
 - (BOOL)holdLocalPlayForAirPlayRequestingCast:(BOOL)requestCast;
 - (void)airPlayPreparationFailed:(NSString *)message;
+- (void)cancelAirPlayPreparation:(uint64_t)token;
 - (void)showAirPlayTracks:(id)sender subtitles:(BOOL)text;
 - (void)detachAirPlay;
 - (void)traceAirPlay:(NSString *)event;
@@ -624,6 +657,33 @@ static char LGVideoCastMenuKey;
         UIApplication.sharedApplication.protectedDataAvailable &&
         self.externalDisplayAllowed && self.externalDisplayAllowed();
 }
+- (uint64_t)castOutput:(LGCastOutput)output action:(LGCastAction)action token:(uint64_t)token {
+    return self.castTransition ? self.castTransition(output, action, token) : 0;
+}
+- (BOOL)castIsBlocked { return self.castBlocked && self.castBlocked(); }
+- (void)updateLocalMute {
+    self.player.audio.muted = self.resumeMuted || self.audioSuppressed || self.siblingCastMuted || [self castIsBlocked];
+}
+- (void)refreshCastAdmission {
+    if (self.retired) return;
+    BOOL blocked = [self castIsBlocked];
+    if (blocked && !self.siblingCastMuted) {
+        BOOL playing = self.playRequested || self.player.isPlaying;
+        self.siblingCastMuted = YES;
+        [self updateLocalMute];
+        if (playing) {
+            // Muting alone is insufficient for some outputs (e.g. passthrough).
+            // Stop delivering the live audio track before the route can change.
+            libvlc_media_player_unselect_track_type([self.player libVLCMediaPlayer], libvlc_track_audio);
+            [self pause];
+            self.inputNeedsRestart = YES;
+        }
+        [self showStatus:LGCastLocalMute];
+    } else if (!blocked && [self.message.text isEqualToString:LGCastLocalMute]) {
+        [self showStatus:self.playRequested ? @"Local sound is muted. Use Mute / unmute to restore sound." : @""];
+    }
+    [self refreshAirPlayPicker];
+}
 - (BOOL)moveVideoToExternalHost:(UIView *)host {
     NSAssert(NSThread.isMainThread, @"Move the video drawable on the UI thread");
     if (host) {
@@ -632,6 +692,12 @@ static char LGVideoCastMenuKey;
         if (!self.surfaceVisible || !host.window || self.casting || self.pipActive) {
             [self moveVideoToExternalHost:nil];
             return NO;
+        }
+        if (![self castOutput:LGCastDisplay action:LGCastCheck token:self.displayCastToken]) return NO;
+        if (!self.displayCastToken) {
+            self.displayCastToken = [self castOutput:LGCastDisplay action:LGCastAcquire token:0];
+            if (!self.displayCastToken) return NO;
+            [self castOutput:LGCastDisplay action:LGCastPrepare token:self.displayCastToken];
         }
     }
     if (host != self.externalVideoHost) {
@@ -650,6 +716,14 @@ static char LGVideoCastMenuKey;
     [self updateInlineSubtitleBrightness];
     [self updateInlineSubtitles];
     [self startPlaybackMonitoring];
+    if (host) {
+        [self castOutput:LGCastDisplay action:LGCastActive token:self.displayCastToken];
+    } else if (self.displayCastToken && !self.retired) {
+        uint64_t token = self.displayCastToken;
+        self.displayCastToken = 0;
+        [self castOutput:LGCastDisplay action:LGCastRetire token:token];
+        [self castOutput:LGCastDisplay action:LGCastRelease token:token];
+    }
     return YES;
 }
 - (void)externalDisplayDisconnected {
@@ -796,7 +870,11 @@ static char LGVideoCastMenuKey;
         else [self pause];
         return;
     }
-    if (self.playRequested) [self pause]; else [self startPlaybackRequestingAirPlay:YES];
+    if (self.playRequested) [self pause];
+    else {
+        if (![self castIsBlocked]) self.siblingCastMuted = NO;
+        [self startPlaybackRequestingAirPlay:YES];
+    }
 }
 - (void)seekToMilliseconds:(int64_t)target {
     self.resumeVideoWatchStarted = 0;
@@ -965,10 +1043,14 @@ static char LGVideoCastMenuKey;
     self.resumeVideoWatchStarted = 0;
     self.aviFromBeginning = self.startMilliseconds <= 0 &&
         [[NSURL URLWithString:self.videoURL].pathExtension.lowercaseString isEqualToString:@"avi"];
-    if ([self isDeclaredAudioTail:self.startMilliseconds]) {
+    self.videoOnlyInput = self.siblingCastMuted;
+    if (self.videoOnlyInput) {
+        self.audioOnlyInput = self.audioOnlyTail = NO;
+    } else if ([self isDeclaredAudioTail:self.startMilliseconds]) {
         self.audioOnlyInput = YES;
     }
     VLCMedia *media = [VLCMedia mediaWithURL:[NSURL URLWithString:self.videoURL]];
+    if (self.videoOnlyInput) [media addOption:@":no-audio"];
     self.openingSeekPending = self.startMilliseconds >= 0;
     self.lastPlaybackStats = (VLCMediaStats){0};
     self.statisticsMedia = nil;
@@ -1063,22 +1145,25 @@ static char LGVideoCastMenuKey;
     [self startPlaybackRequestingAirPlay:NO];
 }
 - (void)startPlaybackRequestingAirPlay:(BOOL)requestCast {
+    if (self.rendererStopping || self.pendingRenderer) return;
     if ([self hasAirPlay]) { [self startAirPlayPlayback]; return; }
     if ([self holdLocalPlayForAirPlayRequestingCast:requestCast]) return;
     self.airPlayResumeLocal = NO;
     if (self.externalVideoHost && ![self permitsExternalDisplay]) [self revokeExternalVideo];
     if (!self.restricted && self.externalVideoRevoked &&
-        (!self.externalDisplayAllowed || !self.externalDisplayAllowed())) return;
+        (!self.externalDisplayAllowed || !self.externalDisplayAllowed()) && ![self castIsBlocked]) return;
     if (!self.requestPlay || !self.requestPlay() || ![self canPlay:NO]) return;
     NSError *error = nil;
     AVAudioSession *audio = AVAudioSession.sharedInstance;
-    if (![audio setCategory:AVAudioSessionCategoryPlayback error:&error] ||
-        ![audio setActive:YES error:&error]) return;
+    if (![self castIsBlocked] && (![audio setCategory:AVAudioSessionCategoryPlayback error:&error] ||
+        ![audio setActive:YES error:&error])) return;
     if (![self canPlay:NO] || [self holdLocalPlayForAirPlayRequestingCast:requestCast]) return; // Activation can change the selected output.
     self.externalVideoRevoked = NO;
     [self revealSurface];
     if (self.externalOutputChanged) self.externalOutputChanged();
-    BOOL freshInput = self.ended || self.inputNeedsRestart || self.player.state == VLCMediaPlayerStateError || self.player.state == VLCMediaPlayerStateStopped;
+    if ([self castIsBlocked]) self.siblingCastMuted = YES;
+    BOOL freshInput = self.ended || self.inputNeedsRestart || self.videoOnlyInput != self.siblingCastMuted ||
+        self.player.state == VLCMediaPlayerStateError || self.player.state == VLCMediaPlayerStateStopped;
     if (freshInput) {
         if (self.ended) { self.startMilliseconds = 0; self.audioOnlyInput = NO; }
         else if (self.startMilliseconds < 0 && self.hasPlayed) self.startMilliseconds = MAX(0, self.lastPosition);
@@ -1097,7 +1182,8 @@ static char LGVideoCastMenuKey;
     BOOL resumingPause = self.manualResumeRequired && !freshInput && self.startMilliseconds >= 0;
     self.manualResumeRequired = NO;
     self.pausePending = NO;
-    if (self.audioSuppressed) { self.player.audio.muted = self.resumeMuted; self.audioSuppressed = NO; }
+    self.audioSuppressed = NO;
+    [self updateLocalMute];
     self.playRequested = YES;
     self.pausedConfirmedPosition = -1;
     self.pausedSeekDeadline = 0;
@@ -1141,6 +1227,7 @@ static char LGVideoCastMenuKey;
         self.message.text = @"";
         self.message.hidden = YES;
     }
+    if ([self castIsBlocked]) [self showStatus:LGCastLocalMute];
 }
 // A slow prefetch is only a hint. VLC owns decoder recovery; do not
 // pause or seek merely because the producer delivered another chunk.
@@ -1275,6 +1362,7 @@ static char LGVideoCastMenuKey;
     if (self.lockHidden) return;
     self.lockHidden = YES;
     [self revokeCastDiscovery];
+    if (self.casting || self.pendingRenderer) [self stopRenderer];
     self.pausedSeekDeadline = 0;
     [self detachAirPlay];
     [self revokeExternalVideo];
@@ -1291,6 +1379,7 @@ static char LGVideoCastMenuKey;
     self.lockHidden = NO;
     self.movie.hidden = self.localAudioInBackground || [self hasAirPlay] || self.externalVideoRevoked ||
         (self.restricted && self.view.window.screen.isCaptured);
+    [self refreshAirPlayPicker];
 }
 - (BOOL)continueLocalAudioInBackground {
     if (!self.playRequested || self.manualResumeRequired || self.retired || self.interrupted ||
@@ -1489,9 +1578,10 @@ static char LGVideoCastMenuKey;
     if (self.openDeadline > 0) {
         VLCMediaStats stats = [self playbackStats];
         if (stats.displayedPictures > 0 || stats.playedAudioBuffers > 0) self.openDeadline = 0;
-        else if (self.playRequested && !self.casting &&
+        else if (self.playRequested && (!self.casting || !self.rendererStarted) &&
             (self.transportFailure || NSProcessInfo.processInfo.systemUptime >= self.openDeadline)) {
-            [self failOpening:YES];
+            if (self.casting) [self stopRenderer];
+            else [self failOpening:YES];
             [self updateTimeline];
             return;
         }
@@ -1509,7 +1599,7 @@ static char LGVideoCastMenuKey;
         // Flush it at the held position even when the clocks already agree.
         int64_t position = [self positionMilliseconds];
         self.player.time = [VLCTime timeWithNumber:@(position)];
-        self.player.audio.muted = self.resumeMuted;
+        [self updateLocalMute];
         self.localAudioNeedsRefresh = NO;
     }
     if (self.externalVideoHost && ![self permitsExternalDisplay]) [self revokeExternalVideo];
@@ -1654,6 +1744,25 @@ static char LGVideoCastMenuKey;
 - (void)mediaPlayerStateChanged:(VLCMediaPlayerState)state {
     dispatch_async(dispatch_get_main_queue(), ^{
         if (self.retired || [self hasAirPlay]) return;
+        if (self.rendererWaitingForStop && state == VLCMediaPlayerStateStopped &&
+            libvlc_media_player_get_state([self.player libVLCMediaPlayer]) == libvlc_Stopped) {
+            self.rendererWaitingForStop = NO;
+            [self finishRendererChange];
+            return;
+        }
+        if (self.casting && self.player.state == state) {
+            if (state == VLCMediaPlayerStatePlaying && !self.rendererStarted) {
+                self.rendererStarted = YES;
+                [self castOutput:LGCastVLC action:LGCastActive token:self.rendererCastToken];
+            }
+            BOOL ended = self.player.position >= .999 ||
+                ([self durationMilliseconds] > 0 && self.lastPosition >= [self durationMilliseconds] - 1000);
+            if (state == VLCMediaPlayerStateError ||
+                (self.rendererStarted && state == VLCMediaPlayerStateStopped && !ended)) {
+                [self stopRenderer];
+                return;
+            }
+        }
         if (state == VLCMediaPlayerStateStopped || state == VLCMediaPlayerStateError) [self cancelAudioSwitch];
         [self logHDRTransition:[NSString stringWithFormat:@"state-%ld", (long)state]];
         if (state != VLCMediaPlayerStatePlaying) self.pausePending = NO;
@@ -1681,7 +1790,7 @@ static char LGVideoCastMenuKey;
             [self updateSpeakerAudioMix];
             [self applyPlaybackOptions];
             if (self.manualResumeRequired || ![self canPlay:NO]) { [self pause]; return; }
-            self.player.audio.muted = self.resumeMuted;
+            [self updateLocalMute];
             if (self.startMilliseconds >= 0) {
                 int64_t seekTolerance = (int64_t)(1500 * MAX(1.f, fabsf(self.player.rate)));
                 if (llabs([self nativeTimeMilliseconds] - self.startMilliseconds) >= seekTolerance) {
@@ -1982,6 +2091,10 @@ static char LGVideoCastMenuKey;
         return;
     }
     if (![self canPlay:YES] || !self.view.window || self.castDiscovery.pickerOpen) return;
+    if (!self.rendererCastToken)
+        self.rendererCastToken = [self castOutput:LGCastVLC action:LGCastAcquire token:0];
+    if (!self.rendererCastToken ||
+        ![self castOutput:LGCastVLC action:LGCastCheck token:self.rendererCastToken]) return;
     LGVideoCastScan *scan = [self.castDiscovery open];
     UIAlertController *menu = [self menu:@"Cast video" sender:sender];
     self.castMenu = menu;
@@ -1994,13 +2107,13 @@ static char LGVideoCastMenuKey;
     [menu lg_videoAddAction:[UIAlertAction lg_videoActionWithTitle:@"This device" style:UIAlertActionStyleDefault handler:^(UIAlertAction *action) {
         [weakSelf chooseCastRenderer:nil local:YES menu:weakMenu scan:weakScan];
     }]];
-    for (VLCRendererItem *renderer in scan.items) {
+    for (VLCRendererItem *renderer in (self.casting ? @[] : scan.items.array)) {
         __weak VLCRendererItem *weakRenderer = renderer;
         [menu lg_videoAddAction:[UIAlertAction lg_videoActionWithTitle:renderer.name style:UIAlertActionStyleDefault handler:^(UIAlertAction *action) {
             [weakSelf chooseCastRenderer:weakRenderer local:NO menu:weakMenu scan:weakScan];
         }]];
     }
-    if (!scan.items.count) menu.message = @"Looking for receivers. Open Cast again in a few seconds.";
+    if (!self.casting && !scan.items.count) menu.message = @"Looking for receivers. Open Cast again in a few seconds.";
     [menu lg_videoAddAction:[UIAlertAction lg_videoActionWithTitle:@"Cancel" style:UIAlertActionStyleCancel handler:^(UIAlertAction *action) {
         [weakSelf playbackDialogDismissed:weakMenu];
     }]];
@@ -2019,8 +2132,11 @@ static char LGVideoCastMenuKey;
     return nil;
 }
 - (void)playbackDialogDismissed:(UIViewController *)presentation {
-    if (self.castMenu && [self playbackDialogForPresentation:presentation] == self.castMenu)
+    if (self.castMenu && [self playbackDialogForPresentation:presentation] == self.castMenu) {
+        self.castMenu = nil;
         [self.castDiscovery dismiss];
+        [self releaseUnusedRendererChoice];
+    }
 }
 - (void)presentationControllerDidDismiss:(UIPresentationController *)presentationController {
     [self playbackDialogDismissed:presentationController.presentedViewController];
@@ -2031,26 +2147,99 @@ static char LGVideoCastMenuKey;
         [presented dismissViewControllerAnimated:NO completion:nil];
     self.castMenu = nil;
     [self.castDiscovery dismiss];
+    [self releaseUnusedRendererChoice];
 }
 - (void)revokeCastDiscovery {
     [self.castDiscovery stop];
     [self closeCastPicker];
 }
 - (void)selectRenderer:(VLCRendererItem *)renderer {
-    if ([self hasAirPlay] || ![self canPlay:YES]) return;
+    if ([self hasAirPlay] || ![self canPlay:YES] || !self.rendererCastToken ||
+        ![self castOutput:LGCastVLC action:LGCastCheck token:self.rendererCastToken]) return;
     if (self.pipActive) {
         [self showStatus:@"Close Picture in Picture before changing Cast output."];
         return;
     }
-    self.startMilliseconds = [self positionMilliseconds];
+    if (!renderer) {
+        if (self.casting) {
+            self.resumeAfterRenderer = YES;
+            [self stopRenderer];
+        }
+        return;
+    }
+    if (self.casting || ![self castOutput:LGCastVLC action:LGCastPrepare token:self.rendererCastToken]) return;
+    self.pendingRenderer = renderer;
+    [self pause];
     [self cancelAudioSwitch];
-    [self.player stop];
-    self.casting = [self.player setRendererItem:renderer] && renderer != nil;
-    self.castDiscovery.casting = self.casting;
-    if (self.casting) [self moveVideoToExternalHost:nil];
+    [self stopForRendererChange];
+}
+- (void)releaseUnusedRendererChoice {
+    if (self.retired || !self.rendererCastToken || self.casting || self.pendingRenderer || self.rendererStopping) return;
+    uint64_t token = self.rendererCastToken;
+    self.rendererCastToken = 0;
+    [self castOutput:LGCastVLC action:LGCastRetire token:token];
+    [self castOutput:LGCastVLC action:LGCastRelease token:token];
+}
+- (void)stopRenderer {
+    if (!self.rendererCastToken || self.rendererStopping || self.retired) return;
+    self.rendererStopping = YES;
+    self.pendingRenderer = nil;
+    [self castOutput:LGCastVLC action:LGCastRetire token:self.rendererCastToken];
+    [self pause];
+    [self stopForRendererChange];
+}
+- (void)stopForRendererChange {
+    // VLCKit's stop is asynchronous. Keep the lease until libVLC has stopped
+    // the input and accepted the renderer change.
+    if (self.rendererWaitingForStop) return;
+    self.rendererWaitingForStop = libvlc_media_player_stop_async([self.player libVLCMediaPlayer]) == 0;
+    if (!self.rendererWaitingForStop)
+        [self finishRendererChange];
+}
+- (void)finishRendererChange {
+    if (self.rendererStopping) {
+        if (self.casting && ![self.player setRendererItem:nil]) {
+            if (self.closed) self.closed(); // Full decoder teardown is the remaining release barrier.
+            return;
+        }
+        self.casting = self.castDiscovery.casting = self.rendererStarted = self.rendererStopping = NO;
+        [self releaseUnusedRendererChoice];
+        if (self.resumeAfterRenderer && !self.lockHidden) [self startByUser];
+        else if (!self.lockHidden) [self showStatus:@"Cast stopped. Press Play to continue on this device."];
+        self.resumeAfterRenderer = NO;
+    } else {
+        VLCRendererItem *renderer = self.pendingRenderer;
+        self.pendingRenderer = nil;
+        if (renderer && [self canPlay:YES] &&
+            [self castOutput:LGCastVLC action:LGCastCheck token:self.rendererCastToken] &&
+            [self.player setRendererItem:renderer]) {
+            self.casting = self.castDiscovery.casting = YES;
+            [self moveVideoToExternalHost:nil];
+            self.siblingCastMuted = NO;
+            [self startByUser];
+            if (!self.playRequested) [self stopRenderer];
+        } else {
+            [self releaseUnusedRendererChoice];
+            [self showStatus:@"Cast could not start. Press Play to continue on this device."];
+        }
+    }
     [self updateScreenAwake];
-    [self startByUser];
     if (self.externalOutputChanged) self.externalOutputChanged();
+}
+- (void)stopCasting {
+    if (self.airPlayCastToken) [self finishAirPlayWithMessage:@"AirPlay stopped."];
+    else if (self.casting || self.pendingRenderer) [self stopRenderer];
+    else if (self.externalVideoHost) [self revokeExternalVideo];
+}
+- (UIAction *)rendererMenuAction:(id)sender {
+    BOOL enabled = [self castOutput:LGCastVLC action:LGCastCheck token:self.rendererCastToken] != 0;
+    NSString *title = enabled ? @"VLC Cast…" : ([self castIsBlocked] ? LGCastBlockedReason : @"VLC Cast unavailable");
+    __weak LGVideoController *owner = self;
+    __weak id anchor = sender;
+    UIAction *action = [UIAction actionWithTitle:title image:[UIImage systemImageNamed:@"tv"]
+        identifier:nil handler:^(UIAction *action) { [owner cast:anchor]; }];
+    if (!enabled) action.attributes = UIMenuElementAttributesDisabled;
+    return action;
 }
 - (void)pip:(id)sender {
     if ([self hasAirPlay]) { [self showStatus:@"Choose this device in AirPlay to use Picture in Picture."]; return; }
@@ -2185,6 +2374,7 @@ static char LGVideoCastMenuKey;
     self.player = nil;
     self.allowed = nil; self.requestPlay = nil; self.closed = nil;
     self.externalDisplayAllowed = nil; self.externalOutputChanged = nil;
+    self.castBlocked = nil; self.castTransition = nil;
     dispatch_async(LGVideoTeardownQueue(), ^{
         @autoreleasepool {
             [retiringPlayer stop];
@@ -2319,7 +2509,10 @@ static char LGVideoCastMenuKey;
             [UIAction actionWithTitle:@"Show in folder" image:[UIImage systemImageNamed:@"folder"] identifier:nil handler:^(UIAction *action) { [owner emitCommand:@"showInFolder" value:@""]; }],
             [UIAction actionWithTitle:@"Favourite file" image:[UIImage systemImageNamed:@"star"] identifier:nil handler:^(UIAction *action) { [owner emitCommand:@"favourite" value:@""]; }],
             [UIAction actionWithTitle:@"Picture in picture" image:[UIImage systemImageNamed:@"pip"] identifier:nil handler:^(UIAction *action) { [owner pip:anchor]; }],
-            [UIAction actionWithTitle:@"VLC Cast…" image:[UIImage systemImageNamed:@"tv"] identifier:nil handler:^(UIAction *action) { [owner cast:anchor]; }]
+            [UIDeferredMenuElement elementWithUncachedProvider:^(void (^completion)(NSArray<UIMenuElement *> *)) {
+                UIAction *action = [owner rendererMenuAction:anchor];
+                completion(action ? @[action] : @[]);
+            }]
         ]];
         [utilities addObject:more];
     }

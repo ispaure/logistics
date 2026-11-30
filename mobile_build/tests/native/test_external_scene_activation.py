@@ -21,10 +21,50 @@ import unittest
 from unittest.mock import Mock, patch
 
 from mobile_build.build_support.scene_build import configure
+from mobile.cast_admission import CastAction, CastAdmission, CastOutput
 from mobile.external_display import ExternalComicDisplay
 
 
 class ExternalSceneActivationTests(unittest.TestCase):
+    def test_sibling_selection_cannot_move_the_bound_video_even_during_retirement(self):
+        admission = CastAdmission()
+        output = ExternalComicDisplay(NS(cast_admission=admission))
+        output.allowed_host = lambda host: host.active_host
+        output.reader_cover = Mock()
+        output.trace_ios = output.register_ios = output.diagnose_ios = output.sync_sharing_layout = Mock()
+        backend = type('Backend', (), {'__module__': 'toga_iOS.test'})
+        host_type = type('Host', (), {})
+        a, b = host_type(), host_type()
+        for host in (a, b):
+            host.active_host = True
+            host._impl = backend()
+            host.video_player = NS(app=host, closed=False, hidden=False, native=Mock(), allowed=Mock(return_value=True))
+        scene, window, picture = object(), NS(), NS()
+        window.windowScene = scene
+        output.ios['assigned'] = scene, window, picture
+        output.select(a)
+        player = a.video_player
+        token = admission.transition(player, CastOutput.DISPLAY, CastAction.ACQUIRE)
+        self.assertTrue(token)
+        admission.transition(player, CastOutput.DISPLAY, CastAction.PREPARE, token)
+        admission.transition(player, CastOutput.DISPLAY, CastAction.ACTIVE, token)
+
+        output.select(b)
+        self.assertEqual(output.ios_video, (player.native, picture))
+        b.video_player.native.set_external_display.assert_not_called()
+        player.native.revoke_external_display.assert_not_called()
+
+        a.active_host = False
+        player.closed = True
+        admission.retire_player(player)
+        output.refresh()
+        player.native.revoke_external_display.assert_called_once_with()
+        b.video_player.native.set_external_display.assert_not_called()
+
+        admission.release_player(player)
+        output.refresh()
+        b.video_player.native.set_external_display.assert_called_once_with(picture)
+
     def test_manifest_declares_external_scene_roles_and_is_repeatable(self):
         with TemporaryDirectory() as directory:
             root = Path(directory)

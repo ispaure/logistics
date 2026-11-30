@@ -186,7 +186,22 @@ class MirrorUI(TransferReviewUI):
             if not visible():
                 return
             if detail:
-                if action == 'background':
+                files = self.state.transfer_files
+                if action == 'play-file' and files is not None:
+                    try:
+                        member = files.select(args.get('id'))
+                        from features.video.mobile.player import open_video
+                        await open_video(self.app, member, member.name)
+                    except (OSError, ValueError) as error:
+                        from services.mobile_prompts import message
+                        await message(self.main_window, 'Could not open video', str(error))
+                elif action in ('find-finished', 'finished-page') and files is not None:
+                    if action == 'find-finished':
+                        files.query, files.page = str(args.get('query', ''))[:1000], 0
+                    else:
+                        files.page += 1 if args.get('direction') == 'next' else -1
+                    self.render_transfer_summary()
+                elif action == 'background':
                     self.routes.back()
                 elif action == 'stop' and self.transfer_busy:
                     epoch = self.transfer_epoch
@@ -236,6 +251,11 @@ class MirrorUI(TransferReviewUI):
         self.transfer_bytes.text = f"Data (MB)\n{model['done'] / 1_000_000:,.2f} /\n{model['total'] / 1_000_000:,.2f}"
         detail = getattr(self, '_progress_surface', None)
         if detail is not None and not detail.closed:
+            if self.state.transfer_files is not None and not self.state.display_revoked:
+                try:
+                    model.update(self.state.transfer_files.model())
+                except (OSError, ValueError):
+                    pass
             detail.update(dict(model, detail=True))
         overview = getattr(self, '_transfers_overview', None)
         if overview is not None and not overview.closed:

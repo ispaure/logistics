@@ -11,9 +11,8 @@ __status__ = "Production"
 
 from contextlib import contextmanager, suppress
 from dataclasses import dataclass
-import json
 import os
-from pathlib import Path, PurePosixPath
+from pathlib import Path
 import re
 import shutil
 import signal
@@ -23,18 +22,17 @@ import tarfile
 import time
 from tempfile import NamedTemporaryFile, TemporaryDirectory, TemporaryFile
 from threading import Event, Lock, Thread
-from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
+from zipfile import ZipFile
 
 from commonUtils.runtime.operations import check_cancelled
 from commonUtils.runtime.streams import iter_chunks
 from services.documents.storage import stage_local_document_export
+from .remarkable_archive import MAX_SIDECAR, UUID, metadata_inventory, verify_notebook_archive, write_notebook_members
 
 DEFAULT_HOST = '10.11.99.1'
 DEFAULT_PORT = 22
 TABLET_USER = 'root'
 STORE = 'cd /home/root/.local/share/remarkable/xochitl || exit 1\n'
-UUID = re.compile(r'[a-fA-F0-9]{8}(?:-[a-fA-F0-9]{4}){3}-[a-fA-F0-9]{12}')
-MAX_SIDECAR = 16 * 1024 * 1024
 MAX_SCOPED_SIDECARS = 64 * 1024 * 1024
 
 MAC_ASKPASS = """#!/bin/sh
@@ -243,15 +241,6 @@ class TabletDocument:
     folder: str
 
 
-def _json_member(stream, size):
-    if size > MAX_SIDECAR:
-        raise ValueError('A tablet metadata entry is too large.')
-    value = json.loads(stream.read())
-    if not isinstance(value, dict):
-        raise ValueError('Invalid tablet document metadata.')
-    return value
-
-
 def read_sidecars(host, identities, cancelled=lambda: False, *, port=DEFAULT_PORT, connection=None):
     """Read exact-ID raw metadata/content without enumerating the document store.
 
@@ -300,33 +289,9 @@ exec tar --no-recursion -cf - "$@"'''
 def _read_metadata(host, cancelled, *, port, connection=None):
     command = '''set -- ./*.metadata
 if [ -e "$1" ] || [ -L "$1" ]; then exec tar --no-recursion -cf - "$@"; fi'''
-    entries = {}
-    observations = []
     session = {'connection': connection} if connection is not None else {}
     with ssh_stream(host, command, cancelled, port=port, **session) as stream:
-        if stream.peek(1):
-            with tarfile.open(fileobj=stream, mode='r|') as archive:
-                for member in archive:
-                    check_cancelled(cancelled)
-                    name = PurePosixPath(member.name)
-                    if len(name.parts) != 1 or name.suffix != '.metadata' or not UUID.fullmatch(name.stem):
-                        observations.append(('', 'unidentified_entry'))
-                        continue
-                    identity = name.stem
-                    if not member.isfile():
-                        observations.append((identity, 'unsupported_entry'))
-                        continue
-                    if member.size > MAX_SIDECAR:
-                        observations.append((identity, 'metadata_too_large'))
-                        continue
-                    with archive.extractfile(member) as metadata:
-                        try:
-                            entries[identity] = _json_member(metadata, member.size)
-                        except (ValueError, RecursionError):
-                            observations.append((identity, 'unreadable_metadata'))
-                            continue
-                    observations.append((identity, 'read'))
-    return entries, observations
+        return metadata_inventory(stream, cancelled, max_sidecar=MAX_SIDECAR)
 
 
 def list_metadata(host, cancelled=lambda: False, *, port=DEFAULT_PORT):
@@ -372,7 +337,8 @@ def list_documents(host, cancelled=lambda: False, *, port=DEFAULT_PORT):
 
 
 def export_document(host, identity, destination, *, port=DEFAULT_PORT, expected_revision=None,
-                    report=lambda *_: None, cancelled=lambda: False, connection=None):
+                    report=lambda *_: None, cancelled=lambda: False, connection=None,
+                    directory_fd=None, validate_parent=lambda: None):
     """Retrieve a complete archive; replacing a local file requires its approved revision."""
     if not UUID.fullmatch(identity):
         raise ValueError('Invalid tablet document ID.')
@@ -388,47 +354,10 @@ if [ ! -f "$identity.metadata" ] || [ ! -f "$identity.content" ]; then
 fi
 exec tar -cf - "$@"'''
     session = {'connection': connection} if connection is not None else {}
-    with stage_local_document_export(destination, expected_revision=expected_revision, cancelled=cancelled) as target:
-        with ssh_stream(host, command, cancelled, port=port, **session) as stream, \
-                tarfile.open(fileobj=stream, mode='r|') as source, \
-                ZipFile(target, 'w') as archive:
-            names = set()
-            total = 0
-            for member in source:
-                check_cancelled(cancelled)
-                name = member.name
-                path = PurePosixPath(name)
-                if (path.is_absolute() or path.as_posix() != name or '\\' in name or ':' in name
-                        or '..' in path.parts or not path.parts
-                        or not (path.parts[0] == identity or path.parts[0].startswith(identity + '.'))):
-                    raise ValueError('The tablet returned an invalid archive path.')
-                if member.isdir():
-                    continue
-                if not member.isfile() or name in names:
-                    raise ValueError('The tablet returned a duplicate or unsupported archive entry.')
-                names.add(name)
-                entry = ZipInfo(name)
-                entry.compress_type = ZIP_DEFLATED
-                entry.file_size = member.size
-                with source.extractfile(member) as content, archive.open(entry, 'w') as output:
-                    for chunk in iter_chunks(content, cancelled=cancelled):
-                        output.write(chunk)
-                        total += len(chunk)
-                        report(total, 0, f'Retrieving notebook… {total // (1024 * 1024)} MiB')
-
+    with stage_local_document_export(destination, expected_revision=expected_revision, cancelled=cancelled,
+                                     directory_fd=directory_fd, validate_parent=validate_parent) as target:
+        with ssh_stream(host, command, cancelled, port=port, **session) as stream, ZipFile(target, 'w') as archive:
+            write_notebook_members(stream, identity, archive, report, cancelled)
         report(0, 0, 'Verifying archive…')
-        target.seek(0)
-        with ZipFile(target) as archive:
-            for suffix in ('.metadata', '.content'):
-                member = archive.getinfo(identity + suffix)
-                with archive.open(member) as entry:
-                    metadata = _json_member(entry, member.file_size)
-                if suffix == '.content':
-                    kind = metadata.get('fileType')
-                    if kind in ('pdf', 'epub'):
-                        archive.getinfo(f'{identity}.{kind}')
-            for member in archive.infolist():
-                with archive.open(member) as entry:
-                    for _ in iter_chunks(entry, cancelled=cancelled):
-                        pass  # Reading to EOF verifies each member's CRC.
+        verify_notebook_archive(target, identity, cancelled)
     return destination

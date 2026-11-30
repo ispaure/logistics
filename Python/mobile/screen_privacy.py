@@ -195,6 +195,9 @@ class ScreenPrivacy:
         if getattr(self, '_folder_work_paused', False):
             return
         self._folder_work_paused = True
+        tablet = getattr(getattr(self.app, '_folder_controller', None), 'tablet_panel', None)
+        if tablet is not None:
+            tablet.disconnect()
         from .browser_ui import pause_file_browser_searches
         if not hasattr(self, '_paused_file_browsers'):
             self._paused_file_browsers = WeakSet()

@@ -9,7 +9,7 @@ __maintainer__ = "Marc-André Voyer"
 __email__ = "marcandre.voyer@gmail.com"
 __status__ = "Production"
 
-from contextlib import ExitStack, contextmanager
+from contextlib import ExitStack, contextmanager, nullcontext
 from hashlib import new as new_hash, sha256
 import json
 import os
@@ -303,7 +303,7 @@ def _stored(size, encrypted):
     return size + 32 + 16 * ((size + 65535) // 65536) if encrypted and size else size
 
 
-def recover(queue, selection, target, source, *, check, progress, key=None, verify_progress=None, verified=None):
+def recover(queue, selection, target, source, *, check, progress, key=None, verify_progress=None, verified=None, playback=None, folder_member=False):
     """Open the versioned range reader only when remote data is still required.
 
     The logical offset is distinct from the stored length of authenticated crypt blocks.
@@ -327,7 +327,7 @@ def recover(queue, selection, target, source, *, check, progress, key=None, veri
         if os.path.lexists(target):
             if not job or job['state'] != 'publishing' or os.path.lexists(stage_path(target, job)):
                 raise FileExistsError('An item with that name already exists. Choose another name.')
-            _retire_published(queue, job, target, check, verify_progress, verified)
+            _retire_published(queue, job, target, check, verify_progress, verified, playback, folder_member)
             return target
         try:
             if job and job['state'] == 'publishing':
@@ -349,11 +349,11 @@ def recover(queue, selection, target, source, *, check, progress, key=None, veri
         stage = stage_path(target, job)
         if job['state'] == 'creating':
             _create_stage(queue, target, job, check)
-        _complete_stage(queue, job, stage, target, source, check, progress, verify_progress, verified)
+        _complete_stage(queue, job, stage, target, source, check, progress, verify_progress, verified, playback, folder_member)
         return target
 
 
-def _retire_published(queue, job, target, check, verify_progress, verified):
+def _retire_published(queue, job, target, check, verify_progress, verified, playback, folder_member):
     length = _stored(job['offset'], job['source']['encoded'])
     snapshot, digest = _verify_bytes(target, length, check, expected=job['inode'], progress=verify_progress)
     if digest != job['digest']:
@@ -362,12 +362,14 @@ def _retire_published(queue, job, target, check, verify_progress, verified):
     _sync_directory(target.parent)
     if not _unchanged(target, snapshot):
         raise ValueError('The published file changed before the checkpoint could be cleared.')
+    if playback is not None:
+        playback.ready(target, snapshot, published=not folder_member)
     if verified is not None:
         verified(target, snapshot)
     queue.remove(job)
 
 
-def _complete_stage(queue, job, stage, target, source, check, progress, verify_progress, verified):
+def _complete_stage(queue, job, stage, target, source, check, progress, verify_progress, verified, playback, folder_member):
     current = job['source']
     size, encoded = current['size'], current['encoded']
     offset = job['offset']
@@ -387,6 +389,19 @@ def _complete_stage(queue, job, stage, target, source, check, progress, verify_p
         stream.truncate(stored)
         if shutil.disk_usage(target.parent).free < _stored(size, encoded) - stored:
             raise OSError('Insufficient free space for the remaining download.')
+        if playback is not None:
+            read_range = getattr(source, 'playback_range', None)
+            playback.begin(stage, job['inode'], (lambda start, count: read_range(current, start, count)) if read_range else None)
+            if encoded and offset:
+                stream.seek(0)
+                playback.encrypted_checkpoint(offset, stream.read(32))
+                stream.seek(stored)
+            elif playback.mp4 and offset:
+                stream.seek(0)
+                while stream.tell() < offset:
+                    check()
+                    start = stream.tell()
+                    playback.checkpoint(start, stream.read(min(CHUNK, offset - start)))
         progress(offset, size)
         while offset < size:
             check()
@@ -398,8 +413,9 @@ def _complete_stage(queue, job, stage, target, source, check, progress, verify_p
             if len(data) != _stored(offset + count, encoded) - _stored(offset, encoded):
                 raise OSError('The source returned an incomplete or invalid range.')
             check()
-            stream.write(data)
-            stream.flush()
+            with playback.owner.changed if playback is not None and encoded else nullcontext():
+                stream.write(data)
+                stream.flush()
             os.fsync(stream.fileno())
             digest.update(data)
             if content:
@@ -407,6 +423,11 @@ def _complete_stage(queue, job, stage, target, source, check, progress, verify_p
             offset += count
             job.update(offset=offset, digest=digest.hexdigest())
             queue.save(job)
+            if playback is not None:
+                if encoded:
+                    playback.encrypted_checkpoint(offset, playback.cipher_header or data[:32])
+                else:
+                    playback.checkpoint(offset - count, data)
             progress(offset, size)
         if content and content.hexdigest() != current['checksum']:
             raise ValueError('Downloaded content does not match the source checksum. Discard the job.')
@@ -425,16 +446,20 @@ def _complete_stage(queue, job, stage, target, source, check, progress, verify_p
     check()
     if not _unchanged(stage, before):
         raise ValueError('The staged download changed before publication.')
-    rename_exclusive(stage, target)
-    _sync_directory(target.parent)
-    if verified is not None:
-        after = target.lstat()
-        # A successful rename can change ctime. Keep the original inode,
-        # data size and modification time before admitting its new pathname.
-        if (_independent(after) != _independent(before) or after.st_size != before.st_size
-                or after.st_mtime_ns != before.st_mtime_ns):
-            raise ValueError('The staged download changed during publication.')
-        verified(target, after)
+    with playback.owner.changed if playback is not None else nullcontext():
+        rename_exclusive(stage, target)
+        _sync_directory(target.parent)
+        if verified is not None or playback is not None:
+            after = target.lstat()
+            # A successful rename can change ctime. Keep the original inode,
+            # data size and modification time before admitting its new pathname.
+            if (_independent(after) != _independent(before) or after.st_size != before.st_size
+                    or after.st_mtime_ns != before.st_mtime_ns):
+                raise ValueError('The staged download changed during publication.')
+            if playback is not None:
+                playback.ready(target, after, published=not folder_member)
+            if verified is not None:
+                verified(target, after)
     queue.remove(job)
 
 

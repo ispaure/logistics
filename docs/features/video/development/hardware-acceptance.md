@@ -75,6 +75,21 @@ Check forced subtitle and accessibility preferences on the receiver separately
 from manual selection. SDK and host playlist tests do not establish these
 receiver behaviors.
 
+## Two-window video casting
+
+On an assigned iPad and iPhone Duo, open two ordinary synthetic videos with
+distinct audible tracks. Record the app build, OS, receiver model and software,
+route, and both window positions. Exercise both AirPlay and VLC Cast, with a
+connected external display for the drawable path.
+
+| Do this | Expect this |
+| --- | --- |
+| Open AirPlay in A while attempting AirPlay or VLC Cast in B, including simultaneous touches and VoiceOver activation | Only one picker can select a receiver in Logistics. The sibling has a dimmed control that announces “Another Logistics window is casting.” It cannot start preparation or present a receiver list. |
+| Cancel with the device and TV each already selected. Repeat during route-notification delay, preparation failure and owner close. | A cancelled or failed attempt frees the control after the route sheet and any preparation or output have retired. Late callbacks preserve the next owner's cast. |
+| Cast A, switch focus repeatedly, open and close B, and press Play in B. | A keeps its picture, audio and position. B opens paused and can play locally muted. Listen for B's track during handoff and on the receiver. Repeat with B in PiP and with a dedicated display attached. |
+| Pause A from the receiver, interrupt the route briefly, then disconnect until the route is terminal. | Pause and reconnect keep the owner. A terminal disconnect or **Stop Casting** returns eligibility to B after teardown. B can then select a receiver explicitly. |
+| Switch apps, sleep and wake the Duo, fold and unfold, then lock or revoke a protected session during selection and established playback. | Ordinary established AirPlay retains its existing continuation policy. Credential/session revocation stops affected delivery and blocks a new presentation until the protected state permits it. |
+
 For a transport-control failure, capture `[VideoAirPlay] rate-change` entries
 around the button press, together with app/OS versions and the movie timestamp.
 The log contains playback state and the system rate-change reason, without source

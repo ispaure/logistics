@@ -28,6 +28,27 @@ TEST_STAGE = TestStage.REGRESSION
 
 
 class NotebookTemplateExportTests(unittest.IsolatedAsyncioTestCase):
+    async def test_android_photo_and_camera_insert_into_the_active_layer(self):
+        book = Notebook.new('Android photo insert')
+        owner = NotebookPanel.__new__(NotebookPanel)
+        owner.__dict__.update(bridge=Bridge(), web=SimpleNamespace(backend_name='toga_android.widgets.webview',
+                              _impl=object()), editor=Editor(book), document=None, progress=None,
+                              view=SimpleNamespace(children=[]), closed=False, busy=False, pen_input=None,
+                              app=SimpleNamespace(active_host=True))
+        data = b64decode(png_source().split(',', 1)[1])
+        layer = book.page(0).layers[0][0]
+        selection = dict(op='insert-photo', page_id=book.pages[0].id, layer=layer, bounds=[0, 0, 1000, 1000])
+        with patch('features.notebooks.mobile.android_photos.choose_photo', new=AsyncMock(return_value=data)) as pick:
+            await owner.perform(dict(selection, source='photos'))
+            pick.assert_awaited_once_with(owner.app, 'photos')
+        with patch('features.notebooks.mobile.android_photos.choose_photo', new=AsyncMock(return_value=None)) as pick:
+            await owner.perform(dict(selection, source='camera'))
+            pick.assert_awaited_once_with(owner.app, 'camera')
+        picture, stored = next(image_data(Notebook.read(book.to_bytes()), 0))
+        self.assertEqual(picture.layer, layer)
+        self.assertEqual(stored, data)
+        self.assertEqual(len(book.page(0).images), 1)
+
     async def test_native_export_contains_the_background_and_unchanged_ink(self):
         book = Notebook.new('Mobile portable export')
         editor = Editor(book)

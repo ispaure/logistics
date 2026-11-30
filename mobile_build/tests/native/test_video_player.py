@@ -23,9 +23,93 @@ from unittest.mock import AsyncMock, Mock, patch
 import xml.etree.ElementTree as ET
 
 from mobile_build.build_support.video_build import configure_android, configure_ios
+from mobile.cast_admission import CastAction, CastAdmission, CastOutput
 
 
 class VideoMobileLifetimeTests(unittest.IsolatedAsyncioTestCase):
+    async def test_cast_admission_serializes_attempts_and_fences_late_callbacks(self):
+        from threading import Barrier
+        admission = CastAdmission()
+        a = self.player(restricted=False, admission=admission)
+        b = self.player(restricted=False, admission=admission)
+        together = Barrier(2)
+
+        def try_cast(player, output):
+            together.wait(timeout=2)
+            return admission.transition(player, output, CastAction.ACQUIRE)
+
+        tokens = await asyncio.gather(asyncio.to_thread(try_cast, a, CastOutput.AIRPLAY),
+                                      asyncio.to_thread(try_cast, b, CastOutput.VLC))
+        self.assertEqual(sum(bool(token) for token in tokens), 1)
+        winner, output, loser, other = ((a, CastOutput.AIRPLAY, b, CastOutput.VLC) if tokens[0]
+                                        else (b, CastOutput.VLC, a, CastOutput.AIRPLAY))
+        token = max(tokens)
+        self.assertTrue(admission.blocked(loser))
+        self.assertEqual(admission.transition(loser, CastOutput.DISPLAY, CastAction.ACQUIRE), 0)
+        self.assertEqual(admission.transition(winner, output, CastAction.ACTIVE, token), 0)
+        self.assertEqual(admission.transition(winner, output, CastAction.PREPARE, token), token)
+        self.assertEqual(admission.transition(winner, output, CastAction.ACTIVE, token), token)
+        self.assertEqual(admission.transition(winner, output, CastAction.RELEASE, token), 0)
+        self.assertEqual(admission.transition(winner, output, CastAction.RETIRE, token), token)
+        self.assertEqual(admission.transition(loser, other, CastAction.ACQUIRE), 0)
+        self.assertEqual(admission.transition(winner, output, CastAction.RELEASE, token), token)
+        replacement = admission.transition(loser, other, CastAction.ACQUIRE)
+        self.assertGreater(replacement, token)
+        self.assertEqual(admission.transition(winner, output, CastAction.RELEASE, token), 0)
+        self.assertIs(admission.owner, loser)
+        loser.app.video_player = SimpleNamespace()
+        self.assertEqual(admission.transition(loser, other, CastAction.CHECK, replacement), 0)
+        self.assertIs(admission.owner, loser)
+
+    async def test_cast_source_stays_owned_until_native_and_remux_retire(self):
+        from threading import Event
+        admission = CastAdmission()
+        a = self.player(restricted=False, admission=admission)
+        b = self.player(restricted=False, admission=admission)
+        a.native.airplay_active.return_value = False
+        native_stopped = a.app.loop.create_future()
+        a.native.dispose.return_value = native_stopped
+        entered, allow_prepare, closing, allow_close = (Event() for _ in range(4))
+        stream = Mock()
+
+        def prepare(*args):
+            entered.set()
+            if not allow_prepare.wait(3):
+                raise TimeoutError('Controlled preparation timed out')
+            return stream
+
+        def close():
+            closing.set()
+            if not allow_close.wait(3):
+                raise TimeoutError('Controlled stream close timed out')
+
+        stream.close.side_effect = close
+        token = self.claim_airplay(a)
+        with patch('features.video.mobile.ios.airplay_file', return_value=Path('/unused/movie.mkv')), patch(
+                'features.video.mobile.mkv.MKVStream', side_effect=prepare) as remux:
+            a.controls.dispatch('airplay', str(token))
+            try:
+                self.assertTrue(await asyncio.to_thread(entered.wait, 1))
+                await b.controls.command('airplay', str(token))
+                remux.assert_called_once()
+                retirement = a.retire()
+                self.assertEqual(self.claim_airplay(b), 0)
+                allow_prepare.set()
+                self.assertTrue(await asyncio.to_thread(closing.wait, 1))
+                native_stopped.set_result(None)
+                self.assertFalse(retirement.done())
+                self.assertEqual(self.claim_airplay(b), 0)
+            finally:
+                allow_prepare.set()
+                allow_close.set()
+                if not native_stopped.done():
+                    native_stopped.set_result(None)
+                await a.close()
+        self.assertGreater(self.claim_airplay(b), token)
+        await a.controls.command('airplayDetached', str(token))
+        self.assertIs(admission.owner, b)
+        stream.close.assert_called_once()
+
     async def test_favourite_uses_host_capability_and_reports_errors(self):
         owner = self.player(restricted=False)
         favourite = AsyncMock()
@@ -47,12 +131,12 @@ class VideoMobileLifetimeTests(unittest.IsolatedAsyncioTestCase):
         stream = Mock()
         with patch('features.video.mobile.ios.airplay_file', return_value=path), patch(
                 'features.video.mobile.mkv.MKVStream', return_value=stream):
-            await owner.prepare_airplay()
+            await self.prepare_airplay(owner)
         self.assertIs(owner.native, native)
         native.start_airplay.assert_called_once_with(path, stream)
         native.dispose.assert_not_called()
         self.assertIs(owner.mkv_stream, stream)
-        await owner.controls.command('airplayDetached', '')
+        await self.detach_airplay(owner)
         stream.close.assert_called_once_with()
         self.assertIsNone(owner.mkv_stream)
 
@@ -62,7 +146,7 @@ class VideoMobileLifetimeTests(unittest.IsolatedAsyncioTestCase):
         path = Path('/unused/movie.mkv')
         with patch('features.video.mobile.ios.airplay_file', return_value=path), patch(
                 'features.video.mobile.mkv.MKVStream', side_effect=ValueError('MKV unavailable')):
-            await owner.prepare_airplay()
+            await self.prepare_airplay(owner)
         owner.native.airplay_preparation_failed.assert_called_with('MKV unavailable')
         owner.native.start_airplay.assert_not_called()
         owner.native.pause.assert_not_called()
@@ -76,7 +160,7 @@ class VideoMobileLifetimeTests(unittest.IsolatedAsyncioTestCase):
         path = Path('/unused/movie.mp4')
         with patch('features.video.mobile.ios.airplay_file', return_value=path), patch(
                 'features.video.mobile.mkv.MKVStream', return_value=stream):
-            await owner.prepare_airplay()
+            await self.prepare_airplay(owner)
         owner.native.start_airplay.assert_called_once_with(path, stream)
         await owner.close()
         stream.close.assert_called_once_with()
@@ -96,7 +180,7 @@ class VideoMobileLifetimeTests(unittest.IsolatedAsyncioTestCase):
                     raise UnsupportedAirPlayMedia('Unsupported codec')
                 with patch('features.video.mobile.ios.airplay_file', return_value=path), patch(
                         'features.video.mobile.mkv.MKVStream', side_effect=unsupported):
-                    await owner.prepare_airplay()
+                    await self.prepare_airplay(owner)
                 if revoked:
                     owner.native.start_airplay.assert_not_called()
                 else:
@@ -116,7 +200,7 @@ class VideoMobileLifetimeTests(unittest.IsolatedAsyncioTestCase):
                 path = Path('/unused/movie' + suffix)
                 with patch('features.video.mobile.ios.airplay_file', return_value=path), patch(
                         'features.video.mobile.mkv.MKVStream', side_effect=error):
-                    await owner.prepare_airplay()
+                    await self.prepare_airplay(owner)
                 if fallback:
                     owner.native.start_airplay.assert_called_once_with(path, None)
                 else:
@@ -146,7 +230,7 @@ class VideoMobileLifetimeTests(unittest.IsolatedAsyncioTestCase):
                     native.start_airplay.side_effect = OSError('Native failed')
                 with patch('features.video.mobile.ios.airplay_file', return_value=Path('/unused/movie.mkv')), patch(
                         'features.video.mobile.mkv.MKVStream', side_effect=prepare) as remux:
-                    await owner.prepare_airplay()
+                    await self.prepare_airplay(owner)
                     stream.close.assert_called_once_with()
                     self.assertIsNone(owner.mkv_stream)
                     self.assertIsNone(owner.cancel_remux)
@@ -160,7 +244,7 @@ class VideoMobileLifetimeTests(unittest.IsolatedAsyncioTestCase):
                     native.start_airplay.return_value = True
                     remux.side_effect = None
                     remux.return_value = retry_stream
-                    await owner.prepare_airplay()
+                    await self.prepare_airplay(owner)
                 self.assertIs(owner.mkv_stream, retry_stream)
                 retry_stream.close.assert_not_called()
                 await owner.close()
@@ -193,7 +277,7 @@ class VideoMobileLifetimeTests(unittest.IsolatedAsyncioTestCase):
         owner._release_protection = Mock(side_effect=lambda: (events.append('protection'), release_protection()))
         with patch('features.video.mobile.ios.airplay_file', return_value=Path('/unused/movie.mkv')), patch(
                 'features.video.mobile.mkv.MKVStream', side_effect=prepare):
-            owner.controls.dispatch('airplay')
+            owner.controls.dispatch('airplay', str(self.claim_airplay(owner)))
             try:
                 self.assertTrue(await asyncio.to_thread(entered.wait, 1))
                 command, = owner.controls.jobs
@@ -238,7 +322,7 @@ class VideoMobileLifetimeTests(unittest.IsolatedAsyncioTestCase):
 
         with patch('features.video.mobile.ios.airplay_file', return_value=Path('/unused/movie.mkv')), patch(
                 'features.video.mobile.mkv.MKVStream', side_effect=prepare):
-            owner.controls.dispatch('airplay')
+            owner.controls.dispatch('airplay', str(self.claim_airplay(owner)))
             try:
                 self.assertTrue(await asyncio.to_thread(entered.wait, 1))
                 retirement = owner.retire()
@@ -275,7 +359,7 @@ class VideoMobileLifetimeTests(unittest.IsolatedAsyncioTestCase):
         owner._release_protection = Mock(side_effect=lambda: (events.append('protection'), release_protection()))
         with patch('features.video.mobile.ios.airplay_file', return_value=Path('/unused/movie.mkv')), patch(
                 'features.video.mobile.mkv.MKVStream', return_value=stream):
-            owner.controls.dispatch('airplay')
+            owner.controls.dispatch('airplay', str(self.claim_airplay(owner)))
             try:
                 self.assertTrue(await asyncio.to_thread(entered.wait, 1))
                 command, = owner.controls.jobs
@@ -324,6 +408,7 @@ class VideoMobileLifetimeTests(unittest.IsolatedAsyncioTestCase):
             release.set()
             with self.assertRaisesRegex(OSError, 'Stream close failed'):
                 await closing
+        stream.close.side_effect = None
 
     async def test_airplay_detach_closes_revoked_stream_before_retry(self):
         from threading import Event
@@ -341,8 +426,8 @@ class VideoMobileLifetimeTests(unittest.IsolatedAsyncioTestCase):
 
         previous.close.side_effect = close_stream
         owner.mkv_stream = previous
-        detached = asyncio.create_task(owner.controls.command('airplayDetached', ''))
-        retry = None
+        self.claim_airplay(owner)
+        detached = asyncio.create_task(self.detach_airplay(owner))
         try:
             self.assertTrue(await asyncio.to_thread(entered.wait, 1))
             owner.content.check_access.side_effect = None
@@ -350,20 +435,17 @@ class VideoMobileLifetimeTests(unittest.IsolatedAsyncioTestCase):
             with patch('features.video.mobile.ios.airplay_file', return_value=path), patch(
                 'features.video.mobile.mkv.MKVStream', return_value=replacement
             ) as prepare:
-                retry = asyncio.create_task(owner.prepare_airplay())
-                await asyncio.sleep(0)
-                self.assertTrue(owner.switching_player)
+                self.assertEqual(self.claim_airplay(owner), 0)
                 prepare.assert_not_called()
                 release.set()
-                await asyncio.gather(detached, retry)
+                await detached
+                await self.prepare_airplay(owner)
                 prepare.assert_called_once()
             owner.native.start_airplay.assert_called_once_with(path, replacement)
             self.assertIs(owner.mkv_stream, replacement)
         finally:
             release.set()
             await detached
-            if retry is not None:
-                await retry
 
     async def test_provisional_stream_close_failure_propagates_after_cancelled_preparation(self):
         from threading import Event
@@ -381,7 +463,7 @@ class VideoMobileLifetimeTests(unittest.IsolatedAsyncioTestCase):
 
         with patch('features.video.mobile.ios.airplay_file', return_value=Path('/unused/movie.mkv')), patch(
                 'features.video.mobile.mkv.MKVStream', side_effect=prepare):
-            preparation = asyncio.create_task(owner.prepare_airplay())
+            preparation = asyncio.create_task(self.prepare_airplay(owner))
             try:
                 self.assertTrue(await asyncio.to_thread(entered.wait, 1))
                 preparation.cancel()
@@ -392,12 +474,36 @@ class VideoMobileLifetimeTests(unittest.IsolatedAsyncioTestCase):
                     await preparation
         owner.native.airplay_preparation_failed.assert_not_called()
         stream.close.assert_called_once_with()
+        stream.close.side_effect = None
         self.assertIsNone(owner.cancel_remux)
         self.assertFalse(owner.switching_player)
 
-    def player(self, *, restricted=True):
+    def claim_airplay(self, owner):
+        admission = owner.cast_admission
+        token = admission.transition(owner, CastOutput.AIRPLAY, CastAction.ACQUIRE)
+        if token:
+            owner.test_airplay_token = token
+            admission.transition(owner, CastOutput.AIRPLAY, CastAction.PREPARE, token)
+        return token
+
+    def retire_airplay(self, owner):
+        token = owner.test_airplay_token
+        return owner.cast_admission.transition(owner, CastOutput.AIRPLAY, CastAction.RETIRE, token)
+
+    async def prepare_airplay(self, owner):
+        token = self.claim_airplay(owner)
+        await owner.prepare_airplay(token)
+        if owner.cast_admission.retiring(owner, CastOutput.AIRPLAY, token):
+            await owner.finish_airplay(token)
+
+    async def detach_airplay(self, owner):
+        self.retire_airplay(owner)
+        await owner.controls.command('airplayDetached', str(owner.test_airplay_token))
+
+    def player(self, *, restricted=True, admission=None):
         from features.video.mobile.player import MobileVideo
         app = SimpleNamespace(audio_output=Mock(), active_host=True, private_root=Path('/unused'), loop=asyncio.get_running_loop())
+        app.scene_manager = SimpleNamespace(cast_admission=admission or CastAdmission())
         from mobile.protection import for_app
         app.protection = for_app(app)
         content = SimpleNamespace(provider=SimpleNamespace(storage_id='test', private=False),
@@ -409,6 +515,7 @@ class VideoMobileLifetimeTests(unittest.IsolatedAsyncioTestCase):
         self.addCleanup(owner.protection.dispose)
         self.addAsyncCleanup(owner.close)
         owner.native = Mock()
+        owner.native.airplay_preparation_failed.side_effect = lambda message: self.retire_airplay(owner)
         disposal = app.loop.create_future()
         disposal.set_result(None)
         owner.native.dispose.return_value = disposal
@@ -1230,6 +1337,34 @@ class CloudVideoDispatchTests(unittest.IsolatedAsyncioTestCase):
 
 
 class VideoPresentationReadinessTests(unittest.IsolatedAsyncioTestCase):
+    async def test_sibling_video_opens_paused_and_cast_source_cannot_be_replaced(self):
+        from features.video.mobile.player import open_video
+        admission = CastAdmission()
+        app = SimpleNamespace(audio_output=Mock(monitor_opening=lambda: nullcontext((None, None))),
+            require_feature=lambda name: True, checkpoint=lambda: True,
+            active_host=True, navigation_generation=1, video_player=None)
+        sibling = SimpleNamespace(active_host=True)
+        owner = sibling.video_player = SimpleNamespace(app=sibling, closed=False, cast_admission=admission,
+            native=Mock(), close=AsyncMock())
+        self.assertTrue(admission.transition(owner, CastOutput.AIRPLAY, CastAction.ACQUIRE))
+        player = SimpleNamespace(prepare=lambda: (0, []), allowed=lambda: True, closed=False,
+            present=Mock(), native=SimpleNamespace(wait_ready=AsyncMock(return_value=True), play=Mock()),
+            close=AsyncMock(), discover_sidecars=AsyncMock(), cast_admission=admission)
+        content = Mock()
+        with patch('features.video.mobile.player.VideoContent', return_value=content), patch(
+                'features.video.mobile.player.MobileVideo', return_value=player), patch(
+                'services.documents.mobile_storage.remember_video'):
+            self.assertTrue(await open_video(app, Mock(), 'second.mp4'))
+            await player.discovery
+            player.native.play.assert_not_called()
+            owner.close.assert_not_awaited()
+            self.assertIs(admission.owner, owner)
+            sibling.audio_output, sibling.require_feature, sibling.checkpoint = (
+                app.audio_output, app.require_feature, app.checkpoint)
+            self.assertFalse(await open_video(sibling, Mock(), 'different.mp4'))
+            self.assertIs(sibling.video_player, owner)
+            owner.native.status.assert_called_once_with('Stop casting before opening another video.')
+
     async def test_cancelled_native_readiness_waits_for_teardown(self):
         from features.video.mobile.player import open_video
 
@@ -1387,7 +1522,7 @@ class VideoPresentationReadinessTests(unittest.IsolatedAsyncioTestCase):
         ready = AsyncMock(return_value=True)
         player = SimpleNamespace(prepare=lambda: (0, []), allowed=lambda: True, closed=False,
             present=Mock(), native=SimpleNamespace(wait_ready=ready, play=Mock()), close=AsyncMock(),
-            discover_sidecars=AsyncMock())
+            discover_sidecars=AsyncMock(), cast_admission=None)
         with patch('features.video.mobile.player.VideoContent'), patch(
                 'features.video.mobile.player.MobileVideo', return_value=player), patch(
                 'services.documents.mobile_storage.remember_video') as remember:
@@ -1800,15 +1935,22 @@ class IOSPresentationPrivacyTests(unittest.TestCase):
         adapter.native.revealSurface.assert_not_called()
 
     def test_conceal_cancels_delayed_presentation_and_dismisses_the_video_stack(self):
+        import sys
         from features.video.mobile.ios import IOSVideo
         adapter = object.__new__(IOSVideo)
         adapter.native = Mock()
+        adapter.dismissal = None
+        loop = Mock()
+        adapter.owner = SimpleNamespace(app=SimpleNamespace(loop=loop))
         presenter = SimpleNamespace(dismissViewControllerAnimated=Mock())
         adapter.container = presenter.presentedViewController = SimpleNamespace(
             presentingViewController=presenter, presentedViewController=object())
         pending = adapter.presentation = Mock()
-        adapter.hide()
+        with patch.dict(sys.modules, {'rubicon.objc': SimpleNamespace(Block=lambda callback, _: callback)}):
+            adapter.hide()
         pending.cancel.assert_called_once()
         adapter.native.suspendForLock.assert_called_once()
-        presenter.dismissViewControllerAnimated.assert_called_once_with(False, completion=None)
+        presenter.dismissViewControllerAnimated.assert_called_once_with(False, completion=adapter.dismissal_callback)
+        adapter.dismissal_callback()
+        loop.call_soon_threadsafe.assert_called_once_with(adapter.dismissal.set_result, None)
         self.assertIsNone(adapter.presentation)

@@ -134,12 +134,7 @@ async def _open_notebook(app, opening, path, resource, key, name, destination):
                     and getattr(client, 'generation', None) == credential_generation)
         if resource is not None:
             opening.callback(hold_document(app, resource.provider, resource.path, private=not resource.policy.persistent))
-        stream_candidate = False
-        if (IS_ANDROID or sys.platform == 'ios') and resource is not None and resource.policy.persistent:
-            from services.documents.locations import ordinary_index_provider
-            stream_candidate = (ordinary_index_provider(resource.provider)
-                                and resource.check()['size'] > STREAMED_PDF_THRESHOLD)
-        if resource is not None and resource.policy.persistent and not (IS_ANDROID and stream_candidate):
+        if resource is not None and resource.policy.persistent:
             from mobile.resource_imports import ResourceImports
             from services.documents.locations import collection_path
             source_path = resource.provider.root / resource.path
@@ -165,21 +160,21 @@ async def _open_notebook(app, opening, path, resource, key, name, destination):
         if key is not None:
             opening.callback(app.workspace.hold(('notebook', key)))
         def load():
-            # Ordinary recovery drafts may contain unsaved edits. Keep their
-            # existing open path, including on iOS, where they could predate
-            # file-backed notebooks.
-            if stream_candidate and (IS_ANDROID or key is None):
-                try:
-                    document = _read_large_local_notebook(resource, Path(app.paths.cache))
-                except StreamedPDFUnavailable:
-                    if IS_ANDROID:
-                        raise
-                else:
+            # Existing recovery drafts may contain unsaved edits.
+            if (key is None and (IS_ANDROID or sys.platform == 'ios')
+                    and resource is not None and resource.policy.persistent):
+                from services.documents.locations import ordinary_index_provider
+                if ordinary_index_provider(resource.provider) and resource.check()['size'] > STREAMED_PDF_THRESHOLD:
                     try:
-                        return document, panel.load_progress(document.book, document.key, resource)
-                    except BaseException:
-                        document.close()
-                        raise
+                        document = _read_large_local_notebook(resource, Path(app.paths.cache))
+                    except StreamedPDFUnavailable:
+                        pass
+                    else:
+                        try:
+                            return document, panel.load_progress(document.book, document.key, resource)
+                        except BaseException:
+                            document.close()
+                            raise
             active_resource = resource
             if resource is not None:
                 try:

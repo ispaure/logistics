@@ -8,6 +8,7 @@
     "tracks.py",
     "mobile/__init__.py",
     "mobile/player.py",
+    "mobile/cast_contract.py",
     "mobile/android.py",
     "mobile/ios.py",
     "mobile/android/io/github/ispaure/logistics/video/AudioTrackSwitch.java",

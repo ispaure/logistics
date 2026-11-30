@@ -212,6 +212,8 @@ class FolderHubUI(WorkspacesScreen):
         # Source names and lock states need credentials, not a remote browser.
         if source in ('rclone', 'Network shares'):
             self.start_cloud_restore()
+        if source == 'Network shares':
+            self.folder_server_group = 'Computer'
         self.folder_source = source
         self.folder_credential_name = 'All'
         # Resetting a native Selection can emit on_change synchronously. The

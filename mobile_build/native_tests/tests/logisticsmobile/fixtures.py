@@ -12,6 +12,7 @@ __status__ = "Production"
 from commonUtils.testing.stages import TestStage
 
 TEST_STAGE = TestStage.REGRESSION
+import asyncio
 import struct
 from zipfile import ZipFile
 import zlib
@@ -55,7 +56,15 @@ async def capture_window(app, path):
     from pathlib import Path
     from .timings import measure
     from commonUtils.testing.screenshots import capture_window as capture_native_window
-    return await measure(app, 'screenshot', capture_native_window(app, path), filename=Path(path).name)
+    for retries in (2, 1, 0):
+        try:
+            return await measure(app, 'screenshot', capture_native_window(app, path), filename=Path(path).name)
+        except OSError as error:
+            # Android PixelCopy ERROR_TIMEOUT means the compositor could not
+            # acquire a buffer. Give it another frame while keeping the screen.
+            if not retries or str(error) != 'The Android window screenshot failed: PixelCopy 2.':
+                raise
+            await asyncio.sleep(.25)
 
 
 
@@ -68,6 +77,29 @@ def ios_toolbar_items(controller, *, leading=False):
     if not leading and nav.pinnedTrailingGroup is not None:
         items.extend(nav.pinnedTrailingGroup.barButtonItems)
     return items
+
+
+def assert_home_creator(app):
+    view = app.routes.body('home').children[0]
+    creator, = view._home_primary_buttons
+    assert creator.enabled and creator.control_icon == 'compose'
+    assert creator.accessible_name == 'New document'
+    if not app.routes.apple:
+        assert creator.parent is view._destination_actions[0]
+        return
+
+    from mobile.fold_layout import is_iphone_duo
+    from mobile.ios_toolbar import vertical_edge
+    adapter = app.native_host.adapter
+    controller = adapter.content_controller('home')
+    if is_iphone_duo() and (vertical_edge(adapter.controller) or vertical_edge(controller)):
+        assert not adapter.navigation_for('home').isNavigationBarHidden() and creator.parent is None
+        item = creator._ios_action_item
+        assert item in ios_toolbar_items(controller)
+        assert item.isEnabled() and str(item.accessibilityLabel) == 'New document'
+    else:
+        assert creator in view._destination_heading_state['buttons']
+        assert creator.parent is not None
 
 
 async def choose_creation_type(app, extension):

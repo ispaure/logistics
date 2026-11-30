@@ -507,6 +507,11 @@ class LMPage(qt.QWidget):
         self.save_error.hide()
         self.transcript.clear()
         self.render()
+        try:
+            self.store.remember_selection(data['id'])
+        except (OSError, ValueError):
+            self.save_error.setText('Could not save the active selection for command-line use.')
+            self.save_error.show()
 
     def collect(self):
         if self.data is None:

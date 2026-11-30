@@ -28,7 +28,7 @@ from features.rclone import session
 from features.rclone.remote_resources import remote_failure
 
 
-def _copy(arguments, environment, check, progress, *, smb=False):
+def _copy(arguments, environment, check, progress, *, smb=False, observe=None):
     require_capability(Capability.SUBPROCESS, 'remote download')
     check()
     child = subprocess.Popen(arguments, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
@@ -57,6 +57,8 @@ def _copy(arguments, environment, check, progress, *, smb=False):
                     record = json.loads(line)
                 except (ValueError, UnicodeError):
                     record = None
+                if observe is not None and isinstance(record, dict):
+                    observe(record)
                 stats = record.get('stats') if isinstance(record, dict) else None
                 if isinstance(stats, dict):
                     # rclone errors can contain credentials and staging paths.
@@ -74,7 +76,7 @@ def _copy(arguments, environment, check, progress, *, smb=False):
 
 def download_remote_item(provider, path, destination, *, cancelled, progress=lambda _stats: None,
                          resume_key=None, from_zero=False, approved=None, recoverable=True,
-                         expected_revision=None):
+                         expected_revision=None, listing=None):
     """Use the browser's credential generation throughout the staged transfer."""
     relative = provider.relative(path)
     smb = getattr(provider, 'smb', False)
@@ -127,8 +129,12 @@ def download_remote_item(provider, path, destination, *, cancelled, progress=lam
             queue = queue or desktop_queue(provider)
             def report(done, total):
                 progress(dict(bytes=done, totalBytes=total, transfers=0, totalTransfers=1))
+            playback = None
+            if listing is not None:
+                size = queue.load(queued)['source']['size'] if queued else entry['size']
+                playback = listing.member(relative, size, provider)
             return recover(queue, selection, destination, lambda: DesktopRanges(provider, relative),
-                           check=check, progress=report, key=queued)
+                           check=check, progress=report, key=queued, playback=playback)
         if destination.exists() or destination.is_symlink():
             raise FileExistsError('An item with that name already exists. Choose another name.')
         directory = entry['directory']
@@ -148,17 +154,36 @@ def download_remote_item(provider, path, destination, *, cancelled, progress=lam
             arguments = [str(provider.binary), '--config', session.NULL_CONFIG,
                 '--log-level', 'ERROR', '--use-json-log', '--stats', '1s', '--stats-log-level', 'ERROR',
                 *limits, *command, '--', source, str(staged)]
-            _copy(arguments, environment, provider.check, progress, **({'smb': True} if smb else {}))
+            observer = None
+            if listing is not None:
+                from .desktop_playback import DesktopCopyFiles
+                observer = DesktopCopyFiles(listing, provider, relative, staged,
+                                            single=None if directory else relative, staged=True)
+                arguments[arguments.index('--log-level') + 1] = 'INFO'
+            try:
+                _copy(arguments, environment, check, progress, **({'smb': True} if smb else {}),
+                      **({'observe': observer.record} if observer else {}))
+            finally:
+                if observer:
+                    observer.drain()
             provider.check()
             if not (staged.is_dir() if directory else staged.is_file()):
                 raise OSError('The remote download did not produce the selected item.')
             if selected_entry()['directory'] != directory:
                 raise ValueError('The selected item changed during the download. Select it again.')
+            if observer and not directory:
+                # A copyto may log the destination under a different name.
+                # rclone has returned success and this is its exclusive stage.
+                observer.finished(relative, entry['size'])
             check_local_path(destination, recursive=True)
             check_cancelled(cancelled)
             provider.check()
             try:
-                rename_exclusive(staged, destination)
+                from contextlib import nullcontext
+                with listing.changed if listing is not None else nullcontext():
+                    rename_exclusive(staged, destination)
+                    if listing is not None:
+                        listing.relocate(staged, destination)
             except FileExistsError:
                 raise FileExistsError('An item with that name already exists. Choose another name.') from None
     return destination

@@ -62,6 +62,11 @@ window.notebookBrushColorUpdate = function(error) {
   $('status').textContent = error || (queue.length ? 'Saving…' : state.save_status);
   pump();
 };
+window.notebookPageAppended = function(count, undo, redo, status) {
+  Object.assign(state, {count, undo, redo, save_status: status});
+  if (!busy && !queue.length) $('status').textContent = status;
+  render();
+};
 // Mobile acknowledges durable strokes without resending/replaying the whole page.
 window.notebookStrokeUpdate = function(stroke, status) {
   if(typeof inputTrace==='function')inputTrace(active!==null?'stroke-ack-deferred':'stroke-ack-applied');

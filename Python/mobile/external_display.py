@@ -45,11 +45,20 @@ class ExternalComicDisplay:
         self.trace_ios(app, 'select')
         if type(app._impl).__module__.startswith('toga_iOS.'):
             try:
-                self.register_ios(app)
+                self.register_ios(self.video_source(app))
             except Exception as error:
                 self.trace_ios(app, type(error).__name__ + ': ' + str(error))
                 raise
         self.refresh()
+
+    def video_source(self, selected):
+        owner = self.cast_owner
+        return owner.app if owner is not None else selected
+
+    @property
+    def cast_owner(self):
+        admission = getattr(self.manager, 'cast_admission', None)
+        return admission.owner if admission is not None else None
 
     def trace_ios(self, app, stage):
         # Explicit opt-in tracing contains no page data or credential contents.
@@ -108,11 +117,15 @@ class ExternalComicDisplay:
 
     def sharing(self, app):
         selected = self.source() if self.source is not None else None
+        if self.ios:
+            selected = self.video_source(selected)
         connected = bool(self.ios) or (self.android is not None and self.android.isShowing())
         return bool(app is selected and connected and self.allowed_host(app))
 
     def sync_sharing_layout(self):
         app = self.source() if self.source is not None else None
+        if self.ios:
+            app = self.video_source(app)
         current = app if self.sharing(app) else None
         previous = self._sharing_host() if self._sharing_host is not None else None
         if current is previous:
@@ -137,17 +150,24 @@ class ExternalComicDisplay:
                 video.set_external_display(None)
 
     def refresh(self):
-        app = self.source() if self.source is not None else None
-        if app is None or type(app._impl).__module__.startswith('toga_iOS.'):
-            self.reader_cover.refresh(app, self.allowed_host)
+        selected = self.source() if self.source is not None else None
+        if selected is None or type(selected._impl).__module__.startswith('toga_iOS.'):
+            self.reader_cover.refresh(selected, self.allowed_host)
         self.sync_sharing_layout()
         if not self.ios and self.android is None:
             self.detach_video()
             self.update_ios_status(False)
             self.diagnose_ios()
             return
+        cast_owner = self.cast_owner if self.ios else None
+        app = cast_owner.app if cast_owner is not None else selected
+        if (self.ios and app is not None and getattr(app, 'active_host', False)
+                and (cast_owner is not None or self.ios_registration is not None)):
+            self.register_ios(app)
         allowed = self.allowed_host(app)
         video = self.current_video(app) if self.ios else None
+        if cast_owner is not None and video is not cast_owner:
+            video = None  # A retired generation can still own output during cleanup.
         system_video = video is not None and getattr(video.native, 'system_airplay', False) is True
         video_allowed = allowed and video is not None and not system_video and video.allowed(external=True)
         if self.ios_video is not None:
@@ -157,11 +177,12 @@ class ExternalComicDisplay:
             elif (video is None or video.native is not attached
                   or not any(view == picture for _, _, picture in self.ios.values())):
                 self.detach_video()
-        canvas = comic_canvas(app.body) if allowed and video is None else None
+        canvas = comic_canvas(app.body) if allowed and video is None and cast_owner is None else None
         artwork = getattr(canvas, 'artwork', canvas)
         image = artwork._impl.picture.image if self.ios and artwork is not None else None
         mirror = (self.ios and allowed and (system_video or (
-            video is None and canvas is None and comic_canvas(app.body, include_empty=True) is None)))
+            cast_owner is None and video is None and canvas is None
+            and comic_canvas(app.body, include_empty=True) is None)))
         for scene, window, picture in self.ios.values():
             picture.image = image
             if mirror:
@@ -236,6 +257,8 @@ class ExternalComicDisplay:
             return
         try:
             app = self.source() if self.source is not None else None
+            if self.ios:
+                app = self.video_source(app)
             if app is None or not type(app._impl).__module__.startswith('toga_iOS.'):
                 return
             from rubicon.objc import ObjCClass
@@ -321,7 +344,7 @@ class ExternalComicDisplay:
             del self.ios[key]
             _, window, picture = target
             if self.ios_video is not None and self.ios_video[1] == picture:
-                if self.allowed_host(self.source() if self.source else None):
+                if self.allowed_host(self.video_source(self.source() if self.source else None)):
                     video, _ = self.ios_video
                     self.ios_video = None
                     video.disconnect_external_display()

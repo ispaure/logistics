@@ -9,6 +9,8 @@ __maintainer__ = "Marc-André Voyer"
 __email__ = "marcandre.voyer@gmail.com"
 __status__ = "Production"
 
+from collections.abc import Callable
+from dataclasses import dataclass
 import os
 from pathlib import Path
 from weakref import WeakSet
@@ -18,8 +20,17 @@ from commonUtils.filesystem.local_access import check_local_path
 from commonUtils.ui import pyside as qt
 from commonUtils.ui.file_browser.drag_drop import MIME, SESSION
 from commonUtils.ui.workspaces.workspace import WorkspaceDock
-from .browser_moves import MoveSource, PrivateMoveMime
+from .browser_moves import BrowserMoves, MoveSource, PrivateMoveMime
 from .native_file_drag import LocalFileDrag, handoff_message, local_drag_paths, native_drop_action, start_file_drag
+
+
+@dataclass(frozen=True)
+class _DropTarget:
+    moves: BrowserMoves | None
+    directory: Path | None
+    rect: qt.QRect
+    key: object
+    open_target: Callable[[], None] | None = None
 
 
 class _CocoaDragTimer:
@@ -259,25 +270,7 @@ class BrowserDropTargets(qt.QObject):
                 view.setDragEnabled(False)
             return False
         if kind in (qt.QEvent.Type.MouseButtonPress, qt.QEvent.Type.MouseButtonRelease, qt.QEvent.Type.MouseMove):
-            moves, view = self.view_target(widget)
-            if moves is not None:
-                left = qt.Qt.MouseButton.LeftButton
-                if kind == qt.QEvent.Type.MouseButtonPress:
-                    self.press = None
-                    if event.button() == left:
-                        origin = event.position().toPoint()
-                        saved = None
-                        if self.cocoa and event.modifiers() == qt.Qt.KeyboardModifier.NoModifier:
-                            index = view.indexAt(origin)
-                            selection = view.selectionModel()
-                            if index.isValid() and selection.isSelected(index) and len(selection.selectedRows()) > 1:
-                                saved = qt.QPersistentModelIndex(index), selection.selection()
-                        self.press = widget, origin, saved
-                elif kind == qt.QEvent.Type.MouseButtonRelease:
-                    self.press = None
-                elif kind == qt.QEvent.Type.MouseMove and event.buttons() & left:
-                    return self.start_drag(widget, moves, view, event)
-            return False
+            return self._mouse_event(widget, event, kind)
         if kind not in (qt.QEvent.Type.DragEnter, qt.QEvent.Type.DragMove, qt.QEvent.Type.Drop):
             return False
         mime = event.mimeData()
@@ -286,7 +279,34 @@ class BrowserDropTargets(qt.QObject):
         paths = () if sources else local_drag_paths(mime)
         if not sources and not paths and not mime.hasUrls():
             return False
-        point = event.position().toPoint()
+        target = self._drop_target(widget, event.position().toPoint(), bar, workspace)
+        if target is None:
+            return False
+        return self.drop_event(event, widget, target, sources, paths, internal)
+
+    def _mouse_event(self, widget, event, kind):
+        moves, view = self.view_target(widget)
+        if moves is None:
+            return False
+        left = qt.Qt.MouseButton.LeftButton
+        if kind == qt.QEvent.Type.MouseButtonPress:
+            self.press = None
+            if event.button() == left:
+                origin = event.position().toPoint()
+                saved = None
+                if self.cocoa and event.modifiers() == qt.Qt.KeyboardModifier.NoModifier:
+                    index = view.indexAt(origin)
+                    selection = view.selectionModel()
+                    if index.isValid() and selection.isSelected(index) and len(selection.selectedRows()) > 1:
+                        saved = qt.QPersistentModelIndex(index), selection.selection()
+                self.press = widget, origin, saved
+        elif kind == qt.QEvent.Type.MouseButtonRelease:
+            self.press = None
+        elif event.buttons() & left:
+            return self.start_drag(widget, moves, view, event)
+        return False
+
+    def _drop_target(self, widget, point, bar, workspace):
         dock = None
         if bar and workspace in self.workspaces:
             index = widget.tabAt(point)
@@ -301,10 +321,10 @@ class BrowserDropTargets(qt.QObject):
                 if dock in workspace.docks:
                     dock.raise_()
                     workspace._activate(dock)
-            return self.drop_event(event, widget, moves, directory, sources, paths, internal, rect, dock, open_target)
+            return _DropTarget(moves, directory, rect, dock, open_target)
         moves, view = self.view_target(widget)
         if moves is None:
-            return False
+            return None
         browser = moves.browser
         index = view.indexAt(point)
         index_source = browser.views.source_index(index)
@@ -319,27 +339,34 @@ class BrowserDropTargets(qt.QObject):
             directory = moves.host.provider.root / row['path'] if on_folder else browser.navigation.directory
         rect = view.visualRect(index) if on_folder else widget.rect()
         opener = (lambda: browser.navigate(directory)) if on_folder else None
-        return self.drop_event(event, widget, moves, directory, sources, paths, internal, rect, directory, opener)
+        return _DropTarget(moves, directory, rect, directory, opener)
 
-    def drop_event(self, event, widget, moves, directory, sources, paths, internal, rect, key, open_target):
+    def _drop_action(self, event, target, sources, paths, internal):
+        moves, directory = target.moves, target.directory
         modifiers = qt.Qt.KeyboardModifier.ControlModifier | qt.Qt.KeyboardModifier.AltModifier
         actions = qt.Qt.DropAction
         protected = moves is not None and getattr(moves.host, 'provider', None) is not None
-        if (not (paths or sources) or not self.available(moves, directory, paths, sources)):
-            self.clear(widget)
-            event.ignore()
-            return True
+        if not (paths or sources) or not self.available(moves, directory, paths, sources):
+            return None
         if internal:
             action = actions.CopyAction if event.modifiers() & modifiers else actions.MoveAction
         else:
             action = native_drop_action(event, paths, directory, protected=protected)
-        copy = action == actions.CopyAction
         if (action == actions.IgnoreAction or not event.possibleActions() & action
-                or internal and copy and (sources or protected)
+                or internal and action == actions.CopyAction and (sources or protected)
                 or not internal and not event.possibleActions() & actions.CopyAction):
+            return None
+        return action
+
+    def drop_event(self, event, widget, target, sources, paths, internal):
+        actions = qt.Qt.DropAction
+        action = self._drop_action(event, target, sources, paths, internal)
+        if action is None:
             self.clear(widget)
             event.ignore()
             return True
+        moves, directory = target.moves, target.directory
+        copy = action == actions.CopyAction
         # A native source must never interpret acceptance as permission to
         # delete anything before our worker has published and verified it.
         event.setDropAction(action if internal else actions.CopyAction)
@@ -363,5 +390,5 @@ class BrowserDropTargets(qt.QObject):
                         qt.QMessageBox.warning(moves.host, 'File transfer', str(error))
                 qt.QTimer.singleShot(0, moves, apply)
         else:
-            self.hover(widget, key, rect, open_target)
+            self.hover(widget, target.key, target.rect, target.open_target)
         return True

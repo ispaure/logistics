@@ -13,6 +13,7 @@ __maintainer__ = "Marc-André Voyer"
 __email__ = "marcandre.voyer@gmail.com"
 __status__ = "Production"
 
+from typing import NamedTuple
 import weakref
 
 import toga
@@ -21,6 +22,7 @@ from toga.style.pack import CENTER, COLUMN, ROW
 from .appearance import list_button
 from .adaptive_workspace import AdaptiveWorkspace
 from .file_drawer import FileDrawer, detach
+from .fold_layout import Division
 from .navigation import DESTINATION_ITEMS
 from .ui_metrics import TOUCH_TARGET
 from .workspace_policy import WorkspaceSelection, session_view
@@ -149,15 +151,14 @@ def _clear_reader_toolbar(app, controller, key, owned, projections):
 
 def _reader_toolbar_notice(view, controller):
     """Choose between a navigation prompt and the notebook's inline label."""
-    status = getattr(view, '_native_reader_status', None)
-    message = status.text if status is not None else ''
-    warning_prefixes = ('save failed', 'cannot ', 'unsaved changes:', 'book import failed', 'could not ')
-    prompt = message if message.lower().startswith(warning_prefixes) else None
+    from .reader_chrome import reader_notice
+    notice = reader_notice(view)
+    prompt = notice.prompt
     drawing_tools = getattr(view, '_native_drawing_tools', None)
     if (drawing_tools is not None and getattr(view, '_notebook_canvas', None) is not None
             and prompt is not None and not getattr(view, '_reader_fullscreen', False)
             and drawing_tools.wide_landscape(controller)):
-        return None, status
+        return None, notice.label
     return prompt, None
 
 
@@ -220,6 +221,20 @@ def _mount_reader_leading(app, view, controller, key, projections, geometry):
         mount_leading(controller, leading, replaces_back=True)
         projections[leading_key] = state
     close._native_reader_close_item = close._ios_action_item if close in leading else None
+
+
+class _WorkspaceLayout(NamedTuple):
+    frame_id: int
+    wide: bool
+    window_width: float
+    pinned: str | None
+    open_menus: tuple
+    frame_width: float
+    fold: Division | None
+    foldable: bool
+    stacked_height: float | None
+    content_width: float
+    eink_preference: str | None
 
 
 class WorkspaceNavigation(AdaptiveWorkspace):
@@ -495,22 +510,7 @@ class WorkspaceNavigation(AdaptiveWorkspace):
             return
         self.rendering = True
         try:
-            adapter = self.app.native_host.adapter
-            if (adapter is not None and type(self.app._impl).__module__.startswith('toga_android.')
-                    and adapter.impl.native.getWidth() > 0):
-                # Retained Android roots can keep an old content minimum after
-                # changing tabs. Use the actual allocation, including rail space.
-                pixels = adapter.impl.native.getWidth()
-                if adapter.mode == 'rail' and adapter.impl.native_navigationview.getVisibility() != 8:
-                    pixels -= adapter.impl.native_navigationview.getWidth()
-                width = adapter.impl.scale_out(pixels)
-                key = destination or self.app.native_host.state.destination
-                for panel in (self.app.native_host.bodies[key], self.app.routes.body(key)):
-                    if panel.style.width != width:
-                        panel.style.width = width
-            rail = getattr(adapter, 'destination_rail', None)
-            if rail is not None:
-                rail.layout()
+            self._sync_native_allocation(destination)
             self.layout_width = self.width()
             self.wide = self.layout_width >= 640
             from .action_menu import refresh_document_menus
@@ -521,92 +521,121 @@ class WorkspaceNavigation(AdaptiveWorkspace):
             # Settings child routes keep the original page after the category pane.
             view = body.children[-1 if target == 'settings' else 0] if body.children else None
             frame = getattr(view, '_workspace_frame', None)
-            from .fold_layout import division, has_fold
-            fold = division(self.app, frame.row) if frame is not None else None
-            foldable = has_fold(self.app, frame.row) if frame is not None else False
-            self.wide = self.wide or fold is not None
-            if frame is not None and frame.destination == 'files':
-                minimum = 516 if self.app.preferences.values.get('android_eink') == 'true' else 640
-                from .pane_layout import browser_columns
-                self.wide = browser_columns(self.content_width('files', margin=0),
-                    self.app.main_window.size.height, minimum=minimum, fold=fold,
-                    allow_portrait=minimum == 516)
-            from .ios_workspace_columns import sync
-            sync(self)
-            from .folder_hub_ui import reflow_folder_notice
-            reflow_folder_notice(self.app)
-            # Only stacked panes allocate explicit heights. Keyboard/search
-            # height changes must not unmount a side-by-side browser: UIKit
-            # resigns its search field's first responder when it is detached.
-            split_height = frame.row.layout.content_height if fold is not None and not fold.vertical else None
-            layout = (id(frame), self.wide, self.layout_width, self.pinned,
-                      tuple(self.menu_open.items()), frame.row.layout.content_width if frame else 0,
-                      fold, foldable, split_height, self.content_width(frame.destination) if frame else 0,
-                      self.app.preferences.values.get('android_eink'))
-            if layout != self.last_layout:
-                if frame is None or not frame.reflow_split():
-                    transition = frame.begin_transition() if frame is not None else None
-                    for item in list(self.frames):
-                        item.restore()
-                    if frame is not None:
-                        frame.render()
-                        frame.finish_transition(transition)
-                self.last_layout = layout
-            if hasattr(self.app, 'documents_sections'):
-                self.app.reflow_documents_hub()
-            android = type(self.app._impl).__module__.startswith('toga_android.')
-            if view is not None:
-                self.app.refresh_reader_exit(view)
-            if frame is not None:
-                frame.sync_native_header()
-            elif view is not None and self.app.routes.apple:
-                menu = getattr(view, '_workspace_menu_button', None)
-                if menu is not None and not hasattr(view, '_native_reader_buttons'):
-                    mount_native_menu(self.app, menu, destination or self.app.native_host.state.destination)
-            from .reader_chrome import sync_comic_chrome
-            sync_comic_chrome(self.app, body, destination=destination)
-            if view is not None:
-                # Fullscreen restoration can restore the old ActionBar visibility.
-                # The incoming route owns the final document-bar state.
-                sync_reader_toolbar(self.app, view, destination or self.app.native_host.state.destination)
-                from .destination_actions import refresh as refresh_root_actions
-                refresh_root_actions(self.app, view)
-                from .destination_actions import sync_native_host
-                sync_native_host(self.app, view, destination or self.app.native_host.state.destination)
-                from .ios_toolbar import sync_screen
-                sync_screen(self.app, view, destination or self.app.native_host.state.destination)
-            if hasattr(self.app, 'render_chat_workspace'):
-                self.app.render_chat_workspace()
-            self.update_destination_bar(destination or self.app.native_host.state.destination)
-            if hasattr(self.app, 'home_sections'):
-                self.app.reflow_home()
-            from .appearance import reserve_navigation
-            reserve_navigation(self.app)
-            from .transfer_status import refresh as refresh_sync_status
-            refresh_sync_status(self.app, destination)
-            dismiss = getattr(view, '_workspace_status_dismiss', None)
-            if dismiss is not None:
-                self.app.loop.call_soon(dismiss)
-            transfer = getattr(view, '_transfer_surface', None)
-            if transfer is not None:
-                transfer.queue_send()
-            status = getattr(view, '_workspace_status_label', None)
-            native = transfer.native_fallback if transfer is not None else None
-            if status is not None:
-                target = destination or self.app.native_host.state.destination
-                width = self.content_width(target, margin=0)
-                columns = getattr(self, 'file_columns', None)
-                if target == 'files' and columns is not None:
-                    width = float(columns.navigation.view.bounds.size.width) or width
-                from commonUtils.ui.native.forms import fit_text
-                detail_width = frame.main.style.width if frame is not None else None
-                fit_text(status, (detail_width if isinstance(detail_width, (int, float)) else width) - 32)
-            if native is not None:
-                native.reflow_surface()
-            from .browser_ui import sync_browser_population
-            sync_browser_population(self.app, body)
+            fold, foldable = self._measure_workspace(frame)
+            self._mount_workspace(frame, fold, foldable)
+            self._refresh_workspace_chrome(body, view, frame, destination)
         finally:
             self.rendering = False
+
+    def _sync_native_allocation(self, destination):
+        adapter = self.app.native_host.adapter
+        if (adapter is not None and type(self.app._impl).__module__.startswith('toga_android.')
+                and adapter.impl.native.getWidth() > 0):
+            # Retained Android roots can keep an old content minimum after
+            # changing tabs. Use the actual allocation, including rail space.
+            pixels = adapter.impl.native.getWidth()
+            if adapter.mode == 'rail' and adapter.impl.native_navigationview.getVisibility() != 8:
+                pixels -= adapter.impl.native_navigationview.getWidth()
+            width = adapter.impl.scale_out(pixels)
+            key = destination or self.app.native_host.state.destination
+            for panel in (self.app.native_host.bodies[key], self.app.routes.body(key)):
+                if panel.style.width != width:
+                    panel.style.width = width
+        rail = getattr(adapter, 'destination_rail', None)
+        if rail is not None:
+            rail.layout()
+
+    def _measure_workspace(self, frame):
+        from .fold_layout import division, has_fold
+        fold = division(self.app, frame.row) if frame is not None else None
+        foldable = has_fold(self.app, frame.row) if frame is not None else False
+        self.wide = self.wide or fold is not None
+        if frame is not None and frame.destination == 'files':
+            minimum = 516 if self.app.preferences.values.get('android_eink') == 'true' else 640
+            from .pane_layout import browser_columns
+            self.wide = browser_columns(self.content_width('files', margin=0),
+                self.app.main_window.size.height, minimum=minimum, fold=fold,
+                allow_portrait=minimum == 516)
+        return fold, foldable
+
+    def _mount_workspace(self, frame, fold, foldable):
+        from .ios_workspace_columns import sync
+        sync(self)
+        from .folder_hub_ui import reflow_folder_notice
+        reflow_folder_notice(self.app)
+        # Only stacked panes allocate explicit heights. Keyboard/search
+        # height changes must not unmount a side-by-side browser: UIKit
+        # resigns its search field's first responder when it is detached.
+        split_height = frame.row.layout.content_height if fold is not None and not fold.vertical else None
+        layout = _WorkspaceLayout(
+            id(frame), self.wide, self.layout_width, self.pinned,
+            tuple(self.menu_open.items()), frame.row.layout.content_width if frame else 0,
+            fold, foldable, split_height, self.content_width(frame.destination) if frame else 0,
+            self.app.preferences.values.get('android_eink'),
+        )
+        if layout != self.last_layout:
+            if frame is None or not frame.reflow_split():
+                transition = frame.begin_transition() if frame is not None else None
+                for item in list(self.frames):
+                    item.restore()
+                if frame is not None:
+                    frame.render()
+                    frame.finish_transition(transition)
+            self.last_layout = layout
+
+    def _refresh_workspace_chrome(self, body, view, frame, destination):
+        if hasattr(self.app, 'documents_sections'):
+            self.app.reflow_documents_hub()
+        if view is not None:
+            self.app.refresh_reader_exit(view)
+        if frame is not None:
+            frame.sync_native_header()
+        elif view is not None and self.app.routes.apple:
+            menu = getattr(view, '_workspace_menu_button', None)
+            if menu is not None and not hasattr(view, '_native_reader_buttons'):
+                mount_native_menu(self.app, menu, destination or self.app.native_host.state.destination)
+        from .reader_chrome import sync_comic_chrome
+        sync_comic_chrome(self.app, body, destination=destination)
+        if view is not None:
+            # Fullscreen restoration can restore the old ActionBar visibility.
+            # The incoming route owns the final document-bar state.
+            sync_reader_toolbar(self.app, view, destination or self.app.native_host.state.destination)
+            from .destination_actions import refresh as refresh_root_actions
+            refresh_root_actions(self.app, view)
+            from .destination_actions import sync_native_host
+            sync_native_host(self.app, view, destination or self.app.native_host.state.destination)
+            from .ios_toolbar import sync_screen
+            sync_screen(self.app, view, destination or self.app.native_host.state.destination)
+        if hasattr(self.app, 'render_chat_workspace'):
+            self.app.render_chat_workspace()
+        self.update_destination_bar(destination or self.app.native_host.state.destination)
+        if hasattr(self.app, 'home_sections'):
+            self.app.reflow_home()
+        from .appearance import reserve_navigation
+        reserve_navigation(self.app)
+        from .transfer_status import refresh as refresh_sync_status
+        refresh_sync_status(self.app, destination)
+        dismiss = getattr(view, '_workspace_status_dismiss', None)
+        if dismiss is not None:
+            self.app.loop.call_soon(dismiss)
+        transfer = getattr(view, '_transfer_surface', None)
+        if transfer is not None:
+            transfer.queue_send()
+        status = getattr(view, '_workspace_status_label', None)
+        native = transfer.native_fallback if transfer is not None else None
+        if status is not None:
+            target = destination or self.app.native_host.state.destination
+            width = self.content_width(target, margin=0)
+            columns = getattr(self, 'file_columns', None)
+            if target == 'files' and columns is not None:
+                width = float(columns.navigation.view.bounds.size.width) or width
+            from commonUtils.ui.native.forms import fit_text
+            detail_width = frame.main.style.width if frame is not None else None
+            fit_text(status, (detail_width if isinstance(detail_width, (int, float)) else width) - 32)
+        if native is not None:
+            native.reflow_surface()
+        from .browser_ui import sync_browser_population
+        sync_browser_population(self.app, body)
 
     def diagnostics(self):
         destination = self.app.native_host.state.destination

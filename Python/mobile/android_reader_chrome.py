@@ -172,7 +172,7 @@ def sync(app, view, destination):
         leading.append(adapter._reader_back)
     if menu is not None:
         leading.append(menu)
-    from .reader_chrome import reader_buttons
+    from .reader_chrome import reader_buttons, reader_notice
     buttons = reader_buttons(app, view)
     title = getattr(view, '_native_reader_title', '')
     title = str(title() if callable(title) else title).replace('\n', ' ')
@@ -220,9 +220,7 @@ def sync(app, view, destination):
     dark = app._impl.native.getResources().getConfiguration().uiMode & 0x30 == 0x20
     label.setTextColor(Color.parseColor(android_palette(dark)['text']))
     status = adapter._reader_action_bar_status
-    message = getattr(getattr(view, '_native_reader_status', None), 'text', '')
-    prompt = message if message.lower().startswith(('save failed', 'cannot ', 'unsaved changes:',
-        'book import failed', 'could not ')) else ''
+    prompt = reader_notice(view).prompt or ''
     status.setText(prompt)
     status.setContentDescription(prompt)
     status.setTextColor(Color.parseColor(android_palette(dark)['text']))

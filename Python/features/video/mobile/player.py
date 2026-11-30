@@ -21,6 +21,7 @@ from services.documents.video_progress import VideoProgress
 from features.video.transport import VideoTransport
 from services.worker_retirement import drain_worker
 from services.access_policy import display_allowed
+from .cast_contract import CastAction, CastOutput
 
 if TYPE_CHECKING:
     from .mkv import MKVStream
@@ -57,10 +58,14 @@ class MobileVideo:
         self.discovery = None
         self.mkv_stream = None
         self.airplay_stream_close = None
+        self.airplay_job = None
+        self.airplay_finishing = None
+        self.airplay_provisional = None
         self.cancel_remux = None
         self.switching_player = False
         self._release_retirement = None
         self.audio_output = app.audio_output
+        self.cast_admission = getattr(getattr(app, 'scene_manager', None), 'cast_admission', None)
         self.opening_play_context = None
         self.protection = app.protection
         # Until construction succeeds, unwind every acquired handle locally.
@@ -87,6 +92,8 @@ class MobileVideo:
             self.buffer_waits.discard(token)
         if not self.closed and not self.hidden and self.native is not None:
             self.native.network_waiting(bool(self.buffer_waits))
+            if self.buffer_waits and getattr(self.content, 'transfer_range', None):
+                self.native.status('Waiting for download')
 
     def stream_failed(self, category):
         messages = {
@@ -127,6 +134,8 @@ class MobileVideo:
             return self.retirement
         self.sample_progress()
         self.closed = True
+        if self.cast_admission is not None:
+            self.cast_admission.retire_player(self)
         if self.cancel_remux is not None:
             self.cancel_remux.set()
         self.audio_output.unregister(self)
@@ -151,7 +160,9 @@ class MobileVideo:
         if self.discovery is not None:
             await asyncio.shield(self.discovery)
         await self.controls.finish()
-        await self.release_airplay_stream()
+        await self.drain_airplay()
+        if self.cast_admission is not None:
+            self.cast_admission.release_player(self)
         self.native = None
         # Checkpoints need the provider and protection scopes until the last
         # write finishes, even after playback and its streams have stopped.
@@ -295,49 +306,84 @@ class MobileVideo:
         self.task = self.app.loop.create_task(self.watch())
         self.app.routes.sync_back()
 
-    async def prepare_airplay(self):
-        from .ios import airplay_file
-
-        if self.closed or self.switching_player:
-            return
-        if not self.allowed(external=True):
-            self.native.airplay_preparation_failed('AirPlay is unavailable for this video.')
+    async def prepare_airplay(self, token):
+        admission = self.cast_admission
+        if (self.closed or self.switching_player or admission is None or not token
+                or not admission.transition(self, CastOutput.AIRPLAY, CastAction.CHECK, token)
+                or self.native.airplay_active()):
             return
         self.switching_player = True
-        provisional = _AirPlayPreparation()
+        self.airplay_job = self.app.loop.create_task(self._prepare_airplay(token))
         try:
-            if self.native.airplay_active():
+            await self.airplay_job
+        except asyncio.CancelledError:
+            if not self.closed:
+                self.native.cancel_airplay_preparation(token)
+            raise
+        finally:
+            self.cancel_remux = None
+            self.switching_player = False
+
+    async def _prepare_airplay(self, token):
+        from .ios import airplay_file
+
+        admission = self.cast_admission
+        provisional = _AirPlayPreparation()
+        accepted = False
+        try:
+            if not admission.transition(self, CastOutput.AIRPLAY, CastAction.CHECK, token):
                 return
-            await self.release_airplay_stream()
-            if self.airplay_stream_close is not None:
-                await asyncio.shield(self.airplay_stream_close)
-            if self.closed:
-                return
+            if self.hidden or not self.allowed(external=True):
+                raise ValueError('AirPlay is unavailable for this video.')
             path = airplay_file(self)
             if path is None:
                 raise ValueError('AirPlay is unavailable for this video.')
             await self._prepare_airplay_stream(path, provisional)
             # Remux preparation can outlive access or this presentation. Native
             # acceptance is the ownership boundary, after fresh authorization.
-            if self.closed:
+            if not admission.transition(self, CastOutput.AIRPLAY, CastAction.CHECK, token):
                 return
             if not self.allowed(external=True):
                 raise ValueError('AirPlay is unavailable for this video.')
             self.content.check()
-            if self.native.start_airplay(path, provisional.stream):
+            accepted = self.native.start_airplay(path, provisional.stream)
+            if accepted:
                 self.mkv_stream, provisional.stream = provisional.stream, None
             else:
                 self.native.airplay_preparation_failed('AirPlay could not start.')
         except (OSError, ValueError, NameError) as error:
-            if not self.closed:
+            if admission.transition(self, CastOutput.AIRPLAY, CastAction.CHECK, token):
                 self.native.airplay_preparation_failed(str(error) or 'AirPlay could not prepare this video.')
         finally:
-            try:
-                if provisional.stream is not None:
-                    await self._discard_airplay_stream(provisional.stream)
-            finally:
-                self.cancel_remux = None
-                self.switching_player = False
+            if not accepted and admission.transition(self, CastOutput.AIRPLAY, CastAction.CHECK, token):
+                self.native.cancel_airplay_preparation(token)
+            if provisional.stream is not None:
+                await self._discard_airplay_stream(provisional.stream)
+
+    async def finish_airplay(self, token):
+        admission = self.cast_admission
+        if (admission is None or self.closed
+                or self.airplay_finishing == token
+                or not admission.retiring(self, CastOutput.AIRPLAY, token)):
+            return
+        self.airplay_finishing = token
+        try:
+            await self.drain_airplay()
+            if not self.closed:
+                admission.transition(self, CastOutput.AIRPLAY, CastAction.RELEASE, token)
+        finally:
+            self.airplay_finishing = None
+
+    async def drain_airplay(self):
+        preparation = self.airplay_job
+        if preparation is not None:
+            await drain_worker(preparation)
+        if self.airplay_provisional is not None:
+            await self._discard_airplay_stream(self.airplay_provisional)
+        if self.airplay_stream_close is not None:
+            await asyncio.shield(self.airplay_stream_close)
+        await self.release_airplay_stream()
+        self.airplay_job = None
 
     async def _prepare_airplay_stream(self, path: Path, provisional: _AirPlayPreparation):
         """Recover every worker result into the caller's cleanup scope."""
@@ -366,13 +412,16 @@ class MobileVideo:
 
     async def _discard_airplay_stream(self, stream):
         """Finish provisional cleanup before propagating preparation cancellation."""
+        self.airplay_provisional = stream
         worker = self.app.loop.create_task(asyncio.to_thread(stream.close))
         try:
             await asyncio.shield(worker)
         except asyncio.CancelledError:
             await drain_worker(worker)
             worker.result()
+            self.airplay_provisional = None
             raise
+        self.airplay_provisional = None
 
     async def release_airplay_stream(self):
         # Detach the retained stream once; this coroutine owns its close barrier.
@@ -382,6 +431,9 @@ class MobileVideo:
             try:
                 await drain_worker(worker)
                 worker.result()
+            except BaseException:
+                self.mkv_stream = stream
+                raise
             finally:
                 self.airplay_stream_close = None
 
@@ -550,6 +602,15 @@ async def _open_video(app, provider, path, play_context, fullscreen, continuatio
                 asyncio.get_running_loop().call_exception_handler(
                     dict(message='Could not close cancelled video source', exception=error))
         raise
+    current = getattr(app, 'video_player', None)
+    if current is not None and current is not previous:
+        content.close()
+        return False
+    admission = getattr(previous, 'cast_admission', None)
+    if admission is not None and admission.owner is previous and not previous.closed:
+        previous.native.status('Stop casting before opening another video.')
+        content.close()
+        return False
     try:
         if previous is not None:
             await previous.close()
@@ -569,7 +630,8 @@ async def _open_video(app, provider, path, play_context, fullscreen, continuatio
         except asyncio.CancelledError:
             await drain_worker(preparation)
             raise
-        if (not app.active_host or not player.allowed()
+        current = getattr(app, 'video_player', None)
+        if (not app.active_host or not player.allowed() or (current is not None and current is not previous)
                 or getattr(app, 'navigation_generation', None) != navigation):
             await player.close()
             return False
@@ -585,7 +647,8 @@ async def _open_video(app, provider, path, play_context, fullscreen, continuatio
             return False
         # Native startByUser calls request_play synchronously. Bind the initial
         # request to the selection before provider I/O and modal presentation.
-        if not continuation or app.audio_output.permitted():
+        if ((player.cast_admission is None or not player.cast_admission.blocked(player))
+                and (not continuation or app.audio_output.permitted())):
             player.opening_play_context = play_context
             try:
                 player.native.play()

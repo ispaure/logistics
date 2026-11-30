@@ -206,6 +206,9 @@ def build_request(data, *, tools=None, project_name=None):
             system += (' Editing is enabled. Use edit_file to save requested changes directly. '
                        'Read first, use the returned version, and replace a unique exact text match. '
                        'If an edit conflicts, read again and reassess; never overwrite newer or unsaved work.')
+        elif any(spec['function']['name'] == 'propose_edit' for spec in tools):
+            system += (' Read an approved edit target for its current version, then use propose_edit '
+                       'to preview a unique exact replacement. The user reviews and applies it separately.')
         else:
             system += ' File access is read-only. You cannot edit files.'
     if system:

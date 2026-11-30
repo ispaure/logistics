@@ -152,6 +152,14 @@ class DesktopRanges:
                                 algorithm=algorithm, checksum=checksum.lower())
         raise RestartRequired('This source has no supported version and byte-range combination. Download from byte zero?')
 
+    def playback_range(self, version, offset, count):
+        if self.stat() != version:
+            raise ValueError('The source changed before the playback range.')
+        data = self.read(version, offset, count)
+        if self.stat() != version:
+            raise ValueError('The source changed during the playback range.')
+        return data
+
     def read(self, version, offset, count):
         if self.http:
             return self.http.read(version, offset, count)

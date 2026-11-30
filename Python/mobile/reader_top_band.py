@@ -146,14 +146,13 @@ def project(app, view, destination, controller):
         return False
     window = app.main_window._impl.native
     origin = native.convertRect(native.bounds, toView=window).origin
-    status = str(getattr(getattr(view, '_native_reader_status', None), 'text', '') or '')
-    prompt = status.lower().startswith(('save failed', 'cannot ', 'unsaved changes:',
-                                       'book import failed', 'could not '))
+    from .reader_chrome import reader_buttons, reader_notice
+    warning = reader_notice(view).warning
     close = getattr(view, '_reader_close_button', None)
     notebook_tools = getattr(view, '_native_drawing_tools', None)
     notes_controls = getattr(view, '_notes_title_controls', ())
     if (vertical_edge(controller) or getattr(view, '_reader_fullscreen', False)
-            or getattr(app, '_reader_chrome_hidden', False) or prompt or close is None
+            or getattr(app, '_reader_chrome_hidden', False) or warning or close is None
             or (notebook_tools is not None and (notebook_tools.stacked_portrait(controller)
                                                 or notebook_tools.wide_landscape(controller)))
             or abs(float(origin.y)) > .5
@@ -161,7 +160,6 @@ def project(app, view, destination, controller):
                                         or hasattr(view, '_document_title_controls')))):
         restore(view)
         return False
-    from .reader_chrome import reader_buttons
     actions = reader_buttons(app, view)
     if notes_controls and actions:
         # An embedded notebook still needs its native editing actions.

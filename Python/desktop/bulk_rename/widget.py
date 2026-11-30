@@ -9,7 +9,7 @@ __maintainer__ = "Marc-André Voyer"
 __email__ = "marcandre.voyer@gmail.com"
 __status__ = "Production"
 
-from dataclasses import asdict
+from dataclasses import asdict, dataclass
 from datetime import datetime
 from pathlib import Path
 import json
@@ -20,7 +20,9 @@ from commonUtils.ui.appearance.status_line import StatusLine
 from commonUtils.ui.tasks.operation_progress import OperationProgress
 from commonUtils.ui.file_browser.controls import navigation_button
 from commonUtils.filesystem import format_size
-from commonUtils.filesystem.rename import RenameRules, plan_renames, apply_renames, undo_renames
+from commonUtils.filesystem.rename import (
+    RenamePlan, RenameResult, RenameRules, apply_renames, plan_renames, undo_renames,
+)
 from commonUtils.filesystem.traversal import natural_path_key, scan_directory
 from .rules import RenameRuleControls
 from .preview import RenamePreviewDelegate, preview_tooltip
@@ -91,6 +93,45 @@ class _FolderTree(qt.QTreeView):
         super().hideEvent(event)
 
 
+@dataclass
+class _RenameWork:
+    phase: str = ''
+    generation: int = 0
+    plan_generation: int = -1
+    plan: RenamePlan | None = None
+    receipt: RenameResult | None = None
+    pending_preview: bool = False
+    pending_inputs: tuple[Path | str | None, tuple[Path, ...]] | None = None
+
+    def queue_inputs(self, directory, paths):
+        self.pending_inputs = (directory, paths)
+        self.pending_preview = False
+        self.invalidate_plan()
+
+    def take_inputs(self):
+        inputs, self.pending_inputs = self.pending_inputs, None
+        self.receipt = None
+        return inputs
+
+    def invalidate_plan(self):
+        self.plan = None
+        self.generation += 1
+
+    def admit_plan(self, generation, plan):
+        if generation != self.generation:
+            return False
+        self.plan, self.plan_generation = plan, generation
+        return True
+
+    def can_apply(self):
+        return bool(self.plan and self.plan.valid and self.plan.changes and
+                    self.plan_generation == self.generation)
+
+    def finish(self):
+        phase, self.phase = self.phase, ''
+        return phase
+
+
 class BulkRenameWidget(qt.QWidget):
     """Embed a folder browser or supply explicit paths. Only selected rows are renamed."""
     renamed = qt.Signal(object)
@@ -101,15 +142,9 @@ class BulkRenameWidget(qt.QWidget):
         super().__init__(parent)
         paths = tuple(Path(path).absolute() for path in paths)
         self.directory = Path(directory or (paths[0].parent if paths else Path.home())).absolute()
-        self.plan = None
-        self.receipt = None
-        self._state = ''
-        self._generation = 0
-        self._plan_generation = -1
-        self._pending_preview = False
+        self._work = _RenameWork()
         self._items = {}
         self._closing = False
-        self._pending_inputs = None
         self._folder_reveal_pending = None
         self._loaded_tree_directories = set()
         self._tree_anchor = self.directory.anchor
@@ -125,9 +160,17 @@ class BulkRenameWidget(qt.QWidget):
         self.preview_timer.timeout.connect(self._preview)
         self._update_actions()
         if paths:
-            qt.QTimer.singleShot(0, lambda: self._load_paths(paths) if self._generation == 0 else None)
+            qt.QTimer.singleShot(0, lambda: self._load_paths(paths) if self._work.generation == 0 else None)
         else:
-            qt.QTimer.singleShot(0, lambda: self.load_directory(self.directory) if self._generation == 0 else None)
+            qt.QTimer.singleShot(0, lambda: self.load_directory(self.directory) if self._work.generation == 0 else None)
+
+    @property
+    def plan(self):
+        return self._work.plan
+
+    @property
+    def receipt(self):
+        return self._work.receipt
 
     def _build_folder_controls(self, layout):
         self.path_edit = qt.QLineEdit(str(self.directory))
@@ -346,22 +389,17 @@ class BulkRenameWidget(qt.QWidget):
         Latest request wins. Disk writes finish before the view is replaced.
         """
         paths = tuple(Path(path).absolute() for path in paths)
-        self._pending_inputs = (directory, paths)
+        self._work.queue_inputs(directory, paths)
         self.preview_timer.stop()
-        self._pending_preview = False
-        self.plan = None
-        self._generation += 1
         self.rename_button.setEnabled(False)
         if self.progress.busy:
-            if self._state in ('scan', 'preview'):
+            if self._work.phase in ('scan', 'preview'):
                 self.progress.request_cancel()
             return
         self._replace_inputs()
 
     def _replace_inputs(self):
-        directory, paths = self._pending_inputs
-        self._pending_inputs = None
-        self.receipt = None
+        directory, paths = self._work.take_inputs()
         self.table.clear(); self._items = {}
         if paths:
             self.directory = paths[0].parent
@@ -371,8 +409,8 @@ class BulkRenameWidget(qt.QWidget):
             self.load_directory(directory or self.directory)
 
     def prepare_close(self):
-        self._pending_preview = False
-        self._pending_inputs = None
+        self._work.pending_preview = False
+        self._work.pending_inputs = None
         self.preview_timer.stop()
         return self.can_close()
 
@@ -493,36 +531,34 @@ class BulkRenameWidget(qt.QWidget):
             item.setSelected(True)
         self.table.setUpdatesEnabled(True)
         del blocker
-        self.plan = None
-        self._generation += 1
+        self._work.invalidate_plan()
         self.selection_label.setText(f'{len(items)} items selected')
 
     def request_preview(self):
-        self._generation += 1
+        self._work.generation += 1
         self.rename_button.setEnabled(False)
         self.preview_timer.start()
 
     def _preview_clicked(self):
-        if self.progress.busy and self._state == 'preview':
+        if self.progress.busy and self._work.phase == 'preview':
             self.preview_timer.stop()
-            self._pending_preview = False
+            self._work.pending_preview = False
             self.progress.request_cancel()
         else:
             self.request_preview()
 
     def _preview(self):
         if self.progress.busy:
-            self._pending_preview = True
+            self._work.pending_preview = True
             return
-        generation, paths, rules = self._generation, self.selected_paths(), self.controls.rules()
+        generation, paths, rules = self._work.generation, self.selected_paths(), self.controls.rules()
         self.selection_label.setText(f'{len(paths)} of {self.table.topLevelItemCount()} selected')
         self._start('preview', lambda report, cancelled: (generation, plan_renames(paths, rules, cancelled=cancelled)),
                     'Updating rename preview…')
 
     def _show_plan(self, generation, plan):
-        if generation != self._generation:
+        if not self._work.admit_plan(generation, plan):
             return
-        self.plan, self._plan_generation = plan, generation
         entries = {entry.source: entry for entry in plan.entries}
         vertical = self.table.verticalScrollBar().value()
         horizontal = self.table.horizontalScrollBar().value()
@@ -557,16 +593,16 @@ class BulkRenameWidget(qt.QWidget):
 
     def _start(self, state, work, message):
         self.preview_timer.stop()
-        self._state = state
+        self._work.phase = state
         if state == 'scan':
-            self.plan = None
+            self._work.plan = None
         self.progress.start(work, message=message, cancel_message='Cancelling; restoring original names if needed…',
                             show_progress=state != 'preview')
         self._update_actions()
 
     def _update_actions(self):
         busy = self.progress.busy
-        editing = not busy or self._state == 'preview'
+        editing = not busy or self._work.phase == 'preview'
         self.controls.setEnabled(editing)
         self.table.setEnabled(editing)
         self.select_all_button.setEnabled(editing)
@@ -575,16 +611,15 @@ class BulkRenameWidget(qt.QWidget):
                        self.filter_button, self.load_preset_button, self.save_preset_button,
                        self.reset_button):
             widget.setEnabled(not busy)
-        previewing = busy and self._state == 'preview'
+        previewing = busy and self._work.phase == 'preview'
         self.preview_button.setText('Cancel preview' if previewing else 'Preview')
         self.preview_button.setEnabled(not busy or (previewing and not self.progress.cancelled.is_set()))
         self.up_button.setEnabled(not busy and self.directory.parent != self.directory)
-        self.rename_button.setEnabled(bool(not busy and self.plan and self.plan.valid and self.plan.changes
-                                           and self._plan_generation == self._generation))
-        self.undo_button.setEnabled(bool(not busy and self.receipt and self.receipt.entries))
+        self.rename_button.setEnabled(not busy and self._work.can_apply())
+        self.undo_button.setEnabled(bool(not busy and self._work.receipt and self._work.receipt.entries))
 
     def _finished(self, result, error):
-        state, self._state = self._state, ''
+        state = self._work.finish()
         self.progress.hide()
         if state == 'scan':
             self._complete_scan(result, error)
@@ -594,11 +629,11 @@ class BulkRenameWidget(qt.QWidget):
             self._complete_batch(result, error, applying=state == 'rename')
 
         # Replacing inputs starts another scan; do not publish idle between them.
-        if self._pending_inputs is not None and not self._closing:
+        if self._work.pending_inputs is not None and not self._closing:
             self._replace_inputs()
             return
-        if self._pending_preview:
-            self._pending_preview = False
+        if self._work.pending_preview:
+            self._work.pending_preview = False
             self.preview_timer.start()
         self._update_actions()
         self.idle.emit()
@@ -626,7 +661,7 @@ class BulkRenameWidget(qt.QWidget):
             error = 'Preview cancelled'
         if error:
             self.status.setText(error)
-            self.plan = None
+            self._work.plan = None
             return
         self._show_plan(*result)
 
@@ -635,15 +670,15 @@ class BulkRenameWidget(qt.QWidget):
         if error:
             self.status.setText(error)
             if applying:
-                self.plan = None
+                self._work.plan = None
             return
         if not result.success:
-            self.plan = None
+            self._work.plan = None
             if result.recovery:
                 paths = '\n'.join(f'{current} → {original}: {problem}'
                                   for current, original, problem in result.recovery)
                 message = f'{result.error}\nManual recovery required:\n{paths}'
-                self.receipt = None
+                self._work.receipt = None
             else:
                 message = f'{result.error} Batch rolled back.'
             self.renamed.emit(result)
@@ -652,25 +687,24 @@ class BulkRenameWidget(qt.QWidget):
 
         mapping = {entry.source: entry.target for entry in result.entries}
         self._fill([(mapping.get(path, path), *details) for path, details in self._items.items()])
-        self.receipt = result if applying else None
+        self._work.receipt = result if applying else None
         self.renamed.emit(result)
         verb = 'renamed' if applying else 'restored'
         self.status.setText(f'{len(result.entries)} items {verb}. '
                             'Rules retained; change a rule or click Preview to prepare another batch.')
 
     def apply(self):
-        if (self.progress.busy or not self.plan or not self.plan.valid or not self.plan.changes
-                or self._plan_generation != self._generation):
+        if self.progress.busy or not self._work.can_apply():
             return False
-        plan = self.plan
+        plan = self._work.plan
         self._start('rename', lambda report, cancelled: apply_renames(plan, report=report, cancelled=cancelled),
                     'Renaming selected items…')
         return True
 
     def undo(self):
-        if self.progress.busy or not self.receipt:
+        if self.progress.busy or not self._work.receipt:
             return False
-        receipt = self.receipt
+        receipt = self._work.receipt
         self._start('undo', lambda report, cancelled: undo_renames(receipt, report=report, cancelled=cancelled),
                     'Restoring original names…')
         return True

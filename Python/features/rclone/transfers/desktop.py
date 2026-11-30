@@ -179,12 +179,15 @@ def build_plan(transfer, credentials):
                 release()
         try:
             check_cancelled(context.cancelled)
+            preview = {}
+            if transfer.operation == 'Pull' and item is None and ':' in approved.source and not Path(approved.source).is_absolute():
+                preview['playback_config'] = path
             return sync.rclone_sync(approved.source, approved.destination, config_path=config,
                 executable_path=transfer.binary, track_renames=approved.options.track_renames,
                 bw_limit=approved.options.bw_limit, copy_links=approved.options.copy_links,
                 excludes=approved.options.excludes, cancelled=context.cancelled,
                 skip_localcrypt_integrity=context.skip_localcrypt_integrity,
-                on_launch=launched, **transfer.launch)
+                on_launch=launched, **preview, **transfer.launch)
         finally:
             if not retained:
                 release()

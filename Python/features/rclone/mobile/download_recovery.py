@@ -9,6 +9,7 @@ __maintainer__ = "Marc-André Voyer"
 __email__ = "marcandre.voyer@gmail.com"
 __status__ = "Production"
 
+from features.rclone.transfers.playback import transfer_listing
 from services.mobile_prompts import confirm as prompt_confirm, message as prompt_message
 
 import base64
@@ -135,6 +136,21 @@ class NativeRanges:
             raise RestartRequired('This source and destination cannot verify a byte offset. Download from byte zero?')
         return info
 
+    def playback_range(self, version, offset, count):
+        # A seek owns a separate bounded request. Never reposition or close
+        # the pipe that the checkpoint writer is consuming.
+        self.check()
+        values = {key: value for key, value in self.values.items() if not key.startswith('destination_')}
+        data = self.client.request('download_range', **values, expected=version['version'],
+                                   offset=offset, count=count)
+        # Some rclone backends resolve the object again when opening a range.
+        # Recheck the version without touching the sequential download pipe.
+        current = self.client.request('download_stat', **values)
+        self.check()
+        if current.get('version') != version['version'] or current.get('size') != version['size']:
+            raise ValueError('The source changed during the playback range.')
+        return base64.b64decode(data, validate=True)
+
     def read(self, version, offset, count):
         start = monotonic()
         if getattr(self.client, 'supports_download_streams', False):
@@ -201,9 +217,29 @@ def run_download(root, source, path, destination, target, cancelled, progress, o
         if 0 <= size < MINIMUM:
             return False
     queue = queue or mobile_queue(root, source)
+    listing = transfer_listing(progress)
+    playback = None
+    if listing is not None and (not destination.private or getattr(source.client, 'supports_streaming', False)):
+        size = queue.load(key)['source']['size'] if key else job['source']['size'] if job else size
+        playback = listing.member(path, size, source)
+        if destination.private:
+            record = destination.record(target)
+            grant = destination.capture_access(target)
+            playback.destination_gate = destination.privacy_gate
+            playback.destination_grant = grant
+            playback.privacy_gate = playback.privacy_gate or destination.privacy_gate
+            playback.session_only |= destination.session_only
+
+            def decode(stream, start, count):
+                grant()
+                reply = source.client.request('crypt_range', remote=record['remote'], identity=record['identity'],
+                    path=record['encrypted_path'], fd=stream.fileno(), offset=start, count=count)
+                grant()
+                return base64.b64decode(reply['data'], validate=True)
+            playback.decode = decode
     recover(queue, selection, physical, lambda: work.enter_context(NativeRanges(
         source, path, destination, getattr(options, 'bw_limit', None), check)),
-        check=check, progress=report, key=key, verify_progress=verify_progress)
+        check=check, progress=report, key=key, verify_progress=verify_progress, playback=playback)
     return True
 
 
