@@ -23,7 +23,8 @@ TRANSFER_DIAGNOSTIC_DELAY = 15
 
 def signal_transfer_stall(surface):
     """Keep host diagnostics when bounded app recovery rescues the screen."""
-    if sys.platform == 'ios' and not getattr(surface, '_native_stall_capture_sent', False):
+    if (sys.platform == 'ios' and not getattr(surface, 'injected_renderer_stall', False)
+            and not getattr(surface, '_native_stall_capture_sent', False)):
         surface._native_stall_capture_sent = True
         print('LOGISTICS_NATIVE_WEBVIEW_STALL=' + json.dumps(dict(
             pid=os.getpid(), expected='Transfer details', sent_ns=time.time_ns())), flush=True)

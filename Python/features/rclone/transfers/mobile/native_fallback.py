@@ -79,15 +79,8 @@ class NativeTransferFallback(toga.Box):
                                       foreground='accent', eink_outlined=False)
         self.review_page = self.label('', size=13, muted=True)
         self.review_navigation = toga.Box(style=Pack(direction=ROW, gap=8))
-        self.finished_group = toga.Box(style=Pack(direction=COLUMN, gap=8))
-        self.finished_rows = toga.Box(style=Pack(direction=COLUMN, gap=6))
-        self.finished_search = toga.TextInput(placeholder='Search finished files')
+        self.finished_group = None
         self.finished_signature = None
-        async def search_finished(widget, **kwargs):
-            if self.surface is not None:
-                await self.surface.dispatch('find-finished', dict(query=widget.value))
-        self.finished_search.on_change = search_finished
-        self.finished_group.add(self.label('Finished copying', size=17, bold=True), self.finished_search, self.finished_rows)
         self.review_filters = None
         self.history_signature = None
         self.active_card = None
@@ -370,10 +363,22 @@ class NativeTransferFallback(toga.Box):
         page, count = model.get('finished_page', 0), model.get('finished_count', 0)
         query = model.get('finished_query', '')
         if not rows and not query:
-            if self.finished_group.parent is self.body:
+            if self.finished_group is not None and self.finished_group.parent is self.body:
                 self.body.remove(self.finished_group)
             self.finished_signature = None
             return
+        if self.finished_group is None:
+            # Setup and review should mount without building detached progress controls.
+            self.finished_rows = toga.Box(style=Pack(direction=COLUMN, gap=6))
+            self.finished_search = toga.TextInput(placeholder='Search finished files')
+
+            async def search_finished(widget, **kwargs):
+                if self.surface is not None:
+                    await self.surface.dispatch('find-finished', dict(query=widget.value))
+
+            self.finished_search.on_change = search_finished
+            self.finished_group = toga.Box(children=[self.label('Finished copying', size=17, bold=True),
+                self.finished_search, self.finished_rows], style=Pack(direction=COLUMN, gap=8))
         signature = rows, page, count, query
         if signature == self.finished_signature:
             return
@@ -653,8 +658,11 @@ class NativeTransferFallback(toga.Box):
         if self.active_card is not None:
             clear_text(self.active_card)
             self.remove_active_card()
-        self.finished_search.value = ''
-        for section in (self.rows, self.finished_rows, self.history, self.buttons):
+        if self.finished_group is not None:
+            self.finished_search.value = ''
+            clear_text(self.finished_rows)
+            self.finished_rows.clear()
+        for section in (self.rows, self.history, self.buttons):
             clear_text(section)
             section.clear()
         if self.review_filters is not None:

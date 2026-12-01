@@ -24,6 +24,8 @@ from . import start_native_check
 
 
 class StalledSurface(renderer.TransferSurface):
+    injected_renderer_stall = True
+
     def create_web(self):
         super().create_web()
         async def unanswered(script):
@@ -61,9 +63,9 @@ async def exercise_recovery(app):
             surfaces.append(surface)
             surface.update(model)
             app.show_view(surface, route='transfer-recovery', title='Transfer')
-            # Both forced recoveries need a watchdog turn and native view retirement.
-            # Give those steps one normal renderer window on slower simulators.
-            await wait_until(lambda: surface.native_fallback, timeout=previous_timeout, interval=.05,
+            # Bound the assertion by both normal renderer windows, including
+            # retiring two native views and attaching the replacement controls.
+            await wait_until(lambda: surface.native_fallback, timeout=2 * previous_timeout, interval=.05,
                              message=lambda: f'Native {model["mode"]} fallback did not mount '
                                              f'after {surface.recovery_count} recoveries.')
             assert surface.recovery_count == 2 and surface.web is None
@@ -89,6 +91,7 @@ async def exercise_recovery(app):
         assert completed['revision'] > proof['revision'] and fallback.amount.text == '100%'
         assert list(buttons_by_action(fallback)) == ['Continue browsing']
         result['progress_controls'] = True
+        surface.dispose()
 
         review = await recover(dict(mode='review', workspace='Review fixture', operation='Push',
             source='Local/private', destination='QA:', can_confirm=True, complete=True,
