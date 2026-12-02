@@ -36,15 +36,15 @@ def generate(folder, count):
         )
 
 
-async def pinch(web, apple):
+async def pinch(web, apple, zoom_expression="window.notesGraph.diagnostics().camera.z"):
     """Deliver a two-contact spread and verify the production plot camera."""
     geometry = json.loads(
         await web.evaluate_javascript("""
         JSON.stringify((()=>{const r=document.querySelector('canvas').getBoundingClientRect();
-          return {x:r.left+r.width/2,y:r.top+r.height/2,width:innerWidth,
-                  zoom:window.notesGraph.diagnostics().camera.z};})())
+          return {x:r.left+r.width/2,y:r.top+r.height/2,width:innerWidth};})())
     """)
     )
+    initial_zoom = await web.evaluate_javascript(zoom_expression)
     if apple:
         # WKWebView declines pointer capture for synthetic contact IDs.
         await web.evaluate_javascript("""
@@ -118,9 +118,9 @@ async def pinch(web, apple):
                 event.recycle()
             await asyncio.sleep(0.05)
         source = "Android touchscreen MotionEvent"
-    zoom = await web.evaluate_javascript("window.notesGraph.diagnostics().camera.z")
-    assert zoom > geometry["zoom"] * 1.2, (geometry["zoom"], zoom)
-    return dict(source=source, before=geometry["zoom"], after=zoom)
+    zoom = await web.evaluate_javascript(zoom_expression)
+    assert zoom > initial_zoom * 1.2, (initial_zoom, zoom)
+    return dict(source=source, before=initial_zoom, after=zoom)
 
 
 async def check_notes_graph(probe, owner, root, evidence):
