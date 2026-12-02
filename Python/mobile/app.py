@@ -258,7 +258,7 @@ class LogisticsMobile(ManagedDocumentWorkflows, ReaderLifecycle, ReaderWorkspace
         self.navigation_generation = 0
         workspace_root = getattr(self, 'workspace_root', root)
         models = self.__dict__.pop('_startup_models', None)
-        primary = self.original_window()
+        primary = LogisticsMobile.original_window(self)
         if primary is not self:
             from .preferences import WindowPreferences
             preferences = WindowPreferences(primary.preferences, self)
@@ -284,7 +284,7 @@ class LogisticsMobile(ManagedDocumentWorkflows, ReaderLifecycle, ReaderWorkspace
             from services.documents.migrations.references import upgrade_local_references
             upgrade_local_references(root)
         from .recent_documents import RecentDocuments, MAX_RECENT
-        primary = self.original_window()
+        primary = LogisticsMobile.original_window(self)
         self.recent_documents = models['recent'] if models is not None else RecentDocuments(
             workspace_root, private_root=root, shared=primary.recent_documents if primary is not self else None)
         self.workspace = models['workspace'] if models is not None else Workspace(workspace_root)

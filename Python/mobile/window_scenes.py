@@ -156,6 +156,10 @@ class SceneManager:
                 pass
 
     def preferences_changed(self, origin, keys):
+        # Feature changes already coordinate checks and rendering for all hosts.
+        keys = keys - {'disabled_features'}
+        if not keys:
+            return
         origin = origin or self.app
         for host in tuple(self.owners.hosts.values()):
             if host is not origin:

@@ -337,22 +337,22 @@ class MobileFeatureTests(unittest.TestCase):
         self.assertTrue(app.feature_enabled('comics'))
         self.assertIn('Disk full', app.settings_status.text)
 
-    def test_scene_windows_share_feature_choices_but_keep_other_preferences(self):
+    def test_scene_windows_share_feature_choices_and_device_preferences(self):
         from types import SimpleNamespace
         from mobile.feature_settings import set_enabled
+        from mobile.preferences import WindowPreferences
         from mobile.workspace import Workspace, Session
         app = self.app
         directory = self.root / 'Windows/secondary'
-        preferences = Preferences(directory)
-        preferences.save(text_font_size='24')
-        preferences.feature_preferences = app.preferences
-        other = SimpleNamespace(preferences=preferences, workspace=Workspace(directory), scene_manager=app.scene_manager)
+        app.preferences.save(text_font_size='24')
+        other = SimpleNamespace(workspace=Workspace(directory), scene_manager=app.scene_manager)
+        other.preferences = WindowPreferences(app.preferences, other)
         with patch.object(app.scene_manager.owners, 'hosts', {'primary': app, 'secondary': other}):
             set_enabled(other, 'notebooks', False, refresh=False)
             self.assertFalse(app.feature_enabled('notebooks'))
             self.assertFalse(enabled(other.preferences, 'notebooks'))
             self.assertFalse(enabled(Preferences(self.root), 'notebooks'))
-            self.assertEqual(Preferences(directory).values['text_font_size'], '24')
+            self.assertEqual(other.preferences.values['text_font_size'], '24')
             other.workspace.sessions['active'] = Session('active', 'notebook', 'a' * 32, 'notebook', title='Drawing')
             with self.assertRaisesRegex(ValueError, 'Close the open Notebooks'):
                 app.set_feature_enabled('notebooks', False, refresh=False)
