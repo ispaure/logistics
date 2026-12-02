@@ -258,6 +258,7 @@ function labels(m) {
 onmessage = ({data: m}) => {
   try {
     if (m.kind === "data") {
+      if (["rows", "bodies", "remove"].includes(m.event)) complete = false;
       let chunk = chunks.get(m.event) || [];
       chunk.push(m.text);
       if (!m.last) {
@@ -320,6 +321,12 @@ onmessage = ({data: m}) => {
       } else if (m.event === "error") {
         complete = false;
         files.clear();
+        stable.clear();
+        nodes = [];
+        links = [];
+        chosen = null;
+        clearInterval(historyStep);
+        generation++;
         postMessage({kind: "failure", message: data});
       }
     } else if (m.kind === "stopTimeline") {
