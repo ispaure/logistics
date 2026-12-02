@@ -1,0 +1,160 @@
+"""Touch and keyboard Bases table embedded in the guarded Notes document pane."""
+
+import asyncio
+from uuid import uuid4
+
+from toga.style import Pack
+from commonUtils.persistence.text import decode_bytes
+from commonUtils.runtime.operations import OperationCancelled
+from commonUtils.ui.native.inline_html import set_inline_html
+from services.documents.mobile_views import document_webview, retire_webview
+from services.documents.storage import DocumentResource
+from services.worker_retirement import drain_worker
+from ..base_config import MAX_BASE
+from ..bases import BaseSession
+from ..base_surface import execute, request, script, surface_html
+from ..preparation import PreparedDocument
+from .preparation import read_prepared
+
+
+class LibraryBase:
+    kind = "base"
+    owns_document_swipes = True
+
+    @classmethod
+    async def open(cls, browser, path):
+        epoch = browser.epoch
+
+        def cancelled():
+            return not browser.valid() or browser.epoch != epoch
+
+        def prepare():
+            result = PreparedDocument(path, cls.kind)
+            try:
+                resource = result.resource = DocumentResource(browser.provider, path, max_bytes=MAX_BASE)
+                snapshot = decode_bytes(resource.read(cancelled=cancelled), path=browser.provider.root / path)
+                session = BaseSession(browser.library, resource, snapshot, visible=browser.host.folder_visible)
+                result.rendered = session, session.model(cancelled)
+                return result
+            except BaseException:
+                result.close()
+                raise
+
+        result = await read_prepared(prepare)
+        try:
+            if cancelled():
+                raise ValueError("Notes Library closed.")
+            return cls(browser, *result.rendered)
+        except BaseException:
+            result.close()
+            raise
+
+    def __init__(self, browser, session, model):
+        self.library, self.session = browser, session
+        self.resource, self.model = session.resource, model
+        self.closed = self.busy = self.dirty = self.ready = False
+        self.worker = None
+        token = uuid4().hex
+        self.bridge = "https://logistics.invalid/bases/" + token + "/"
+        self.view = document_webview(
+            self.resource, on_navigation_starting=self.navigate, on_webview_load=self.loaded, style=Pack(flex=1)
+        )
+        set_inline_html(self.view, "https://logistics.invalid/bases/", surface_html(token, mobile=True))
+
+    def valid(self):
+        return not self.closed and self.library.valid()
+
+    async def loaded(self, widget, **kwargs):
+        if self.valid() and not self.ready and self.model is not None:
+            self.ready = True
+            try:
+                await self.view.evaluate_javascript(script("draw", self.model))
+            except Exception:
+                self.ready = False
+                if self.valid():
+                    self.library.notice.text = "The base table could not be displayed."
+
+    def changed(self, dirty):
+        self.dirty = dirty
+        if self.library.session is not None:
+            self.library.session.dirty = dirty
+
+    def navigate(self, widget, url, **kwargs):
+        if self.valid() and url.startswith(self.bridge):
+            event = url[len(self.bridge) :]
+            if event == "command" and not self.busy:
+                self.library.host.loop.create_task(self.perform())
+            elif event in ("draft", "clean"):
+                self.changed(event == "draft")
+        return False
+
+    async def flush(self):
+        if self.valid() and self.ready:
+            self.changed(bool(await self.view.evaluate_javascript("Base.dirty()")))
+
+    async def save(self, widget=None, **kwargs):
+        if not self.valid() or self.busy:
+            return False
+        if not self.dirty:
+            return True
+        return await self.perform(draft=True)
+
+    async def perform(self, draft=False):
+        if not self.valid() or self.busy:
+            return False
+        self.busy = True
+        open_path = None
+        task = None
+        try:
+            source = "Base.draft()" if draft else "Base.payload()"
+            raw = await self.view.evaluate_javascript(source)
+            action, args = request(raw)
+            if not self.valid():
+                return False
+            cancel = asyncio.Event()
+            task = self.worker = asyncio.create_task(
+                asyncio.to_thread(
+                    execute, self.session, action, args, lambda: cancel.is_set() or not self.valid()
+                )
+            )
+            try:
+                method, data = await asyncio.shield(task)
+            except asyncio.CancelledError:
+                cancel.set()
+                await drain_worker(task)
+                raise
+            if not self.valid():
+                return False
+            if method == "open":
+                await self.view.evaluate_javascript("Base.released()")
+                open_path = data
+            else:
+                await self.view.evaluate_javascript(script(method, data))
+                if method == "draw":
+                    self.model = data
+                    self.changed(False)
+        except (ValueError, OSError, TypeError, OperationCancelled) as error:
+            if self.valid():
+                self.library.notice.text = str(error)
+                await self.view.evaluate_javascript(script("failed", str(error)))
+            return False
+        finally:
+            self.busy, self.worker = False, None
+            if self.closed and self.resource is not None:
+                self.resource.close()
+                self.resource = None
+        if open_path is not None and self.valid():
+            return await self.library.open_note(open_path)
+        return True
+
+    def dispose(self):
+        if self.closed:
+            return
+        self.closed = True
+        self.view.on_navigation_starting = lambda widget, url, **kwargs: False
+        self.view.on_webview_load = None
+        retire_webview(self.view)
+        if self.worker is None and self.resource is not None:
+            self.resource.close()
+            self.resource = None
+        self.model = self.session = None

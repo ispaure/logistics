@@ -258,6 +258,13 @@ def copy_payload(payload, target, *, entry_point='tests.logisticsmobile.document
     if dependency.version != '26.3':
         raise ValueError('The probe requires the declared packaging==26.3 dependency.')
     shutil.copytree(dependency.locate_file('packaging'), target / 'packaging', dirs_exist_ok=True)
+    if entry_point.endswith('.notes_library_probe'):
+        # The cached test shell may predate the Bases YAML dependency.
+        yaml = distribution('ruamel.yaml')
+        if yaml.version != '0.19.1':
+            raise ValueError('The Notes probe requires ruamel.yaml==0.19.1.')
+        shutil.copytree(yaml.locate_file('ruamel/yaml'), target / 'ruamel/yaml',
+                        ignore=shutil.ignore_patterns('__pycache__'), dirs_exist_ok=True)
     if entry_point in (UNIFIED_PROGRESS_ENTRY, UNIFIED_PROGRESS_VIDEO_ENTRY):
         from tests.readers.video_fixtures import bundled_movie, multitrack_movie
         fixtures = target / 'tests/logisticsmobile/video-fixtures'

@@ -25,6 +25,8 @@ Tap a card before dragging it. Its lower-right handle resizes it. Hold another c
 
 ### Find notes and links
 
+To work with a `.base` file, open it in **Files**. Swipe the table horizontally and tap a column header to sort. The view picker and **View settings** stay above the table. [Tables and properties in a base](../user/bases.md)
+
 Open **Files** or swipe right across a note. Open **Links** or swipe left. Tap outside a floating panel to dismiss it. Wide layouts show Files beside the document.
 
 - **Search** offers **File names** and **In documents**, including unopened folders. Use **Show more notes** for additional results. Unlocked LocalCrypt filenames use the [protected search cache](../../rclone/user_mobile/localcrypt.md).

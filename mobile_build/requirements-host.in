@@ -7,4 +7,5 @@ markdown-it-py==4.2.0
 pygments==2.19.2
 pypdf==6.21.0
 packaging==26.3
+ruamel.yaml==0.19.1
 -r requirements-testflight.txt
