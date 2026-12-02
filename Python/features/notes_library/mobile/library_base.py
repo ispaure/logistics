@@ -7,7 +7,7 @@ from toga.style import Pack
 from commonUtils.persistence.text import decode_bytes
 from commonUtils.runtime.operations import OperationCancelled
 from commonUtils.ui.native.inline_html import set_inline_html
-from services.documents.mobile_views import document_webview, retire_webview
+from services.documents.mobile_views import retire_webview
 from services.documents.storage import DocumentResource
 from services.worker_retirement import drain_worker
 from ..base_config import MAX_BASE
@@ -15,6 +15,8 @@ from ..bases import BaseSession
 from ..base_surface import execute, request, script, surface_html
 from ..preparation import PreparedDocument
 from .preparation import read_prepared
+
+CONTENT_URL = "https://logistics.invalid/bases/"
 
 
 class LibraryBase:
@@ -55,24 +57,32 @@ class LibraryBase:
         self.closed = self.busy = self.dirty = self.ready = False
         self.worker = None
         token = uuid4().hex
-        self.bridge = "https://logistics.invalid/bases/" + token + "/"
-        self.view = document_webview(
-            self.resource, on_navigation_starting=self.navigate, on_webview_load=self.loaded, style=Pack(flex=1)
+        self.bridge = CONTENT_URL + token + "/"
+        self.view = browser.access.webview(
+            max_bytes=MAX_BASE, on_navigation_starting=self.navigate, style=Pack(flex=1)
         )
-        set_inline_html(self.view, "https://logistics.invalid/bases/", surface_html(token, mobile=True))
+        set_inline_html(self.view, CONTENT_URL, surface_html(token, mobile=True))
+        self.startup = browser.host.loop.create_task(self.load(token))
 
     def valid(self):
         return not self.closed and self.library.valid()
 
-    async def loaded(self, widget, **kwargs):
-        if self.valid() and not self.ready and self.model is not None:
-            self.ready = True
-            try:
-                await self.view.evaluate_javascript(script("draw", self.model))
-            except Exception:
-                self.ready = False
-                if self.valid():
-                    self.library.notice.text = "The base table could not be displayed."
+    async def load(self, token):
+        # A native load callback can refer to the initial blank document.
+        try:
+            async with asyncio.timeout(15):
+                while self.valid():
+                    if await self.view.evaluate_javascript("window.Base?.token") == token:
+                        if self.valid():
+                            drawn = await self.view.evaluate_javascript(script("draw", self.model))
+                            if not drawn:
+                                raise ValueError("The base table could not be displayed.")
+                            self.ready = self.valid()
+                        return
+                    await asyncio.sleep(.05)
+        except (OSError, RuntimeError, TimeoutError, ValueError) as error:
+            if self.valid():
+                self.library.notice.text = str(error) or "The base table could not be displayed."
 
     def changed(self, dirty):
         self.dirty = dirty
@@ -80,6 +90,8 @@ class LibraryBase:
             self.library.session.dirty = dirty
 
     def navigate(self, widget, url, **kwargs):
+        if self.valid() and url in ("about:blank", CONTENT_URL, "app-document://logistics.invalid/bases/"):
+            return True
         if self.valid() and url.startswith(self.bridge):
             event = url[len(self.bridge) :]
             if event == "command" and not self.busy:
@@ -151,6 +163,7 @@ class LibraryBase:
         if self.closed:
             return
         self.closed = True
+        self.startup.cancel()
         self.view.on_navigation_starting = lambda widget, url, **kwargs: False
         self.view.on_webview_load = None
         retire_webview(self.view)
