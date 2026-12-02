@@ -236,8 +236,18 @@ class BaseTests(unittest.TestCase):
         self.assertTrue(row.evaluate(compile_expression('due < date("2026-04-20T13:00:00-04:00")')))
         self.assertTrue(row.evaluate(compile_expression('date(due) == now()')))
         self.assertTrue(row.evaluate(compile_expression('date("2026-04-19") < now()')))
+        with self.assertRaisesRegex(ExpressionError, "duration arithmetic"):
+            row.evaluate(compile_expression('now() + "1 day"'))
         with self.assertRaisesRegex(ExpressionError, "formula name"):
             row.evaluate(compile_expression('formula[fields]'))
+
+    def test_invalid_display_settings_still_expose_the_source_for_repair(self):
+        source = "properties: [wrong]\nviews: [{name: Repairs, type: table}]\n"
+        model = self.session.command("source", {"source": source})
+        self.assertIn("YAML mapping", model["error"])
+        self.assertEqual(model["source"], self.session.snapshot.text)
+        self.assertEqual(model["views"], ["Repairs"])
+        self.assertFalse(self.session.command("source", {"source": SOURCE})["error"])
 
     def test_manual_group_order_empty_groups_limit_unknown_and_bounded_filters(self):
         doc = configuration(SOURCE)

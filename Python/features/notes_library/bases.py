@@ -129,6 +129,8 @@ class Projection:
     def __init__(self, data, view, records, root, context_path, cancelled):
         self.rows, self.errors = [], set()
         self.columns, self.available = column_names(view), set(FILE_KEYS)
+        if "properties" in data and not isinstance(data["properties"], Mapping):
+            raise ValueError("Properties configuration must be a YAML mapping.")
         sort = sort_keys(view)
         groups = view.get("groupBy")
         group_key = None
@@ -299,7 +301,7 @@ class BaseSession:
         model.update(
             views=[str(v.get("name", "Untitled")) for v in self.data["views"]],
             index=self.index,
-            layout=view.get("type", "table"),
+            layout=str(view.get("type", "table")),
             globalFilter=dump_yaml(self.data["filters"]) if "filters" in self.data else "",
             viewFilter=dump_yaml(view["filters"]) if "filters" in view else "",
         )
@@ -311,7 +313,8 @@ class BaseSession:
         start = self.page * PAGE
         sizes = view.get("columnSize") or {}
         sizes = (
-            {property_key(k): v for k, v in sizes.items() if isinstance(k, str) and isinstance(v, int)}
+            {property_key(k): v for k, v in sizes.items()
+             if isinstance(k, str) and 0 < len(k) <= 512 and isinstance(v, int)}
             if isinstance(sizes, Mapping)
             else {}
         )

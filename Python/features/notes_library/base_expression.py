@@ -268,6 +268,8 @@ class Evaluation:
                     return {"<": a < b, ">": a > b, "<=": a <= b, ">=": a >= b}[op]
                 except TypeError:
                     return False
+            if isinstance(a, date) or isinstance(b, date):
+                raise ExpressionError("Date and duration arithmetic is unsupported in Logistics.")
             if op == "+" and (isinstance(a, str) or isinstance(b, str)):
                 if any(isinstance(v, str) and len(v) > 8192 for v in (a, b)):
                     raise ExpressionError("Calculated text exceeds 8192 characters.")
