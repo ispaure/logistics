@@ -139,7 +139,7 @@ def extend_graph_canvas(container):
     if container.content is None:
         return False
     root = container.content.interface
-    view = next((child for child in root.children if getattr(child, '_graph_canvas', False)), None)
+    view = next((child for child in getattr(root, 'children', ()) if getattr(child, '_graph_canvas', False)), None)
     if view is None:
         return False
     from math import ceil

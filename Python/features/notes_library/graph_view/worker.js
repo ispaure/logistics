@@ -30,6 +30,51 @@ function initial(id) {
   // Independent axes and a soft center avoid the original circular seed.
   return [(next() + next() - 1) * 500, (next() + next() - 1) * 420];
 }
+
+function neighborhoods(adjacency, index) {
+  const groups = nodes.map((_, i) => i), sizes = new Int32Array(nodes.length).fill(1);
+  const neighbors = nodes.map(n => [...adjacency.get(n.id)].map(id => index.get(id))
+                                                            .filter(i => i !== undefined));
+  const limit = Math.max(16, Math.ceil(2.5 * Math.sqrt(nodes.length)));
+  // Let strongly linked neighbors choose a shared anchor, without letting a
+  // hub absorb the entire vault. The spring pass still sees every edge.
+  for (let pass = 0; pass < 5; pass++) {
+    let changed = false;
+    for (let offset = 0; offset < nodes.length; offset++) {
+      const i = pass % 2 ? nodes.length - 1 - offset : offset;
+      const current = groups[i], votes = new Map();
+      for (const peer of neighbors[i]) {
+        const group = groups[peer];
+        if (group === current || sizes[group] < limit)
+          votes.set(group, (votes.get(group) || 0) + 1 / Math.sqrt(1 + nodes[peer].degree));
+      }
+      let best = current, score = 0;
+      for (const [group, weight] of votes) {
+        const support = weight / (1 + .065 * sizes[group]);
+        if (support > score || (support === score && group === current)) {
+          best = group;
+          score = support;
+        }
+      }
+      if (best !== current) {
+        sizes[current]--;
+        sizes[best]++;
+        groups[i] = best;
+        changed = true;
+      }
+    }
+    if (!changed)
+      break;
+  }
+  const extent = Math.max(.65, Math.min(2, Math.sqrt(nodes.length / 1100)));
+  nodes.forEach((node, i) => {
+    const group = groups[i], seed = nodes[group].seed;
+    node.group = group;
+    node.anchor = seed.map(value => value * extent);
+    node.grouped = sizes[group] > 1;
+  });
+}
+
 function rebuild() {
   if (!complete)
     return;
@@ -149,6 +194,7 @@ function rebuild() {
         ...(group ? group[1] : rgb(palette[row.kind])), radius);
   }
   nodes = nextNodes;
+  neighborhoods(adjacency, index);
   const pairs = [];
   links = [];
   for (const [a, b] of edges)
@@ -159,7 +205,8 @@ function rebuild() {
     }
   positions = new Float32Array(2 * nodes.length);
   velocities = new Float32Array(positions.length);
-  nodes.forEach((n, i) => positions.set(stable.get(n.id) || n.seed, i * 2));
+  nodes.forEach((n, i) => positions.set(stable.get(n.id) || n.seed.map(
+      (value, axis) => n.anchor[axis] + (n.grouped ? value * .28 : 0)), i * 2));
   for (const id of stable.keys())
     if (!files.has(id) && !candidates.has(id))
       stable.delete(id);
@@ -217,8 +264,9 @@ function step() {
   for (let i = 0; i < nodes.length; i++) {
     const j = 2 * i, x = positions[j], y = positions[j + 1], n = nodes[i];
     const radiusScale = (settings.size ?? 1) * 1.65, maxGap = 5 + (n.radius + 14) * radiusScale;
-    let fx = (n.seed[0] * .38 - x) * settings.center * .0017;
-    let fy = (n.seed[1] * .38 - y) * settings.center * .0017;
+    const center = settings.center * (n.grouped ? .007 : .0019);
+    let fx = (n.anchor[0] - x) * center;
+    let fy = (n.anchor[1] - y) * center;
     function push(dx, dy, count, gap = 0) {
       const d2 = dx * dx + dy * dy, distance = Math.max(.001, Math.sqrt(d2));
       const force = Math.min(3, charge * count / (d2 + 90)) + .24 * Math.max(0, gap - distance);
@@ -253,9 +301,10 @@ function step() {
     const i = 2 * a, j = 2 * b, dx = positions[j] - positions[i],
           dy = positions[j + 1] - positions[i + 1];
     const distance = Math.max(1, Math.hypot(dx, dy));
-    const length = settings.distance * (.8 + Math.abs(nodes[a].seed[0] - nodes[b].seed[0]) / 880)
+    const between = nodes[a].group !== nodes[b].group;
+    const length = settings.distance * ((between ? 1.7 : .8) + Math.abs(nodes[a].seed[0] - nodes[b].seed[0]) / 880)
         + nodes[a].radius + nodes[b].radius;
-    const pull = (distance - length) / distance * .075 * settings.attract * cooling;
+    const pull = (distance - length) / distance * (between ? .026 : .075) * settings.attract * cooling;
     const f = pull / Math.sqrt(Math.max(1, Math.min(nodes[a].degree, nodes[b].degree)));
     velocities[i] += dx * f;
     velocities[i + 1] += dy * f;

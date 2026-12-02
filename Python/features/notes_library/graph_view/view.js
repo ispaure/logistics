@@ -70,7 +70,9 @@ function pickList(node, keep = false) {
 function selection(m) {
   selected = m.i;
   selectedNode = m.node;
-  $("selection").textContent = m.node ? m.node.path : "";
+  const name = $("selection");
+  name.textContent = m.node ? (m.node.kind === "tag" ? m.node.path : m.node.path.split("/").pop()) : "";
+  name.title = m.node?.path || "";
   $("open").hidden = !m.node || !["note", "canvas", "attachment"].includes(m.node.kind);
   document.querySelector(".neighborList").replaceChildren(...m.nearby.map(n => pickList(n, true)));
   $("neighbors").hidden = !m.node;

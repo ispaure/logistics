@@ -142,7 +142,8 @@ def run(args, scratch):
             drawn,
             diagnostics(),
         )
-        wait(lambda: js("document.querySelectorAll('#labels span').length") > 0)
+        wait(lambda: diagnostics().get("ticks", 0) >= 180)
+        assert js("document.querySelectorAll('#labels span').length") == 0
         stats = diagnostics()
         cold = time.monotonic() - started
         print(f"Graph ready: {stats['nodes']} nodes, {stats['renderer']}", flush=True)
@@ -164,6 +165,10 @@ def run(args, scratch):
             "viewport": js("JSON.stringify([innerWidth,innerHeight,devicePixelRatio])"),
         }
         owner.grab().save(str(results / "graph-open.png"))
+        js("for (let i = 0; i < 5; i++) document.getElementById('plus').click()")
+        wait(lambda: js("document.querySelectorAll('#labels span').length") > 0)
+        owner.grab().save(str(results / "graph-labels.png"))
+        js("document.getElementById('fit').click()")
         # Use the rendered search control and verify its filtered graph.
         js(
             "document.getElementById('query').value='file:Isolated';document.getElementById('query').dispatchEvent(new Event('input'));"
