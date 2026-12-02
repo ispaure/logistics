@@ -1,0 +1,328 @@
+"""Session-owned graph feed. Provider I/O, parsing, diffs and encoding run off the UI thread."""
+
+import json
+import posixpath
+import secrets
+from dataclasses import dataclass
+from functools import lru_cache
+from pkgutil import get_data
+from queue import Empty, Full, Queue
+from threading import Event, Lock, Thread
+
+from commonUtils.runtime.operations import OperationCancelled, check_cancelled
+from services.documents.storage import DocumentResource
+
+from .catalog import Catalog, allowed, canvas_content, markdown_scopes
+from .notes import operation
+
+CHUNK = 32 * 1024
+
+
+@lru_cache(maxsize=1)
+def template():
+    def asset(name):
+        data = get_data(__package__, "graph_view/" + name)
+        if data is None:
+            raise ValueError("The packaged graph viewer could not be loaded.")
+        return data.decode("utf-8")
+
+    html = asset("view.html")
+    for name in ("query", "worker", "draw", "view"):
+        html = html.replace("/* " + name + ".js */", asset(name + ".js"))
+    return html
+
+
+def graph_html(token, active=None, *, dark=None, reduced=False):
+    theme = "auto" if dark is None else "dark" if dark else "light"
+    return (
+        template()
+        .replace("GRAPH_TOKEN", token)
+        .replace("GRAPH_THEME", theme)
+        .replace("GRAPH_REDUCED", json.dumps(bool(reduced)))
+        .replace(
+            "GRAPH_ACTIVE",
+            json.dumps(active, ensure_ascii=True).replace("<", "\\u003c"),
+        )
+    )
+
+
+def vault_exclusions(library, cancelled):
+    """Read only the vault's explicit graph/search exclusions, under the provider lease."""
+    path = posixpath.join(library.root, ".obsidian", "app.json")
+    try:
+        with DocumentResource(
+            library.provider, path, independent=False, max_bytes=256 * 1024
+        ) as resource:
+            value = json.loads(resource.read(cancelled=cancelled))
+    except (FileNotFoundError, NotADirectoryError):
+        return []
+    if not isinstance(value, dict):
+        raise ValueError("Cannot read the vault exclusion settings.")
+    patterns = value.get("userIgnoreFilters", [])
+    if not isinstance(patterns, list) or any(not isinstance(s, str) for s in patterns):
+        raise ValueError("Cannot read the vault exclusion settings.")
+    return patterns
+
+
+@dataclass
+class GraphMessage:
+    kind: str
+    text: str
+    last: bool
+
+
+class GraphFeed:
+    def __init__(self, library, visible=lambda path, **kw: True):
+        self.library, self.visible = library, visible
+        self.token = secrets.token_hex(16)
+        self.output = Queue(maxsize=4)
+        self.stopped, self.wake = Event(), Event()
+        self._lock = Lock()
+        self._refresh = True
+        self._restart = self._timeline = False
+        self._text = self._scopes = False
+        self._admitted = frozenset()
+        self._release = getattr(library.provider, "acquire", lambda: lambda: None)()
+        library.connection_index.watch(self.wake)
+        self.thread = Thread(target=self._run, name="Notes graph index", daemon=True)
+        self.thread.start()
+
+    def cancelled(self):
+        return self.stopped.is_set() or self.library._links_closed
+
+    def openable(self, path):
+        with self._lock:
+            return (
+                not self.cancelled()
+                and isinstance(path, str)
+                and path in self._admitted
+                and allowed(self.library, path, self.visible)
+            )
+
+    def request(self, kind):
+        with self._lock:
+            if kind in ("refresh", "reload"):
+                self._refresh = True
+            if kind == "reload":
+                self._restart = True
+            if kind in ("contents", "contexts"):
+                self._text = True
+            if kind == "contexts":
+                self._scopes = True
+            if kind == "timeline":
+                self._timeline = True
+        self.wake.set()
+
+    def close(self):
+        self.stopped.set()
+        self.library.connection_index.unwatch(self.wake)
+        self.wake.set()
+        with self._lock:
+            self._admitted = frozenset()
+        while self.pop() is not None:
+            pass
+
+    def pop(self):
+        try:
+            return self.output.get_nowait()
+        except Empty:
+            return None
+
+    def _send(self, kind, value):
+        payload = json.dumps(
+            value, ensure_ascii=True, separators=(",", ":"), default=str
+        )
+        for start in range(0, len(payload), CHUNK):
+            message = GraphMessage(
+                kind, payload[start : start + CHUNK], start + CHUNK >= len(payload)
+            )
+            while True:
+                check_cancelled(self.cancelled)
+                try:
+                    self.output.put(message, timeout=0.05)
+                    break
+                except Full:
+                    continue
+
+    def _rows(self, catalog, paths, *, bodies=False, scopes=False):
+        batch, size = [], 0
+        for path in paths:
+            check_cancelled(self.cancelled)
+            row = catalog.rows[path]
+            if bodies:
+                if row["unreadable_text"]:
+                    continue
+                if row["kind"] == "note":
+                    text = self.library.read(path, cancelled=self.cancelled).decode(
+                        "utf-8-sig"
+                    )
+                elif row["kind"] == "canvas":
+                    text = canvas_content(self.library, path, self.cancelled)[0] or ""
+                else:
+                    continue
+                context = (
+                    markdown_scopes(text) if scopes and row["kind"] == "note" else None
+                )
+                data = [path, text, context]
+                size += len(text)
+            else:
+                data = dict(
+                    id=path,
+                    path=posixpath.relpath(path, self.library.root or "."),
+                    kind=row["kind"],
+                    tags=row["tags"],
+                    properties=row["properties"],
+                    links=row["links"],
+                    missing=[
+                        posixpath.relpath(dest, self.library.root or ".")
+                        for _, dest in row["unresolved"]
+                    ],
+                    created=row["ctime"],
+                )
+            batch.append(data)
+            if len(batch) >= 64 or size >= CHUNK:
+                self._send("bodies" if bodies else "rows", batch)
+                batch, size = [], 0
+        if batch:
+            self._send("bodies" if bodies else "rows", batch)
+
+    def _run(self):
+        catalog, generation, text_ready, scopes_ready = None, None, False, False
+        try:
+            while not self.cancelled():
+                with self._lock:
+                    refresh, self._refresh = self._refresh, False
+                    text_requested = self._text
+                    scopes_requested = self._scopes
+                    timeline, self._timeline = self._timeline, False
+                    if self._restart:
+                        catalog, text_ready, scopes_ready, self._restart = (
+                            None,
+                            False,
+                            False,
+                            False,
+                        )
+                stamp, changed = self.library.connection_index.changes(generation)
+                if (
+                    not refresh
+                    and not timeline
+                    and changed == set()
+                    and text_requested == text_ready
+                    and scopes_requested == scopes_ready
+                    and catalog is not None
+                ):
+                    self.wake.wait(0.25)
+                    self.wake.clear()
+                    continue
+                try:
+                    with operation(self.library.provider, self.cancelled):
+                        full = refresh or changed is None or catalog is None
+                        edits = (
+                            None if full else catalog.update(changed, self.cancelled)
+                        )
+                        rescan = full or edits is None
+                        if rescan:
+                            replacement = Catalog(self.library, self.visible).scan(
+                                self.cancelled
+                            )
+                            ignores = vault_exclusions(self.library, self.cancelled)
+                            if catalog is None:
+                                self._send("reset", ignores)
+                                edits = replacement.rows.keys()
+                            else:
+                                self._send("exclusions", ignores)
+                                self._send(
+                                    "remove",
+                                    list(catalog.rows.keys() - replacement.rows.keys()),
+                                )
+                                edits = [
+                                    path
+                                    for path, row in replacement.rows.items()
+                                    if row != catalog.rows.get(path)
+                                    or row["revision"] is None
+                                ]
+                            catalog = replacement
+                        else:
+                            # Backlinks are derived from outgoing edges in the worker.
+                            edits = changed
+                        if edits:
+                            self._rows(catalog, edits)
+                        new_search_data = (
+                            text_requested != text_ready
+                            or scopes_requested != scopes_ready
+                        )
+                        if text_requested and (edits or new_search_data):
+                            self._rows(
+                                catalog,
+                                catalog.rows if new_search_data else edits,
+                                bodies=True,
+                                scopes=scopes_requested,
+                            )
+                            text_ready = True
+                            scopes_ready = scopes_requested
+                        if rescan or edits or new_search_data:
+                            if rescan:
+                                admitted = frozenset(catalog.rows)
+                                with self._lock:
+                                    if self.cancelled():
+                                        return
+                                    self._admitted = admitted
+                            self._send(
+                                "complete",
+                                {"bodies": text_ready, "scopes": scopes_ready},
+                            )
+                        if timeline:
+                            self._send("timeline", self.chronology(catalog))
+                except OperationCancelled:
+                    return
+                except (OSError, ValueError, ImportError, RuntimeError) as error:
+                    catalog = None
+                    text_ready = scopes_ready = False
+                    with self._lock:
+                        self._admitted = frozenset()
+                    self._send("error", str(error))
+                    # Wait for an explicit refresh after an incomplete scan.
+                    while not self.cancelled():
+                        self.wake.wait(0.25)
+                        self.wake.clear()
+                        with self._lock:
+                            if self._refresh:
+                                break
+                generation = stamp
+                self.wake.wait(0.25)
+                self.wake.clear()
+        finally:
+            self._release()
+
+    def chronology(self, catalog):
+        from services.documents.locations import ordinary_index_provider
+
+        provider = self.library.provider
+        ordinary = ordinary_index_provider(provider)
+        dated = []
+        for path, row in catalog.rows.items():
+            check_cancelled(self.cancelled)
+            stamp = row["ctime"]
+            if stamp is None and ordinary:
+                try:
+                    stamp = getattr(
+                        provider.transfer_location(path).stat(), "st_birthtime", None
+                    )
+                except FileNotFoundError:
+                    continue
+            if stamp is not None:
+                dated.append([path, stamp])
+        return dated
+
+    def script(self, message):
+        return (
+            "window.notesGraph?.receive("
+            + json.dumps(self.token)
+            + ","
+            + json.dumps(message.kind)
+            + ","
+            + json.dumps(message.text)
+            + ","
+            + json.dumps(message.last)
+            + ")"
+        )

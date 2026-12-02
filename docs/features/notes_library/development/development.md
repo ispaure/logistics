@@ -33,6 +33,14 @@ The `json_canvas.py` source model preserves unknown JSON values, stable IDs, opt
 
 `canvas_assets/` draws visible cards and connections. File previews use admitted vault-root paths, a bounded in-memory image cache and existing file services. The Canvas file picker and `.base` projection receive the host visibility predicate. The desktop and mobile JSON Canvas suites cover the normal open route, moves, history, external saves and lock. The native `notes-library` probe exercises the embedded surface, preview and save lifecycle on its disposable device.
 
+## Graph rendering and search
+
+The graph reads the existing filename inventory under an admitted provider lease. The session connection index caches parsed Markdown and Canvas metadata by revision. The graph feed resolves links and reverse edges in a background thread. A path invalidation reparses the edited file and updates its affected edges. An unscoped change reconciles the inventory. Parsed metadata has an 8 MiB retention budget. One discovery pass admits up to 10,000 entries and 64 MiB of note and Canvas source.
+
+The worker receives at most one 32 KiB segment per host pump and builds filtered scenes with at most 24,000 nodes and 200,000 links. Text searches request document bodies on demand. Block, section and task operators additionally request Markdown token line ranges. The worker performs layout and picking. WebGL 2 draws points and instanced links from a shared position texture. The host keeps 30 accessible rows per list page and at most 22 labels on the plot. A graph close cancels reads, rejects stale host actions and retires its web surface. The provider lease outlives any cancelled read.
+
+Run `python3 dev.py test desktop --exact-file Python/tests/editing/test_notes_graph.py` and `python3 dev.py test mobile --exact-file mobile_build/tests/editing/test_notes_library_graph_mobile.py` for index, query and retirement regressions. The synthetic desktop probe in `Python/tests/editing/notes_graph_desktop_probe.py` uses Build Manager scratch. Its index mode counts cold, warm and single-edit reads. Its visible mode checks node and link pixels independently, reports the WebGL renderer, samples pan and zoom intervals and measures process-tree RSS. The mobile Notes Library probe records the mobile WebView renderer, per-layer coverage, frame intervals, update latency and app RSS where available.
+
 ## Navigation, search and links
 
 - `ui/notes_library.py` shares Files, Search and Calendar across tabs. `ui/document.py:NotesDocumentPane` owns each tab's editor, history, Links and lease. Normal navigation resolves Save/Discard/Cancel. Explicit new-tab navigation opens or focuses a separate pane.

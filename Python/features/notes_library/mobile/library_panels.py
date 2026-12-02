@@ -96,6 +96,8 @@ class LibraryPanels:
             getattr(state['rows'], 'native_list', state['scroll']) for state in self._row_panels.values()
         ))
         self._mount_panel_layout(tabs)
+        from .library_graph import install_graph_button
+        install_graph_button(self)
         self.search_mode.items = [_DOCUMENTS_SCOPE, _FILE_NAMES_SCOPE]
         self.search_mode.value = _FILE_NAMES_SCOPE
         self.search_mode.on_change = self.search_scope_changed
@@ -715,6 +717,8 @@ class LibraryPanels:
             self.sidebar.show(side)
 
     def clear_file_action(self):
+        if getattr(self, 'graph', None) is not None:
+            self.graph.close()
         self.clear_folder_chooser()
         self.file_action_request = getattr(self, 'file_action_request', 0) + 1
         self.file_action_view = None

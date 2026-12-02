@@ -1,0 +1,60 @@
+<!doctype html><html lang="en" data-theme="GRAPH_THEME"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; worker-src blob:; style-src 'unsafe-inline'; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<title>Library graph</title><style>
+*{box-sizing:border-box}html,body{height:100%;margin:0}html{color-scheme:light;--bg:#f5f7f8;--panel:#fff;--ink:#202a32;--sub:#495b68;--line:#c1cbd1;--accent:#215d91;--wash:#e4edf3}
+html[data-theme=dark]{color-scheme:dark;--bg:#171b1f;--panel:#22282e;--ink:#e5ebef;--sub:#b1bec6;--line:#46535c;--accent:#9cc7fa;--wash:#303c47}
+body{font:15px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg);display:flex;flex-direction:column}
+button,input,select,textarea{font:inherit;color:inherit}button{border:1px solid var(--line);background:var(--panel);border-radius:7px;min-height:40px;padding:0 10px;cursor:pointer}
+button:disabled{opacity:.48;cursor:default}button[aria-pressed=true]{background:var(--wash);border-color:var(--accent)}
+input,select,textarea{background:var(--panel);border:1px solid var(--line);padding:6px;border-radius:5px}input[type=range],input[type=checkbox]{accent-color:var(--accent)}
+:focus-visible{outline:3px solid var(--accent);outline-offset:1px}header{display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:6px;background:var(--panel);border-bottom:1px solid var(--line)}
+h1{font-size:16px;line-height:1.2;margin:0 4px}header input{flex:1;min-width:110px;height:40px}main{position:relative;min-height:0;flex:1;overflow:hidden}
+canvas,#labels{position:absolute;inset:0;width:100%;height:100%}canvas{touch-action:none}#labels{pointer-events:none;overflow:hidden}
+#labels span{position:absolute;left:0;top:0;white-space:nowrap;font-size:12px;color:var(--sub);text-shadow:0 0 3px var(--bg),0 0 4px var(--bg)}
+#zoom{position:absolute;bottom:8px;left:8px;display:flex;gap:3px}#zoom button{min-width:40px}
+aside{position:absolute;right:0;top:0;bottom:0;width:min(345px,100%);overflow:auto;background:var(--panel);border-left:1px solid var(--line);padding:10px;z-index:3}
+aside h2{font-size:16px;margin:0}aside .heading,footer,.row{display:flex;align-items:center;gap:8px}.heading{justify-content:space-between;margin-bottom:8px}
+details{border-top:1px solid var(--line);padding:8px 2px}summary{cursor:pointer;min-height:32px;font-weight:600;padding-top:6px}
+label{display:flex;align-items:center;justify-content:space-between;min-height:38px;gap:6px}label input[type=range]{max-width:48%}label.col{align-items:stretch;flex-direction:column;gap:4px}
+#groups .row{margin:5px 0}#groups input[type=search]{width:0;flex:1}input[type=color]{width:40px;padding:2px;height:38px}
+#listItems,.neighborList{display:grid;gap:3px}#listItems button,.neighborList button{text-align:left;overflow-wrap:anywhere}#nodeList input{width:100%;margin-bottom:6px}
+footer{background:var(--panel);border-top:1px solid var(--line);padding:5px 10px;min-height:37px;font-size:13px;color:var(--sub);flex-wrap:wrap}
+#selection{color:var(--ink);flex:1;overflow-wrap:anywhere}#notice:empty{display:none}#notice{padding:4px 8px;background:var(--wash);overflow-wrap:anywhere}
+[hidden]{display:none!important}@media(max-width:510px){header h1{flex:1}header input{order:4;flex-basis:100%}button{min-height:44px}#zoom{bottom:6px;left:6px}aside{width:min(355px,100%)}}
+</style></head><body>
+<header><button id="back" aria-label="Back to Notes Library">‹</button><h1>Library graph</h1>
+<input id="query" type="search" aria-label="Filter graph" placeholder="Filter graph">
+<button id="listToggle" aria-controls="nodeList" aria-pressed="false">Nodes</button>
+<button id="settingsToggle" aria-controls="settings" aria-pressed="false">Settings</button></header>
+<div id="notice" role="status">Indexing library…</div>
+<main><canvas tabindex="0" aria-label="Library graph. Use arrow keys to pan, plus and minus to zoom. Browse files with Nodes."></canvas><div id="labels" aria-hidden="true"></div>
+<div id="zoom"><button id="minus" aria-label="Zoom out">−</button><button id="plus" aria-label="Zoom in">+</button><button id="fit">Fit</button></div>
+<aside id="settings" hidden><div class="heading"><h2>Graph settings</h2><button data-close>Done</button></div>
+<details open><summary>Filters</summary>
+<label>Local graph <input id="local" type="checkbox"></label><label>Link depth <input id="depth" type="range" min="1" max="8" value="1"></label>
+<label>Tags <input id="tags" type="checkbox"></label><label>Attachments <input id="attachments" type="checkbox"></label>
+<label>Existing files only <input id="existing" type="checkbox"></label><label>Orphans <input id="orphans" type="checkbox" checked></label>
+<label class="col">Excluded paths <textarea id="exclude" rows="2" placeholder="One path, wildcard or /regex/ per line"></textarea></label></details>
+<details><summary>Color groups</summary><div id="groups"></div><button id="newGroup">Add color group</button></details>
+<details><summary>Display</summary><label>Link arrows <input id="arrows" type="checkbox"></label>
+<label>Label fade threshold <input id="fade" type="range" min="0" max="3" step=".1" value=".7"></label>
+<label>Node size <input id="size" type="range" min=".4" max="3" step=".1" value="1"></label>
+<label>Link thickness <input id="width" type="range" min=".5" max="5" step=".25" value="1"></label>
+<label>Pause layout <input id="reduced" type="checkbox"></label>
+<button id="timeline">Play creation history</button></details>
+<details><summary>Forces</summary>
+<label>Center force <input id="center" type="range" min="0" max="4" step=".1" value="1"></label>
+<label>Repel force <input id="repel" type="range" min="0" max="4" step=".1" value="1"></label>
+<label>Link force <input id="attract" type="range" min="0" max="4" step=".1" value="1"></label>
+<label>Link distance <input id="distance" type="range" min="15" max="180" value="65"></label></details>
+<div class="row"><button id="refresh">Refresh library</button><button id="defaults">Reset settings</button></div></aside>
+<aside id="nodeList" hidden><div class="heading"><h2>Nodes</h2><button data-close>Done</button></div>
+<input type="search" id="find" aria-label="Find a node" placeholder="Find a node"><div id="listItems"></div>
+<div class="row"><button id="prev">Previous</button><span id="range"></span><button id="next">Next</button></div>
+<details id="neighbors"><summary>Selected node’s connections</summary><div class="neighborList"></div></details></aside></main>
+<footer><span id="count" role="status"></span><span id="selection"></span><button id="open" hidden>Open file</button></footer>
+<script id="workerSource" type="text/plain">/* query.js */
+/* worker.js */</script><script>const sessionToken="GRAPH_TOKEN", activePath=GRAPH_ACTIVE, reduceByDefault=GRAPH_REDUCED;
+/* draw.js */
+/* view.js */</script></body></html>
