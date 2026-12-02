@@ -200,6 +200,23 @@ class ReaderProgressTests(unittest.TestCase):
 
 
 class ProviderProgressLifetimeTests(unittest.IsolatedAsyncioTestCase):
+    def test_encrypted_offline_comic_revision_survives_replaced_ciphertext(self):
+        from io import BytesIO
+        from types import SimpleNamespace
+        from mobile.provider_progress import provider_revision
+        from services.documents.mobile_reading import DocumentReadCapabilities
+
+        copies = SimpleNamespace(document_capabilities=DocumentReadCapabilities(True, False, True, True))
+        archive = b'first page' * 8192
+        source = SimpleNamespace(expected=(1, 2), path='Story.cbz', check=lambda: None,
+                                 open=lambda path: BytesIO(archive))
+        reader = SimpleNamespace(source=source, kind='.cbz')
+        first = provider_revision(copies, reader)
+        source.expected = (2, 3)
+        self.assertEqual(provider_revision(copies, reader), first)
+        archive = archive[:-1] + b'!'
+        self.assertNotEqual(provider_revision(copies, reader), first)
+
     def progress(self):
         from types import SimpleNamespace as NS
         from unittest.mock import Mock

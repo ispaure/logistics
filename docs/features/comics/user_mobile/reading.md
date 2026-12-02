@@ -16,6 +16,11 @@ Tap the page for controls. Use **Comic pages…** or the footer slider to jump t
 
 Use **Appearance → Comic page layout** for Single, Automatic or Two pages. Automatic uses a spread in wide panes. Landscape and ComicInfo DoublePage pages display alone. **Split wide pages in portrait** shows wide art as two overlapping halves, in reading order, with source-page numbers and a **1/2** or **2/2** badge. Use **Fit comic page** to resume swipes after panning. See [comic gestures](gestures.md) for the magnifier and boundary swipes.
 
+For a LocalCrypt comic, an unlocked password-protected credential ZIP allows
+Logistics to save the current page and bookmarks across restarts. Reading
+progress follows the unchanged comic if its LocalCrypt file is replaced with
+another copy of the same content.
+
 To inspect retained imports, open **Settings → Reset → Clear cached documents**. **Clear redundant copies…** removes verified duplicate copies and their reading records after confirmation. Changed copies, drafts and originals are kept.
 
 ### Edit comic metadata

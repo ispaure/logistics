@@ -35,7 +35,24 @@ def archive_revision(archive, names):
 
 def provider_revision(copies, reader):
     source = reader.source
-    if reading_capabilities(copies).private or getattr(reader, 'password', ''):
+    access = reading_capabilities(copies)
+    if access.private and access.offline and reader.kind in {'.cbz', '.zip'}:
+        try:
+            # LocalCrypt ciphertext can be copied or replaced without changing
+            # the comic. Use bounded samples of the decoded archive instead
+            # of the device and inode numbers of its ciphertext.
+            with source.open(source.path) as stream:
+                stream.seek(0, 2)
+                size = stream.tell()
+                digest = sha256(str(size).encode())
+                for offset in sorted({0, max(0, size // 2 - 32768), max(0, size - 65536)}):
+                    stream.seek(offset)
+                    digest.update(stream.read(65536))
+            source.check()
+            return ('mobile-private-comic', digest.hexdigest())
+        except (OSError, ValueError, AttributeError):
+            pass
+    if access.private or getattr(reader, 'password', ''):
         # Existing protected checkpoints are bound to the provider revision.
         return getattr(source, 'expected', None)
     if getattr(reader, 'book', None) is not None or reader.kind in {'.cbz', '.zip'}:
@@ -218,8 +235,11 @@ def open_provider_progress(app, copies, reader, key, *, check):
     if getattr(reader, 'password', '') and not reading_capabilities(copies).private:
         provider = PASSWORD_READER
         key = repr(document_identity(copies, key, app=app))
+    previous_revision = (reader.source.expected if isinstance(revision, tuple)
+                         and revision[:1] == ('mobile-private-comic',) else None)
     return open_progress(provider, key, app.private_root, kind=reader.kind or 'text',
-                         revision=revision, legacy_path=legacy, app=app, check=check)
+                         revision=revision, previous_revision=previous_revision,
+                         legacy_path=legacy, app=app, check=check)
 
 
 class ProviderProgress(ProgressWrites):

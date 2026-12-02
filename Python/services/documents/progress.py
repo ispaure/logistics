@@ -270,7 +270,7 @@ def _credential_revocation(chain, app):
 
 def open_progress(provider, path, root, *, kind, revision=None, app=None, check=None,
                   managed_roots=None, identity=None, legacy_path=None, locator_version=1,
-                  follow_local_rename=False):
+                  follow_local_rename=False, previous_revision=None):
     """Choose ordinary local, authorized ZIP, or session memory exactly once."""
     if not isinstance(kind, str) or not kind or len(kind) > 64:
         raise ValueError('Invalid reader locator kind.')
@@ -344,16 +344,18 @@ def open_progress(provider, path, root, *, kind, revision=None, app=None, check=
             stores = tuple(EncryptedCheckpoints(store, legacy_path, canonical[-2], namespace=alias)
                            for store in (encrypted, encrypted.bookmarks))
     return DocumentProgress(root, canonical, kind, locator_version, revision, mode,
-                            stores, validate, revoked, generation)
+                            stores, validate, revoked, generation, previous_revision=previous_revision)
 
 
 class DocumentProgress:
     """One open reader's handle to shared positions and independent bookmarks."""
 
-    def __init__(self, root, identity, kind, locator_version, revision, mode, stores, validate, revoked, generation):
+    def __init__(self, root, identity, kind, locator_version, revision, mode, stores, validate, revoked, generation,
+                 *, previous_revision=None):
         self.root, self.identity, self.kind = root, identity, kind
         self.locator_version = locator_version
         self.revision, self._legacy_revision = revision_binding(revision)
+        self._previous_binding = revision_binding(previous_revision) if previous_revision is not None else None
         self.mode, self._stores = mode, stores
         self._validate_access, self._revoked = validate, revoked
         self._owner = object()
@@ -393,7 +395,11 @@ class DocumentProgress:
             if type(record['version']) is not int or not isinstance(record.get('state'), dict):
                 raise ValueError('Invalid legacy reader state.')
             encode(record['state'])
-            return dict(record, revision=self.revision if record.get('revision') == self._legacy_revision else '',
+            raw = record.get('revision')
+            revision = self.revision if raw == self._legacy_revision else ''
+            if self._previous_binding is not None and raw == self._previous_binding[1]:
+                revision = self._previous_binding[0]
+            return dict(record, revision=revision,
                         locator_version=1, sequence=0)
         return checkpoint(record, identity, self.kind, self.generation if section == 0 else '')
 
@@ -416,9 +422,29 @@ class DocumentProgress:
                         except FileExistsError:
                             record = store.read()
         record = self._record(section, identity, record)
+        if (self.mode is ProgressMode.ENCRYPTED and self._is_previous_checkpoint(record)):
+            record = self._rebind_encrypted_checkpoint(section, store)
         if record['sequence']:
             _next_sequence(record['sequence'])
         return record
+
+    def _is_previous_checkpoint(self, record):
+        return (self._previous_binding is not None and record['revision'] == self._previous_binding[0]
+                and record['locator_version'] == self.locator_version)
+
+    def _rebind_encrypted_checkpoint(self, section, store):
+        with checkpoint_write_lock(self.root):
+            self._validate(section)
+            identity = store.identity()
+            original = store.read(identity)
+            original = self._record(section, original['identity'], original)
+            if not self._is_previous_checkpoint(original):
+                return original
+            updated = dict(version=2, identity=identity, kind=self.kind, locator_version=self.locator_version,
+                           revision=self.revision, sequence=original['sequence'] or 1,
+                           generation=self.generation if section == 0 else '', state=original['state'])
+            store.write(updated, lambda: self._validate(section))
+            return updated
 
     def _read_legacy_local(self, section, store):
         if store.legacy is None:
