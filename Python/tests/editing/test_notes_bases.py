@@ -173,6 +173,14 @@ class BaseTests(unittest.TestCase):
         self.assertEqual(path.read_bytes(), NEW_BASE)
         self.assertEqual(self.session.command("refresh", {})["views"], ["Table"])
 
+    def test_visible_parent_is_rechecked_before_acting_on_a_cached_row(self):
+        self.session.model()
+        self.session.visible = lambda path, **kwargs: path != "Work"
+        before = (self.root / "Work/C.md").read_bytes()
+        with self.assertRaisesRegex(ValueError, "no longer visible"):
+            self.session.command("property", {"row": 0, "column": "state", "value": "Closed"})
+        self.assertEqual((self.root / "Work/C.md").read_bytes(), before)
+
     def test_canvas_embedding_context_named_view_and_visibility(self):
         args = dict(visible=lambda p, **kw: not p.endswith("C.md"), cancelled=lambda: False)
         card = base_card(

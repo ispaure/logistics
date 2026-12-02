@@ -329,11 +329,11 @@ class Evaluation:
     def method(self, name, value, args):
         if name in ("inFolder", "hasProperty", "hasTag", "hasLink"):
             arity(args, 1, 32 if name == "hasTag" else 1)
-            if value is not self.file:
-                raise ExpressionError("This function requires the current file.")
+            if value is not self.file and value is not self.context.get("file"):
+                raise ExpressionError("This function requires a file.")
             arg = args[0]
             if name == "hasProperty":
-                return isinstance(arg, str) and arg in self.note
+                return isinstance(arg, str) and arg in value["properties"]
             if name == "inFolder":
                 folder, prefix = value["folder"], display(arg).strip("/")
                 return not prefix or folder == prefix or folder.startswith(prefix + "/")

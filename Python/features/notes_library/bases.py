@@ -338,10 +338,15 @@ class BaseSession:
         return model
 
     def target(self, args):
+        from .catalog import allowed
+
         index = args.get("row")
         if type(index) is not int or self.projection is None or not 0 <= index < len(self.projection.rows):
             raise ValueError("Refresh the base and select a row.")
-        return self.projection.rows[index]
+        row = self.projection.rows[index]
+        if not allowed(self.library, row.record["path"], self.visible):
+            raise ValueError("This file is no longer visible in the library. Refresh the base.")
+        return row
 
     def property(self, args):
         row = self.target(args)
