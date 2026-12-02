@@ -1,6 +1,6 @@
 # Library graph
 
-Open **Library graph** at the bottom-left of the desktop Notes sidebar. On mobile, open **Files** and tap the graph icon at the bottom. Larger circles have more connections. Select a circle to highlight its links. Choose **Open file** to visit it.
+Open **Library graph** at the bottom-left of the desktop Notes sidebar. On mobile, open **Files** and tap the graph icon at the bottom. The canvas fills the view behind the controls, with counts and the current selection along the bottom. Larger circles have more visible connections. Zoom in to reveal file names. Select a circle to highlight its links and choose **Open file** to visit it.
 
 Drag to pan. Pinch, scroll or use **+** and **−** to zoom. **Fit** brings the visible nodes into view. With keyboard focus on the plot, use the arrow keys to pan, hold **Shift** to move farther, press **Home** to fit and **Enter** to open the selection.
 

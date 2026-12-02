@@ -4,6 +4,7 @@ let settings = {}, ignores = [], textReady = false, scopesReady = false, asked =
 let nodes = [], links = [], positions = new Float32Array(), velocities = new Float32Array();
 let frames = 0, chosen = null, generation = 0, stable = new Map();
 let chronology = null, historyStep = null;
+const layoutSteps = 180;
 const tagId = t => "\0tag/" + t, missingId = p => "\0missing/" + p;
 function pattern(s) {
   if (s.startsWith("/") && s.endsWith("/") && s.length > 1)
@@ -20,8 +21,14 @@ function initial(id) {
   let hash = 2166136261;
   for (let i = 0; i < id.length; i++)
     hash = Math.imul(hash ^ id.charCodeAt(i), 16777619);
-  const angle = (hash >>> 0) * 2.39996323;
-  return [Math.cos(angle), Math.sin(angle)].map(x => x * Math.sqrt((hash >>> 8) % 1024) * 12);
+  function next() {
+    hash ^= hash << 13;
+    hash ^= hash >>> 17;
+    hash ^= hash << 5;
+    return (hash >>> 0) / 4294967296;
+  }
+  // Independent axes and a soft center avoid the original circular seed.
+  return [(next() + next() - 1) * 500, (next() + next() - 1) * 420];
 }
 function rebuild() {
   if (!complete)
@@ -127,17 +134,19 @@ function rebuild() {
                                     missing: "#81788a"
                                   };
   for (const [id, row] of candidates) {
-    const degree = adjacency.get(id).size;
+    const neighbors = adjacency.get(id);
+    const degree = scope ? [...neighbors].filter(id => scope.has(id)).length : neighbors.size;
     if ((scope && !scope.has(id)) ||
         (!settings.orphans && !degree && !(settings.local && id === settings.active)))
       continue;
     if (nextNodes.length >= 24000)
       throw Error("More than 24,000 nodes match. Narrow the graph filter.");
     index.set(id, nextNodes.length);
-    nextNodes.push({id, path: row.path, kind: row.kind, degree});
+    const radius = Math.min(14, 1.7 + Math.pow(degree, .65) * 1.0);
+    nextNodes.push({id, path: row.path, kind: row.kind, degree, radius, seed: initial(id)});
     const group = groups.find(([q]) => q.test(row));
     colors.push(
-        ...(group ? group[1] : rgb(palette[row.kind])), Math.min(15, 3.4 + Math.sqrt(degree)));
+        ...(group ? group[1] : rgb(palette[row.kind])), radius);
   }
   nodes = nextNodes;
   const pairs = [];
@@ -150,7 +159,7 @@ function rebuild() {
     }
   positions = new Float32Array(2 * nodes.length);
   velocities = new Float32Array(positions.length);
-  nodes.forEach((n, i) => positions.set(stable.get(n.id) || initial(n.id), i * 2));
+  nodes.forEach((n, i) => positions.set(stable.get(n.id) || n.seed, i * 2));
   for (const id of stable.keys())
     if (!files.has(id) && !candidates.has(id))
       stable.delete(id);
@@ -173,56 +182,81 @@ function rebuild() {
 function sendFrame() {
   const xy = positions.slice();
   postMessage(
-      {kind: "frame", generation, xy, moving: frames < 155 && !settings.reduced}, [xy.buffer]);
+      {kind: "frame", generation, xy, moving: frames < layoutSteps && !settings.reduced}, [xy.buffer]);
 }
-function step() {
-  if (frames >= 155 || settings.reduced)
-    return;
-  const cellSize = Math.max(30, settings.distance), grid = new Map();
+function forceTree() {
+  let left = Infinity, top = Infinity, right = -Infinity, bottom = -Infinity;
   for (let i = 0; i < nodes.length; i++) {
     const x = positions[2 * i], y = positions[2 * i + 1];
-    const cx = Math.floor(x / cellSize), cy = Math.floor(y / cellSize);
-    let column = grid.get(cx);
-    if (!column) {
-      column = new Map();
-      grid.set(cx, column);
-    }
-    let c = column.get(cy);
-    if (!c) {
-      c = [0, 0, 0];
-      column.set(cy, c);
-    }
-    c[0] += x;
-    c[1] += y;
-    c[2]++;
+    left = Math.min(left, x); right = Math.max(right, x);
+    top = Math.min(top, y); bottom = Math.max(bottom, y);
   }
-  const cooling = Math.max(.08, 1 - frames / 155);
+  function cell(ids, left, top, size, depth) {
+    const half = size / 2, midX = left + half, midY = top + half;
+    const leaf = ids.length <= 8 || depth >= 16;
+    const buckets = leaf ? null : [[], [], [], []];
+    let x = 0, y = 0;
+    for (const i of ids) {
+      const px = positions[2 * i], py = positions[2 * i + 1];
+      x += px;
+      y += py;
+      if (!leaf)
+        buckets[+(px >= midX) + 2 * +(py >= midY)].push(i);
+    }
+    return {left, top, size, x: x / ids.length, y: y / ids.length, count: ids.length,
+      ids: leaf ? ids : null, children: leaf ? null : buckets.map((bucket, i) => bucket.length ?
+        cell(bucket, i & 1 ? midX : left, i & 2 ? midY : top, half, depth + 1) : null)};
+  }
+  return cell(Array.from(nodes.keys()), left, top, Math.max(1, right - left, bottom - top) + 1, 0);
+}
+function step() {
+  if (frames >= layoutSteps || settings.reduced || !nodes.length)
+    return;
+  const tree = forceTree(), cooling = Math.max(.12, 1 - frames / layoutSteps);
+  const charge = settings.repel * settings.distance * 2.7;
   for (let i = 0; i < nodes.length; i++) {
-    const j = 2 * i, x = positions[j], y = positions[j + 1], cx = Math.floor(x / cellSize),
-          cy = Math.floor(y / cellSize);
-    let fx = -x * settings.center * .00065, fy = -y * settings.center * .00065;
-    for (let a = -2; a <= 2; a++) {
-      const column = grid.get(cx + a);
-      if (!column) continue;
-      for (let b = -2; b <= 2; b++) {
-        const cell = column.get(cy + b);
-        if (!cell)
-          continue;
-        const dx = x - cell[0] / cell[2], dy = y - cell[1] / cell[2], d2 = 16 + dx * dx + dy * dy;
-        const push = Math.min(4, settings.repel * 175 * cell[2] / (d2 * Math.sqrt(d2)));
-        fx += dx * push;
-        fy += dy * push;
+    const j = 2 * i, x = positions[j], y = positions[j + 1], n = nodes[i];
+    const radiusScale = (settings.size ?? 1) * 1.65, maxGap = 5 + (n.radius + 14) * radiusScale;
+    let fx = (n.seed[0] * .38 - x) * settings.center * .0017;
+    let fy = (n.seed[1] * .38 - y) * settings.center * .0017;
+    function push(dx, dy, count, gap = 0) {
+      const d2 = dx * dx + dy * dy, distance = Math.max(.001, Math.sqrt(d2));
+      const force = Math.min(3, charge * count / (d2 + 90)) + .24 * Math.max(0, gap - distance);
+      fx += dx * force / distance;
+      fy += dy * force / distance;
+    }
+    function visit(cell) {
+      const dx = x - cell.x, dy = y - cell.y;
+      const contains = x >= cell.left && x <= cell.left + cell.size &&
+          y >= cell.top && y <= cell.top + cell.size;
+      const far = cell.size * 1.42 + maxGap;
+      if (!contains && dx * dx + dy * dy > far * far) {
+        push(dx, dy, cell.count);
+      } else if (cell.ids) {
+        for (const k of cell.ids) {
+          if (k === i)
+            continue;
+          const px = x - positions[2 * k], py = y - positions[2 * k + 1];
+          push(px || (py === 0 ? Math.sign(i - k) * .01 : 0), py, 1,
+               5 + (n.radius + nodes[k].radius) * radiusScale);
+        }
+      } else {
+        for (const child of cell.children)
+          if (child) visit(child);
       }
     }
-    velocities[j] = .63 * velocities[j] + fx * cooling;
-    velocities[j + 1] = .63 * velocities[j + 1] + fy * cooling;
+    visit(tree);
+    velocities[j] = .68 * velocities[j] + fx * cooling;
+    velocities[j + 1] = .68 * velocities[j + 1] + fy * cooling;
   }
   for (const [a, b] of links) {
     const i = 2 * a, j = 2 * b, dx = positions[j] - positions[i],
           dy = positions[j + 1] - positions[i + 1];
     const distance = Math.max(1, Math.hypot(dx, dy));
-    const pull = (distance - settings.distance) / distance * .045 * settings.attract * cooling;
-    const f = pull / Math.sqrt(Math.max(1, nodes[a].degree, nodes[b].degree));
+    const length = settings.distance * (.8 + Math.abs(nodes[a].seed[0] - nodes[b].seed[0]) / 880)
+        + nodes[a].radius + nodes[b].radius;
+    const pull = (distance - length) / distance * .075 * settings.attract * cooling;
+    const f = pull / Math.sqrt(Math.max(1, Math.min(nodes[a].degree, nodes[b].degree)));
     velocities[i] += dx * f;
     velocities[i + 1] += dy * f;
     velocities[j] -= dx * f;
@@ -251,10 +285,10 @@ function labels(m) {
     const n = nodes[i], x = positions[2 * i], y = positions[2 * i + 1];
     if (x < m.x0 || x > m.x1 || y < m.y0 || y > m.y1)
       continue;
-    if (best.length < 22 || n.id === chosen || n.degree > best[best.length - 1].degree) {
-      best.push({i, path: n.path, degree: n.id === chosen ? Infinity : n.degree});
+    if (best.length < 64 || n.id === chosen || n.degree > best[best.length - 1].degree) {
+      best.push({i, path: n.path, radius: n.radius, degree: n.id === chosen ? Infinity : n.degree});
       best.sort((a, b) => b.degree - a.degree);
-      if (best.length > 22)
+      if (best.length > 64)
         best.pop();
     }
   }

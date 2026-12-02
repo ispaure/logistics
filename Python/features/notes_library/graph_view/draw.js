@@ -33,7 +33,7 @@ function graphRenderer(canvas) {
       common +
           "layout(location=0) in vec4 style;out vec3 tint;flat out int focus;uniform int selected;uniform float scale;" +
           "void main(){int i=gl_VertexID;gl_Position=clip(point(i));focus=int(i==selected);" +
-          "gl_PointSize=clamp(style.a*2.*sqrt(zoom)*dpr*scale+float(focus)*5.*dpr,3.,84.*dpr);tint=style.rgb;}",
+          "gl_PointSize=clamp(style.a*2.*pow(zoom,.78)*dpr*scale+float(focus)*5.*dpr,2.*dpr,84.*dpr);tint=style.rgb;}",
       "in vec3 tint;flat in int focus;out vec4 outColor;void main(){float r=length(2.*gl_PointCoord-1.);" +
           "if(r>1.)discard;vec3 color=(focus==1 && r>.70)?vec3(.98,.72,.22):tint;outColor=vec4(color,1.-smoothstep(.92,1.,r));}");
   const link = program(

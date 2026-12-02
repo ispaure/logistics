@@ -134,6 +134,26 @@ def layout_notebook_rail(web, container, left, right):
     blur.maskView = mask_view
 
 
+def extend_graph_canvas(container):
+    """Give graph pixels the entire leaf while keeping controls inside the safe area."""
+    if container.content is None:
+        return False
+    root = container.content.interface
+    view = next((child for child in root.children if getattr(child, '_graph_canvas', False)), None)
+    if view is None:
+        return False
+    from math import ceil
+    from ..ios_toolbar import vertical_edge
+    from ..ios_content_background import reduce_transparency
+    edge = vertical_edge(getattr(container, 'controller', None))
+    left, right, top, bottom = (ceil(max(0, margin)) for margin in (
+        container.left_inset, container.right_inset, container.top_inset, container.bottom_inset))
+    view._graph_viewport_insets = (left, right, top, bottom, left if edge == 1 else 0,
+                                  right if edge == 2 else 0, reduce_transparency())
+    container.left_inset = container.right_inset = container.top_inset = container.bottom_inset = 0
+    return bool(left or right or top or bottom)
+
+
 def compact_apple_reader(container, *, notebook=None):
     """The reader owns the title row; keep only the hardware inset above it."""
     if container.content is None:

@@ -168,6 +168,17 @@ async def check_notes_graph(probe, owner, root, evidence):
             assert state["nodes"] >= count and (state.get("version") or "").startswith(
                 "WebGL 2"
             )
+            result["viewport"] = await wait_value("""(() => {
+              const plot=document.querySelector('canvas').getBoundingClientRect();
+              const footer=document.querySelector('footer').getBoundingClientRect();
+              return {x:plot.x,y:plot.y,width:plot.width,height:plot.height,
+                viewportWidth:innerWidth,viewportHeight:innerHeight,footerBottom:footer.bottom};
+            })()""", lambda v: v and v["width"] > 0 and v["height"] > 0)
+            layout = result["viewport"]
+            assert max(abs(layout["x"]), abs(layout["y"]),
+                       abs(layout["width"] - layout["viewportWidth"]),
+                       abs(layout["height"] - layout["viewportHeight"]),
+                       abs(layout["footerBottom"] - layout["viewportHeight"])) < 2, layout
             driver = (result["renderer"] or "").lower()
             software = any(
                 s in driver for s in ("swiftshader", "llvmpipe", "software", "warp")

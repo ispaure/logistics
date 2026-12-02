@@ -131,3 +131,28 @@ send({kind: "list", term: "", offset: 0});
 assert.equal(latest("list").total, 0);
 send({kind: "choose", id: "B.md"});
 assert.equal(latest("selected").node, null);
+
+// Two hubs with dense neighborhoods exercise collision, and distinguish degree
+// sizing from the layout's seeded spacing of unconnected files.
+const cluster = Array.from({length: 100}, (_, i) => ({
+  ...c, id: "Node-" + i, path: "Node-" + i,
+  links: i === 0 ? ["Node-50"] : i === 50 ? [] : [i < 50 ? "Node-0" : "Node-50"]
+}));
+settings({tags: false, existing: true});
+data("reset", []);
+data("rows", cluster);
+data("complete", {bodies: true});
+const scene = latest("scene");
+assert.ok(scene.attributes[3] > scene.attributes[7] * 2);
+for (let i = 0; i < 180; i++)
+  send({kind: "tick", generation: scene.generation});
+const final = latest("frame");
+assert.equal(final.moving, false);
+assert.ok(final.xy.every(Number.isFinite));
+for (let i = 0; i < cluster.length; i++) {
+  for (let j = i + 1; j < cluster.length; j++) {
+    const distance = Math.hypot(final.xy[i * 2] - final.xy[j * 2],
+                                final.xy[i * 2 + 1] - final.xy[j * 2 + 1]);
+    assert.ok(distance > 4, `overlapping nodes ${i}, ${j} at ${distance}`);
+  }
+}

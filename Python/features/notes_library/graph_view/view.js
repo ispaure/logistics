@@ -17,6 +17,8 @@ let names = [], offset = 0, latest = null, first = true, ticks = 0, painting = f
 let timer = null, watchdog = null, tokenGeneration = 0, loadedScene = false, hoverTimer = null;
 let visibleLinks = 0;
 let cameraTimer = null;
+let fitAfterLayout = true;
+let fittedZoom = 1;
 const instrumentation = {
   frames: [],
   enabled: false,
@@ -153,25 +155,32 @@ function addGroup(query = "", color = "#bb713d") {
   $("groups").append(row);
   term.focus();
 }
+function labelThreshold() {
+  return latest.fade ? Math.max(latest.fade, fittedZoom * (1 + latest.fade * .8)) : 0;
+}
 function redrawLabels() {
-  const visible = xy && cam.z >= latest.fade && graphics;
+  const visible = xy && cam.z >= labelThreshold() && graphics;
   const occupied = [];
   const left = canvas.clientWidth / 2 + cam.x;
   const top = canvas.clientHeight / 2 + cam.y;
   let count = 0;
   if (visible)
     for (const item of names) {
-      const x = left + xy[item.i * 2] * cam.z + 9, y = top + xy[item.i * 2 + 1] * cam.z - 8;
-      if (!Number.isFinite(x + y) ||
-          occupied.some(p => Math.abs(p[0] - x) < 105 && Math.abs(p[1] - y) < 19))
+      const radius = Math.min(42, item.radius * Math.pow(cam.z, .78) * latest.size);
+      const label = item.path.split("/").pop();
+      const x = left + xy[item.i * 2] * cam.z + radius + 4;
+      const y = top + xy[item.i * 2 + 1] * cam.z - 8;
+      const width = Math.min(190, label.length * 6.7);
+      if (!Number.isFinite(x + y) || x + width < 0 || x > canvas.clientWidth ||
+          y + 16 < 0 || y > canvas.clientHeight ||
+          occupied.some(p => Math.abs(p.y - y) < 17 && p.x < x + width + 4 && p.x + p.width + 4 > x))
         continue;
-      occupied.push([x, y]);
+      occupied.push({x, y, width});
       let span = labels.children[count++];
       if (!span) {
         span = document.createElement("span");
         labels.append(span);
       }
-      const label = item.path.split("/").pop();
       if (span.textContent !== label)
         span.textContent = label;
       span.style.transform = "translate(" + x + "px," + y + "px)";
@@ -179,7 +188,7 @@ function redrawLabels() {
   while (labels.children.length > count)
     labels.lastChild.remove();
   if (visible)
-    labels.style.opacity = String(Math.min(1, .25 + (cam.z - latest.fade) * 2.5));
+    labels.style.opacity = String(Math.min(1, .25 + (cam.z - labelThreshold()) * 2.5));
 }
 function repaint() {
   if (painting || closed)
@@ -194,7 +203,7 @@ function repaint() {
     instrumentation.last = now;
     if (graphics && latest)
       graphics.paint(cam, latest, selected, undefined, cameraTimer !== null);
-    if (cameraTimer === null && now - lastLabel > 100 && xy && latest && cam.z >= latest.fade) {
+    if (cameraTimer === null && now - lastLabel > 100 && xy && latest && cam.z >= labelThreshold()) {
       const w = canvas.clientWidth / 2, h = canvas.clientHeight / 2;
       lastLabel = now;
       send("labels", {
@@ -212,6 +221,7 @@ function repaint() {
   });
 }
 function cameraMoved() {
+  fitAfterLayout = false;
   clearTimeout(cameraTimer);
   cameraTimer = setTimeout(() => { cameraTimer = null; repaint(); }, 200);
   repaint();
@@ -277,12 +287,15 @@ function startWorker() {
         ticks++;
         waitTick = false;
         xy = m.xy;
+        const settled = moving && !m.moving;
         moving = m.moving && !!graphics;
         graphics?.frame(m);
         if (first && xy.length) {
           first = false;
           send("fit");
         }
+        if (settled && fitAfterLayout)
+          send("fit");
         repaint();
         break;
       case "bounds": {
@@ -294,6 +307,7 @@ function startWorker() {
                 Math.min(
                     (canvas.clientWidth - 45) / Math.max(40, right - left),
                     (canvas.clientHeight - 55) / Math.max(40, bottom - top))));
+        fittedZoom = cam.z;
         cam.x = -(right + left) * cam.z / 2;
         cam.y = -(bottom + top) * cam.z / 2;
         repaint();
@@ -337,6 +351,12 @@ function closeGraph() {
 }
 window.notesGraph = {
   token: sessionToken,
+  viewport([left, right, top, bottom, railLeft, railRight, opaque]) {
+    for (const [name, value] of [["edge-left", left], ["edge-right", right], ["edge-top", top],
+         ["edge-bottom", bottom], ["rail-left", railLeft], ["rail-right", railRight]])
+      html.style.setProperty("--" + name, value + "px");
+    html.toggleAttribute("data-opaque-rails", opaque);
+  },
   receive(token, event, text, last) {
     if (closed || token !== sessionToken)
       return;
@@ -549,6 +569,14 @@ canvas.addEventListener("webglcontextlost", e => {
 });
 document.addEventListener("visibilitychange", repaint);
 new ResizeObserver(repaint).observe(canvas);
+const measureChrome = new ResizeObserver(() => {
+  const header = document.querySelector("header"), footer = document.querySelector("footer");
+  html.style.setProperty("--graph-header", header.offsetHeight + "px");
+  html.style.setProperty("--graph-footer",
+      (footer.offsetHeight - parseFloat(getComputedStyle(footer).paddingBottom) + 6) + "px");
+});
+measureChrome.observe(document.querySelector("header"));
+measureChrome.observe(document.querySelector("footer"));
 startWorker();
 setSettings();
 if (!graphics)

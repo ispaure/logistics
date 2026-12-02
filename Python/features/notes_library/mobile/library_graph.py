@@ -21,6 +21,7 @@ class MobileGraph:
             on_navigation_starting=self.navigation,
         )
         self.view = toga.Box(children=[self.web], style=Pack(direction=COLUMN, flex=1))
+        self.view._graph_canvas = True
 
     def navigation(self, widget, url, **kwargs):
         return url in (
@@ -59,6 +60,7 @@ class MobileGraph:
     async def pump(self):
         try:
             ready = False
+            viewport = None
             while self.current():
                 if not ready:
                     token = self.feed.token
@@ -73,6 +75,10 @@ class MobileGraph:
                         continue
                 message = self.feed.pop()
                 script = self.feed.script(message) + ";\n" if message else ""
+                insets = getattr(self.view, "_graph_viewport_insets", None)
+                if insets is not None and insets != viewport:
+                    script += "window.notesGraph?.viewport(" + json.dumps(insets) + ");\n"
+                    viewport = insets
                 script += "window.notesGraph?.poll(" + json.dumps(self.feed.token) + ")"
                 raw = await self.web.evaluate_javascript(script)
                 if not self.current():

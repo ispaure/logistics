@@ -22,6 +22,27 @@ label{display:flex;align-items:center;justify-content:space-between;min-height:3
 footer{background:var(--panel);border-top:1px solid var(--line);padding:5px 10px;min-height:37px;font-size:13px;color:var(--sub);flex-wrap:wrap}
 #selection{color:var(--ink);flex:1;overflow-wrap:anywhere}#notice:empty{display:none}#notice{padding:4px 8px;background:var(--wash);overflow-wrap:anywhere}
 [hidden]{display:none!important}@media(max-width:510px){header h1{flex:1}header input{order:4;flex-basis:100%}button{min-height:44px}#zoom{bottom:6px;left:6px}aside{width:min(355px,100%)}}
+html{--edge-top:env(safe-area-inset-top,0px);--edge-bottom:env(safe-area-inset-bottom,0px);--edge-left:env(safe-area-inset-left,0px);--edge-right:env(safe-area-inset-right,0px)}
+body{position:relative;overflow:hidden}
+main{position:absolute;inset:0}
+header,footer,#notice{position:absolute;z-index:4;left:var(--edge-left);right:var(--edge-right);border:0;background:transparent;pointer-events:none}
+header{top:var(--edge-top);padding:8px;background:linear-gradient(var(--bg),transparent)}
+header>* ,footer button{pointer-events:auto}
+footer{bottom:0;padding:6px 10px calc(6px + var(--edge-bottom));background:linear-gradient(transparent,var(--bg))}
+#selection{min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#notice{top:calc(var(--edge-top) + var(--graph-header,54px));background:var(--wash)}
+#zoom{bottom:calc(var(--edge-bottom) + var(--graph-footer,38px) + 6px);left:calc(var(--edge-left) + 8px)}
+aside{top:calc(var(--edge-top) + var(--graph-header,54px));bottom:calc(var(--edge-bottom) + var(--graph-footer,38px));right:var(--edge-right);max-width:calc(100% - var(--edge-left) - var(--edge-right));border:1px solid var(--line);border-radius:12px 0 0 12px;background:color-mix(in srgb,var(--panel) 86%,transparent);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
+#rails{position:absolute;inset:0;z-index:2;pointer-events:none}
+.rail{position:absolute;top:0;bottom:0;width:0}
+.rail.left{left:0;width:var(--rail-left,0px);--direction:to left}
+.rail.right{right:0;width:var(--rail-right,0px);--direction:to right}
+.rail::before,.rail::after{position:absolute;inset:0;content:"";-webkit-mask-image:linear-gradient(var(--direction),transparent,#000);mask-image:linear-gradient(var(--direction),transparent,#000)}
+.rail::before{-webkit-backdrop-filter:blur(5px);backdrop-filter:blur(5px)}
+.rail::after{-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);background:color-mix(in srgb,var(--bg) 62%,transparent);-webkit-mask-image:linear-gradient(var(--direction),transparent 25%,#000);mask-image:linear-gradient(var(--direction),transparent 25%,#000)}
+:root[data-opaque-rails] .rail{background:var(--bg)}
+:root[data-opaque-rails] .rail::before,:root[data-opaque-rails] .rail::after{display:none}
+@media(prefers-reduced-transparency:reduce){aside{background:var(--panel);-webkit-backdrop-filter:none;backdrop-filter:none}}
 html[data-navigation=native] header #back{display:none}
 html[data-navigation=native] header h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 html[data-navigation=native] header input{order:0;flex:1 1 110px}
@@ -32,6 +53,7 @@ html[data-navigation=native] header input{order:0;flex:1 1 110px}
 <button id="settingsToggle" aria-controls="settings" aria-pressed="false">Settings</button></header>
 <div id="notice" role="status">Indexing library…</div>
 <main><canvas tabindex="0" aria-label="Library graph. Use arrow keys to pan, plus and minus to zoom. Browse files with Nodes."></canvas><div id="labels" aria-hidden="true"></div>
+<div id="rails" aria-hidden="true"><div class="rail left"></div><div class="rail right"></div></div>
 <div id="zoom"><button id="minus" aria-label="Zoom out">−</button><button id="plus" aria-label="Zoom in">+</button><button id="fit">Fit</button></div>
 <aside id="settings" hidden><div class="heading"><h2>Graph settings</h2><button data-close>Done</button></div>
 <details open><summary>Filters</summary>
