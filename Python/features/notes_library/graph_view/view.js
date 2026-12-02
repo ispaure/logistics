@@ -16,6 +16,7 @@ let names = [], offset = 0, latest = null, first = true, ticks = 0, painting = f
     waitTick = false, lastLabel = 0;
 let timer = null, watchdog = null, tokenGeneration = 0, loadedScene = false, hoverTimer = null;
 let visibleLinks = 0;
+let cameraTimer = null;
 const instrumentation = {
   frames: [],
   enabled: false,
@@ -155,11 +156,12 @@ function addGroup(query = "", color = "#bb713d") {
 function redrawLabels() {
   const visible = xy && cam.z >= latest.fade && graphics;
   const occupied = [];
+  const left = canvas.clientWidth / 2 + cam.x;
+  const top = canvas.clientHeight / 2 + cam.y;
   let count = 0;
   if (visible)
     for (const item of names) {
-      const x = canvas.clientWidth / 2 + cam.x + xy[item.i * 2] * cam.z + 9,
-            y = canvas.clientHeight / 2 + cam.y + xy[item.i * 2 + 1] * cam.z - 8;
+      const x = left + xy[item.i * 2] * cam.z + 9, y = top + xy[item.i * 2 + 1] * cam.z - 8;
       if (!Number.isFinite(x + y) ||
           occupied.some(p => Math.abs(p[0] - x) < 105 && Math.abs(p[1] - y) < 19))
         continue;
@@ -191,8 +193,8 @@ function repaint() {
       instrumentation.frames.push(now - instrumentation.last);
     instrumentation.last = now;
     if (graphics && latest)
-      graphics.paint(cam, latest, selected);
-    if (now - lastLabel > 100 && xy && latest && cam.z >= latest.fade) {
+      graphics.paint(cam, latest, selected, undefined, cameraTimer !== null);
+    if (cameraTimer === null && now - lastLabel > 100 && xy && latest && cam.z >= latest.fade) {
       const w = canvas.clientWidth / 2, h = canvas.clientHeight / 2;
       lastLabel = now;
       send("labels", {
@@ -203,18 +205,23 @@ function repaint() {
       });
     }
     redrawLabels();
-    if (moving && !waitTick && !document.hidden) {
+    if (moving && cameraTimer === null && !waitTick && !document.hidden) {
       waitTick = true;
       send("tick", {generation: currentScene});
     }
   });
+}
+function cameraMoved() {
+  clearTimeout(cameraTimer);
+  cameraTimer = setTimeout(() => { cameraTimer = null; repaint(); }, 200);
+  repaint();
 }
 function zoom(factor, x = 0, y = 0) {
   const next = Math.max(.025, Math.min(20, cam.z * factor)), ratio = next / cam.z;
   cam.x = x + (cam.x - x) * ratio;
   cam.y = y + (cam.y - y) * ratio;
   cam.z = next;
-  repaint();
+  cameraMoved();
 }
 function startWorker() {
   const url =
@@ -317,6 +324,7 @@ function closeGraph() {
   clearTimeout(watchdog);
   clearTimeout(timer);
   clearTimeout(hoverTimer);
+  clearTimeout(cameraTimer);
   worker?.terminate();
   worker = null;
   graphics?.close();
@@ -472,7 +480,7 @@ canvas.onpointermove = e => {
     cam.y += y - oldY;
   }
   ptr.p = p;
-  repaint();
+  if (drag) cameraMoved();
 };
 canvas.onpointerup = e => {
   if (!drag && pointers.has(e.pointerId))
@@ -528,7 +536,7 @@ document.onkeydown = e => {
       return;
   }
   e.preventDefault();
-  repaint();
+  cameraMoved();
 };
 canvas.addEventListener("webglcontextlost", e => {
   e.preventDefault();

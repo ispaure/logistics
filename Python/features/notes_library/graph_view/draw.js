@@ -92,9 +92,12 @@ function graphRenderer(canvas) {
     if (tail)
       gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, full, tail, 1, gl.RG, gl.FLOAT, xy, full * stride * 2);
   }
-  function paint(cam, s, selected, layer) {
-    const {width, height} = canvas.getBoundingClientRect(),
-                  dpr = Math.min(2, devicePixelRatio || 1);
+  function paint(cam, s, selected, layer, navigating = false) {
+    const {width, height} = canvas.getBoundingClientRect();
+    // A dense moving plot samples at CSS resolution. Text and controls stay
+    // at native resolution, and a stationary plot draws at the full ratio.
+    const denseMotion = navigating && (count >= 1000 || edgeCount >= 3000);
+    const dpr = Math.min(denseMotion ? 1 : 2, devicePixelRatio || 1);
     const w = Math.max(1, Math.round(width * dpr)), h = Math.max(1, Math.round(height * dpr));
     if (canvas.width !== w || canvas.height !== h) {
       canvas.width = w;
