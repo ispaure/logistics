@@ -38,7 +38,10 @@ class MobileGraph:
         owner.graph = self
         self.feed = GraphFeed(owner.library, owner.host.folder_visible)
         html = graph_html(
-            self.feed.token, owner.path, reduced=owner.host.drawer_host.eink()
+            self.feed.token,
+            owner.path,
+            reduced=owner.host.drawer_host.eink(),
+            native_navigation=True,
         )
         owner.access.validate_preview(html, 1024 * 1024)
         set_inline_html(self.web, "https://notes-graph.invalid/", html)
