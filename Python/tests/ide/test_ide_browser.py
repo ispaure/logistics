@@ -286,6 +286,10 @@ class ProjectBrowserTests(QtTestCase):
             self.wait_until(lambda: inside in browsers[2].proxy.git_changes
                             and worktree.future is None and not worktree.dirty)
 
+            # Let this count measure explicit refreshes. QFileSystemModel can
+            # independently invalidate the batch while Git is already reading.
+            for browser in browsers:
+                self.enterContext(patch.object(browser.git_status, 'invalidate'))
             subprocess.run(['git', '-C', str(root), 'add', str(inside)], check=True, capture_output=True)
             inside.write_text('edited after staging\n')
             status_calls = []
