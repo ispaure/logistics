@@ -1,4 +1,4 @@
-<!doctype html><html lang="en" data-theme="GRAPH_THEME"><head><meta charset="utf-8">
+<!doctype html><html lang="en" data-theme="GRAPH_THEME" data-navigation="GRAPH_NAVIGATION"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; worker-src blob:; style-src 'unsafe-inline'; connect-src 'none'; form-action 'none'; base-uri 'none'">
 <title>Library graph</title><style>
@@ -22,6 +22,9 @@ label{display:flex;align-items:center;justify-content:space-between;min-height:3
 footer{background:var(--panel);border-top:1px solid var(--line);padding:5px 10px;min-height:37px;font-size:13px;color:var(--sub);flex-wrap:wrap}
 #selection{color:var(--ink);flex:1;overflow-wrap:anywhere}#notice:empty{display:none}#notice{padding:4px 8px;background:var(--wash);overflow-wrap:anywhere}
 [hidden]{display:none!important}@media(max-width:510px){header h1{flex:1}header input{order:4;flex-basis:100%}button{min-height:44px}#zoom{bottom:6px;left:6px}aside{width:min(355px,100%)}}
+html[data-navigation=native] header #back{display:none}
+html[data-navigation=native] header h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+html[data-navigation=native] header input{order:0;flex:1 1 110px}
 </style></head><body>
 <header><button id="back" aria-label="Back to Notes Library">‹</button><h1>Library graph</h1>
 <input id="query" type="search" aria-label="Filter graph" placeholder="Filter graph">

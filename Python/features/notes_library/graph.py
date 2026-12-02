@@ -32,12 +32,15 @@ def template():
     return html
 
 
-def graph_html(token, active=None, *, dark=None, reduced=False):
+def graph_html(
+    token, active=None, *, dark=None, reduced=False, native_navigation=False
+):
     theme = "auto" if dark is None else "dark" if dark else "light"
     return (
         template()
         .replace("GRAPH_TOKEN", token)
         .replace("GRAPH_THEME", theme)
+        .replace("GRAPH_NAVIGATION", "native" if native_navigation else "embedded")
         .replace("GRAPH_REDUCED", json.dumps(bool(reduced)))
         .replace(
             "GRAPH_ACTIVE",
