@@ -19,6 +19,7 @@ let visibleLinks = 0;
 let cameraTimer = null;
 let fitAfterLayout = true;
 let fittedZoom = 1;
+let indexProgress = null, indexing = false;
 const instrumentation = {
   frames: [],
   enabled: false,
@@ -33,6 +34,23 @@ function queue(kind, path) {
 }
 function notice(message) {
   $("notice").textContent = message;
+}
+function showProgress(update) {
+  indexing = true;
+  indexProgress = update.phase === "folders" ? update : {...indexProgress, ...update};
+  const {phase, nodes, links, tags, done, total} = indexProgress;
+  const n = value => value.toLocaleString();
+  const steps = {
+    folders: "Scanning folders",
+    links: "Indexing links" + (total ? " " + n(done) + "/" + n(total) : ""),
+    building: "Building graph",
+    contents: "Indexing note contents" + (total ? " " + n(done) + "/" + n(total) : "")
+  };
+  const counts = [];
+  for (const [count, name] of [[nodes, "file"], [links, "link"], [tags, "tag"]])
+    if (count !== undefined)
+      counts.push(n(count) + " " + name + (count === 1 ? "" : "s"));
+  notice(steps[phase] + (counts.length ? " · " + counts.join(" · ") : "…"));
 }
 function values() {
   const s = {
@@ -114,6 +132,8 @@ function failWorker(message) {
   names = [];
   loadedScene = moving = waitTick = false;
   first = true;
+  indexProgress = null;
+  indexing = false;
   visibleLinks = 0;
   commands.length = 0;
   graphics?.scene({count: 0, edgeCount: 0, attributes: new Float32Array(), endpoints: new Uint32Array()});
@@ -277,9 +297,11 @@ function startWorker() {
         graphics?.scene(m);
         $("count").textContent =
             m.count.toLocaleString() + " nodes · " + m.edgeCount.toLocaleString() + " links";
-        notice(
-            graphics ? (m.count ? "" : "No files match these filters.") :
-                       "GPU graph unavailable. Browse the nodes list.");
+        if (!indexing) {
+          indexProgress = null;
+          notice(graphics ? (m.count ? "" : "No files match these filters.") :
+                            "GPU graph unavailable. Browse the nodes list.");
+        }
         if (!$("nodeList").hidden)
           list();
         break;
@@ -362,9 +384,15 @@ window.notesGraph = {
   receive(token, event, text, last) {
     if (closed || token !== sessionToken)
       return;
+    if (event === "progress") {
+      showProgress(JSON.parse(text));
+      return;
+    }
     send("data", {event, text, last});
-    if (event === "complete" && last)
+    if (event === "complete" && last) {
+      indexing = false;
       guard();
+    }
   },
   poll: token => token === sessionToken && !closed ? JSON.stringify(commands.splice(0, 16)) : null,
   close: closeGraph,
@@ -385,6 +413,7 @@ window.notesGraph = {
     loadedScene,
     nodes: xy ? xy.length / 2 : 0,
     links: visibleLinks,
+    indexProgress,
     camera: {...cam},
     frames: instrumentation.frames.slice(),
     lastUpdate: instrumentation.update
@@ -574,8 +603,7 @@ new ResizeObserver(repaint).observe(canvas);
 const measureChrome = new ResizeObserver(() => {
   const header = document.querySelector("header"), footer = document.querySelector("footer");
   html.style.setProperty("--graph-header", header.offsetHeight + "px");
-  html.style.setProperty("--graph-footer",
-      (footer.offsetHeight - parseFloat(getComputedStyle(footer).paddingBottom) + 6) + "px");
+  html.style.setProperty("--graph-footer", footer.offsetHeight + "px");
 });
 measureChrome.observe(document.querySelector("header"));
 measureChrome.observe(document.querySelector("footer"));

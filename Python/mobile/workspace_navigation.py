@@ -302,7 +302,7 @@ class WorkspaceNavigation(AdaptiveWorkspace):
         if not nested and not hasattr(view, '_native_reader_buttons') and getattr(item, 'title', None):
             # The shared root header owns the destination title.
             item.title = ''
-        if getattr(view, '_reader_top_band_state', None) is not None:
+        if getattr(view, '_reader_top_band_state', None) is not None or getattr(view, '_graph_canvas', False):
             if not bool(navigation.isNavigationBarHidden()):
                 navigation.setNavigationBarHidden(True, animated=False)
             return

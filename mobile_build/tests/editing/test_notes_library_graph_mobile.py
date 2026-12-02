@@ -27,6 +27,10 @@ class MobileGraphTests(unittest.TestCase):
                     pane = owner.graph
                     self.assertIsNotNone(pane)
                     self.assertTrue(pane.current())
+                    self.assertTrue(pane.view.page_swipes_at_edges)
+                    for direction in (1, -1):
+                        self.assertFalse(owner.sidebar.open_swipe(direction))
+                        self.assertIsNone(owner.sidebar.side)
                     feed = pane.feed
                     self.assertIs(owner.file_action_view, pane.view)
                     gate = asyncio.Event()

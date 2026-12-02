@@ -280,19 +280,6 @@ def sync_screen(app, view, destination, *, returning_to=None):
         screens = app.routes.screens[destination]
     else:
         controller, screens = returning_to, ()
-    graph_appearance = getattr(controller, '_graph_bar_appearance', None)
-    if getattr(view, '_graph_canvas', False):
-        if graph_appearance is None:
-            from rubicon.objc import ObjCClass
-            appearance = ObjCClass('UINavigationBarAppearance').new()
-            appearance.configureWithTransparentBackground()
-            nav = controller.navigationItem
-            controller._graph_bar_appearance = nav.standardAppearance, nav.scrollEdgeAppearance
-            nav.standardAppearance = nav.scrollEdgeAppearance = appearance
-    elif graph_appearance is not None:
-        nav = controller.navigationItem
-        nav.standardAppearance, nav.scrollEdgeAppearance = graph_appearance
-        controller._graph_bar_appearance = None
     if not screens and hasattr(view, '_destination_actions'):
         heading = getattr(view, '_destination_heading_state', None)
         if heading is not None and not heading['native_actions']:

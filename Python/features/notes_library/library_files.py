@@ -108,7 +108,7 @@ def _indexed_filename_search(library, cache, root, query, *, visible, cancelled,
 
 
 def search(library, query, *, include_text, visible=None, cancelled=lambda: False, progress=None,
-           collapse_folder_notes=False):
+           collapse_folder_notes=False, use_shared_index=True):
     """Search the library boundary; hosts own scheduling and progress publication."""
     folder_pages = {}
 
@@ -159,7 +159,7 @@ def search(library, query, *, include_text, visible=None, cancelled=lambda: Fals
                                                    cached_only=cached_only))
 
             warm = False
-            if notify is not None and not include_text:
+            if notify is not None and not include_text and use_shared_index:
                 def provisional(result):
                     if result.rows:
                         notify(replace(result, cached=True,
@@ -174,7 +174,7 @@ def search(library, query, *, include_text, visible=None, cancelled=lambda: Fals
             result = run(None if warm else notify, load_match=library.entry)
         return project(result) if collapse_folder_notes else result
 
-    index = directory_index(library) if not include_text else None
+    index = directory_index(library) if not include_text and use_shared_index else None
     result = None
     if index is not None:
         cache, root = index

@@ -102,6 +102,94 @@ class GraphTests(unittest.TestCase):
         self.assertEqual(catalog.file("Library/B.md")["backlinks"], ())
         self.assertIsNone(catalog.update(["Library/renamed.md"], lambda: False))
 
+    def test_property_links_share_edges_with_body_links_and_follow_edits(self):
+        source = self.root / "Properties.md"
+        (self.root / "Dated 1.2.markdown").write_text("")
+        (self.root / "Plain text.md").write_text("")
+        source.write_text(
+            '---\nrelated: "[[B#Heading|Display]]"\n'
+            'topics: ["[[Dated 1.2]]", "Plain text"]\n'
+            'details:\n  - "[cover](asset.png)"\n  - page: "[[Orphan]]"\n'
+            '  - hidden: "[[Private/C]]"\n'
+            '"[[Plain text]]": "https://example.com"\n---\n'
+            "[reference][one] [[#Section]] `[[Plain text]]`\n\n[one]: B.md\n"
+        )
+        catalog = Catalog(self.library, self.visible).scan(lambda: False)
+        path = "Library/Properties.md"
+        self.assertEqual(
+            catalog.file(path)["links"],
+            ("Library/B.md", "Library/Dated 1.2.markdown", "Library/Orphan.md", "Library/asset.png"),
+        )
+        self.assertEqual(catalog.file("Library/Orphan.md")["backlinks"], (path,))
+        source.write_text('---\nrelated: "[[Plain text]]"\n---\n')
+        self.library.connection_index.invalidate(path)
+        catalog.update([path], lambda: False)
+        self.assertEqual(catalog.file(path)["links"], ("Library/Plain text.md",))
+        self.assertEqual(catalog.file("Library/Orphan.md")["backlinks"], ())
+
+    def test_reopened_index_reuses_connections_and_rechecks_visibility(self):
+        initial = Catalog(self.library, self.visible).scan(lambda: False)
+        with (
+            patch.object(self.library, "read", wraps=self.library.read) as read,
+            patch.object(Catalog, "_lookup", side_effect=AssertionError("Repeated resolution")),
+        ):
+            reopened = Catalog(self.library, self.visible).scan(lambda: False)
+        read.assert_not_called()
+        self.assertEqual(initial.rows, reopened.rows)
+        restricted = Catalog(
+            self.library, lambda path, **kwargs: self.visible(path) and not path.endswith("/Missing")
+        ).scan(lambda: False)
+        self.assertEqual(restricted.file("Library/A.md")["unresolved"], ())
+        expanded = Catalog(self.library, lambda *_args, **_kw: True).scan(lambda: False)
+        self.assertIn("Library/Private/C.md", expanded.file("Library/A.md")["links"])
+        (self.root / "A.md").write_text('---\nrelated: "[[Orphan]]"\n---\n')
+        updated = Catalog(self.library, self.visible).scan(lambda: False)
+        self.assertEqual(updated.file("Library/A.md")["links"], ("Library/Orphan.md",))
+
+    def test_graph_reports_live_counts_without_the_shared_filename_queue(self):
+        entered, release = Event(), Event()
+        original = self.library.read
+
+        def delayed(*args, **kwargs):
+            entered.set()
+            release.wait(3)
+            return original(*args, **kwargs)
+
+        def packets_until(feed, done):
+            deadline = monotonic() + 4
+            while monotonic() < deadline:
+                packet = feed.pop()
+                if packet:
+                    yield packet
+                    if done(packet):
+                        return
+                else:
+                    sleep(.01)
+            self.fail("Graph progress stopped")
+
+        with (
+            patch("features.notes_library.library_files.directory_index",
+                  side_effect=AssertionError("Graph queued behind the shared index")),
+            patch.object(self.library, "read", side_effect=delayed),
+        ):
+            feed = GraphFeed(self.library, self.visible)
+            try:
+                first = list(packets_until(feed, lambda p: p.kind == "progress" and '"links"' in p.text))
+                self.assertEqual([json.loads(p.text)["phase"] for p in first][0], "folders")
+                self.assertEqual(json.loads(first[-1].text),
+                                 dict(phase="links", done=0, total=4, nodes=4, links=0, tags=0))
+                self.assertTrue(entered.wait(3))
+                release.set()
+                trailing = list(packets_until(feed, lambda p: p.kind == "complete" or p.kind == "error"))
+                updates = [json.loads(p.text) for p in trailing if p.kind == "progress"]
+                self.assertEqual(updates[-2], dict(phase="links", done=4, total=4, nodes=4, links=2, tags=2))
+                self.assertEqual(updates[-1], dict(phase="building"))
+                self.assertEqual(trailing[-1].kind, "complete")
+            finally:
+                release.set()
+                feed.close()
+                feed.thread.join(3)
+
     def test_vault_exclusions_and_delayed_worker_retirement(self):
         (self.root / ".obsidian").mkdir()
         (self.root / ".obsidian/app.json").write_text(
@@ -155,6 +243,8 @@ class GraphTests(unittest.TestCase):
                 feed.thread.join(3)
                 self.assertFalse(feed.thread.is_alive())
                 self.assertFalse(feed._output)
+                self.assertFalse(library.connection_index._rows)
+                self.assertFalse(library.connection_index._resolutions)
                 self.assertFalse(feed.openable("Library/A.md"))
                 self.assertFalse(database.exists())
             finally:

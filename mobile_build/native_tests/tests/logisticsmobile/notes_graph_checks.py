@@ -30,10 +30,25 @@ def memory():
 
 
 def generate(folder, count):
+    # A mix of hub-and-spoke, mesh and loosely bridged neighborhoods.
+    widths = (380, 295, 235, 200, 180, 150, 140, 120, 100)
+    ends = []
+    for width in widths:
+        ends.append(min(count, (ends[-1] if ends else 0) + width))
     for i in range(count):
-        folder.joinpath(f"Node-{i:04}.md").write_text(
-            f"[[Node-{(i + 1) % count:04}]] [[Node-{(i * 19 + 43) % count:04}]] [[Home]]\n#group/g{i % 23}\n"
-        )
+        group = next((n for n, end in enumerate(ends) if i < end), len(ends))
+        start = ends[group - 1] if group else 0
+        stop = ends[group] if group < len(ends) else count
+        member, size = i - start, stop - start
+        targets = [start, start + (member * 19 + 43) % size] if group % 2 else [start + member % 3]
+        if member % 3 == 0:
+            targets.append(start + (member + 1) % size)
+        references = [f"[[Node-{target:04}]]" for target in set(targets) if target != i]
+        frontmatter = ""
+        if member % 61 == 0:
+            bridge = "[[Home]]" if not group else f"[[Node-{ends[group - 2] if group > 1 else 0:04}]]"
+            frontmatter = f'---\nrelated:\n  - "{bridge}"\n---\n'
+        folder.joinpath(f"Node-{i:04}.md").write_text(frontmatter + " ".join(references) + f"\n#group/g{group}\n")
 
 
 async def pinch(web, apple, zoom_expression="window.notesGraph.diagnostics().camera.z"):
@@ -154,6 +169,11 @@ async def check_notes_graph(probe, owner, root, evidence):
 
         try:
             debug = "window.notesGraph?.diagnostics()"
+            result["index_progress"] = await wait_value(
+                debug + "?.indexProgress",
+                lambda p: p and p["phase"] == "links" and p["total"] >= count and p["links"] > 0,
+            )
+            await capture_window(probe, evidence / "notes-graph-progress.png")
             state = await wait_value(
                 debug, lambda d: d and d["loadedScene"] and d["ticks"] >= 1
             )
@@ -171,14 +191,21 @@ async def check_notes_graph(probe, owner, root, evidence):
             result["viewport"] = await wait_value("""(() => {
               const plot=document.querySelector('canvas').getBoundingClientRect();
               const footer=document.querySelector('footer').getBoundingClientRect();
+              const fit=document.querySelector('#fit').getBoundingClientRect();
+              const count=document.querySelector('#count').getBoundingClientRect();
               return {x:plot.x,y:plot.y,width:plot.width,height:plot.height,
-                viewportWidth:innerWidth,viewportHeight:innerHeight,footerBottom:footer.bottom};
+                viewportWidth:innerWidth,viewportHeight:innerHeight,footerBottom:footer.bottom,
+                rowGap:innerHeight-fit.bottom,countCenter:count.left+count.width/2,
+                rowDifference:Math.abs(fit.top+fit.height/2-count.top-count.height/2)};
             })()""", lambda v: v and v["width"] > 0 and v["height"] > 0)
             layout = result["viewport"]
             assert max(abs(layout["x"]), abs(layout["y"]),
                        abs(layout["width"] - layout["viewportWidth"]),
                        abs(layout["height"] - layout["viewportHeight"]),
                        abs(layout["footerBottom"] - layout["viewportHeight"])) < 2, layout
+            assert layout["rowDifference"] < 2 and layout["rowGap"] <= 12, layout
+            if layout["viewportWidth"] >= 410:
+                assert abs(layout["countCenter"] - layout["viewportWidth"] / 2) < 3, layout
             if probe._is_apple():
                 from mobile.fold_layout import is_iphone_duo
                 from mobile.screen_privacy import native_value
@@ -190,6 +217,16 @@ async def check_notes_graph(probe, owner, root, evidence):
                 if is_iphone_duo():
                     assert abs(float(frame.origin.y) + float(frame.size.height)
                                - float(window.bounds.size.height)) < 2, result["native_viewport"]
+                app = graph.view.app
+                navigation = app.native_host.adapter.navigation_for(app.native_host.state.destination)
+                assert navigation.isNavigationBarHidden()
+                from rubicon.objc import SEL
+                for name in ('interactivePopGestureRecognizer', 'interactiveContentPopGestureRecognizer'):
+                    if navigation.respondsToSelector(SEL(name)):
+                        gesture = native_value(navigation, name)
+                        assert gesture is None or not gesture.isEnabled(), name
+            assert not owner.sidebar.open_swipe(1) and not owner.sidebar.open_swipe(-1)
+            assert owner.sidebar.side is None and graph.current()
             driver = (result["renderer"] or "").lower()
             software = any(
                 s in driver for s in ("swiftshader", "llvmpipe", "software", "warp")
@@ -220,7 +257,25 @@ async def check_notes_graph(probe, owner, root, evidence):
                     "window.notesGraph.coverage(" + json.dumps(layer) + ")"
                 )
                 assert result[layer + "_pixels"] > 100, result
+            await wait_value(debug, lambda d: d and d["ticks"] >= 180, timeout=40)
             await capture_window(probe, evidence / "notes-graph.png")
+            await js("""
+              document.getElementById('listToggle').click();
+              const find=document.getElementById('find');
+              find.value='Node-0000';find.dispatchEvent(new Event('input'));
+            """)
+            await wait_value("document.querySelector('#listItems button')?.textContent",
+                             lambda title: title and "Node-0000" in title)
+            await js("document.querySelector('#listItems button').click()")
+            await wait_value("document.getElementById('open').hidden", lambda hidden: hidden is False)
+            await js("""
+              cam.x = -xy[selected * 2] * cam.z;
+              cam.y = -xy[selected * 2 + 1] * cam.z;
+              for (let i = 0; i < 7; i++) document.getElementById('plus').click();
+            """)
+            await wait_value("document.querySelectorAll('#labels span').length", lambda n: n and n > 0)
+            await capture_window(probe, evidence / "notes-graph-zoom.png")
+            await js("send('choose', {id:null});document.getElementById('fit').click()")
             result["pinch"] = await pinch(graph.web, probe._is_apple())
             await js("""
               const plot=document.querySelector('canvas'); plot.focus();

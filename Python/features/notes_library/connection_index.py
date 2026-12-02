@@ -10,23 +10,37 @@ __email__ = "marcandre.voyer@gmail.com"
 __status__ = "Production"
 
 from contextlib import contextmanager
-from collections import deque
+from collections import OrderedDict, deque
 from pathlib import PurePosixPath
 from threading import Lock, RLock
 from commonUtils.runtime.operations import check_cancelled
 from .notes import operation
 
 MAX_RETAINED = 8 * 1024 * 1024
+MAX_RESOLUTIONS = 16384
 
 
 class ConnectionIndex:
-    def __init__(self):
+    def __init__(self, provider=None):
         self._lock, self._reading = RLock(), Lock()
-        self._rows, self._bytes = {}, 0
+        self._rows, self._bytes = OrderedDict(), 0
         self._closed = False
         self._generation = 0
         self._changes = deque(maxlen=64)
         self._watchers = set()
+        self._inventory = None
+        self._resolutions = {}
+        self._unsubscribe = []
+        if provider is not None:
+            from services.documents.protection import document_protections
+
+            for protection in document_protections(provider):
+                release = protection.on_revoke(self.close)
+                with self._lock:
+                    if not self._closed:
+                        self._unsubscribe.append(release)
+                        continue
+                release()
 
     def watch(self, event):
         with self._lock:
@@ -66,14 +80,48 @@ class ConnectionIndex:
         catalog = Catalog(library, visible).scan(cancelled)
         return [catalog.file(path) for path in catalog.rows]
 
+    def inventory(self, root, paths):
+        """Reuse link resolutions only for the same checked, visible inventory."""
+        inventory = root, frozenset(paths)
+        with self._lock:
+            if self._closed:
+                return None
+            if inventory != self._inventory:
+                self._inventory = inventory
+                self._resolutions.clear()
+            return self._inventory
+
+    def resolve(self, inventory, source, target, lookup, cancelled):
+        # A relative link resolves the same way for every note in one directory.
+        key = (str(PurePosixPath(source).parent), target)
+        with self._lock:
+            check_cancelled(lambda: self._closed or cancelled())
+            if inventory is self._inventory and key in self._resolutions:
+                return self._resolutions[key]
+        result = lookup()
+        with self._lock:
+            check_cancelled(lambda: self._closed or cancelled())
+            if inventory is self._inventory and len(key[0]) + len(target) <= 512:
+                if len(self._resolutions) >= MAX_RESOLUTIONS:
+                    self._resolutions.pop(next(iter(self._resolutions)))
+                self._resolutions[key] = result
+        return result
+
     def close(self):
         with self._lock:
+            if self._closed:
+                return
             self._closed = True
             self.invalidate()
             self._rows.clear()
             self._bytes = 0
             self._changes.clear()
             self._watchers.clear()
+            self._inventory = None
+            self._resolutions.clear()
+            releases, self._unsubscribe = self._unsubscribe, []
+        for release in releases:
+            release()
 
     @contextmanager
     def reading(self, cancelled):
@@ -102,6 +150,7 @@ class ConnectionIndex:
                 generation = self._generation
                 cached = self._rows.get(path)
                 if before is not None and cached is not None and cached[0] == before:
+                    self._rows.move_to_end(path)
                     return cached[1]
             if PurePosixPath(path).suffix.lower() == ".canvas":
                 text, targets, size = canvas_content(library, path, cancelled)
@@ -152,7 +201,7 @@ class ConnectionIndex:
                     while self._rows and (
                         self._bytes + cost > MAX_RETAINED or len(self._rows) >= 10000
                     ):
-                        self._bytes -= self._rows.pop(next(iter(self._rows)))[2]
+                        self._bytes -= self._rows.popitem(last=False)[1][2]
                     self._rows[path] = before, value, cost
                     self._bytes += cost
             return value

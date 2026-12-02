@@ -7,7 +7,6 @@ import toga
 from toga.style import Pack
 from toga.style.pack import COLUMN
 from commonUtils.ui.native.inline_html import set_inline_html
-from commonUtils.ui.native.text_size import native_backend
 from services.documents.mobile_views import retire_webview
 from ..graph import GraphFeed, graph_html
 
@@ -22,6 +21,7 @@ class MobileGraph:
         )
         self.view = toga.Box(children=[self.web], style=Pack(direction=COLUMN, flex=1))
         self.view._graph_canvas = True
+        self.view.page_swipes_at_edges = True
 
     def navigation(self, widget, url, **kwargs):
         return url in (
@@ -43,7 +43,7 @@ class MobileGraph:
             self.feed.token,
             owner.path,
             reduced=owner.host.drawer_host.eink(),
-            native_navigation=native_backend(self.web).startswith("toga_iOS."),
+            mobile=True,
         )
         owner.access.validate_preview(html, 1024 * 1024)
         set_inline_html(self.web, "https://notes-graph.invalid/", html)
@@ -152,4 +152,5 @@ def install_graph_button(owner):
     footer = toga.Box(
         children=[owner.graph_button], style=Pack(margin_left=6, margin_bottom=4)
     )
+    owner.tree._bottom_footer = footer, footer.style.margin_bottom
     owner.tree.add(footer)

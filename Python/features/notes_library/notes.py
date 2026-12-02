@@ -145,7 +145,7 @@ class NotesLibrary:
         self._links_closed = False
         self._media = {}
         from .connection_index import ConnectionIndex
-        self.connection_index = connection_index if connection_index is not None else ConnectionIndex()
+        self.connection_index = connection_index if connection_index is not None else ConnectionIndex(provider)
         self._owns_connection_index = connection_index is None
 
     def close(self):

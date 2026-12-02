@@ -1,6 +1,7 @@
 """Session-owned graph feed. Provider I/O, parsing, diffs and encoding run off the UI thread."""
 
 import json
+import logging
 import posixpath
 import secrets
 from collections import deque
@@ -8,6 +9,7 @@ from dataclasses import dataclass
 from functools import lru_cache
 from pkgutil import get_data
 from threading import Condition, Event, Thread
+from time import monotonic
 
 from commonUtils.runtime.operations import OperationCancelled, check_cancelled
 from services.documents.storage import DocumentResource
@@ -16,6 +18,7 @@ from .catalog import Catalog, allowed, canvas_content, markdown_scopes
 from .notes import operation
 
 CHUNK = 32 * 1024
+log = logging.getLogger(__name__)
 
 
 @lru_cache(maxsize=1)
@@ -33,14 +36,14 @@ def template():
 
 
 def graph_html(
-    token, active=None, *, dark=None, reduced=False, native_navigation=False
+    token, active=None, *, dark=None, reduced=False, mobile=False
 ):
     theme = "auto" if dark is None else "dark" if dark else "light"
     return (
         template()
         .replace("GRAPH_TOKEN", token)
         .replace("GRAPH_THEME", theme)
-        .replace("GRAPH_NAVIGATION", "native" if native_navigation else "embedded")
+        .replace("GRAPH_LAYOUT", "mobile" if mobile else "desktop")
         .replace("GRAPH_REDUCED", json.dumps(bool(reduced)))
         .replace(
             "GRAPH_ACTIVE",
@@ -153,10 +156,17 @@ class GraphFeed:
 
     def _rows(self, catalog, paths, *, bodies=False, scopes=False):
         batch, size = [], 0
-        for path in paths:
+        total, last_report = len(paths), monotonic()
+        if bodies:
+            self._progress("contents", done=0, total=total)
+        for done, path in enumerate(paths, 1):
             check_cancelled(self.cancelled)
             row = catalog.rows[path]
             if bodies:
+                now = monotonic()
+                if now - last_report >= .25:
+                    self._progress("contents", done=done - 1, total=total)
+                    last_report = now
                 if row["unreadable_text"]:
                     continue
                 if row["kind"] == "note":
@@ -192,6 +202,9 @@ class GraphFeed:
                 batch, size = [], 0
         if batch:
             self._send("bodies" if bodies else "rows", batch)
+
+    def _progress(self, phase, **counts):
+        self._send("progress", dict(phase=phase, **counts))
 
     def _run(self):
         catalog, generation, text_ready, scopes_ready = None, None, False, False
@@ -230,7 +243,7 @@ class GraphFeed:
                         rescan = full or edits is None
                         if rescan:
                             replacement = Catalog(self.library, self.visible).scan(
-                                self.cancelled
+                                self.cancelled, progress=self._progress
                             )
                             ignores = vault_exclusions(self.library, self.cancelled)
                             if catalog is None:
@@ -249,6 +262,7 @@ class GraphFeed:
                                     or row["revision"] is None
                                 ]
                             catalog = replacement
+                            self._progress("building")
                         else:
                             # Backlinks are derived from outgoing edges in the worker.
                             edits = changed
@@ -300,6 +314,15 @@ class GraphFeed:
                 self.wake.clear()
         except OperationCancelled:
             return
+        except Exception:
+            log.exception("Notes graph index stopped")
+            try:
+                self._send("error", "The graph index stopped. Close the graph and reopen it to try again.")
+                with self._lock:
+                    while self._output and not self.cancelled():
+                        self._lock.wait(.1)
+            except OperationCancelled:
+                pass
         finally:
             with self._lock:
                 self._output.clear()

@@ -32,7 +32,8 @@ def resolve_link(current, target, *, root, contained, exists, suffix_matches,
         return current, link.fragment
     for name in link_path_names(link.path):
         explicit = any(part in {'.', '..'} for part in name.split('/'))
-        names = [name] if PurePosixPath(name).suffix else [name, name + '.md']
+        suffix = PurePosixPath(name).suffix
+        names = [name] if suffix.lower() in {'.md', '.markdown'} else [name, name + '.md', name + '.markdown']
         for lookup in names:
             candidates = [contained(posixpath.normpath(posixpath.join(posixpath.dirname(current), lookup)))]
             if not explicit:
@@ -43,10 +44,11 @@ def resolve_link(current, target, *, root, contained, exists, suffix_matches,
                     return candidate, link.fragment
         if explicit:
             continue
-        matches = list(dict.fromkeys(suffix_matches(names[-1])))
-        check_cancelled(cancelled)
-        if len(matches) == 1:
-            return contained(matches[0]), link.fragment
-        if matches:
-            raise AmbiguousLink('Several notes match this link. Use a path from the Notes Library root.')
+        for lookup in (names if suffix else names[1:]):
+            matches = list(dict.fromkeys(suffix_matches(lookup)))
+            check_cancelled(cancelled)
+            if len(matches) == 1:
+                return contained(matches[0]), link.fragment
+            if matches:
+                raise AmbiguousLink('Several notes match this link. Use a path from the Notes Library root.')
     raise ValueError('Note not found in this Notes Library.')

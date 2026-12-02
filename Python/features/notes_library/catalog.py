@@ -6,6 +6,7 @@ from collections import defaultdict
 from copy import deepcopy
 from pathlib import PurePosixPath
 from threading import local
+from time import monotonic
 from urllib.parse import unquote, urlsplit
 
 from commonUtils.formats.markdown import parse_properties, split_frontmatter
@@ -68,6 +69,34 @@ def markdown_scopes(text):
     )
 
 
+def property_strings(source):
+    """Read YAML string values without loading tags or expanding aliases."""
+    if "[" not in source and "\\" not in source:
+        return ()
+    from ruamel.yaml import YAML, YAMLError
+    from ruamel.yaml.nodes import MappingNode, ScalarNode, SequenceNode
+
+    try:
+        root = YAML(typ="safe", pure=True).compose(source)
+    except (YAMLError, RecursionError, OverflowError, ValueError):
+        return ()
+    if not isinstance(root, MappingNode):
+        return ()
+    pending, visited, strings = [root], set(), []
+    while pending:
+        node = pending.pop()
+        if id(node) in visited:
+            continue
+        visited.add(id(node))
+        if isinstance(node, MappingNode):
+            pending.extend(value for _, value in node.value)
+        elif isinstance(node, SequenceNode):
+            pending.extend(node.value)
+        elif isinstance(node, ScalarNode) and node.tag == "tag:yaml.org,2002:str":
+            strings.append(node.value)
+    return strings
+
+
 def markdown_metadata(text):
     parts = split_frontmatter(text)
     try:
@@ -79,18 +108,26 @@ def markdown_metadata(text):
         declared = [declared]
     tags = {s.lstrip("#") for s in declared if isinstance(s, str) and s.lstrip("#")}
     links, embeds = set(), set()
-    for token in markdown_tokens(parts.body):
-        for child in token.children or ():
-            if child.type == "link_open":
-                links.add(child.attrGet("href"))
-            elif child.type == "image":
-                embeds.add(child.attrGet("src"))
-            elif child.type == "text":
-                tags.update(
-                    tag
-                    for tag in TAG.findall(child.content)
-                    if not tag.isdecimal() and not tag.startswith("/")
-                )
+
+    def collect(source, *, body=False):
+        for token in markdown_tokens(source):
+            for child in token.children or ():
+                if child.type == "link_open":
+                    links.add(child.attrGet("href"))
+                elif child.type == "image":
+                    embeds.add(child.attrGet("src"))
+                elif body and child.type == "text":
+                    tags.update(
+                        tag
+                        for tag in TAG.findall(child.content)
+                        if not tag.isdecimal() and not tag.startswith("/")
+                    )
+
+    collect(parts.body, body=True)
+    if parts.complete:
+        for value in property_strings(parts.yaml_text):
+            if "[[" in value or "](" in value:
+                collect(value)
     return dict(
         targets=frozenset(filter(None, links)),
         embeds=frozenset(filter(None, embeds)),
@@ -170,16 +207,26 @@ class Catalog:
         self.suffixes = defaultdict(set)
         self.incoming = defaultdict(set)
         self.total_bytes = 0
+        self.inventory = None
 
-    def scan(self, cancelled, *, max_notes=None):
+    def scan(self, cancelled, *, max_notes=None, progress=None):
         library = self.library
+        def discovered(result):
+            progress("folders", nodes=sum(not row["directory"] for row in result.rows))
+
         with operation(library.provider, cancelled):
+            if progress:
+                progress("folders", nodes=0)
             inventory = search(
                 library,
                 "",
                 include_text=False,
                 visible=self.visible,
                 cancelled=cancelled,
+                progress=discovered if progress else None,
+                # The graph already has its own session index. A foreground
+                # open should never wait behind shared filesystem index jobs.
+                use_shared_index=progress is None,
             )
             if not inventory.complete:
                 raise ValueError(
@@ -199,6 +246,7 @@ class Catalog:
                     "Library exceeds the 5,000-note connection scan limit."
                 )
             self.rows = dict.fromkeys(entries)
+            self.inventory = library.connection_index.inventory(library.root, entries)
             self.suffixes.clear()
             self.incoming.clear()
             self.total_bytes = 0
@@ -206,9 +254,21 @@ class Catalog:
                 parts = PurePosixPath(path).relative_to(library.root or ".").parts
                 for i in range(len(parts)):
                     self.suffixes["/".join(parts[i:])].add(path)
-            for path, entry in entries.items():
+            count, links, tags = len(entries), 0, set()
+            last_report = monotonic()
+            if progress:
+                progress("links", done=0, total=count, nodes=count, links=0, tags=0)
+            for done, (path, entry) in enumerate(entries.items(), 1):
                 check_cancelled(cancelled)
                 self._replace(path, entry, cancelled)
+                if progress:
+                    row = self.rows[path]
+                    links += len(row["links"])
+                    tags.update(tag.casefold() for tag in row["tags"])
+                    now = monotonic()
+                    if done == count or now - last_report >= 0.25:
+                        progress("links", done=done, total=count, nodes=count, links=links, tags=len(tags))
+                        last_report = now
             library.connection_index.prune(entries.keys())
         return self
 
@@ -227,6 +287,22 @@ class Catalog:
             changed.update(self._replace(path, entry, cancelled))
         return changed
 
+    def _lookup(self, path, target, cancelled):
+        library = self.library
+        try:
+            dest, _ = resolve_link(
+                path,
+                target,
+                root=library.root,
+                contained=library.contained,
+                exists=self.rows.__contains__,
+                suffix_matches=lambda name: self.suffixes.get(name, ()),
+                cancelled=cancelled,
+            )
+            return dest, False
+        except ValueError as error:
+            return None, isinstance(error, AmbiguousLink)
+
     def _replace(self, path, entry, cancelled):
         library = self.library
         suffix = PurePosixPath(path).suffix.lower()
@@ -241,23 +317,20 @@ class Catalog:
         if self.include_embeds:
             targets |= note.get("embeds", frozenset())
         for target in targets:
-            check_cancelled(cancelled)
-            try:
-                dest, _ = resolve_link(
-                    path,
-                    target,
-                    root=library.root,
-                    contained=library.contained,
-                    exists=self.rows.__contains__,
-                    suffix_matches=lambda name: self.suffixes.get(name, ()),
-                    cancelled=cancelled,
-                )
+            # Section and block links within this file add no graph edge.
+            if target.startswith("#"):
+                continue
+            dest, ambiguous = library.connection_index.resolve(
+                self.inventory, path, target,
+                lambda: self._lookup(path, target, cancelled), cancelled,
+            )
+            if dest is not None:
                 if dest != path:
                     outgoing.add(dest)
-            except ValueError as error:
+            else:
                 missing = (
                     None
-                    if isinstance(error, AmbiguousLink)
+                    if ambiguous
                     else pending_target(library, path, target, self.visible)
                 )
                 # Links displays the unresolved spelling authored in this note.

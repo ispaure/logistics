@@ -150,6 +150,14 @@ def extend_graph_canvas(container):
     left, right, top, bottom = (ceil(max(0, margin)) for margin in (
         container.left_inset, container.right_inset, container.top_inset, container.bottom_inset))
     native = container.native
+    if edge in (1, 2):
+        from ..ios_reader_chrome import occlusion_geometry
+        width = float(native.bounds.size.width)
+        regions = occlusion_geometry(native)
+        if edge == 1:
+            left = ceil(max(left, 80, *(x + w for x, _, w, _ in regions if x < width / 4)))
+        else:
+            right = ceil(max(right, 80, *(width - x for x, _, _, _ in regions if x >= width * .75)))
     window = native_value(native, 'window')
     if window is not None:
         frame = native.convertRect(native.bounds, toView=window)

@@ -102,6 +102,9 @@ data("rows", [a, b, c, orphan, image]);
 data("complete", {bodies: false});
 assert.equal(latest("scene").count, 6);
 assert.equal(latest("scene").edgeCount, 4);
+send({kind: "choose", id: vm.runInContext('tagId("work/graph")', runtime)});
+assert.equal(latest("selected").node.path, "#work/graph");
+assert.deepEqual(Array.from(latest("selected").nearby, note => note.id), ["A.md"]);
 settings({local: true, existing: true, tags: false});
 assert.equal(latest("scene").count, 2);
 settings({local: true, depth: 2, tags: false, existing: true});
@@ -143,6 +146,15 @@ data("reset", []);
 data("rows", cluster);
 data("complete", {bodies: true});
 const scene = latest("scene");
+// Model a large gap from an earlier layout, such as after a filter change.
+vm.runInContext(`(() => {
+  const right = neighborhoodsById.get(nodes[50].group);
+  for (const i of right.members)
+    positions[i * 2] += 500;
+  right.anchor[0] += 500;
+  sendFrame();
+})()`, runtime);
+const seeded = latest("frame").xy;
 assert.ok(scene.attributes[3] > scene.attributes[7] * 2);
 for (let i = 0; i < 180; i++)
   send({kind: "tick", generation: scene.generation});
@@ -156,3 +168,66 @@ for (let i = 0; i < cluster.length; i++) {
     assert.ok(distance > 4, `overlapping nodes ${i}, ${j} at ${distance}`);
   }
 }
+function pocket(start, end, xy = final.xy) {
+  const points = Array.from({length: end - start}, (_, i) =>
+    [xy[2 * (start + i)], xy[2 * (start + i) + 1]]);
+  const x = points.reduce((sum, p) => sum + p[0], 0) / points.length;
+  const y = points.reduce((sum, p) => sum + p[1], 0) / points.length;
+  const radius = points.reduce((sum, p) => sum + Math.hypot(p[0] - x, p[1] - y), 0) / points.length;
+  return {x, y, radius};
+}
+const leftPocket = pocket(0, 50), rightPocket = pocket(50, 100);
+const startedA = pocket(0, 50, seeded), startedB = pocket(50, 100, seeded);
+const separation = Math.hypot(leftPocket.x - rightPocket.x, leftPocket.y - rightPocket.y);
+const pocketRadii = leftPocket.radius + rightPocket.radius;
+assert.ok(separation > pocketRadii * 1.12, "the bridged hubs remain separate");
+assert.ok(separation < pocketRadii * 1.38, "the bridged pockets settle close together");
+assert.ok(separation < .88 * Math.hypot(startedA.x - startedB.x, startedA.y - startedB.y),
+          "the pockets move closer as the layout settles");
+
+// Unlinked notes should share the outskirts of the real pockets without
+// acquiring fabricated edges or filling a distant cloud.
+const loose = Array.from({length: 40}, (_, i) => ({
+  ...c, id: "Loose-" + i, path: "Loose-" + i, links: []
+}));
+settings({tags: false, existing: true, orphans: true});
+data("reset", []);
+data("rows", [...cluster, ...loose]);
+data("complete", {});
+const looseScene = latest("scene");
+assert.equal(looseScene.edgeCount, scene.edgeCount);
+assert.equal(looseScene.count, cluster.length + loose.length);
+for (let i = 0; i < 180; i++)
+  send({kind: "tick", generation: looseScene.generation});
+const outskirts = vm.runInContext(`(() => {
+  const sites = new Set(orphans.map(n => n.orphanSite));
+  const gaps = nodes.flatMap((n, i) => n.orphanSite ? [
+    Math.min(...[...sites].map(site => Math.hypot(
+      positions[2 * i] - site.x, positions[2 * i + 1] - site.y) - site.envelope))
+  ] : []);
+  return {sites: sites.size, near: gaps.filter(g => g < 45).length};
+})()`, runtime);
+assert.equal(outskirts.sites, 2);
+assert.ok(outskirts.near >= 38, "the loose notes stay near the connected pockets");
+settings({tags: false, existing: true, orphans: false});
+assert.equal(latest("scene").count, cluster.length);
+settings({tags: false, existing: true, orphans: true});
+data("reset", []);
+data("rows", loose.map(n => ({...n, id: "Unlinked-" + n.id})));
+data("complete", {});
+assert.ok(Math.max(...latest("frame").xy.map(Math.abs)) < 40, "an unlinked vault starts compact");
+
+// A crowded hub eventually exhausts the nearby search. The fallback must
+// pack new pockets elsewhere in two dimensions instead of making a long row.
+const spread = vm.runInContext(`(() => {
+  const previous = nodes;
+  nodes = Array.from({length: 360}, (_, i) => ({seed: initial("Site-" + i)}));
+  const sites = new Map(nodes.map((_, id) => [id, {id, radius: id ? 45 : 250,
+    connections: new Map(id ? [[0, 1]] : [])}]));
+  packNeighborhoods(sites);
+  const x = [...sites.values()].map(site => site.x);
+  const y = [...sites.values()].map(site => site.y);
+  nodes = previous;
+  return [(Math.max(...x) - Math.min(...x)), (Math.max(...y) - Math.min(...y))];
+})()`, runtime);
+assert.ok(Math.max(...spread) < Math.min(...spread) * 2.5, String(spread));

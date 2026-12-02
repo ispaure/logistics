@@ -1,4 +1,4 @@
-<!doctype html><html lang="en" data-theme="GRAPH_THEME" data-navigation="GRAPH_NAVIGATION"><head><meta charset="utf-8">
+<!doctype html><html lang="en" data-theme="GRAPH_THEME" data-layout="GRAPH_LAYOUT"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; worker-src blob:; style-src 'unsafe-inline'; connect-src 'none'; form-action 'none'; base-uri 'none'">
 <title>Library graph</title><style>
@@ -12,27 +12,30 @@ input,select,textarea{background:var(--panel);border:1px solid var(--line);paddi
 h1{font-size:16px;line-height:1.2;margin:0 4px}header input{flex:1;min-width:110px;height:40px}main{position:relative;min-height:0;flex:1;overflow:hidden}
 canvas,#labels{position:absolute;inset:0;width:100%;height:100%}canvas{touch-action:none}#labels{pointer-events:none;overflow:hidden}
 #labels span{position:absolute;left:0;top:0;white-space:nowrap;font-size:12px;color:var(--sub);text-shadow:0 0 3px var(--bg),0 0 4px var(--bg)}
-#zoom{position:absolute;bottom:8px;left:8px;display:flex;gap:3px}#zoom button{min-width:40px}
+#zoom{display:flex;gap:3px;justify-self:start}#zoom button{min-width:36px}
 aside{position:absolute;right:0;top:0;bottom:0;width:min(345px,100%);overflow:auto;background:var(--panel);border-left:1px solid var(--line);padding:10px;z-index:3}
 aside h2{font-size:16px;margin:0}aside .heading,footer,.row{display:flex;align-items:center;gap:8px}.heading{justify-content:space-between;margin-bottom:8px}
 details{border-top:1px solid var(--line);padding:8px 2px}summary{cursor:pointer;min-height:32px;font-weight:600;padding-top:6px}
 label{display:flex;align-items:center;justify-content:space-between;min-height:38px;gap:6px}label input[type=range]{max-width:48%}label.col{align-items:stretch;flex-direction:column;gap:4px}
 #groups .row{margin:5px 0}#groups input[type=search]{width:0;flex:1}input[type=color]{width:40px;padding:2px;height:38px}
 #listItems,.neighborList{display:grid;gap:3px}#listItems button,.neighborList button{text-align:left;overflow-wrap:anywhere}#nodeList input{width:100%;margin-bottom:6px}
-footer{background:var(--panel);border-top:1px solid var(--line);padding:5px 10px;min-height:37px;font-size:13px;color:var(--sub);flex-wrap:wrap}
-#selection{color:var(--ink);flex:1;overflow-wrap:anywhere}#notice:empty{display:none}#notice{padding:4px 8px;background:var(--wash);overflow-wrap:anywhere}
-[hidden]{display:none!important}@media(max-width:510px){header h1{flex:1}header input{order:4;flex-basis:100%}button{min-height:44px}#zoom{bottom:6px;left:6px}aside{width:min(355px,100%)}}
+#notice:empty{display:none}#notice{padding:4px 8px;background:var(--wash);overflow-wrap:anywhere}
+[hidden]{display:none!important}@media(max-width:510px){header h1{flex:1}header input{order:4;flex-basis:100%}button{min-height:44px}aside{width:min(355px,100%)}}
 html{--edge-top:env(safe-area-inset-top,0px);--edge-bottom:env(safe-area-inset-bottom,0px);--edge-left:env(safe-area-inset-left,0px);--edge-right:env(safe-area-inset-right,0px)}
 body{position:relative;overflow:hidden}
 main{position:absolute;inset:0}
 header,footer,#notice{position:absolute;z-index:4;left:var(--edge-left);right:var(--edge-right);border:0;background:transparent;pointer-events:none}
-header{top:var(--edge-top);padding:8px;background:linear-gradient(var(--bg),transparent)}
+header{top:var(--edge-top);padding:8px}
 header>* ,footer button{pointer-events:auto}
-footer{bottom:0;padding:6px 10px calc(6px + var(--edge-bottom));background:linear-gradient(transparent,var(--bg))}
-#selection{min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
-#notice{top:calc(var(--edge-top) + var(--graph-header,54px));background:var(--wash)}
-#zoom{bottom:calc(var(--edge-bottom) + var(--graph-footer,38px) + 6px);left:calc(var(--edge-left) + 8px)}
-aside{top:calc(var(--edge-top) + var(--graph-header,54px));bottom:calc(var(--edge-bottom) + var(--graph-footer,38px));right:var(--edge-right);max-width:calc(100% - var(--edge-left) - var(--edge-right));border:1px solid var(--line);border-radius:12px 0 0 12px;background:color-mix(in srgb,var(--panel) 86%,transparent);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
+footer{bottom:0;left:0;right:0;display:block;padding:0 0 max(6px,calc(var(--edge-bottom) / 4));font-size:13px;color:var(--sub)}
+#bottomRow{display:grid;grid-template-columns:minmax(max-content,1fr) auto minmax(0,1fr);align-items:center;gap:8px;padding-inline:10px}
+#zoom{margin-inline-start:max(0px,calc(var(--edge-left) - 10px))}
+#count{justify-self:center;white-space:nowrap;font-variant-numeric:tabular-nums;text-shadow:0 0 4px var(--bg),0 0 8px var(--bg)}
+#selectedRow{display:flex;align-items:center;justify-content:flex-end;gap:8px;padding:0 max(10px,var(--edge-right)) 4px max(10px,var(--edge-left))}
+#selectedRow:has(#selection:empty){display:none}
+#selection{min-width:0;padding:4px 7px;border-radius:5px;background:var(--panel);color:var(--ink);overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#notice{top:calc(var(--edge-top) + var(--graph-header,54px) + 4px);left:calc(var(--edge-left) + 8px);right:auto;max-width:calc(100% - var(--edge-left) - var(--edge-right) - 16px);background:var(--wash);border-radius:6px;font-size:13px;font-variant-numeric:tabular-nums}
+aside{top:calc(var(--edge-top) + var(--graph-header,54px));bottom:var(--graph-footer,54px);right:var(--edge-right);max-width:calc(100% - var(--edge-left) - var(--edge-right));border:1px solid var(--line);border-radius:12px 0 0 12px;background:color-mix(in srgb,var(--panel) 86%,transparent);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
 #rails{position:absolute;inset:0;z-index:2;pointer-events:none}
 .rail{position:absolute;top:0;bottom:0;width:0}
 .rail.left{left:0;width:var(--rail-left,0px);--direction:to left}
@@ -43,18 +46,18 @@ aside{top:calc(var(--edge-top) + var(--graph-header,54px));bottom:calc(var(--edg
 :root[data-opaque-rails] .rail{background:var(--bg)}
 :root[data-opaque-rails] .rail::before,:root[data-opaque-rails] .rail::after{display:none}
 @media(prefers-reduced-transparency:reduce){aside{background:var(--panel);-webkit-backdrop-filter:none;backdrop-filter:none}}
-html[data-navigation=native] header #back{display:none}
-html[data-navigation=native] header h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
-html[data-navigation=native] header input{order:0;flex:1 1 110px}
+html[data-layout=mobile] header h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+html[data-layout=mobile] header input{order:0;flex:1 1 84px;min-width:84px}
+html[data-layout=mobile] #back{min-width:40px;font-size:25px}
+@media(max-width:375px){#bottomRow{gap:5px;padding-inline:8px}#zoom{gap:2px}#zoom button{min-width:32px;padding-inline:7px}#count{font-size:12px}}
 </style></head><body>
 <header><button id="back" aria-label="Back to Notes Library">‹</button><h1>Library graph</h1>
 <input id="query" type="search" aria-label="Filter graph" placeholder="Filter graph">
 <button id="listToggle" aria-controls="nodeList" aria-pressed="false">Nodes</button>
 <button id="settingsToggle" aria-controls="settings" aria-pressed="false">Settings</button></header>
-<div id="notice" role="status">Indexing library…</div>
+<div id="notice" role="status">Opening graph…</div>
 <main><canvas tabindex="0" aria-label="Library graph. Use arrow keys to pan, plus and minus to zoom. Browse files with Nodes."></canvas><div id="labels" aria-hidden="true"></div>
 <div id="rails" aria-hidden="true"><div class="rail left"></div><div class="rail right"></div></div>
-<div id="zoom"><button id="minus" aria-label="Zoom out">−</button><button id="plus" aria-label="Zoom in">+</button><button id="fit">Fit</button></div>
 <aside id="settings" hidden><div class="heading"><h2>Graph settings</h2><button data-close>Done</button></div>
 <details open><summary>Filters</summary>
 <label>Local graph <input id="local" type="checkbox"></label><label>Link depth <input id="depth" type="range" min="1" max="8" value="1"></label>
@@ -78,7 +81,8 @@ html[data-navigation=native] header input{order:0;flex:1 1 110px}
 <input type="search" id="find" aria-label="Find a node" placeholder="Find a node"><div id="listItems"></div>
 <div class="row"><button id="prev">Previous</button><span id="range"></span><button id="next">Next</button></div>
 <details id="neighbors"><summary>Selected node’s connections</summary><div class="neighborList"></div></details></aside></main>
-<footer><span id="count" role="status"></span><span id="selection"></span><button id="open" hidden>Open file</button></footer>
+<footer><div id="selectedRow"><span id="selection"></span><button id="open" hidden>Open file</button></div>
+<div id="bottomRow"><div id="zoom"><button id="minus" aria-label="Zoom out">−</button><button id="plus" aria-label="Zoom in">+</button><button id="fit">Fit</button></div><span id="count" role="status"></span></div></footer>
 <script id="workerSource" type="text/plain">/* query.js */
 /* worker.js */</script><script>const sessionToken="GRAPH_TOKEN", activePath=GRAPH_ACTIVE, reduceByDefault=GRAPH_REDUCED;
 /* draw.js */

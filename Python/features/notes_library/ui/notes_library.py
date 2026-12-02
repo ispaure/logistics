@@ -123,6 +123,10 @@ class NotesLibraryWindow(LibraryPanels, DocumentPresentation, qt.QMainWindow):
         note_controls.addStretch()
         self.note_controls.setVisible(not remote)
         side.addWidget(self.note_controls)
+        self.file_listing_status = qt.QLabel()
+        self.file_listing_status.setWordWrap(True)
+        self.file_listing_status.hide()
+        side.addWidget(self.file_listing_status)
         side.addWidget(self.tree)
         self.menu = qt.QToolButton()
         self.menu.setText('▤')
@@ -150,6 +154,7 @@ class NotesLibraryWindow(LibraryPanels, DocumentPresentation, qt.QMainWindow):
         def initial(report, cancelled):
             provider = factory()
             release = provider.acquire() if hasattr(provider, 'acquire') else lambda: None
+            library = None
             try:
                 library = NotesLibrary(provider, root)
                 with operation(provider, cancelled):
@@ -160,6 +165,8 @@ class NotesLibraryWindow(LibraryPanels, DocumentPresentation, qt.QMainWindow):
                 pages = library.folder_pages(notes, cancelled=cancelled)
                 return provider, release, library, notes, pages
             except BaseException:
+                if library is not None:
+                    library.close()
                 release()
                 raise
         self.progress.start(initial, message='Opening Notes Library…')
@@ -197,6 +204,7 @@ class NotesLibraryWindow(LibraryPanels, DocumentPresentation, qt.QMainWindow):
         from ..library_files import focus
         focus(self.library, path)
         self.pending = ('folder', path)
+        self.file_listing_status.hide()
         self.tree.setEnabled(False)
         def read(report, cancelled):
             rows = self.library.folders(path, cancelled=cancelled)
@@ -221,6 +229,7 @@ class NotesLibraryWindow(LibraryPanels, DocumentPresentation, qt.QMainWindow):
         kind, *values = self.pending
         if self.closing or self.locked:
             if kind == 'initial' and result:
+                result[2].close()
                 result[1]()
             elif kind == 'note':
                 self.discard_note_result(result)
@@ -242,6 +251,10 @@ class NotesLibraryWindow(LibraryPanels, DocumentPresentation, qt.QMainWindow):
                 current = self.history[self.index] if self.index >= 0 else None
                 self.library.release_media(current)
             self.viewer.status.setText(error)
+            if kind in {'initial', 'folder'}:
+                subject = 'Open library' if kind == 'initial' else 'Load folder'
+                self.file_listing_status.setText(subject + ' failed. ' + error)
+                self.file_listing_status.show()
             if kind == 'mutation':
                 # Mutations cancel background readers before dispatch, including
                 # those that fail without changing any files.
@@ -514,6 +527,8 @@ class NotesLibraryWindow(LibraryPanels, DocumentPresentation, qt.QMainWindow):
         self.cancel_aux()
         self.cancel_connections()
         self.clear_document()
+        self.file_listing_status.clear()
+        self.file_listing_status.hide()
         self.tree.clear()
         self.items.clear()
         self.history.clear()

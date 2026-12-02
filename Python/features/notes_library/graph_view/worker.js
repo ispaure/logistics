@@ -2,6 +2,7 @@ const files = new Map(), chunks = new Map();
 let settings = {}, ignores = [], textReady = false, scopesReady = false, asked = "",
     complete = false;
 let nodes = [], links = [], positions = new Float32Array(), velocities = new Float32Array();
+let neighborhoodsById = new Map(), orphans = [];
 let frames = 0, chosen = null, generation = 0, stable = new Map();
 let chronology = null, historyStep = null;
 const layoutSteps = 180;
@@ -35,23 +36,33 @@ function neighborhoods(adjacency, index) {
   const groups = nodes.map((_, i) => i), sizes = new Int32Array(nodes.length).fill(1);
   const neighbors = nodes.map(n => [...adjacency.get(n.id)].map(id => index.get(id))
                                                             .filter(i => i !== undefined));
-  const limit = Math.max(16, Math.ceil(2.5 * Math.sqrt(nodes.length)));
-  // Let strongly linked neighbors choose a shared anchor, without letting a
-  // hub absorb the entire vault. The spring pass still sees every edge.
-  for (let pass = 0; pass < 5; pass++) {
+  const weights = nodes.map(n => n.kind === "note" || n.kind === "canvas" ? 1 : .28);
+  const strength = neighbors.map((peers, i) => peers.reduce(
+      (sum, peer) => sum + Math.min(weights[i], weights[peer]), 0));
+  const volume = Float64Array.from(strength);
+  const total = Math.max(1, strength.reduce((sum, value) => sum + value, 0));
+  const limit = Math.max(64, Math.ceil(10 * Math.sqrt(nodes.length)));
+  // Prefer internal links over the connectivity a community would have by chance.
+  // Tags, attachments and missing references still draw their links, but carry
+  // less weight so a common tag cannot collapse the actual note communities.
+  for (let pass = 0; pass < 12; pass++) {
     let changed = false;
     for (let offset = 0; offset < nodes.length; offset++) {
       const i = pass % 2 ? nodes.length - 1 - offset : offset;
       const current = groups[i], votes = new Map();
+      if (!neighbors[i].length)
+        continue;
+      volume[current] -= strength[i];
       for (const peer of neighbors[i]) {
         const group = groups[peer];
         if (group === current || sizes[group] < limit)
-          votes.set(group, (votes.get(group) || 0) + 1 / Math.sqrt(1 + nodes[peer].degree));
+          votes.set(group, (votes.get(group) || 0) + Math.min(weights[i], weights[peer]));
       }
-      let best = current, score = 0;
+      const scoreFor = (group, weight) => weight - 1.4 * strength[i] * volume[group] / total;
+      let best = current, score = scoreFor(current, votes.get(current) || 0);
       for (const [group, weight] of votes) {
-        const support = weight / (1 + .065 * sizes[group]);
-        if (support > score || (support === score && group === current)) {
+        const support = scoreFor(group, weight);
+        if (support > score + .0001) {
           best = group;
           score = support;
         }
@@ -62,17 +73,248 @@ function neighborhoods(adjacency, index) {
         groups[i] = best;
         changed = true;
       }
+      volume[best] += strength[i];
     }
     if (!changed)
       break;
   }
-  const extent = Math.max(.65, Math.min(2, Math.sqrt(nodes.length / 1100)));
+  mergeSmallNeighborhoods(groups, sizes, neighbors, weights, limit);
+  const sites = new Map();
+  for (let i = 0; i < nodes.length; i++) {
+    if (!neighbors[i].length)
+      continue;
+    const group = groups[i];
+    if (!sites.has(group))
+      sites.set(group, {id: group, radius: 14 + 13 * Math.sqrt(sizes[group]), connections: new Map(), members: []});
+    const site = sites.get(group);
+    site.members.push(i);
+    for (const peer of neighbors[i]) {
+      const other = groups[peer];
+      if (other !== group)
+        site.connections.set(other, (site.connections.get(other) || 0) + Math.min(weights[i], weights[peer]));
+    }
+  }
+  packNeighborhoods(sites);
+  for (const site of sites.values())
+    site.anchor = [site.x, site.y];
+  neighborhoodsById = sites;
   nodes.forEach((node, i) => {
-    const group = groups[i], seed = nodes[group].seed;
+    const group = groups[i], site = sites.get(group);
     node.group = group;
-    node.anchor = seed.map(value => value * extent);
-    node.grouped = sizes[group] > 1;
+    node.anchor = site ? site.anchor : [0, 0];
+    node.spread = site ? site.radius : 0;
   });
+  placeOrphans(sites);
+}
+
+function placeOrphans(sites) {
+  orphans = nodes.filter(node => !node.spread).sort((a, b) => a.seed[0] - b.seed[0]);
+  const ordered = [...sites.values()];
+  const totalRadius = ordered.reduce((sum, site) => sum + site.radius, 0);
+  let siteIndex = 0, start = 0, end = ordered[0]?.radius || 0;
+  orphans.forEach((node, i) => {
+    // Assign space in proportion to each pocket's perimeter.
+    while (siteIndex + 1 < ordered.length && (i + .5) * totalRadius >= end * orphans.length) {
+      start = i;
+      end += ordered[++siteIndex].radius;
+    }
+    const rank = i - start, site = ordered[siteIndex];
+    const angle = rank * 2.39996323 + (site ? nodes[site.id].seed[1] / 80 : 0);
+    node.orphanSite = site;
+    node.orphanDirection = [Math.cos(angle), Math.sin(angle)];
+    node.orphanArea = 34 * (rank + .5);
+    node.orphanInset = node.seed[1] / 80;
+  });
+  updateOrphanAnchors();
+}
+
+function updateOrphanAnchors() {
+  for (const node of orphans) {
+    const site = node.orphanSite;
+    const inner = site ? (site.envelope ?? site.radius * .76) + 12 + node.orphanInset : 0;
+    const distance = Math.sqrt(inner * inner + node.orphanArea);
+    node.anchor[0] = (site?.anchor[0] || 0) + distance * node.orphanDirection[0];
+    node.anchor[1] = (site?.anchor[1] || 0) + distance * node.orphanDirection[1];
+  }
+}
+
+function mergeSmallNeighborhoods(groups, sizes, neighbors, weights, limit) {
+  const small = Math.max(10, Math.round(.75 * Math.sqrt(nodes.length)));
+  for (let pass = 0; pass < 6; pass++) {
+    const connected = new Map(), parent = new Map();
+    for (let i = 0; i < nodes.length; i++) {
+      const group = groups[i];
+      if (sizes[group] >= small)
+        continue;
+      for (const peer of neighbors[i]) {
+        const other = groups[peer];
+        if (other === group)
+          continue;
+        if (!connected.has(group))
+          connected.set(group, new Map());
+        const tally = connected.get(group);
+        tally.set(other, (tally.get(other) || 0) + Math.min(weights[i], weights[peer]));
+      }
+    }
+    for (const [group, candidates] of [...connected].sort(([a], [b]) => sizes[a] - sizes[b])) {
+      const size = sizes[group];
+      if (size >= small || parent.has(group))
+        continue;
+      let target = group, score = 0;
+      for (const [other, weight] of candidates) {
+        if (parent.has(other) || sizes[other] + size > limit || sizes[other] < size ||
+            (sizes[other] === size && other > group) || weight < (size < 6 ? .25 : 1.5))
+          continue;
+        const scoreFor = weight / (1 + .003 * sizes[other]);
+        if (scoreFor > score) {
+          score = scoreFor;
+          target = other;
+        }
+      }
+      if (target !== group) {
+        sizes[target] += size;
+        sizes[group] = 0;
+        parent.set(group, target);
+      }
+    }
+    if (!parent.size)
+      break;
+    for (let i = 0; i < groups.length; i++) {
+      while (parent.has(groups[i]))
+        groups[i] = parent.get(groups[i]);
+    }
+  }
+}
+
+function packNeighborhoods(sites) {
+  const ordered = [...sites.values()].sort((a, b) => b.radius - a.radius);
+  const grid = new Map(), span = 2 * (ordered[0]?.radius || 1) + 26;
+  let extent = 0;
+  const key = (x, y) => x + "," + y;
+  function fits(site, x, y) {
+    const cx = Math.floor(x / span), cy = Math.floor(y / span);
+    for (let dx = -1; dx <= 1; dx++)
+      for (let dy = -1; dy <= 1; dy++)
+        for (const peer of grid.get(key(cx + dx, cy + dy)) || []) {
+          const links = Math.max(site.connections.get(peer.id) || 0, peer.connections.get(site.id) || 0);
+          const gap = site.radius + peer.radius + Math.max(8, 26 / Math.sqrt(1 + links));
+          if ((x - peer.x) ** 2 + (y - peer.y) ** 2 < gap * gap)
+            return false;
+        }
+    return true;
+  }
+  for (const site of ordered) {
+    let x = 0, y = 0, weight = 0;
+    for (const [id, links] of site.connections) {
+      const peer = sites.get(id);
+      if (peer?.x !== undefined) {
+        x += peer.x * links;
+        y += peer.y * links;
+        weight += links;
+      }
+    }
+    const [sx, sy] = nodes[site.id].seed, angle = Math.atan2(sy, sx);
+    const centerX = weight ? x / weight : sx * extent / 850;
+    const centerY = weight ? y / weight : sy * extent / 850;
+    [site.x, site.y] = [(extent + site.radius + 52) * Math.cos(angle),
+                        (extent + site.radius + 52) * Math.sin(angle)];
+    for (let n = 0; n < 560; n++) {
+      const near = n < 140, spiral = angle + n * 2.39996323;
+      const distance = near ? (22 + site.radius * .34) * Math.sqrt(n)
+                            : (extent + site.radius + 80) * Math.sqrt((n - 139) / 420);
+      x = (near ? centerX : 0) + Math.cos(spiral) * distance;
+      y = (near ? centerY : 0) + Math.sin(spiral) * distance;
+      if (fits(site, x, y)) {
+        [site.x, site.y] = [x, y];
+        break;
+      }
+    }
+    const cell = key(Math.floor(site.x / span), Math.floor(site.y / span));
+    if (!grid.has(cell))
+      grid.set(cell, []);
+    grid.get(cell).push(site);
+    extent = Math.max(extent, Math.abs(site.x) + site.radius, Math.abs(site.y) + site.radius);
+  }
+}
+
+function relaxNeighborhoods() {
+  if (!neighborhoodsById.size)
+    return;
+  let span = 36, meanX = 0, meanY = 0, total = 0;
+  for (const site of neighborhoodsById.values()) {
+    let x = 0, y = 0, square = 0;
+    for (const i of site.members) {
+      const px = positions[2 * i], py = positions[2 * i + 1];
+      x += px;
+      y += py;
+      square += px * px + py * py;
+    }
+    const count = site.members.length;
+    site.x = x / count;
+    site.y = y / count;
+    const variance = Math.max(0, square / count - site.x ** 2 - site.y ** 2);
+    // Use the occupied core so the fringes of neighboring pockets can interleave.
+    site.envelope = Math.max(8, 4 + 1.06 * Math.sqrt(variance));
+    site.dx = site.dy = 0;
+    span = Math.max(span, site.envelope * 2 + 18);
+    meanX += x;
+    meanY += y;
+    total += count;
+  }
+  const grid = new Map(), key = (x, y) => x + "," + y;
+  for (const site of neighborhoodsById.values()) {
+    site.cx = Math.floor(site.x / span);
+    site.cy = Math.floor(site.y / span);
+    const cell = key(site.cx, site.cy);
+    if (!grid.has(cell))
+      grid.set(cell, []);
+    grid.get(cell).push(site);
+    // A light group-level center pull also compacts disconnected pockets.
+    site.dx = (meanX / total - site.x) * .019 * settings.center;
+    site.dy = (meanY / total - site.y) * .019 * settings.center;
+  }
+  function apply(a, b, dx, dy, force) {
+    // Larger neighborhoods move less without pinning their smaller neighbors.
+    const balance = Math.sqrt(b.members.length) / (Math.sqrt(a.members.length) + Math.sqrt(b.members.length));
+    a.dx += dx * force * balance;
+    a.dy += dy * force * balance;
+    b.dx -= dx * force * (1 - balance);
+    b.dy -= dy * force * (1 - balance);
+  }
+  for (const site of neighborhoodsById.values()) {
+    for (const [id, weight] of site.connections) {
+      const peer = neighborhoodsById.get(id);
+      if (id <= site.id || !peer)
+        continue;
+      const dx = peer.x - site.x, dy = peer.y - site.y, distance = Math.hypot(dx, dy);
+      const gap = Math.max(2, settings.distance * .16 / Math.sqrt(weight));
+      const excess = distance - site.envelope - peer.envelope - gap;
+      if (excess > 0)
+        apply(site, peer, dx, dy, Math.min(.34, .18 + .045 * Math.log1p(weight)) * settings.attract * excess / distance);
+    }
+    for (let x = site.cx - 1; x <= site.cx + 1; x++)
+      for (let y = site.cy - 1; y <= site.cy + 1; y++)
+        for (const peer of grid.get(key(x, y)) || []) {
+          if (peer.id <= site.id)
+            continue;
+          const dx = peer.x - site.x, dy = peer.y - site.y, distance = Math.hypot(dx, dy);
+          const overlap = site.envelope + peer.envelope + 2 - distance;
+          if (overlap > 0)
+            apply(site, peer, distance < .001 ? 1 : dx, dy, -.48 * overlap / (distance < .001 ? 1 : distance));
+        }
+  }
+  const cooling = Math.max(.18, 1 - frames / layoutSteps);
+  for (const site of neighborhoodsById.values()) {
+    const gain = cooling * Math.min(1, 22 / Math.max(1, Math.hypot(site.dx, site.dy)));
+    const dx = site.dx * gain, dy = site.dy * gain;
+    site.anchor[0] = site.x + dx;
+    site.anchor[1] = site.y + dy;
+    for (const i of site.members) {
+      positions[2 * i] += dx;
+      positions[2 * i + 1] += dy;
+    }
+  }
+  updateOrphanAnchors();
 }
 
 function rebuild() {
@@ -206,7 +448,7 @@ function rebuild() {
   positions = new Float32Array(2 * nodes.length);
   velocities = new Float32Array(positions.length);
   nodes.forEach((n, i) => positions.set(stable.get(n.id) || n.seed.map(
-      (value, axis) => n.anchor[axis] + (n.grouped ? value * .28 : 0)), i * 2));
+      (value, axis) => n.anchor[axis] + value * n.spread / 460), i * 2));
   for (const id of stable.keys())
     if (!files.has(id) && !candidates.has(id))
       stable.delete(id);
@@ -259,12 +501,15 @@ function forceTree() {
 function step() {
   if (frames >= layoutSteps || settings.reduced || !nodes.length)
     return;
+  if (frames % 4 === 0)
+    relaxNeighborhoods();
   const tree = forceTree(), cooling = Math.max(.12, 1 - frames / layoutSteps);
   const charge = settings.repel * settings.distance * 2.7;
   for (let i = 0; i < nodes.length; i++) {
     const j = 2 * i, x = positions[j], y = positions[j + 1], n = nodes[i];
     const radiusScale = (settings.size ?? 1) * 1.65, maxGap = 5 + (n.radius + 14) * radiusScale;
-    const center = settings.center * (n.grouped ? .007 : .0019);
+    const tether = Math.max(0, Math.hypot(x - n.anchor[0], y - n.anchor[1]) - n.spread * .65);
+    const center = settings.center * (n.spread ? .009 + .00009 * Math.min(tether, 220) : .042);
     let fx = (n.anchor[0] - x) * center;
     let fy = (n.anchor[1] - y) * center;
     function push(dx, dy, count, gap = 0) {
@@ -302,9 +547,11 @@ function step() {
           dy = positions[j + 1] - positions[i + 1];
     const distance = Math.max(1, Math.hypot(dx, dy));
     const between = nodes[a].group !== nodes[b].group;
-    const length = settings.distance * ((between ? 1.7 : .8) + Math.abs(nodes[a].seed[0] - nodes[b].seed[0]) / 880)
+    const preferred = between ? .36 * Math.hypot(nodes[a].anchor[0] - nodes[b].anchor[0],
+                                                 nodes[a].anchor[1] - nodes[b].anchor[1]) : 0;
+    const length = Math.max(preferred, settings.distance * (.8 + Math.abs(nodes[a].seed[0] - nodes[b].seed[0]) / 880))
         + nodes[a].radius + nodes[b].radius;
-    const pull = (distance - length) / distance * (between ? .026 : .075) * settings.attract * cooling;
+    const pull = (distance - length) / distance * (between ? .018 : .075) * settings.attract * cooling;
     const f = pull / Math.sqrt(Math.max(1, Math.min(nodes[a].degree, nodes[b].degree)));
     velocities[i] += dx * f;
     velocities[i + 1] += dy * f;
@@ -410,6 +657,8 @@ onmessage = ({data: m}) => {
         complete = false;
         files.clear();
         stable.clear();
+        neighborhoodsById.clear();
+        orphans = [];
         nodes = [];
         links = [];
         chosen = null;

@@ -176,6 +176,7 @@ class VaultBrowser(LibraryFileForms, LibraryPanels):
         self.sidebar.opening_swipes_enabled = lambda: (
             self.web.parent is not self.article
             and not getattr(self.embedded, 'owns_document_swipes', False)
+            and not getattr(getattr(self, 'file_action_view', None), '_graph_canvas', False)
         )
         self.sidebar.open_links = lambda: host.loop.create_task(self.show_links(toggle=False))
         self.sidebar.on_close = self.cancel_links
