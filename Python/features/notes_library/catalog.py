@@ -1,0 +1,201 @@
+"""An admitted vault inventory, with directed links shared by Bases, Graph and Links."""
+
+import posixpath
+import re
+from collections import defaultdict
+from copy import deepcopy
+from pathlib import PurePosixPath
+from threading import local
+from urllib.parse import unquote, urlsplit
+
+from commonUtils.formats.markdown import parse_properties, split_frontmatter
+from commonUtils.formats.markdown.tokens import markdown_parser
+from commonUtils.runtime.operations import check_cancelled
+from services.documents.storage import DocumentResource
+
+from .library_files import search
+from .link_policy import AmbiguousLink, resolve_link
+from .notes import MARKDOWN, MAX_NOTE, operation
+
+TAG = re.compile(r'(?<![\w#/])#([\w/-]+)', re.UNICODE)
+MAX_ENTRIES = 10000
+MAX_BYTES = 64 * 1024 * 1024
+_parser = local()
+
+
+def markdown_metadata(text):
+    parts = split_frontmatter(text)
+    try:
+        properties = parse_properties(parts)
+    except ValueError:
+        properties = {}
+    declared = properties.get('tags', ())
+    if not isinstance(declared, (list, tuple)):
+        declared = [declared]
+    tags = {s.lstrip('#') for s in declared if isinstance(s, str) and s.lstrip('#')}
+    links, embeds = set(), set()
+    if not hasattr(_parser, 'markdown'):
+        _parser.markdown = markdown_parser(wiki_images=True)
+    for token in _parser.markdown.parse(parts.body):
+        for child in token.children or ():
+            if child.type == 'link_open':
+                links.add(child.attrGet('href'))
+            elif child.type == 'image':
+                embeds.add(child.attrGet('src'))
+            elif child.type == 'text':
+                tags.update(tag for tag in TAG.findall(child.content)
+                            if not tag.isdecimal() and not tag.startswith('/'))
+    return dict(targets=frozenset(filter(None, links)), embeds=frozenset(filter(None, embeds)),
+                tags=tuple(sorted(tags)), properties=properties, words=len(text.split()),
+                characters=len(text))
+
+
+def canvas_content(library, path, cancelled):
+    from .json_canvas import canvas_index
+    with DocumentResource(library.provider, path, max_bytes=MAX_NOTE, independent=False) as resource:
+        data = resource.read(cancelled=cancelled)
+    text, targets = canvas_index(data)
+    return text, tuple(targets), len(data)
+
+
+def allowed(library, path, visible):
+    """Apply the same visibility to ancestors, resolved links and pending targets."""
+    try:
+        path = library.contained(path)
+    except ValueError:
+        return False
+    if not visible(path, directory=False):
+        return False
+    folder = posixpath.dirname(path)
+    while folder and folder != library.root:
+        if not visible(folder, directory=True):
+            return False
+        folder = posixpath.dirname(folder)
+    return True
+
+
+def pending_target(library, source, target, visible):
+    try:
+        url = urlsplit(target)
+        name = unquote(url.path)
+        if (not name or url.scheme or url.netloc or url.query or name.startswith('/')
+                or '\\' in name or '\x00' in name):
+            return None
+        base = posixpath.dirname(source) if name.startswith(('./', '../')) else library.root
+        path = library.contained(posixpath.normpath(posixpath.join(base, name)))
+        if allowed(library, path, visible):
+            return path
+    except ValueError:
+        pass
+    return None
+
+
+class Catalog:
+    """Owned by one reader session. Only immutable detached rows cross into a view."""
+
+    def __init__(self, library, visible, *, include_embeds=True):
+        self.library, self.visible = library, visible
+        self.include_embeds = include_embeds
+        self.rows = {}
+        self.suffixes = defaultdict(set)
+        self.incoming = defaultdict(set)
+        self.total_bytes = 0
+
+    def scan(self, cancelled, *, max_notes=None):
+        library = self.library
+        with operation(library.provider, cancelled):
+            inventory = search(library, '', include_text=False, visible=self.visible, cancelled=cancelled)
+            if not inventory.complete:
+                raise ValueError('Some library folders could not be indexed. Refresh to try again.')
+            if len(inventory.rows) > MAX_ENTRIES:
+                raise ValueError('Library exceeds the 10,000-entry graph limit.')
+            entries = {row['path']: row for row in inventory.rows if not row['directory']}
+            if max_notes is not None and sum(PurePosixPath(p).suffix.lower() in MARKDOWN for p in entries) > max_notes:
+                raise ValueError('Library exceeds the 5,000-note connection scan limit.')
+            self.rows = dict.fromkeys(entries)
+            self.suffixes.clear()
+            self.incoming.clear()
+            self.total_bytes = 0
+            for path in entries:
+                parts = PurePosixPath(path).relative_to(library.root or '.').parts
+                for i in range(len(parts)):
+                    self.suffixes['/'.join(parts[i:])].add(path)
+            for path, entry in entries.items():
+                check_cancelled(cancelled)
+                self._replace(path, entry, cancelled)
+            library.connection_index.prune(entries.keys())
+        return self
+
+    def update(self, paths, cancelled):
+        """Update existing file contents and just their affected inbound edges."""
+        changed = set()
+        for path in paths:
+            if path not in self.rows:
+                return None
+            try:
+                entry = self.library.entry(path)
+            except FileNotFoundError:
+                return None
+            if entry['directory']:
+                return None
+            changed.update(self._replace(path, entry, cancelled))
+        return changed
+
+    def _replace(self, path, entry, cancelled):
+        library = self.library
+        suffix = PurePosixPath(path).suffix.lower()
+        note = {}
+        if suffix in MARKDOWN or suffix == '.canvas':
+            note = library.connection_index.note(library, path, cancelled=cancelled)
+        current = self.rows[path]
+        outgoing, unresolved = set(), set()
+        targets = note.get('targets', frozenset())
+        if self.include_embeds:
+            targets |= note.get('embeds', frozenset())
+        for target in targets:
+            check_cancelled(cancelled)
+            try:
+                dest, _ = resolve_link(path, target, root=library.root, contained=library.contained,
+                    exists=self.rows.__contains__, suffix_matches=lambda name: self.suffixes.get(name, ()),
+                    cancelled=cancelled)
+                if dest != path:
+                    outgoing.add(dest)
+            except AmbiguousLink:
+                continue
+            except ValueError:
+                missing = pending_target(library, path, target, self.visible)
+                if missing is not None:
+                    unresolved.add((target, missing))
+        for target in note.get('file_targets', ()):
+            try:
+                if not isinstance(target, str) or target.startswith('/') or '\\' in target:
+                    continue
+                dest = library.contained(posixpath.normpath(posixpath.join(library.root, target)))
+                if dest != path and dest in self.rows:
+                    outgoing.add(dest)
+                elif dest != path and allowed(library, dest, self.visible):
+                    unresolved.add((target, dest))
+            except ValueError:
+                continue
+        self.total_bytes += note.get('size', 0) - (current or {}).get('parsed_size', 0)
+        if self.total_bytes > MAX_BYTES:
+            raise ValueError('The graph exceeds the 64 MiB note and Canvas source limit.')
+        old = set(current['links']) if current else set()
+        for target in old - outgoing:
+            self.incoming[target].discard(path)
+        for target in outgoing - old:
+            self.incoming[target].add(path)
+        self.rows[path] = dict(path=path, size=note.get('size', entry.get('size')),
+            revision=note.get('revision', entry.get('revision')), mtime=entry.get('modified'),
+            ctime=entry.get('created'), kind='note' if suffix in MARKDOWN else
+            'canvas' if suffix == '.canvas' else 'attachment', links=tuple(sorted(outgoing)),
+            unresolved=tuple(sorted(unresolved)), tags=note.get('tags', ()),
+            properties=note.get('properties', {}), parsed_size=note.get('size', 0),
+            words=note.get('words', 0), characters=note.get('characters', 0))
+        return {path} | (old ^ outgoing)
+
+    def file(self, path):
+        row = self.rows[path]
+        return dict(row, backlinks=tuple(sorted(self.incoming.get(path, ()))),
+                    properties=deepcopy(row['properties']))
+

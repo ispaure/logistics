@@ -16,6 +16,10 @@ from commonUtils.formats.markdown import link_path_names
 from commonUtils.runtime.operations import check_cancelled
 
 
+class AmbiguousLink(ValueError):
+    """Multiple existing files match one short link."""
+
+
 def resolve_link(current, target, *, root, contained, exists, suffix_matches,
                  cancelled=lambda: False):
     """Resolve against live probes or a detached inventory, without choosing I/O."""
@@ -44,5 +48,5 @@ def resolve_link(current, target, *, root, contained, exists, suffix_matches,
         if len(matches) == 1:
             return contained(matches[0]), link.fragment
         if matches:
-            raise ValueError('Several notes match this link. Use a path from the Notes Library root.')
+            raise AmbiguousLink('Several notes match this link. Use a path from the Notes Library root.')
     raise ValueError('Note not found in this Notes Library.')
