@@ -19,6 +19,8 @@ Discovery checks the storage root and two levels down for `.noteslibrary` or `.o
 
 ### Find notes and links
 
+Open the graph icon at the bottom of **Files** to explore the library. Drag or pinch the plot, or use **Nodes** to search the accessible list. **Open file** follows the selected item. [Library graph controls and search](../user/graph.md)
+
 Open **Files** or swipe right across a note. Open **Links** or swipe left. Tap outside a floating panel to dismiss it. Wide layouts show Files beside the document.
 
 - **Search** offers **File names** and **In documents**, including unopened folders. Use **Show more notes** for additional results. Unlocked LocalCrypt filenames use the [protected search cache](../../rclone/user_mobile/localcrypt.md).

@@ -275,6 +275,8 @@ class TabbedNotesLibrary(NotesLibraryWindow):
         old.hide()
         old.setParent(self)
         self.document_tabs = tabs
+        from .library_graph import install_graph_button
+        install_graph_button(self)
         self.viewer.status.clear()
         self.navigation.hide()
         self.controls_bar.hide()
@@ -288,6 +290,8 @@ class TabbedNotesLibrary(NotesLibraryWindow):
             return super().open_note(path, remember=remember, fragment=fragment, index=index, resolve_link=resolve_link)
         if self.progress.busy or self.library is None or self.locked or self.closing:
             return
+        if self.graph:
+            self.graph.close_graph(focus=False)
         if resolve_link and self.document_tabs.current is not None:
             return self.document_tabs.current.open_note(path, fragment=fragment, resolve_link=True)
         try:
@@ -393,6 +397,8 @@ class TabbedNotesLibrary(NotesLibraryWindow):
         self.backlinks_tree.clear()
 
     def clear_content(self):
+        if getattr(self, 'graph', None):
+            self.graph.close_graph(focus=False)
         if self.document_tabs is not None:
             for child in list(self.document_tabs.documents):
                 child.retire()
@@ -402,4 +408,11 @@ class TabbedNotesLibrary(NotesLibraryWindow):
         ready = super().prepare_close()
         if not ready or self.document_tabs is None:
             return ready
+        if self.graph:
+            self.graph.close_graph(focus=False)
         return self.document_tabs.close_all(approved=True)
+
+    def hideEvent(self, event):
+        if getattr(self, 'graph', None):
+            self.graph.close_graph(focus=False)
+        super().hideEvent(event)

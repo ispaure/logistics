@@ -10,6 +10,10 @@ __email__ = "marcandre.voyer@gmail.com"
 __status__ = "Production"
 
 ACTION_ICONS = {
+    'notes_graph': ('point.3.connected.trianglepath.dotted', '◌', (
+        ((6, 6), (18, 10), (9, 18), (6, 6)), ((4, 4), (8, 4), (8, 8), (4, 8), (4, 4)),
+        ((16, 8), (20, 8), (20, 12), (16, 12), (16, 8)),
+        ((7, 16), (11, 16), (11, 20), (7, 20), (7, 16)))),
     'collapse': ('chevron.up.chevron.down', '⌃⌄', (((6, 5), (12, 10), (18, 5)), ((6, 19), (12, 14), (18, 19)))),
     'file_add': ('doc.badge.plus', '▤+', (
         ((5, 3), (14, 3), (20, 9), (20, 21), (5, 21), (5, 3)),

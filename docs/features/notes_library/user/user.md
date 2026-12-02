@@ -50,6 +50,10 @@ Use `dv.table`, `dv.list`, `dv.header`, `dv.paragraph`, `dv.span` and `dv.fileLi
 
 Runs have no network or host write access. Limits include 64 blocks, 128 file requests, 2 MiB per file, 8 MiB overall and 30 seconds. Closing, locking or switching notes retires the run. LocalCrypt content stays in memory.
 
+## Explore the library graph
+
+Explore incoming and outgoing connections, filter by metadata and inspect a note’s immediate neighborhood in the [Library graph](graph.md).
+
 ## Notes Library document groups
 
 Open a file with **Open in new tab** to keep the active document. Drag an inner tab to reorder or split into up to three groups. Tabs retain drafts and back/forward history. Save applies to the focused tab. **Links** visibility is remembered per document tab.

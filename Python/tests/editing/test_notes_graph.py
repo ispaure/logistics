@@ -1,0 +1,123 @@
+"""Graph indexing, visibility, incremental edits and retirement on synthetic libraries."""
+
+import json
+import shutil
+import subprocess
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from threading import Event
+import unittest
+from unittest.mock import patch
+
+from commonUtils.runtime.resources.local import LocalFiles
+from commonUtils.testing.stages import TestStage
+from features.notes_library.catalog import Catalog, markdown_scopes
+from features.notes_library.graph import GraphFeed, vault_exclusions
+from features.notes_library.notes import NotesLibrary
+
+TEST_STAGE = TestStage.REGRESSION
+
+
+class GraphTests(unittest.TestCase):
+    @unittest.skipUnless(shutil.which("node"), "Graph worker checks require Node.")
+    def test_shipped_worker_search_filters_depth_and_color_groups(self):
+        subprocess.run(
+            [
+                shutil.which("node"),
+                Path(__file__).with_name("notes_graph_worker_checks.js"),
+            ],
+            check=True,
+            timeout=15,
+        )
+
+    def setUp(self):
+        base = Path(self.enterContext(TemporaryDirectory()))
+        self.root = base / "Library"
+        self.root.mkdir()
+        self.library = NotesLibrary(
+            LocalFiles(base), "Library", index_database=base / "index.sqlite"
+        )
+        self.addCleanup(self.library.close)
+        self.visible = lambda path, **kwargs: "Private" not in path
+        (self.root / "Private").mkdir()
+        (self.root / "Private" / "C.md").write_text("[[A]]")
+        (self.root / "A.md").write_text(
+            "---\ntags: [demo/project]\nrating: 3\n---\n[[B]] ![[asset.png]] "
+            "[[Missing]] [[Private/C]] [outside](../outside.md) #alpha \x60#literal\x60"
+        )
+        (self.root / "B.md").write_text("B")
+        (self.root / "asset.png").write_bytes(b"\x89PNG")
+        (self.root / "Orphan.md").write_text("")
+
+    def test_bases_metadata_and_shared_graph_edges(self):
+        (self.root / "Broken.md").write_bytes(b"\xff")
+        rows = {
+            r["path"]: r
+            for r in self.library.connection_index.files(
+                self.library, visible=self.visible, cancelled=lambda: False
+            )
+        }
+        a = rows["Library/A.md"]
+        self.assertEqual(a["properties"]["rating"], 3)
+        self.assertEqual(set(a["tags"]), {"alpha", "demo/project"})
+        self.assertEqual(set(a["links"]), {"Library/B.md", "Library/asset.png"})
+        self.assertEqual(a["unresolved"], (("Missing", "Library/Missing"),))
+        self.assertEqual(rows["Library/B.md"]["backlinks"], ("Library/A.md",))
+        self.assertNotIn("Library/Private/C.md", rows)
+        self.assertEqual(rows["Library/Orphan.md"]["links"], ())
+        self.assertTrue(rows["Library/Broken.md"]["unreadable_text"])
+
+    def test_markdown_search_scopes_follow_real_headings_and_task_blocks(self):
+        scopes = markdown_scopes(
+            "---\nx: 1\n---\nFirst\n=====\n- [ ] one\n  continued\n"
+            "- [x] two\n\n~~~md\n# fake heading\n- [ ] fake task\n~~~\n# Last\n"
+        )
+        self.assertEqual(scopes["section"], [[0, 3], [3, 13], [13, 14]])
+        self.assertEqual(scopes["task"], [[5, 7, False], [7, 8, True]])
+        self.assertIn([9, 13], scopes["block"])
+
+    def test_edit_updates_only_the_changed_note_and_affected_neighbors(self):
+        catalog = Catalog(self.library, self.visible).scan(lambda: False)
+        (self.root / "A.md").write_text("[[Orphan]]")
+        self.library.connection_index.invalidate("Library/A.md")
+        with patch.object(self.library, "read", wraps=self.library.read) as read:
+            changes = catalog.update(["Library/A.md"], lambda: False)
+        self.assertEqual([c.args[0] for c in read.call_args_list], ["Library/A.md"])
+        self.assertEqual(
+            changes,
+            {"Library/A.md", "Library/B.md", "Library/asset.png", "Library/Orphan.md"},
+        )
+        self.assertEqual(
+            catalog.file("Library/Orphan.md")["backlinks"], ("Library/A.md",)
+        )
+        self.assertEqual(catalog.file("Library/B.md")["backlinks"], ())
+        self.assertIsNone(catalog.update(["Library/renamed.md"], lambda: False))
+
+    def test_vault_exclusions_and_delayed_worker_retirement(self):
+        (self.root / ".obsidian").mkdir()
+        (self.root / ".obsidian/app.json").write_text(
+            json.dumps({"userIgnoreFilters": ["Work", "/draft/"]})
+        )
+        self.assertEqual(
+            vault_exclusions(self.library, lambda: False), ["Work", "/draft/"]
+        )
+        entered, release = Event(), Event()
+        original = self.library.read
+
+        def delayed(*args, **kwargs):
+            entered.set()
+            release.wait(3)
+            return original(*args, **kwargs)
+
+        with patch.object(self.library, "read", side_effect=delayed):
+            feed = GraphFeed(self.library, self.visible)
+            try:
+                self.assertTrue(entered.wait(3))
+                feed.close()
+                self.library.close()
+            finally:
+                release.set()
+                feed.thread.join(3)
+        self.assertFalse(feed.thread.is_alive())
+        self.assertFalse(feed.openable("Library/A.md"))
+        self.assertIsNone(feed.pop())

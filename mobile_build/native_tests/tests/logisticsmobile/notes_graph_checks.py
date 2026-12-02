@@ -1,0 +1,247 @@
+"""Integrated device check for the Notes graph, its actual GPU, and a single-file edit."""
+
+import asyncio
+import json
+from pathlib import Path
+import sys
+from tempfile import TemporaryDirectory
+from time import monotonic
+
+from commonUtils.testing.stages import TestStage
+from .fixtures import capture_window
+
+TEST_STAGE = TestStage.REGRESSION
+
+
+def memory():
+    if sys.platform == "ios":
+        import resource
+
+        return dict(
+            app_peak_rss_bytes=resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
+        )
+    try:
+        for line in Path("/proc/self/status").read_text().splitlines():
+            if line.startswith("VmRSS:"):
+                return dict(app_rss_bytes=int(line.split()[1]) * 1024)
+    except OSError:
+        pass
+    return {}
+
+
+def generate(folder, count):
+    for i in range(count):
+        folder.joinpath(f"Node-{i:04}.md").write_text(
+            f"[[Node-{(i + 1) % count:04}]] [[Node-{(i * 19 + 43) % count:04}]] [[Home]]\n#group/g{i % 23}\n"
+        )
+
+
+async def pinch(web, apple):
+    """Deliver a two-contact spread and verify the production plot camera."""
+    geometry = json.loads(
+        await web.evaluate_javascript("""
+        JSON.stringify((()=>{const r=document.querySelector('canvas').getBoundingClientRect();
+          return {x:r.left+r.width/2,y:r.top+r.height/2,width:innerWidth,
+                  zoom:window.notesGraph.diagnostics().camera.z};})())
+    """)
+    )
+    if apple:
+        # WKWebView declines pointer capture for synthetic contact IDs.
+        await web.evaluate_javascript("""
+          (() => {
+            const c=document.querySelector('canvas'), r=c.getBoundingClientRect();
+            const send=(kind,id,dx)=>c.dispatchEvent(new PointerEvent('pointer'+kind,{
+                pointerType:'touch',pointerId:id,clientX:r.left+r.width/2+dx,
+                clientY:r.top+r.height/2,bubbles:true,cancelable:true}));
+            c.setPointerCapture=()=>{};
+            try {send('down',21,-20);send('down',22,20);send('move',22,45);
+                 send('up',22,45);send('up',21,-20);}
+            finally {delete c.setPointerCapture;}
+          })()
+        """)
+        source = "WKWebView DOM PointerEvents"
+    else:
+        from android.os import SystemClock
+        from android.view import InputDevice, MotionEvent
+        from java import jarray
+
+        native = web._impl.native
+        scale = native.getWidth() / geometry["width"]
+        start = SystemClock.uptimeMillis()
+        states = [
+            (MotionEvent.ACTION_DOWN, [-20]),
+            (
+                MotionEvent.ACTION_POINTER_DOWN
+                | (1 << MotionEvent.ACTION_POINTER_INDEX_SHIFT),
+                [-20, 20],
+            ),
+            (MotionEvent.ACTION_MOVE, [-20, 45]),
+            (
+                MotionEvent.ACTION_POINTER_UP
+                | (1 << MotionEvent.ACTION_POINTER_INDEX_SHIFT),
+                [-20, 45],
+            ),
+            (MotionEvent.ACTION_UP, [-20]),
+        ]
+        for action, offsets in states:
+            props = jarray(MotionEvent.PointerProperties)(len(offsets))
+            coords = jarray(MotionEvent.PointerCoords)(len(offsets))
+            for index, dx in enumerate(offsets):
+                props[index] = MotionEvent.PointerProperties()
+                props[index].id, props[index].toolType = (
+                    index + 1,
+                    MotionEvent.TOOL_TYPE_FINGER,
+                )
+                coords[index] = MotionEvent.PointerCoords()
+                coords[index].x = (geometry["x"] + dx) * scale
+                coords[index].y = geometry["y"] * scale
+                coords[index].pressure, coords[index].size = 0.5, 1.0
+            event = MotionEvent.obtain(
+                start,
+                SystemClock.uptimeMillis(),
+                action,
+                len(offsets),
+                props,
+                coords,
+                0,
+                0,
+                1.0,
+                1.0,
+                0,
+                0,
+                InputDevice.SOURCE_TOUCHSCREEN,
+                0,
+            )
+            try:
+                native.dispatchTouchEvent(event)
+            finally:
+                event.recycle()
+            await asyncio.sleep(0.05)
+        source = "Android touchscreen MotionEvent"
+    zoom = await web.evaluate_javascript("window.notesGraph.diagnostics().camera.z")
+    assert zoom > geometry["zoom"] * 1.2, (geometry["zoom"], zoom)
+    return dict(source=source, before=geometry["zoom"], after=zoom)
+
+
+async def check_notes_graph(probe, owner, root, evidence):
+    """Called by the joint Notes probe with an admitted, synthetic library."""
+    count = 1800
+    result = dict(synthetic_notes=count, before=memory())
+    with TemporaryDirectory(dir=root, prefix="Graph-fixture-") as directory:
+        folder = Path(directory)
+        await asyncio.to_thread(generate, folder, count)
+        assert await owner.open_note("Home.md")
+        owner.sidebar.show_sidebar()
+        start = monotonic()
+        owner.graph_button.on_press()
+        graph = owner.graph
+        assert graph is not None and owner.host.view_current(graph.view)
+
+        async def js(code):
+            return await graph.web.evaluate_javascript(code)
+
+        async def wait_value(code, predicate, timeout=90):
+            deadline = monotonic() + timeout
+            while monotonic() < deadline:
+                if not graph.current():
+                    raise AssertionError("Graph left the active Notes route.")
+                raw = await js("JSON.stringify(" + code + ")")
+                value = json.loads(raw) if raw else None
+                if predicate(value):
+                    return value
+                await asyncio.sleep(0.04)
+            raise TimeoutError("Timed out waiting for " + code[:80])
+
+        try:
+            debug = "window.notesGraph?.diagnostics()"
+            state = await wait_value(
+                debug, lambda d: d and d["loadedScene"] and d["ticks"] >= 1
+            )
+            result.update(
+                renderer=state.get("renderer"),
+                version=state.get("version"),
+                nodes=state["nodes"],
+                links=state["links"],
+                cold_ms=(monotonic() - start) * 1000,
+                opened=memory(),
+            )
+            assert state["nodes"] >= count and state["version"].startswith("WebGL 2")
+            driver = result["renderer"].lower()
+            assert not any(
+                s in driver for s in ("swiftshader", "llvmpipe", "software", "warp")
+            ), driver
+            for layer in ("nodes", "links"):
+                result[layer + "_pixels"] = await js(
+                    "window.notesGraph.coverage(" + json.dumps(layer) + ")"
+                )
+                assert result[layer + "_pixels"] > 100, result
+            await capture_window(probe, evidence / "notes-graph.png")
+            result["pinch"] = await pinch(graph.web, probe._is_apple())
+            await js("""
+              const plot=document.querySelector('canvas'); plot.focus();
+              window.notesGraph.measure(true);window.graphPanFrames=0;
+              function moveGraph(){
+                const key = graphPanFrames%30===10 ? '+' : graphPanFrames%30===20 ? '-' :
+                  graphPanFrames%2 ? 'ArrowLeft' : 'ArrowRight';
+                plot.dispatchEvent(new KeyboardEvent('keydown',{bubbles:true,key}));
+                if(++window.graphPanFrames<180)requestAnimationFrame(moveGraph);
+              }requestAnimationFrame(moveGraph);
+            """)
+            await wait_value("window.graphPanFrames", lambda n: n == 180, timeout=50)
+            perf = await wait_value(debug, lambda d: d and len(d["frames"]) >= 100)
+            frames = sorted(perf["frames"])
+            result.update(
+                {
+                    f"frame_p{p}_ms": frames[
+                        min(len(frames) - 1, round(len(frames) * p / 100))
+                    ]
+                    for p in (50, 95, 99)
+                }
+            )
+            result["frames"] = len(frames)
+            result["over_33_ms"] = sum(ms > 33.34 for ms in frames)
+            await js("window.notesGraph.measure(false)")
+            changed = folder / "Node-0000.md"
+            begin = monotonic()
+            await asyncio.to_thread(changed.write_text, "[[Home]]\n#indexed/edit")
+            owner.library.connection_index.invalidate(
+                changed.relative_to(root).as_posix()
+            )
+            await wait_value(
+                debug,
+                lambda d: d
+                and d["lastUpdate"] > perf["lastUpdate"]
+                and d["links"] < perf["links"],
+            )
+            result.update(
+                edit_to_scene_ms=(monotonic() - begin) * 1000, updated=memory()
+            )
+            # Exercise a node available through the same semantic controls on touch and keyboards.
+            await js(
+                "document.getElementById('listToggle').click();const f=document.getElementById('find');"
+                "f.value='Node-0000';f.dispatchEvent(new Event('input'));"
+            )
+            await wait_value(
+                "document.querySelector('#listItems button')?.textContent",
+                lambda s: s and "Node-0000" in s,
+            )
+            await js("document.querySelector('#listItems button').click()")
+            await wait_value(
+                "document.getElementById('open').hidden", lambda hidden: hidden is False
+            )
+            await js("document.getElementById('open').click()")
+            deadline = monotonic() + 12
+            while (
+                owner.path != changed.relative_to(root).as_posix()
+                and monotonic() < deadline
+            ):
+                await asyncio.sleep(0.05)
+            assert owner.path == changed.relative_to(root).as_posix()
+            assert owner.graph is None and graph.feed is None
+            assert await owner.open_note("Home.md")
+            result.update(after_close=memory(), opened_file=True)
+        finally:
+            if owner.graph:
+                owner.return_from_file_action(view=owner.graph.view)
+    (evidence / "notes-graph-metrics.json").write_text(json.dumps(result, indent=2))
+    return result
