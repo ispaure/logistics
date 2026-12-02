@@ -118,11 +118,11 @@ class CanvasFormatTests(TestCase):
 
 
 class CanvasHostTests(QtTestCase):
-    def open_board(self, root, data):
+    def open_board(self, root, data, provider=LocalFiles):
         self.app = qt.QApplication.instance() or qt.QApplication([])
         path = root / "Board.canvas"
         path.write_text(json.dumps(data))
-        owner = TabbedNotesLibrary(lambda: LocalFiles(root), "Canvas tests")
+        owner = TabbedNotesLibrary(lambda: provider(root), "Canvas tests")
         owner.resize(980, 720)
         owner.show()
         self.enterContext(
@@ -151,6 +151,21 @@ class CanvasHostTests(QtTestCase):
             return result[0]
 
         return pane, editor, js
+
+    def test_read_only_provider_allows_navigation_and_rejects_edits(self):
+        class ReadOnlyFiles(LocalFiles):
+            read_only = True
+
+        with self.temporary_directory() as directory:
+            root = Path(directory)
+            pane, editor, js = self.open_board(root, {"nodes": [card("a")]}, ReadOnlyFiles)
+            self.assertFalse(js("board.model.writable"))
+            self.assertFalse(editor.save_button.isVisible())
+            js("board.pick('a'); board.fit(board.selected); board.move(25,0)")
+            self.assertTrue(js("board.selected.has('a') && board.model.nodes.get('a').x===-40"))
+            self.assertTrue(js("document.querySelector('#add').hidden"))
+            self.assertFalse(editor.save())
+            pane.retire()
 
     def test_localcrypt_save_and_lock_retire_an_unsaved_canvas(self):
         from io import BytesIO
