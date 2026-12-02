@@ -179,16 +179,18 @@ function step() {
   if (frames >= 155 || settings.reduced)
     return;
   const cellSize = Math.max(30, settings.distance), grid = new Map();
-  function key(x, y) {
-    return x + "," + y;
-  }
   for (let i = 0; i < nodes.length; i++) {
-    const x = positions[2 * i], y = positions[2 * i + 1],
-          k = key(Math.floor(x / cellSize), Math.floor(y / cellSize));
-    let c = grid.get(k);
+    const x = positions[2 * i], y = positions[2 * i + 1];
+    const cx = Math.floor(x / cellSize), cy = Math.floor(y / cellSize);
+    let column = grid.get(cx);
+    if (!column) {
+      column = new Map();
+      grid.set(cx, column);
+    }
+    let c = column.get(cy);
     if (!c) {
       c = [0, 0, 0];
-      grid.set(k, c);
+      column.set(cy, c);
     }
     c[0] += x;
     c[1] += y;
@@ -199,9 +201,11 @@ function step() {
     const j = 2 * i, x = positions[j], y = positions[j + 1], cx = Math.floor(x / cellSize),
           cy = Math.floor(y / cellSize);
     let fx = -x * settings.center * .00065, fy = -y * settings.center * .00065;
-    for (let a = -2; a <= 2; a++)
+    for (let a = -2; a <= 2; a++) {
+      const column = grid.get(cx + a);
+      if (!column) continue;
       for (let b = -2; b <= 2; b++) {
-        const cell = grid.get(key(cx + a, cy + b));
+        const cell = column.get(cy + b);
         if (!cell)
           continue;
         const dx = x - cell[0] / cell[2], dy = y - cell[1] / cell[2], d2 = 16 + dx * dx + dy * dy;
@@ -209,6 +213,7 @@ function step() {
         fx += dx * push;
         fy += dy * push;
       }
+    }
     velocities[j] = .63 * velocities[j] + fx * cooling;
     velocities[j + 1] = .63 * velocities[j + 1] + fy * cooling;
   }

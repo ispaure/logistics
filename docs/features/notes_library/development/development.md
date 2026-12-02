@@ -41,6 +41,8 @@ The worker receives at most one 32 KiB segment per host pump and builds filtered
 
 Run `python3 dev.py test desktop --exact-file Python/tests/editing/test_notes_graph.py` and `python3 dev.py test mobile --exact-file mobile_build/tests/editing/test_notes_library_graph_mobile.py` for index, query and retirement regressions. The synthetic desktop probe in `Python/tests/editing/notes_graph_desktop_probe.py` uses Build Manager scratch. Its index mode counts cold, warm and single-edit reads. Its visible mode checks node and link pixels independently, reports the WebGL renderer, samples pan and zoom intervals and measures process-tree RSS. The mobile Notes Library probe records the mobile WebView renderer, per-layer coverage, frame intervals, update latency and app RSS where available.
 
+During a pan or zoom burst the viewer holds layout positions and defers label discovery. At 1,000 visible nodes or 3,000 links, it draws moving geometry at one pixel per CSS pixel. Two hundred milliseconds after the final camera input it restores display resolution and resumes the layout.
+
 ## Navigation, search and links
 
 - `ui/notes_library.py` shares Files, Search and Calendar across tabs. `ui/document.py:NotesDocumentPane` owns each tab's editor, history, Links and lease. Normal navigation resolves Save/Discard/Cancel. Explicit new-tab navigation opens or focuses a separate pane.
