@@ -6,6 +6,7 @@ import subprocess
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from threading import Event
+from time import monotonic, sleep
 import unittest
 from unittest.mock import patch
 
@@ -121,3 +122,69 @@ class GraphTests(unittest.TestCase):
         self.assertFalse(feed.thread.is_alive())
         self.assertFalse(feed.openable("Library/A.md"))
         self.assertIsNone(feed.pop())
+
+    def test_private_feed_revoked_with_a_full_output_queue(self):
+        class PrivateFiles(LocalFiles):
+            private = True
+
+        database = self.root.parent / "private-names.sqlite"
+        library = NotesLibrary(
+            PrivateFiles(self.root.parent), "Library", index_database=database
+        )
+        with patch("features.notes_library.graph.CHUNK", 16):
+            feed = GraphFeed(library, self.visible)
+            try:
+                deadline = monotonic() + 3
+                while monotonic() < deadline:
+                    with feed._lock:
+                        if len(feed._output) == 4:
+                            break
+                    sleep(0.01)
+                else:
+                    self.fail("Private graph never filled its bounded message queue")
+                library.close()
+                self.assertIsNone(feed.pop())
+                feed.thread.join(3)
+                self.assertFalse(feed.thread.is_alive())
+                self.assertFalse(feed._output)
+                self.assertFalse(feed.openable("Library/A.md"))
+                self.assertFalse(database.exists())
+            finally:
+                feed.close()
+                library.close()
+
+    def test_localcrypt_revocation_retires_the_live_index_and_queued_body(self):
+        from features.rclone import session
+        from tests.local_crypt_fixture import crypt_fixture, require_pinned_rclone
+
+        binary = require_pinned_rclone()
+        with (
+            TemporaryDirectory() as directory,
+            crypt_fixture(directory, binary, pull=False) as fixture,
+        ):
+            database = Path(directory) / "plain-index.sqlite"
+            library = NotesLibrary(fixture.provider, index_database=database)
+            feed = GraphFeed(library)
+            try:
+                deadline = monotonic() + 12
+                while monotonic() < deadline:
+                    packet = feed.pop()
+                    if packet and packet.kind == "error":
+                        self.fail(packet.text)
+                    if packet and packet.kind == "complete" and packet.last:
+                        break
+                    sleep(0.01)
+                else:
+                    self.fail("Encrypted graph never published its inventory")
+                self.assertTrue(feed.openable("note.md"))
+                self.assertFalse(database.exists())
+                feed.request("contents")
+                session.forget(fixture.provider.context)
+                self.assertFalse(feed.openable("note.md"))
+                self.assertIsNone(feed.pop())
+                feed.thread.join(3)
+                self.assertFalse(feed.thread.is_alive())
+                self.assertFalse(feed._output)
+            finally:
+                feed.close()
+                library.close()

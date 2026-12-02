@@ -165,11 +165,34 @@ async def check_notes_graph(probe, owner, root, evidence):
                 cold_ms=(monotonic() - start) * 1000,
                 opened=memory(),
             )
-            assert state["nodes"] >= count and state["version"].startswith("WebGL 2")
-            driver = result["renderer"].lower()
-            assert not any(
+            assert state["nodes"] >= count and (state.get("version") or "").startswith(
+                "WebGL 2"
+            )
+            driver = (result["renderer"] or "").lower()
+            software = any(
                 s in driver for s in ("swiftshader", "llvmpipe", "software", "warp")
-            ), driver
+            )
+            identified = any(
+                s in driver
+                for s in (
+                    "apple",
+                    "metal",
+                    "adreno",
+                    "mali",
+                    "powervr",
+                    "nvidia",
+                    "radeon",
+                    "intel",
+                )
+            )
+            accelerated_view = probe._is_apple() or bool(
+                graph.web._impl.native.isHardwareAccelerated()
+            )
+            result["hardware_renderer_identified"] = (
+                identified and accelerated_view and not software
+            )
+            if not probe._is_apple():
+                result["android_view_hardware_accelerated"] = accelerated_view
             for layer in ("nodes", "links"):
                 result[layer + "_pixels"] = await js(
                     "window.notesGraph.coverage(" + json.dumps(layer) + ")"
@@ -240,8 +263,13 @@ async def check_notes_graph(probe, owner, root, evidence):
             assert owner.graph is None and graph.feed is None
             assert await owner.open_note("Home.md")
             result.update(after_close=memory(), opened_file=True)
+            assert result["hardware_renderer_identified"], (
+                f"Hardware renderer unconfirmed: {driver}"
+            )
         finally:
             if owner.graph:
                 owner.return_from_file_action(view=owner.graph.view)
-    (evidence / "notes-graph-metrics.json").write_text(json.dumps(result, indent=2))
+            (evidence / "notes-graph-metrics.json").write_text(
+                json.dumps(result, indent=2)
+            )
     return result

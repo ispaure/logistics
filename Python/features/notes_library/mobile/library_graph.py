@@ -47,6 +47,7 @@ class MobileGraph:
     def current(self):
         return (
             self.feed is not None
+            and not self.feed.cancelled()
             and self.owner.file_action_current(self.view)
             and self.owner.host.view_current(self.view)
         )
