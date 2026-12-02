@@ -49,10 +49,12 @@ class NotesLibraryProbe(LogisticsMobile):
 
     async def check_library_tools(self, owner, root, evidence):
         editor = owner.embedded
-        with patch.object(editor, 'flush', new=AsyncMock(side_effect=ValueError('Input not ready'))):
-            await editor.show_find()
-            assert not hasattr(editor, 'finder')
-            assert owner.notice.text == 'Input not ready'
+        with patch.object(editor, 'flush', new=AsyncMock(side_effect=ValueError('Input not ready'))), \
+                patch('mobile.composition.notes.prompt_message', new_callable=AsyncMock) as message:
+            assert not await editor.show_find()
+            assert not getattr(editor, 'finder', None)
+            message.assert_awaited_once_with(self.main_window, 'Formatted editing unavailable',
+                                             'Input not ready', severity='error')
         await editor.show_find()
         editor.source.value += '\n🐢 Native parity check.\n'
         editor.changed(editor.source.value)

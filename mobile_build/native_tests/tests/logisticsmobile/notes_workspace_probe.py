@@ -1,0 +1,51 @@
+"""Installed Canvas, Bases and graph checks with an independent synthetic vault per feature."""
+
+import asyncio
+import json
+from pathlib import Path
+from tempfile import TemporaryDirectory
+import traceback
+
+from commonUtils.runtime.resources.local import LocalFiles
+from commonUtils.testing.stages import TestStage
+from mobile.obsidian import open_vault
+from .notes_library_probe import NotesLibraryProbe
+from .notes_canvas_checks import check_json_canvas
+from .notes_bases_checks import check_bases
+from .notes_graph_checks import check_notes_graph
+
+TEST_STAGE = TestStage.REGRESSION
+
+
+class NotesWorkspaceProbe(NotesLibraryProbe):
+    async def probe(self):
+        cache = Path(self.paths.cache)
+        evidence = cache / 'viewer-layout'
+        evidence.mkdir(exist_ok=True)
+        report = {}
+        for name, check, budget in (('canvas', check_json_canvas, 45), ('bases', check_bases, 45),
+                                    ('graph', check_notes_graph, 110)):
+            owner = None
+            with TemporaryDirectory(dir=cache) as vault:
+                root = Path(vault)
+                (root / '.obsidian').mkdir()
+                (root / 'Projects').mkdir()
+                (root / 'Home.md').write_text('# Welcome')
+                (root / 'Projects/Tech.md').write_text('# Technology')
+                try:
+                    async with asyncio.timeout(budget):
+                        owner = await open_vault(self, LocalFiles(root), '', 'files')
+                        assert await owner.open_note('Home.md')
+                        report[name] = await check(self, owner, root, evidence) or True
+                except Exception:
+                    report[name] = {'error': traceback.format_exc()}
+                finally:
+                    if owner is not None:
+                        owner.dispose()
+                    (evidence / 'notes-workspace-progress.json').write_text(json.dumps(report, indent=2))
+        report['success'] = all(value is True or 'error' not in value for value in report.values())
+        (cache / 'notes-workspace-result.json').write_text(json.dumps(report, indent=2))
+
+
+def main():
+    return NotesWorkspaceProbe('Notes workspace QA', 'io.github.ispaure.logisticsnotebookqa')

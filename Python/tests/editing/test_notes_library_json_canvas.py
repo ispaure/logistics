@@ -152,6 +152,42 @@ class CanvasHostTests(QtTestCase):
 
         return pane, editor, js
 
+    def test_localcrypt_save_and_lock_retire_an_unsaved_canvas(self):
+        from io import BytesIO
+        from shiboken6 import isValid
+        from features.notes_library.ui.notes_library import NotesLibraryWindow
+        from features.rclone import executable, session
+        from features.rclone.localcrypt.backend import CryptResources
+        from tests.local_crypt_fixture import crypt_fixture
+
+        binary = executable.get_rclone_path()
+        if not binary.is_file():
+            self.skipTest("Pinned rclone executable not installed")
+        with self.temporary_directory() as directory, crypt_fixture(directory, binary, pull=False) as fixture:
+            fixture.provider.create_file("Board.canvas", BytesIO(json.dumps({"nodes": [card("a")]}).encode()))
+            window = NotesLibraryWindow(lambda: CryptResources(fixture.item, binary=binary), "Private canvas")
+            window.show()
+            self.wait_until(lambda: not window.progress.busy, timeout=30)
+            window.open_note("Board.canvas")
+            self.wait_until(lambda: bool(window.structured_editors) and window.structured_editors["canvas"].ready,
+                            timeout=30, message=lambda: window.viewer.status.text())
+            editor = window.structured_editors["canvas"]
+            resource = editor.resource
+            self.assertTrue(editor.web.page().profile().isOffTheRecord())
+            editor.web.page().runJavaScript("board.pick('a'); board.move(12,0)")
+            self.wait_until(lambda: editor.dirty)
+            self.assertTrue(editor.save())
+            self.wait_until(lambda: not editor.busy, timeout=30)
+            saved = json.loads(fixture.provider.read_bytes("Board.canvas"))["nodes"][0]
+            self.assertEqual((saved["id"], saved["x"]), ("a", -28))
+            editor.web.page().runJavaScript("board.move(20,0)")
+            self.wait_until(lambda: editor.dirty)
+            session.forget(window.provider.context)
+            self.wait_until(lambda: not isValid(window) or window.locked, timeout=10)
+            self.assertTrue(resource.closed)
+            self.assertIsNone(editor.source)
+            self.assertIsNone(editor.web)
+
     def test_base_card_previews_named_view_and_opens_through_notes_navigation(self):
         with self.temporary_directory() as directory:
             root = Path(directory)
