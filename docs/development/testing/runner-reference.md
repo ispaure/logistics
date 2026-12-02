@@ -28,6 +28,8 @@ comments. Keep ordered native journeys in one stage.
 `python3 dev.py test-structure --inventory` lists source declarations.
 `dev.py test desktop --inventory` and
 `dev.py test bridge --profile smoke --inventory` select without runtime discovery.
+The bridge inventory lists each Go test with its file's declared stage, and the
+bridge runner uses those same cases for the selected profile.
 Direct runners also accept repeated `--stage`.
 
 Each Python file-stage runs in a fresh process, ordered by stage and path by
@@ -141,9 +143,9 @@ and recovery coverage when reducing fixture cost. See [fixture selection](adding
 | Conversion, archives and chat | `comics/`, `images/`, `archives/`, `chat/` |
 | Build and policy | `tooling/` |
 
-Some `test_mobile_*.py` contracts run here. Check [staging](../../../mobile_build/tools.py)
-and [runtime smoke](../../../Python/mobile/smoke.py) before moving flat portable test modules or fixtures.
-See the [shared test folder map](../../../Python/commonUtils/docs/development/reference/tests/tests.md)
+Some `test_mobile_*.py` contracts run here. Check [staging](../../../mobile_build/tools.py?checkout)
+and [runtime smoke](../../../Python/mobile/smoke.py?checkout) before moving flat portable test modules or fixtures.
+See the [shared test folder map](../../../Python/commonUtils/docs/development/reference/tests/tests.md?checkout)
 for commonUtils.
 
 ## CI, release gates and advanced validation

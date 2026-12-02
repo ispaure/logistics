@@ -23,6 +23,8 @@ import time
 from uuid import uuid4
 from xml.etree import ElementTree as ET
 
+from mobile_build.validation import incoming_contract as contract
+
 
 SENDER = 'io.github.ispaure.logisticsincomingsender'
 RECEIVER = 'io.github.ispaure.logisticsinboxqa'
@@ -31,7 +33,7 @@ RECEIVE_ACTIVITY = 'io.github.ispaure.logisticsmobile.ReceiveActivity'
 SOURCE = Path(__file__).resolve().parents[1] / 'native_tests/android/incoming'
 FIXTURES = 'files/fixtures'
 DESTINATION = 'files/data/Files'
-QUEUE = 'no_backup/Incoming'
+QUEUE = f'no_backup/{contract.QUEUE_DIRECTORY}'
 
 
 @dataclass(frozen=True)
@@ -258,9 +260,10 @@ class Device:
 
     def queue(self):
         data = self.read_state(f'if [ -d {QUEUE} ]; then '
-                               f'for d in {QUEUE}/*.partial {QUEUE}/*.ready; do '
+                               f'for d in {QUEUE}/*{contract.PARTIAL_SUFFIX} {QUEUE}/*{contract.READY_SUFFIX}; do '
                                '[ -d "$d" ] || continue; '
-                               'size=0; [ ! -f "$d/payload" ] || size=$(stat -c %s "$d/payload"); '
+                               f'size=0; [ ! -f "$d/{contract.PAYLOAD_FILE}" ] || '
+                               f'size=$(stat -c %s "$d/{contract.PAYLOAD_FILE}"); '
                                'printf "%s %s\\n" "${d##*/}" "$size"; done; fi')
         return {name: int(size) for name, size in (line.split() for line in data.splitlines())}
 
@@ -321,10 +324,10 @@ def source_records(sender, receiver, items):
 
 def ready_handoff(receiver, ready, original):
     name, contents = original
-    payload = receiver.read(RECEIVER, f'{QUEUE}/{ready}/payload')
-    metadata = json.loads(receiver.read(RECEIVER, f'{QUEUE}/{ready}/metadata.json'))
+    payload = receiver.read(RECEIVER, f'{QUEUE}/{ready}/{contract.PAYLOAD_FILE}')
+    metadata = receiver.read(RECEIVER, f'{QUEUE}/{ready}/{contract.METADATA_FILE}')
     require(payload == contents, 'Completed first handoff differs from its source')
-    require(metadata == {'name': name}, 'Completed handoff name differs from its source')
+    require(contract.metadata_name(metadata) == name, 'Completed handoff name differs from its source')
     return dict(name=name, **digest(payload))
 
 
@@ -576,7 +579,7 @@ def run_case(case, sender_serial, receiver_serial, adb, output, *, sender_avd,
         }
         before = receiver.published()
         queue_before = receiver.queue()
-        require(not any(name.endswith('.ready') for name in queue_before),
+        require(not any(name.endswith(contract.READY_SUFFIX) for name in queue_before),
                 f'Prior ready records must drain before the case: {queue_before}')
         result.update(published_before=before, queue_before=queue_before)
         saved = () if action == 'dismiss' else scenario.items[:1] if gated else scenario.items
@@ -638,17 +641,17 @@ def run_case(case, sender_serial, receiver_serial, adb, output, *, sender_avd,
                 def prefix_staged():
                     current = receiver.queue()
                     partials = {name: size for name, size in current.items()
-                                if name not in queue_before and name.endswith('.partial')}
-                    ready = [name for name in current if name not in queue_before and name.endswith('.ready')]
+                                if name not in queue_before and name.endswith(contract.PARTIAL_SUFFIX)}
+                    ready = [name for name in current if name not in queue_before and name.endswith(contract.READY_SUFFIX)]
                     if len(partials) == 1 and list(partials.values()) == [4096] and len(ready) == 1:
                         return current
                     return None
 
                 pending = wait_for('completed first file and second item staged at its source gate', prefix_staged)
                 result['queue_while_second_blocked'] = pending
-                partial = next(name for name in pending if name not in queue_before and name.endswith('.partial'))
-                ready = next(name for name in pending if name not in queue_before and name.endswith('.ready'))
-                require(receiver.read(RECEIVER, f'{QUEUE}/{partial}/payload') == originals[scenario.items[1]][1][:4096],
+                partial = next(name for name in pending if name not in queue_before and name.endswith(contract.PARTIAL_SUFFIX))
+                ready = next(name for name in pending if name not in queue_before and name.endswith(contract.READY_SUFFIX))
+                require(receiver.read(RECEIVER, f'{QUEUE}/{partial}/{contract.PAYLOAD_FILE}') == originals[scenario.items[1]][1][:4096],
                         'Gated receiver bytes differ from the source prefix')
                 first_original = originals[scenario.items[0]]
                 result['ready_while_second_blocked'] = ready_handoff(receiver, ready, first_original)
@@ -675,7 +678,7 @@ def run_case(case, sender_serial, receiver_serial, adb, output, *, sender_avd,
             if action in {'leave', 'death'}:
                 if action == 'leave':
                     wait_for('native partial cleanup after leaving the activity',
-                             lambda: not any(name not in queue_before and name.endswith('.partial')
+                             lambda: not any(name not in queue_before and name.endswith(contract.PARTIAL_SUFFIX)
                                              for name in receiver.queue()))
                 result['launch_after_interruption'] = receiver.start(launcher)
             else:

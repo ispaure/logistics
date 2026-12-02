@@ -1261,6 +1261,61 @@ class LMWidgetTests(LMPageFixture):
         self.app.processEvents()
         self.assertEqual(bar.value(), 0)
 
+    def test_long_stream_only_updates_and_fits_the_active_reply(self):
+        from features.lm.ui.conversation_view import Bubble, MessageBrowser
+
+        self.page.conversations.new_conversation()
+        history = [message('user' if i % 2 == 0 else 'assistant', f'Prior message {i}')
+                   for i in range(24)]
+        self.page.data['messages'] = history[:]
+        entry = self.page.session.begin_response({})
+        self.page.resize(900, 600)
+        self.page.show()
+        self.page.render()
+        view = self.page.transcript
+        bar = view.verticalScrollBar()
+        self.until(lambda: bar.maximum() > 0)
+        self.assertEqual(bar.value(), bar.maximum())
+        bar.setValue(0)
+        bubble = view.bubbles[entry['id']]
+        past_browsers = {browser for item in history for browser in
+                         (view.bubbles[item['id']].browser, view.bubbles[item['id']].reasoning_browser)}
+        chunks = 20
+        with (patch.object(Bubble, 'update_entry', autospec=True, side_effect=Bubble.update_entry) as update,
+              patch.object(MessageBrowser, 'fit_height', autospec=True, side_effect=MessageBrowser.fit_height) as fit,
+              patch.object(bubble.changes_card, 'set_actions_enabled', wraps=bubble.changes_card.set_actions_enabled) as actions,
+              patch.object(view.box, 'activate', wraps=view.box.activate) as activate):
+            self.page.append_reasoning('Planning the answer')
+            self.until(lambda: bubble.reasoning_browser.source == 'Planning the answer')
+            self.assertTrue(bubble.work_button.isChecked())
+            for i in range(chunks):
+                self.page.append_delta(f'\n\n**Paragraph {i}** ' + 'answer text ' * 8)
+                self.assertTrue(self.page.render_timer.isActive())
+                self.page.render_timer.timeout.emit()
+            # An already presented entry should require no update or layout pass.
+            self.page.render_timer.timeout.emit()
+
+        history_fits = sum(call.args[0] in past_browsers for call in fit.call_args_list)
+        self.assertEqual((update.call_count, history_fits, actions.call_count, activate.call_count),
+                         (chunks + 1, 0, 0, chunks + 1))
+        self.assertTrue(all(call.args[0] is bubble for call in update.call_args_list))
+        self.assertEqual(bubble.browser.source, entry['content'])
+        self.assertIn(f'Paragraph {chunks - 1}', bubble.browser.toPlainText())
+        self.assertFalse(bubble.work_button.isChecked())
+        self.app.processEvents()
+        self.assertEqual(bar.value(), 0)
+
+        bar.setValue(bar.maximum())
+        previous_maximum = bar.maximum()
+        self.page.append_delta('\n\nThe last lines\n' * 5)
+        self.page.completed('cancelled', '', {})
+        self.until(lambda: bar.maximum() > previous_maximum)
+        self.assertEqual(bar.value(), bar.maximum())
+        self.assertEqual(bubble.browser.source, entry['content'])
+        self.assertFalse(self.page.render_timer.isActive())
+        self.assertFalse(bubble.work_timer.isActive())
+        self.assertTrue(bubble.speak_button.isEnabled())
+
     def test_refresh_keeps_folder_selection_and_collapsed_branches(self):
         self.page.conversations.new_conversation()
         self.store.create_folder('Work/Nested')

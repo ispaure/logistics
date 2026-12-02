@@ -22,7 +22,7 @@ To stage or deploy a native app, use the [mobile build handbook](../build-releas
 If macOS setup reports that it cannot verify the host boot identity, run it
 in a local Terminal with access to `/usr/sbin/sysctl -n kern.bootsessionuuid`.
 
-When changing a dependency, see the [project dependencies](../../../Python/pyproject.toml)
+When changing a dependency, see the [project dependencies](../../../Python/pyproject.toml?checkout)
 and update the lockfile with `uv lock --project Python`. Use a separate
 environment to try interpreter or dependency changes.
 

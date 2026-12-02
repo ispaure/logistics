@@ -295,13 +295,17 @@ class FileDrawer(FileSelectionUI):
         self.app.mark_navigation()
         self.listing.invalidate()
         self.refresh_requested = False
-        if self.destination == 'documents' and self.app.adaptive.split is not None:
-            self.app.adaptive.trim_details(self.page._folder_detail_return_count)
-            if self.app.adaptive.detail_routes:
-                self.app.body = self.app.adaptive.detail_routes[-1][1]
+        adaptive = self.app.adaptive
+        if self.destination == 'documents' and any(
+                self.page in panel.children for _, panel, _ in adaptive.detail_routes):
+            adaptive.trim_details(self.page._folder_detail_return_count)
+            if self.library_root is not None:
+                self.retire_library()
+            if adaptive.detail_routes:
+                self.app.body = adaptive.detail_routes[-1][1]
                 self.app.route_changed(self.app.body)
             else:
-                self.app.adaptive.show_list()
+                adaptive.show_list()
         else:
             self.app.routes.trim(self.destination, self.page._folder_return_count)
             self.app.routes.render(self.destination)

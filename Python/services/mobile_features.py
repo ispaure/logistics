@@ -13,10 +13,11 @@ __maintainer__ = "Marc-André Voyer"
 __email__ = "marcandre.voyer@gmail.com"
 __status__ = "Production"
 
-from features.video.formats import VIDEO_EXTENSIONS
 from dataclasses import dataclass
 from pathlib import PurePosixPath
 import json
+
+from services.documents.mobile_formats import classify_document
 
 
 @dataclass(frozen=True)
@@ -76,23 +77,12 @@ def group_enabled(preferences, name):
 def document_feature(name='', kind=None):
     if kind == 'archive':
         return 'archives'
-    suffix = PurePosixPath(str(name)).suffix.lower()
-    if suffix in VIDEO_EXTENSIONS:
-        return 'video'
-    if suffix == '.rmdoc':
-        return 'notebooks'
-    if suffix == '.epub':
-        return 'books'
-    if suffix in ('.cbz', '.zip', '.cbr', '.cb7', '.cbt'):
+    document = classify_document(PurePosixPath(str(name)))
+    if document.kind == 'zip':
         return 'comics'
-    if suffix == '.pdf':
-        return 'pdf'
-    if suffix in ('.png', '.jpg', '.jpeg', '.webp', '.gif', '.bmp', '.tiff', '.heic'):
-        return 'images'
-    if kind in KIND_FEATURES:
+    if document.kind in (None, 'text') and kind in KIND_FEATURES:
         return KIND_FEATURES[kind]
-    from commonUtils.formats.code_syntax import SOURCE_EXTENSIONS
-    return 'text_editor' if suffix in SOURCE_EXTENSIONS else None
+    return KIND_FEATURES.get(document.kind)
 
 
 def session_enabled(preferences, session):

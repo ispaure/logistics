@@ -64,4 +64,4 @@ fields into version-specific INIs without replacing newer choices.
 - [Rclone credentials](../../features/rclone/development/credentials.md) owns
   the saved configuration and session lifetimes.
 
-[Shared configuration APIs](../../../Python/commonUtils/docs/development/reference/configuration/configuration.md)
+[Shared configuration APIs](../../../Python/commonUtils/docs/development/reference/configuration/configuration.md?checkout)

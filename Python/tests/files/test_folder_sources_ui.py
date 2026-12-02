@@ -15,6 +15,7 @@ TEST_STAGE = TestStage.REGRESSION
 
 import os
 os.environ.setdefault('QT_QPA_PLATFORM', 'offscreen')
+from collections import Counter
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import Mock, patch
@@ -26,6 +27,7 @@ from features.contributions import (
     LocalFolderSource, LocalFolderSourceContribution, RemoteFolderSource,
     RemoteFolderSourceContribution, RegisteredContribution,
 )
+from models.folder_entry import FolderEntry
 from models.local_folder import LocalFolder
 from desktop.main_window import MainWindow
 from desktop.pages.folders import FoldersPage
@@ -574,6 +576,134 @@ class FolderSourceTests(QtTestCase):
         page.source_tabs.setCurrentIndex(self.tab(page, 'Local'))
         self.wait(page)
         self.assertEqual(page.local_source_tabs.tabText(page.local_source_tabs.currentIndex()), 'Rclone Copies')
+
+    def test_folder_refresh_only_changes_affected_rows(self):
+        self.local_folders = [self.folder(f'Area{group:02d}-Folder{folder:02d}')
+                              for group in range(20) for folder in range(12)]
+        page = self.page()
+        tree = page.folder_tree
+        model = tree.model()
+        rows = Counter()
+        model.rowsInserted.connect(lambda _parent, first, last: rows.update(inserted=last - first + 1))
+        model.rowsRemoved.connect(lambda _parent, first, last: rows.update(removed=last - first + 1))
+        model.modelReset.connect(lambda: rows.update(reset=1))
+        model.dataChanged.connect(lambda *_args: rows.update(changed=1))
+        original = dict(page._entry_items)
+        groups = [tree.topLevelItem(index) for index in range(tree.topLevelItemCount())]
+        self.assertEqual((len(original), len(groups)), (240, 20))
+        self.select_first(page)
+        selected = tree.currentItem()
+        groups[2].setExpanded(False)
+        self.wait(page)
+        rows.clear()
+
+        # Discovery returns fresh model objects even when the files have stayed put.
+        self.local_folders = [LocalFolder(folder.path) for folder in self.local_folders]
+        page.refresh()
+        self.wait(page)
+        self.assertEqual(rows, {})
+        self.assertEqual(page._entry_items, original)
+
+        removed = self.local_folders.pop(2)
+        added = self.folder('Area00-Folder02a')
+        self.local_folders.append(added)
+        page.refresh()
+        self.wait(page)
+        self.assertEqual(rows, {'inserted': 1, 'removed': 1})
+        self.assertEqual([tree.topLevelItem(index) for index in range(tree.topLevelItemCount())], groups)
+        self.assertTrue(groups[0].isExpanded())
+        self.assertFalse(groups[2].isExpanded())
+        self.assertIs(tree.currentItem(), selected)
+        self.assertTrue(selected.isSelected())
+        self.assertEqual([groups[0].child(index).text(0) for index in range(4)],
+                         ['Folder00', 'Folder01', 'Folder02a', 'Folder03'])
+        self.assertEqual(original.keys() ^ page._entry_items.keys(),
+                         {page._entry_key(FolderEntry(folder.name, local=folder)) for folder in (added, removed)})
+        self.assertTrue(all(item is original[key] for key, item in page._entry_items.items() if key in original))
+
+    def test_folder_refresh_keeps_copies_and_descendants_when_a_group_splits(self):
+        one = self.folder('Shared', 'one')
+        child_folder = self.folder('Shared-Deep-Child')
+        other = self.folder('After')
+        self.local_folders = [one, child_folder, other]
+        self.remote(['Shared-Deep-Child'], 'profile')
+        page = self.page()
+        tree = page.folder_tree
+        role = qt.Qt.ItemDataRole.UserRole
+        shared = tree.topLevelItem(1)
+        deep = shared.child(0)
+        child = deep.child(0)
+        tree.setCurrentItem(shared)
+        shared.setExpanded(False)
+        deep.setExpanded(False)
+
+        two = self.folder('Shared', 'two')
+        self.local_folders.append(two)
+        page.refresh()
+        self.wait(page)
+        self.assertEqual([tree.topLevelItem(index).text(0) for index in range(tree.topLevelItemCount())],
+                         ['After', 'Shared', 'Shared', 'Shared'])
+        self.assertIs(tree.topLevelItem(1), shared)
+        self.assertEqual(tree.topLevelItem(2).data(0, role).local.path, two.path)
+        group = tree.topLevelItem(3)
+        self.assertIsNone(group.data(0, role))
+        self.assertFalse(group.flags() & qt.Qt.ItemFlag.ItemIsSelectable)
+        self.assertTrue(group.font(0).bold())
+        self.assertIs(group.child(0), deep)
+        self.assertIs(deep.child(0), child)
+        self.assertFalse(group.isExpanded())
+        self.assertFalse(deep.isExpanded())
+        self.assertIs(tree.currentItem(), shared)
+        self.assertTrue(shared.isSelected())
+
+        tree.setCurrentItem(child)
+        self.local_folders.remove(two)
+        page.refresh()
+        self.wait(page)
+        self.assertIs(tree.topLevelItem(1), shared)
+        self.assertIs(shared.child(0), deep)
+        self.assertIs(deep.child(0), child)
+        self.assertFalse(shared.isExpanded())
+        self.assertFalse(deep.isExpanded())
+        self.assertIs(tree.currentItem(), child)
+        self.assertTrue(child.isSelected())
+
+        page.source_tabs.setCurrentIndex(self.tab(page, 'Cloud'))
+        self.wait(page)
+        cloud_group = tree.topLevelItem(0)
+        self.assertEqual(cloud_group.text(0), 'Shared')
+        self.assertTrue(cloud_group.isExpanded())
+        self.assertIsNot(cloud_group.child(0), deep)
+        self.assertIsNone(tree.currentItem())
+
+    def test_folder_refresh_updates_lock_icon_on_retained_row(self):
+        from features.rclone import session
+
+        config, package = self.root / 'keys.session', self.root / 'keys.zip'
+        self.remote(['Private'], str(config), feature='rclone')
+        self.addCleanup(session.forget, config)
+        page = self.page()
+        page.source_tabs.setCurrentIndex(self.tab(page, 'Cloud'))
+        self.wait(page)
+        tree = page.folder_tree
+        item = tree.topLevelItem(0)
+        role = qt.Qt.ItemDataRole.AccessibleDescriptionRole
+        self.assertEqual(item.data(0, role), 'Remote, locked')
+        locked_icon = item.icon(0).cacheKey()
+
+        session.remember(config, {'Private': {'type': 'crypt'}}, package_path=package)
+        page.refresh()
+        self.wait(page)
+        self.assertIs(tree.topLevelItem(0), item)
+        self.assertEqual(item.data(0, role), 'Remote, unlocked')
+        self.assertNotEqual(item.icon(0).cacheKey(), locked_icon)
+
+        session.forget(config)
+        page.refresh()
+        self.wait(page)
+        self.assertIs(tree.topLevelItem(0), item)
+        self.assertEqual(item.data(0, role), 'Remote, locked')
+        self.assertEqual(item.icon(0).cacheKey(), locked_icon)
 
     def test_sources_open_without_selecting_or_browsing_a_folder(self):
         self.local_folders = [self.folder('Workspace')]

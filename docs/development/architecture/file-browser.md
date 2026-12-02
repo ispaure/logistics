@@ -2,7 +2,7 @@
 
 `Python/desktop/file_browser.py:BrowserView` installs enabled
 `registry.get_browser_extensions()` on commonUtils FileBrowser. Shared APIs and
-examples live in the [feature guide](../../../Python/commonUtils/docs/development/reference/ui/features/features.md).
+examples live in the [feature guide](../../../Python/commonUtils/docs/development/reference/ui/features/features.md?checkout).
 Embedded and standalone Workspace hosts keep bindings with each view on detach.
 
 ## Moving files and folders
@@ -93,7 +93,7 @@ enable editing. Managed indexes and job databases stay read-only. Access checks
 refuse protected roots, network mounts, links and unsupported providers.
 Mobile has no SQLite editor. A dirty SQLite close veto keeps its browser attached
 and runs before feature shutdown. Check `test_sqlite_browser_host.py`.
-[Shared SQLite browser](../../../Python/commonUtils/docs/development/reference/ui/sqlite_browser/sqlite_browser.md)
+[Shared SQLite browser](../../../Python/commonUtils/docs/development/reference/ui/sqlite_browser/sqlite_browser.md?checkout)
 
 ## Directory-index admission and foreground demand
 
@@ -180,4 +180,4 @@ Help uses preview by default, with Alt as the explicit edit path.
 
 Desktop regular and provider views share list, tile and column presentation.
 Logistics retains credential policy, reader routing and feature cover loaders.
-[Shared item presentation](../../../Python/commonUtils/docs/development/reference/ui/resource-providers.md#shared-item-presentation)
+[Shared item presentation](../../../Python/commonUtils/docs/development/reference/ui/resource-providers.md?checkout#shared-item-presentation)

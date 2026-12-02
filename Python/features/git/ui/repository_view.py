@@ -215,6 +215,8 @@ class RepositoryView(ApplicationPreferences, GitJobs, RepositoryLayout, qt.QMain
             self.history_limit = limit
             if different:
                 self.history.tree.clear()
+                self.history_controller.comparison_selection = None
+                self.preview.hide_file_actions()
                 self.preview.show_text('Select a changed file or commit', '')
                 self._preview_reload = None
                 self.changes.amend.setChecked(False)
@@ -240,15 +242,20 @@ class RepositoryView(ApplicationPreferences, GitJobs, RepositoryLayout, qt.QMain
         operation_error = operation_error or getattr(self, '_status_error', '')
         path, limit = self.path, self.history_limit
         def render(snapshot):
-            self._render(snapshot)
+            self._render(snapshot, operation_error=operation_error)
             if operation_error:
                 self._message(operation_error, error=True)
         self._job('Refresh repository', lambda runner: Repository(path, runner).snapshot(limit), render)
 
-    def _render(self, snapshot):
+    def _render(self, snapshot, *, operation_error=''):
         self.snapshot = snapshot
         self.path = snapshot.root
         status = self._render_repository_identity(snapshot)
+        self.changes.commit_operation = snapshot.operation
+        can_amend = status.oid not in ('', '(initial)') and not snapshot.operation
+        self.changes.amend.setEnabled(can_amend)
+        if not can_amend:
+            self.changes.amend.setChecked(False)
         self.changes.set_changes(status.changes)
         self.changes.set_push_target(status.branch, 'origin' in snapshot.remotes and status.branch not in ('', '(detached)'))
         if not self.changes.amend.isChecked():
@@ -267,11 +274,8 @@ class RepositoryView(ApplicationPreferences, GitJobs, RepositoryLayout, qt.QMain
         self._render_navigation(snapshot)
         self.operation_label.setText(f'{snapshot.operation} in progress — resolve conflicts, stage files, then Continue.')
         self.operation_bar.setVisible(snapshot.operation in ('merge', 'rebase', 'cherry-pick', 'revert'))
-        self.changes.amend.setEnabled(bool(snapshot.commits) and not snapshot.operation)
-        if snapshot.operation:
-            self.changes.amend.setChecked(False)
         self._set_busy(self.busy, snapshot_changed=True)
-        self._restore_change_preview(status)
+        self._restore_change_preview(status, operation_error=operation_error)
 
     def _render_repository_identity(self, snapshot):
         """Project repository/branch/tracking identity before rendering controls."""
@@ -288,15 +292,21 @@ class RepositoryView(ApplicationPreferences, GitJobs, RepositoryLayout, qt.QMain
 
     def _apply_repository_actions(self, status, busy, *, snapshot_changed):
         """Project the shared toolbar and menu actions from the admitted snapshot."""
-        can_push = not busy and status is not None and status.branch != '(detached)'
         ready = not busy and status is not None
+        can_push = ready and status.oid not in ('', '(initial)') and status.branch not in ('', '(detached)')
+        can_pull = ready and bool(status.upstream) and not self.snapshot.operation
+        can_publish = can_push and bool(self.snapshot.remotes)
         for title, button in self.action_buttons.items():
-            enabled = can_push if title == 'Push' else ready or (not busy and title == 'Settings')
+            enabled = ready or (not busy and title == 'Settings')
+            if title == 'Push':
+                enabled = can_push and (bool(status.upstream) or can_publish)
+            elif title == 'Pull…':
+                enabled = can_pull
             button.defaultAction().setEnabled(enabled)
-        self.push_menu.setEnabled(can_push)
-        self.publish_action.setEnabled(can_push)
+        self.push_menu.setEnabled(can_publish)
+        self.publish_action.setEnabled(can_publish)
         self.force_push_action.setVisible(self.preferences.options['allow_force_push'])
-        self.force_push_action.setEnabled(can_push and bool(status.upstream))
+        self.force_push_action.setEnabled(can_push and bool(self.snapshot.upstream_oid))
         if not snapshot_changed or status is None:
             return
 
@@ -309,6 +319,8 @@ class RepositoryView(ApplicationPreferences, GitJobs, RepositoryLayout, qt.QMain
             button.setProperty('badge_count', count)
             button.defaultAction().setIcon(action_icon(icon, count))
             button.defaultAction().setToolTip(f'{title} · {count} {description}')
+        if not status.upstream:
+            self.action_buttons['Pull…'].defaultAction().setToolTip('Set a branch upstream before pulling')
         button = self.action_buttons['Push']
         title = 'Push' if status.upstream else 'Publish branch…'
         button.defaultAction().setText(title)
@@ -320,9 +332,12 @@ class RepositoryView(ApplicationPreferences, GitJobs, RepositoryLayout, qt.QMain
             f'Push to {status.upstream} · {status.ahead} outgoing commits'
             if status.upstream else 'Publish this branch and set its upstream')
 
-    def _restore_change_preview(self, status):
+    def _restore_change_preview(self, status, *, operation_error=''):
         """Restore the requested changed-file side after snapshot controls settle."""
         pending = getattr(self, '_refresh_preview_pending', None)
+        if pending is None and self.history_controller.comparison_selection is not None:
+            change, staged = self.history_controller.comparison_selection
+            pending = (change.path, staged)
         if pending is not None:
             self._refresh_preview_pending = None
             relative, staged = pending
@@ -330,14 +345,18 @@ class RepositoryView(ApplicationPreferences, GitJobs, RepositoryLayout, qt.QMain
             if self.views.currentIndex() == 0 and change is not None:
                 side = staged if (change.staged if staged else change.unstaged) else not staged
                 tree = self.changes.staged_files if side else self.changes.unstaged_files
-                with qt.QSignalBlocker(tree):
-                    for i in range(tree.topLevelItemCount()):
-                        item = tree.topLevelItem(i)
-                        if item.data(0, qt.Qt.ItemDataRole.UserRole)[0].path == relative:
+                for i in range(tree.topLevelItemCount()):
+                    item = tree.topLevelItem(i)
+                    if not item.isHidden() and item.data(0, qt.Qt.ItemDataRole.UserRole)[0].path == relative:
+                        with qt.QSignalBlocker(tree):
                             tree.setCurrentItem(item)
-                            break
-                self.preview_change(change, side)
+                        self.history_controller.preview_change(change, side, operation_error=operation_error)
+                        return
+                self.preview_change(None, False)
             elif self.views.currentIndex() == 0:
+                self.history_controller.comparison_selection = None
+                self.history_controller.reload = None
+                self.preview.hide_file_actions()
                 self.preview.show_text(relative, 'No remaining changes.')
 
     def _render_navigation(self, snapshot):
@@ -384,9 +403,24 @@ class RepositoryView(ApplicationPreferences, GitJobs, RepositoryLayout, qt.QMain
             self.changes.unstaged_files.selectAll()
         self.changes.message.setFocus()
 
-    def view_remote(self):
+    def selected_commit(self):
+        index = self.views.currentIndex()
+        if index == 1:
+            return self.history.selected_commit()
+        if index == 2:
+            return self.search_results.selected_commit()
+        return None
+
+    def view_remote(self, remote=None):
         if not self.path or not self.snapshot.remotes:
             return
+        path = self.path
+        if remote is None:
+            remotes = self.snapshot.remotes
+            tracking = self.snapshot.status.upstream
+            remote = next((name for name in sorted(remotes, key=len, reverse=True)
+                           if tracking.startswith(name + '/')), None)
+            remote = remote or ('origin' if 'origin' in remotes else remotes[0])
         from .chrome import browser_remote_url
         def show(address):
             url = browser_remote_url(address)
@@ -394,7 +428,7 @@ class RepositoryView(ApplicationPreferences, GitJobs, RepositoryLayout, qt.QMain
                 qt.QDesktopServices.openUrl(qt.QUrl(url))
             else:
                 self._message('This remote has no HTTP browser address. Use Git settings or the operation log to inspect it.')
-        self._job('Read remote address', lambda runner: Repository(self.path, runner).remote_details(self.snapshot.remotes[0]), show)
+        self._job('Read remote address', lambda runner: Repository(path, runner).remote_details(remote), show)
 
     def open_terminal(self):
         if not self.path:
@@ -571,17 +605,11 @@ class RepositoryView(ApplicationPreferences, GitJobs, RepositoryLayout, qt.QMain
     def _ref_activated(self, item, column):
         value = item.data(0, qt.Qt.ItemDataRole.UserRole)
         if value and value[0] == 'submodule':
-            candidate=(self.path / value[1]).resolve()
-            if candidate.is_relative_to(self.path.resolve()):
-                self.open_repository(candidate)
-            else:
-                self._message('The submodule path is outside this repository.', error=True)
+            self.repository_tools.open_submodule(value[1])
         elif value and value[0] == 'subtree':
             self.repository_tools.subtree_dialog()
         elif value and value[0] == 'branch':
-            if self.preferences.options['confirm_switch'] and self.snapshot and not self.snapshot.status.changes and not self._confirm('Switch branch?', f'Switch to {value[1]}?'):
-                return
-            self.commands.dispatch('Switch branch', 'switch', value[1], repository=self.path)
+            self.commands.switch_branch(value[1])
 
     def ref_menu(self, point):
         return self.commands.ref_menu(point)
@@ -601,8 +629,8 @@ class RepositoryView(ApplicationPreferences, GitJobs, RepositoryLayout, qt.QMain
     def show_ref_commit(self, ref):
         return self.history_controller.show_ref_commit(ref)
 
-    def stash_action(self, action, ref):
-        return self.commands.stash_action(action, ref)
+    def stash_action(self, action, ref, expected_oid=None):
+        return self.commands.stash_action(action, ref, expected_oid)
 
     def remote_dialog(self, name=None):
         return self.commands.remote_dialog(name)
@@ -623,9 +651,6 @@ class RepositoryView(ApplicationPreferences, GitJobs, RepositoryLayout, qt.QMain
         return self.commands.cherry_pick()
     def revert(self):
         return self.commands.revert()
-
-    def _commit_action(self, title, callback):
-        return self.commands._commit_action(title, callback)
 
     def finish_operation(self, abort=False):
         return self.commands.finish_operation(abort)

@@ -21,11 +21,39 @@ import asyncio
 import unittest
 from unittest.mock import AsyncMock, Mock, patch
 
+from commonUtils.runtime.resources.local import LocalFiles
 from mobile.provider_document import ProviderDocumentSession
 from mobile.provider_view import ProviderView
+from services.documents.mobile_storage import open_provider_document
 
 
 class ProviderOpeningTests(unittest.IsolatedAsyncioTestCase):
+    async def test_feature_suffixes_still_allow_provider_text_fallback(self):
+        root = Path(self.enterContext(TemporaryDirectory()))
+        provider = LocalFiles(root)
+
+        async def open_text(*, copies, key, destination):
+            self.assertEqual(destination, 'files')
+            reader = copies.open(key)
+            try:
+                self.assertEqual(reader.text, 'Fixture text')
+            finally:
+                reader.source.close()
+            return True
+
+        app = NS(require_document_feature=Mock(return_value=True), open_crypt=open_text)
+        for name in ('Fixture.CBR', 'Fixture.GIF', 'Fixture.data'):
+            with self.subTest(name=name):
+                (root / name).write_text('Fixture text')
+                self.assertTrue(await open_provider_document(app, provider, name, destination='files'))
+
+    async def test_cloud_notebooks_require_a_local_copy(self):
+        provider = NS(remote_storage=True)
+        app = NS(require_document_feature=Mock(return_value=True), open_crypt=AsyncMock())
+        with self.assertRaisesRegex(ValueError, 'Create a local copy before opening'):
+            await open_provider_document(app, provider, 'Sketch.RMDOC')
+        app.open_crypt.assert_not_awaited()
+
     async def test_sibling_lock_and_reauthorization_during_preview_cannot_publish_old_bytes(self):
         from services.protection import ProtectionScope
         from services.session_auth import ResumePassword

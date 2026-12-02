@@ -140,7 +140,7 @@ match. For example, a worker progress footer and a subprocess file list share
 semantics but have different data and retirement callbacks. Keep saved native
 font preferences and CSS dimensions in their respective units.
 
-[Shared appearance APIs](../../../Python/commonUtils/docs/development/reference/ui/appearance/appearance.md)
+[Shared appearance APIs](../../../Python/commonUtils/docs/development/reference/ui/appearance/appearance.md?checkout)
 
 ### Android high contrast surfaces
 

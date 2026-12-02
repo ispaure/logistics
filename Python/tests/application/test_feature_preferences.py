@@ -102,6 +102,45 @@ class FeaturePreferencesTests(unittest.TestCase):
         self.assertTrue(registry.is_feature_enabled('pref_child'))
         self.assertEqual(load_disabled(self.path), set())
 
+    def test_failed_reset_all_restores_selection_and_file_type_until_success(self):
+        from commonUtils.filesystem.files import File
+        from commonUtils.formats.registry import file_from_path, file_types, register_file_type
+
+        class OwnedFile(File):
+            pass
+
+        store = self.layered_store()
+        registration = register_file_type(OwnedFile, 'reset_feature_test', owner='pref_child')
+        self.addCleanup(file_types.unregister, registration)
+        self.addCleanup(file_types.set_owner_enabled, 'pref_child', True)
+        registry.set_feature_enabled('pref_child', False)
+        original = store.personal.read_bytes()
+        observer = Mock()
+        self.addCleanup(registry.subscribe(observer))
+
+        with patch.object(self.child, 'initialize', side_effect=RuntimeError('Cannot initialize')):
+            with self.assertRaisesRegex(RuntimeError, 'Cannot initialize'):
+                registry.reset_feature_defaults()
+        self.assertFalse(registry.is_feature_enabled('pref_child'))
+        self.assertIs(type(file_from_path('item.reset_feature_test')), File)
+        self.assertEqual(store.personal.read_bytes(), original)
+        observer.assert_not_called()
+
+        with patch.object(store, 'save', side_effect=OSError('Read only')):
+            with self.assertRaisesRegex(OSError, 'Read only'):
+                registry.reset_feature_defaults()
+        self.assertFalse(registry.is_feature_enabled('pref_child'))
+        self.assertIs(type(file_from_path('item.reset_feature_test')), File)
+        self.assertEqual(store.personal.read_bytes(), original)
+        observer.assert_not_called()
+
+        registry.reset_feature_defaults()
+        self.assertTrue(registry.is_feature_enabled('pref_child'))
+        self.assertIs(type(file_from_path('item.reset_feature_test')), OwnedFile)
+        self.assertEqual(registry.feature_overrides(), {})
+        self.child.initialize.assert_called_once_with()
+        observer.assert_called_once_with()
+
     def test_malformed_preferences_keep_recovery_copy_and_use_defaults(self):
         original = b'[Features\ndisabled=broken\n'
         self.path.write_bytes(original)

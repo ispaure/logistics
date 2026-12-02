@@ -10,6 +10,17 @@
 static NSString * const LogisticsIncomingGroup = @"group.io.github.ispaure.logisticsmobile";
 static const unsigned long long LogisticsFileLimit = 1024ULL * 1024 * 1024;
 
+// Native handoff to mobile/incoming_files.py. Move the directory only after
+// staging the payload and UTF-8 metadata {"name": ...} in the same queue.
+static NSString * const LogisticsIncomingDirectory = @"Incoming";
+static NSString * const LogisticsProducerLock = @".producer.lock";
+static NSString * const LogisticsPartialSuffix = @".partial";
+static NSString * const LogisticsReadySuffix = @".ready";
+static NSString * const LogisticsPayloadFile = @"payload";
+static NSString * const LogisticsMetadataFile = @"metadata.json";
+static NSString * const LogisticsNameField = @"name";
+static NSString * const LogisticsFailureMarker = @"failed";
+
 @interface LogisticsIncomingFiles : NSObject
 + (NSString *)privateQueue;
 + (NSString *)sharedQueue;
@@ -20,11 +31,12 @@ static const unsigned long long LogisticsFileLimit = 1024ULL * 1024 * 1024;
 @implementation LogisticsIncomingFiles
 + (NSString *)privateQueue {
     NSURL *support = [NSFileManager.defaultManager URLsForDirectory:NSApplicationSupportDirectory inDomains:NSUserDomainMask].firstObject;
-    return [[support URLByAppendingPathComponent:@"Logistics/Incoming"] path];
+    NSURL *logistics = [support URLByAppendingPathComponent:@"Logistics"];
+    return [[logistics URLByAppendingPathComponent:LogisticsIncomingDirectory] path];
 }
 + (NSString *)sharedQueue {
     NSURL *group = [NSFileManager.defaultManager containerURLForSecurityApplicationGroupIdentifier:LogisticsIncomingGroup];
-    return group ? [[group URLByAppendingPathComponent:@"Incoming"] path] : nil;
+    return group ? [[group URLByAppendingPathComponent:LogisticsIncomingDirectory] path] : nil;
 }
 + (BOOL)stageURL:(NSURL *)url queue:(NSString *)queue name:(NSString *)name cancelled:(BOOL (^)(void))cancelled {
     if (!url.isFileURL || !queue || !name.length || [name isEqual:@"."] || [name isEqual:@".."]
@@ -36,7 +48,7 @@ static const unsigned long long LogisticsFileLimit = 1024ULL * 1024 * 1024;
     if (![fm createDirectoryAtPath:queue withIntermediateDirectories:YES attributes:attributes error:nil]) return NO;
     NSURL *queueURL = [NSURL fileURLWithPath:queue isDirectory:YES];
     if (![queueURL setResourceValue:@YES forKey:NSURLIsExcludedFromBackupKey error:nil]) return NO;
-    int lockFD = open([[queue stringByAppendingPathComponent:@".producer.lock"] fileSystemRepresentation], O_CREAT | O_RDWR, 0600);
+    int lockFD = open([[queue stringByAppendingPathComponent:LogisticsProducerLock] fileSystemRepresentation], O_CREAT | O_RDWR, 0600);
     if (lockFD < 0) return NO;
     if (flock(lockFD, LOCK_EX | LOCK_NB) != 0) { close(lockFD); return NO; }
     @try {
@@ -51,7 +63,7 @@ static const unsigned long long LogisticsFileLimit = 1024ULL * 1024 * 1024;
         }
         if (queued >= 4 * LogisticsFileLimit) return NO;
         NSString *identifier = NSUUID.UUID.UUIDString;
-        NSString *partial = [queue stringByAppendingPathComponent:[identifier stringByAppendingString:@".partial"]];
+        NSString *partial = [queue stringByAppendingPathComponent:[identifier stringByAppendingString:LogisticsPartialSuffix]];
         if (![fm createDirectoryAtPath:partial withIntermediateDirectories:NO attributes:attributes error:nil]) return NO;
         __block BOOL success = NO;
         BOOL access = [url startAccessingSecurityScopedResource];
@@ -59,7 +71,7 @@ static const unsigned long long LogisticsFileLimit = 1024ULL * 1024 * 1024;
         [coordinator coordinateReadingItemAtURL:url options:0 error:nil byAccessor:^(NSURL *source) {
             NSDictionary *info = [fm attributesOfItemAtPath:source.path error:nil];
             if (![info[NSFileType] isEqual:NSFileTypeRegular] || [info[NSFileSize] unsignedLongLongValue] > LogisticsFileLimit) return;
-            NSString *payload = [partial stringByAppendingPathComponent:@"payload"];
+            NSString *payload = [partial stringByAppendingPathComponent:LogisticsPayloadFile];
             [fm createFileAtPath:payload contents:nil attributes:attributes];
             NSInputStream *input = [NSInputStream inputStreamWithURL:source];
             NSFileHandle *output = [NSFileHandle fileHandleForWritingAtPath:payload];
@@ -78,9 +90,9 @@ static const unsigned long long LogisticsFileLimit = 1024ULL * 1024 * 1024;
             @finally { [input close]; [output closeFile]; }
         }];
         if (access) [url stopAccessingSecurityScopedResource];
-        NSData *metadata = [NSJSONSerialization dataWithJSONObject:@{@"name":name} options:0 error:nil];
-        success = success && [metadata writeToFile:[partial stringByAppendingPathComponent:@"metadata.json"] options:NSDataWritingAtomic | NSDataWritingFileProtectionCompleteUntilFirstUserAuthentication error:nil];
-        if (success) success = [fm moveItemAtPath:partial toPath:[queue stringByAppendingPathComponent:[identifier stringByAppendingString:@".ready"]] error:nil];
+        NSData *metadata = [NSJSONSerialization dataWithJSONObject:@{LogisticsNameField:name} options:0 error:nil];
+        success = success && [metadata writeToFile:[partial stringByAppendingPathComponent:LogisticsMetadataFile] options:NSDataWritingAtomic | NSDataWritingFileProtectionCompleteUntilFirstUserAuthentication error:nil];
+        if (success) success = [fm moveItemAtPath:partial toPath:[queue stringByAppendingPathComponent:[identifier stringByAppendingString:LogisticsReadySuffix]] error:nil];
         if (!success) [fm removeItemAtPath:partial error:nil];
         return success;
     } @finally { flock(lockFD, LOCK_UN); close(lockFD); }
@@ -96,7 +108,7 @@ static const unsigned long long LogisticsFileLimit = 1024ULL * 1024 * 1024;
         if (access) [url stopAccessingSecurityScopedResource];
         if (!saved) {
             // A generic durable marker avoids exposing caller names in logs.
-            NSString *marker = [self.privateQueue stringByAppendingPathComponent:@"failed"];
+            NSString *marker = [self.privateQueue stringByAppendingPathComponent:LogisticsFailureMarker];
             [@"Some files could not be received. Share them again." writeToFile:marker atomically:YES encoding:NSUTF8StringEncoding error:nil];
         }
     });

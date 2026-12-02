@@ -133,10 +133,8 @@ def sync_browser_population(app, body=None):
         browser.set_previews_visible(browser in visible)
     app._preview_file_browsers = visible
     hub = getattr(app, '_hub_controller', None)
-    media = getattr(hub, '_document_search_media', None)
-    if media is not None:
-        media.set_visible(bool(ready and (contains(body, hub.document_search_results)
-                                          or contains(route, hub.document_search_results))))
+    if hub is not None:
+        hub.search.sync_visibility((body, route) if ready else ())
     if not ready:
         return
     paused = getattr(privacy, '_paused_file_browsers', ())
@@ -167,10 +165,6 @@ def pause_file_browser_searches(app):
     browsers = set(mounted_file_browsers(body)) if body is not None else set()
     browsers.update(getattr(app, name, None) for name in ('file_browser', 'remote_browser'))
     browsers.update(getattr(app, '_preview_file_browsers', ()))
-    hub = getattr(app, '_hub_controller', None)
-    media = getattr(hub, '_document_search_media', None)
-    if media is not None:
-        media.set_visible(False)
     picker = getattr(app, '_editor_picker', None)
     browsers.add(getattr(picker, 'editor_browser', None))
     adaptive = getattr(app, 'adaptive', None)

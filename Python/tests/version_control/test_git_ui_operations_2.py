@@ -41,3 +41,17 @@ class GitUIOperationsTests(GitUIFixture, QtTestCase):
         with patch('features.git.ui.commands.forms.FormDialog.submitted', submitted):
             self.page.remote_dialog('origin'); self.wait()
         self.assertIn('/example/remote.git', captured)
+
+    def test_open_uninitialized_submodule_keeps_parent_repository_and_draft(self):
+        self.commit_fixture()
+        root = self.repo.path
+        (root / 'child').mkdir()
+        (root / '.gitmodules').write_text('[submodule "child"]\n\tpath = child\n\turl = ../child.git\n')
+        self.repo.run(['update-index', '--add', '--cacheinfo', '160000,' + self.repo.status().oid + ',child'])
+        self.open()
+        self.page.changes.message.setPlainText('Keep this draft')
+        self.page.repository_tools.open_submodule('child')
+        self.wait()
+        self.assertIn('Initialize the submodule before opening', self.page.status.text())
+        self.assertEqual(self.page.path, root.resolve())
+        self.assertEqual(self.page.changes.message.toPlainText(), 'Keep this draft')

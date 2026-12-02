@@ -560,6 +560,68 @@ class ResumeLockTests(unittest.TestCase):
             self.unlock('session-password')
             self.assertIn(call(self.app), resume.call_args_list)
 
+    def test_session_unlock_restarts_document_search_and_reloads_private_thumbnail(self):
+        from commonUtils.testing.waiting import wait_until
+        from mobile_build.native_tests.tests.logisticsmobile.browser_thumbnail_checks import png
+
+        app = self.app
+        app.show_documents_hub(collection='Recent')
+        panel = app.open_document_search()
+        hub = app.hub_controller()
+        hit = dict(name='Cover.png', private=True, directory=False, source=dict(
+            type='crypt', key='Cover.png', remote='Fixture', namespace='fixture', identity='fixture'))
+        release = Mock()
+        item = SimpleNamespace(provider=object(), validate=lambda: dict(path='Cover.png'))
+        image = png(30, (20, 70, 110))
+
+        async def artwork_loaded():
+            def has_thumbnail():
+                group = hub.search.view.group
+                return group is not None and not hasattr(group.children[0].children[0].children[0], 'browser_entry_kind')
+
+            await wait_until(has_thumbnail)
+            return hub.search.view.group.children[0].children[0]
+
+        with patch('mobile.document_search.scan_local_documents', return_value=([hit], [])) as scan, \
+                patch('mobile.file_items._resolve_reference', return_value=(item, release)), \
+                patch('mobile.browser_preview.LocalThumbnails.load', return_value=image) as thumbnail:
+            app.document_search.value = 'Cover'
+            artwork = app.loop.run_until_complete(artwork_loaded())
+            preview = artwork.children[0]
+            self.privacy.conceal()
+            self.privacy.reveal()
+            self.unlock('wrong')
+            self.assertTrue(self.gate.locked)
+            self.assertIsNone(preview.image)
+            self.assertFalse(hub.document_search_results.children)
+            scan.assert_called_once()
+            thumbnail.assert_called_once()
+
+            self.unlock('session-password')
+            self.assertIs(app.routes.body().children[0], panel.view)
+            self.assertEqual(app.document_search.value, 'Cover')
+            resumed = app.loop.run_until_complete(artwork_loaded())
+            self.assertIsNot(resumed, artwork)
+            self.assertEqual(scan.call_count, 2)
+            self.assertEqual(thumbnail.call_count, 2)
+
+            resumed_preview = resumed.children[0]
+            hub.credentials_changed()
+            self.assertIsNone(resumed_preview.image)
+            replaced = app.loop.run_until_complete(artwork_loaded())
+            self.assertIsNot(replaced, resumed)
+            self.assertEqual(scan.call_count, 3)
+            self.assertEqual(thumbnail.call_count, 3)
+            self.assertEqual(release.call_count, 3)
+
+        final_preview = replaced.children[0]
+        panel.close()
+        self.assertIsNone(final_preview.image)
+        self.assertEqual(app.documents_view, 'Recent')
+        for name in ('Libraries', 'Favourites'):
+            app.document_view_buttons[name].on_press()
+            self.assertEqual(app.documents_view, name)
+
     def test_queued_browser_search_result_is_fenced_across_lock_and_unlock(self):
         import asyncio
         from pathlib import Path

@@ -6,11 +6,13 @@ __license__ = 'MIT License'
 
 from services.mobile_prompts import confirm as prompt_confirm, message as prompt_message
 import asyncio
+from bisect import bisect_left, bisect_right
+from collections import OrderedDict
 from pathlib import PurePosixPath
 
 import toga
 from toga.style import Pack
-from toga.style.pack import COLUMN, ROW
+from toga.style.pack import CENTER, COLUMN, ROW
 
 from .control_icons import icon_button
 from .files_ui import FileSelectionUI
@@ -38,14 +40,15 @@ class SearchRoute:
         self.view._ios_toolbar_overflow = False
         self.view._ios_toolbar_title = title
 
-    def show(self):
-        if self.app.show_view(self.view, destination=self.destination, route=self.route, title='Search') is False:
+    def show(self, *, checkpoint=True):
+        if self.app.show_view(self.view, destination=self.destination, route=self.route,
+                              title='Search', checkpoint=checkpoint) is False:
             self.dispose()
             return False
         return True
 
-    def close(self, widget=None, **kwargs):
-        if not self.active or not self.app.checkpoint():
+    def close(self, widget=None, *, checkpoint=True, **kwargs):
+        if not self.active or (checkpoint and not self.app.checkpoint()):
             return
         self.app.routes.trim(self.destination, self.base)
         self.app.routes.render(self.destination)
@@ -315,23 +318,180 @@ async def visit_document_folder(app, hit, *, parent=False):
     return await visit_folder(app, provider, path, open_file, destination, release=release)
 
 
+class DocumentSearchView:
+    """Input and incremental result rows for the retained Search route."""
+
+    def __init__(self, app, on_change):
+        from commonUtils.ui.native.presentation import allow_label_to_shrink
+        from .hub_controls import empty_document_row
+
+        self.app = app
+        self.input = toga.TextInput(placeholder='Search local documents', on_change=on_change,
+                                    style=Pack(height=48, flex=1))
+        self.results = toga.Box(style=Pack(direction=COLUMN))
+        self.location = empty_document_row('')
+        self.location.style.margin_bottom = 2
+        allow_label_to_shrink(self.location)
+        self.status = empty_document_row('Searching local filenames…')
+        allow_label_to_shrink(self.status)
+        self.header = toga.Box(children=[self.location, self.status], style=Pack(direction=COLUMN))
+        self.scroll = None
+        self.group = None
+        self._published = 0
+        self._menus = []
+        self._media = None
+        self._visible = False
+
+    def mount(self, scope):
+        self.input.placeholder = {
+            'copies': 'Search rclone copies',
+            'device': 'Search files on this device',
+        }.get(scope, 'Search local documents')
+        self.scroll = toga.ScrollContainer(horizontal=False, content=self.results, style=Pack(flex=1))
+        return toga.Box(children=[self.input, self.scroll], style=Pack(direction=COLUMN, flex=1))
+
+    def detach(self):
+        self.input.value = ''
+        if self.input.parent is not None:
+            self.input.parent.remove(self.input)
+        # The native scroll container owns its content independently of Toga parentage.
+        self.scroll.content = None
+        self.scroll = None
+
+    def set_visible(self, visible):
+        self._visible = visible
+        if self._media is not None:
+            self._media.set_visible(visible)
+
+    def clear(self):
+        if self._media is not None:
+            self._media.close()
+            self._media = None
+        for menu in self._menus:
+            menu.dispose()
+        self._menus.clear()
+        self._published = 0
+        self.group = None
+        self.results.clear()
+        self.location.text = ''
+
+    def show_hint(self):
+        from .hub_controls import empty_document_row
+
+        self.results.add(empty_document_row('Search filenames in all local folders.'))
+
+    def progress(self, checked=0, cache_phase='', hits=(), location=''):
+        from .local_search import filename_scan_label
+
+        status = self.status
+        caption = self.location
+        caption.style.update(display='pack' if location else 'none', visibility='visible')
+        if caption.text != location:
+            caption.text = location
+        message = (f'{filename_scan_label(cache_phase)} · {checked:,} checked'
+                   if location else 'Searching local filenames…')
+        if status.text != message:
+            status.text = message
+        if self.header.parent is None:
+            self.results.insert(0, self.header)
+        if len(hits) > self._published:
+            self.publish(hits, (), finished=False)
+
+    def publish(self, hits, failures, *, finished=True, checked_localcrypt_cache=False):
+        from .appearance import list_button
+        from .browser_ui import entry_icon, wrapped_filename
+        from .file_items import native_menu, reference_actions
+        from .hub_controls import append_document_group_rows, bind_document_card, document_group, empty_document_row
+        from .ui_metrics import WRAPPED_FILENAME_ROW_HEIGHT
+
+        target = self.results
+        if self._media is None:
+            self._media = SearchThumbnails(self.app, self.scroll)
+            self._media.set_visible(self._visible)
+        published = self._published
+        rows = []
+        for hit in hits[published:]:
+            async def open_result(widget=None, source=hit['source'], hit=hit, **kwargs):
+                if not self.app.checkpoint():
+                    return
+                if hit.get('directory'):
+                    return await visit_document_folder(self.app, hit)
+                if source['type'] == 'managed':
+                    return self.app.stored_document_opener(source['resource'])()
+                if source['type'] == 'notebook':
+                    from features.notebooks.mobile.documents import open_notebook
+                    return await open_notebook(self.app, key=source['resource'])
+                from .document_search import open_search_file
+                try:
+                    await open_search_file(self.app, hit)
+                except (OSError, ValueError) as error:
+                    await prompt_message(self.app.main_window, 'Could not open file', str(error))
+            button = list_button(toga.Button(hit['name'], on_press=open_result,
+                style=Pack(height=WRAPPED_FILENAME_ROW_HEIGHT, flex=1, font_size=15)))
+            wrapped_filename(button)
+            artwork = toga.Box(children=[entry_icon(hit.get('directory', False))],
+                               style=Pack(width=48, direction=ROW, align_items=CENTER, justify_content=CENTER))
+            more = icon_button('overflow', 'File actions for ' + hit['name'])
+
+            def actions(hit=hit, open_result=open_result, more=more):
+                commands = [('Open', open_result)]
+                source = hit['source']
+                if source['type'] in {'local', 'crypt'}:
+                    label = 'Show in parent folder' if hit.get('directory') else 'Show in folder'
+                    commands.append((label, lambda: visit_document_folder(self.app, hit, parent=True)))
+                    if not hit.get('directory'):
+                        commands.extend(reference_actions(self.app, source, hit['name'], dict(kind='file'),
+                                                          anchor=more, favourite=True))
+                return commands
+
+            native_menu(self.app, more, actions)
+            self._menus.append(more.document_actions)
+            row = toga.Box(children=[artwork, button, more],
+                           style=Pack(direction=ROW, align_items=CENTER))
+            bind_document_card(row, button)
+            self._media.add(hit, row, artwork)
+            rows.append(row)
+        if rows:
+            group = self.group
+            if group is None:
+                group = self.group = document_group(())
+                target.add(group)
+            append_document_group_rows(group, rows, compact=True)
+            self._published = len(hits)
+            self._media.start()
+        if finished:
+            count = max(published, len(hits))
+            if self.header.parent is target:
+                # Reserve the location line through completion to keep live
+                # results under the same touch targets.
+                self.location.style.visibility = 'hidden'
+                cache_status = ' · LocalCrypt cache checked' if checked_localcrypt_cache else ''
+                self.status.text = f'{count:,} matches{cache_status}'
+            if not count:
+                target.add(empty_document_row('No matching local documents.'))
+        if failures:
+            target.add(empty_document_row('Some local locations could not be searched.'))
+
+
 class SearchThumbnails:
     """One cancellable loader for a retained Documents result list."""
-    def __init__(self, app):
+    def __init__(self, app, scroll):
         from threading import Event
         self.app = app
+        self.scroll = scroll
         self.rows = []
+        self.pending = OrderedDict()
         self.visible = self.closed = False
         self.cancelled = Event()
         self.task = None
 
-    def add(self, hit, artwork):
+    def add(self, hit, row, artwork):
         from .browser_preview import PREVIEW_SUFFIXES
         source = hit['source']
         if (not hit.get('directory') and source['type'] in {'local', 'crypt'}
                 and PurePosixPath(hit['name']).suffix.lower() in PREVIEW_SUFFIXES):
-            self.rows.append((source, artwork, artwork.children[0]))
-            self.start()
+            self.pending[len(self.rows)] = None
+            self.rows.append((row, source, artwork, artwork.children[0]))
 
     def set_visible(self, visible):
         from threading import Event
@@ -343,28 +503,58 @@ class SearchThumbnails:
             self.start()
         else:
             self.cancelled.set()
-            for source, artwork, fallback in self.rows:
-                if source['type'] == 'crypt':
-                    artwork.clear()
+            self.pending.clear()
+            for index, (_, source, artwork, fallback) in enumerate(self.rows):
+                child = artwork.children[0]
+                if source['type'] == 'crypt' and child is not fallback:
+                    child.image = None
+                    artwork.remove(child)
                     artwork.add(fallback)
-                    artwork._search_preview_complete = False
+                if artwork.children[0] is fallback:
+                    self.pending[index] = None
 
     def close(self):
         self.set_visible(False)
         self.closed = True
         self.rows.clear()
+        self.pending.clear()
 
     def start(self):
-        if self.visible and self.task is None and any(
-                not getattr(image, '_search_preview_complete', False) for _, image, _ in self.rows):
+        if self.visible and self.task is None and self.pending:
             self.task = self.app.loop.create_task(self.load(self.cancelled))
 
+    def _next_row(self):
+        scroll = self.scroll
+        height = scroll.layout.content_height if scroll is not None else 0
+        if height > 0 and self.rows[-1][0].layout.content_height > 0:
+            # ScrollContainer lays out its content separately, so row positions
+            # and its native scroll offset share the same content coordinates.
+            top = scroll.vertical_position
+            bottom = top + height
+
+            def row_top(item):
+                return item[0].layout.absolute_content_top
+
+            def row_bottom(item):
+                return item[0].layout.absolute_content_bottom
+
+            first = bisect_right(self.rows, top, key=row_bottom)
+            last = bisect_left(self.rows, bottom, key=row_top)
+            near_top = bisect_right(self.rows, top - height / 2, hi=first, key=row_bottom)
+            near_bottom = bisect_left(self.rows, bottom + height / 2, lo=last, key=row_top)
+            for band in (range(first, last), range(first - 1, near_top - 1, -1), range(last, near_bottom)):
+                for index in band:
+                    if index in self.pending:
+                        return index
+        return next(iter(self.pending))
+
     async def load(self, cancelled):
-        from commonUtils.runtime.operations import OperationCancelled
+        from commonUtils.runtime.operations import OperationCancelled, check_cancelled
         from .browser_preview import LocalThumbnails, dark_notebook_thumbnails
         from .file_items import _resolve_reference
 
         def render(source, client, dark):
+            check_cancelled(cancelled.is_set)
             item, release = _resolve_reference(self.app, source)
             try:
                 loader = LocalThumbnails(item.provider, client, '', dark_notebooks=dark)
@@ -373,11 +563,9 @@ class SearchThumbnails:
                 release()
 
         try:
-            for source, artwork, _ in self.rows:
-                if cancelled.is_set() or self.closed:
-                    break
-                if getattr(artwork, '_search_preview_complete', False):
-                    continue
+            while self.pending and not cancelled.is_set():
+                index = self._next_row()
+                _, source, artwork, _ = self.rows[index]
                 client = self.app.cloud_client
                 generation = getattr(client, 'generation', None)
                 try:
@@ -400,7 +588,7 @@ class SearchThumbnails:
                     else:
                         artwork.clear()
                         artwork.add(preview)
-                artwork._search_preview_complete = True
+                del self.pending[index]
         finally:
             self.task = None
             self.start()

@@ -13,6 +13,7 @@ import asyncio
 from pathlib import Path
 import toga
 from commonUtils.testing.stages import TestStage
+from commonUtils.testing.waiting import wait_until
 from .document_workspace_probe import DocumentWorkspaceProbe
 from .fixtures import capture_window, make_books
 from .rotation_checks import rotate, pose_snapshot
@@ -171,8 +172,8 @@ class DocumentsHubProbe(DocumentWorkspaceProbe):
             search.on_press()
             assert self.document_search.parent is not None
             self.document_search.value = 'QA unique'
-            await asyncio.sleep(.4)
-            await self.hub_controller()._documents_file_search.task
+            task = await wait_until(lambda: self.hub_controller().search.task)
+            await task
             assert self.document_views.parent is not None
             names = [w.text for w in walk(self.document_search_results)
                      if isinstance(w, toga.Button) and not hasattr(w, 'document_actions')]
@@ -219,13 +220,13 @@ class DocumentsHubProbe(DocumentWorkspaceProbe):
                 assert root_view._workspace_search in root_view._ios_toolbar_buttons()
                 result = root_view._workspace_search.on_press._raw(root_view._workspace_search)
                 await asyncio.sleep(.1)
-                panel = self.hub_controller()._document_search_route
+                panel = self.hub_controller().search.route
                 assert panel is not None, dict(group=group, source=owner.folder_source,
                     result=str(result), status=self.status.text,
                     destination=self.native_host.state.destination,
                     routes=list(self.routes.screens['files']), checkpoint=self.checkpoint())
                 assert panel.destination == 'files'
-                assert self.hub_controller()._documents_file_search.scope == scope
+                assert self.hub_controller().search.scope == scope
                 panel.close()
             report['cases'].append('workspaces_local_subtab_search_without_folder')
             await self.check_workspace_document_chrome(report, root)
@@ -275,7 +276,6 @@ class DocumentsHubProbe(DocumentWorkspaceProbe):
         report['cases'].append('retained_documents_library_folder_rotation')
 
     async def check_library_root_touches(self, report, frame):
-        from commonUtils.testing.waiting import wait_until
         from rubicon.objc import CGPoint
         from .sync_status_probe import tap
 
@@ -419,8 +419,8 @@ class DocumentsHubProbe(DocumentWorkspaceProbe):
                           if button.accessible_name == 'Search documents')
             search.on_press()
             self.document_search.value = 'QA unique'
-            await asyncio.sleep(.4)
-            await hub._documents_file_search.task
+            task = await wait_until(lambda: hub.search.task)
+            await task
             assert self.routes.screens['documents'][-1][0].startswith('search:')
             assert list(hub.document_search_results.children)
             self.close_document_search()

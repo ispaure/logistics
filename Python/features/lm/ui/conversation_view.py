@@ -243,6 +243,7 @@ class Bubble(qt.QFrame):
         footer.addWidget(self.speak_button)
         self.retry_button = action_button('Retry / Regenerate last response', self.retry_requested, 'refresh', size=16)
         self.retry_button.hide()
+        self.retry_button.setEnabled(False)
         footer.addWidget(self.retry_button)
         if self.role == 'user':
             footer.addStretch()
@@ -256,6 +257,7 @@ class Bubble(qt.QFrame):
         theme = getattr(qt.QApplication.instance(), '_commonutils_theme', None)
         if theme is not None:
             theme.changed.connect(self.refresh_chrome)
+        self.refresh_chrome()
         self.update_entry(entry)
         self.work_timer = qt.QTimer(self)
         self.work_timer.setInterval(1000)
@@ -303,8 +305,14 @@ class Bubble(qt.QFrame):
             self.setStyleSheet(stylesheet)
         self.label.setPalette(palette)
 
+    def matches_entry(self, entry):
+        # The session mutates entries and nested undo records in place. The
+        # card and image IDs already retain the applied nested state.
+        return (entry == self._entry and entry.get('changes', []) == self.changes_card.records
+                and [image['id'] for image in entry.get('images', [])] == self.image_ids)
+
     def update_entry(self, entry):
-        self._entry = entry
+        self._entry = entry.copy()
         self.speak_button.setEnabled(self.role == 'assistant' and entry['status'] != 'streaming' and bool(entry['content'].strip()))
         if self.reasoning_browser is not None:
             reasoning = entry.get('reasoning', '')
@@ -323,7 +331,6 @@ class Bubble(qt.QFrame):
             self.timestamp.setToolTip(created.strftime('%Y-%m-%d %H:%M:%S %Z'))
         except (TypeError, ValueError):
             self.timestamp.clear()
-        self.refresh_chrome()
         error = entry.get('error', '')
         self.error.setText(error)
         self.error.setVisible(bool(error))
@@ -368,12 +375,14 @@ class ConversationView(qt.QScrollArea):
         self.bubbles = {}
         self.rows = {}
         self.key = None
+        self.latest_assistant = None
         self.follow_bottom = True
         self.retry_enabled = False
         self.speech = None
         self.verticalScrollBar().rangeChanged.connect(self._range_changed)
         self.verticalScrollBar().valueChanged.connect(self._scrolled)
-        styling().changed.connect(self._fit_bubbles)
+        # Measure after the message browsers have applied their new fonts.
+        styling().changed.connect(self._fit_bubbles, qt.Qt.ConnectionType.QueuedConnection)
         styling().changed.connect(self.refresh_surface)
         theme = getattr(qt.QApplication.instance(), '_commonutils_theme', None)
         if theme is not None:
@@ -390,24 +399,29 @@ class ConversationView(qt.QScrollArea):
         if self.box.contentsMargins().bottom() != height:
             self.box.setContentsMargins(12, 8, 12, height)
 
-    def resizeEvent(self, event):
-        super().resizeEvent(event)
-        if hasattr(self, 'bubbles'):
+    def viewportEvent(self, event):
+        if (event.type() == qt.QEvent.Type.Resize and event.size().width() != event.oldSize().width()
+                and hasattr(self, 'bubbles')):
             self._fit_bubbles()
+        return super().viewportEvent(event)
 
     def _fit_bubbles(self):
         available = max(100, self.viewport().width() - 24)
         for bubble in self.bubbles.values():
-            if bubble.role == 'user':
-                text = bubble.browser.document().toPlainText()
-                metrics = bubble.browser.fontMetrics()
-                natural = max((metrics.horizontalAdvance(line) for line in text.splitlines()), default=0) + 40
-                if bubble.images:
-                    natural = max(natural, 440)
-                bubble.setFixedWidth(min(round(available * .75), max(120, natural)))
-            else:
-                bubble.setMaximumWidth(round(available * .95))
-            bubble.browser.fit_height()
+            self._fit_bubble(bubble, available)
+
+    @staticmethod
+    def _fit_bubble(bubble, available):
+        # Message browsers fit their height when the source or geometry changes.
+        if bubble.role == 'user':
+            text = bubble.browser.document().toPlainText()
+            metrics = bubble.browser.fontMetrics()
+            natural = max((metrics.horizontalAdvance(line) for line in text.splitlines()), default=0) + 40
+            if bubble.images:
+                natural = max(natural, 440)
+            bubble.setFixedWidth(min(round(available * .75), max(120, natural)))
+        else:
+            bubble.setMaximumWidth(round(available * .95))
 
     def _scrolled(self, value):
         self.follow_bottom = value >= self.verticalScrollBar().maximum() - 12
@@ -422,9 +436,15 @@ class ConversationView(qt.QScrollArea):
     def loadResource(self, kind, url):
         return qt.QByteArray()
 
-    def sync(self, data):
+    def sync(self, data, *, entry=None):
         key = data['id'] if data else None
-        if key != self.key:
+        if entry is not None and key == self.key:
+            bubble = self.bubbles.get(entry['id'])
+            if bubble is not None:
+                return self._update_bubble(bubble, entry)
+
+        changed = key != self.key
+        if changed:
             self.stop_speech()
             self.follow_bottom = True
             for row in self.rows.values():
@@ -434,49 +454,83 @@ class ConversationView(qt.QScrollArea):
             self.bubbles.clear()
             self.rows.clear()
             self.key = key
+            self.latest_assistant = None
+        valid = set()
+        latest = None
         for entry in data['messages'] if data else []:
-            bubble = self.bubbles.get(entry['id'])
+            message_id = entry['id']
+            valid.add(message_id)
+            if entry['role'] == 'assistant':
+                latest = message_id
+            bubble = self.bubbles.get(message_id)
             if bubble is None:
-                row = qt.QWidget(self.body)
-                layout = qt.QHBoxLayout(row)
-                layout.setContentsMargins(0, 0, 0, 0)
-                bubble = Bubble(entry, row)
-                bubble.speak_requested.connect(lambda key=entry['id']: self.toggle_speech(key))
-                bubble.retry_requested.connect(self.retry_requested)
-                bubble.changes_requested.connect(self.changes_requested)
-                bubble.edit_requested.connect(self.edit_requested)
-                bubble.undo_requested.connect(self.undo_requested)
-                if entry['role'] == 'user':
-                    layout.addStretch(1)
-                layout.addWidget(bubble, 0 if entry['role'] == 'user' else 1)
-                self.box.insertWidget(self.box.count() - 1, row)
-                self.bubbles[entry['id']] = bubble
-                self.rows[entry['id']] = row
-            else:
-                bubble.update_entry(entry)
-        messages = data['messages'] if data else []
-        latest = next((entry['id'] for entry in reversed(messages) if entry['role'] == 'assistant'), None)
-        for message_id, bubble in self.bubbles.items():
-            bubble.retry_button.setVisible(message_id == latest)
-            bubble.retry_button.setEnabled(self.retry_enabled)
-            bubble.changes_card.set_actions_enabled(self.retry_enabled)
-        valid = {entry['id'] for entry in data['messages']} if data else set()
+                self._append_bubble(entry)
+                changed = True
+            elif self._update_bubble(bubble, entry):
+                changed = True
+        if latest != self.latest_assistant:
+            if self.latest_assistant is not None:
+                button = self.bubbles[self.latest_assistant].retry_button
+                button.hide()
+                button.setEnabled(False)
+            self.latest_assistant = latest
+            if latest is not None:
+                button = self.bubbles[latest].retry_button
+                button.setEnabled(self.retry_enabled)
+                button.show()
+            changed = True
         if self.speech is not None and self.speech.active is not None and self.speech.active not in valid:
             self.stop_speech()
-        for key in list(self.rows):
-            if key not in valid:
-                self.box.removeWidget(self.rows[key])
-                row = self.rows.pop(key)
-                row.hide()
-                row.deleteLater()
-                self.bubbles.pop(key)
-        self._fit_bubbles()
+        for message_id in self.rows.keys() - valid:
+            row = self.rows.pop(message_id)
+            self.box.removeWidget(row)
+            row.hide()
+            row.deleteLater()
+            self.bubbles.pop(message_id)
+            changed = True
+        return changed
+
+    def _append_bubble(self, entry):
+        row = qt.QWidget(self.body)
+        layout = qt.QHBoxLayout(row)
+        layout.setContentsMargins(0, 0, 0, 0)
+        bubble = Bubble(entry, row)
+        bubble.speak_requested.connect(lambda key=entry['id']: self.toggle_speech(key))
+        bubble.retry_requested.connect(self.retry_requested)
+        bubble.changes_requested.connect(self.changes_requested)
+        bubble.edit_requested.connect(self.edit_requested)
+        bubble.undo_requested.connect(self.undo_requested)
+        if entry['role'] == 'user':
+            layout.addStretch(1)
+        layout.addWidget(bubble, 0 if entry['role'] == 'user' else 1)
+        self.box.insertWidget(self.box.count() - 1, row)
+        self.bubbles[entry['id']] = bubble
+        self.rows[entry['id']] = row
+        self._fit_bubble(bubble, max(100, self.viewport().width() - 24))
+        self._update_change_actions(bubble)
+
+    def _update_bubble(self, bubble, entry):
+        if bubble.matches_entry(entry):
+            return False
+        bubble.update_entry(entry)
+        if bubble.role == 'user':
+            self._fit_bubble(bubble, max(100, self.viewport().width() - 24))
+        self._update_change_actions(bubble)
+        return True
+
+    def _update_change_actions(self, bubble):
+        card = bubble.changes_card
+        if card.records and card.actions_enabled != self.retry_enabled:
+            card.set_actions_enabled(self.retry_enabled)
 
     def set_retry_enabled(self, enabled):
+        if enabled == self.retry_enabled:
+            return
         self.retry_enabled = enabled
+        if self.latest_assistant is not None:
+            self.bubbles[self.latest_assistant].retry_button.setEnabled(enabled)
         for bubble in self.bubbles.values():
-            bubble.retry_button.setEnabled(enabled)
-            bubble.changes_card.set_actions_enabled(enabled)
+            self._update_change_actions(bubble)
 
     def clear(self):
         self.sync(None)

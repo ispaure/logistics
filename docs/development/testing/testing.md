@@ -93,7 +93,7 @@ Run `python3 dev.py lint` for correctness lint. Review unused-import suggestions
 with the owner before removing re-exports, registrations or lifetime handles.
 For Qt tests, use `QtTestCase`, `temporary_directory()` and bounded `wait_until()`
 to retire workers and windows before deleting storage. The
-[shared fixture guide](../../../Python/commonUtils/docs/development/reference/tests/tests.md)
+[shared fixture guide](../../../Python/commonUtils/docs/development/reference/tests/tests.md?checkout)
 owns commonUtils APIs; [adding tests](adding-tests.md) explains Logistics fixtures.
 
 Keep credentials, environments and generated output local. Use

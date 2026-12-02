@@ -32,7 +32,7 @@ An ordinary local SQLite database also has an **Inspect SQLite…** action.
 The inspector opens read-only. Supported primary-key tables allow staged
 edits through **Enable editing → Save changes**. A failed save keeps the
 database and pending edits. Managed databases stay read-only. See the
-[SQLite guide](../../Python/commonUtils/docs/user/sqlite_browser/sqlite_browser.md).
+[SQLite guide](../../Python/commonUtils/docs/user/sqlite_browser/sqlite_browser.md?checkout).
 
 ### Exchange files with your file manager
 

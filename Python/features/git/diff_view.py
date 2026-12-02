@@ -1,4 +1,4 @@
-"""Presentation of unified patches, independent of Qt and Git execution."""
+"""Parse and present Git patches independently of Qt and Git execution."""
 
 # AUTHORSHIP INFORMATION
 
@@ -44,58 +44,180 @@ class DiffView:
         return ' · '.join([counts, *dict.fromkeys(self.notes)])
 
 
-def present_diff(patch):
-    """Hide patch plumbing, retaining hunk content and exact old/new positions."""
-    view = DiffView()
-    old = new = old_left = new_left = 0
-    in_hunk = False
-    recognized = False
-    multiple_files = sum(line.startswith('diff --git ') for line in patch.split('\n')) > 1
-    filename = ''
-    for line in patch.split('\n'):
-        raw_line = DiffLine(line)
-        match = re.match(r'^@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@(.*)', line)
+_HUNK_HEADER = re.compile(r'^@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@')
+_NOTICE_PREFIXES = {
+    'diff --cc ': 'combined',
+    'diff --combined ': 'combined',
+    'new file mode ': 'new_file',
+    'deleted file mode ': 'deleted_file',
+    'old mode ': 'mode_change',
+    'rename from ': 'rename_from',
+    'rename to ': 'rename_to',
+    'Binary files ': 'binary',
+    'GIT binary patch': 'binary',
+}
+
+
+@dataclass(frozen=True, slots=True)
+class _PatchLine:
+    index: int
+    old: int | None = None
+    new: int | None = None
+    kind: str = ''
+
+
+@dataclass
+class _PatchHunk:
+    header_index: int
+    path: str
+    old_start: int
+    old_count: int
+    new_start: int
+    new_count: int
+    lines: list[_PatchLine] = field(default_factory=list)
+
+
+@dataclass
+class _PatchFile:
+    is_git_diff: bool = False
+    path: str = ''
+    hunks: list[_PatchHunk] = field(default_factory=list)
+    leading_newline_markers: int = 0
+    notices: list[tuple[str, str]] = field(default_factory=list)
+
+
+@dataclass
+class _ParsedPatch:
+    raw_lines: list[str]
+    files: list[_PatchFile]
+    recognized: bool
+    incomplete_hunk: bool
+
+
+def _parse_patch(patch: str) -> _ParsedPatch:
+    raw_lines = patch.split('\n')
+    patch_file = _PatchFile()
+    files = [patch_file]
+    hunk = None
+    in_hunk = recognized = False
+
+    for index, line in enumerate(raw_lines):
+        match = _HUNK_HEADER.match(line)
         if match:
+            old, old_left = int(match[1]), int(match[2] or 1)
+            new, new_left = int(match[3]), int(match[4] or 1)
+            hunk = _PatchHunk(index, patch_file.path, old, old_left, new, new_left)
+            patch_file.hunks.append(hunk)
             recognized = in_hunk = True
-            old, old_left, new, new_left = (int(match[1]), int(match[2] or 1), int(match[3]), int(match[4] or 1))
-            def span(start, count): return 'empty' if count == 0 else str(start) if count == 1 else f'{start}–{start + count - 1}'
-            label = f'Hunk {len(view.hunks) + 1} · Original {span(old, old_left)} → New {span(new, new_left)}'
-            if multiple_files and filename: label += ' · ' + filename
-            if view.lines: view.lines.append(DiffLine(''))
-            view.hunks.append((len(view.lines), label))
-            view.lines.append(DiffLine(label, kind='hunk'))
-            raw_line = DiffLine(line, kind='hunk')
         elif in_hunk and line.startswith(('+', '-', ' ')):
-            kind = 'add' if line.startswith('+') else 'remove' if line.startswith('-') else ''
-            raw_line = DiffLine(line, '' if kind == 'add' else str(old), '' if kind == 'remove' else str(new), kind)
-            view.lines.append(raw_line)
-            if kind != 'add': old += 1; old_left -= 1
-            if kind != 'remove': new += 1; new_left -= 1
-            view.added += kind == 'add'
-            view.removed += kind == 'remove'
+            if line[0] == '+':
+                hunk.lines.append(_PatchLine(index, new=new, kind='add'))
+                new += 1
+                new_left -= 1
+            elif line[0] == '-':
+                hunk.lines.append(_PatchLine(index, old=old, kind='remove'))
+                old += 1
+                old_left -= 1
+            else:
+                hunk.lines.append(_PatchLine(index, old, new))
+                old += 1
+                new += 1
+                old_left -= 1
+                new_left -= 1
             in_hunk = old_left > 0 or new_left > 0
         elif line.startswith('\\ No newline at end of file'):
-            view.lines.append(DiffLine('No newline at end of file', kind='note'))
+            if hunk is None:
+                patch_file.leading_newline_markers += 1
+            else:
+                hunk.lines.append(_PatchLine(index, kind='note'))
         elif line.startswith('diff --git '):
+            patch_file = _PatchFile(is_git_diff=True)
+            files.append(patch_file)
             recognized = True
             in_hunk = False
-            filename = ''
-        elif line.startswith(('diff --cc ', 'diff --combined ')):
-            recognized = True
-            view.notes.append('Combined merge diff; double-click the conflicted file to Resolve conflict, or select Raw for review')
+            hunk = None
         elif line.startswith(('--- ', '+++ ')):
             path = line[4:]
-            if path != '/dev/null': filename = path.removeprefix('a/').removeprefix('b/')
-        elif line.startswith('new file mode '): view.notes.append('Added file')
-        elif line.startswith('deleted file mode '): view.notes.append('Deleted file')
-        elif line.startswith('old mode '): view.notes.append('File permissions changed')
-        elif line.startswith('rename from '): view.notes.append('Renamed from ' + line.removeprefix('rename from '))
-        elif line.startswith('rename to '): view.notes.append('Renamed to ' + line.removeprefix('rename to '))
-        elif line.startswith(('Binary files ', 'GIT binary patch')): view.notes.append('Binary file changed; text preview unavailable')
-        elif line.startswith('[') and 'truncated' in line.lower(): view.notes.append(line.strip('[]'))
-        view.raw_lines.append(raw_line)
-    if in_hunk and (old_left > 0 or new_left > 0):
+            if path != '/dev/null':
+                patch_file.path = path.removeprefix('a/').removeprefix('b/')
+        elif line.startswith('['):
+            if 'truncated' in line.lower():
+                patch_file.notices.append(('truncated', line.strip('[]')))
+        else:
+            for prefix, kind in _NOTICE_PREFIXES.items():
+                if line.startswith(prefix):
+                    patch_file.notices.append((kind, line[len(prefix):]))
+                    if kind == 'combined':
+                        recognized = True
+                    break
+
+    return _ParsedPatch(raw_lines, files, recognized, in_hunk and (old_left > 0 or new_left > 0))
+
+
+_NOTICE_LABELS = {
+    'combined': 'Combined merge diff; double-click the conflicted file to Resolve conflict, or select Raw for review',
+    'new_file': 'Added file',
+    'deleted_file': 'Deleted file',
+    'mode_change': 'File permissions changed',
+    'rename_from': 'Renamed from {}',
+    'rename_to': 'Renamed to {}',
+    'binary': 'Binary file changed; text preview unavailable',
+    'truncated': '{}',
+}
+
+
+def _line_span(start: int, count: int) -> str:
+    if count == 0:
+        return 'empty'
+    if count == 1:
+        return str(start)
+    return f'{start}–{start + count - 1}'
+
+
+def _format_preview(parsed: _ParsedPatch) -> DiffView:
+    view = DiffView()
+    annotated_rows: list[DiffLine | None] = [None] * len(parsed.raw_lines)
+    multiple_files = sum(patch_file.is_git_diff for patch_file in parsed.files) > 1
+    newline_notice = DiffLine('No newline at end of file', kind='note')
+
+    for patch_file in parsed.files:
+        view.notes.extend(_NOTICE_LABELS[kind].format(detail) for kind, detail in patch_file.notices)
+        view.lines.extend([newline_notice] * patch_file.leading_newline_markers)
+        for hunk in patch_file.hunks:
+            old_span = _line_span(hunk.old_start, hunk.old_count)
+            new_span = _line_span(hunk.new_start, hunk.new_count)
+            label = f'Hunk {len(view.hunks) + 1} · Original {old_span} → New {new_span}'
+            if multiple_files and hunk.path:
+                label += ' · ' + hunk.path
+            if view.lines:
+                view.lines.append(DiffLine(''))
+            view.hunks.append((len(view.lines), label))
+            view.lines.append(DiffLine(label, kind='hunk'))
+            annotated_rows[hunk.header_index] = DiffLine(parsed.raw_lines[hunk.header_index], kind='hunk')
+
+            for line in hunk.lines:
+                if line.kind == 'note':
+                    view.lines.append(newline_notice)
+                    continue
+                row = DiffLine(
+                    parsed.raw_lines[line.index],
+                    '' if line.old is None else str(line.old),
+                    '' if line.new is None else str(line.new),
+                    line.kind,
+                )
+                annotated_rows[line.index] = row
+                view.lines.append(row)
+                view.added += line.kind == 'add'
+                view.removed += line.kind == 'remove'
+
+    view.raw_lines = [row if row is not None else DiffLine(text) for text, row in zip(parsed.raw_lines, annotated_rows)]
+    if parsed.incomplete_hunk:
         view.notes.append('Incomplete patch; select Raw to inspect the captured output')
     if not view.lines:
-        view.lines = [DiffLine(view.summary if recognized else patch or 'No differences.')]
+        view.lines.append(DiffLine(view.summary if parsed.recognized else view.raw_text or 'No differences.'))
     return view
+
+
+def present_diff(patch: str) -> DiffView:
+    """Hide patch plumbing, retaining hunk content and exact old/new positions."""
+    return _format_preview(_parse_patch(patch))

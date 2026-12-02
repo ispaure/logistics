@@ -19,13 +19,13 @@ from toga.style import Pack
 from toga.style.pack import COLUMN, ROW, CENTER
 
 from .appearance import accessible_name, batch_surfaces, list_button, selection_row, surface
-from .control_icons import icon_button, button_icons
+from .control_icons import button_icons
 from .hub_controls import (
-    DocumentCardMedia, PanelGrid, append_document_group_rows, document_group, document_list,
+    DocumentCardMedia, PanelGrid, document_group, document_list,
     empty_document_row, library_discovery_heading, retire_document_actions, source_title, text_document_kind,
 )
 from .recent_documents import MAX_RECENT
-from .ui_metrics import TOUCH_TARGET, WRAPPED_FILENAME_ROW_HEIGHT
+from .ui_metrics import TOUCH_TARGET
 
 
 COLLECTIONS = ('Libraries', 'Favourites', 'Recent')
@@ -66,6 +66,9 @@ class DocumentsHub:
     def visible_library_drawer(self):
         routes = self.app.routes
         body = routes.body('documents')
+        adaptive = self.adaptive
+        if body is routes.roots['documents'] and adaptive.in_detail and adaptive.detail_routes:
+            body = adaptive.detail_routes[-1][1]
         page = next(iter(body.children), None)
         return getattr(page, '_document_library_drawer', None)
 
@@ -197,29 +200,19 @@ class DocumentsHub:
                 selected = self.documents_view == name
                 source_tab(button, selected, quiet=True)
 
-    def build_documents_hub(self):
-        from commonUtils.ui.native.event_loop import DebouncedCallback
-        previous_search = getattr(self, '_document_search_route', None)
-        if previous_search is not None and previous_search.active:
-            previous_search.close()
-        previous = getattr(self, '_document_search_delay', None)
-        if previous is not None:
-            previous.cancel()
-        search = getattr(self, '_documents_file_search', None)
-        if search is not None:
-            search.stop_local_search()
+    def stop_library_discovery(self):
         from .notes_discovery import cancel
+
         cancel(self.app)
         for name in ('_document_books_discovery', '_document_comics_discovery'):
             task = getattr(self, name, None)
             if task is not None:
                 task.cancel()
-        self._document_search_delay = DebouncedCallback(self.refresh_document_list)
+
+    def build_documents_hub(self):
+        self.stop_library_discovery()
         box = toga.Box(style=Pack(direction=COLUMN, margin=(8, 16, 0, 16), flex=1))
         box._documents_overview = True
-        self.document_search = toga.TextInput(placeholder='Search local documents',
-            value=getattr(self, 'documents_query', ''), on_change=self.search_documents,
-            style=Pack(height=48, flex=1))
         self.app._documents_status_row = toga.Box(children=[],
             style=Pack(direction=ROW, align_items=CENTER))
         self.document_grids = []
@@ -241,10 +234,6 @@ class DocumentsHub:
                       self.document_saved_list],
             style=Pack(direction=COLUMN))
         self._document_libraries_ready = False
-        for menu in getattr(self, '_document_search_menus', ()):
-            menu.dispose()
-        self._document_search_menus = []
-        self.document_search_results = toga.Box(style=Pack(direction=COLUMN))
         self.document_results = toga.Box(style=Pack(direction=COLUMN))
         self.document_views = toga.Box(style=Pack(direction=COLUMN))
         self.document_view_buttons = {}
@@ -256,10 +245,10 @@ class DocumentsHub:
             self.documents_view = 'Libraries'
         for name in COLLECTIONS:
             def choose(widget=None, name=name, **kwargs):
+                drawer = self.visible_library_drawer()
+                if drawer is not None and not drawer.cancel_browser():
+                    return
                 if self.documents_view != name:
-                    drawer = self.visible_library_drawer()
-                    if drawer is not None and not drawer.cancel_browser():
-                        return
                     from .haptics import feedback
                     feedback(widget)
                 self.documents_view = name
@@ -292,18 +281,6 @@ class DocumentsHub:
         box.add(box._document_unlock_hint, self._document_collection_body)
         from .scroll_edges import fill_bottom
         fill_bottom(box, self._document_results_scroll)
-        from .document_search import DocumentSearch
-        from commonUtils.ui.native.presentation import allow_label_to_shrink
-        self._documents_search_location = empty_document_row('')
-        self._documents_search_location.style.margin_bottom = 2
-        allow_label_to_shrink(self._documents_search_location)
-        self._documents_search_status = empty_document_row('Searching local filenames…')
-        allow_label_to_shrink(self._documents_search_status)
-        self._documents_search_header = toga.Box(
-            children=[self._documents_search_location, self._documents_search_status],
-            style=Pack(direction=COLUMN))
-        self._documents_file_search = DocumentSearch(
-            self.app, self.publish_document_search, self.show_document_search_progress)
         self.documents_sections = box
         self.refresh_document_list()
         if self.workspace.error:
@@ -314,8 +291,6 @@ class DocumentsHub:
     def show_document_collection(self):
         if not hasattr(self, 'document_results'):
             return
-        # Search owns a separate retained route; collection panes stay intact.
-        searching = False
         library = getattr(self, 'document_library', None)
         for name, section in (('Notes', self.document_notes_list), ('Books', self.document_books_list),
                               ('Comics', self.document_comics_list), (None, self.document_saved_list)):
@@ -323,7 +298,7 @@ class DocumentsHub:
             section.style.update(display='pack' if visible else 'none',
                                  visibility='visible' if visible else 'hidden')
         self._style_document_tabs()
-        selected = self.document_search_results if searching else {
+        selected = {
             'Recent': self.document_recent_list,
             'Libraries': self.document_libraries_list,
             'Favourites': self.document_favourites_list}[self.documents_view]
@@ -331,9 +306,9 @@ class DocumentsHub:
             self.document_results.clear()
             self.document_results.add(selected)
         discover = not getattr(self.app, '_startup_in_progress', False)
-        if discover and not searching and self.documents_view == 'Libraries' and not self._document_libraries_ready:
+        if discover and self.documents_view == 'Libraries' and not self._document_libraries_ready:
             self.populate_document_libraries()
-        if discover and not searching and self.documents_view == 'Favourites':
+        if discover and self.documents_view == 'Favourites':
             from .favourites import populate
             retire_document_actions(self.document_favourites_list)
             self.document_favourites_list.clear()
@@ -441,181 +416,6 @@ class DocumentsHub:
 
         self._document_books_discovery = app.loop.create_task(discover())
 
-    def clear_document_search_results(self):
-        media = getattr(self, '_document_search_media', None)
-        if media is not None:
-            media.close()
-            self._document_search_media = None
-        for menu in getattr(self, '_document_search_menus', ()):
-            menu.dispose()
-        self._document_search_menus = []
-        self._document_search_published = 0
-        self._document_search_group = None
-        self.document_search_results.clear()
-
-    def show_document_search_progress(self, checked=0, cache_phase='', hits=(), location=''):
-        from .local_search import filename_scan_label
-
-        status = self._documents_search_status
-        caption = self._documents_search_location
-        caption.style.update(display='pack' if location else 'none', visibility='visible')
-        if caption.text != location:
-            caption.text = location
-        message = (f'{filename_scan_label(cache_phase)} · {checked:,} checked'
-                   if location else 'Searching local filenames…')
-        if status.text != message:
-            status.text = message
-        if self._documents_search_header.parent is None:
-            self.document_search_results.insert(0, self._documents_search_header)
-        if len(hits) > getattr(self, '_document_search_published', 0):
-            self.publish_document_search(hits, (), finished=False)
-
-    def publish_document_search(self, hits, failures, *, finished=True, checked_localcrypt_cache=False):
-        from .browser_ui import entry_icon, sync_browser_population, wrapped_filename
-        from .file_items import native_menu, reference_actions
-        from .hub_controls import bind_document_card
-        from .search_panels import SearchThumbnails, visit_document_folder
-
-        target = self.document_search_results
-        media = getattr(self, '_document_search_media', None)
-        if media is None:
-            media = self._document_search_media = SearchThumbnails(self.app)
-        published = getattr(self, '_document_search_published', 0)
-        rows = []
-        for hit in hits[published:]:
-            async def open_result(widget=None, source=hit['source'], hit=hit, **kwargs):
-                if not self.app.checkpoint():
-                    return
-                if hit.get('directory'):
-                    return await visit_document_folder(self.app, hit)
-                if source['type'] == 'managed':
-                    return self.app.stored_document_opener(source['resource'])()
-                if source['type'] == 'notebook':
-                    from features.notebooks.mobile.documents import open_notebook
-                    return await open_notebook(self.app, key=source['resource'])
-                from .document_search import open_search_file
-                try:
-                    await open_search_file(self.app, hit)
-                except (OSError, ValueError) as error:
-                    await prompt_message(self.main_window, 'Could not open file', str(error))
-            button = list_button(toga.Button(hit['name'], on_press=open_result,
-                style=Pack(height=WRAPPED_FILENAME_ROW_HEIGHT, flex=1, font_size=FILENAME_FONT)))
-            wrapped_filename(button)
-            artwork = toga.Box(children=[entry_icon(hit.get('directory', False))],
-                               style=Pack(width=48, direction=ROW, align_items=CENTER, justify_content=CENTER))
-            media.add(hit, artwork)
-            more = icon_button('overflow', 'File actions for ' + hit['name'])
-
-            def actions(hit=hit, open_result=open_result, more=more):
-                commands = [('Open', open_result)]
-                source = hit['source']
-                if source['type'] in {'local', 'crypt'}:
-                    label = 'Show in parent folder' if hit.get('directory') else 'Show in folder'
-                    commands.append((label, lambda: visit_document_folder(self.app, hit, parent=True)))
-                    if not hit.get('directory'):
-                        commands.extend(reference_actions(self.app, source, hit['name'], dict(kind='file'),
-                                                          anchor=more, favourite=True))
-                return commands
-
-            native_menu(self.app, more, actions)
-            self._document_search_menus.append(more.document_actions)
-            row = toga.Box(children=[artwork, button, more],
-                           style=Pack(direction=ROW, align_items=CENTER))
-            bind_document_card(row, button)
-            rows.append(row)
-        if rows:
-            group = getattr(self, '_document_search_group', None)
-            if group is None:
-                group = self._document_search_group = document_group(())
-                target.add(group)
-            append_document_group_rows(group, rows, compact=True)
-            self._document_search_published = len(hits)
-        if finished:
-            count = max(published, len(hits))
-            if self._documents_search_header.parent is target:
-                # Reserve the location line through completion to keep live
-                # results under the same touch targets.
-                self._documents_search_location.style.visibility = 'hidden'
-                cache_status = ' · LocalCrypt cache checked' if checked_localcrypt_cache else ''
-                self._documents_search_status.text = f'{count:,} matches{cache_status}'
-            if not count:
-                target.add(empty_document_row('No matching local documents.'))
-        if failures:
-            target.add(empty_document_row('Some local locations could not be searched.'))
-        self.reflow_documents_hub()
-        sync_browser_population(self.app)
-
-    def open_document_search(self, widget=None, *, scope=None, destination='documents', **kwargs):
-        from .search_panels import SearchRoute
-        if not hasattr(self, 'document_search'):
-            self.build_documents_hub()
-        panel = getattr(self, '_document_search_route', None)
-        if panel is not None and panel.active:
-            if panel.destination == destination and self._documents_file_search.scope == scope:
-                panel.show()
-                return panel
-            panel.close()
-            if panel.active:
-                return False
-        self._documents_file_search.scope = scope
-        self.document_search.placeholder = ('Search rclone copies' if scope == 'copies' else
-                                           'Search files on this device' if scope == 'device' else 'Search local documents')
-        self.documents_search_open = True
-        if self.document_search_results.parent is not None:
-            self.document_search_results.parent.remove(self.document_search_results)
-        if self.document_search.parent is not None:
-            self.document_search.parent.remove(self.document_search)
-        results = self._document_search_scroll = toga.ScrollContainer(
-            horizontal=False, content=self.document_search_results, style=Pack(flex=1))
-        content = toga.Box(children=[self.document_search, results], style=Pack(direction=COLUMN, flex=1))
-        panel = self._document_search_route = SearchRoute(self.app, content, destination=destination,
-                                                         retire=self._retire_document_search)
-        from .scroll_edges import fill_bottom
-        fill_bottom(panel.view, results)
-        if not self.documents_query.strip():
-            self.clear_document_search_results()
-            self.document_search_results.add(empty_document_row('Search filenames in all local folders.'))
-        panel.show()
-        self.document_search.focus()
-        return panel
-
-    def _retire_document_search(self):
-        self._document_search_route = None
-        scroll = getattr(self, '_document_search_scroll', None)
-        if scroll is not None:
-            # Scroll content has a native container, not a Toga parent. Release
-            # that owner before a later search attaches the retained results.
-            scroll.content = None
-            self._document_search_scroll = None
-        self._documents_file_search.stop_local_search()
-        self._document_search_delay.cancel()
-        self.document_search.value = ''
-        self._document_search_delay.cancel()
-        self.documents_search_open = False
-        self._document_query_started = None
-        self.clear_document_search_results()
-        for widget in (self.document_search, self.document_search_results):
-            if widget.parent is not None:
-                widget.parent.remove(widget)
-        self.show_document_collection()
-
-    def close_document_search(self, widget=None, **kwargs):
-        panel = getattr(self, '_document_search_route', None)
-        if panel is not None and panel.active:
-            panel.close()
-        else:
-            self._retire_document_search()
-
-    def search_documents(self, widget, **kwargs):
-        self.documents_query = widget.value
-        self._document_query_started = None
-        self._documents_file_search.stop_local_search()
-        self.clear_document_search_results()
-        if widget.value.strip():
-            self.show_document_search_progress()
-        self.show_document_collection()
-        self._document_search_delay()
-
     async def clear_recent_documents(self, widget=None, **kwargs):
         try:
             self.app.credential_document_lists.clear_recent()
@@ -633,16 +433,6 @@ class DocumentsHub:
         if not hasattr(self, 'document_recent_list'):
             return
         from .workspace import Session
-        query = getattr(self, 'documents_query', '').strip().casefold()
-        if query:
-            if getattr(self, '_document_query_started', None) != query:
-                self._document_query_started = query
-                self.clear_document_search_results()
-                self.show_document_search_progress()
-                self._documents_file_search.start(query)
-            self.show_document_collection()
-            return
-        self._documents_file_search.stop_local_search()
         for section in (self.document_recent_list, self.document_saved_list):
             retire_document_actions(section)
             for child in list(section.children):

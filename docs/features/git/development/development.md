@@ -28,9 +28,16 @@ python3 dev.py test desktop --exact-file Python/tests/version_control/test_git_d
 
 Capture repository and expected branch before modal input and recheck at dispatch and execution. One worker serializes jobs per pane. Refresh after failed writes and wait for worker retirement on close. Preserve draft vetoes.
 
-The runner uses literal pathspecs, clears inherited repository location, suppresses terminal prompts and rejects embedded URL credentials. Keep credential-helper input on stdin and suppress its capture. Machine output fails above 8 MiB. Preview limits indicate truncation. Push uses the configured upstream refspec without automatic tag following. Force-with-lease requires opt-in and confirmation. A failed push leaves the commit.
+The runner uses literal pathspecs, clears inherited repository location, suppresses terminal prompts and rejects embedded URL credentials. Keep credential-helper input on stdin and suppress its capture. Machine output fails above 8 MiB. Preview limits indicate truncation. Push uses the configured upstream refspec without automatic tag following. Force-with-lease requires opt-in and confirmation of a specific remote tip. A failed push leaves the commit. Stash commands from the sidebar verify the displayed stash commit before using its reflog position.
 
-History search uses bounded native Git queries and NUL-delimited paths. Commit file lists compare against the first parent.
+History search uses bounded native Git queries and NUL-delimited paths. Date
+filters traverse through commits with older timestamps before filtering the
+results. Commit file lists compare against the first parent.
+
+Remote editors display the configured URL and verify the saved URL list before
+changing it. Browser links use Git's effective URL. Tracking uses full refs to
+distinguish symbolic remote aliases from similarly named branches. Automatic
+refresh watches each worktree's Git directory and the shared refs directory.
 
 Check complete current patches before hunk mutations. Conflict review carries the repository and displayed branch from the read request into the save command. Merge saves atomically after checking for concurrent edits, then rechecks saved bytes and index stages before optional staging. Binary, delete/modify, symlink, submodule and conversion-filter conflicts require manual handling. Working-file opens route to the [IDE](../../ide/development/ide.md#implemented-contracts) or Text Editor. A Text Editor save refreshes the pane if the saved path belongs to its current repository.
 

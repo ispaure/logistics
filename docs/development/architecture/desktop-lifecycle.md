@@ -58,7 +58,7 @@ Capture validated inputs and prompt on the GUI thread. Use commonUtils
 `OperationProgress` or `Operation` for worker callbacks. Route close/Escape to
 cancellation and retain the owner until the worker finishes. Browser workers
 also need `stop()` and `idle`. Feature disablement removes future contributions
-while retained jobs finish. [Shared workflow recipes](../../../Python/commonUtils/docs/development/reference/ui/operation_progress.md)
+while retained jobs finish. [Shared workflow recipes](../../../Python/commonUtils/docs/development/reference/ui/operation_progress.md?checkout)
 
 Choose transaction boundaries with the feature owner. ZIP creation cancels
 between chunks and discards staged output. Comic batches finish and verify the

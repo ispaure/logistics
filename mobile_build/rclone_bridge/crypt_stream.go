@@ -113,15 +113,35 @@ type zipEntry struct {
 	Directory bool   `json:"directory"`
 }
 
+type archiveResult struct {
+	entries []zipEntry
+	data    []byte
+}
+
+func (result archiveResult) wireReply() any {
+	if result.entries != nil {
+		return result.entries
+	}
+	return map[string]string{"data": base64.StdEncoding.EncodeToString(result.data)}
+}
+
 func cryptArchive(ctx context.Context, name, encrypted, identity, password, member string, fd int) (any, error) {
-	_, reader, err := openCryptReader(ctx, name, encrypted, identity, fd)
+	result, err := readCryptArchive(ctx, name, encrypted, identity, password, member, fd)
 	if err != nil {
 		return nil, err
+	}
+	return result.wireReply(), nil
+}
+
+func readCryptArchive(ctx context.Context, name, encrypted, identity, password, member string, fd int) (archiveResult, error) {
+	_, reader, err := openCryptReader(ctx, name, encrypted, identity, fd)
+	if err != nil {
+		return archiveResult{}, err
 	}
 	defer reader.file.Close()
 	blocks := &archiveBlockReader{ctx: ctx, source: reader, size: reader.size}
 	defer blocks.close()
-	return archiveContents(ctx, blocks, reader.size, password, member, 10000, 16*1024*1024)
+	return readArchiveContents(ctx, blocks, reader.size, password, member, 10000, 16*1024*1024)
 }
 
 type archiveMemberReadError struct{ cause error }
@@ -130,22 +150,30 @@ func (e archiveMemberReadError) Error() string { return "Could not read the inne
 func (e archiveMemberReadError) Unwrap() error { return e.cause }
 
 func archiveContents(ctx context.Context, reader io.ReaderAt, size int64, password, member string, maxMembers, maxRead int) (any, error) {
+	result, err := readArchiveContents(ctx, reader, size, password, member, maxMembers, maxRead)
+	if err != nil {
+		return nil, err
+	}
+	return result.wireReply(), nil
+}
+
+func readArchiveContents(ctx context.Context, reader io.ReaderAt, size int64, password, member string, maxMembers, maxRead int) (archiveResult, error) {
 	archive, err := zip.NewReader(reader, size)
 	if err != nil {
-		return nil, errors.New("invalid inner archive")
+		return archiveResult{}, errors.New("invalid inner archive")
 	}
 	if len(archive.File) > maxMembers || len(password) > 4096 {
-		return nil, errors.New("archive header exceeds limits")
+		return archiveResult{}, errors.New("archive header exceeds limits")
 	}
 	seen := map[string]bool{}
 	entries := []zipEntry{}
 	var selected *zip.File
 	for _, file := range archive.File {
 		if ctx.Err() != nil {
-			return nil, ctx.Err()
+			return archiveResult{}, ctx.Err()
 		}
 		if !validPath(file.Name) || file.Name == "" || seen[strings.ToLower(file.Name)] || (!file.Mode().IsRegular() && !file.FileInfo().IsDir()) {
-			return nil, errors.New("unsafe archive member")
+			return archiveResult{}, errors.New("unsafe archive member")
 		}
 		seen[strings.ToLower(file.Name)] = true
 		entries = append(entries, zipEntry{file.Name, file.UncompressedSize64, file.CRC32, file.Flags, file.FileInfo().IsDir()})
@@ -156,15 +184,15 @@ func archiveContents(ctx context.Context, reader io.ReaderAt, size int64, passwo
 	if selected != nil {
 		file := selected
 		if err := ctx.Err(); err != nil {
-			return nil, err
+			return archiveResult{}, err
 		}
 		if file.UncompressedSize64 > uint64(maxRead) {
-			return nil, errors.New("archive member exceeds the read buffer limit")
+			return archiveResult{}, errors.New("archive member exceeds the read buffer limit")
 		}
 		encrypted := file.IsEncrypted()
 		if encrypted {
 			if password == "" {
-				return nil, archivePasswordError
+				return archiveResult{}, archivePasswordError
 			}
 			file.SetPassword(password)
 		}
@@ -187,22 +215,22 @@ func archiveContents(ctx context.Context, reader io.ReaderAt, size int64, passwo
 		}
 		stream, err := file.Open()
 		if err != nil {
-			return nil, memberError(err)
+			return archiveResult{}, memberError(err)
 		}
 		data, readErr := readBounded(ctx, stream, maxRead)
 		closeErr := stream.Close()
 		if err := memberError(errors.Join(readErr, closeErr)); err != nil {
-			return nil, err
+			return archiveResult{}, err
 		}
 		if uint64(len(data)) != file.UncompressedSize64 {
-			return nil, memberError(errors.New("invalid inner archive member size"))
+			return archiveResult{}, memberError(errors.New("invalid inner archive member size"))
 		}
-		return map[string]string{"data": base64.StdEncoding.EncodeToString(data)}, nil
+		return archiveResult{data: data}, nil
 	}
 	if member != "" {
-		return nil, errors.New("archive member not found")
+		return archiveResult{}, errors.New("archive member not found")
 	}
-	return entries, nil
+	return archiveResult{entries: entries}, nil
 }
 
 type contextReader struct {

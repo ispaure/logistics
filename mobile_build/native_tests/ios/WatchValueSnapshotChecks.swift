@@ -34,9 +34,28 @@ struct WatchValueSnapshotChecks {
         // Rejected writes preserve the last valid cached value.
         check(try WatchValueSnapshot.read(from: url)!.values["温度"]!.value == "")
         let next = WatchValueSnapshot(updatedAt: date.addingTimeInterval(1), values: ["DuoFoldCount": record])
-        check(try WatchValueSnapshot.receive(JSONEncoder().encode(next), at: url) != nil)
-        check(try WatchValueSnapshot.receive(JSONEncoder().encode(snapshot), at: url) == nil)
-        check(try WatchValueSnapshot.receive(JSONEncoder().encode(next), at: url) == nil)
+        let message = try WatchValueMessage(snapshot: next)
+        let legacyEncoder = JSONEncoder()
+        legacyEncoder.outputFormatting = .sortedKeys
+        let legacyContext = ["values": try legacyEncoder.encode(next)]
+        check(Set(message.payload.keys) == ["values"])
+        check(message.payload["values"] as? Data == legacyContext["values"])
+        check(WatchValueMessage(payload: legacyContext)?.snapshotData == message.snapshotData)
+        check(Set(message.queuedPayload.keys) == ["values", "logisticsValues"])
+        check(message.queuedPayload["logisticsValues"] as? Bool == true)
+        check(WatchValueMessage(payload: message.queuedPayload)?.snapshotData == message.snapshotData)
+        check(WatchValueMessage.isQueuedPublication(["logisticsValues": true]))
+        check(!WatchValueMessage.isQueuedPublication(["values": message.snapshotData, "logisticsValues": false]))
+        check(!WatchValueMessage.isQueuedPublication(message.payload))
+        check(WatchValueMessage.refreshRequest as? [String: Bool] == ["requestValues": true])
+        check(WatchValueMessage(payload: WatchValueMessage.refreshRequest) == nil)
+        check(WatchValueMessage(payload: [:]) == nil) // Empty reply when the phone cannot provide a snapshot.
+        check(WatchValueMessage(payload: ["values": "invalid"]) == nil)
+
+        let legacyReply = ["values": try JSONEncoder().encode(snapshot)]
+        check(try WatchValueSnapshot.receive(message.snapshotData, at: url) != nil)
+        check(try WatchValueSnapshot.receive(WatchValueMessage(payload: legacyReply)!.snapshotData, at: url) == nil)
+        check(try WatchValueSnapshot.receive(message.snapshotData, at: url) == nil)
         check(try WatchValueSnapshot.read(from: url)!.values["DuoFoldCount"] == record)
         // A newer explicit counter reset is valid; counts themselves do not determine ordering.
         let reset = WatchValueSnapshot(updatedAt: date.addingTimeInterval(2), values: ["DuoFoldCount": .init(title: "Folds", value: "0", updatedAt: date)])
@@ -67,6 +86,6 @@ struct WatchValueSnapshotChecks {
         check(bounded.values.count == WatchValueSnapshot.maximumValues)
         check(bounded.values["DuoFoldCount"] == record)
         check(bounded.values["small19"] == record)
-        print("Watch snapshot round-trip, empty values, limits and invalid-input checks passed")
+        print("Watch message compatibility, snapshot round-trip, stale updates and limits passed")
     }
 }

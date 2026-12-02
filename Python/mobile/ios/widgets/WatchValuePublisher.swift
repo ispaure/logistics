@@ -96,18 +96,16 @@ final class WatchValuePublisher: NSObject, @unchecked Sendable {
             try locked { _ in
                 let saved = try snapshot()
                 guard !saved.values.isEmpty else { return }
-                let encoder = JSONEncoder()
-                encoder.outputFormatting = .sortedKeys
-                let data = try encoder.encode(saved)
-                guard (session.applicationContext["values"] as? Data) != data else { return }
-                try session.updateApplicationContext(["values": data])
+                let message = try WatchValueMessage(snapshot: saved)
+                guard WatchValueMessage(payload: session.applicationContext)?.snapshotData != message.snapshotData else { return }
+                try session.updateApplicationContext(message.payload)
                 // Coalesce the display-only background queue; keep the most recent total, not every fold.
-                for transfer in session.outstandingUserInfoTransfers where transfer.userInfo["logisticsValues"] as? Bool == true {
+                for transfer in session.outstandingUserInfoTransfers where WatchValueMessage.isQueuedPublication(transfer.userInfo) {
                     transfer.cancel()
                 }
-                session.transferUserInfo(["logisticsValues": true, "values": data])
+                session.transferUserInfo(message.queuedPayload)
                 // Foreground delivery improves the open Watch app; background context remains authoritative.
-                if session.isReachable { session.sendMessage(["values": data], replyHandler: nil, errorHandler: nil) }
+                if session.isReachable { session.sendMessage(message.payload, replyHandler: nil, errorHandler: nil) }
             }
         } catch {
             logger.error("Watch values remain pending: \(error.localizedDescription, privacy: .public)")
@@ -141,7 +139,7 @@ extension WatchValuePublisher: WCSessionDelegate {
     func sessionDidDeactivate(_ session: WCSession) { session.activate() }
     func sessionWatchStateDidChange(_ session: WCSession) { queue.async { self.send(session) } }
     func session(_ session: WCSession, didReceiveMessage message: [String: Any], replyHandler: @escaping ([String: Any]) -> Void) {
-        do { replyHandler(["values": try JSONEncoder().encode(snapshot())]) }
+        do { replyHandler(try WatchValueMessage(snapshot: snapshot()).payload) }
         catch { replyHandler([:]) }
     }
 }

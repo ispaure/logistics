@@ -15,6 +15,7 @@ __status__ = "Production"
 # ----------------------------------------------------------------------------------------------------------------------
 # IMPORTS
 
+from contextlib import ExitStack
 from pathlib import Path
 import os
 import stat
@@ -176,69 +177,66 @@ class ImageFile(fileUtils.File):
         self.compressed_image = None
         dest_path = Path(dest_path)
         staged_path = dest_path.with_name(f".{dest_path.name}")
-        owns_stage = False
-        leave_staged = False
-        try:
-            if not self.source_unchanged():
-                raise RuntimeError(f"Source changed before compression: {self.path}")
 
-            def select_quality():
-                if self.color is None:
-                    self.__set_color_property()
-                return quality_color if self.color else quality_grayscale
+        def select_quality():
+            if self.color is None:
+                self.__set_color_property()
+            return quality_color if self.color else quality_grayscale
 
+        with ExitStack() as staging:
             def allocate_output():
-                nonlocal owns_stage
                 dest_path.parent.mkdir(parents=True, exist_ok=True)
                 with staged_path.open("xb"):
-                    pass
-                owns_stage = True
+                    staging.callback(staged_path.unlink, missing_ok=True)
                 return staged_path
 
             try:
-                encode_image(
-                    self.path,
-                    allocate_output=allocate_output,
-                    extension=dest_path.suffix.lower(),
-                    quality=select_quality,
-                    max_long_edge=max_long_edge,
-                    max_height=max_height,
-                    preserve_alpha=preserve_alpha,
-                )
-            except UnsupportedImageFormat as error:
+                if not self.source_unchanged():
+                    raise RuntimeError(f"Source changed before compression: {self.path}")
+
+                try:
+                    encode_image(
+                        self.path,
+                        allocate_output=allocate_output,
+                        extension=dest_path.suffix.lower(),
+                        quality=select_quality,
+                        max_long_edge=max_long_edge,
+                        max_height=max_height,
+                        preserve_alpha=preserve_alpha,
+                    )
+                except UnsupportedImageFormat as error:
+                    log(
+                        Severity.CRITICAL,
+                        "ImageFile.compress",
+                        f"Unsupported export format: {error}",
+                    )
+                    return False
+
+                # Both Pillow handles must be closed before replacement on Windows.
+                with Image.open(staged_path) as encoded:
+                    encoded.verify()
+                if not self.source_unchanged():
+                    raise RuntimeError(f"Source changed during compression: {self.path}")
+
+                if defer_replace:
+                    self.compressed_image = self.__class__(staged_path)
+                    staging.pop_all()  # The caller now owns the candidate.
+                else:
+                    if dest_path.exists():
+                        staged_path.chmod(stat.S_IMODE(dest_path.stat().st_mode))
+                    os.replace(staged_path, dest_path)
+                    staging.pop_all()  # The staging name is free for another writer.
+                    self.compressed_image = self.__class__(dest_path)
+                self.compressed_image.color = self.color
+                return True
+
+            except Exception as error:
                 log(
-                    Severity.CRITICAL,
-                    "ImageFile.compress",
-                    f"Unsupported export format: {error}",
+                    Severity.ERROR,
+                    "features.images.processing.ImageFile.compress",
+                    f"Failed to convert/compress image {self.path}: {error}",
                 )
                 return False
-
-            # Close the input before replacement (also required on Windows).
-            with Image.open(staged_path) as encoded:
-                encoded.verify()
-            if not self.source_unchanged():
-                raise RuntimeError(f"Source changed during compression: {self.path}")
-            if defer_replace:
-                self.compressed_image = self.__class__(staged_path)
-                leave_staged = True
-            else:
-                if dest_path.exists():
-                    staged_path.chmod(stat.S_IMODE(dest_path.stat().st_mode))
-                os.replace(staged_path, dest_path)
-                self.compressed_image = self.__class__(dest_path)
-            self.compressed_image.color = self.color
-            return True
-
-        except Exception as e:
-            log(
-                Severity.ERROR,
-                "features.images.processing.ImageFile.compress",
-                f"Failed to convert/compress image {self.path}: {e}",
-            )
-            return False
-        finally:
-            if owns_stage and not leave_staged and staged_path.exists():
-                staged_path.unlink()
 
     def get_description(self):
         if self.color is None:

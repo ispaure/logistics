@@ -60,7 +60,7 @@ async def exercise_documents(app, passed):
     search = app.open_document_search()
     assert app.document_search.parent is not None
     assert search.view in app.routes.body('documents').children
-    assert app.hub_controller()._document_search_scroll.content is app.document_search_results
+    assert app.hub_controller().search.view.scroll.content is app.document_search_results
     if get_os() is OS.ANDROID:
         app._impl.native.getOnBackPressedDispatcher().onBackPressed()
     else:

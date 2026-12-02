@@ -23,23 +23,32 @@ class RepositoryHistory:
         self.limit = 200
         self.reload = None
         self.search_pending = False
+        self.published_search = None
         self.focus_pending = False
         self.comparison_selection = None
 
-    def preview_change(self, change, staged):
+    def preview_change(self, change, staged, *, operation_error=''):
         view = self.view
+        if change is None:
+            self.comparison_selection = None
+            if view.views.currentIndex() == 0:
+                self.reload = None
+                view.preview.hide_file_actions()
+                view.preview.show_text('Select a changed file', '')
+            return
         if view.busy or not view.path: return
-        if view.skip_preview(change.path): return
         self.comparison_selection = (change, staged)
-        view.preview.compare_button.setVisible(not change.conflict and change.submodule == "N...")
         self.reload = lambda: view.preview_change(change, staged)
+        if view.skip_preview(change.path): return
+        view.preview.compare_button.setVisible(not change.conflict and change.submodule == "N...")
         path = view.path
         ignore_whitespace = view.preview.ignore_whitespace.isChecked()
         def read(runner):
             repo = Repository(path, runner)
             return repo.untracked_preview(change.path) if change.index == '?' else repo.diff(
-                change.path, staged=staged, ignore_whitespace=ignore_whitespace)
-        view.preview.set_file_actions(staged, change.index != '?' and not change.conflict)
+                change.path, staged=staged, ignore_whitespace=ignore_whitespace,
+                original_path=change.source_path(staged=staged))
+        view.preview.set_file_actions(staged, view.changes.can_discard(change))
         def show(text):
             title = ('Staged: ' if staged else 'Working tree: ') + change.path
             text = text or ('No differences with whitespace ignored.' if ignore_whitespace else 'No textual differences.')
@@ -52,7 +61,19 @@ class RepositoryHistory:
                            'allowed': allowed, 'reason': '' if allowed else
                            'Use the complete file action, or turn off Ignore whitespace for hunk actions.'}
                 view.preview.show_diff(title, text, hunk_context=context)
+            if operation_error:
+                view._message(operation_error, error=True)
         view._job('Read file changes', read, show)
+
+    def preview_file_action(self, action):
+        view = self.view
+        if view.busy or view.views.currentIndex() != 0 or self.comparison_selection is None:
+            return
+        change, staged = self.comparison_selection
+        if action == 'discard':
+            view.discard_dialog([change])
+        elif (action == 'unstage') == staged:
+            view.stage_files(view.changes.paths([change], staged=staged), unstage=staged)
 
 
     def compare_change(self):
@@ -64,7 +85,8 @@ class RepositoryHistory:
         path = view.path
         names = ('HEAD', 'Index') if staged else ('Index', 'Working file')
         def read(runner):
-            left, right = Repository(path, runner).comparison_inputs(change.path, staged=staged)
+            left, right = Repository(path, runner).comparison_inputs(
+                change.path, staged=staged, original_path=change.source_path(staged=staged))
             return compare_text(left, right, *names)
         def show(model):
             if view.path == path and not view.closing:
@@ -83,8 +105,16 @@ class RepositoryHistory:
 
     def preview_commit(self, commit, panel=None):
         view = self.view
-        if view.busy or not view.path or commit is None: return
         panel = panel or view.history
+        if commit is None:
+            panel.metadata.clear()
+            if ((view.views.currentIndex() == 1 and panel is view.history)
+                    or (view.views.currentIndex() == 2 and panel is view.search_results)):
+                self.reload = None
+                view.preview.hide_file_actions()
+                view.preview.show_text('Select a commit', '')
+            return
+        if view.busy or not view.path: return
         self.reload = None
         path = view.path
         full_tree = bool(panel.file_mode.currentIndex())
@@ -169,6 +199,7 @@ class RepositoryHistory:
                     view.preview_change(*item.data(0,qt.Qt.ItemDataRole.UserRole))
                     break
             else:
+                self.comparison_selection = None
                 self.reload = None
                 view.preview.show_text('Select a changed file', '')
 
@@ -217,22 +248,30 @@ class RepositoryHistory:
             return
         self.search_pending = False
         panel.stale = False
-        query, mode, since, until = panel.query()
-        token = panel.query(), panel.limit
+        query = panel.query()
+        limit = panel.limit
         path = view.path
+        scope = (path, query)
         def show(commits):
-            if view.path != path or token != (panel.query(), panel.limit):
+            if view.path != path or (query, limit) != (panel.query(), panel.limit):
                 self.search_pending = True
                 return
-            panel.set_commits(commits[:panel.limit], len(commits) > panel.limit and panel.limit < 5000)
-            with qt.QSignalBlocker(panel.table): panel.table.setCurrentItem(None)
+            selected = panel.selected_commit() if self.published_search == scope else None
+            self.published_search = scope
+            visible = commits[:limit]
+            panel.set_commits(visible, len(commits) > limit and limit < 5000)
+            if selected is not None and selected in visible and panel.selected_commit() == selected:
+                return
+            with qt.QSignalBlocker(panel.table):
+                panel.table.setCurrentItem(None)
             panel.tree.clear()
             panel.metadata.clear()
             if view.views.currentIndex() == 2:
                 view.preview.show_text('Search results', 'Select a commit to review its files.')
-                panel.select_ref(commits[0].oid) if commits else None
+                if visible:
+                    panel.select_ref(visible[0].oid)
         view._job('Search repository history', lambda runner: Repository(path, runner).search_history(
-            query, mode, since, until, panel.limit), show)
+            *query, limit), show)
 
 
     def _search_parent(self, oid):
@@ -288,9 +327,9 @@ class RepositoryHistory:
 
     def compare_to_head(self):
         view = self.view
-        selected = view.history.selected_commit()
-        if not selected or not view.snapshot:
-            view._message('Select a commit in History first.', error=True)
+        selected = view.selected_commit()
+        if not selected or not view.snapshot or view.snapshot.status.oid in ('', '(initial)'):
+            view._message('Select a commit in History or Search and check out a commit to compare it with.', error=True)
             return
         first, second, path = selected.oid, view.snapshot.status.oid, view.path
         view.preview.hide_file_actions()

@@ -26,8 +26,6 @@ class HubController(HubUI):
         "build_documents_hub",
         "show_document_collection",
         "populate_document_libraries",
-        "publish_document_search",
-        "search_documents",
         "open_document_search",
         "close_document_search",
         "refresh_document_list",
@@ -48,7 +46,6 @@ class HubController(HubUI):
         "document_recent_list",
         "document_saved_list",
         "document_notes_list",
-        "documents_query",
         "documents_search_open",
         "documents_view",
         "document_views",
@@ -67,34 +64,44 @@ class HubController(HubUI):
     )
 
     def __init__(self, app):
-        self.app = app
-        self.documents_query = ''
-        self.documents_search_open = False
-        self.documents_view = 'Libraries'
+        from .document_search import DocumentSearch
         from .layout_participants import participants
+
+        self.app = app
+        self.search = DocumentSearch(app)
+        self.documents_view = 'Libraries'
         participants(app).register('document-hubs', self, HubUI.reflow_layout, order=20)
 
+    @property
+    def document_search(self):
+        return self.search.view.input
+
+    @property
+    def document_search_results(self):
+        return self.search.view.results
+
+    @property
+    def documents_search_open(self):
+        return self.search.active
+
+    def open_document_search(self, widget=None, *, scope=None, destination='documents', **kwargs):
+        return self.search.open(scope=scope, destination=destination)
+
+    def close_document_search(self, widget=None, **kwargs):
+        self.search.close()
+
     def stop_local_search(self):
-        search = getattr(self, '_documents_file_search', None)
-        if search is not None:
-            search.stop_local_search()
-        for name in ('_document_books_discovery', '_document_comics_discovery', '_document_search_delay'):
-            task = getattr(self, name, None)
-            if task is not None:
-                task.cancel()
+        self.search.dispose()
+        self.stop_library_discovery()
 
     def credentials_changed(self):
-        self.stop_local_search()
-        from .notes_discovery import cancel
-        cancel(self.app)
+        self.search.credentials_changed()
+        self.stop_library_discovery()
         for name in ('document_notes_list', 'document_comics_list', 'document_books_list',
-                     'document_search_results', 'document_favourites_list'):
+                     'document_favourites_list'):
             target = getattr(self, name, None)
             if target is not None:
-                if name == 'document_search_results':
-                    self.clear_document_search_results()
-                else:
-                    target.clear()
+                target.clear()
         self._document_libraries_ready = False
         self.refresh_document_list()
 

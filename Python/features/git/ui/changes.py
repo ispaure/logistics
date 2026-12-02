@@ -80,12 +80,14 @@ class ChangesPanel(qt.QWidget):
         self.commit_button = qt.QPushButton('Commit')
         self.commit_button.setEnabled(False)
         self.commit_button.clicked.connect(lambda: self.commit_requested.emit(self.message.toPlainText(), self.amend.isChecked()))
+        self.amend.toggled.connect(self.update_commit_button)
         row.addWidget(self.push_immediately)
         row.addWidget(self.amend)
         row.addStretch()
         row.addWidget(self.commit_button)
         composer_layout.addLayout(row)
         self.changes = []
+        self.commit_operation = ''
         self.default_push = False
         self.stage_on_double_click = False
 
@@ -135,7 +137,7 @@ class ChangesPanel(qt.QWidget):
                 data=current.data(0,qt.Qt.ItemDataRole.UserRole)
                 if data: key=(data[0].path,data[1])
         self.changes = changes
-        self.commit_button.setEnabled(any(change.staged for change in changes) and not any(change.conflict for change in changes))
+        self.update_commit_button()
         for tree, staged in ((self.staged_files,True),(self.unstaged_files,False)):
             with qt.QSignalBlocker(tree):
                 tree.clear()
@@ -153,18 +155,34 @@ class ChangesPanel(qt.QWidget):
                     if (change.path,staged) == key: tree.setCurrentItem(item)
         self._filter(self.filter.text())
 
+    def update_commit_button(self):
+        amend = self.amend.isChecked()
+        self.commit_button.setText('Amend Commit' if amend else 'Commit')
+        self.commit_button.setEnabled(
+            self.commit_operation not in ('rebase', 'cherry-pick', 'revert')
+            and not any(change.conflict for change in self.changes)
+            and (amend or any(change.staged for change in self.changes)))
+        self.message.setPlaceholderText('Leave blank to keep the last commit message' if amend else
+                                        'Commit message\n\nOptional description')
+
     def _filter(self, text):
+        term = text.casefold()
         for tree in (self.staged_files,self.unstaged_files):
             for i in range(tree.topLevelItemCount()):
                 item=tree.topLevelItem(i)
-                item.setHidden(text.casefold() not in item.text(0).casefold())
+                item.setHidden(term not in item.text(0).casefold())
+            current = tree.currentItem()
+            if current is not None and current.isHidden():
+                tree.setCurrentItem(None)
 
     def _selected(self, tree, item):
         data=item.data(0,qt.Qt.ItemDataRole.UserRole) if item else None
+        other = self.unstaged_files if tree is self.staged_files else self.staged_files
         if data:
-            other=self.unstaged_files if tree is self.staged_files else self.staged_files
             with qt.QSignalBlocker(other): other.clearSelection(); other.setCurrentItem(None)
             self.change_selected.emit(*data)
+        elif other.currentItem() is None:
+            self.change_selected.emit(None, False)
 
     def _checked(self, item, column):
         data=item.data(0,qt.Qt.ItemDataRole.UserRole)
@@ -172,13 +190,17 @@ class ChangesPanel(qt.QWidget):
             change,staged=data
             checked=item.checkState(0) == qt.Qt.CheckState.Checked
             if checked != staged:
-                (self.unstage_requested if staged else self.stage_requested).emit(self.paths([change]))
+                # The checkbox reflects Git's index, including when the user
+                # cancels confirmation before a refresh can run.
+                with qt.QSignalBlocker(item.treeWidget()):
+                    item.setCheckState(0, qt.Qt.CheckState.Checked if staged else qt.Qt.CheckState.Unchecked)
+                (self.unstage_requested if staged else self.stage_requested).emit(self.paths([change], staged=staged))
 
     def _edit(self, item, column=0):
         data=item.data(0,qt.Qt.ItemDataRole.UserRole) if item else None
         if data:
             if self.stage_on_double_click and not data[0].conflict:
-                (self.unstage_requested if data[1] else self.stage_requested).emit([data[0].path])
+                (self.unstage_requested if data[1] else self.stage_requested).emit(self.paths([data[0]], staged=data[1]))
                 return
             (self.resolve_requested if data[0].conflict else self.edit_requested).emit(data[0].path)
 
@@ -186,26 +208,38 @@ class ChangesPanel(qt.QWidget):
         item=tree.itemAt(point)
         if item:
             tree.setCurrentItem(item)
-            staged=item.data(0,qt.Qt.ItemDataRole.UserRole)[1]
+            change, staged = item.data(0, qt.Qt.ItemDataRole.UserRole)
             menu=qt.QMenu(self)
             menu.addAction('Unstage file' if staged else 'Stage file',self.unstage_selected if staged else self.stage_selected)
-            if not staged: menu.addAction('Discard file edits…',self.discard_selected)
-            if item.data(0,qt.Qt.ItemDataRole.UserRole)[0].conflict:
-                menu.addAction('Resolve conflict…', lambda: self.resolve_requested.emit(item.data(0,qt.Qt.ItemDataRole.UserRole)[0].path))
-            menu.addAction('Open working file in editor',lambda: self.edit_requested.emit(item.data(0,qt.Qt.ItemDataRole.UserRole)[0].path))
+            if not staged and self.can_discard(change):
+                menu.addAction('Discard file edits…',self.discard_selected)
+            if change.conflict:
+                menu.addAction('Resolve conflict…', lambda: self.resolve_requested.emit(change.path))
+            if change.worktree != 'D':
+                menu.addAction('Open working file in editor', lambda: self.edit_requested.emit(change.path))
             menu.exec(tree.viewport().mapToGlobal(point))
 
     @staticmethod
-    def paths(changes):
-        return list(dict.fromkeys(path for change in changes for path in (change.path, change.original_path) if path is not None))
+    def paths(changes, *, staged=False):
+        paths = []
+        for change in changes:
+            paths.append(change.path)
+            if change.original_path and (change.index if staged else change.worktree) == 'R':
+                paths.append(change.original_path)
+        return list(dict.fromkeys(paths))
+
+    @staticmethod
+    def can_discard(change):
+        return (change.unstaged and change.index != '?' and not change.conflict
+                and change.worktree not in ('R', 'C') and change.submodule == 'N...')
 
     def selected(self, staged=None):
         values = [item.data(0, qt.Qt.ItemDataRole.UserRole) for tree in (self.staged_files,self.unstaged_files) for item in tree.selectedItems()]
         return [change for change, side in filter(None, values) if staged is None or side == staged]
 
     def stage_selected(self): self.stage_requested.emit(self.paths(self.selected(False)))
-    def unstage_selected(self): self.unstage_requested.emit(self.paths(self.selected(True)))
-    def unstage_all(self): self.unstage_requested.emit(self.paths([c for c in self.changes if c.staged]))
+    def unstage_selected(self): self.unstage_requested.emit(self.paths(self.selected(True), staged=True))
+    def unstage_all(self): self.unstage_requested.emit(self.paths([c for c in self.changes if c.staged], staged=True))
     def stage_all(self): self.stage_requested.emit(self.paths([c for c in self.changes if c.unstaged]))
     def discard_selected(self): self.discard_requested.emit(self.selected(False))
 

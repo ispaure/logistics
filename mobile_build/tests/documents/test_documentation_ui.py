@@ -14,9 +14,11 @@ from commonUtils.testing.stages import TestStage
 
 TEST_STAGE = TestStage.REGRESSION
 from pathlib import Path
+import sys
 from tempfile import TemporaryDirectory
+from types import SimpleNamespace
 import unittest
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 from mobile.app import LogisticsMobile
 from commonUtils.ui.native.markdown import MarkdownWikiView
@@ -30,6 +32,35 @@ def widgets(root):
 
 
 class DocumentationTests(unittest.TestCase):
+    def test_mobile_browser_handoff_uses_the_system_url_openers(self):
+        from mobile.documentation_ui import open_external_source
+
+        url = 'https://github.com/ispaure/logistics/blob/public/mobile_build/README.md#guide'
+        activity = Mock()
+        app = SimpleNamespace(main_window=object(), _impl=SimpleNamespace(native=activity))
+        intent, uri = Mock(ACTION_VIEW='android.intent.action.VIEW'), Mock()
+        java = SimpleNamespace(jclass={'android.content.Intent': intent, 'android.net.Uri': uri}.__getitem__)
+        with patch('mobile.documentation_ui.native_backend', return_value='toga_android.window'), \
+                patch.dict(sys.modules, {'java': java}):
+            self.assertTrue(open_external_source(app, url))
+        uri.parse.assert_called_once_with(url)
+        intent.assert_called_once_with(intent.ACTION_VIEW, uri.parse.return_value)
+        activity.startActivity.assert_called_once_with(intent.return_value)
+
+        application, address = Mock(), Mock()
+        objc = SimpleNamespace(ObjCClass={'UIApplication': SimpleNamespace(sharedApplication=application),
+                                         'NSURL': address}.__getitem__)
+        with patch('mobile.documentation_ui.native_backend', return_value='toga_iOS.window'), \
+                patch.dict(sys.modules, {'rubicon.objc': objc}):
+            application.canOpenURL.return_value = False
+            self.assertFalse(open_external_source(app, url))
+            application.openURL.assert_not_called()
+            application.canOpenURL.return_value = True
+            self.assertTrue(open_external_source(app, url))
+        address.URLWithString.assert_called_with(url)
+        application.openURL.assert_called_once_with(address.URLWithString.return_value,
+                                                    options={}, completionHandler=None)
+
     def test_background_page_feedback_history_and_failed_read(self):
         import asyncio
         from threading import Event
@@ -232,6 +263,38 @@ class DocumentationTests(unittest.TestCase):
             self.assertIs(scroll.content, rows)
         self.assertGreater(samples[1][0], samples[0][0])
         self.assertLessEqual(samples[1][1], samples[0][1] + 2)
+
+    def test_filter_queries_catalog_once_per_refresh(self):
+        from mobile.documentation_ui import show_documentation
+        root = Path(self.temporary.name).resolve() / 'docs'
+        folder = root / 'guide'
+        folder.mkdir(parents=True)
+        home, landing = root / 'docs.md', folder / 'guide.md'
+        first, second = folder / 'needle.md', folder / 'second.md'
+        home.write_text('# Home')
+        landing.write_text('# Guide')
+        first.write_text('# First')
+        second.write_text('# Second\n\nA needle in the page text.')
+        owner = show_documentation(self.app, root, landing)
+        catalog = owner.catalog
+        cases = (
+            ('', 'File names & titles', 'filename', (home, landing, first, second)),
+            ('needle', 'File names & titles', 'filename', (home, landing, first)),
+            ('needle', 'Page text', 'content', (home, landing, second)),
+        )
+        for query, mode_label, search_mode, expected in cases:
+            with self.subTest(query=query, mode=mode_label):
+                owner.search.value = query
+                owner.mode.value = mode_label
+                with patch.object(catalog, 'search', wraps=catalog.search) as search:
+                    owner.filter()
+                search.assert_called_once_with(query, search_mode)
+                self.assertIs(owner.catalog, catalog)
+                rows = owner.rows.children
+                self.assertEqual(tuple(row.children[-1].wiki_path for row in rows), expected)
+                self.assertEqual(rows[1]._impl._surface_roles[0], 'hover')
+        owner.rows.children[-1].children[-1].on_press()
+        self.assertEqual(owner.path, second)
 
     def test_close_and_page_history_are_separate_controls(self):
         from mobile.documentation_ui import show_documentation

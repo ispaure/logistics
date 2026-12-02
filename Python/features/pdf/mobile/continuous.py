@@ -22,6 +22,10 @@ from features.images.validation import image_dimensions
 from .scroll_script import SHELL
 
 
+ACTIVE_INTERVAL = .05
+IDLE_INTERVAL = .25
+
+
 def page_ratios(document, *, cancelled=lambda: False):
     from commonUtils.runtime.operations import check_cancelled
     ratios = []
@@ -59,9 +63,11 @@ class PDFScroll:
         self.pending = None
         self.pages = {}
         self.task = None
+        self.wake = asyncio.Event()
         self.closed = self.suspended = False
         self.index = 0
         self.location = None
+        self.last_position = None
         self.magnifier = None
         self.applied_magnifier = None
         view.on_navigation_starting = lambda widget, url, **kwargs: False
@@ -76,6 +82,7 @@ class PDFScroll:
         if page is not None:
             self.pages = {index: page}
         self.pending = index, location
+        self.wake.set()
         if self.on_image is not None and page is not None:
             self.on_image(page[0])
         if self.native and (self.task is None or self.task.done()):
@@ -86,6 +93,13 @@ class PDFScroll:
             self.revision += 1
             self.location = {**(self.location or {}), 'zoom': max(1, min(6, scale))}
             self.pending = self.index, self.location
+            self.wake.set()
+
+    def set_magnifier(self, enabled, percent):
+        setting = enabled, percent
+        if setting != self.magnifier:
+            self.magnifier = setting
+            self.wake.set()
 
     async def js(self, expression):
         # iOS returns an NSString proxy on some backend versions.
@@ -93,21 +107,34 @@ class PDFScroll:
         return loads(str(result)) if result is not None else None
 
     async def run(self):
+        delay = ACTIVE_INTERVAL
         try:
             while not self.closed:
+                self.wake.clear()
                 if not self.suspended and self.active():
+                    working = self.pending is not None
                     try:
-                        await self.update()
+                        working = await self.update()
                     except (OSError, ValueError, RuntimeError, TimeoutError):
                         if not self.closed and not self.suspended:
                             logging.getLogger(__name__).debug('PDF viewport update failed', exc_info=True)
-                await asyncio.sleep(.05)
+                    delay = ACTIVE_INTERVAL if working else min(IDLE_INTERVAL, delay * 2)
+                else:
+                    delay = IDLE_INTERVAL
+                # Stable native views still sample for scroll, resize and input.
+                # Commands from the host can interrupt the idle wait.
+                try:
+                    async with asyncio.timeout(delay):
+                        await self.wake.wait()
+                except TimeoutError:
+                    pass
         except asyncio.CancelledError:
             pass
 
     async def update(self):
         revision = self.revision
-        if self.pending is not None:
+        seeking = self.pending is not None
+        if seeking:
             index, location = self.pending
             location = location or {}
             center = location.get('center', [])
@@ -118,49 +145,60 @@ class PDFScroll:
             args = [index, bounded(offset, 0, 1, 0), bounded(x, 0, 1, .5), bounded(zoom, 1, 6, 1), revision]
             ready = await self.js('JSON.stringify(window.pdf ? window.pdf.seek(...' + dumps(args) + ') : null)')
             if not ready or not self.current(revision):
-                return
+                return True
             self.pending = None
-        state = await self.js('JSON.stringify(window.pdf ? window.pdf.state() : null)')
+        state = await self.js('JSON.stringify(window.pdf ? window.pdf.state(true) : null)')
         if state is None or not self.current(revision) or state['revision'] != revision:
-            return
+            return seeking
         if self.magnifier != self.applied_magnifier:
             setting = self.magnifier
             await self.js('JSON.stringify(window.pdf?.magnifier(...' + dumps(setting) + ') || null)')
             if not self.current(revision):
-                return
+                return False
             self.applied_magnifier = setting
-        if state['action'] is not None and self.on_action is not None:
-            self.on_action(state['action'])
-            if not self.current(revision):
-                return
         index = state['page']
         changed = self.index != index
-        self.index = index
-        self.location = {'zoom': round(state['zoom'], 3), 'offset': round(state['offset'], 5),
-                         'center': [round(state['x'], 5)]}
-        self.on_position(index, self.location)
-        if not self.current(revision):
-            return
-        wanted = state['wanted']
+        location = {'zoom': round(state['zoom'], 3), 'offset': round(state['offset'], 5),
+                    'center': [round(state['x'], 5)]}
+        moved = changed or self.location != location
+        self.index, self.location = index, location
+        actions = state.get('actions', ())
+        if self.on_action is not None:
+            for action in actions:
+                self.on_action(action)
+                if not self.current(revision):
+                    return False
+        position = revision, index, location
+        if position != self.last_position:
+            accepted = self.on_position(index, location) is not False
+            if not self.current(revision):
+                return False
+            # The provider can defer an observation while a page move is busy.
+            if accepted:
+                self.last_position = position
+        wanted, missing = state['wanted'], state['missing']
         self.pages = {i: page for i, page in self.pages.items() if i in wanted}
         if changed and self.on_image is not None:
             self.on_image(self.pages.get(index, (None,))[0])
-        if state['missing']:
-            target = state['missing'][0]
+        if missing and self.current(revision):
+            target = missing[0]
             if target not in self.pages:
                 try:
                     page = await asyncio.to_thread(render_page, self.document, target, links=self.on_action is not None)
                 except (OSError, ValueError, RuntimeError):
                     page = b'', []
                 if not self.current(revision):
-                    return
+                    return False
                 self.pages[target] = page
                 if target == self.index and self.on_image is not None:
                     self.on_image(page[0])
+                    if not self.current(revision):
+                        return False
             png, links = self.pages[target]
             source = 'data:image/png;base64,' + b64encode(png).decode('ascii') if png else ''
             await self.js('JSON.stringify(window.pdf ? window.pdf.put(...' +
                           dumps([target, source, links, revision]) + ') : null)')
+        return seeking or moved or bool(actions) or bool(missing)
 
     def current(self, revision):
         return not self.closed and not self.suspended and self.active() and revision == self.revision
@@ -179,7 +217,7 @@ class PDFScroll:
             return
         self.closed = True
         self.pages.clear()
-        self.pending = self.location = None
+        self.pending = self.location = self.last_position = None
         if self.task is not None:
             self.task.cancel()
         self.document = self.on_position = self.on_action = self.on_image = None

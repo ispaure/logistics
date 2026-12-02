@@ -184,7 +184,7 @@ function, operation and reason. Archive callbacks retain their shared transactio
 entry. `test_document_architecture.py` injects forbidden mutations and registrations.
 Native and runtime privacy behavior have separate checks.
 
-See [commonUtils provider contracts](../../../Python/commonUtils/docs/development/reference/ui/resource-providers.md)
+See [commonUtils provider contracts](../../../Python/commonUtils/docs/development/reference/ui/resource-providers.md?checkout)
 for content factories and replacement. Run `python3 dev.py test-owner document-services`
 for host storage regressions. Notes Library uses the same provider boundary for
 contained, verified authoring and tree mutations while keeping its own navigation.

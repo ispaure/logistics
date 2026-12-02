@@ -63,10 +63,11 @@ class GitCommandTests(unittest.TestCase):
 
 class CommandFormCaptureTests(unittest.TestCase):
     def test_merge_form_keeps_repository_and_branch_from_before_dialog(self):
+        from features.git.models import Ref
         from features.git.ui.commands.forms import RepositoryCommands
         view = SimpleNamespace(path=Path('/first'), closing=False,
             snapshot=SimpleNamespace(status=SimpleNamespace(branch='original'),
-                refs=[SimpleNamespace(current=False, name='refs/heads/topic')]),
+                refs=[Ref(name='refs/heads/topic', oid='a' * 40)]),
             _confirm=Mock(return_value=True), _operation=Mock())
         commands = RepositoryCommands(view)
         view._merge = commands._merge
@@ -99,7 +100,8 @@ class CommandFormCaptureTests(unittest.TestCase):
     def test_force_push_confirmation_cannot_retarget_a_different_repository(self):
         from features.git.ui.commands.forms import RepositoryCommands
         view = SimpleNamespace(path=Path('/first'), closing=False,
-            snapshot=SimpleNamespace(status=SimpleNamespace(branch='original', upstream='origin/original')),
+            snapshot=SimpleNamespace(status=SimpleNamespace(branch='original', upstream='origin/original'),
+                                     upstream_oid='a' * 40),
             preferences=SimpleNamespace(options={'allow_force_push': True}), _operation=Mock())
         def confirm(*args):
             view.path = Path('/second')

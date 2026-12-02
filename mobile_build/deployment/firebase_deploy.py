@@ -214,13 +214,14 @@ def build(version_code=None):
                       if re.fullmatch(r'\d+(\.\d+)+', p.name) and (p / 'apksigner').is_file()]
         tools = max(candidates, key=lambda p: tuple(map(int, p.name.split('.'))))
         unsigned = android.PROJECT / 'app/build/outputs/apk/release/app-release-unsigned.apk'
-        aligned = output / 'aligned.apk'
         apk = output / 'Logistics-android-beta.apk'
-        subprocess.run([str(tools / 'zipalign'), '-f', '-p', '4', str(unsigned), str(aligned)], check=True, env=env)
         key_env = dict(env, LOGISTICS_BETA_STORE_PASSWORD=password)
-        subprocess.run([str(tools / 'apksigner'), 'sign', '--ks', str(key),
-                        '--ks-key-alias', 'logistics-beta', '--ks-pass', 'env:LOGISTICS_BETA_STORE_PASSWORD',
-                        '--out', str(apk), str(aligned)], env=key_env, check=True)
+        with tempfile.TemporaryDirectory(prefix='.signing-', dir=output) as staging:
+            aligned = Path(staging) / 'aligned.apk'
+            subprocess.run([str(tools / 'zipalign'), '-f', '-p', '4', str(unsigned), str(aligned)], check=True, env=env)
+            subprocess.run([str(tools / 'apksigner'), 'sign', '--ks', str(key),
+                            '--ks-key-alias', 'logistics-beta', '--ks-pass', 'env:LOGISTICS_BETA_STORE_PASSWORD',
+                            '--out', str(apk), str(aligned)], env=key_env, check=True)
         subprocess.run([str(tools / 'apksigner'), 'verify', '--verbose', str(apk)], env=env, check=True)
         metadata = subprocess.check_output([str(tools / 'aapt'), 'dump', 'badging', str(apk)], env=env, text=True)
         package = metadata.splitlines()[0]

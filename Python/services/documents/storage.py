@@ -507,6 +507,24 @@ def local_document_resource(path, *, max_bytes):
     return DocumentResource(LocalFiles(target.parent), target.name, max_bytes=max_bytes)
 
 
+@contextmanager
+def open_local_document_stream(path):
+    """Open an ordinary local file for read-only inspection with its descriptor stat."""
+    import os
+    import stat
+    from commonUtils.filesystem.local_access import check_local_path
+
+    def opener(name, flags):
+        return os.open(name, flags | getattr(os, 'O_NOFOLLOW', 0) | getattr(os, 'O_NONBLOCK', 0))
+
+    check_local_path(path)
+    with open(path, 'rb', opener=opener) as stream:
+        info = os.fstat(stream.fileno())
+        if not stat.S_ISREG(info.st_mode):
+            raise ValueError('Choose a regular local file.')
+        yield stream, info
+
+
 def read_local_bytes(path, *, max_bytes, cancelled=lambda: False):
     with local_document_resource(path, max_bytes=max_bytes) as resource:
         return resource.read(cancelled=cancelled)

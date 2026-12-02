@@ -95,7 +95,7 @@ def device_name_listing(provider, cache_directory, *, status=lambda phase: None)
         finally:
             pending.clear()
 
-    def listing(path, *, cancelled, cached_only=False, cache_status=status):
+    def listing(path, *, cancelled, cached_only=False, cache_status=status, on_current=None):
         path = provider.relative(path)
         key = _cache_path(provider, path)
         if cached_only:
@@ -103,10 +103,23 @@ def device_name_listing(provider, cache_directory, *, status=lambda phase: None)
             if database is None:
                 return ()
             try:
-                saved = database.execute('SELECT rows FROM folders WHERE path = ?', (key,)).fetchone()
-                return _rows_for_folder(saved[0], path) if saved is not None else ()
+                saved = database.execute('SELECT stamp, rows FROM folders WHERE path = ?', (key,)).fetchone()
+                if saved is None:
+                    return ()
+                stamp, data = saved
+                rows = _rows_for_folder(data, path)
             except (sqlite3.Error, json.JSONDecodeError):
                 return ()
+            if on_current is not None:
+                try:
+                    folder = provider._locate(path)
+                    current = _stamp(folder) == stamp
+                except (OSError, ValueError):
+                    current = False
+                check_cancelled(cancelled)
+                if current:
+                    on_current()
+            return rows
         folder = provider._locate(path)
         stamp = _stamp(folder)
         if database is not None:

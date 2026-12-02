@@ -108,6 +108,8 @@ class FoldersPage(pyside.QWidget):
 
         self.selected_entry_name = None
         self._entry_items = {}
+        self._folder_icons = {}
+        self._folder_icon_palette = None
 
         self.detail_scroll = pyside.resizable_scroll_area(framed=False)
         self.info_scroll = pyside.resizable_scroll_area(framed=False)
@@ -422,7 +424,8 @@ class FoldersPage(pyside.QWidget):
         from desktop.pages.workspace_icons import folder_icon
         private = getattr(entry.local, 'private', False)
         state = None
-        online = self._get_selected_source()[0] == 'remote'
+        source = self._get_selected_source()
+        online = source is not None and source[0] == 'remote'
         if online and entry.remote_source == 'rclone':
             from features.rclone import session
             context = Path(entry.remote_context) if entry.remote_context is not None else None
@@ -441,11 +444,20 @@ class FoldersPage(pyside.QWidget):
             unlocked = (session.credentials(connection.context) is not None
                         and session.package_path(connection.context) == connection.package)
             state = 'unlocked' if unlocked else 'locked'
-        item.setIcon(0, folder_icon(self, state))
-        storage = ('Remote' if self._get_selected_source()[0] == 'remote' else
-                   getattr(entry.local, 'storage_label', 'Local'))
-        item.setData(0, pyside.Qt.ItemDataRole.AccessibleDescriptionRole,
-                     storage.replace('LocalCrypt', 'Encrypted Copy') + (', ' + state if state else ''))
+        palette_key = self.palette().cacheKey()
+        if palette_key != self._folder_icon_palette:
+            self._folder_icons.clear()
+            self._folder_icon_palette = palette_key
+        if state not in self._folder_icons:
+            self._folder_icons[state] = folder_icon(self, state)
+        icon = self._folder_icons[state]
+        if item.icon(0).cacheKey() != icon.cacheKey():
+            item.setIcon(0, icon)
+        storage = 'Remote' if online else getattr(entry.local, 'storage_label', 'Local')
+        description = storage.replace('LocalCrypt', 'Encrypted Copy') + (', ' + state if state else '')
+        role = pyside.Qt.ItemDataRole.AccessibleDescriptionRole
+        if item.data(0, role) != description:
+            item.setData(0, role, description)
 
     def _browse_entry(self, entry, *, force=False):
         source = self._get_selected_source()

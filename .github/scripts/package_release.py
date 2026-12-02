@@ -18,6 +18,8 @@ import stat
 import subprocess
 import zipfile
 
+FILE_CHUNK_SIZE = 1024 * 1024
+
 EXCLUDED_DIRS = {
     '.git', '.github', '__pycache__', '.venv', 'venv', 'env', 'ENV',
     '.pytest_cache', '.mypy_cache', '.ruff_cache', '.idea', '__MACOSX',
@@ -89,6 +91,28 @@ def build_identity(root, revision):
     return dict(schema=1, tag=tag, revision=revision, committed_at=timestamp)
 
 
+def write_regular_file(archive, source, target):
+    info = zipfile.ZipInfo.from_file(source, target)
+    info.compress_type = zipfile.ZIP_DEFLATED
+    windows_script = source.suffix.lower() in {'.bat', '.cmd'}
+    if windows_script:
+        # ZIP chooses the header size before writing. CRLF conversion can
+        # at most double the size, and closing the entry records its actual size.
+        info.file_size *= 2
+    digest = hashlib.sha256()
+    with source.open('rb') as stream, archive.open(info, 'w') as entry:
+        while chunk := stream.read(FILE_CHUNK_SIZE):
+            if windows_script:
+                # Let the next chunk normalize a CRLF split across reads.
+                if chunk.endswith(b'\r') and stream.peek(1).startswith(b'\n'):
+                    chunk = chunk[:-1]
+                # cmd.exe's CALL/GOTO label scanning requires CRLF.
+                chunk = chunk.replace(b'\r\n', b'\n').replace(b'\n', b'\r\n')
+            entry.write(chunk)
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
 def package(root, output, names=None, required=REQUIRED):
     root, output = Path(root).resolve(), Path(output).resolve()
     explicit_names = names is not None
@@ -113,14 +137,7 @@ def package(root, output, names=None, required=REQUIRED):
                 info.external_attr = (stat.S_IFLNK | 0o777) << 16
                 archive.writestr(info, os.fsencode(os.readlink(source)))
             elif source.is_file():
-                data = source.read_bytes()
-                if source.suffix.lower() in {'.bat', '.cmd'}:
-                    # cmd.exe's CALL/GOTO label scanning requires Windows line
-                    # endings even when the release was built on Linux/macOS.
-                    data = data.replace(b'\r\n', b'\n').replace(b'\n', b'\r\n')
-                info = zipfile.ZipInfo.from_file(source, target)
-                archive.writestr(info, data, compress_type=zipfile.ZIP_DEFLATED)
-                manifest['files'][name] = hashlib.sha256(data).hexdigest()
+                manifest['files'][name] = write_regular_file(archive, source, target)
             else:
                 raise RuntimeError(f'Tracked release file is unavailable: {name}')
         if not explicit_names:

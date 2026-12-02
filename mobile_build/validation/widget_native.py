@@ -56,7 +56,7 @@ def validate(output, *, device_build=False):
     developer, sdk = choose(installed())
     env = dict(os.environ, DEVELOPER_DIR=developer)
     started = time.monotonic()
-    report = dict(status='running', sdk=sdk, scope='native storage/snapshot execution and iOS/watchOS simulator packaging',
+    report = dict(status='running', sdk=sdk, scope='native storage/snapshot/message execution and iOS/watchOS simulator packaging',
                   physical_shortcuts_invocation=False, physical_widget_latency=False, physical_watch_sync=False,
                   unsigned_device_build=False)
     try:
@@ -70,6 +70,7 @@ def validate(output, *, device_build=False):
             run(['xcrun', 'swiftc', '-parse-as-library', '-module-cache-path', str(workspace / 'modules'),
                  str(shared / 'WidgetValueStore.swift'),
                  str(ROOT / 'Python/mobile/ios/widgets/WatchValueSnapshot.swift'),
+                 str(ROOT / 'Python/mobile/ios/widgets/WatchValueMessage.swift'),
                  str(ROOT / 'mobile_build/native_tests/ios/WatchValueSnapshotChecks.swift'),
                  '-o', str(workspace / 'watch-checks')], env, output / 'watch-compile.log')
             run([str(workspace / 'watch-checks'), str(workspace / 'watch-values')], env, output / 'watch-checks.log')

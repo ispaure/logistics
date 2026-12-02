@@ -15,6 +15,9 @@ from math import isfinite
 from commonUtils.runtime.operations import check_cancelled
 
 
+_HIGHLIGHT_STATE = '/NotebookHighlight'
+
+
 def graphite_thumbnail_density(pressure, mechanical):
     # Cover pixels average the small flecks and the bare paper between them.
     pressure = round(round(pressure * 255) * 32 / 255) / 32
@@ -70,18 +73,12 @@ def picture_xobject(writer, data, header):
 
 
 def notebook_thumbnail(data, edge, *, cancelled, dark=False):
-    from pypdf import PdfReader, PdfWriter, Transformation
-    from pypdf.errors import PdfReadError
-    from pypdf.generic import DecodedStreamObject, DictionaryObject, FloatObject, NameObject
-    from commonUtils.formats.image_headers import image_header
+    from pypdf import PdfWriter
+    from pypdf.generic import DecodedStreamObject, NameObject
     from features.pdf.document import MAX_PDF, PDFDocument
-    from .brushes import BRUSHES, DARK_INK_COLORS, NATIVE_HIGHLIGHTS, PALETTE
     from .editor import Editor
-    from .images import picture_assets
     from .notebook import Notebook
     from .previews import page_previews
-    from .remarkable_export import BackgroundConversionError, merge_pdf_template, pdf_template_line
-    from .templates import TemplateLine, TemplatePDF, page_artwork, settings
 
     book = Notebook.read(data, max_bytes=MAX_PDF)
     check_cancelled(cancelled)
@@ -90,7 +87,6 @@ def notebook_thumbnail(data, edge, *, cancelled, dark=False):
                            include_image_sources=False, include_background=False)
     scale = 320 / max(scene['width'], scene['height'])
     width, height = scene['width'] * scale, scene['height'] * scale
-    page = book.pages[0]
     writer = PdfWriter()
     writer.pdf_header = '%PDF-1.4'
     cover = writer.add_blank_page(width, height)
@@ -99,10 +95,33 @@ def notebook_thumbnail(data, edge, *, cancelled, dark=False):
     paper_stream.set_data(f'q 1 g {fill} Q'.encode('ascii'))
     cover[NameObject('/Contents')] = writer._add_object(paper_stream)
     commands = [f'q {scale:g} 0 0 {-scale:g} 0 {height:g} cm', '1 J 1 j']
+    pdf_background = _draw_background(book, scene, cover, scale, height, commands, dark=dark)
+    draw_picture, xobjects = _placed_art_pass(book, writer, commands)
+    draw_ink, blend_modes = _ink_pass(commands, scale, dark=dark)
+
+    # Pictures and ink share the same layer and item order.
+    for item in scene['items']:
+        check_cancelled(cancelled)
+        if 'corners' in item:
+            draw_picture(item)
+        else:
+            draw_ink(item)
+
+    output = _compose_thumbnail(writer, cover, (width, height), fill, commands, blend_modes, xobjects,
+                                pdf_background=pdf_background, dark=dark)
+    check_cancelled(cancelled)
+    return PDFDocument.render_page(output.getvalue(), 0, edge=edge)
+
+
+def _draw_background(book, scene, cover, scale, height, commands, *, dark):
+    from pypdf import PdfReader, Transformation
+    from .remarkable_export import BackgroundConversionError, merge_pdf_template, pdf_template_line
+    from .templates import TemplateLine, TemplatePDF, page_artwork, settings
+
+    page = book.pages[0]
     redirect = page.record.get('redir', {}).get('value', -1)
     pdf = book.members.get(book.id + '.pdf')
-    pdf_background = bool(pdf and redirect >= 0)
-    if pdf_background:
+    if pdf and redirect >= 0:
         reader = PdfReader(BytesIO(pdf))
         if not reader.is_encrypted and redirect < len(reader.pages):
             backing = reader.pages[redirect]
@@ -114,63 +133,84 @@ def notebook_thumbnail(data, edge, *, cancelled, dark=False):
                 .translate(-float(box.left), -float(box.bottom)).scale(ratio)
                 .translate((paper['x'] + paper['width'] / 2) * scale - float(box.width) * ratio / 2,
                            height - (paper['y'] + paper['height'] / 2) * scale - float(box.height) * ratio / 2))
-    else:
-        paper = settings(book, page)
-        if paper['visible']:
-            artwork = page_artwork(book, page, paper) or ()
-            if isinstance(artwork, TemplatePDF):
-                try:
-                    merge_pdf_template(cover, artwork, scale=scale, left=0, height=scene['height'], sources={})
-                    pdf_background = True
-                except BackgroundConversionError:
-                    pass
-            else:
-                commands.extend(pdf_template_line(item, dark=dark) for item in artwork if isinstance(item, TemplateLine))
+        # A redirected PDF still selects PDF compositing if its page cannot be merged.
+        return True
 
-    highlights = NameObject('/NotebookHighlight')
-    blend_modes, xobjects = DictionaryObject(), DictionaryObject()
+    paper = settings(book, page)
+    if not paper['visible']:
+        return False
+    artwork = page_artwork(book, page, paper) or ()
+    if isinstance(artwork, TemplatePDF):
+        try:
+            merge_pdf_template(cover, artwork, scale=scale, left=0, height=scene['height'], sources={})
+        except BackgroundConversionError:
+            return False
+        return True
+    commands.extend(pdf_template_line(item, dark=dark) for item in artwork if isinstance(item, TemplateLine))
+    return False
+
+
+def _placed_art_pass(book, writer, commands):
+    """Build the scene item painter and its shared PDF image resources."""
+    from pypdf.errors import PdfReadError
+    from pypdf.generic import DictionaryObject, NameObject
+    from commonUtils.formats.image_headers import image_header
+    from .images import picture_assets
+
+    xobjects = DictionaryObject()
     read_picture = picture_assets(book, 0)
     pictures = {picture.id: picture for picture in book.page(0).images}
     image_budget, pixel_budget = 12 * 1024 * 1024, 16 * 1024 * 1024
     resources = {}
-    for line in scene['items']:
-        check_cancelled(cancelled)
-        if 'corners' in line:
-            picture = pictures[line['id']]
-            if picture.resource not in resources:
-                try:
-                    asset = read_picture(picture)
-                    header = image_header(asset, max_bytes=image_budget)
-                    pixels = header.width * header.height
-                    if pixels > pixel_budget or header.format not in ('png', 'jpeg'):
-                        continue
-                    name = NameObject(f'/NotebookImage{len(xobjects)}')
-                    xobjects[name] = picture_xobject(writer, asset, header)
-                    resources[picture.resource] = name
-                    image_budget -= len(asset)
-                    pixel_budget -= pixels
-                except (ValueError, PdfReadError):
-                    continue
-            a, b, _, d = line['corners']
-            matrix = (b[0] - a[0], b[1] - a[1], a[0] - d[0], a[1] - d[1], *d)
-            commands.append('q ' + ' '.join(f'{v:.4f}' for v in matrix) + f' cm {resources[picture.resource]} Do Q')
-            continue
-        if 'rectangles' in line:
-            rgb = (255, 255, 255) if dark and tuple(line['rgb']) == (0, 0, 0) else line['rgb']
-            key = NameObject(f'/TextHighlight{round(line["opacity"] * 1000)}')
+
+    def draw_picture(item):
+        nonlocal image_budget, pixel_budget
+        picture = pictures[item['id']]
+        if picture.resource not in resources:
+            try:
+                asset = read_picture(picture)
+                header = image_header(asset, max_bytes=image_budget)
+                pixels = header.width * header.height
+                if pixels > pixel_budget or header.format not in ('png', 'jpeg'):
+                    return
+                name = NameObject(f'/NotebookImage{len(xobjects)}')
+                xobjects[name] = picture_xobject(writer, asset, header)
+                resources[picture.resource] = name
+                image_budget -= len(asset)
+                pixel_budget -= pixels
+            except (ValueError, PdfReadError):
+                return
+        a, b, _, d = item['corners']
+        matrix = (b[0] - a[0], b[1] - a[1], a[0] - d[0], a[1] - d[1], *d)
+        commands.append('q ' + ' '.join(f'{v:.4f}' for v in matrix) + f' cm {resources[picture.resource]} Do Q')
+
+    return draw_picture, xobjects
+
+
+def _ink_pass(commands, scale, *, dark):
+    """Build the scene item painter and its blend-mode resources."""
+    from pypdf.generic import DictionaryObject, FloatObject, NameObject
+    from .brushes import BRUSHES, DARK_INK_COLORS, NATIVE_HIGHLIGHTS, PALETTE
+
+    blend_modes = DictionaryObject()
+
+    def draw_ink(item):
+        if 'rectangles' in item:
+            rgb = (255, 255, 255) if dark and tuple(item['rgb']) == (0, 0, 0) else item['rgb']
+            key = NameObject(f'/TextHighlight{round(item["opacity"] * 1000)}')
             if key not in blend_modes:
-                blend_modes[key] = DictionaryObject({NameObject('/ca'): FloatObject(line['opacity']),
+                blend_modes[key] = DictionaryObject({NameObject('/ca'): FloatObject(item['opacity']),
                     NameObject('/BM'): NameObject('/Screen' if dark else '/Multiply')})
             color = ' '.join(f'{component / 255:.4f}' for component in rgb)
-            rectangles = ' '.join(' '.join(f'{v:.4f}' for v in rect) + ' re' for rect in line['rectangles'])
+            rectangles = ' '.join(' '.join(f'{v:.4f}' for v in rect) + ' re' for rect in item['rectangles'])
             commands.append(f'q {key} gs {color} rg {rectangles} f Q')
-            continue
-        points = line['points']
+            return
+        points = item['points']
         if not points:
-            continue
-        tool = line['tool']
-        color = line['color_rgba'] or (NATIVE_HIGHLIGHTS.get(line['color']) if tool == 18 else None)
-        rgb = tuple(color[:3]) if color else tuple(bytes.fromhex(PALETTE.get(line['color'], '#000000')[1:]))
+            return
+        tool = item['tool']
+        color = item['color_rgba'] or (NATIVE_HIGHLIGHTS.get(item['color']) if tool == 18 else None)
+        rgb = tuple(color[:3]) if color else tuple(bytes.fromhex(PALETTE.get(item['color'], '#000000')[1:]))
         alpha = color[3] / 255 if color else 1
         if dark and rgb in {(0, 0, 0), (255, 255, 255)}:
             rgb = tuple(255 - value for value in rgb)
@@ -179,7 +219,8 @@ def notebook_thumbnail(data, edge, *, cancelled, dark=False):
         highlight = dark and tool in (5, 18)
         if highlight:
             alpha *= .36
-            commands.append(f'q {highlights} gs')
+            commands.append(f'q {_HIGHLIGHT_STATE} gs')
+
         def stroke_color(pressure=None):
             opacity = alpha
             paper_value = 0 if dark else 1
@@ -218,10 +259,16 @@ def notebook_thumbnail(data, edge, *, cancelled, dark=False):
         if highlight:
             commands.append('Q')
 
+    return draw_ink, blend_modes
+
+
+def _compose_thumbnail(writer, cover, size, fill, commands, blend_modes, xobjects, *, pdf_background, dark):
+    from pypdf.generic import DecodedStreamObject, DictionaryObject, NameObject
+
     commands.append('Q')
-    overlay = writer.add_blank_page(width, height)
+    overlay = writer.add_blank_page(*size)
     if dark:
-        blend_modes[highlights] = DictionaryObject({NameObject('/BM'): NameObject('/Screen')})
+        blend_modes[NameObject(_HIGHLIGHT_STATE)] = DictionaryObject({NameObject('/BM'): NameObject('/Screen')})
         if pdf_background:
             # Invert only the background, before emitting ink in its display colors.
             invert = NameObject('/NotebookInvert')
@@ -240,5 +287,4 @@ def notebook_thumbnail(data, edge, *, cancelled, dark=False):
     writer.remove_page(1)
     output = BytesIO()
     writer.write(output)
-    check_cancelled(cancelled)
-    return PDFDocument.render_page(output.getvalue(), 0, edge=edge)
+    return output

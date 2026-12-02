@@ -22,7 +22,7 @@ import unittest
 import sys
 from unittest.mock import patch
 
-from logistics_build.build_retention import (clean, compiler_cache, compiler_cache_group,
+from logistics_build.build_retention import (clean, clean_builds, compiler_cache, compiler_cache_group,
                                             COMPILER_CACHE_MARKER, delete_storage, enroll_output,
                                             device_intermediates, prune_device_workspaces,
                                             prune_legacy_android_payloads, prune_packaged_device_caches,
@@ -264,7 +264,8 @@ class BuildRetentionTests(unittest.TestCase):
                 stamp = now - seconds
                 os.utime(path / COMPILER_CACHE_MARKER, (stamp, stamp))
             with workspace_lock(legacy / 'locked.lock'), \
-                    patch('build_manager.retention.allocated_bytes', return_value=3 * 1024 ** 3):
+                    patch('build_manager.retention.allocated_bytes',
+                          side_effect=lambda p: 2 * 1024 ** 3 if p.name == 'probe' else 4096):
                 rows = {row['path']: row for row in storage_inventory(root)}
                 self.assertEqual(rows[str(old)]['group'], 'Probe compiler caches')
                 self.assertEqual(rows[str(new)]['group'], 'Probe compiler caches / tmp')
@@ -284,7 +285,7 @@ class BuildRetentionTests(unittest.TestCase):
             outcome = delete_storage(root, {'Probe compiler caches / tmp': ['probe']})
             self.assertEqual(outcome['removed'], [str(new)])
 
-    def test_five_day_window_expires_six_day_outputs_and_preserves_four_day_outputs(self):
+    def test_age_windows_for_source_snapshots_and_reviewed_legacy_outputs(self):
         import time
         for snapshots in (False, True):
             with self.subTest(snapshots=snapshots), TemporaryDirectory() as directory:
@@ -292,7 +293,7 @@ class BuildRetentionTests(unittest.TestCase):
                 parent = root / ('mobile_build/.tools/build-manager/snapshots'
                                  if snapshots else 'mobile_build/build')
                 paths = []
-                for index, days in enumerate((6, 4, 3, 2, 1)):
+                for index, days in enumerate((2, .5, .4, .3, .2) if snapshots else (6, 4, 3, 2, 1)):
                     path = parent / (str(index) * 64 if snapshots else f'probe-{index}')
                     path.mkdir(parents=True)
                     if snapshots:
@@ -306,6 +307,48 @@ class BuildRetentionTests(unittest.TestCase):
                 self.assertEqual(clean(root, apply=True), [str(paths[0])])
                 self.assertFalse(paths[0].exists())
                 self.assertTrue(all(path.exists() for path in paths[1:]))
+
+    def test_open_xcode_blocks_ios_cache_cleanup_but_does_not_block_android(self):
+        with TemporaryDirectory() as directory:
+            root = Path(directory).resolve()
+            snapshot = root / 'mobile_build/.tools/build-manager/snapshots' / ('a' * 64)
+            build = snapshot / 'mobile_build/build/logisticsmobile'
+            android = build / 'android/gradle/app/build'
+            ios = build / 'ios/xcode/build'
+            intermediates = android / 'intermediates'
+            debug = android / 'outputs/apk/debug'
+            modules = ios / 'SwiftExplicitPrecompiledModules'
+            ios_product = ios / 'Debug-iphonesimulator'
+            for path in (intermediates, debug, modules, ios_product):
+                path.mkdir(parents=True)
+                os.utime(path, (1, 1))
+            (snapshot / '.manager-source.json').touch()
+            durable_hold(snapshot, 'fixture')
+            with patch('logistics_build.build_retention.subprocess.check_output',
+                       return_value='/Applications/Xcode.app/Contents/MacOS/Xcode\n'):
+                with workspace_lock(snapshot.with_suffix('.lock')):
+                    self.assertEqual(clean(root), [])
+                self.assertEqual(clean(root), [str(intermediates)])
+                self.assertEqual(clean(root, apply=True), [str(intermediates)])
+                self.assertEqual(clean(root), [])
+            with patch('logistics_build.build_retention.subprocess.check_output', return_value=''):
+                self.assertEqual(clean(root, apply=True), [str(modules)])
+            self.assertTrue(ios_product.is_dir())
+            self.assertTrue(debug.is_dir())
+            self.assertFalse(intermediates.exists())
+
+    def test_standalone_deployment_cleans_checkout_but_not_snapshot_storage(self):
+        with TemporaryDirectory() as directory:
+            root = Path(directory).resolve()
+            snapshot = root / 'mobile_build/.tools/build-manager/snapshots' / ('a' * 64)
+            snapshot.mkdir(parents=True)
+            (snapshot / '.manager-source.json').touch()
+            with patch.dict(os.environ, {}, clear=True), patch('logistics_build.build_retention.clean') as clean:
+                clean_builds(root / 'mobile_build')
+                clean.assert_called_once_with(root, apply=True, snapshots=True)
+                clean.reset_mock()
+                clean_builds(snapshot / 'mobile_build')
+                clean.assert_called_once_with(snapshot, apply=True, snapshots=False)
 
     def test_snapshot_compiler_cache_discovery_stays_inside_owned_snapshot_paths(self):
         with TemporaryDirectory() as directory:
@@ -483,6 +526,20 @@ Path(sys.argv[1]).write_text(json.dumps(dict(storage=os.environ['COMMONUTILS_STO
             self.assertEqual(clean(root, apply=True), preview)
             self.assertTrue(profile.exists())
             self.assertTrue((root / 'mobile_build/build/firebase/manual-backup').exists())
+
+    def test_provider_budget_prunes_recent_builds_outside_the_newest_three_and_grace(self):
+        with TemporaryDirectory() as directory:
+            root = Path(directory).resolve()
+            parent = root / 'mobile_build/build/firebase'
+            now = time.time()
+            builds = [parent / str(number) for number in range(1, 6)]
+            for path, age in zip(builds, (7200, 1800, 1500, 1200, 900)):
+                path.mkdir(parents=True)
+                os.utime(path, (now - age, now - age))
+            with patch('build_manager.retention.allocated_bytes', return_value=300 * 1024 ** 2):
+                self.assertEqual(clean(root), [str(builds[0])])
+                self.assertEqual(clean(root, apply=True), [str(builds[0])])
+            self.assertTrue(all(path.is_dir() for path in builds[1:]))
 
     def test_scratch_removed_after_error_and_keep_is_explicit(self):
         with TemporaryDirectory() as directory:

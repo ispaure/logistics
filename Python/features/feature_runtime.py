@@ -54,6 +54,18 @@ class FeatureState:
     description: str = ''
 
 
+@dataclass(frozen=True)
+class _FeatureSelection:
+    """Desired preferences, registration states and activation for one change."""
+
+    disabled: set[str]
+    registrations: dict[str, bool]
+    activation_order: tuple[ModuleType, ...] = ()
+    initialize_discovered: bool = False
+    # None clears all personal feature overrides on save.
+    overrides: dict[str, bool | None] | None = None
+
+
 class FeatureRegistry:
     """Feature activation, preferences, declaration cache and observers per runtime.
 
@@ -111,18 +123,13 @@ class FeatureRegistry:
     def reset_feature_defaults(self):
         """Remove personal choices and restore software defaults atomically."""
         feature_map = self._get_feature_map()
-        before = self.preferences.disabled.copy()
         defaults = self.default_disabled_features() if self.preferences.layered else set()
-        try:
-            self.preferences.disabled.clear()
-            self.preferences.disabled.update(defaults)
-            self._sync_registrations(feature_map)
-            self._initialize_discovered_features(feature_map)
-            self.preferences.save()
-        except Exception:
-            self._restore_feature_selection(before, feature_map)
-            raise
-        self._notify_changed()
+        selection = _FeatureSelection(
+            disabled=defaults,
+            registrations=self._registration_states(feature_map, defaults),
+            initialize_discovered=True,
+        )
+        self._apply_feature_selection(feature_map, selection)
 
     def get_feature_names(self):
         return discover_feature_names(self._features_path())
@@ -354,29 +361,31 @@ class FeatureRegistry:
         """Persist an explicit choice, even when it matches the software default."""
         feature_map = self._get_feature_map()
         members = self._group_members(name, feature_map)
-        self._apply_feature_choice(name, enabled, feature_map, members)
+        selection = self._plan_feature_choice(name, enabled, feature_map, members)
+        self._apply_feature_selection(feature_map, selection)
 
-    def _apply_feature_choice(self, name, enabled, feature_map, members, *, defaults=None):
+    def _plan_feature_choice(self, name, enabled, feature_map, members, *, defaults=None) -> _FeatureSelection | None:
+        """Resolve a group choice against the current selection and dependency graph."""
         inherit = defaults is not None
         available = self._get_available_features(feature_map)
         available_names = {self._get_feature_name(feature) for feature in available}
         enabled_names = {self._get_feature_name(feature) for feature in self._get_enabled_features(available)}
         if not self.preferences.layered and all((member in enabled_names) == enabled for member in members):
-            return
+            return None
 
-        before = self.preferences.disabled.copy()
-        changes = dict.fromkeys(members, None if inherit else enabled)
+        before = self.preferences.disabled
+        overrides = dict.fromkeys(members, None if inherit else enabled)
         next_disabled = before.copy()
-        activation_plan = []
+        activation_order = ()
         available_group = all(member in available_names for member in members)
         if enabled and not (inherit and not available_group):
             if not available_group:
                 raise ValueError(f'{name} has missing required dependencies')
             required = self._required_features(members, feature_map)
-            activation_plan = self._get_initialization_order(
-                [feature for item, feature in feature_map.items() if item in required])
+            activation_order = tuple(self._get_initialization_order(
+                [feature for item, feature in feature_map.items() if item in required]))
             next_disabled.difference_update(required)
-            changes.update({item: True for item in required & before if item not in members})
+            overrides.update({item: True for item in required & before if item not in members})
             affected = required
         else:
             dependents = self._dependent_features(members, feature_map, enabled_names)
@@ -389,17 +398,28 @@ class FeatureRegistry:
                 next_disabled.difference_update(set(members) - defaults)
             affected = members
 
+        return _FeatureSelection(
+            disabled=next_disabled,
+            registrations={item: item not in next_disabled and item in available_names for item in affected},
+            activation_order=activation_order,
+            initialize_discovered=inherit,
+            overrides=overrides,
+        )
+
+    def _apply_feature_selection(self, feature_map, selection: _FeatureSelection | None):
+        if selection is None:
+            return
+
+        before = self.preferences.disabled.copy()
         try:
             self.preferences.disabled.clear()
-            self.preferences.disabled.update(next_disabled)
-            for item in affected:
-                self._set_registration_enabled(item, feature_map[item],
-                                               item not in next_disabled and item in available_names)
-            if activation_plan:
-                self._activate_features(activation_plan)
-            if inherit:
+            self.preferences.disabled.update(selection.disabled)
+            self._set_registrations(feature_map, selection.registrations)
+            if selection.activation_order:
+                self._activate_features(selection.activation_order)
+            if selection.initialize_discovered:
                 self._initialize_discovered_features(feature_map)
-            self.preferences.save(changes)
+            self.preferences.save(selection.overrides)
         except Exception:
             self._restore_feature_selection(before, feature_map)
             raise
@@ -411,7 +431,8 @@ class FeatureRegistry:
         members = self._group_members(name, feature_map)
         defaults = self.default_disabled_features()
         enabled = all(member not in defaults for member in members)
-        self._apply_feature_choice(name, enabled, feature_map, members, defaults=defaults)
+        selection = self._plan_feature_choice(name, enabled, feature_map, members, defaults=defaults)
+        self._apply_feature_selection(feature_map, selection)
 
     def _group_members(self, name, feature_map):
         if name not in feature_map:
@@ -437,15 +458,17 @@ class FeatureRegistry:
             from commonUtils.formats.registry import file_types
             file_types.set_owner_enabled(name, enabled)
 
-    def _sync_registrations(self, feature_map):
-        for name, feature in feature_map.items():
-            enabled = name not in self.preferences.disabled and self._is_feature_available(name, feature_map)
-            self._set_registration_enabled(name, feature, enabled)
+    def _registration_states(self, feature_map, disabled):
+        return {name: name not in disabled and self._is_feature_available(name, feature_map) for name in feature_map}
+
+    def _set_registrations(self, feature_map, registrations):
+        for name, enabled in registrations.items():
+            self._set_registration_enabled(name, feature_map[name], enabled)
 
     def _restore_feature_selection(self, disabled, feature_map):
         self.preferences.disabled.clear()
         self.preferences.disabled.update(disabled)
-        self._sync_registrations(feature_map)
+        self._set_registrations(feature_map, self._registration_states(feature_map, disabled))
 
     def get_feature_contributions(self):
         return self.catalog.get(self.get_enabled_features(), self.get_feature_definition)

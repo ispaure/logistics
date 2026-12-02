@@ -63,14 +63,11 @@ func nativeThumbnail(ctx context.Context, data []byte, width, height int) (map[s
 func cryptThumbnail(ctx context.Context, name, encrypted, identity, password, member string, fd, width, height int) (map[string]string, error) {
 	var data []byte
 	if member != "" {
-		result, err := cryptArchive(ctx, name, encrypted, identity, password, member, fd)
+		result, err := readCryptArchive(ctx, name, encrypted, identity, password, member, fd)
 		if err != nil {
 			return nil, err
 		}
-		data, err = base64.StdEncoding.DecodeString(result.(map[string]string)["data"])
-		if err != nil {
-			return nil, err
-		}
+		data = result.data
 	} else {
 		_, reader, err := openCryptReader(ctx, name, encrypted, identity, fd)
 		if err != nil {

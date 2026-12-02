@@ -27,7 +27,7 @@ owns preparation, deployment and native validation. Paths below are relative to
 | Library and provider sessions | `reader_sessions.py`, `private_sessions.py`; capability facade in `reader_host.py` |
 | Chapter drawers, edge layout, memory and progress | `reading/{chapter_drawer,reader_edges,reader_memory,reader_progress}.py` |
 | Screen lock and reader privacy | `screen_privacy.py`; source data rules in [document storage](document-storage.md#privacy-and-lifetime) |
-| Chat, catalogue and Notes | [LM](../../features/lm/development/development.md#mobile-ownership), [Books & Comics](../../features/books/development/development.md#find-the-mobile-books--comics-panel), [Notes Library](../../features/notes_library/development/development.md#mobile-browsing-and-document-lifecycle) |
+| Chat, catalogue and Notes | [LM](../../features/lm/development/development.md#mobile-ownership), [Books & Comics](../../features/books/development/development.md#find-the-mobile-books-and-comics-panel), [Notes Library](../../features/notes_library/development/development.md#mobile-browsing-and-document-lifecycle) |
 
 Formats own decoding and document-specific controls. Rclone owns cloud,
 collections and encrypted-copy adapters. commonUtils owns shared toolkit

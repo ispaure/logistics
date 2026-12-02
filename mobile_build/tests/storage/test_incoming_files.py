@@ -28,6 +28,7 @@ from uuid import uuid4
 
 from mobile import incoming_files
 from mobile.incoming_files import consume, inbox_path, start_receiving, valid_name
+from mobile_build.validation import incoming_contract as contract
 from services.documents.locations import use_shared_local, _shared_local_roots
 
 
@@ -47,14 +48,41 @@ class IncomingTests(unittest.TestCase):
         (path / 'payload').write_bytes(data)
         return path
 
-    def test_one_many_unicode_and_duplicates_preserve_bytes(self):
-        self.delivery()
-        self.delivery(data=b'other')
-        self.delivery(name='été.txt', data=b'unicode')
-        self.assertEqual(consume(self.queue, self.inbox), (3, 0))
-        self.assertEqual({p.read_bytes() for p in self.inbox.iterdir()}, {b'hello', b'other', b'unicode'})
-        self.assertTrue((self.inbox / 'hello (1).txt').exists())
-        self.assertEqual(consume(self.queue, self.inbox), (0, 0))
+    def test_native_handoff_contract_fixtures(self):
+        fixture = Path(__file__).with_name('incoming_contract_fixture.json')
+        for number, case in enumerate(json.loads(fixture.read_text(encoding='utf-8'))):
+            with self.subTest(case=case['case']):
+                directory = self.root / str(number)
+                queue, inbox = directory / contract.QUEUE_DIRECTORY, directory / 'Files'
+                queue.mkdir(parents=True)
+                inbox.mkdir()
+                (queue / contract.PRODUCER_LOCK).touch()
+                retained = {}
+                for delivery in case['deliveries']:
+                    path = queue / delivery['directory']
+                    path.mkdir()
+                    files = {contract.PAYLOAD_FILE: delivery['payload'].encode('utf-8')}
+                    if 'metadata' in delivery:
+                        data = delivery['metadata'].encode('utf-8')
+                        files[contract.METADATA_FILE] = data
+                        if 'name' in delivery:
+                            self.assertEqual(contract.metadata_name(data), delivery['name'])
+                        else:
+                            with self.assertRaises(ValueError):
+                                contract.metadata_name(data)
+                    for filename, data in files.items():
+                        (path / filename).write_bytes(data)
+                    if delivery.get('retained'):
+                        retained[path.name] = files
+
+                self.assertEqual(consume(queue, inbox), tuple(case['counts']))
+                self.assertEqual({path.name: {item.name: item.read_bytes() for item in path.iterdir()}
+                                  for path in queue.iterdir() if path.is_dir()}, retained)
+                self.assertTrue((queue / contract.PRODUCER_LOCK).is_file())
+                self.assertEqual({path.name: path.read_bytes() for path in inbox.iterdir()},
+                                 {name: data.encode('utf-8') for name, data in case['published'].items()})
+                if not retained:
+                    self.assertEqual(consume(queue, inbox), (0, 0))
 
     def test_enabled_layout_publishes_to_current_device_provider_without_overwrite(self):
         from mobile.local_sources import device_files, PhoneFiles

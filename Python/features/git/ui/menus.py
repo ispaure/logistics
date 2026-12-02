@@ -70,7 +70,7 @@ class RepositoryMenus(qt.QObject):
             ('Unstage Selected Files', view.changes.unstage_selected, 'staged'),
             ('Stage All Files', view.changes.stage_all, 'unstaged_all'),
             ('Unstage All Files', view.changes.unstage_all, 'staged_all'),
-            ('Discard Selected File Edits…', view.changes.discard_selected, 'unstaged'),
+            ('Discard Selected File Edits…', view.changes.discard_selected, 'discard'),
             ('Open Selected Working File', lambda: self.selected_file(False), 'file'),
             ('Resolve Selected Conflict…', lambda: self.selected_file(True), 'conflict'),
             ('Continue Operation', view.finish_operation, 'operation'),
@@ -78,7 +78,7 @@ class RepositoryMenus(qt.QObject):
             ('Cancel Operation', view.cancel, 'busy'),
         ):
             self.add('Actions', title, callback, rule)
-        for tree in (view.changes.staged_files, view.changes.unstaged_files, view.history.table):
+        for tree in (view.changes.staged_files, view.changes.unstaged_files, view.history.table, view.search_results.table):
             tree.itemSelectionChanged.connect(self.update)
         for widget in view.findChildren(qt.QWidget):
             if isinstance(widget, (qt.QLineEdit, qt.QTextEdit, qt.QPlainTextEdit)):
@@ -124,7 +124,7 @@ class RepositoryMenus(qt.QObject):
         if index == 2: self.view.search_results.search.setFocus()
 
     def copy_hash(self):
-        commit = self.view.history.selected_commit()
+        commit = self.view.selected_commit()
         from services.documents.ui.clipboard import clipboard_blocked
         if commit and not clipboard_blocked():
             qt.QApplication.clipboard().setText(commit.oid)
@@ -142,14 +142,16 @@ class RepositoryMenus(qt.QObject):
         busy = view.busy if busy is None else busy
         ready = view.snapshot is not None and not busy and not view.closing
         files = view.changes.selected() if view.views.currentIndex() == 0 else []
-        commit = view.history.selected_commit() if view.views.currentIndex() == 1 else None
+        unstaged = view.changes.selected(False) if files else []
+        commit = view.selected_commit()
         states = {
             'idle': not busy and not view.closing, 'ready': ready, 'busy': busy,
             'commit': ready and commit is not None,
             'file': ready and len(files) == 1,
             'conflict': ready and len(files) == 1 and files[0].conflict,
             'staged': ready and bool(files) and bool(view.changes.selected(True)),
-            'unstaged': ready and bool(files) and bool(view.changes.selected(False)),
+            'unstaged': ready and bool(unstaged),
+            'discard': ready and bool(unstaged) and all(view.changes.can_discard(change) for change in unstaged),
             'staged_all': ready and any(c.staged for c in view.changes.changes),
             'unstaged_all': ready and any(c.unstaged for c in view.changes.changes),
             'operation': ready and view.snapshot.operation in ('merge', 'rebase', 'cherry-pick', 'revert'),

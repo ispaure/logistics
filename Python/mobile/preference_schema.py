@@ -23,44 +23,51 @@ from features.books.mobile.typography import DEFAULTS as READING_DEFAULTS, FONT_
 from features.images.mobile.burst_camera import DEFAULTS as CAMERA_DEFAULTS, validate_preferences as validate_camera
 from features.notebooks.mobile.brush_presets import PREFERENCE as NOTEBOOK_BRUSH_PRESETS, read_presets
 
+_BOOLEAN_VALUES = frozenset({'true', 'false'})
+
+# The values and defaults are the strings stored in the INI.
+_SIMPLE_PREFERENCES = {
+    CLIPBOARD_KEY: ('false', _BOOLEAN_VALUES, 'Invalid protected clipboard preference.'),
+    'transfer_system_notifications': ('false', _BOOLEAN_VALUES, 'Invalid transfer notification preference.'),
+    'rclone_parallel_folder_downloads': ('true', _BOOLEAN_VALUES, 'Invalid parallel folder download preference.'),
+    'session_trusted_wifi': ('false', _BOOLEAN_VALUES, 'Invalid trusted Wi-Fi session preference.'),
+    'session_speech_when_locked': ('false', _BOOLEAN_VALUES, 'Invalid speech lock-screen preference.'),
+    'playlist_speech_when_locked': ('false', _BOOLEAN_VALUES, 'Invalid speech lock-screen preference.'),
+    'notebook_paper_preview': ('true', _BOOLEAN_VALUES, 'Invalid notebook preview preference.'),
+    'notebook_paper_appearance': ('system', {'system', 'light', 'dark'}, 'Invalid notebook paper appearance.'),
+    'native_video_airplay': ('false', _BOOLEAN_VALUES, 'Invalid native video AirPlay preference.'),
+    'seasonal_snow': ('true', _BOOLEAN_VALUES, 'Invalid seasonal snow preference.'),
+    'android_eink': ('false', _BOOLEAN_VALUES, 'Invalid Android E Ink preference.'),
+    'markdown_justify': ('false', _BOOLEAN_VALUES, 'Invalid Markdown justification preference.'),
+    'notes_search_open': ('ask', {'ask', 'notes', 'viewer'}, 'Invalid Notes Library search opening preference.'),
+    'document_restart': ('resume', {'home', 'resume', 'keep_open'}, 'Invalid document restart preference.'),
+    'workspace_local_group': ('Others', {'Rclone', 'Others'}, 'Invalid local workspace tab.'),
+    'workspace_folder_view': ('hierarchy', {'hierarchy', 'list'}, 'Invalid workspace folder view.'),
+    'show_legacy': ('false', _BOOLEAN_VALUES, 'Invalid legacy folder preference.'),
+    'epub_volume_pages': ('false', _BOOLEAN_VALUES, 'Invalid volume-button page preference.'),
+    'comic_volume_pages': ('false', _BOOLEAN_VALUES, 'Invalid volume-button page preference.'),
+    'epub_outer_cover': ('false', _BOOLEAN_VALUES, 'Invalid outer-display cover preference.'),
+    'comic_outer_cover': ('false', _BOOLEAN_VALUES, 'Invalid outer-display cover preference.'),
+    'comic_split_wide': ('true', _BOOLEAN_VALUES, 'Invalid wide comic page preference.'),
+    'comic_layout': ('auto', {'single', 'auto', 'double'}, 'Invalid comic page layout.'),
+}
+
 DEFAULTS = {
-    'notebook_paper_preview': 'true',
-    'notebook_paper_appearance': 'system',
-    'native_video_airplay': 'false',
+    **{key: default for key, (default, _, _) in _SIMPLE_PREFERENCES.items()},
     NOTEBOOK_BRUSH_PRESETS: '[]',
     'notes_library_migrated': 'true',
-    'notes_search_open': 'ask',
-    'seasonal_snow': 'true',
-    'android_eink': 'false',
     'font_size': '16',
     'markdown_font_size': '16',
     'text_font_size': '16',
     'epub_font_size': '16',
-    'document_restart': 'resume',
     'accent_hue': str(DEFAULT_ACCENT[0]),
     'accent_saturation': str(DEFAULT_ACCENT[1]),
-    'workspace_local_group': 'Others',
-    'workspace_folder_view': 'hierarchy',
     'document_card_overview': 'false',
-    'show_legacy': 'false',
     'disabled_features': '[]',
-    'markdown_justify': 'false',
-    CLIPBOARD_KEY: 'false',
-    'session_speech_when_locked': 'false',
-    'playlist_speech_when_locked': 'false',
-    'session_trusted_wifi': 'false',
-    'transfer_system_notifications': 'false',
-    'rclone_parallel_folder_downloads': 'true',
     'trusted_wifi_networks': '[]',
     'approved_bluetooth_devices': '[]',
     'speech_voice': '',
     'magnifier_zoom': str(DEFAULT_ZOOM),
-    'epub_volume_pages': 'false',
-    'comic_volume_pages': 'false',
-    'epub_outer_cover': 'false',
-    'comic_outer_cover': 'false',
-    'comic_layout': 'auto',
-    'comic_split_wide': 'true',
     'reading_margin': '16',
     'reading_theme': 'system',
     'remote_packages': '[]',
@@ -84,42 +91,12 @@ def validate(values):
         raise ValueError('Invalid read-aloud voice.')
     from .trusted_wifi import network_names
     network_names(values['trusted_wifi_networks'])
-    if values[CLIPBOARD_KEY] not in {'true', 'false'}:
-        raise ValueError('Invalid protected clipboard preference.')
-    if values['transfer_system_notifications'] not in {'true', 'false'}:
-        raise ValueError('Invalid transfer notification preference.')
-    if values['rclone_parallel_folder_downloads'] not in {'true', 'false'}:
-        raise ValueError('Invalid parallel folder download preference.')
-    if values['session_trusted_wifi'] not in {'true', 'false'}:
-        raise ValueError('Invalid trusted Wi-Fi session preference.')
-    if any(values[key] not in {'true', 'false'}
-           for key in ('session_speech_when_locked', 'playlist_speech_when_locked')):
-        raise ValueError('Invalid speech lock-screen preference.')
-    if values['notebook_paper_preview'] not in {'true', 'false'}:
-        raise ValueError('Invalid notebook preview preference.')
-    if values['notebook_paper_appearance'] not in {'system', 'light', 'dark'}:
-        raise ValueError('Invalid notebook paper appearance.')
-    if values['native_video_airplay'] not in {'true', 'false'}:
-        raise ValueError('Invalid native video AirPlay preference.')
+    for key, (_, allowed, message) in _SIMPLE_PREFERENCES.items():
+        if values[key] not in allowed:
+            raise ValueError(message)
     read_presets(values[NOTEBOOK_BRUSH_PRESETS])
-    if values['seasonal_snow'] not in {'true', 'false'}:
-        raise ValueError('Invalid seasonal snow preference.')
-    if values['android_eink'] not in {'true', 'false'}:
-        raise ValueError('Invalid Android E Ink preference.')
-    if values['markdown_justify'] not in {'true', 'false'}:
-        raise ValueError('Invalid Markdown justification preference.')
-    if values['notes_search_open'] not in {'ask', 'notes', 'viewer'}:
-        raise ValueError('Invalid Notes Library search opening preference.')
     if any(values[key] not in FONT_SIZES for key in ('font_size', 'markdown_font_size', 'text_font_size', 'epub_font_size')):
         raise ValueError('Choose a supported font size.')
-    if values['document_restart'] not in {'home', 'resume', 'keep_open'}:
-        raise ValueError('Invalid document restart preference.')
-    if values['workspace_local_group'] not in {'Rclone', 'Others'}:
-        raise ValueError('Invalid local workspace tab.')
-    if values['workspace_folder_view'] not in {'hierarchy', 'list'}:
-        raise ValueError('Invalid workspace folder view.')
-    if values['show_legacy'] not in {'true', 'false'}:
-        raise ValueError('Invalid legacy folder preference.')
     if values['document_card_overview'] != 'false':
         raise ValueError('Invalid document overview preference.')
     if values['reading_margin'] not in {'8', '16', '24', '32'} or values['reading_theme'] not in {'system', 'light', 'dark', 'sepia', 'slate'}:
@@ -128,15 +105,6 @@ def validate(values):
     validate_camera(values)
     if values['magnifier_zoom'] not in {str(value) for value in LEVELS}:
         raise ValueError(RANGE_ERROR)
-    for key in ('epub_volume_pages', 'comic_volume_pages'):
-        if values[key] not in {'true', 'false'}:
-            raise ValueError('Invalid volume-button page preference.')
-    if any(values[key] not in {'true', 'false'} for key in ('epub_outer_cover', 'comic_outer_cover')):
-        raise ValueError('Invalid outer-display cover preference.')
-    if values['comic_split_wide'] not in {'true', 'false'}:
-        raise ValueError('Invalid wide comic page preference.')
-    if values['comic_layout'] not in {'single', 'auto', 'double'}:
-        raise ValueError('Invalid comic page layout.')
     packages = json.loads(values['remote_packages'])
     if (not isinstance(packages, list) or len(packages) > 32 or any(
             not isinstance(item, dict) or set(item) != {'zip', 'remotes', 'session_only'}

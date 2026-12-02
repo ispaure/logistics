@@ -47,7 +47,7 @@ so another line can fit before the page break.
 
 `ui/metadata_actions.py` dispatches mixed EPUB and CBZ selections. `mutations.py` validates the rewritten EPUB and preserves unknown fields and retained IDs. `metadata.py` stages beside the resolved source and replaces atomically after validating its revision and the backup's digest and identity. On conflict reopen the current book. Failed cleanup preserves a replacement with a different identity. Signed books may need signing again.
 
-## Find the mobile Books & Comics panel
+## Find the mobile Books and Comics panel
 
 **Documents → Libraries → Books** uses `mobile/library_ui.py:discover_book_libraries`
 to check ordinary local roots and their first two levels for `metadata.db`.

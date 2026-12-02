@@ -29,8 +29,11 @@ from logistics_build.device_workspace_paths import DEVICE_WORKSPACES, LEGACY_DEV
 ROOT = Path(__file__).resolve().parents[1]
 OUTPUT_MARKER = '.manager-build-output'
 GIB = 1024 ** 3
-SNAPSHOT_BUDGET = 24 * GIB
-DEVICE_BUDGET = 12 * GIB  # Per platform; newest three and active/pinned work win.
+SNAPSHOT_BUDGET = 4 * GIB
+DEVICE_BUDGET = 3 * GIB  # Per platform across both workspace roots.
+COMPILER_BUDGET = 3 * GIB
+PROVIDER_BUDGET = GIB  # Per provider.
+XCODE_BUDGET = 4 * GIB
 WINDOWS_TOOL_MAX_AGE = 24 * 60 * 60
 
 RESERVED_OUTPUTS = {'firebase', 'testflight', 'mobile_app', 'logisticsmobile',
@@ -203,18 +206,27 @@ def prune_device_workspaces(root, platform, *, apply=False):
     )
 
 
-def cache_idle(path):
+def cache_idle(path, *, xcode=False):
     """Non-manager native writers do not necessarily take our operation locks."""
     try:
-        processes = subprocess.check_output(['/bin/ps', '-Ao', 'command='], text=True, timeout=15)
+        processes = subprocess.check_output(['/bin/ps', '-Ao', 'command='], text=True,
+                                            stderr=subprocess.DEVNULL, timeout=15)
     except (OSError, subprocess.SubprocessError):
         return False
     for line in processes.splitlines():
-        if re.search(r'/Xcode[^/]*\.app/Contents/MacOS/Xcode(?:\s|$)', line):
+        if xcode and re.search(r'/Xcode[^/]*\.app/Contents/MacOS/Xcode(?:\s|$)', line):
             return False
         if str(path) in line and any(word in line for word in ('xcodebuild', 'briefcase', 'gradle', 'logistics_build')):
             return False
     return True
+
+
+def snapshot_native_activity(snapshot):
+    build = snapshot / 'mobile_build/build'
+    project = build / 'logisticsmobile/ios/xcode'
+    if os.name != 'nt' and build.is_dir() and not cache_idle(snapshot, xcode=project.is_dir()):
+        return 'Native build activity cannot be ruled out'
+    return ''
 
 
 def device_intermediates(root):
@@ -228,7 +240,8 @@ def device_intermediates(root):
 def device_group_intermediates(group, spec, platform):
     for workspace in device_workspaces(spec):
         def eligible(path, workspace=workspace, platform=platform, owner=spec['eligible']):
-            if path.name != 'build' or not owner(workspace) or explicitly_pinned(workspace) or not cache_idle(workspace):
+            if (path.name != 'build' or not owner(workspace) or explicitly_pinned(workspace)
+                    or not cache_idle(workspace, xcode=platform == 'ios')):
                 return False
             prepared = workspace / 'prepared.json'
             try:
@@ -277,31 +290,32 @@ def prune_packaged_device_caches(groups, *, apply=False):
     return removed
 
 
-def snapshot_intermediates(root):
+def snapshot_intermediates(root, *, expiring=()):
     parent = Path(root) / 'mobile_build/.tools/build-manager/snapshots'
     if not parent.is_dir() or any(linked(p) for p in (parent, *parent.parents)):
         return
     for snapshot in sorted(parent.iterdir()):
-        marker = snapshot / '.manager-source.json'
-        if (linked(snapshot) or not snapshot.is_dir() or not re.fullmatch('[0-9a-f]{64}', snapshot.name)
-                or linked(marker) or not marker.is_file()):
+        if snapshot in expiring or linked(snapshot) or not snapshot.is_dir() or not owned_snapshot(snapshot):
             continue
         build = snapshot / 'mobile_build/build'
         if linked(build.parent) or linked(build):
             continue
         specs = [
-            (build / 'logisticsmobile/android/gradle/app/build', {'intermediates', 'tmp', 'generated'}),
-            (build / 'logisticsmobile/android/gradle', {'.gradle'}),
+            (build / 'logisticsmobile/android/gradle/app/build', {'intermediates', 'tmp', 'generated'}, False),
+            (build / 'logisticsmobile/android/gradle', {'.gradle'}, False),
             (build / 'logisticsmobile/ios/xcode/build', {'Logistics Mobile.build', 'XCBuildData',
-                'EagerLinkingTBDs', 'ExplicitPrecompiledModules', 'SharedPrecompiledHeaders', 'SwiftExplicitPrecompiledModules'}),
+                'EagerLinkingTBDs', 'ExplicitPrecompiledModules', 'SharedPrecompiledHeaders',
+                'SwiftExplicitPrecompiledModules'}, True),
         ]
         provider = build / 'testflight'
         if not linked(provider) and provider.is_dir():
-            specs.extend((path, {'derived'}) for path in provider.iterdir()
+            specs.extend((path, {'derived'}, True) for path in provider.iterdir()
                          if path.name.isdigit() and not linked(path) and path.is_dir())
-        for cache_root, names in specs:
-            def eligible(path, names=names, snapshot=snapshot):
-                return path.name in names and not explicitly_pinned(snapshot) and cache_idle(snapshot)
+        for cache_root, names, xcode in specs:
+            def eligible(path, names=names, snapshot=snapshot, xcode=xcode):
+                return (path.name in names and owned_snapshot(snapshot) and not explicitly_pinned(snapshot)
+                        and cache_idle(snapshot, xcode=xcode))
+
             yield ('Snapshot build caches / ' + snapshot.name[:12] + ' / ' + cache_root.relative_to(snapshot).as_posix(),
                    dict(root=cache_root, eligible=eligible, lock_path=lambda p, snapshot=snapshot: snapshot.with_suffix('.lock')))
 
@@ -359,30 +373,38 @@ def clean(root=ROOT, *, apply=False, snapshots=True, warnings=None):
     mobile = root / 'mobile_build'
     removed = []
     for provider in ('testflight', 'firebase'):
-        removed += prune(mobile / 'build' / provider, eligible=lambda p: p.name.isdigit(), order_key=lambda p: int(p.name), apply=apply)
+        removed += prune(mobile / 'build' / provider, eligible=lambda p: p.name.isdigit(),
+                         order_key=lambda p: int(p.name), max_bytes=PROVIDER_BUDGET,
+                         grace_days=1/24, apply=apply)
     removed += prune(mobile / 'build', eligible=reviewed_output, ownership_files=(OUTPUT_MARKER,), age_days=5, apply=apply)
     if snapshots:
-        removed += prune(mobile / '.tools/build-manager/snapshots',
-                         eligible=owned_snapshot, ownership_files=('.manager-source.json',),
-                         age_days=5, max_bytes=SNAPSHOT_BUDGET, grace_days=1/24,
-                         apply=apply, lock_path=lambda p: p.with_suffix('.lock'))
+        expired_snapshots = prune(mobile / '.tools/build-manager/snapshots',
+                                  eligible=owned_snapshot, ownership_files=('.manager-source.json',),
+                                  age_days=1, max_bytes=SNAPSHOT_BUDGET, grace_days=1/24,
+                                  apply=apply, protection=snapshot_native_activity,
+                                  lock_path=lambda p: p.with_suffix('.lock'))
+        removed += expired_snapshots
+        expired_devices = []
         for platform in ('ios', 'android'):
-            removed += prune_device_workspaces(root, platform, apply=apply)
+            expired_devices += prune_device_workspaces(root, platform, apply=apply)
+        removed += expired_devices
         removed += prune_legacy_android_payloads(root, apply=apply)
-        device_caches = list(device_intermediates(root))
+        expired_devices = set(map(Path, expired_devices))
+        device_caches = [(group, spec) for group, spec in device_intermediates(root)
+                         if spec['root'] not in expired_devices]
         packaged = prune_packaged_device_caches(device_caches, apply=apply)
         removed += packaged
         package_caches = {Path(path) for path in packaged}
         caches = [dict(spec, last_used=cache_access) for _, spec in device_caches
                   if spec['root'] / 'build' not in package_caches]
-        caches += [spec for _, spec in snapshot_intermediates(root)]
+        caches += [spec for _, spec in snapshot_intermediates(root, expiring=set(map(Path, expired_snapshots)))]
         caches.extend(dict(spec, last_used=lambda p: (p / COMPILER_CACHE_MARKER).stat().st_mtime)
                       for spec in compiler_cache_groups(root).values())
-        removed += prune_cache_groups(caches, age_days=1, max_bytes=12 * GIB, grace_days=1/24, apply=apply)
+        removed += prune_cache_groups(caches, age_days=1, max_bytes=COMPILER_BUDGET, grace_days=1/24, apply=apply)
         if sys.platform == 'darwin':
             from logistics_build.xcode_storage import storage_group, access_order
             try:
-                removed += prune(**storage_group(root), age_days=1, max_bytes=12 * GIB,
+                removed += prune(**storage_group(root), age_days=1, max_bytes=XCODE_BUDGET,
                                  order_key=access_order, last_used=lambda p: access_order(p)[0], apply=apply)
             except (OSError, RuntimeError, subprocess.SubprocessError) as error:
                 message = 'Xcode cache cleanup unavailable: ' + str(error)
@@ -416,7 +438,7 @@ def clean_builds(mobile):
     """Deployment helpers also run outside the UI and inside source snapshots."""
     try:
         owner = Path(os.environ.get('LOGISTICS_STORAGE_OWNER_ROOT', Path(mobile).parent))
-        removed = clean(owner, apply=True, snapshots='LOGISTICS_STORAGE_OWNER_ROOT' in os.environ)
+        removed = clean(owner, apply=True, snapshots=not (owner / '.manager-source.json').is_file())
         if removed:
             print('Build retention removed ' + str(len(removed)) + ' expired directories.', flush=True)
     except (OSError, RuntimeError) as error:
@@ -525,7 +547,7 @@ def storage_groups(root=ROOT):
         'Reviewed build outputs': dict(root=mobile / 'build', eligible=reviewed_output, ownership_files=(OUTPUT_MARKER,)),
         'Source snapshots': dict(root=mobile / '.tools/build-manager/snapshots',
             eligible=owned_snapshot, ownership_files=('.manager-source.json',),
-            lock_path=lambda p: p.with_suffix('.lock')),
+            protection=snapshot_native_activity, lock_path=lambda p: p.with_suffix('.lock')),
         **device_groups(root, 'ios'),
         **device_groups(root, 'android'),
         **scratch_groups(root),

@@ -15,6 +15,7 @@ from collections import deque
 import importlib.util
 import json
 from hashlib import sha256
+import os
 from pathlib import Path, PurePosixPath
 import shutil
 import subprocess
@@ -25,6 +26,17 @@ SOURCE_OWNERS = (
     'features/notebooks', 'features/images', 'features/lm', 'features/rclone', 'features/text_editor', 'features/notes_library', 'features/video',
 )
 BASE_DOCUMENT_MODULES = ('features/__init__.py', 'configFile.ini')
+PORTABLE_TEST_FIXTURES = (
+    'portable_documents.py',
+    'books_fixture.py',
+    'test_mobile_documents.py',
+    'test_mobile_hub.py',
+    'test_mobile_readers.py',
+    'test_mobile_chat.py',
+    'test_mobile_cloud.py',
+    'test_mobile_vault.py',
+    'test_mobile_localcrypt.py',
+)
 
 
 def load_source_modules(repo):
@@ -254,16 +266,95 @@ def captured_source_fingerprint(repo):
     return captured['source']['fingerprint']
 
 
+def copy_source(repo, original, target):
+    for path in (original, *original.parents):
+        if path == repo:
+            break
+        if path.is_symlink() or path.is_junction():
+            raise ValueError(f'Refusing linked mobile source: {original.relative_to(repo)}')
+    target.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copyfile(original, target)
+
+
+def stage_help(repo, help_root):
+    """Mirror the public wiki and its root companions into the mobile package."""
+    for page in sorted((repo / 'docs').rglob('*.md')):
+        relative = page.relative_to(repo)
+        # Match the Git/release exclusion at every depth, including feature wikis.
+        if 'mobile-evidence' not in relative.parts:
+            copy_source(repo, page, help_root / relative)
+    for name in ('README.md', 'LICENSE.md'):
+        copy_source(repo, repo / name, help_root / name)
+
+
+def public_help_source(repo, project_url):
+    """Index regular Logistics files at an already known public revision."""
+    if project_url != 'https://github.com/ispaure/logistics':
+        return None
+
+    def git(root, *args, input=None):
+        command = ['git', '--no-replace-objects', '-C', str(root), *args]
+        try:
+            return subprocess.run(command, input=input, capture_output=True, timeout=10)
+        except subprocess.TimeoutExpired:
+            return subprocess.CompletedProcess(command, 1, stdout=b'')
+
+    upstream = repo
+    origin = os.fsdecode(git(repo, 'config', '--local', '--get', 'remote.origin.url').stdout).strip()
+    # Manager snapshots are cloned from the owning checkout. Their origin refs
+    # represent local branches, so use the checkout's actual public origin refs.
+    if (repo / '.manager-source.json').is_file() and Path(origin).is_absolute():
+        upstream = Path(origin)
+        origin = os.fsdecode(git(upstream, 'config', '--local', '--get', 'remote.origin.url').stdout).strip()
+    if origin.rstrip('/').removesuffix('.git') not in {project_url, 'git@github.com:ispaure/logistics',
+                                                       'ssh://git@github.com/ispaure/logistics'}:
+        return None
+
+    branches = [f'refs/remotes/origin/{name}' for name in ('main', 'beta', 'alpha')]
+    refs = git(upstream, 'for-each-ref', '--format=%(refname)', *branches).stdout.decode().splitlines()
+    if not refs:
+        return None
+    head = git(repo, 'rev-parse', 'HEAD').stdout.decode().strip()
+    published = git(upstream, 'merge-base', head, *refs).stdout.decode().strip() if head else ''
+    if not published:
+        return None
+    tree = git(upstream, 'ls-tree', '-r', '-z', '--full-tree', published)
+    if tree.returncode:
+        return None
+
+    eligible = []
+    for entry in tree.stdout.split(b'\0'):
+        metadata, _, name = entry.partition(b'\t')
+        if not metadata.startswith((b'100644 blob ', b'100755 blob ')):
+            continue
+        try:
+            path = name.decode('utf-8')
+        except UnicodeError:
+            continue
+        parts = tuple(part.casefold() for part in PurePosixPath(path).parts)
+        if (parts[0] in {'.aws', 'addons', 'credentials', 'remotecredentials', 'software', 'test-results', 'tmp'}
+                or 'mobile-evidence' in parts or parts[:2] == ('python', 'commonutils')
+                or parts[:3] == ('python', 'features', 'emulation')):
+            continue
+        eligible.append(name)
+    if not eligible:
+        return None
+    ignored = git(repo, 'check-ignore', '--no-index', '-z', '--stdin', input=b'\0'.join(eligible) + b'\0')
+    if ignored.returncode not in (0, 1):
+        return None
+    paths = sorted(os.fsdecode(name) for name in set(eligible).difference(ignored.stdout.split(b'\0')))
+    return {'base': f'{project_url}/blob/{published}/', 'paths': paths}
+
+
 def stage(repo, destination, *, testbed=False, allow_dirty=False):
     captured_fingerprint = captured_source_fingerprint(repo)
     repo, destination = Path(repo).resolve(), Path(destination).resolve()
     app_modules, document_modules = load_source_modules(repo)
     if destination.exists():
         raise ValueError('Stage into a new directory; existing payloads are preserved.')
-    paths = ['Python/mobile', 'mobile_build', 'Python/tests/test_mobile_documents.py', 'Python/tests/test_mobile_hub.py',
-             'Python/tests/test_mobile_readers.py', 'Python/tests/test_mobile_localcrypt.py',
-             'Python/tests/test_mobile_chat.py', 'Python/tests/test_mobile_cloud.py', 'Python/tests/test_mobile_vault.py',
-             'Python/tests/portable_documents.py', 'Python/tests/books_fixture.py']
+    # Both payload types check fixture changes, even though only the testbed copies them.
+    paths = ['Python/mobile', 'mobile_build']
+    paths.extend('Python/tests/' + name for name in PORTABLE_TEST_FIXTURES)
     paths.extend('Python/' + name for name in document_modules)
     paths.extend('Python/' + owner + '/mobile_sources.json' for owner in SOURCE_OWNERS)
     paths.append('Python/services/licenses')
@@ -281,11 +372,7 @@ def stage(repo, destination, *, testbed=False, allow_dirty=False):
     spec.loader.exec_module(module)
     module.stage(shared, destination, allow_dirty=allow_dirty)
     def copy(original, relative):
-        if original.is_symlink() or any(parent.is_symlink() for parent in original.parents if parent != repo):
-            raise ValueError('Refusing linked mobile source: ' + str(relative))
-        target = destination / relative
-        target.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copyfile(original, target)
+        copy_source(repo, original, destination / relative)
     # Explicit portable dependency: local development may include this new API
     # before it is committed, without admitting arbitrary untracked shared files.
     new_shared = False
@@ -307,13 +394,12 @@ def stage(repo, destination, *, testbed=False, allow_dirty=False):
         'from mobile.app import main\n\nmain().main_loop()\n')
     for owner in SOURCE_OWNERS:
         copy(repo / 'Python' / owner / 'mobile_sources.json', Path(owner) / 'mobile_sources.json')
-    # Preserve repository-relative documentation links inside the app package.
-    for page in sorted((repo / 'docs').rglob('*.md')):
-        # Match the Git/release exclusion at every depth, including feature wikis.
-        if 'mobile-evidence' in page.relative_to(repo / 'docs').parts:
-            continue
-        copy(page, Path('mobile/help') / page.relative_to(repo))
-    copy(repo / 'README.md', Path('mobile/help/README.md'))
+    help_root = destination / 'mobile/help'
+    stage_help(repo, help_root)
+    briefcase = tomllib.loads((repo / 'mobile_build/pyproject.toml').read_text())['tool']['briefcase']
+    public_source = public_help_source(repo, briefcase.get('url'))
+    if public_source is not None:
+        (help_root / 'public-source.json').write_text(json.dumps(public_source) + '\n', encoding='utf-8')
     copy(repo / 'LICENSE.md', Path('mobile/LICENSE.md'))
     copy(shared / 'LICENSE.md', Path('commonUtils/LICENSE.md'))
     # License resources are package data, separate from the executable allowlist.
@@ -322,7 +408,7 @@ def stage(repo, destination, *, testbed=False, allow_dirty=False):
                 'python.json', 'qt-source-index.json', 'qt-source-notices.json', 'qtwebengine-source-notices.json',
                 'rclone-dependency-notices.json'}:
             copy(resource, Path('services/licenses') / resource.name)
-    config = tomllib.loads((repo / 'mobile_build/pyproject.toml').read_text())['tool']['briefcase']['app']['logisticsmobile']
+    config = briefcase['app']['logisticsmobile']
     (destination / 'mobile/open-source-dependencies.json').write_text(json.dumps({
         platform: config['requires'] + config[section]['requires']
         for platform, section in (('android', 'android'), ('ios', 'iOS'))
@@ -332,8 +418,7 @@ def stage(repo, destination, *, testbed=False, allow_dirty=False):
     # Briefcase copies package sources, not payload-root configuration files.
     copy(repo / 'Python/configFile.ini', Path('services/configFile.ini'))
     if testbed:
-        for name in ('portable_documents.py', 'books_fixture.py', 'test_mobile_documents.py', 'test_mobile_hub.py',
-                     'test_mobile_readers.py', 'test_mobile_chat.py', 'test_mobile_cloud.py', 'test_mobile_vault.py', 'test_mobile_localcrypt.py'):
+        for name in PORTABLE_TEST_FIXTURES:
             copy(repo / 'Python/tests' / name, Path(name))
     manifest = json.loads((destination / 'source.json').read_text())
     manifest['commonUtils_dirty'] = manifest.get('commonUtils_dirty', False) or new_shared

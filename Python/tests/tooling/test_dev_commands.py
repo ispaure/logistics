@@ -21,6 +21,7 @@ import unittest
 from unittest.mock import patch
 
 from Scripts import development
+from logistics_build.test_structure import inventory as classified_sources
 
 ROOT = Path(__file__).resolve().parents[3]
 spec = importlib.util.spec_from_file_location('logistics_dev_commands', ROOT / 'dev.py')
@@ -81,30 +82,39 @@ class DeveloperCommandTests(unittest.TestCase):
         import json
         from logistics_build import test_structure
         with tempfile.TemporaryDirectory() as directory:
-            root = Path(directory)
-            rows = []
-            for name, stage in (('Smoke', 'smoke'), ('Daily', 'regression'), ('Extended', 'extended')):
-                path = root / 'mobile_build/rclone_bridge' / (name.lower() + '_test.go')
-                path.parent.mkdir(parents=True, exist_ok=True)
-                path.write_text(f'func Test{name}(t *testing.T) {{}}\n')
-                rows.append(dict(owner='bridge', path=path.relative_to(root).as_posix(), stage=stage, cases=[]))
+            root = Path(directory).resolve()
+            bridge = root / 'mobile_build/rclone_bridge'
+            bridge.mkdir(parents=True)
+            (root / 'test-structure.json').write_text(json.dumps(dict(schema=1, roots=[
+                dict(owner='bridge', directory='mobile_build/rclone_bridge', patterns=['*_test.go'])])))
+            cases = (('smoke', 'TestSmoke'), ('regression', 'TestDaily'), ('extended', 'TestExtended'))
+            for stage, case in cases:
+                (bridge / (stage + '_test.go')).write_text(
+                    f'// TEST_STAGE = TestStage.{stage.upper()}\n'
+                    f'package main\nimport "testing"\nfunc {case}(t *testing.T) {{}}\n')
+            with patch.object(Path, 'read_text', autospec=True, side_effect=Path.read_text) as read:
+                rows = classified_sources(root)
+            self.assertCountEqual([call.args[0] for call in read.call_args_list],
+                                  [root / 'test-structure.json', *bridge.glob('*_test.go')])
             rows.append(dict(owner='other', path='other_test.go', stage='smoke', cases=[]))
-            for profile, names in (('smoke', ['Smoke']), ('daily', ['Smoke', 'Daily']),
-                                   ('full', ['Smoke', 'Daily', 'Extended'])):
+            for profile, count in (('smoke', 1), ('daily', 2), ('full', 3)):
                 with self.subTest(profile=profile), patch.object(test_structure, 'ROOT', root), \
                         patch.object(test_structure, 'inventory', return_value=rows), \
+                        patch.object(Path, 'read_text', side_effect=AssertionError('Do not scan Go again')), \
                         patch.object(test_structure.subprocess, 'run') as run:
                     output = StringIO()
                     with redirect_stdout(output):
                         self.assertEqual(dev.main(['test', 'bridge', '--profile', profile, '--inventory']), 0)
-                    selected = json.loads(output.getvalue())
-                    self.assertEqual([row['path'] for row in selected], [
-                        'mobile_build/rclone_bridge/' + name.lower() + '_test.go' for name in names])
+                    selected = {row['stage']: row for row in json.loads(output.getvalue())}
+                    self.assertEqual(set(selected), {stage for stage, _ in cases[:count]})
+                    for stage, name in cases[:count]:
+                        self.assertEqual(selected[stage]['path'], f'mobile_build/rclone_bridge/{stage}_test.go')
+                        self.assertEqual(selected[stage]['cases'], [dict(case=name, stage=stage, origin='module')])
                     run.assert_not_called()
                     run.return_value.returncode = 0
-                    self.assertEqual(test_structure.run_bridge(rows, profile, 'diagnostic', False), 0)
+                    self.assertEqual(dev.main(['test', 'bridge', '--profile', profile]), 0)
                     self.assertEqual([call.args[0][call.args[0].index('-run') + 1] for call in run.call_args_list],
-                                     ['^(Test' + name + ')$' for name in names])
+                                     ['^(' + name + ')$' for _, name in cases[:count]])
 
     def test_custom_environment_keeps_its_python_symlink(self):
         with tempfile.TemporaryDirectory() as directory:

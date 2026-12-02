@@ -197,6 +197,10 @@ class ProjectBrowser(qt.QWidget):
         self.proxy.unsaved_paths = {path for path, doc in documents.items() if doc.document().isModified()}
         self.tree.viewport().update()
 
+    def showEvent(self, event):
+        super().showEvent(event)
+        self.git_status.refresh()
+
     def renamed(self, directory, old_name, new_name):
         old, new = Path(directory) / old_name, Path(directory) / new_name
         retarget = getattr(self.workspace, 'retarget_documents', None)
@@ -264,6 +268,8 @@ class ProjectBrowser(qt.QWidget):
                 self.opened.emit(target)
         except (OSError, ValueError) as error:
             self.workspace.error(error)
+        else:
+            self.git_status.invalidate()
 
     def affected(self, path):
         paths = set(getattr(self.workspace, 'documents', {})) | set(getattr(self.workspace, 'pending_opens', {}))
@@ -337,6 +343,8 @@ class ProjectBrowser(qt.QWidget):
                 path.unlink()
         except OSError as error:
             self.workspace.error(error)
+        else:
+            self.git_status.invalidate()
 
     def sync_folder_watches(self):
         if self.folder_watch is None:
@@ -352,6 +360,7 @@ class ProjectBrowser(qt.QWidget):
 
     def folder_changed(self, path):
         self.changed_folders.add(path)
+        self.git_status.invalidate()
         if not self.folder_timer.isActive():
             self.folder_timer.start()
 

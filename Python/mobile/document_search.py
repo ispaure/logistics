@@ -1,4 +1,4 @@
-"""Cancellable filename-only search of the on-device document providers.
+"""Per-window lifecycle for filename-only search of on-device providers.
 
 Encrypted names and references exist only in this owner and its live widgets.
 Ordinary device names can use the persistent filename cache. Search reads no
@@ -15,10 +15,12 @@ __email__ = "marcandre.voyer@gmail.com"
 __status__ = "Production"
 
 import asyncio
-from contextlib import ExitStack, nullcontext
+from contextlib import ExitStack
+from functools import cached_property
 from pathlib import Path, PurePosixPath
 from time import monotonic
 from commonUtils.runtime.operations import OperationCancelled, check_cancelled
+from commonUtils.search.policy import SEARCH_DEBOUNCE_SECONDS
 from commonUtils.search.providers import search_resources
 from .folder_listing import FolderListing
 from .files_ui import local_read_available
@@ -48,13 +50,35 @@ def scan_local_documents(app, query, *, cancelled=lambda: False, progress=None, 
 def _scan_locations(app, roots, query, *, cancelled, progress, include_saved=True):
     failures, hits, seen = [], [], set()
 
-    def run(location, listing, load_match, phase, *, cache_pass=False):
+    def run(location, phase, *, cache_pass=False):
         label, provider = location.label, location.provider
         consumed = 0
+        cache_current = cache_pass
+        expected_directory = None
 
         def report_cache(value):
             nonlocal phase
             phase = value
+
+        def confirm_current():
+            nonlocal cache_current
+            cache_current = True
+
+        def validate_cached(path):
+            nonlocal cache_current
+            try:
+                row = location.validate(path)
+            except FileNotFoundError:
+                cache_current = False
+                raise
+            cache_current = cache_current and row['directory'] == expected_directory
+            return row
+
+        def track_type(rows):
+            nonlocal expected_directory
+            for row in rows:
+                expected_directory = row['directory']
+                yield row
 
         def report(result):
             nonlocal consumed
@@ -78,22 +102,33 @@ def _scan_locations(app, roots, query, *, cancelled, progress, include_saved=Tru
                 progress(result.scanned, phase, tuple(hits[:50]), location.name)
 
         def children(folder, *, cancelled):
-            rows = listing(folder, cancelled=cancelled, status=report_cache)
-            return (row for row in rows
-                    if app.folder_path_visible(row['path'], directory=row['directory']))
+            nonlocal cache_current
+            if cache_pass:
+                # After any gap, keep reading hints and let the storage pass
+                # check the visible tree from the root.
+                on_current = confirm_current if cache_current else None
+                cache_current = False
+                rows = location.cached(folder, cancelled=cancelled, on_current=on_current)
+            else:
+                rows = location.live(folder, cancelled=cancelled, status=report_cache)
+            visible = (row for row in rows if app.folder_path_visible(row['path'], directory=row['directory']))
+            return track_type(visible) if cache_current else visible
 
         try:
+            check_cancelled(cancelled)
             if progress is not None:
                 progress(0, phase, tuple(hits[:50]), location.name)
             result = search_resources(provider, '', query, cancelled=cancelled,
-                                      list_children=children, load_match=load_match,
+                                      list_children=children, load_match=validate_cached if cache_pass else location.reuse,
                                       progress=report if progress is not None else None)
             report(result)
             if not cache_pass:
                 failures.extend(result.errors)
+            return cache_current and result.complete
         except (OSError, ValueError):
             if not cache_pass:
                 failures.append((label, 'Location could not be searched.'))
+            return False
     # Local and Received are enumerated separately from legacy Shared to avoid aliases.
     with ExitStack() as cleanup:
         locations = []
@@ -108,12 +143,13 @@ def _scan_locations(app, roots, query, *, cancelled, progress, include_saved=Tru
                 cleanup.callback(provider.close)
             if not getattr(provider, 'remote_storage', False):
                 locations.append(_search_location(app, label, provider, cleanup))
+        pending = []
         for location in locations:
-            if location.cached is not None:
-                phase = 'crypt_cached_hints' if location.provider.private else 'cached_hints'
-                run(location, location.cached, location.validate, phase, cache_pass=True)
-        for location in locations:
-            run(location, location.live, location.reuse, 'checking_storage')
+            phase = 'crypt_cached_hints' if location.provider.private else 'cached_hints'
+            if location.cached is None or not run(location, phase, cache_pass=True):
+                pending.append(location)
+        for location in pending:
+            run(location, 'checking_storage')
     check_cancelled(cancelled)
     if not include_saved:
         return hits, failures
@@ -161,8 +197,8 @@ def _search_location(app, label, provider, cleanup):
         def live(folder, *, cancelled, status):
             return listing(folder, cancelled=cancelled, cache_status=status)
 
-        def cached(folder, *, cancelled, status):
-            return listing(folder, cancelled=cancelled, cached_only=True)
+        def cached(folder, *, cancelled, on_current):
+            return listing(folder, cancelled=cancelled, cached_only=True, on_current=on_current)
 
         return SimpleNamespace(label=label, name=name, provider=provider, live=live,
                                cached=cached, validate=validate, reuse=reuse)
@@ -177,11 +213,8 @@ def _search_location(app, label, provider, cleanup):
             return search_listing(folder, cancelled=cancelled, cache_status=status, names_only=True)
         return listing(folder, cancelled=cancelled)
 
-    def cached(folder, *, cancelled, status):
-        return cached_listing(folder, cancelled=cancelled)
-
     return SimpleNamespace(label=label, name=name, provider=provider, live=live,
-                           cached=cached if cached_listing is not None else None,
+                           cached=cached_listing,
                            validate=validate, reuse=reuse if search_listing is not None else None)
 
 
@@ -230,26 +263,134 @@ async def open_search_file(app, hit):
 
 
 class DocumentSearch:
-    def __init__(self, app, publish, publish_progress):
-        self.app, self.publish = app, publish
-        self.publish_progress = publish_progress
-        self.task = None
+    """Own one retained route and fence all publications from earlier searches."""
+
+    def __init__(self, app):
+        self.app = app
+        self.route = None
         self.scope = None
-        self.listing = FolderListing(active=lambda: app.active_host,
-            context=lambda: app.documents_query.strip(), location=lambda: None,
-            credentials=lambda: (getattr(app, 'cloud_client', None),
-                                 getattr(getattr(app, 'cloud_client', None), 'generation', None)))
+        self.task = None
+        self._pending = None
+        self._listing = FolderListing(active=self._ready, context=lambda: (self.route, self.query),
+                                      location=lambda: None, credentials=self._credentials)
 
-    def stop_local_search(self):
-        self.listing.invalidate()
-        if self.task is not None:
+    @cached_property
+    def view(self):
+        from .search_panels import DocumentSearchView
+        return DocumentSearchView(self.app, self._edit)
+
+    @property
+    def query(self):
+        return self.view.input.value.strip().casefold()
+
+    @property
+    def active(self):
+        return self.route is not None and self.route.active
+
+    def _ready(self):
+        privacy = getattr(self.app, 'screen_privacy', None)
+        return (self.active and self.app.active_host and getattr(self.app, 'scene_active', True) is not False
+                and (privacy is None or not (privacy.disposed or privacy.folder_work_paused)))
+
+    def _credentials(self):
+        client = getattr(self.app, 'cloud_client', None)
+        return client, getattr(client, 'generation', None)
+
+    def open(self, *, scope=None, destination='documents'):
+        from .search_panels import SearchRoute
+        from .scroll_edges import fill_bottom
+
+        if not self.app.active_host or not self.app.checkpoint():
+            return False
+        route = self.route
+        if self.active:
+            if route.destination == destination and self.scope == scope:
+                return route if route.show(checkpoint=False) else False
+            route.close(checkpoint=False)
+
+        self.scope = scope
+        content = self.view.mount(scope)
+        route = self.route = SearchRoute(self.app, content, destination=destination, retire=self._retire_route)
+        fill_bottom(route.view, self.view.scroll)
+        self.view.show_hint()
+        if not route.show(checkpoint=False):
+            return False
+        self.view.input.focus()
+        return route
+
+    def close(self):
+        if self.active:
+            self.route.close()
+
+    def dispose(self):
+        if self.active:
+            self.route.dispose()
+
+    def _retire_route(self):
+        self.route = self.scope = None
+        self._invalidate()
+        self.view.set_visible(False)
+        self.view.detach()
+
+    def sync_visibility(self, roots):
+        if self.active:
+            from .routes import contains
+            self.view.set_visible(bool(self._ready() and any(contains(root, self.route.view) for root in roots)))
+
+    def _invalidate(self):
+        self._listing.invalidate()
+        if self._pending is not None:
+            self._pending.cancel()
+            self._pending = None
+        if self.task is not None and not self.task.done():
             self.task.cancel()
-            self.task = None
+        self.task = None
+        self.view.clear()
 
-    def start(self, query):
-        self.stop_local_search()
+    def _edit(self, widget, **kwargs):
+        if self.active:
+            self._invalidate()
+            self._request(debounce=True)
+
+    def pause(self, *, protected):
+        if self.active:
+            self.view.set_visible(False)
+            # A completed ordinary search can keep its rows during an
+            # unprotected interruption. Pending work resumes from the query.
+            if protected or self.task is None or not self.task.done():
+                self._invalidate()
+
+    def resume(self):
+        if self._listing.work is None:
+            self._request()
+
+    def credentials_changed(self):
+        if self.active:
+            self._invalidate()
+            self.resume()
+
+    def _request(self, *, debounce=False):
+        if not self._ready():
+            return
+        query = self.query
+        if not query:
+            if not self.view.results.children:
+                self.view.show_hint()
+            return
+        work = self._listing.begin()
+        self.view.progress()
+        if debounce:
+            self._pending = self.app.loop.call_later(SEARCH_DEBOUNCE_SECONDS, self._start, work, query)
+        else:
+            self._start(work, query)
+
+    def _start(self, work, query):
+        if self._listing.work is not work:
+            return
+        self._pending = None
+        if not self._listing.accepts(work, private=True):
+            return
         scope = self.scope
-        work = self.listing.begin()
         last_report = float('-inf')
         last_location = ''
         last_cache_pass = None
@@ -259,8 +400,8 @@ class DocumentSearch:
         finished = False
 
         def display_progress(checked, cache_phase, hits, location):
-            if not finished and self.listing.accepts(work, private=True):
-                self.publish_progress(checked, cache_phase, hits, location)
+            if not finished and self._listing.accepts(work, private=True):
+                self.view.progress(checked, cache_phase, hits, location)
 
         def report(checked, cache_phase, hits, location):
             nonlocal last_report, first_match_shown, last_location, last_cache_pass
@@ -288,12 +429,12 @@ class DocumentSearch:
                     options['scope'] = scope
                 hits, failures = await asyncio.to_thread(scan_local_documents, self.app, query, **options)
                 finished = True
-                if self.listing.accepts(work, private=True):
-                    self.publish(hits, failures, checked_localcrypt_cache=checked_localcrypt_cache)
+                if self._listing.accepts(work, private=True):
+                    self.view.publish(hits, failures, checked_localcrypt_cache=checked_localcrypt_cache)
             except (asyncio.CancelledError, OperationCancelled):
                 work.cancel.set()
             except (OSError, ValueError):
                 finished = True
-                if self.listing.accepts(work, private=True):
-                    self.publish([], [('Local files', 'Search could not finish.')])
+                if self._listing.accepts(work, private=True):
+                    self.view.publish([], [('Local files', 'Search could not finish.')])
         self.task = self.app.loop.create_task(search())

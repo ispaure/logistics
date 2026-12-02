@@ -226,11 +226,11 @@ class ProjectBrowserTests(QtTestCase):
             self.wait_until(lambda: 'staged' in browser.proxy.git_changes[new][1])
             self.assertIn('staged', data(new, tooltip))
             (root / 'edited.py').write_text('original\n')
+            self.app.applicationStateChanged.emit(qt.Qt.ApplicationState.ApplicationActive)
             self.wait_until(lambda: root / 'edited.py' not in browser.proxy.git_changes)
             self.assertIsNone(data(root / 'edited.py', foreground))
 
     def test_git_status_worker_start_failure_clears_stale_colors_and_retries(self):
-        from unittest.mock import patch
         from features.ide.ui import git_status
         with self.temporary_directory() as directory:
             root = Path(directory).resolve()
@@ -239,29 +239,138 @@ class ProjectBrowserTests(QtTestCase):
             subprocess.run(['git', '-C', str(root), 'init'], check=True, capture_output=True)
             owner = qt.QWidget()
             browser = ProjectBrowser(Project('test', str(root), autosave='off'), owner)
-            self.wait_until(lambda: path in browser.proxy.git_changes and browser.git_status.future is None)
+            worktree = git_status._worktrees[root]
+            self.wait_until(lambda: path in browser.proxy.git_changes and not worktree.dirty)
             for error in (OSError('synthetic start failure'), RuntimeError()):
                 with self.subTest(error=type(error).__name__):
                     with patch.object(git_status._executor, 'submit', side_effect=error):
                         browser.git_status.refresh()
+                        self.wait_until(lambda: not browser.proxy.git_changes)
                     self.assertEqual(browser.proxy.git_changes, {})
-                    self.assertIsNone(browser.git_status.future)
-                    self.assertEqual(browser.git_status.pending, [])
-                    self.assertTrue(browser.git_status.timer.isActive())
+                    self.assertIsNone(worktree.future)
+                    self.assertTrue(worktree.fallback.isActive())
                     browser.git_status.refresh()
                     self.wait_until(lambda: path in browser.proxy.git_changes
-                                    and browser.git_status.future is None)
+                                    and worktree.future is None)
             self.assertEqual(path.read_text(), 'fixture')
 
     def test_non_git_project_has_no_status_colors(self):
+        from features.ide.ui import git_status
+
         with self.temporary_directory() as directory:
             root = Path(directory).resolve()
             self.enterContext(patch.dict(os.environ, GIT_CEILING_DIRECTORIES=str(root.parent)))
             (root / 'file.py').touch()
             owner = qt.QWidget()
             browser = ProjectBrowser(Project('test', str(root), autosave='off'), owner)
-            self.wait_until(lambda: browser.git_status.future is None)
+            worktree = git_status._worktrees[git_status._worktree_key(root)]
+            self.wait_until(lambda: worktree.future is None and not worktree.dirty)
             self.assertEqual(browser.proxy.git_changes, {})
+
+    def test_git_status_shares_worktree_read_and_filters_by_project(self):
+        from features.git.runner import GitRunner
+        from features.ide.ui import git_status
+
+        with self.temporary_directory() as directory:
+            root = Path(directory).resolve()
+            subprocess.run(['git', '-C', str(root), 'init'], check=True, capture_output=True)
+            nested = root / 'nested'
+            nested.mkdir()
+            inside, outside = nested / 'file.py', root / 'outside.py'
+            inside.write_text('original\n')
+            outside.touch()
+            owner = qt.QWidget()
+            browsers = [ProjectBrowser(Project('test', str(path), autosave='off'), owner)
+                        for path in (root, root, nested)]
+            worktree = git_status._worktrees[root]
+            self.wait_until(lambda: inside in browsers[2].proxy.git_changes
+                            and worktree.future is None and not worktree.dirty)
+
+            subprocess.run(['git', '-C', str(root), 'add', str(inside)], check=True, capture_output=True)
+            inside.write_text('edited after staging\n')
+            status_calls = []
+            run = GitRunner.run
+
+            def tracked_run(runner, arguments, **kwargs):
+                if 'status' in arguments:
+                    status_calls.append(kwargs['cwd'])
+                return run(runner, arguments, **kwargs)
+
+            with patch.object(GitRunner, 'run', tracked_run):
+                for _ in range(3):
+                    for browser in browsers:
+                        browser.git_status.refresh()
+                self.wait_until(lambda: all('staged and unstaged' in browser.proxy.git_changes[inside][1]
+                                            for browser in browsers)
+                                and worktree.future is None and not worktree.dirty)
+            self.assertEqual(status_calls, [root])
+            self.assertIn(outside, browsers[0].proxy.git_changes)
+            self.assertEqual(browsers[0].proxy.git_changes, browsers[1].proxy.git_changes)
+            self.assertEqual(set(browsers[2].proxy.git_changes), {inside})
+
+    def test_git_status_fallback_picks_up_unwatched_external_changes(self):
+        from features.ide.ui import git_status
+
+        with self.temporary_directory() as directory:
+            root = Path(directory).resolve()
+            subprocess.run(['git', '-C', str(root), 'init'], check=True, capture_output=True)
+            nested = root / 'unexpanded'
+            nested.mkdir()
+            path = nested / 'file.py'
+            path.touch()
+            owner = qt.QWidget()
+            browser = ProjectBrowser(Project('test', str(root), autosave='off'), owner)
+            worktree = git_status._worktrees[root]
+            self.wait_until(lambda: path in browser.proxy.git_changes
+                            and worktree.future is None and not worktree.dirty)
+            self.assertIn('untracked', browser.proxy.git_changes[path][1])
+            subprocess.run(['git', '-C', str(root), 'add', str(path)], check=True, capture_output=True)
+            fallback_fired = []
+            worktree.fallback.timeout.connect(lambda: fallback_fired.append(True))
+            worktree.fallback.setSingleShot(True)
+            worktree.fallback.start(100)
+            self.wait_until(lambda: fallback_fired and '(staged)' in browser.proxy.git_changes[path][1])
+
+    def test_git_status_retries_mid_scan_and_cancels_after_last_browser(self):
+        from threading import Event
+        from features.ide.ui import git_status
+
+        with self.temporary_directory() as directory:
+            root = Path(directory).resolve()
+            subprocess.run(['git', '-C', str(root), 'init'], check=True, capture_output=True)
+            path = root / 'fixture.py'
+            path.touch()
+            release_first = Event()
+            scans = []
+
+            def scan(roots, cancel):
+                scans.append((roots, cancel))
+                if len(scans) == 1:
+                    release_first.wait(5)
+                else:
+                    cancel.wait(5)
+                return {root: {path: ('add', 'Untracked')}}
+
+            with patch.object(git_status, '_read_statuses', scan):
+                owners = [qt.QWidget(), qt.QWidget()]
+                browsers = [ProjectBrowser(Project('test', str(root), autosave='off'), owner)
+                            for owner in owners]
+                worktree = git_status._worktrees[root]
+                try:
+                    self.wait_until(lambda: len(scans) == 1)
+                    for browser in browsers:
+                        browser.git_status.invalidate()
+                    browsers[0].git_status.stop()
+                    self.assertFalse(worktree.cancel.is_set())
+                    release_first.set()
+                    self.wait_until(lambda: len(scans) == 2 and path in browsers[1].proxy.git_changes)
+                    owners[1].deleteLater()
+                    self.wait_until(worktree.cancel.is_set, drain_deferred=True)
+                    self.assertNotIn(root, git_status._worktrees)
+                    self.assertEqual(scans, [((root,), worktree.cancel)] * 2)
+                finally:
+                    release_first.set()
+                    worktree.cancel.set()
 
     def test_inline_rename_uses_filename_without_status_label_and_escape_cancels(self):
         from PySide6.QtTest import QTest

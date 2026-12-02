@@ -31,6 +31,22 @@ from services.documents.locations import _unlinked
 MAX_FILE = 1024 * 1024 * 1024
 MAX_FILES = 100
 
+# ReceiveActivity and LogisticsIncomingFiles stage one file per delivery. A
+# same-queue rename makes both the payload and its UTF-8 metadata visible.
+_QUEUE_DIRECTORY = 'Incoming'
+_DELIVERY_NAME = re.compile(r'[0-9a-fA-F-]{32,36}\.(partial|ready)')
+_PAYLOAD_FILE = 'payload'
+_METADATA_FILE = 'metadata.json'
+_NAME_FIELD = 'name'
+_FAILURE_MARKER = 'failed'
+
+# Consumer-owned state. A receipt pins the chosen destination and the content
+# identity before publication so a retry can retire an already-published file.
+_CONSUMER_LOCK = '.consumer.lock'
+_RECEIPT_FILE = 'receipt.json'
+_RECEIPT_FIELDS = {_NAME_FIELD, 'sha256', 'size'}
+_MAX_RECORD_BYTES = 4096
+
 
 RECEIVED_FILES = 'Received Files'
 
@@ -55,9 +71,9 @@ def valid_name(name):
 
 def _read_json(path):
     path = _unlinked(path)
-    if not path.is_file() or path.stat().st_size > 4096:
+    if not path.is_file() or path.stat().st_size > _MAX_RECORD_BYTES:
         raise ValueError('Invalid incoming record.')
-    return json.loads(path.read_text())
+    return json.loads(path.read_text(encoding='utf-8'))
 
 
 def _digest(path):
@@ -80,19 +96,19 @@ def _digest(path):
 
 
 def _publish(delivery, inbox, *, reserved=lambda name: False):
-    record = _read_json(delivery / 'metadata.json')
-    if not isinstance(record, dict) or set(record) != {'name'}:
+    record = _read_json(delivery / _METADATA_FILE)
+    if not isinstance(record, dict) or set(record) != {_NAME_FIELD}:
         raise ValueError('Invalid incoming record.')
-    name = valid_name(record['name'])
-    source = _unlinked(delivery / 'payload')
+    name = valid_name(record[_NAME_FIELD])
+    source = _unlinked(delivery / _PAYLOAD_FILE)
     digest, size = _digest(source)
-    receipt_path = delivery / 'receipt.json'
+    receipt_path = delivery / _RECEIPT_FILE
     if receipt_path.exists():
         receipt = _read_json(receipt_path)
-        if (not isinstance(receipt, dict) or set(receipt) != {'name', 'sha256', 'size'}
+        if (not isinstance(receipt, dict) or set(receipt) != _RECEIPT_FIELDS
                 or receipt['sha256'] != digest or receipt['size'] != size):
             raise ValueError('Incoming file changed before publication.')
-        name = valid_name(receipt['name'])
+        name = valid_name(receipt[_NAME_FIELD])
     else:
         original = Path(name)
         for number in range(10000):
@@ -107,7 +123,7 @@ def _publish(delivery, inbox, *, reserved=lambda name: False):
                 break
         else:
             raise FileExistsError('Too many incoming files with this name.')
-        atomic_write_json(receipt_path, dict(name=name, sha256=digest, size=size), durable_directory=True)
+        atomic_write_json(receipt_path, {_NAME_FIELD: name, 'sha256': digest, 'size': size}, durable_directory=True)
     if reserved(name):
         raise ValueError('The incoming filename is reserved.')
     destination = _unlinked(inbox / name)
@@ -152,26 +168,27 @@ def consume(queue, inbox, *, failed_deliveries=None, reserved=lambda name: False
     if not queue.exists():
         return 0, 0
     saved = failed = 0
-    with _unlinked(queue / '.consumer.lock').open('a') as lock:
+    with _unlinked(queue / _CONSUMER_LOCK).open('a') as lock:
         try:
             fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         except BlockingIOError:
             return 0, 0
-        failure = _unlinked(queue / 'failed')
+        failure = _unlinked(queue / _FAILURE_MARKER)
         if failure.exists():
             failed += 1
             failure.unlink()
         admitted = 0
         for delivery in sorted(islice(queue.iterdir(), 1000)):
-            if re.fullmatch(r'[0-9a-fA-F-]{32,36}\.partial', delivery.name):
+            match = _DELIVERY_NAME.fullmatch(delivery.name)
+            if match is None:
+                continue
+            if match[1] == 'partial':
                 try:
                     _unlinked(delivery)
                     if time.time() - delivery.stat().st_mtime > 24 * 60 * 60:
                         shutil.rmtree(delivery)
                 except (OSError, ValueError):
                     failed += 1
-                continue
-            if not re.fullmatch(r'[0-9a-fA-F-]{32,36}\.ready', delivery.name):
                 continue
             if failed_deliveries is not None and delivery.name in failed_deliveries:
                 continue
@@ -191,7 +208,7 @@ def consume(queue, inbox, *, failed_deliveries=None, reserved=lambda name: False
 
 def native_queues(app):
     if type(app._impl).__module__.startswith('toga_android.'):
-        return [Path(str(app._impl.native.getNoBackupFilesDir().getAbsolutePath())) / 'Incoming']
+        return [Path(str(app._impl.native.getNoBackupFilesDir().getAbsolutePath())) / _QUEUE_DIRECTORY]
     if type(app._impl).__module__.startswith('toga_iOS.'):
         from rubicon.objc import ObjCClass
         receiver = ObjCClass('LogisticsIncomingFiles')

@@ -284,9 +284,9 @@ class CryptFiles(CryptNoteLookup, CryptContentProvider, LocalFiles):
             self.relative(path), cancelled=cancelled, from_inventory=self._list_inventory,
             locate=self._locate_listing_folder, cache_status=cache_status, names_only=names_only)
 
-    def cached_search_listing(self, path, *, cancelled):
+    def cached_search_listing(self, path, *, cancelled, on_current=None):
         return self._directory_index.cached_listing(
-            self.relative(path), cancelled=cancelled, locate=self._locate_listing_folder)
+            self.relative(path), cancelled=cancelled, locate=self._locate_listing_folder, on_current=on_current)
 
     def list(self, path='', *, cancelled=lambda: False):
         path = self.relative(path)

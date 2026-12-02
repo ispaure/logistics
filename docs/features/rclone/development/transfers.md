@@ -192,7 +192,17 @@ Old `transfers.sync._watch_transfer` and `transfers.progress.add_removal_statist
 
 ## Python–Go boundary
 
-`mobile/bridge_protocol.py` validates wire envelopes, sizes and outcomes; `CloudClient` frees native replies before validation. Go `protocol.go` handles admission, `requests.go` dispatches and `operation_scope.go` owns cancellation/publication. Keep intentional Python/native size differences in `mobile_build/rclone_bridge/protocol_contract.json`.
+`mobile/bridge_protocol.py` validates wire envelopes, sizes and outcomes.
+`CloudClient` frees the native buffer after decoding and before returning or
+publishing the result. Go `protocol.go` handles admission, `requests.go`
+dispatches and `operation_scope.go` owns cancellation and publication.
+
+`mobile_build/rclone_bridge/protocol_contract.json` holds synthetic request and
+reply examples for thumbnails and credential operations. The Go checks
+dispatch requests and verify reply fields and error codes. The mobile host
+checks use the same replies to verify Python serialization, exception mapping
+and credential publication. Record the reason for each intentional difference
+between the Python and Go encoded request limits in the fixture.
 
 ## Mobile transfer appearance
 

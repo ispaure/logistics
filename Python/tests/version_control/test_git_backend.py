@@ -92,6 +92,23 @@ class GitBackendTests(unittest.TestCase):
         self.assertEqual(snapshot.template_text, '')
         self.assertIn('Could not read commit template', snapshot.template_warning)
 
+    def test_remote_edit_reads_original_url_and_rejects_concurrent_url_changes(self):
+        self.repo.run(['config', 'url.https://example.invalid/.insteadOf', 'shortcut:'])
+        self.repo.remote_add('origin', 'shortcut:owner/project.git')
+        original = self.repo.settings()
+        url, revision = self.repo.remote_config('origin')
+        self.assertEqual(url, 'shortcut:owner/project.git')
+        self.assertEqual(original['remotes']['origin'], url)
+        self.assertEqual(self.repo.remote_details('origin'), 'https://example.invalid/owner/project.git')
+
+        self.repo.run(['remote', 'set-url', '--add', 'origin', '/example/second.git'])
+        with self.assertRaisesRegex(GitError, 'remote URL changed'):
+            self.repo.remote_set_url('origin', 'shortcut:elsewhere.git', expected_revision=revision)
+        with self.assertRaisesRegex(GitError, 'settings changed'):
+            self.repo.save_settings({'original': original, 'local': original['local'],
+                'template_mode': 'inherit', 'template_text': '', 'remotes': original['remotes']})
+        self.assertEqual(self.repo.remote_config('origin')[0], url)
+
     def test_search_history_fields_dates_and_deleted_paths(self):
         first = self.commit('nested/special[1].txt', 'first', 'First message\n\nUnique body text')
         self.repo.create_branch('feature/topic')
@@ -114,6 +131,17 @@ class GitBackendTests(unittest.TestCase):
         self.assertEqual(self.repo.search_history('', since='2099-01-01', until='2099-12-31'), [])
         with self.assertRaisesRegex(GitError, 'From date'):
             self.repo.search_history('', since='2099-01-01', until='1980-01-01')
+
+    def test_history_search_crosses_a_backdated_tip_to_find_in_range_ancestors(self):
+        from unittest.mock import patch
+        with patch.dict(os.environ, {'GIT_COMMITTER_DATE': '2024-03-10T12:00:00Z'}):
+            expected = self.commit('match.txt', message='Target in requested dates')
+        with patch.dict(os.environ, {'GIT_COMMITTER_DATE': '2000-01-01T12:00:00Z'}):
+            self.commit('unrelated.txt', message='Backdated tip')
+        for query, mode in [('Target', 'Commit Message'), ('match.txt', 'File Changes'), (expected[:8], 'Commit SHA')]:
+            with self.subTest(mode=mode):
+                self.assertEqual([commit.oid for commit in self.repo.search_history(
+                    query, mode, '2024-03-01', '2024-03-31')], [expected])
 
     def test_hunk_stage_unstage_discard_and_stale_preview(self):
         lines = [f'Line {i}\n' for i in range(50)]
@@ -319,6 +347,39 @@ class GitBackendTests(unittest.TestCase):
         self.assertFalse(self.repo.operation())
         self.assertEqual(len(self.repo.history()[0].parents), 2)
 
+    def test_stash_action_refuses_a_reordered_stash_list(self):
+        self.commit()
+        self.write(content='first stash\n')
+        self.repo.stash_save('First stash')
+        ref, oid, _ = self.repo.snapshot().stashes[0]
+        self.write(content='second stash\n')
+        self.repo.stash_save('Second stash')
+        with self.assertRaisesRegex(GitError, 'stash list changed'):
+            self.repo.stash_action('drop', ref, expected_oid=oid)
+        self.assertEqual(len(self.repo.snapshot().stashes), 2)
+        self.assertFalse(self.repo.status().changes)
+
+    def test_stash_apply_can_restore_both_staged_and_unstaged_changes(self):
+        self.commit()
+        self.write(content='Staged edit\n')
+        self.repo.stage(['file.txt'])
+        self.write(content='Unstaged edit\n')
+        self.repo.stash_save('Mixed changes')
+        ref, oid, _ = self.repo.snapshot().stashes[0]
+        self.repo.stash_action('apply', ref, expected_oid=oid, restore_index=True)
+        change, = self.repo.status().changes
+        self.assertTrue(change.staged and change.unstaged)
+        self.assertEqual(self.repo.run(['show', ':file.txt']).stdout, b'Staged edit\n')
+        self.assertEqual((self.repo.path / 'file.txt').read_text(), 'Unstaged edit\n')
+        self.assertEqual(self.repo.snapshot().stashes[0][1], oid)
+
+    def test_amend_refuses_to_replace_a_new_commit_on_the_same_branch(self):
+        reviewed = self.commit()
+        latest = self.commit('second.txt', message='New tip')
+        with self.assertRaisesRegex(GitError, 'HEAD changed'):
+            self.repo.commit('Unexpected rewrite', amend=True, expected_head=reviewed)
+        self.assertEqual(self.repo.status().oid, latest)
+
     def test_abort_conflicting_merge(self):
         self.commit()
         self.repo.create_branch('other')
@@ -355,6 +416,110 @@ class GitBackendTests(unittest.TestCase):
     def test_clone_refuses_nonempty_destination(self):
         self.commit()
         with self.assertRaises(GitError): clone(str(self.repo.path), self.repo.path)
+
+    def test_remote_branch_ending_in_head_can_track_but_symbolic_alias_cannot(self):
+        first = self.commit()
+        bare = self.root / 'remote.git'
+        self.repo.runner.run(['init', '--bare', '--initial-branch=main', str(bare)])
+        self.repo.remote_add('origin', str(bare))
+        self.repo.push('origin', 'main')
+        self.repo.push('origin', 'feature/HEAD', set_upstream=False)
+        self.repo.run(['remote', 'set-head', 'origin', 'main'])
+        refs = {ref.name: ref for ref in self.repo.refs()}
+        alias = 'refs/remotes/origin/HEAD'
+        remote = 'refs/remotes/origin/feature/HEAD'
+        self.assertEqual(refs[alias].symbolic_target, 'refs/remotes/origin/main')
+        self.assertEqual(refs[remote].symbolic_target, '')
+        with self.assertRaisesRegex(GitError, 'explicit remote branch'):
+            self.repo.set_upstream('main', alias)
+        self.repo.set_upstream('main', remote)
+        self.assertEqual(self.repo.status().upstream, 'origin/feature/HEAD')
+        self.repo.clear_upstream('main')
+        self.assertFalse(self.repo.status().upstream)
+        self.repo.checkout_tracking('local-feature', 'origin/feature/HEAD')
+        self.assertEqual(self.repo.status().oid, first)
+        self.assertEqual(self.repo.status().upstream, 'origin/feature/HEAD')
+
+    def test_pull_strategy_overrides_conflicting_local_git_config(self):
+        self.commit()
+        bare = self.root / 'remote.git'
+        self.repo.runner.run(['init', '--bare', '--initial-branch=main', str(bare)])
+        self.repo.remote_add('origin', str(bare))
+        self.repo.push('origin', 'main')
+        copy = Repository(clone(str(bare), self.root / 'copy'))
+        copy.set_identity('Pull Test', 'pull@example.invalid')
+        copy.run(['config', 'commit.gpgsign', 'false'])
+        (copy.path / 'local.txt').write_text('Independent local changes\n')
+        copy.stage(['local.txt'])
+        copy.commit('Local change')
+        local = copy.status().oid
+        copy.create_branch('rebase-check', switch=False)
+        copy.set_upstream('rebase-check', 'refs/remotes/origin/main')
+        remote = self.commit('remote.txt', content='Independent remote changes\n')
+        self.repo.push()
+
+        copy.run(['config', 'pull.rebase', 'true'])
+        with self.assertRaises(GitError):
+            copy.pull('ff-only')
+        self.assertEqual(copy.status().oid, local)
+        copy.run(['config', 'pull.ff', 'only'])
+        copy.pull('merge')
+        metadata = copy.commit_metadata(copy.status().oid)
+        self.assertEqual(metadata['parents'].split(), [local, remote])
+
+        copy.switch('rebase-check')
+        copy.pull('rebase')
+        metadata = copy.commit_metadata(copy.status().oid)
+        self.assertEqual(metadata['parents'], remote)
+        self.assertTrue((copy.path / 'local.txt').exists())
+
+    def test_push_after_commit_keeps_an_existing_differently_named_upstream(self):
+        first = self.commit()
+        bare = self.root / 'remote.git'
+        self.repo.runner.run(['init', '--bare', str(bare)])
+        self.repo.remote_add('origin', str(bare))
+        self.repo.push('origin', 'review/main')
+        current = self.commit(content='New commit\n')
+        self.repo.push_current_to_origin('main')
+        refs = Repository(bare).run(['show-ref', '--heads']).stdout.decode().splitlines()
+        self.assertIn(f'{first} refs/heads/review/main', refs)
+        self.assertIn(f'{current} refs/heads/main', refs)
+        self.assertEqual(self.repo.status().upstream, 'origin/review/main')
+
+    def test_force_push_uses_reviewed_tip_after_tracking_ref_updates(self):
+        first = self.commit()
+        bare = self.root / 'remote.git'
+        self.repo.runner.run(['init', '--bare', str(bare)])
+        self.repo.remote_add('origin', str(bare))
+        self.repo.push('origin', 'main')
+        lease = (self.repo.status().upstream, self.repo.snapshot().upstream_oid)
+        self.assertEqual(lease, ('origin/main', first))
+
+        self.repo.create_branch('other')
+        updated = self.commit('other.txt', 'Another writer\n')
+        self.repo.push('origin', 'main', set_upstream=False)
+        self.repo.switch('main')
+        self.repo.fetch()
+        self.assertEqual(self.repo.snapshot().upstream_oid, updated)
+        self.commit('local.txt', 'Independent update\n')
+        with self.assertRaises(GitError):
+            self.repo.push(force_with_lease=True, lease=lease)
+        self.assertEqual(Repository(bare).run(['rev-parse', 'refs/heads/main']).stdout.decode().strip(), updated)
+
+    def test_merge_cherry_pick_and_revert_use_the_selected_mainline(self):
+        self.commit()
+        self.repo.create_branch('feature')
+        self.commit('feature.txt', 'Feature\n')
+        self.repo.switch('main')
+        parent = self.commit('main.txt', 'Main\n')
+        self.repo.merge('feature')
+        merge = self.repo.status().oid
+        self.repo.create_branch('replay', start_oid=parent)
+        self.repo.cherry_pick(merge, mainline=1)
+        feature = self.repo.path / 'feature.txt'
+        self.assertEqual(feature.read_text(), 'Feature\n')
+        self.repo.revert(merge, mainline=1)
+        self.assertFalse(feature.exists())
 
     def test_push_only_updates_current_upstream_even_with_matching_config(self):
         first = self.commit()

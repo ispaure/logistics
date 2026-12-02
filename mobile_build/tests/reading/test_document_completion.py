@@ -15,6 +15,7 @@ from mobile.document_completion import commands, file_commands, item_progress, l
 from mobile_build.native_tests.tests.logisticsmobile.fixtures import make_books
 from services.documents.help_history import is_documentation
 from services.documents.storage import FileItem
+from services.mobile_features import document_feature
 
 TEST_STAGE = TestStage.REGRESSION
 
@@ -27,6 +28,29 @@ class DocumentCompletionTests(TestCase):
 
     def item(self, path):
         return FileItem(self.provider, path.name)
+
+    def test_feature_admission_and_completion_use_different_format_policies(self):
+        for name, kind, feature, tracked in (
+            ('Nested/Issue.ZIP', None, 'comics', None),
+            ('Nested/Issue.ZIP', 'comic', 'comics', '.zip'),
+            ('Nested/Issue.ZIP', 'archive', 'archives', None),
+            ('Issue.CBZ', None, 'comics', '.cbz'),
+            ('Issue.CBR', 'comic', 'comics', None),
+            ('Book.EPUB', None, 'books', '.epub'),
+            ('Report.PDF', None, 'pdf', '.pdf'),
+            ('Movie.MKV', None, 'video', 'video'),
+            ('Movie.MKV', 'archive', 'archives', 'video'),
+            ('Opaque download key', 'video', 'video', 'video'),
+            ('Sketch.RMDOC', None, 'notebooks', None),
+            ('Picture.GIF', None, 'images', None),
+            ('Notes.PY', None, 'text_editor', None),
+            ('Notes.PY', 'pdf', 'pdf', None),
+            ('Unknown.data', None, None, None),
+        ):
+            with self.subTest(name=name, kind=kind):
+                path = self.root / name
+                self.assertEqual(document_feature(path, kind), feature)
+                self.assertEqual(tracked_kind(path, kind), tracked)
 
     def test_marking_read_preserves_the_locator_and_unread_resets_it(self):
         epub, comic = make_books(self.root)

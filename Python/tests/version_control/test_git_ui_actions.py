@@ -79,11 +79,14 @@ class GitUIActionsTests(GitUIFixture, QtTestCase):
         self.assertEqual(self.repo.status().ahead, 0)
 
     def test_push_options_force_confirmation_and_busy_guards(self):
-        from dataclasses import replace
         self.commit_fixture()
         self.open()
         snapshot = self.page.snapshot
-        self.page._render(replace(snapshot, status=replace(snapshot.status, upstream='origin/main')))
+        target = self.root / 'origin.git'
+        self.repo.runner.run(['init', '--bare', str(target)])
+        self.repo.remote_add('origin', str(target))
+        self.repo.push('origin', 'main')
+        self.page.refresh(); self.wait()
         self.assertFalse(self.page.force_push_action.isVisible())
         self.page.preferences.options['allow_force_push'] = True
         self.page.apply_preferences()
@@ -97,6 +100,7 @@ class GitUIActionsTests(GitUIFixture, QtTestCase):
                 patch.object(self.page.commands, 'dispatch') as dispatch:
             self.page.force_push_action.trigger()
             self.assertTrue(dispatch.call_args.kwargs['force_with_lease'])
+            self.assertEqual(dispatch.call_args.kwargs['lease'], ('origin/main', self.repo.status().oid))
             self.assertEqual(dispatch.call_args.kwargs['branch'], 'main')
         self.page._set_busy(True)
         self.assertFalse(self.page.publish_action.isEnabled())
@@ -152,6 +156,65 @@ class GitUIActionsTests(GitUIFixture, QtTestCase):
         import shlex
         command = 'cd' if os.sys.platform == 'win32' else f'cd -- {shlex.quote(str(self.page.path))} && pwd'
         launch.assert_called_once_with(command, str(self.page.path))
+
+    def test_amend_allows_message_only_and_keeps_the_old_message_when_blank(self):
+        self.commit_fixture()
+        self.open()
+        changes = self.page.changes
+        tree = self.repo.run(['rev-parse', 'HEAD^{tree}']).stdout
+        self.assertFalse(changes.commit_button.isEnabled())
+        changes.amend.setChecked(True)
+        self.assertTrue(changes.commit_button.isEnabled())
+        with patch.object(self.page, '_confirm', return_value=True):
+            changes.commit_button.click()
+            self.wait()
+            self.assertEqual(self.repo.commit_metadata(self.repo.status().oid)['message'].strip(), 'First')
+            changes.amend.setChecked(True)
+            changes.message.setPlainText('Rewritten subject')
+            changes.commit_button.click()
+            self.wait()
+        self.assertEqual(self.repo.commit_metadata(self.repo.status().oid)['message'].strip(), 'Rewritten subject')
+        self.assertEqual(self.repo.run(['rev-parse', 'HEAD^{tree}']).stdout, tree)
+
+    def test_cancelling_stage_restores_checkbox_and_preview_stages_one_file(self):
+        for name in ('first.txt', 'second.txt'):
+            (self.repo.path / name).write_text(name)
+        self.page.preferences.options['auto_refresh'] = False
+        self.open()
+        changes = self.page.changes
+        first = changes.unstaged_files.topLevelItem(0)
+        self.page.preferences.options['confirm_stage'] = True
+        with patch.object(self.page, '_confirm', return_value=False):
+            first.setCheckState(0, qt.Qt.CheckState.Checked)
+        self.assertEqual(first.checkState(0), qt.Qt.CheckState.Unchecked)
+        self.assertFalse(any(change.staged for change in self.repo.status().changes))
+
+        changes.unstaged_files.setCurrentItem(first)
+        self.wait()
+        changes.unstaged_files.topLevelItem(1).setSelected(True)
+        with patch.object(self.page, '_confirm', return_value=True):
+            self.page.preview.stage_button.click()
+            self.wait()
+        self.assertEqual([change.path for change in self.repo.status().changes if change.staged], ['first.txt'])
+        self.assertEqual(self.page.preview.title.text(), 'Staged: first.txt')
+
+    def test_staged_rename_and_unstaged_edits_use_their_own_paths(self):
+        self.commit_fixture()
+        self.repo.run(['mv', 'file.txt', 'renamed.txt'])
+        renamed = self.repo.path / 'renamed.txt'
+        renamed.write_text('additional edit\n')
+        self.open()
+        tree = self.page.changes.staged_files
+        tree.setCurrentItem(tree.topLevelItem(0))
+        self.wait()
+        self.assertIn('rename from file.txt', self.page.preview.raw_patch)
+        tree = self.page.changes.unstaged_files
+        tree.setCurrentItem(tree.topLevelItem(0))
+        self.wait()
+        self.page.preview.stage_button.click()
+        self.wait()
+        self.assertEqual(self.repo.run(['show', ':renamed.txt']).stdout, b'additional edit\n')
+        self.assertFalse(any(change.unstaged for change in self.repo.status().changes))
 
     def test_repository_settings_dialog_saves_without_overwriting_draft(self):
         from features.git.ui.settings import RepositorySettingsDialog

@@ -42,7 +42,7 @@ The **Upload** confirmation stays disabled pending physical qualification of fol
 
 Use **Open .rmdoc…** or select its entry in Notebooks to resume retained edits. **Import copy…** creates a separate editable draft. If the source changed or is unavailable, use **Save As** to save the recovered draft to a new location. Private drafts stay in memory until saved. LocalCrypt verifies ciphertext before publication and asks before writing a decrypted export. Cloud notebook editing is unavailable.
 
-## Paper Pro / Move brush settings
+## Paper Pro and Move brush settings
 
 Pens, pencils and paintbrush offer nine opaque colors. Highlighter uses tints and one **Fixed** width. Shader uses pressure and builds translucent color with overlapping strokes. Other brushes use **Thin**, **Medium** or **Thick**. Tilt a supported stylus with Pencil for broader shading. Fineliner and Mechanical Pencil keep an even width. Other writing tools respond to pressure, and Calligraphy responds to direction. Per-brush colors follow saved notebook positions.
 

@@ -47,11 +47,11 @@ Use **Open-source licenses** in Settings to read installed notices offline.
 
 | File | What it controls |
 | --- | --- |
-| [launch_config.ini](../../launch_config.ini) | Launcher and startup paths |
-| [Python/configFile.ini](../../Python/configFile.ini) | Managed folders, resource paths and exclusions |
+| [launch_config.ini](../../launch_config.ini?checkout) | Launcher and startup paths |
+| [Python/configFile.ini](../../Python/configFile.ini?checkout) | Managed folders, resource paths and exclusions |
 | `Python/features/<feature>/config.ini` | Defaults for that feature |
 | remoteConfig.ini in a managed folder | Settings for that integration or folder |
-| [Python/software_manifest.json](../../Python/software_manifest.json) | Pinned public software downloads |
+| [Python/software_manifest.json](../../Python/software_manifest.json?checkout) | Pinned public software downloads |
 
 Each feature defines how its folder settings apply. See
 [Archives](../features/archives/user/user.md) and

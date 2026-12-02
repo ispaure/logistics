@@ -49,11 +49,18 @@ handles scope switching and history.
 ## Mobile packaging
 
 `mobile_build/tools.py` mirrors the root wiki into `mobile/help/docs/` and
-copies the root README into `mobile/help/`.
-Settings opens `docs/user_mobile/user_mobile.md`. Relative wiki links stay
-in the bundled tree. Links to source and the commonUtils wiki require a checkout.
-The mirror excludes `mobile-evidence/`. Keep raw evidence outside the wiki and
-linked feature sources outside the payload. See
+copies the root README and license into `mobile/help/`.
+Settings opens `docs/user_mobile/user_mobile.md`. Use relative links to bundled
+pages. Add `?checkout` before any `#fragment` on a link to a repository-only
+file, such as a source file or a page owned by commonUtils. Packaged Help offers
+**Open on GitHub** for files in a known public Logistics revision. Links to
+separate repositories or files without a known public revision show checkout
+instructions. The desktop wiki follows the relative path in the checkout.
+
+The documentation layout check stages Help with the mobile build's copy rules
+and validates local links and heading anchors there. Keep `mobile-evidence/`,
+raw test evidence, and optional local integrations outside public links and
+the staged payload. See
 [local artifacts](../testing/validation-artifacts.md).
 
 ## Make instructions concrete

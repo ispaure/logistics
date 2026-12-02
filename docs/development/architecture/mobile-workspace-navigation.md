@@ -147,12 +147,19 @@ Library scans start on entry. Keep the main browser separate from the menu and
 revalidate credentials for retained library shortcuts. Books and Comics use
 one retained folder route across width changes. Its wide layout borrows the
 Libraries list, keeping the original library selected as the folder changes.
+Choosing a Documents collection from a library browser returns to the overview.
+`DocumentSearch` owns one retained Search route per window, shared by Documents
+and Workspaces. A route and credential generation fence the debounced query,
+progress and results. Lock clears the rows and preserves the query for a new
+scan after unlock. Closing the route or retiring the window discards the query
+and releases its results. Private thumbnails are cleared when the route is
+hidden and decoded again when the authenticated results are visible.
 On iOS, Documents and Workspaces share the file browser's folder title and
 storage caption. A split Documents layout places the title over its folder pane.
 Notes shortcuts open the Notes Library view in every layout. Close/Delete refreshes
 the visible rows after commit. The [Notes Library guide](../../features/notes_library/development/development.md#mobile-browsing-and-document-lifecycle)
 owns note navigation, scoped browsing and Search return. The
-[Books & Comics guide](../../features/books/development/development.md#find-the-mobile-books--comics-panel)
+[Books & Comics guide](../../features/books/development/development.md#find-the-mobile-books-and-comics-panel)
 owns library discovery.
 
 `RecentDocuments` caps each window's stored history at 20. Home previews the

@@ -87,7 +87,7 @@ class RepositoryLayout:
         push_button.setPopupMode(qt.QToolButton.ToolButtonPopupMode.MenuButtonPopup)
         self.toolbar.addSeparator()
         for title, icon, callback in (
-                ('View Remote', 'remote', self.view_remote), ('Show in Finder' if sys.platform == 'darwin' else 'Open Folder', 'folder', self.open_folder),
+                ('View Remote', 'remote', lambda: self.view_remote()), ('Show in Finder' if sys.platform == 'darwin' else 'Open Folder', 'folder', self.open_folder),
                 ('Terminal', 'terminal', self.open_terminal), ('Refresh', 'fetch', self.refresh),
                 ('Settings', 'settings', self.settings_dialog), ('More…', 'more', self.show_more)):
             button = toolbar_button(title, icon, callback, self.toolbar)
@@ -215,8 +215,8 @@ class RepositoryLayout:
         self.search_results.edit_requested.connect(self.edit_file)
         self.history.load_more.connect(self.load_more)
         self.views.currentChanged.connect(self._view_changed)
-        self.preview.stage_button.clicked.connect(self.changes.stage_selected)
-        self.preview.unstage_button.clicked.connect(self.changes.unstage_selected)
-        self.preview.discard_button.clicked.connect(self.changes.discard_selected)
+        self.preview.stage_button.clicked.connect(lambda: self.history_controller.preview_file_action('stage'))
+        self.preview.unstage_button.clicked.connect(lambda: self.history_controller.preview_file_action('unstage'))
+        self.preview.discard_button.clicked.connect(lambda: self.history_controller.preview_file_action('discard'))
         self.preview.compare_button.clicked.connect(self.compare_change)
         self.preview.hunk_requested.connect(self.apply_hunk)

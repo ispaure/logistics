@@ -1,0 +1,83 @@
+[
+  {
+    "case": "interrupted staging",
+    "deliveries": [
+      {
+        "directory": "AABBCCDD-0000-4000-A000-000000000001.partial",
+        "payload": "a prefix",
+        "retained": true
+      },
+      {
+        "directory": "aabbccdd-0000-4000-a000-000000000002.partial",
+        "payload": "bytes synced before rename",
+        "metadata": "{\"name\":\"still partial.txt\"}",
+        "name": "still partial.txt",
+        "retained": true
+      }
+    ],
+    "counts": [0, 0],
+    "published": {}
+  },
+  {
+    "case": "completed handoff",
+    "deliveries": [
+      {
+        "directory": "AABBCCDD-0000-4000-A000-000000000003.ready",
+        "payload": "complete\u0000\r\n",
+        "metadata": "{\"name\":\"été.txt\"}",
+        "name": "été.txt"
+      }
+    ],
+    "counts": [1, 0],
+    "published": {"été.txt": "complete\u0000\r\n"}
+  },
+  {
+    "case": "invalid metadata",
+    "deliveries": [
+      {
+        "directory": "aabbccdd-0000-4000-a000-000000000004.ready",
+        "payload": "bad JSON",
+        "metadata": "{\"name\":",
+        "retained": true
+      },
+      {
+        "directory": "aabbccdd-0000-4000-a000-000000000005.ready",
+        "payload": "unexpected field",
+        "metadata": "{\"name\":\"extra.txt\",\"size\":16}",
+        "retained": true
+      },
+      {
+        "directory": "aabbccdd-0000-4000-a000-000000000006.ready",
+        "payload": "wrong type",
+        "metadata": "{\"name\":42}",
+        "retained": true
+      },
+      {
+        "directory": "aabbccdd-0000-4000-a000-000000000007.ready",
+        "payload": "missing metadata",
+        "retained": true
+      }
+    ],
+    "counts": [0, 4],
+    "published": {}
+  },
+  {
+    "case": "duplicate names",
+    "deliveries": [
+      {
+        "directory": "aabbccdd00004000a000000000000008.ready",
+        "payload": "first",
+        "metadata": "{\"name\":\"café.txt\"}",
+        "name": "café.txt"
+      },
+      {
+        "directory": "aabbccdd00004000a000000000000009.ready",
+        "payload": "second",
+        "metadata": "{\"name\":\"caf\\u00e9.txt\"}",
+        "name": "café.txt"
+      }
+    ],
+    "counts": [2, 0],
+    "published": {"café.txt": "first", "café (1).txt": "second"}
+  }
+]

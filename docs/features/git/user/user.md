@@ -35,11 +35,19 @@ Authentication failures appear in **Operation log**.
 tracked text file. Use file-level actions for untracked files, mode changes,
 renames, conflicts, submodules or conversion filters.
 
+The file actions beside a diff apply to the file shown in that diff. Use the
+Actions menu to stage or unstage multiple selected files. Filtering a file out
+clears its preview and file actions.
+
 **Discard…** restores eligible tracked files from the index and keeps staged
 changes. Review the listed paths and check [backup settings](#git-preferences)
-before discarding. **Amend last commit** replaces the branch tip. Failed commits
+before discarding. **Amend last commit** replaces the branch tip and can change
+only its message. Leave the message blank to keep the existing message. The
+confirmation identifies the commit being replaced. Failed commits
 retain the draft. If **Push changes immediately to origin/{branch}** fails after
-commit, retry **Push**. This option requires origin and an attached local branch.
+commit, retry the push to that destination. This option requires origin and an
+attached local branch. It sets tracking when there is no upstream yet and keeps
+existing tracking otherwise.
 
 ## History and branches
 
@@ -53,18 +61,23 @@ still affects all its changes.
 searches loaded commits. **Load 200 more commits** extends the view up to 5,000.
 
 Use **Branch…** at HEAD or a selected commit, or double-click a local branch to
-switch. Its context menu offers merge, rename, upstream and merged-branch deletion.
+switch. Its context menu offers merge, rename, setting or clearing the upstream
+and merged-branch deletion.
 Remote branches can create local tracking branches. **More…** offers merge,
-cherry-pick, revert, comparison against HEAD and **Create tag…**.
+cherry-pick, revert, comparison against HEAD and **Create tag…**. Commit actions
+use the selected commit from History or Search. For a merge commit, pick the
+mainline parent when cherry-picking or reverting.
 
 ## Remotes and publishing
 
-- **More… → Add remote…** saves a name and URL.
+- **More… → Add remote…** saves a name and URL. Remote editors show the saved
+  address, including any alias configured in Git.
 - **Fetch** updates remote references and incoming/outgoing counts.
-- **Pull…** offers fast-forward only, merge or rebase.
+- **Pull…** offers fast-forward only, merge or rebase for the current upstream.
 - **Push** sends the current branch to its upstream. **Publish branch…** sets an
   upstream. **Push options → Publish to…** can replace it. Enable
   **Force push with lease…** in preferences to use it against the existing upstream.
+  The confirmation shows the remote commit that the push expects to replace.
 - Right-click a tag to push it separately, or enable **Push tags with the selected branch**.
 
 ## Git preferences
@@ -88,7 +101,8 @@ and `{commit}`. The worker passes arguments directly without shell expansion.
 ## Stashes, conflicts, and recovery
 
 **Stash…** can include untracked files. **Apply** keeps the stash. **Pop** removes
-it after successful application. **Drop** deletes it.
+it after successful application. Both can restore the staged state recorded in
+the stash. **Drop** deletes it.
 
 Double-click a conflicted text file to open its three-pane resolver. Pick a side,
 keep both or edit the center result, mark the change resolved, then save and stage
@@ -134,6 +148,7 @@ or revert buffer lines or stage an eligible saved hunk against the index.
 ## Troubleshooting
 
 Use **Refresh** for local changes and **Fetch** for upstream counts. Automatic
-file watching covers up to 2,000 entries. If another instance changed preferences,
+file watching covers up to 2,000 entries, including Git metadata for linked
+worktrees. If another instance changed preferences,
 reopen Settings before editing again. For authentication errors, inspect
 **Operation log** and check the configured helper or SSH agent.

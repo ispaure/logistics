@@ -13,29 +13,40 @@ from difflib import SequenceMatcher
 from commonUtils.ui import pyside as qt
 
 
-def changed_spans(original, proposed):
-    return tuple((start, end) for kind, _, _, start, end in
-                 SequenceMatcher(None, original, proposed, autojunk=False).get_opcodes()
-                 if kind in ('insert', 'replace') and start != end)
+PREVIEW_FORMATS_ROLE = qt.Qt.ItemDataRole.UserRole + 1
 
 
-def preview_tooltip(original, proposed):
+def preview_details(original, proposed):
+    opcodes = () if original == proposed else SequenceMatcher(
+        None, original, proposed, autojunk=False).get_opcodes()
     removed = [original[start:end] for kind, start, end, _, _ in
-               SequenceMatcher(None, original, proposed, autojunk=False).get_opcodes()
-               if kind == 'delete']
-    return proposed + ('\nRemoved: ' + ' · '.join(removed) if removed else '')
+               opcodes if kind == 'delete']
+    tooltip = proposed + ('\nRemoved: ' + ' · '.join(removed) if removed else '')
 
-
-def change_formats(original, proposed):
+    # QStyledItemDelegate displays newlines as line separators.
+    displayed = proposed.replace('\n', '\u2028')
+    if displayed != proposed:
+        opcodes = SequenceMatcher(None, original, displayed, autojunk=False).get_opcodes()
     formats = []
-    for start, end in changed_spans(original, proposed):
+    for kind, _, _, start, end in opcodes:
+        if kind not in ('insert', 'replace') or start == end:
+            continue
         span = qt.QTextLayout.FormatRange()
         # QTextLayout positions count UTF-16 units, including emoji surrogate pairs.
-        span.start = len(proposed[:start].encode('utf-16-le')) // 2
-        span.length = len(proposed[start:end].encode('utf-16-le')) // 2
+        span.start = len(displayed[:start].encode('utf-16-le')) // 2
+        span.length = len(displayed[start:end].encode('utf-16-le')) // 2
         span.format.setFontWeight(qt.QFont.Weight.Bold)
         formats.append(span)
-    return formats
+    return tooltip, tuple(formats)
+
+
+def set_rename_preview(item, proposed):
+    if item.text(1) == proposed:
+        return
+    tooltip, formats = preview_details(item.text(0), proposed)
+    item.setText(1, proposed)
+    item.setToolTip(1, tooltip)
+    item.setData(1, PREVIEW_FORMATS_ROLE, formats)
 
 
 class RenamePreviewDelegate(qt.QStyledItemDelegate):
@@ -48,7 +59,7 @@ class RenamePreviewDelegate(qt.QStyledItemDelegate):
         style.drawControl(qt.QStyle.ControlElement.CE_ItemViewItem, styled, painter, styled.widget)
         rect = style.subElementRect(qt.QStyle.SubElement.SE_ItemViewItemText, styled, styled.widget)
         layout = qt.QTextLayout(text, styled.font)
-        layout.setFormats(change_formats(index.siblingAtColumn(0).data(), text))
+        layout.setFormats(index.data(PREVIEW_FORMATS_ROLE) or ())
         settings = qt.QTextOption()
         settings.setWrapMode(qt.QTextOption.WrapMode.NoWrap)
         layout.setTextOption(settings)

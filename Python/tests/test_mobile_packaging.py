@@ -21,6 +21,7 @@ import sys
 import os
 from tempfile import TemporaryDirectory
 import unittest
+from unittest.mock import patch
 
 REPO = Path(__file__).resolve().parents[2]
 spec = importlib.util.spec_from_file_location('mobile_tools', REPO / 'mobile_build/tools.py')
@@ -29,6 +30,42 @@ spec.loader.exec_module(mobile_tools)
 
 
 class MobilePackagingTests(unittest.TestCase):
+    def test_public_help_source_lists_only_regular_files_from_published_logistics(self):
+        project = 'https://github.com/ispaure/logistics'
+        head, published = '1' * 40, '2' * 40
+        paths = {
+            b'100644 blob': (b'Python/mobile/smoke.py', b'.github/workflows/mobile-build.yml',
+                b'Python/commonUtils/docs/Guide.md', b'Python/features/emulation/README.md',
+                b'docs/development/mobile-evidence/result.md', b'test-results/record.md',
+                b'tmp/report.md', b'Credentials/example.json', b'service-account-example.json'),
+            b'120000 blob': (b'Linked.md',),
+            b'160000 commit': (b'External',),
+        }
+
+        def git(command, *, input, **kwargs):
+            args = command[4:]
+            output = {
+                'config': (project + '.git\n').encode(),
+                'for-each-ref': b'refs/remotes/origin/alpha\n',
+                'rev-parse': (head + '\n').encode(),
+                'merge-base': (published + '\n').encode(),
+                'ls-tree': b''.join(mode + b' ' + b'3' * 40 + b'\t' + name + b'\0'
+                                    for mode, names in paths.items() for name in names),
+                'check-ignore': b'service-account-example.json\0',
+            }[args[0]]
+            if args[0] == 'ls-tree':
+                self.assertEqual(args[-1], published)
+            if args[0] == 'check-ignore':
+                self.assertEqual(set(input.split(b'\0')), {b'', b'Python/mobile/smoke.py',
+                    b'.github/workflows/mobile-build.yml', b'service-account-example.json'})
+            return subprocess.CompletedProcess(command, int(args[0] == 'check-ignore'), stdout=output)
+
+        with patch.object(mobile_tools.subprocess, 'run', side_effect=git):
+            self.assertEqual(mobile_tools.public_help_source(REPO, project), {
+                'base': f'{project}/blob/{published}/',
+                'paths': ['.github/workflows/mobile-build.yml', 'Python/mobile/smoke.py'],
+            })
+
     def test_qt_proof_packages_the_feature_owned_bridge_without_the_app(self):
         spec = importlib.util.spec_from_file_location('qt_proof_prepare', REPO / 'mobile_build/qt_proof/prepare.py')
         prepare = importlib.util.module_from_spec(spec)
@@ -163,9 +200,20 @@ if typing.TYPE_CHECKING:
             shutil.copytree(REPO / 'Python/services/licenses', repo / 'Python/services/licenses')
             (repo / 'mobile_build').mkdir()
             shutil.copyfile(REPO / 'mobile_build/pyproject.toml', repo / 'mobile_build/pyproject.toml')
+            fixtures = (
+                'portable_documents.py', 'books_fixture.py', 'test_mobile_documents.py',
+                'test_mobile_hub.py', 'test_mobile_readers.py', 'test_mobile_chat.py',
+                'test_mobile_cloud.py', 'test_mobile_vault.py', 'test_mobile_localcrypt.py',
+            )
+            tests = repo / 'Python/tests'
+            tests.mkdir()
+            for name in fixtures:
+                shutil.copyfile(REPO / 'Python/tests' / name, tests / name)
             git(repo, 'init')
-            git(repo, 'add', 'Python/mobile', 'Python/features', 'Python/services', 'Python/configFile.ini', 'mobile_build', 'LICENSE.md', 'README.md')
+            git(repo, 'add', 'Python/mobile', 'Python/features', 'Python/services', 'Python/tests',
+                'Python/configFile.ini', 'mobile_build', 'LICENSE.md', 'README.md')
             git(repo, '-c', 'user.name=Test', '-c', 'user.email=test@example.test', 'commit', '-m', 'fixture')
+            (tests / 'test_mobile_unlisted.py').write_text('# Outside the portable inventory\n')
             # Local QA material must not enter offline help, even from an old
             # checkout with evidence still underneath the docs directory.
             evidence = ('docs/development/mobile-evidence/nested/report.md',
@@ -220,6 +268,7 @@ if typing.TYPE_CHECKING:
             self.assertFalse((payload / 'commonUtils/.git').exists())
             self.assertEqual((payload / 'mobile/help/docs/development/development.md').read_text(),
                              '# Public development guide\n')
+            self.assertFalse((payload / 'mobile/help/public-source.json').exists())
             self.assertFalse(any('mobile-evidence' in path.parts for path in payload.rglob('*')))
             self.assertEqual((payload / 'mobile/help/docs/development/mobile-evidence-policy.md').read_text(),
                              '# Public evidence policy\n')
@@ -228,6 +277,25 @@ if typing.TYPE_CHECKING:
             self.assertTrue((payload / 'features/books/epub.py').exists())
             self.assertTrue((payload / 'services/documents/authoring/provider_markdown.py').is_file())
             self.assertTrue((payload / 'commonUtils/ui/native/android/io/github/ispaure/commonutils/NavigationBack.java').exists())
+            self.assertEqual(list(payload.glob('*.py')), [])
+            testbed = base / 'testbed'
+            testbed_manifest = mobile_tools.stage(repo, testbed, testbed=True)
+            self.assertFalse(testbed_manifest['dirty'])
+            self.assertEqual({path.name for path in testbed.glob('*.py')}, set(fixtures))
+            for name in fixtures:
+                fixture = tests / name
+                original = fixture.read_bytes()
+                self.assertEqual((testbed / name).read_bytes(), original)
+                try:
+                    fixture.write_bytes(original + b'\n# Local fixture change\n')
+                    for include_fixtures in (False, True):
+                        with self.subTest(fixture=name, testbed=include_fixtures):
+                            rejected = base / 'dirty-fixture'
+                            with self.assertRaisesRegex(ValueError, 'Commit mobile sources'):
+                                mobile_tools.stage(repo, rejected, testbed=include_fixtures)
+                            self.assertFalse(rejected.exists())
+                finally:
+                    fixture.write_bytes(original)
             repeated = mobile_tools.stage(repo, base / 'repeated')
             self.assertEqual(manifest['source_sha256'], repeated['source_sha256'])
             for index, name in enumerate(('document.html', 'drawing.js', 'base.css')):

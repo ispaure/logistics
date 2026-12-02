@@ -25,7 +25,7 @@ from commonUtils.filesystem.rename import (
 )
 from commonUtils.filesystem.traversal import natural_path_key, scan_directory
 from .rules import RenameRuleControls
-from .preview import RenamePreviewDelegate, preview_tooltip
+from .preview import RenamePreviewDelegate, set_rename_preview
 
 
 class _FolderIconProvider(qt.QFileIconProvider):
@@ -520,11 +520,12 @@ class BulkRenameWidget(qt.QWidget):
         self._items = {}
         for path, size, modified, folder in sorted(items, key=lambda item: natural_path_key(item[0])):
             self._items[path] = (size, modified, folder)
-            item = qt.QTreeWidgetItem([path.name, path.name, str(path.parent),
+            item = qt.QTreeWidgetItem([path.name, '', str(path.parent),
                                       '' if folder else format_size(size),
                                       datetime.fromtimestamp(modified).strftime('%Y-%m-%d %H:%M'), ''])
             item.setData(0, qt.Qt.ItemDataRole.UserRole, path)
             item.setToolTip(0, str(path))
+            set_rename_preview(item, path.name)
             item.setIcon(0, self.style().standardIcon(qt.QStyle.StandardPixmap.SP_DirIcon if folder
                                                     else qt.QStyle.StandardPixmap.SP_FileIcon))
             self.table.addTopLevelItem(item)
@@ -581,8 +582,7 @@ class BulkRenameWidget(qt.QWidget):
         for index in range(self.table.topLevelItemCount()):
             item = self.table.topLevelItem(index)
             entry = entries.get(item.data(0, qt.Qt.ItemDataRole.UserRole))
-            item.setText(1, entry.target.name if entry else item.text(0))
-            item.setToolTip(1, preview_tooltip(item.text(0), item.text(1)))
+            set_rename_preview(item, entry.target.name if entry else item.text(0))
             status = entry.error if entry and entry.error else 'Ready' if entry and entry.changed else 'Unchanged' if entry else 'Not selected'
             item.setText(5, status)
             color = qt.QColor('#bb2525') if entry and entry.error else self.palette().color(

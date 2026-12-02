@@ -66,7 +66,7 @@ class PDFReaderCanvas(toga.Box):
 
     @magnifier_enabled.setter
     def magnifier_enabled(self, value):
-        self.scroll.magnifier = [bool(value), self.artwork.magnifier_zoom]
+        self.scroll.set_magnifier(bool(value), self.artwork.magnifier_zoom)
 
     @property
     def zoom_scale(self):
@@ -103,8 +103,7 @@ class PDFReaderCanvas(toga.Box):
 
     def scrolled(self, index, location):
         if self.owner.cloud_busy:
-            return
-        self.scroll.magnifier = [self.magnifier_enabled, self.artwork.magnifier_zoom]
+            return False
         navigation = self.reader.pdf_navigation
         if index != navigation.index:
             self.clear_return()
@@ -126,7 +125,8 @@ class PDFReaderCanvas(toga.Box):
         if 'target' in event:
             self.owner.loop.create_task(self.jump_link(event['target'], event['from']))
         elif 'magnification' in event:
-            self.artwork.request_magnifier_zoom(event['magnification'])
+            if self.artwork.request_magnifier_zoom(event['magnification']):
+                self.scroll.set_magnifier(self.magnifier_enabled, self.artwork.magnifier_zoom)
         elif event.get('tap') and self.zoom_scale <= 1.05:
             self.toggle_controls()
 

@@ -96,17 +96,30 @@ Debug development-device plans may select zero test platforms. Release-device pr
 
 | Owned group | Automatic retention |
 | --- | --- |
-| Numbered provider builds | Three newest plus one day |
-| Source snapshots | Three newest plus five days, 24 GiB soft budget |
-| Device recipes | Three newest plus one day, 12 GiB per platform across both workspace roots |
-| Compiler caches | 12 GiB shared budget, one day, one-hour grace |
+| Numbered provider builds | Three newest plus one day, 1 GiB soft budget per provider |
+| Source snapshots | Three newest plus one day, 4 GiB soft budget |
+| Device recipes | Three newest plus one day, 3 GiB per platform across both workspace roots |
+| Compiler caches | 3 GiB shared budget, one day |
 | Compiler output of newly completed device preparations | Retired at the next maintenance pass once the signed app package matches the preparation receipt |
-| Metadata-identified Xcode DerivedData | Three newest plus one day, 12 GiB, one-hour access protection |
+| Metadata-identified Xcode DerivedData | Three newest plus one day, 4 GiB soft budget |
 | Enrolled legacy build outputs | Three newest plus five days |
 | Verified legacy Android runtime staging | Seven days after staging, once the emulator lease is closed and the source manifest matches the retained test report |
 | Registered standalone raw evidence | Fourteen days after it was written, with its matching report and file identity still present |
 
-Budget pressure can retire oldest eligible entries after the grace period. Active leases and `.keep` pins win. Durable workflow holds protect their source/artifacts; independent compiler caches require a pin or active lock. Xcode ownership uses `info.plist` WorkspacePath and active process checks. Shared SDKs, signing keys, counters, main app/data, personal simulators and unclassified evidence stay protected.
+Budget pressure can retire the oldest eligible entries after one hour. Active
+leases and `.keep` pins win. Durable workflow holds protect their source and
+artifacts. Rebuildable compiler caches have independent retention. Xcode
+ownership uses `info.plist` WorkspacePath and active process checks. An open
+Xcode window protects Xcode caches and snapshots with generated Xcode projects.
+Android intermediates remain eligible while Xcode is open.
+Firebase removes its temporary aligned APK after the signing step. The signed
+package and its preparation receipt remain available for delivery.
+
+The provider, snapshot, recipe and compiler budgets total 15 GiB. Minimum
+counts, pins and holds can take generated storage over that total. The
+directory size also includes installed SDKs, tools, local evidence and
+unclassified legacy outputs. Review those separately. Xcode DerivedData
+has its own budget in the user's Xcode cache directory.
 
 For the registered Manager results layouts on macOS, post-run maintenance
 shares disk blocks between the staging APK and its exact archived copy once
@@ -173,6 +186,12 @@ binding, owned tag publication and observation. Its private `_RetainedPublicatio
 owner shares that receipt state across the phases; each irreversible write keeps
 its durable intent before the effect, and observation never starts outside the lock.
 
-Completion requires valid assets and exact-attempt `evidence`, `package` and `publish` success with terminal visible jobs. The reviewed workflow hash binds this witness. Default hosted validation stays on; a reviewed `testing.github_validation=off` run records its immutable bypass and publishes without hosted test credit.
+Completion requires valid assets and exact-attempt `evidence`, `package` and
+`publish` success with terminal visible jobs. `logistics_build/release_workflow_contract.py`
+checks job identities, dependencies and conditions in `release.yml` from the
+captured commit. It also binds the parsed workflow settings and ordered steps.
+YAML comments and formatting can change without another review. Hosted validation
+is on by default. A reviewed `testing.github_validation=off` run records its
+immutable bypass and publishes without hosted test credit.
 
 One failed-jobs rerun is allowed for a proven artifact-service finalization failure with bounded logs and successful prior steps. Save intent before the POST. Reconcile ambiguous responses by GET for the exact attempt. Observation can resume from its receipt after cancellation or timeout.

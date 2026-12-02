@@ -144,15 +144,21 @@ class BulkRenameWidgetTests(QtTestCase):
                   f'current={self.widget.folder_model.filePath(self.widget.folder_tree.currentIndex())}')
 
     def test_preview_bolds_changed_spans_and_prioritizes_filename_columns(self):
-        from desktop.bulk_rename.preview import changed_spans, change_formats, preview_tooltip, RenamePreviewDelegate
-        self.assertEqual(changed_spans('page2.txt','page3.txt'),((4,5),))
-        self.assertEqual(changed_spans('old-page.txt','page.txt'),())
-        self.assertEqual(preview_tooltip('old-page.txt','page.txt'),'page.txt\nRemoved: old-')
-        self.assertEqual(changed_spans('page.txt','page.txt'),())
-        self.assertEqual(changed_spans('page.txt','<b>page.txt'),((0,3),))
-        formats = change_formats('😀page2.txt','😀page3.txt')
-        self.assertEqual([(span.start,span.length) for span in formats],[(6,1)])
-        self.assertEqual(formats[0].format.fontWeight(),qt.QFont.Weight.Bold)
+        from desktop.bulk_rename.preview import RenamePreviewDelegate, preview_details
+        for original, proposed, tooltip, ranges in (
+            ('😀page2.txt', '😀page🦊.txt', '😀page🦊.txt', [(6, 2)]),
+            ('old-page.txt', 'page.txt', 'page.txt\nRemoved: old-', []),
+            ('aXbYc.txt', 'abc.txt', 'abc.txt\nRemoved: X · Y', []),
+            ('page.txt', 'page.txt', 'page.txt', []),
+            ('page.txt', '<b>page.txt', '<b>page.txt', [(0, 3)]),
+            ('a\nb.txt', 'a\nb.txt', 'a\nb.txt', [(1, 1)]),
+        ):
+            with self.subTest(original=original, proposed=proposed):
+                actual_tooltip, formats = preview_details(original, proposed)
+                self.assertEqual(actual_tooltip, tooltip)
+                self.assertEqual([(span.start, span.length) for span in formats], ranges)
+                for span in formats:
+                    self.assertEqual(span.format.fontWeight(), qt.QFont.Weight.Bold)
         self.assertIsInstance(self.widget.table.itemDelegateForColumn(1),RenamePreviewDelegate)
         header = self.widget.table.header()
         for column in (0,1):
@@ -164,6 +170,51 @@ class BulkRenameWidgetTests(QtTestCase):
         self.assertEqual(row.text(1),'New_'+row.text(0))
         self.assertEqual(row.toolTip(1),row.text(1))
         self.assertTrue(self.first.exists())
+
+    def test_preview_reuses_row_diff_during_paint_and_unchanged_plans(self):
+        from desktop.bulk_rename import preview
+
+        table = self.widget.table
+        row = table.topLevelItem(0)
+        index = table.indexFromItem(row, 1)
+        with patch.object(preview, 'SequenceMatcher', wraps=preview.SequenceMatcher) as matcher:
+            self.widget.controls.set_rules(RenameRules(prefix='😀', remove_digits=True))
+            self.wait_idle()
+            self.assertEqual(matcher.call_count, table.topLevelItemCount())
+            self.assertEqual(row.toolTip(1), '😀page.txt\nRemoved: 2')
+
+            self.widget.request_preview()
+            self.wait_idle()
+            self.assertEqual(matcher.call_count, table.topLevelItemCount())
+
+            option = qt.QStyleOptionViewItem()
+            option.initFrom(table)
+            option.rect = qt.QRect(0, 0, 240, 30)
+            image = qt.QImage(option.rect.size(), qt.QImage.Format.Format_ARGB32)
+            image.fill(qt.Qt.GlobalColor.transparent)
+            delegate = table.itemDelegateForColumn(1)
+            set_formats = qt.QTextLayout.setFormats
+            painted_ranges = []
+
+            def record_formats(layout, formats):
+                painted_ranges.append([(span.start, span.length) for span in formats])
+                set_formats(layout, formats)
+
+            painter = qt.QPainter(image)
+            try:
+                with patch.object(qt.QTextLayout, 'setFormats', record_formats):
+                    for _ in range(10):
+                        delegate.paint(painter, option, index)
+            finally:
+                painter.end()
+            self.assertEqual(painted_ranges, [[(0, 2)]] * 10)
+            self.assertEqual(matcher.call_count, table.topLevelItemCount())
+
+            self.widget.controls.set_rules(RenameRules())
+            self.wait_idle()
+            self.assertEqual(row.toolTip(1), row.text(0))
+            self.assertEqual(index.data(preview.PREVIEW_FORMATS_ROLE), ())
+            self.assertEqual(matcher.call_count, table.topLevelItemCount())
 
     def test_root_load_is_observed_even_when_model_finishes_immediately(self):
         original = qt.QFileSystemModel.setRootPath

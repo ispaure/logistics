@@ -208,68 +208,167 @@ def notebook_title_layout(controller):
 class _AppleTitlePlacement:
     owner: str
     edge: int
-    tools: object
     controls: tuple
-    notes_controls: tuple
+    notes_close: object
+    tools: object
     compact_tools: bool
     stacked_notebook: bool
     wide_notebook: bool
-    compact_notes: bool
-    width: float
-    leading: bool
-    frame: object
 
 
 def _apple_title_placement(view, controller, band, *, notebook):
     from .ios_toolbar import vertical_edge
     edge = vertical_edge(controller)
-    tools = getattr(view, '_native_drawing_tools', None)
-    controls = getattr(view, '_document_title_controls', ())
     notes_controls = getattr(view, '_notes_title_controls', ())
     if notes_controls:
         controls = notes_controls[1:] if edge else notes_controls
-        view._document_title_controls = controls
-    compact_tools = tools is not None and not controls and band is None and tools.fits(controller)
-    stacked_notebook = (tools is not None and not controls and band is None
-                        and tools.stacked_portrait(controller))
-    wide_notebook = (tools is not None and not controls and band is None
-                     and not getattr(view, '_reader_fullscreen', False) and tools.wide_landscape(controller))
-    if tools is not None and not compact_tools and tools.header is not None:
-        tools.close()
-    bounds = controller.view.bounds.size
-    available = float(bounds.width) or float(view.window._impl.native.bounds.size.width)
-    control_widths = (button.style.width for button in controls)
-    gutters = ((32 if edge else 16) + sum((width if isinstance(width, (int, float)) else 48) + 8
-                                        for width in control_widths)
-               if controls else (32 if edge or stacked_notebook else 216))
-    width = max(44, available - gutters)
+    else:
+        controls = getattr(view, '_document_title_controls', ())
+    tools = getattr(view, '_native_drawing_tools', None)
+    can_place_drawing_tools = tools is not None and not controls and band is None
+    compact_tools = can_place_drawing_tools and tools.fits(controller)
+    stacked_notebook = can_place_drawing_tools and tools.stacked_portrait(controller)
+    wide_notebook = (can_place_drawing_tools and not getattr(view, '_reader_fullscreen', False)
+                     and tools.wide_landscape(controller))
     frame = getattr(view, '_reading_frame_owner', None)
     content_title = (controls or compact_tools or wide_notebook or stacked_notebook
                      or (not notebook and edge and (frame is not None or hasattr(view, '_document_path'))))
     owner = 'top-band' if band is not None else 'content' if content_title else 'native'
-    return _AppleTitlePlacement(
-        owner, edge, tools, controls, notes_controls, compact_tools, stacked_notebook, wide_notebook,
-        bool(notes_controls and not edge and available < 600), width,
-        not compact_tools if wide_notebook else compact_tools, frame,
-    )
+    return _AppleTitlePlacement(owner, edge, controls, notes_controls[0] if notes_controls else None,
+                                tools, compact_tools, stacked_notebook, wide_notebook)
+
+
+def _apple_title_width(available, placement):
+    if placement.controls:
+        widths = (button.style.width for button in placement.controls)
+        gutters = (32 if placement.edge else 16) + sum(
+            (width if isinstance(width, (int, float)) else 48) + 8 for width in widths)
+    else:
+        gutters = 32 if placement.edge or placement.stacked_notebook else 216
+    return max(44, available - gutters)
+
+
+def _mount_canvas_title(view, navigation_item):
+    # The filename and live drawing buttons share the canvas header.
+    remove_location_row(view)
+    header = getattr(view, '_document_title_header', None)
+    if header is not None and header.parent is not None:
+        header.parent.remove(header)
+    placeholder = getattr(view, '_canvas_empty_title', None)
+    if placeholder is None:
+        placeholder = view._canvas_empty_title = empty_bar_title()
+    navigation_item.titleView = placeholder
+
+
+def _refresh_apple_title(view, title, width, placement):
+    from .folder_title import storage_title
+    leading = placement.compact_tools != placement.wide_notebook
+    state = (title, getattr(view, '_document_storage_status', ''), tuple(getattr(view, '_document_storage_kinds', ())), width, leading)
+    if getattr(view, '_document_title_state', None) != state:
+        view._document_title_view = storage_title(title, state[1], state[2], width,
+                                                 leading=leading, bold=placement.notes_close is not None,
+                                                 title_size=getattr(view, '_native_reader_title_size', 17))
+        if hasattr(view, '_document_path'):
+            bind_apple_hold(view, view._document_title_view)
+        view._document_title_state = state
+    return state[1]
+
+
+def _register_title_header(frame, header):
+    if frame is not None and header not in frame.controls:
+        frame.controls.insert(0, header)
+        frame.top_controls += 1
+
+
+def _mount_band_title(view, navigation_item, frame, band, subtitle):
+    # An independent title refresh keeps the active content owner until project() retires it.
+    header = band['header']
+    row = header.children[0]
+    view._document_title_header = header
+    if navigation_item.titleView is not None:
+        navigation_item.titleView = None
+    _register_title_header(frame, header)
+    if not getattr(view, '_reader_fullscreen', False):
+        if header.parent is not view:
+            if header.parent is not None:
+                header.parent.remove(header)
+            view.insert(0, header)
+        place_title_in_header(row, view._document_title_view, subtitle)
+
+
+def _mount_content_title(view, controller, frame, placement, subtitle, was_mounted):
+    from .folder_title import storage_title_height
+    # UIKit can reposition its titleView after content layout. Keep this title above the page.
+    header = getattr(view, '_document_title_header', None)
+    controls = placement.controls
+    close = placement.notes_close
+    if header is None:
+        top = 0 if close is not None or placement.stacked_notebook else 6
+        bottom = 0 if getattr(view, '_epub_reader', False) else 6
+        header = view._document_title_header = toga.Box(style=Pack(margin_top=top, margin_bottom=bottom))
+        header._empty_bar_title = empty_bar_title()
+        if controls:
+            header.style.direction = ROW
+            header.style.align_items = 'center'
+            header.style.margin_left = header.style.margin_right = 8
+            header._title_content = toga.Box(style=Pack(flex=1, height=max(48, storage_title_height(subtitle)),
+                                                        margin_left=8, margin_right=8))
+            for button in controls:
+                if button.parent is not None:
+                    button.parent.remove(button)
+            header.add(*controls[:-1], header._title_content, controls[-1])
+    if close is not None:
+        inset = 4 if view._notes_compact_title else 8
+        if header.style.margin_left != inset:
+            header.style.margin_left = header.style.margin_right = inset
+            header._title_content.style.margin_left = header._title_content.style.margin_right = inset
+        if placement.edge and close.parent is header:
+            header.remove(close)
+        elif not placement.edge and close.parent is not header:
+            if close.parent is not None:
+                close.parent.remove(close)
+            header.insert(0, close)
+    if controls:
+        header._title_content.style.height = max(48, storage_title_height(subtitle))
+    if controller.navigationItem.titleView != header._empty_bar_title:
+        controller.navigationItem.titleView = header._empty_bar_title
+    _register_title_header(frame, header)
+    if getattr(view, '_reader_fullscreen', False):
+        if was_mounted:
+            header.parent.remove(header)
+        return
+    if not was_mounted:
+        getattr(view, '_document_title_parent', view).insert(0, header)
+    if placement.compact_tools:
+        placement.tools.mount(header, controller)
+    elif placement.wide_notebook:
+        from features.notebooks.mobile.native_tools import LANDSCAPE_INSET
+        header.style.margin_left = header.style.margin_right = LANDSCAPE_INSET
+    elif not controls:
+        header.style.margin_left = header.style.margin_right = 0
+    place_title_in_header(header, view._document_title_view, subtitle)
+
+
+def _mount_native_title(view, navigation_item, frame, was_mounted):
+    header = getattr(view, '_document_title_header', None)
+    if frame is not None and header in frame.controls:
+        frame.controls.remove(header)
+        frame.top_controls -= 1
+    if was_mounted:
+        header.parent.remove(header)
+    if getattr(navigation_item, 'titleView', None) != view._document_title_view:
+        navigation_item.titleView = view._document_title_view
 
 
 def mount_apple_title(view, controller, title):
     notebook = getattr(view, '_canvas_document_title', False)
     has_identity = hasattr(view, '_document_storage_status') or hasattr(view, '_document_path')
     if notebook:
-        view._notebook_title_layout = notebook_title_layout(controller) if has_identity else 'auto'
-    if notebook and view._notebook_title_layout != 'native':
-        # The filename and live drawing buttons share the canvas header.
-        remove_location_row(view)
-        header = getattr(view, '_document_title_header', None)
-        if header is not None and header.parent is not None:
-            header.parent.remove(header)
-        placeholder = getattr(view, '_canvas_empty_title', None)
-        if placeholder is None:
-            placeholder = view._canvas_empty_title = empty_bar_title()
-        controller.navigationItem.titleView = placeholder
-        return
+        layout = notebook_title_layout(controller) if has_identity else 'auto'
+        view._notebook_title_layout = layout
+        if layout != 'native':
+            _mount_canvas_title(view, controller.navigationItem)
+            return
     if not has_identity:
         controller.navigationItem.titleView = None
         return
@@ -278,102 +377,28 @@ def mount_apple_title(view, controller, title):
         from .reader_top_band import restore
         restore(view)
         band = None
-    from .folder_title import storage_title, storage_title_height
+
     placement = _apple_title_placement(view, controller, band, notebook=notebook)
-    edge, tools, controls = placement.edge, placement.tools, placement.controls
-    notes_controls = placement.notes_controls
-    compact_tools = placement.compact_tools
-    stacked_notebook, wide_notebook = placement.stacked_notebook, placement.wide_notebook
-    if notes_controls:
-        close = notes_controls[0]
-        view._notes_compact_title = placement.compact_notes
-    width, leading, frame = placement.width, placement.leading, placement.frame
-    state = (title, getattr(view, '_document_storage_status', ''), tuple(getattr(view, '_document_storage_kinds', ())), width, leading)
-    changed = getattr(view, '_document_title_state', None) != state
-    if changed:
-        view._document_title_view = storage_title(title, state[1], state[2], width,
-                                                  leading=leading, bold=bool(notes_controls),
-                                                  title_size=getattr(view, '_native_reader_title_size', 17))
-        if hasattr(view, '_document_path'):
-            bind_apple_hold(view, view._document_title_view)
-        view._document_title_state = state
+    if placement.notes_close is not None:
+        view._document_title_controls = placement.controls
+    tools = placement.tools
+    if tools is not None and not placement.compact_tools and tools.header is not None:
+        tools.close()
+    available = float(controller.view.bounds.size.width) or float(view.window._impl.native.bounds.size.width)
+    width = _apple_title_width(available, placement)
+    if placement.notes_close is not None:
+        view._notes_compact_title = not placement.edge and available < 600
+    frame = getattr(view, '_reading_frame_owner', None)
+    subtitle = _refresh_apple_title(view, title, width, placement)
     remove_location_row(view)
     if placement.owner == 'top-band':
-        # Title refresh also runs independently of toolbar projection. The
-        # active content owner stays authoritative until project() retires it.
-        header = band['header']
-        row = header.children[0]
-        view._document_title_header = header
-        if controller.navigationItem.titleView is not None:
-            controller.navigationItem.titleView = None
-        if frame is not None and header not in frame.controls:
-            frame.controls.insert(0, header)
-            frame.top_controls += 1
-        if not getattr(view, '_reader_fullscreen', False):
-            if header.parent is not view:
-                if header.parent is not None:
-                    header.parent.remove(header)
-                view.insert(0, header)
-            place_title_in_header(row, view._document_title_view, state[1])
+        _mount_band_title(view, controller.navigationItem, frame, band, subtitle)
         return
-    header = getattr(view, '_document_title_header', None)
     was_mounted = side_title_header(view) is not None
     if placement.owner == 'content':
-        # UIKit owns the side actions, but can reposition its titleView after
-        # content layout. Give the actual title its own row above the page.
-        if header is None:
-            top = 0 if notes_controls or stacked_notebook else 6
-            bottom = 0 if getattr(view, '_epub_reader', False) else 6
-            header = view._document_title_header = toga.Box(style=Pack(margin_top=top, margin_bottom=bottom))
-            header._empty_bar_title = empty_bar_title()
-            if controls:
-                header.style.direction = ROW
-                header.style.align_items = 'center'
-                header.style.margin_left = header.style.margin_right = 8
-                header._title_content = toga.Box(style=Pack(flex=1, height=max(48, storage_title_height(state[1])), margin_left=8, margin_right=8))
-                for button in controls:
-                    if button.parent is not None:
-                        button.parent.remove(button)
-                header.add(*controls[:-1], header._title_content, controls[-1])
-        if notes_controls:
-            inset = 4 if view._notes_compact_title else 8
-            if header.style.margin_left != inset:
-                header.style.margin_left = header.style.margin_right = inset
-                header._title_content.style.margin_left = header._title_content.style.margin_right = inset
-            if edge and close.parent is header:
-                header.remove(close)
-            elif not edge and close.parent is not header:
-                if close.parent is not None:
-                    close.parent.remove(close)
-                header.insert(0, close)
-        if controls:
-            header._title_content.style.height = max(48, storage_title_height(state[1]))
-        if controller.navigationItem.titleView != header._empty_bar_title:
-            controller.navigationItem.titleView = header._empty_bar_title
-        if frame is not None and header not in frame.controls:
-            frame.controls.insert(0, header)
-            frame.top_controls += 1
-        if not getattr(view, '_reader_fullscreen', False):
-            if not was_mounted:
-                getattr(view, '_document_title_parent', view).insert(0, header)
-            if compact_tools:
-                tools.mount(header, controller)
-            elif wide_notebook:
-                from features.notebooks.mobile.native_tools import LANDSCAPE_INSET
-                header.style.margin_left = header.style.margin_right = LANDSCAPE_INSET
-            elif not controls:
-                header.style.margin_left = header.style.margin_right = 0
-            place_title_in_header(header, view._document_title_view, state[1])
-        elif was_mounted:
-            header.parent.remove(header)
+        _mount_content_title(view, controller, frame, placement, subtitle, was_mounted)
     else:
-        if frame is not None and header in frame.controls:
-            frame.controls.remove(header)
-            frame.top_controls -= 1
-        if was_mounted:
-            header.parent.remove(header)
-        if getattr(controller.navigationItem, 'titleView', None) != view._document_title_view:
-            controller.navigationItem.titleView = view._document_title_view
+        _mount_native_title(view, controller.navigationItem, frame, was_mounted)
     if was_mounted != (side_title_header(view) is not None):
         container = getattr(view._impl, 'container', None)
         if container is not None:

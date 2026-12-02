@@ -687,15 +687,13 @@ class LogisticsMobile(ManagedDocumentWorkflows, ReaderLifecycle, ReaderWorkspace
         self.show_locations()
 
     def show_documents_hub(self, widget=None, *, collection=None, library=None, **kwargs):
-        if collection is not None and not self.checkpoint():
+        if not self.checkpoint():
             return False
         hub = self.hub_controller()
         if collection is not None:
-            hub.documents_query = ''
-            hub.documents_search_open = False
             hub.documents_view = collection
             hub.document_library = library
-        return self.show_view(hub.build_documents_hub(), checkpoint=collection is None,
+        return self.show_view(hub.build_documents_hub(), checkpoint=False,
                               destination='documents', root=True)
 
     def stored_document_opener(self, resource):

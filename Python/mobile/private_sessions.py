@@ -487,11 +487,25 @@ class PrivateSessions:
 
     async def open(self, copies, key, *, prepared=None, destination=None, privacy_gate=None, edit=False,
                    image_immersive=None):
-        import asyncio
+        admission = await self._admit_open(copies, key, destination=destination)
+        if admission is None:
+            return False
+        identity, destination, independent = admission
+        existing = next((owner for owner in self.controllers.values()
+                         if owner.session.resource == identity), None)
+        if existing is not None:
+            return await self._open_existing_session(
+                existing, copies, key, prepared=prepared, destination=destination,
+                privacy_gate=privacy_gate, edit=edit, image_immersive=image_immersive)
+        return await self._open_new_session(
+            copies, key, identity=identity, prepared=prepared, destination=destination,
+            privacy_gate=privacy_gate, edit=edit, image_immersive=image_immersive, independent=independent)
+
+    async def _admit_open(self, copies, key, *, destination):
         if self.terminal or not self.app.active_host:
-            return False
+            return None
         if not self.app.require_document_feature(key, copies=copies):
-            return False
+            return None
         destination = destination or self.app.native_host.state.destination
         from .files_ui import local_read_available, ordinary_local_copies
         if reading_capabilities(copies).credential_bound and not hasattr(self.app, 'cloud_view'):
@@ -505,54 +519,62 @@ class PrivateSessions:
             if reading_capabilities(copies).remote:
                 from features.rclone.mobile.cloud_ui import explain_remote_busy
                 await explain_remote_busy(self.app)
-            return False
+            return None
         try:
             identity = self.identity(copies, key)
             owners = self.app.workspace.live_owners()
             if owners is not None:
                 owners.check(self.app.window_id, ('provider-session', identity))
         except (OSError, ValueError) as error:
-            return await self.opening_rejected(str(error))
-        existing = next((owner for owner in self.controllers.values()
-                         if owner.session.resource == identity), None)
-        if existing is not None and prepared is not None:
+            await self.opening_rejected(str(error))
+            return None
+        return identity, destination, independent
+
+    async def _open_existing_session(self, existing, copies, key, *, prepared, destination, privacy_gate,
+                                     edit, image_immersive):
+        if prepared is not None:
             if not self.available(existing.session.id) or existing.operation_busy:
                 return await self.opening_rejected('Wait for the open document before replacing it.')
             if existing.privacy_gate is not privacy_gate or existing.private_dirty():
                 return await self.opening_rejected('Close the open document before replacing it.')
             existing.presentation_destination = destination
             return await existing.provider_document().opening.open(copies=copies, key=key, prepared=prepared, edit=edit)
-        if existing is not None and prepared is None and not self.available(existing.session.id):
+
+        if not self.available(existing.session.id):
             self.app.document_status.value = 'Unlock the connection again before reopening this private document.'
             return False
-        if existing is not None and prepared is None:
-            held = reading_capabilities(existing._crypt_reader_store)
-            gate_for = getattr(copies, 'privacy_gate_for', None)
-            incoming_gate = privacy_gate if privacy_gate is not None else (
-                gate_for(key) if gate_for is not None else getattr(copies, 'privacy_gate', None))
-            if (held != reading_capabilities(copies)
-                    or (incoming_gate is not None and incoming_gate is not existing.privacy_gate)):
-                return await self.opening_rejected(
-                    'Close this document before reopening it with different access.')
-            capture = getattr(copies, 'capture_access', None)
-            if capture is not None:
-                try:
-                    capture(key)()
-                except (OSError, ValueError):
-                    return await self.opening_rejected('Unlock this document before opening it again.')
-            existing.presentation_destination = destination
-            if image_immersive is not None and getattr(existing.crypt_reader, 'image_document', False):
-                existing.crypt_immersive = image_immersive
-                existing.reading_frame.set_immersive(image_immersive, comic=False, image=True)
-            self.app.document_password.value = ''
-            self.bind(existing)
-            resume = existing.resume_crypt()
-            if resume is not None:
-                await resume
-            if edit and existing.crypt_reader.kind in {'.md', '.markdown'} and not getattr(existing.crypt_reader, 'read_only', False):
-                existing.clear_private_preview()
-                existing.show_private_markdown_editor()
-            return True
+        held = reading_capabilities(existing._crypt_reader_store)
+        gate_for = getattr(copies, 'privacy_gate_for', None)
+        incoming_gate = privacy_gate if privacy_gate is not None else (
+            gate_for(key) if gate_for is not None else getattr(copies, 'privacy_gate', None))
+        if (held != reading_capabilities(copies)
+                or (incoming_gate is not None and incoming_gate is not existing.privacy_gate)):
+            return await self.opening_rejected(
+                'Close this document before reopening it with different access.')
+        capture = getattr(copies, 'capture_access', None)
+        if capture is not None:
+            try:
+                capture(key)()
+            except (OSError, ValueError):
+                return await self.opening_rejected('Unlock this document before opening it again.')
+        existing.presentation_destination = destination
+        if image_immersive is not None and getattr(existing.crypt_reader, 'image_document', False):
+            existing.crypt_immersive = image_immersive
+            existing.reading_frame.set_immersive(image_immersive, comic=False, image=True)
+        self.app.document_password.value = ''
+        self.bind(existing)
+        resume = existing.resume_crypt()
+        if resume is not None:
+            await resume
+        if (edit and existing.crypt_reader.kind in {'.md', '.markdown'}
+                and not getattr(existing.crypt_reader, 'read_only', False)):
+            existing.clear_private_preview()
+            existing.show_private_markdown_editor()
+        return True
+
+    async def _open_new_session(self, copies, key, *, identity, prepared, destination, privacy_gate,
+                                edit, image_immersive, independent):
+        import asyncio
         if len(self.controllers) >= MAX_PRIVATE_SESSIONS:
             return await self.opening_rejected(
                 f'All {MAX_PRIVATE_SESSIONS} file document slots are in use. Local, LocalCrypt and remote files share this limit. '
@@ -604,6 +626,7 @@ class PrivateSessions:
             return await self.opening_rejected(str(error))
         owner._opening_origin, owner._opening_token, owner._open_presented = origin, token, False
         owner.initial_image_immersive = image_immersive
+
         def retire_open():
             bound = self.active is owner
             closed = self.close(session.id, discard=True, force=True)
@@ -611,6 +634,7 @@ class PrivateSessions:
                 self.app.reader_closed(session.id)
             if bound and self.app.active_host and previous is not None and previous.session.id in self.controllers:
                 previous.resume_crypt()
+
         remote_open = reading_capabilities(copies).remote
         if remote_open:
             self.app.remote_read_busy = True

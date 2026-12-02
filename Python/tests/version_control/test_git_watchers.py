@@ -18,6 +18,24 @@ TEST_STAGE = TestStage.REGRESSION
 
 
 class GitWatcherTests(GitUIFixture, QtTestCase):
+    def test_linked_worktree_detects_an_external_message_only_amend(self):
+        from features.git.repository import Repository
+
+        self.commit_fixture()
+        self.repo.create_branch('review/topic', switch=False)
+        linked = self.root / 'linked'
+        self.repo.add_worktree(linked, 'review/topic')
+        self.repo = Repository(linked)
+        self.open()
+        files = set(self.page.watch.files())
+        metadata = self.repo.metadata_watch_paths(self.repo.status())
+        self.assertTrue(any(path.name == 'HEAD' and str(path) in files for path in metadata))
+        self.assertTrue(any(path.name == 'topic' and str(path) in files for path in metadata))
+        self.repo.commit('Amended from outside Logistics', amend=True)
+        self.wait_until(lambda: self.page.snapshot.commits[0].subject == 'Amended from outside Logistics',
+                        message='External worktree ref change did not refresh Git')
+        self.assertEqual(self.page.snapshot.status.changes, [])
+
     def test_clean_file_edit_refreshes_status_automatically(self):
         self.commit_fixture()
         self.open()

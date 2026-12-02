@@ -1,16 +1,26 @@
 """Search routes retain populated results beneath files and folder visits."""
 
 import asyncio
+import os
 from pathlib import Path
-from unittest import TestCase
+from unittest import TestCase, skipUnless
 from unittest.mock import AsyncMock, patch
 
 import toga
 from commonUtils.runtime.resources.local import LocalFiles
 from commonUtils.testing.stages import TestStage
+from commonUtils.testing.waiting import wait_until
 from mobile_build.tests.support.app import create_app
+from travertino.layout import Viewport
 
 TEST_STAGE = TestStage.REGRESSION
+
+
+def layout_search_viewport(view, height):
+    # The dummy route host supplies no viewport. Lay out the nested scroll
+    # content directly, as Toga does for a mounted native scroll container.
+    view.scroll.layout.content_height = height
+    view.results.style.layout(Viewport(width=375, height=height))
 
 
 class SearchPanelTests(TestCase):
@@ -150,24 +160,57 @@ class SearchPanelTests(TestCase):
             self.assertIs(nav.parent, body)
             self.assertFalse(row._document_library_selected)
 
+    def test_collection_tabs_close_a_library_in_the_secondary_stack(self):
+        app = self.app
+        app.show_documents_hub()
+        hub, adaptive = app.hub_controller(), app.adaptive
+        drawer = adaptive.browser('documents')
+        primary = app.routes.roots['documents']
+
+        # Model the route placement of the native iOS split controller.
+        def present(view, *, destination, route, **kwargs):
+            adaptive.detail_routes.append((route, toga.Box(children=[view]), None))
+            adaptive.in_detail = True
+            app.body = adaptive.detail_routes[-1][1]
+            return True
+
+        def trim(count):
+            del adaptive.detail_routes[count:]
+
+        def show_list():
+            adaptive.in_detail = False
+            app.body = primary
+
+        with patch.object(app, 'show_view', side_effect=present):
+            app.loop.run_until_complete(hub.browse_document_library(
+                'Local files', provider=LocalFiles(self.root), folder='', title='Fixture'))
+        self.assertIs(hub.visible_library_drawer(), drawer)
+        with patch.object(adaptive, 'trim_details', side_effect=trim) as trim_details, \
+                patch.object(adaptive, 'show_list', side_effect=show_list):
+            app.document_view_buttons['Favourites'].on_press()
+        trim_details.assert_called_once_with(0)
+        self.assertIsNone(drawer.provider)
+        self.assertIs(app.body, primary)
+        self.assertEqual(list(app.document_results.children), [app.document_favourites_list])
+
     def test_documents_search_retains_results_and_folder_return_boundary(self):
-        from mobile.document_search import scan_local_documents
         from mobile_build.tests.workspace.test_hub_documents import widgets
         app = self.app
         app.show_documents_hub()
         panel = app.open_document_search()
         app.document_search.value = 'Needle'
         hub = app.hub_controller()
-        hub._document_search_delay.cancel()
-        hits, failures = scan_local_documents(app, 'Needle')
-        hub.clear_document_search_results()
-        hub.publish_document_search(hits, failures)
+
+        async def complete():
+            task = await wait_until(lambda: hub.search.task)
+            await task
+
+        app.loop.run_until_complete(complete())
         results = list(hub.document_search_results.children)
         # A reader refresh must not clear/restart a completed query.
-        hub._document_query_started = 'needle'
-        with patch.object(hub._documents_file_search, 'start') as start:
-            hub.refresh_document_list()
-            start.assert_not_called()
+        task = hub.search.task
+        hub.refresh_document_list()
+        self.assertIs(hub.search.task, task)
         buttons = [w for w in widgets(hub.document_search_results) if isinstance(w, toga.Button)]
         self.assertEqual({b.text for b in buttons if not hasattr(b, 'document_actions')},
                          {'Needle.txt', 'Needle folder'})
@@ -210,20 +253,207 @@ class SearchPanelTests(TestCase):
 
         async def exercise():
             panel = app.open_document_search()
-            hub = app.hub_controller()
-            hit = dict(source=dict(type='local', path=str(path)), name=path.name, directory=False)
-            hub.clear_document_search_results()
-            hub.publish_document_search([hit], ())
-            artwork = hub._document_search_group.children[0].children[0]
-            fallback = artwork.children[0]
-            async with asyncio.timeout(5):
-                while artwork.children[0] is fallback:
-                    await asyncio.sleep(.01)
+            search = app.hub_controller().search
+            app.document_search.value = path.name
+            task = await wait_until(lambda: search.task)
+            await task
+            artwork = search.view.group.children[0].children[0]
+            await wait_until(lambda: not hasattr(artwork.children[0], 'browser_entry_kind'))
             bridge.request.assert_called_once()
             panel.close()
 
         with patch('mobile.browser_preview.local_image_bridge', return_value=bridge):
             app.loop.run_until_complete(exercise())
+
+    def test_documents_search_reprioritizes_artwork_after_scrolling(self):
+        from mobile.browser_preview import LocalThumbnails
+
+        app = self.app
+        names = [f'Cover {index:02}.cbz' for index in range(24)]
+        filenames = names[:5] + ['Cover notes.txt'] + names[5:]
+        hits = []
+        for name in filenames:
+            path = self.root / name
+            path.touch()
+            hits.append(dict(name=name, source=dict(type='local', path=str(path))))
+        attempts = []
+
+        async def exercise():
+            app.show_documents_hub()
+            panel = app.open_document_search()
+            view = app.hub_controller().search.view
+            view.clear()
+            view.progress()
+            view.publish(hits, [])
+            layout_search_viewport(view, 160)
+            rows = dict(zip(filenames, view.group.children[::2]))
+
+            def scroll_to(name):
+                view.scroll.vertical_position = rows[name].layout.absolute_content_top
+
+            def load(loader, row, size, cancelled):
+                attempts.append(Path(row['path']).name)
+                if len(attempts) == 1:
+                    app.loop.call_soon_threadsafe(scroll_to, names[18])
+                return b''
+
+            scroll_to(names[10])
+            with patch.object(LocalThumbnails, 'load', load):
+                await view._media.task
+            panel.close()
+
+        app.loop.run_until_complete(exercise())
+        self.assertEqual(attempts[:8], [names[i] for i in (10, 18, 19, 20, 17, 16, 21, 0)])
+        self.assertCountEqual(attempts, names)
+
+    def test_documents_search_discards_outdated_private_artwork(self):
+        from types import SimpleNamespace
+        from mobile.browser_preview import LocalThumbnails
+        from mobile_build.native_tests.tests.logisticsmobile.browser_thumbnail_checks import png
+
+        app = self.app
+        hit = dict(name='Cover.png', source=dict(type='crypt', key='Cover.png'))
+        client = SimpleNamespace(generation=0)
+        item = SimpleNamespace(provider=object(), validate=lambda: dict(path='Cover.png'))
+        cover = png(30, (20, 70, 110))
+
+        async def exercise():
+            app.show_documents_hub()
+            panel = app.open_document_search()
+            view = app.hub_controller().search.view
+
+            def change_generation():
+                client.generation += 1
+
+            for invalidate in (change_generation, view.clear):
+                with self.subTest(invalidate=invalidate.__name__):
+                    view.clear()
+                    view.publish([hit], [])
+                    artwork = view.group.children[0].children[0]
+                    fallback = artwork.children[0]
+
+                    def load(loader, row, size, cancelled):
+                        app.loop.call_soon_threadsafe(invalidate)
+                        return cover
+
+                    with patch.object(app, 'cloud_client', client), patch.object(LocalThumbnails, 'load', load), \
+                            patch('mobile.file_items._resolve_reference', return_value=(item, lambda: None)) as resolve:
+                        await view._media.task
+                        resolve.assert_called_once()
+                    self.assertIs(artwork.children[0], fallback)
+            panel.close()
+
+        app.loop.run_until_complete(exercise())
+
+    @skipUnless(os.environ.get('LOGISTICS_MOBILE_BRIDGE'), 'Host native bridge required')
+    def test_documents_search_loads_session_only_cbz_before_and_after_unlock(self):
+        import json
+        from io import BytesIO
+        from zipfile import ZipFile
+
+        from features.rclone.localcrypt.mobile.resources import encrypted_storage
+        from features.rclone.mobile.cloud import CloudClient
+        from mobile.browser_preview import LocalThumbnails
+        from mobile.document_search import scan_local_documents
+        from mobile_build.native_tests.tests.logisticsmobile.browser_thumbnail_checks import png
+
+        app = self.app
+        app.show_cloud(present=False)
+        fixture = Path(__file__).resolve().parents[2] / 'native_tests/tests/logisticsmobile/localcrypt_fixture.json'
+        password = 'synthetic-resume-password'
+        query = 'Session-only cover'
+        names = [f'{query} {index:02}.cbz' for index in range(12)]
+        name = names[-3]
+
+        async def exercise():
+            restore = getattr(app, 'cloud_restore_task', None)
+            if restore is not None:
+                await restore
+            client = app.cloud_client = CloudClient(library=os.environ['LOGISTICS_MOBILE_BRIDGE'])
+            client.request('import', package=json.loads(fixture.read_text())['package'],
+                           password=password, package_name='Synthetic.zip', session_only=True)
+            self.addCleanup(client.clear)
+            provider = encrypted_storage(app.private_root, client, 'Secret')
+            archive = BytesIO()
+            with ZipFile(archive, 'w') as comic:
+                comic.writestr('01.png', png(30, (20, 70, 110)))
+            try:
+                self.assertTrue(provider.session_only)
+                provider.mkdir('Nested')
+                for filename in names:
+                    archive.seek(0)
+                    provider.create_file('Nested/' + filename, archive)
+            finally:
+                provider.close()
+            app.cloud_crypt_remotes = {'Secret'}
+            app.set_loaded_remote_names(['Secret'])
+            app.show_documents_hub(collection='Recent')
+            panel = app.open_document_search()
+            app.document_search.value = query
+            search = app.hub_controller().search
+            view = search.view
+
+            def result_row():
+                group = view.group
+                if group is not None:
+                    return next((row for row in group.children[::2] if row.children[1].text == name), None)
+
+            async def find_preview():
+                def find():
+                    row = result_row()
+                    if row is not None:
+                        image = row.children[0].children[0]
+                        if not hasattr(image, 'browser_entry_kind'):
+                            return image
+
+                return await wait_until(find, timeout=8, message='The encrypted CBZ cover did not load in Documents Search')
+
+            task = await wait_until(lambda: search.task)
+            await task
+            before = await find_preview()
+            if view._media.task is not None:
+                await view._media.task
+            privacy = app.screen_privacy
+            privacy.conceal()
+            privacy.reveal()
+            self.assertTrue(privacy.resume_locked)
+            self.assertIsNone(before.image)
+            privacy.lock_password.value = password
+
+            attempts = []
+            load, publish = LocalThumbnails.load, view.publish
+
+            def record_load(loader, row, size, cancelled):
+                attempts.append(Path(row['path']).name)
+                return load(loader, row, size, cancelled)
+
+            def scan_batch(app, query, *, progress, **options):
+                return scan_local_documents(app, query, **options)
+
+            def publish_scrolled(*args, **kwargs):
+                publish(*args, **kwargs)
+                layout_search_viewport(view, 64)
+                row = result_row()
+                rows = view.group.children[::2]
+                self.assertEqual(len(rows), len(names))
+                self.assertEqual(rows.index(row), 9)
+                view.scroll.vertical_position = row.layout.absolute_content_top
+
+            # Publish the real scan as one batch so the host can position the
+            # viewport before the first restored artwork decode starts.
+            with patch('mobile.document_search.scan_local_documents', scan_batch), \
+                    patch.object(view, 'publish', publish_scrolled), patch.object(LocalThumbnails, 'load', record_load):
+                await privacy.unlock()
+                self.assertFalse(privacy.resume_locked)
+                self.assertEqual(app.document_search.value, query)
+                self.assertIsNot(await find_preview(), before)
+                self.assertEqual(attempts[0], name)
+                worker = view._media.task
+                panel.close()
+                if worker is not None:
+                    await worker
+
+        app.loop.run_until_complete(exercise())
 
     def test_unlocked_comics_library_decodes_cover_from_scoped_archive(self):
         from base64 import b64encode
@@ -279,13 +509,31 @@ class SearchPanelTests(TestCase):
             owner.folder_local_group = group
             panel = owner.open_workspace_search()
             self.assertEqual(panel.destination, 'files')
-            self.assertEqual(app.hub_controller()._documents_file_search.scope, scope)
+            self.assertEqual(app.hub_controller().search.scope, scope)
             self.assertIs(app.routes.body().children[0], panel.view)
-            scroll = app.hub_controller()._document_search_scroll
+            scroll = app.hub_controller().search.view.scroll
             panel.close()
             self.assertIsNone(scroll.content)
         owner.folder_source = 'rclone'
         self.assertFalse(owner.open_workspace_search())
+
+    def test_documents_overview_back_leaves_the_retained_workspaces_search_open(self):
+        app = self.app
+        app.show_locations()
+        owner = app.folder_controller()
+        owner.folder_source = 'Local'
+        owner.folder_local_group = 'Others'
+        panel = owner.open_workspace_search()
+        app.document_search.value = 'retained query'
+
+        app.show_documents_hub()
+        self.assertTrue(app.routes.system_back())
+        self.assertEqual(app.native_host.state.destination, 'home')
+        self.assertTrue(panel.active)
+        self.assertEqual(app.document_search.value, 'retained query')
+        app.routes.return_to('files')
+        self.assertIs(app.routes.body().children[0], panel.view)
+        panel.close()
 
     def test_workspace_search_scopes_separate_device_files_and_copies(self):
         from mobile.document_search import scan_local_documents
@@ -394,7 +642,10 @@ class SearchPanelTests(TestCase):
         hub = app.hub_controller()
         with patch.object(app, 'checkpoint', return_value=False):
             self.assertFalse(hub.open_document_search(destination='files', scope='copies'))
-        self.assertIs(hub._document_search_route, panel)
+        self.assertIs(hub.search.route, panel)
         self.assertTrue(panel.active)
-        self.assertIsNone(hub._documents_file_search.scope)
+        self.assertIsNone(hub.search.scope)
+        with patch.object(app, 'checkpoint', return_value=False):
+            self.assertFalse(app.open_document_search())
+        self.assertTrue(panel.active)
         panel.close()

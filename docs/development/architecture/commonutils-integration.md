@@ -17,7 +17,7 @@ and place native adapters at their owning boundary. Logistics composes mobile
 browsers and adapters, reusing shared layouts and resource contracts. Providers
 retain independent access for each adopted reader. Keep format-specific operations
 with the feature and native leases with the host that acquired them.
-[Resource APIs](../../../Python/commonUtils/docs/development/reference/ui/resource-providers.md)
+[Resource APIs](../../../Python/commonUtils/docs/development/reference/ui/resource-providers.md?checkout)
 
 Inject operations at the narrowest existing port. A reusable directory relocation
 or archive member replacement belongs in commonUtils. A copy migration's trigger,

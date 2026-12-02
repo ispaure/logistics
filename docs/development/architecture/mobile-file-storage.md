@@ -26,9 +26,63 @@ Verify SD-card writes and removal on hardware.
 
 `incoming_build.py` embeds `io.github.ispaure.logisticsmobile.inbox`. Enable `group.io.github.ispaure.logisticsmobile` on both identifiers, keep the existing team and refresh both profiles. Use [matching TestFlight profiles](../build-release/mobile-testflight.md#app-and-inbox-profiles-must-match).
 
-Receivers stream private partial batches and atomically mark them ready. Bounds are 100 attachments, 1 GiB/file, 4 GiB queued and 2 GiB/Android batch. Incomplete forced exits expire after 24 hours. The consumer validates and hashes bytes, publishes with exclusive destination rename and receipts the result before retiring the handoff. Cancellation leaves unadmitted work queued; admitted work settles under the mutation lock. Retired hosts receive no UI updates.
+### Native handoff contract
 
-Run `python3 dev.py test mobile test_incoming_files.py` for retry and retirement contracts. The manager's `android.incoming` and `ios.incoming` suites build owned sender/receiver apps and exercise real Sharesheets or Files **Open With**. Check bytes, names, reopen after restart and ownership cleanup. iOS profiles distinguish Share extension receipt from main-app Open In; iPad additionally verifies scene routing with existing windows preserved. Physical App Group provisioning remains a device check.
+Android stages in `no_backup/Incoming` under the app container. iOS Open In
+uses `Library/Application Support/Logistics/Incoming`, and the Share extension
+uses `Incoming` under the App Group container. Each queue has the same layout.
+
+```text
+Incoming/
+  .producer.lock
+  .consumer.lock
+  failed                  # Optional iOS Open In marker
+  <id>.partial/
+    payload
+    metadata.json         # Written after streaming
+  <id>.ready/
+    payload
+    metadata.json
+    receipt.json          # Written by Python before publication
+```
+
+The native receiver creates one `<id>.partial` directory per attachment under
+the producer lock. It streams the original bytes to `payload` and writes a
+UTF-8 JSON object with one string field to `metadata.json`, such as
+`{"name":"café.txt"}`. Python accepts a nonempty filename of up to 240 UTF-8
+bytes, excluding `.`, `..`, slashes, backslashes, and ASCII control characters
+below U+0020.
+The receiver renames the directory to `<id>.ready` within the same queue after
+both files are complete. Native IDs are UUIDs. The consumer accepts uppercase
+or lowercase hex and hyphens in IDs of 32–36 characters, including compact IDs.
+
+Android stages outside backups. iOS excludes the queues from backup and stages
+files with protection until the first user authentication. Native limits are
+100 attachments per share, 1 GiB per file, and 4 GiB per queue. Android also
+limits a receive batch to 2 GiB. Receivers remove failed or cancelled copies.
+The consumer skips partials and removes those older than 24 hours. The optional
+`failed` marker signals a native iOS Open In failure once.
+
+Python takes `.consumer.lock`, validates the metadata and hashes the regular,
+single-link payload. Linked paths are rejected. Each JSON record is limited to
+4 KiB. For an admitted ready directory, Python first writes `receipt.json` with
+the chosen destination `name`, the payload `sha256` hex digest and the byte
+`size`. It then verifies a copy staged on the destination volume and publishes
+it with an exclusive rename. An occupied name gets a numbered suffix before
+the extension. On retry, a matching destination lets Python retire the ready
+directory without creating a second file. A changed destination or invalid
+record leaves the ready directory available for retry. Cancellation leaves
+unadmitted work queued, and admitted work settles under the mutation lock.
+Retired hosts receive no UI updates.
+
+Run `python3 dev.py test mobile test_incoming_files.py` for interrupted and
+completed staging, malformed metadata, duplicate names, receipt retry and host
+retirement. The manager's `android.incoming` and `ios.incoming` suites use the
+same fixture layout to inspect native queues on disposable devices. They exercise
+real Sharesheets or Files **Open With** and check bytes, names, reopening after
+restart and ownership cleanup. iOS profiles distinguish Share extension receipt
+from main-app Open In. iPad additionally verifies scene routing with existing
+windows preserved. Physical App Group provisioning remains a device check.
 
 ## Outgoing file shares
 

@@ -72,7 +72,7 @@ Expose the manual workflow from the default branch. Configure the protected `tes
 | Variables | `IOS_TEAM_ID`, `IOS_APP_IDENTIFIER`, `ASC_KEY_ID`, `ASC_ISSUER_ID` |
 | Secrets | `IOS_DISTRIBUTION_P12_BASE64`, `IOS_DISTRIBUTION_P12_PASSWORD`, `IOS_APP_STORE_PROFILE_BASE64`, `ASC_PRIVATE_KEY` |
 
-Use the existing identifier and the certificate export containing its private key. The checked-in workflow passes only the main app profile. Before running hosted signed preparation with the current extension targets, configure and pass their protected profiles too. Use the local manager workflow with matching target profiles in the meantime. The signing helper installs credentials temporarily and cleans up after the run. Run **Logistics TestFlight preparation** with upload off for the signed rehearsal. Review IPA and logs. A later upload run validates and builds with a fresh number. See [the workflow](../../../.github/workflows/testflight.yml) for current signing inputs.
+Use the existing identifier and the certificate export containing its private key. The checked-in workflow passes only the main app profile. Before running hosted signed preparation with the current extension targets, configure and pass their protected profiles too. Use the local manager workflow with matching target profiles in the meantime. The signing helper installs credentials temporarily and cleans up after the run. Run **Logistics TestFlight preparation** with upload off for the signed rehearsal. Review IPA and logs. A later upload run validates and builds with a fresh number. See [the workflow](../../../.github/workflows/testflight.yml?checkout) for current signing inputs.
 
 ## Beta information prepared for App Store Connect
 

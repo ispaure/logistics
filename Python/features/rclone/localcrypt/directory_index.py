@@ -251,30 +251,44 @@ class DirectoryIndex:
         except (OSError, ValueError, RuntimeError):
             pass  # A disposable cache can always be rebuilt from the provider.
 
-    def cached_listing(self, path, *, cancelled, locate):
-        """Read search hints without enumerating or fingerprinting the folder."""
+    def cached_listing(self, path, *, cancelled, locate, on_current=None):
+        """Read search hints and optionally confirm a current filename snapshot."""
         with self.provider.operation(cancelled):
             self._check(cancelled)
             with self.lock:
                 saved = self._cached_rows(path)
+            folder = None
             if saved is not None:
+                _, data, stamp = saved
+                rows = json.loads(data)
+            else:
+                if self.folder is None:
+                    return ()
+                try:
+                    folder = locate(path)
+                    info = folder.stat(follow_symlinks=False)
+                    file, scope = self._record_path((info.st_dev, info.st_ino), root=not path)
+                    record = self._read_record(file, scope, path)
+                except (OSError, ValueError, TypeError, KeyError, RuntimeError):
+                    record = None
                 self._check(cancelled)
-                return json.loads(saved[1])
-            if self.folder is None:
-                return ()
-            try:
-                info = locate(path).stat(follow_symlinks=False)
-                file, scope = self._record_path((info.st_dev, info.st_ino), root=not path)
-                record = self._read_record(file, scope, path)
-            except (OSError, ValueError, TypeError, KeyError, RuntimeError):
-                record = None
+                if record is None:
+                    return ()
+                revision, rows, stamp, exact = record
+                if not exact:
+                    stamp = ()  # Validate the old slot before migrating its contents.
+                self._remember(path, revision, rows, cancelled, stamp)
+            current = False
+            if on_current is not None and stamp:
+                try:
+                    if folder is None:
+                        folder = locate(path)
+                    current = _directory_revision(folder.stat(follow_symlinks=False)) == stamp
+                except (OSError, ValueError):
+                    pass
             self._check(cancelled)
-            if record is None:
-                return ()
-            revision, rows, stamp, exact = record
-            if not exact:
-                stamp = ()  # Validate the old slot before migrating its contents.
-            self._remember(path, revision, rows, cancelled, stamp)
+            if current:
+                on_current()
             return rows
 
     def listing(self, path, *, cancelled, from_inventory=None, locate=None, cache_status=lambda phase: None,

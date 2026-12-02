@@ -9,6 +9,10 @@ __maintainer__ = "Marc-André Voyer"
 __email__ = "marcandre.voyer@gmail.com"
 __status__ = "Production"
 
+from services.documents.mobile_formats import classify_document
+from services.documents.provider_documents import ProviderDocuments
+
+
 def document_source(provider, path):
     """The sole mobile choice of provider-backed reader adapter and mapped key."""
     factory = getattr(provider, 'document_readers', None)
@@ -31,13 +35,13 @@ async def open_provider_document(app, provider, path, *, destination=None, fulls
     required = reading_capabilities(copies).required_feature
     if required is not None and not app.require_feature(required):
         return False
-    suffix = Path(path).suffix.lower()
-    if suffix in VIDEO_EXTENSIONS:
+    document = classify_document(Path(path))
+    if document.kind == 'video':
         from features.video.mobile.player import open_video
         if fullscreen:
             return await open_video(app, provider, path, fullscreen=True)
         return await open_video(app, provider, path)
-    if suffix == '.rmdoc':
+    if document.kind == 'notebook':
         from services.documents.mobile_notebooks import open_notebook
         from features.notebooks.notebook import MAX_ARCHIVE
         if getattr(provider, 'remote_storage', False):
@@ -46,10 +50,6 @@ async def open_provider_document(app, provider, path, *, destination=None, fulls
     # ProviderDocuments owns format validation and bounded text fallback. Keep
     # local sources here too; routing them through imports duplicates the file.
     return await app.open_crypt(copies=copies, key=key, destination=destination, **options)
-
-
-from features.video.formats import VIDEO_EXTENSIONS
-from services.documents.provider_documents import ProviderDocuments
 
 
 def remember_video(app, content):

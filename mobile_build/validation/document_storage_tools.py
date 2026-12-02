@@ -452,6 +452,7 @@ def exercise_ios_app(app, output, env, *, bundle=BUNDLE,
         entry_point='tests.logisticsmobile.document_storage_probe',
         result_name='document-storage-result.json', family='iPhone', increase_contrast=False,
         duoctl=None, pose=None, keyboard_intro=None, runtime_id=None, comic_scope=None):
+    """Run a QA app on a newly created, owned iOS simulator."""
     validate_comic_scope(entry_point, comic_scope, platform='ios', family=family, pose=pose)
     if comic_scope is not None:
         env = dict(env)
@@ -467,275 +468,308 @@ def exercise_ios_app(app, output, env, *, bundle=BUNDLE,
     device = client.create(name, model, runtime)
     (output / 'ios-lease.json').write_text(json.dumps(dict(device=device, name=name, runtime=runtime, model=model)))
     cache = console = console_stream = None
-    initial_progress_pid = None
-    restart_probe = entry_point in (UNIFIED_PROGRESS_ENTRY, UNIFIED_PROGRESS_VIDEO_ENTRY, WORKSPACE_MOVE_ENTRY)
-    try:
-        client.boot(device)
-        if comic_scope is not None:
-            prepare_comic_ios(client, device, output, comic_scope)
-        if entry_point.endswith(('.document_creation_probe', '.lockscreen_probe')):
-            # Dismiss only the fresh QA simulator's first-use keyboard lesson.
-            client.invoke('spawn', device, 'defaults', 'write', 'com.apple.keyboard.preferences',
-                          'DidShowContinuousPathIntroduction', '-bool', 'true')
-        if pose is not None:
-            if duoctl is None:
-                raise ValueError('Duo pose matrix requires --duoctl with the reviewed simulator helper.')
-            tool = [sys.executable, str(duoctl), '-d', device]
-            if pose != 'closed':
-                # A freshly booted Duo can report an open hinge while its cover
-                # display is still active. Establish a real closed-to-open change.
-                subprocess.run([*tool, 'hinge', '0'], timeout=60, env=env, check=True, capture_output=True)
-            for attempt in range(3):
-                changed = subprocess.run([*tool, 'hinge', str({'closed': 0, 'open': 180, 'partial': 127}[pose])],
-                    timeout=60, env=env, capture_output=True)
-                if changed.returncode == 0:
-                    break
-                (output / f'pose-attempt-{attempt}.log').write_bytes(changed.stdout + changed.stderr)
-                if attempt == 2:
-                    changed.check_returncode()
-                time.sleep(1)
-            (output / 'pose.json').write_bytes(subprocess.check_output([*tool, 'state'], env=env, timeout=30))
-        if increase_contrast:
-            client.invoke('ui', device, 'increase_contrast', 'enabled')
-            contrast = client.invoke('ui', device, 'increase_contrast')
-            (output / 'ios-contrast.json').write_text(json.dumps(dict(increase_contrast=contrast)))
-            if contrast != 'enabled':
-                raise RuntimeError('iOS Increase Contrast could not be enabled.')
-        client.invoke('install', device, str(app), timeout=180)
-        cache = Path(client.invoke('get_app_container', device, bundle, 'data')) / 'Library/Caches'
-        drive_folds = duoctl is not None and family == 'iPhone Duo' and entry_point.endswith('.reader_title_probe')
-        creation_folds = (duoctl is not None and pose == 'partial'
-                          and entry_point.endswith('.document_creation_probe'))
-        if drive_folds or creation_folds:
-            (cache / 'drive-folds').touch()
-        if entry_point.endswith('.notes_library_probe'):
-            (cache / 'notes-keyboard').touch()
-        # duoctl rejects non-Duo models even when passed an explicit UUID.
-        drive_notes = (duoctl is not None and family == 'iPhone Duo'
-                       and entry_point.endswith(('.notes_drawers_probe', '.notes_header_probe', '.notebook_link_probe', '.notebook_native_pen_probe')))
-        if drive_notes:
-            (cache / 'drive-notes-touches').touch()
-            if entry_point.endswith('.notebook_link_probe'):
-                (cache / 'drive-link-touches').touch()
-        if family == 'iPhone Duo' and pose == 'partial' and entry_point.endswith('.notes_library_probe'):
-            (cache / 'notes-laptop-keyboard').touch()
-        console_stream = (output / 'ios-console.log').open('w')
+
+    def launch(log_name):
+        nonlocal console, console_stream
+        console_stream = (output / log_name).open('w')
         console = subprocess.Popen(['xcrun', 'simctl', 'launch', '--console-pty', device, bundle],
             env=env, stdout=console_stream, stderr=subprocess.STDOUT)
-        deadline = time.monotonic() + (1800 if result_name == 'logistics-native-ui-result.json' else 600 if entry_point.endswith(('.notes_drawers_probe', '.links_images_voices_probe', '.folder_feedback_probe')) else 600 if entry_point in (UNIFIED_PROGRESS_ENTRY, UNIFIED_PROGRESS_VIDEO_ENTRY) else 240)
-        next_progress = 0
-        while time.monotonic() < deadline:
-            comic_request = cache / 'comic-guidance-request.json'
-            if entry_point.endswith('.comic_guidance_probe') and comic_request.exists():
-                raw = comic_request.read_bytes()
-                action = comic_guidance_action(raw)
-                if action is not None:
-                    comic_request.unlink()
-                    if action == 'background':
-                        client.invoke('launch', device, 'com.apple.Preferences')
-                        time.sleep(1)
-                        client.invoke('launch', device, bundle)
-                        (output / 'ios-comic-lifecycle.json').write_text(json.dumps(dict(background_resume=True)))
-                    else:
-                        if duoctl is None or family != 'iPhone Duo':
-                            raise ValueError('Native comic touch requires the reviewed helper and owned Duo simulator.')
-                        points = json.loads(raw)['points']
-                        gesture = 'tap' if action == 'native-tap' else 'swipe'
-                        arguments = [sys.executable, str(duoctl), '-d', device, gesture, *map(str, points)]
-                        if gesture == 'swipe':
-                            arguments += ['--duration', '.25']
-                        subprocess.run(arguments, env=env, timeout=30, check=True, capture_output=True)
-                        receipt = output / 'ios-comic-native-touches.json'
-                        rows = json.loads(receipt.read_text()) if receipt.exists() else []
-                        rows.append(dict(action=action, points=points, device=device, completed=True))
-                        receipt.write_text(json.dumps(rows, indent=2))
-                    (cache / 'comic-guidance-done').touch()
-            background_request = cache / 'file-transfer-background'
-            if entry_point.endswith(('.file_transfer_probe', '.drawer_privacy_probe')) and background_request.exists():
-                background_request.unlink()
-                client.invoke('launch', device, 'com.apple.Preferences')
-                time.sleep(1)
-                client.invoke('launch', device, bundle)
-            transfer_background = cache / 'transfer-background'
-            if entry_point.endswith('.rclone_transfer_probe') and transfer_background.exists():
-                transfer_background.unlink()
-                client.invoke('launch', device, 'com.apple.Preferences')
-                time.sleep(1)
-                client.invoke('launch', device, bundle)
-                (cache / 'transfer-resumed').touch()
-            request = cache / 'notes-touch-request.json'
-            if drive_notes and request.exists():
-                touch = json.loads(request.read_text())
-                action = touch.get('action', 'swipe')
-                if action == 'capture-menu':
-                    arguments = ['screenshot', str(output / 'notes-native-menu.png')]
-                elif action == 'tap':
-                    arguments = ['tap', *map(str, touch['points'])]
-                elif action in ('swipe', 'long-press'):
-                    arguments = [action, *map(str, touch['points']), '--duration', '.7' if action == 'long-press' else '.25']
-                else:
-                    raise ValueError('Unexpected Notes touch action')
-                result = subprocess.run([sys.executable, str(duoctl), '-d', device, *arguments],
-                                        timeout=60, env=env, capture_output=True)
-                if result.returncode:
-                    raise RuntimeError(result.stderr.decode(errors='replace')[-2000:])
-                request.unlink()
-                (cache / 'notes-touch-done').touch()
-            if result_name == 'logistics-native-ui-result.json' and time.monotonic() >= next_progress:
-                next_progress = time.monotonic() + 30
-                timings = cache / 'logistics-native-ui-timings.json'
-                if timings.exists():
-                    value = json.loads(timings.read_text())
-                    summary = value['summary']
-                    checkpoints = summary['checkpoints']
-                    print(json.dumps(dict(native_elapsed_s=round(summary['elapsed_s'], 1),
-                        last_case=checkpoints[-1]['case'] if checkpoints else None,
-                        active=[row['name'] for row in value['records'] if row['status'] == 'running'])), flush=True)
-            if drive_folds or creation_folds:
-                folder = 'document-creation-evidence' if creation_folds else 'viewer-layout'
-                request = cache / folder / 'fold-request.json'
-                done = request.with_name('fold-done.json')
-                if request.exists() and not done.exists():
-                    change = json.loads(request.read_text())
-                    subprocess.run([sys.executable, str(duoctl), '-d', device, 'hinge', str(change['angle'])],
-                        timeout=60, env=env, check=True, capture_output=True)
-                    pending = done.with_suffix('.tmp')
-                    pending.write_text(json.dumps(change))
-                    pending.replace(done)
-            keyboard_capture = cache / 'viewer-layout/keyboard-capture-request'
-            if keyboard_capture.exists():
-                if keyboard_intro is not None:
-                    client.invoke('io', device, 'screenshot', str(output / 'keyboard-introduction.png'))
-                    subprocess.run([sys.executable, str(duoctl), '-d', device, 'tap', *map(str, keyboard_intro)],
-                                   env=env, timeout=60, check=True, capture_output=True)
-                    keyboard_intro = None
-                    time.sleep(.5)
-                client.invoke('io', device, 'screenshot', str(output / 'duo-keyboard-screen.png'))
-                keyboard_capture.unlink()
-                (cache / 'viewer-layout/keyboard-capture-done').touch()
-            request = cache / 'lockscreen-capture.json'
-            if entry_point.endswith('.lockscreen_probe') and request.exists():
-                capture_name = lockscreen_capture_name(request.read_bytes())
-                if capture_name is None:
-                    time.sleep(.1)
-                    continue
-                client.invoke('io', device, 'screenshot', str(output / ('screen-' + capture_name + '.png')))
-                request.unlink()
-                (cache / 'lockscreen-capture-done').touch()
-            report = cache / result_name
-            capture = cache / 'unified-progress-capture.json'
-            if entry_point == UNIFIED_PROGRESS_ENTRY and capture.exists():
-                capture_name = json.loads(capture.read_text()).get('name')
-                if not isinstance(capture_name, str) or not re.fullmatch(
-                        r'progress-(?:fixture-epub(?:-home)?|secret-passage-epub)-(?:before|after)', capture_name):
-                    raise ValueError('Unexpected progress screenshot name')
-                # A visible DOM range can precede the separate WebKit render
-                # process drawing the frame into the simulated display.
-                capture.unlink()
-                time.sleep(.5)
-                client.invoke('io', device, 'screenshot', str(output / (capture_name + '.png')), timeout=40)
-                (cache / (capture_name + '.captured')).touch()
-            if entry_point.endswith('.document_creation_probe'):
-                request = cache / 'document-creation-evidence/keyboard-request.json'
-                if request.exists():
-                    pose = json.loads(request.read_text())['pose']
-                    if pose not in ('portrait', 'landscape-left', 'landscape-right'):
-                        raise ValueError('Unexpected creation keyboard pose')
-                    client.invoke('io', device, 'screenshot', str(output / f'keyboard-{pose}.png'))
-                    request.unlink()
-                    request.with_name('keyboard-done').touch()
-            if report.exists():
-                result = json.loads(report.read_text())
-                if entry_point.endswith('.drawer_privacy_probe') and result.get('phase') not in ('complete', 'failed'):
-                    time.sleep(.1)
-                    continue
-                if entry_point.endswith('.lockscreen_probe') and result.get('phase') not in ('complete', 'failed'):
-                    time.sleep(.2)
-                    continue
-                checkpoint = (restart_probe
-                              and initial_progress_pid is None and result.get('success') and result.get('phase') == 'checkpoint')
-                if not checkpoint:
-                    (output / 'ios-result.json').write_text(json.dumps(result, indent=2))
-                screenshot = 'ios-before-restart.png' if checkpoint else 'ios-final.png'
-                display = ()
-                if pose is not None:
-                    display_id = json.loads((output / 'pose.json').read_text())['displayId']
-                    display = (f'--display={display_id}',)
-                try:
-                    client.invoke('io', device, 'screenshot', *display, str(output / screenshot))
-                except RuntimeError as error:
-                    if family != 'iPhone Duo' or display or 'Cannot choose between' not in str(error):
-                        raise
-                    # Both Duo displays can be powered without an explicit pose.
-                    client.invoke('io', device, 'screenshot', '--display=primary', str(output / screenshot))
-                if not result['success']:
-                    raise RuntimeError(result.get('error') or result.get('errors') or 'Native layout assertions failed')
-                if restart_probe:
-                    expected_scope = env.get('SIMCTL_CHILD_LOGISTICS_PROGRESS_CASE')
-                    if expected_scope and result.get('scope') != expected_scope:
-                        raise ValueError('Native progress probe ran a different case scope.')
-                    pid = check_progress_report(result, initial_progress_pid)
-                    if initial_progress_pid is None:
-                        initial_progress_pid = pid
-                        shutil.copyfile(report, output / 'ios-progress-before-restart.json')
-                        report.unlink()
-                        client.invoke('terminate', device, bundle, timeout=20)
-                        # Keep the original launch log and a separate console
-                        # receipt for exceptions raised during restart.
-                        console.wait(timeout=20)
-                        console_stream.close()
-                        console_stream = (output / 'ios-restart-console.log').open('w')
-                        console = subprocess.Popen(
-                            ['xcrun', 'simctl', 'launch', '--console-pty', device, bundle],
-                            env=env, stdout=console_stream, stderr=subprocess.STDOUT)
-                        deadline = time.monotonic() + 600
-                        continue
-                if result_name == 'notebook-result.json':
-                    result = notebook_lifecycle(
-                        lambda name: (cache / name).read_bytes() if (cache / name).exists() else None,
-                        lambda name, data: (cache / name).write_bytes(data),
-                        lambda: client.invoke('launch', device, 'com.apple.Preferences'),
-                        lambda: client.invoke('launch', device, bundle),
-                        lambda: client.invoke('terminate', device, bundle))
-                    (output / 'ios-result.json').write_text(json.dumps(result, indent=2))
-                return result
-            # A failed simctl launch cannot later produce an app result. Keep
-            # result handling first: an app may finish before console teardown.
-            # Exit0 can mean a detached console and is not itself acceptance.
-            exit_code = console.poll()
-            if exit_code not in (None, 0):
-                failure = dict(stage='simctl-launch-before-result', exit_code=exit_code,
-                               device=device, bundle=bundle, console_log='ios-console.log')
-                try:
-                    (output / 'ios-launch-failure.json').write_text(json.dumps(failure, indent=2))
-                except OSError:
-                    pass  # Optional evidence must not replace the launch error.
-                raise RuntimeError('simctl launch console exited with status '
-                                   + str(exit_code) + ' before the probe result; see '
-                                   + str(output / 'ios-console.log'))
-            time.sleep(.3)
-        raise TimeoutError('iOS focused QA probe timed out')
+
+    def restart():
+        client.invoke('terminate', device, bundle, timeout=20)
+        console.wait(timeout=20)
+        console_stream.close()
+        # Keep launch and restart output in separate receipts.
+        launch('ios-restart-console.log')
+
+    try:
+        _prepare_ios_simulator(client, device, output, env, entry_point,
+            comic_scope=comic_scope, duoctl=duoctl, pose=pose, increase_contrast=increase_contrast)
+        client.invoke('install', device, str(app), timeout=180)
+        cache = Path(client.invoke('get_app_container', device, bundle, 'data')) / 'Library/Caches'
+        fold_request, drive_notes = _prepare_ios_probe_cache(cache, entry_point, family, pose, duoctl)
+        launch('ios-console.log')
+        return _observe_ios_probe(client, device, bundle, cache, output, env, entry_point, result_name,
+            family=family, pose=pose, duoctl=duoctl, keyboard_intro=keyboard_intro,
+            fold_request=fold_request, drive_notes=drive_notes, poll_console=lambda: console.poll(), restart=restart)
     finally:
         try:
             if cache is not None:
-                for artifact_name in diagnostics(entry_point):
-                    if (cache / artifact_name).exists():
-                        shutil.copyfile(cache / artifact_name, output / artifact_name)
-            if cache is not None and entry_point.endswith('.notebook_apple_memory_probe'):
-                for artifact_name in ('notebook-memory-progress.json', 'notebook-memory.rmdoc', 'notebook-memory.png'):
-                    if (cache / artifact_name).exists():
-                        shutil.copyfile(cache / artifact_name, output / artifact_name)
-            if cache is not None and (cache / 'notebook-ui').is_dir():
-                shutil.copytree(cache / 'notebook-ui', output / 'notebook-ui', dirs_exist_ok=True)
-            if cache is not None and (cache / 'viewer-layout').is_dir():
-                shutil.copytree(cache / 'viewer-layout', output / 'viewer-layout', dirs_exist_ok=True)
-            if cache is not None and (cache / 'editor-keyboard-evidence').is_dir():
-                shutil.copytree(cache / 'editor-keyboard-evidence', output / 'editor-keyboard-evidence', dirs_exist_ok=True)
-            if cache is not None and (cache / result_name).exists():
-                shutil.copyfile(cache / result_name, output / 'ios-result.json')
+                _collect_ios_probe(cache, output, entry_point, result_name)
         finally:
             cleanup_ios_probe(client, device, name, bundle, output,
                               installed=cache is not None, console=console, console_stream=console_stream)
+
+
+def _prepare_ios_simulator(client, device, output, env, entry_point, *, comic_scope, duoctl, pose,
+                           increase_contrast):
+    client.boot(device)
+    if comic_scope is not None:
+        prepare_comic_ios(client, device, output, comic_scope)
+    if entry_point.endswith(('.document_creation_probe', '.lockscreen_probe')):
+        # Dismiss only the fresh QA simulator's first-use keyboard lesson.
+        client.invoke('spawn', device, 'defaults', 'write', 'com.apple.keyboard.preferences',
+                      'DidShowContinuousPathIntroduction', '-bool', 'true')
+    if pose is not None:
+        if duoctl is None:
+            raise ValueError('Duo pose matrix requires --duoctl with the reviewed simulator helper.')
+        tool = [sys.executable, str(duoctl), '-d', device]
+        if pose != 'closed':
+            # A freshly booted Duo can report an open hinge while its cover
+            # display is still active. Establish a real closed-to-open change.
+            subprocess.run([*tool, 'hinge', '0'], timeout=60, env=env, check=True, capture_output=True)
+        for attempt in range(3):
+            changed = subprocess.run([*tool, 'hinge', str({'closed': 0, 'open': 180, 'partial': 127}[pose])],
+                timeout=60, env=env, capture_output=True)
+            if changed.returncode == 0:
+                break
+            (output / f'pose-attempt-{attempt}.log').write_bytes(changed.stdout + changed.stderr)
+            if attempt == 2:
+                changed.check_returncode()
+            time.sleep(1)
+        (output / 'pose.json').write_bytes(subprocess.check_output([*tool, 'state'], env=env, timeout=30))
+    if increase_contrast:
+        client.invoke('ui', device, 'increase_contrast', 'enabled')
+        contrast = client.invoke('ui', device, 'increase_contrast')
+        (output / 'ios-contrast.json').write_text(json.dumps(dict(increase_contrast=contrast)))
+        if contrast != 'enabled':
+            raise RuntimeError('iOS Increase Contrast could not be enabled.')
+
+
+def _prepare_ios_probe_cache(cache, entry_point, family, pose, duoctl):
+    fold_request = None
+    if duoctl is not None and pose == 'partial' and entry_point.endswith('.document_creation_probe'):
+        fold_request = cache / 'document-creation-evidence/fold-request.json'
+    elif duoctl is not None and family == 'iPhone Duo' and entry_point.endswith('.reader_title_probe'):
+        fold_request = cache / 'viewer-layout/fold-request.json'
+    if fold_request is not None:
+        (cache / 'drive-folds').touch()
+    if entry_point.endswith('.notes_library_probe'):
+        (cache / 'notes-keyboard').touch()
+    # duoctl rejects non-Duo models even when passed an explicit UUID.
+    drive_notes = (duoctl is not None and family == 'iPhone Duo'
+                   and entry_point.endswith(('.notes_drawers_probe', '.notes_header_probe', '.notebook_link_probe', '.notebook_native_pen_probe')))
+    if drive_notes:
+        (cache / 'drive-notes-touches').touch()
+        if entry_point.endswith('.notebook_link_probe'):
+            (cache / 'drive-link-touches').touch()
+    if family == 'iPhone Duo' and pose == 'partial' and entry_point.endswith('.notes_library_probe'):
+        (cache / 'notes-laptop-keyboard').touch()
+    return fold_request, drive_notes
+
+
+def _observe_ios_probe(client, device, bundle, cache, output, env, entry_point, result_name, *,
+                       family, pose, duoctl, keyboard_intro, fold_request, drive_notes, poll_console, restart):
+    restart_probe = entry_point in (UNIFIED_PROGRESS_ENTRY, UNIFIED_PROGRESS_VIDEO_ENTRY, WORKSPACE_MOVE_ENTRY)
+    if result_name == 'logistics-native-ui-result.json':
+        timeout = 1800
+    elif (entry_point.endswith(('.notes_drawers_probe', '.links_images_voices_probe', '.folder_feedback_probe'))
+          or entry_point in (UNIFIED_PROGRESS_ENTRY, UNIFIED_PROGRESS_VIDEO_ENTRY)):
+        timeout = 600
+    else:
+        timeout = 240
+    deadline = time.monotonic() + timeout
+    next_progress = 0
+    initial_progress_pid = None
+    while time.monotonic() < deadline:
+        comic_request = cache / 'comic-guidance-request.json'
+        if entry_point.endswith('.comic_guidance_probe') and comic_request.exists():
+            raw = comic_request.read_bytes()
+            action = comic_guidance_action(raw)
+            if action is not None:
+                comic_request.unlink()
+                if action == 'background':
+                    client.invoke('launch', device, 'com.apple.Preferences')
+                    time.sleep(1)
+                    client.invoke('launch', device, bundle)
+                    (output / 'ios-comic-lifecycle.json').write_text(json.dumps(dict(background_resume=True)))
+                else:
+                    if duoctl is None or family != 'iPhone Duo':
+                        raise ValueError('Native comic touch requires the reviewed helper and owned Duo simulator.')
+                    points = json.loads(raw)['points']
+                    gesture = 'tap' if action == 'native-tap' else 'swipe'
+                    arguments = [sys.executable, str(duoctl), '-d', device, gesture, *map(str, points)]
+                    if gesture == 'swipe':
+                        arguments += ['--duration', '.25']
+                    subprocess.run(arguments, env=env, timeout=30, check=True, capture_output=True)
+                    receipt = output / 'ios-comic-native-touches.json'
+                    rows = json.loads(receipt.read_text()) if receipt.exists() else []
+                    rows.append(dict(action=action, points=points, device=device, completed=True))
+                    receipt.write_text(json.dumps(rows, indent=2))
+                (cache / 'comic-guidance-done').touch()
+        background_request = cache / 'file-transfer-background'
+        if entry_point.endswith(('.file_transfer_probe', '.drawer_privacy_probe')) and background_request.exists():
+            background_request.unlink()
+            client.invoke('launch', device, 'com.apple.Preferences')
+            time.sleep(1)
+            client.invoke('launch', device, bundle)
+        transfer_background = cache / 'transfer-background'
+        if entry_point.endswith('.rclone_transfer_probe') and transfer_background.exists():
+            transfer_background.unlink()
+            client.invoke('launch', device, 'com.apple.Preferences')
+            time.sleep(1)
+            client.invoke('launch', device, bundle)
+            (cache / 'transfer-resumed').touch()
+        request = cache / 'notes-touch-request.json'
+        if drive_notes and request.exists():
+            touch = json.loads(request.read_text())
+            action = touch.get('action', 'swipe')
+            if action == 'capture-menu':
+                arguments = ['screenshot', str(output / 'notes-native-menu.png')]
+            elif action == 'tap':
+                arguments = ['tap', *map(str, touch['points'])]
+            elif action in ('swipe', 'long-press'):
+                arguments = [action, *map(str, touch['points']), '--duration', '.7' if action == 'long-press' else '.25']
+            else:
+                raise ValueError('Unexpected Notes touch action')
+            result = subprocess.run([sys.executable, str(duoctl), '-d', device, *arguments],
+                                    timeout=60, env=env, capture_output=True)
+            if result.returncode:
+                raise RuntimeError(result.stderr.decode(errors='replace')[-2000:])
+            request.unlink()
+            (cache / 'notes-touch-done').touch()
+        if result_name == 'logistics-native-ui-result.json' and time.monotonic() >= next_progress:
+            next_progress = time.monotonic() + 30
+            timings = cache / 'logistics-native-ui-timings.json'
+            if timings.exists():
+                value = json.loads(timings.read_text())
+                summary = value['summary']
+                checkpoints = summary['checkpoints']
+                print(json.dumps(dict(native_elapsed_s=round(summary['elapsed_s'], 1),
+                    last_case=checkpoints[-1]['case'] if checkpoints else None,
+                    active=[row['name'] for row in value['records'] if row['status'] == 'running'])), flush=True)
+        if fold_request is not None:
+            done = fold_request.with_name('fold-done.json')
+            if fold_request.exists() and not done.exists():
+                change = json.loads(fold_request.read_text())
+                subprocess.run([sys.executable, str(duoctl), '-d', device, 'hinge', str(change['angle'])],
+                    timeout=60, env=env, check=True, capture_output=True)
+                pending = done.with_suffix('.tmp')
+                pending.write_text(json.dumps(change))
+                pending.replace(done)
+        keyboard_capture = cache / 'viewer-layout/keyboard-capture-request'
+        if keyboard_capture.exists():
+            if keyboard_intro is not None:
+                client.invoke('io', device, 'screenshot', str(output / 'keyboard-introduction.png'))
+                subprocess.run([sys.executable, str(duoctl), '-d', device, 'tap', *map(str, keyboard_intro)],
+                               env=env, timeout=60, check=True, capture_output=True)
+                keyboard_intro = None
+                time.sleep(.5)
+            client.invoke('io', device, 'screenshot', str(output / 'duo-keyboard-screen.png'))
+            keyboard_capture.unlink()
+            (cache / 'viewer-layout/keyboard-capture-done').touch()
+        request = cache / 'lockscreen-capture.json'
+        if entry_point.endswith('.lockscreen_probe') and request.exists():
+            capture_name = lockscreen_capture_name(request.read_bytes())
+            if capture_name is None:
+                time.sleep(.1)
+                continue
+            client.invoke('io', device, 'screenshot', str(output / ('screen-' + capture_name + '.png')))
+            request.unlink()
+            (cache / 'lockscreen-capture-done').touch()
+        report = cache / result_name
+        capture = cache / 'unified-progress-capture.json'
+        if entry_point == UNIFIED_PROGRESS_ENTRY and capture.exists():
+            capture_name = json.loads(capture.read_text()).get('name')
+            if not isinstance(capture_name, str) or not re.fullmatch(
+                    r'progress-(?:fixture-epub(?:-home)?|secret-passage-epub)-(?:before|after)', capture_name):
+                raise ValueError('Unexpected progress screenshot name')
+            # A visible DOM range can precede the separate WebKit render
+            # process drawing the frame into the simulated display.
+            capture.unlink()
+            time.sleep(.5)
+            client.invoke('io', device, 'screenshot', str(output / (capture_name + '.png')), timeout=40)
+            (cache / (capture_name + '.captured')).touch()
+        if entry_point.endswith('.document_creation_probe'):
+            request = cache / 'document-creation-evidence/keyboard-request.json'
+            if request.exists():
+                pose = json.loads(request.read_text())['pose']
+                if pose not in ('portrait', 'landscape-left', 'landscape-right'):
+                    raise ValueError('Unexpected creation keyboard pose')
+                client.invoke('io', device, 'screenshot', str(output / f'keyboard-{pose}.png'))
+                request.unlink()
+                request.with_name('keyboard-done').touch()
+        if report.exists():
+            result = json.loads(report.read_text())
+            if entry_point.endswith('.drawer_privacy_probe') and result.get('phase') not in ('complete', 'failed'):
+                time.sleep(.1)
+                continue
+            if entry_point.endswith('.lockscreen_probe') and result.get('phase') not in ('complete', 'failed'):
+                time.sleep(.2)
+                continue
+            checkpoint = (restart_probe
+                          and initial_progress_pid is None and result.get('success') and result.get('phase') == 'checkpoint')
+            if not checkpoint:
+                (output / 'ios-result.json').write_text(json.dumps(result, indent=2))
+            screenshot = 'ios-before-restart.png' if checkpoint else 'ios-final.png'
+            display = ()
+            if pose is not None:
+                display_id = json.loads((output / 'pose.json').read_text())['displayId']
+                display = (f'--display={display_id}',)
+            try:
+                client.invoke('io', device, 'screenshot', *display, str(output / screenshot))
+            except RuntimeError as error:
+                if family != 'iPhone Duo' or display or 'Cannot choose between' not in str(error):
+                    raise
+                # Both Duo displays can be powered without an explicit pose.
+                client.invoke('io', device, 'screenshot', '--display=primary', str(output / screenshot))
+            if not result['success']:
+                raise RuntimeError(result.get('error') or result.get('errors') or 'Native layout assertions failed')
+            if restart_probe:
+                expected_scope = env.get('SIMCTL_CHILD_LOGISTICS_PROGRESS_CASE')
+                if expected_scope and result.get('scope') != expected_scope:
+                    raise ValueError('Native progress probe ran a different case scope.')
+                pid = check_progress_report(result, initial_progress_pid)
+                if initial_progress_pid is None:
+                    initial_progress_pid = pid
+                    shutil.copyfile(report, output / 'ios-progress-before-restart.json')
+                    report.unlink()
+                    restart()
+                    deadline = time.monotonic() + 600
+                    continue
+            if result_name == 'notebook-result.json':
+                result = notebook_lifecycle(
+                    lambda name: (cache / name).read_bytes() if (cache / name).exists() else None,
+                    lambda name, data: (cache / name).write_bytes(data),
+                    lambda: client.invoke('launch', device, 'com.apple.Preferences'),
+                    lambda: client.invoke('launch', device, bundle),
+                    lambda: client.invoke('terminate', device, bundle))
+                (output / 'ios-result.json').write_text(json.dumps(result, indent=2))
+            return result
+        # A failed simctl launch cannot later produce an app result. Keep
+        # result handling first: an app may finish before console teardown.
+        # A zero exit status can mean the console detached.
+        exit_code = poll_console()
+        if exit_code not in (None, 0):
+            failure = dict(stage='simctl-launch-before-result', exit_code=exit_code,
+                           device=device, bundle=bundle, console_log='ios-console.log')
+            try:
+                (output / 'ios-launch-failure.json').write_text(json.dumps(failure, indent=2))
+            except OSError:
+                pass  # Optional evidence must not replace the launch error.
+            raise RuntimeError('simctl launch console exited with status '
+                               + str(exit_code) + ' before the probe result; see '
+                               + str(output / 'ios-console.log'))
+        time.sleep(.3)
+    raise TimeoutError('iOS focused QA probe timed out')
+
+
+def _collect_ios_probe(cache, output, entry_point, result_name):
+    for artifact_name in diagnostics(entry_point):
+        if (cache / artifact_name).exists():
+            shutil.copyfile(cache / artifact_name, output / artifact_name)
+    if entry_point.endswith('.notebook_apple_memory_probe'):
+        for artifact_name in ('notebook-memory-progress.json', 'notebook-memory.rmdoc', 'notebook-memory.png'):
+            if (cache / artifact_name).exists():
+                shutil.copyfile(cache / artifact_name, output / artifact_name)
+    if (cache / 'notebook-ui').is_dir():
+        shutil.copytree(cache / 'notebook-ui', output / 'notebook-ui', dirs_exist_ok=True)
+    if (cache / 'viewer-layout').is_dir():
+        shutil.copytree(cache / 'viewer-layout', output / 'viewer-layout', dirs_exist_ok=True)
+    if (cache / 'editor-keyboard-evidence').is_dir():
+        shutil.copytree(cache / 'editor-keyboard-evidence', output / 'editor-keyboard-evidence', dirs_exist_ok=True)
+    if (cache / result_name).exists():
+        shutil.copyfile(cache / result_name, output / 'ios-result.json')
 
 
 def cleanup_ios_probe(client, device, name, bundle, output, *, installed=False,
@@ -889,213 +923,14 @@ def exercise_android_app(apk, workspace, output, env, options, *, bundle=BUNDLE,
         serial = record['serial']
         if observe is not None:
             observe('ready', emulator, record, output)
-        if device is None and not tablet and entry_point.endswith('.android_header_probe'):
-            emulator.invoke('-s', serial, 'shell', 'wm', 'size', '720x1600')
-            emulator.invoke('-s', serial, 'shell', 'wm', 'density', '320')
-        if device is None and entry_point.endswith(('.document_creation_probe', '.lockscreen_probe')):
-            emulator.invoke('-s', serial, 'shell', 'settings', 'put', 'secure', 'show_ime_with_hard_keyboard', '1')
-        if entry_point == READER_APPEARANCE_ENTRY:
-            emulator.invoke('-s', serial, 'shell', 'settings', 'put', 'secure',
-                            'immersive_mode_confirmations', 'confirmed')
-        if tablet:
-            emulator.invoke('-s', serial, 'shell', 'wm', 'size', '1600x2400')
-            emulator.invoke('-s', serial, 'shell', 'wm', 'density', '320')
-        if device is None and entry_point.endswith('.sync_status_probe'):
-            emulator.invoke('-s', serial, 'shell', 'wm', 'size', '640x1136')
-            emulator.invoke('-s', serial, 'shell', 'wm', 'density', '320')
-        if device is None and entry_point.endswith('.lockscreen_probe'):
-            # A fresh Pixel Launcher's first-boot ANR can steal the QA window's
-            # input focus. Stop only that unrelated launcher on our disposable
-            # emulator before installing the foreground form; retain app errors.
-            emulator.invoke('-s', serial, 'shell', 'am', 'force-stop', 'com.google.android.apps.nexuslauncher')
-            emulator.invoke('-s', serial, 'shell', 'wm', 'size', '720x1600')
-            emulator.invoke('-s', serial, 'shell', 'wm', 'density', '320')
-        emulator.invoke('-s', serial, 'install', str(apk), timeout=install_timeout)
-        if device is not None:
-            # Boox's launcher can auto-freeze a newly installed QA identity.
-            # Only this disposable package is enabled, then removed in finally.
-            time.sleep(2)
-            emulator.invoke('-s', serial, 'shell', 'pm', 'enable', bundle)
-        if device is None and entry_point.endswith('.chat_notes_feedback_probe'):
-            prepare_chat_notes_emulator(emulator, serial, output)
-        if comic_scope is not None:
-            prepare_comic_android(emulator, serial, bundle, output, env, comic_scope)
+        _prepare_android_probe(apk, emulator, serial, bundle, output, env, entry_point,
+            device=device, tablet=tablet, install_timeout=install_timeout, comic_scope=comic_scope)
         if observe is not None:
             observe('installed', emulator, record, output)
-        emulator.invoke('-s', serial, 'shell', 'am', 'start', '-n', bundle + '/org.beeware.android.MainActivity')
-        deadline = time.monotonic() + (probe_timeout if probe_timeout is not None else 2400 if hands_on or result_name == 'logistics-native-ui-result.json' else 900 if raw_ink or memory_probe else 600 if entry_point.endswith(('.lockscreen_probe', '.notes_drawers_probe', '.links_images_voices_probe', '.folder_feedback_probe', '.documentation_header_probe', '.android_header_probe')) else 240)
-        last_stage = last_orientation = initial_progress_pid = None
-        while time.monotonic() < deadline:
-            if observe is not None:
-                observe('poll', emulator, record, output)
-            if entry_point == READER_APPEARANCE_ENTRY:
-                request = 'cache/reader-appearance-swipe.json'
-                pending = subprocess.run([str(emulator.adb), '-s', serial, 'exec-out', 'run-as', bundle,
-                    'cat', request], env=env, capture_output=True, timeout=15)
-                try:
-                    swipe = json.loads(pending.stdout) if pending.returncode == 0 else None
-                except (ValueError, UnicodeError):
-                    swipe = None
-                if swipe is not None:
-                    points = swipe.get('points') if isinstance(swipe, dict) else None
-                    if (not isinstance(points, list) or len(points) != 4
-                            or any(type(point) is not int or point < 0 for point in points)):
-                        raise ValueError('Expected four nonnegative reader swipe coordinates.')
-                    emulator.invoke('-s', serial, 'shell', 'run-as', bundle, 'rm', request)
-                    emulator.invoke('-s', serial, 'shell', 'input', 'swipe', *map(str, points), '250')
-                    with (output / 'android-reader-swipes.jsonl').open('a') as log:
-                        log.write(json.dumps(dict(serial=serial, points=points)) + '\n')
-                    emulator.invoke('-s', serial, 'shell', 'run-as', bundle, 'touch',
-                                    'cache/reader-appearance-swipe-done')
-            if entry_point.endswith('.rclone_transfer_probe'):
-                request = subprocess.run([str(emulator.adb), '-s', serial, 'shell', 'run-as', bundle,
-                    'test', '-f', 'cache/transfer-background'], env=env, capture_output=True, timeout=15)
-                if request.returncode == 0:
-                    emulator.invoke('-s', serial, 'shell', 'run-as', bundle, 'rm', 'cache/transfer-background')
-                    emulator.invoke('-s', serial, 'shell', 'input', 'keyevent', 'KEYCODE_HOME')
-                    time.sleep(1)
-                    emulator.invoke('-s', serial, 'shell', 'am', 'start', '-n', bundle + '/org.beeware.android.MainActivity')
-                    emulator.invoke('-s', serial, 'shell', 'run-as', bundle, 'touch', 'cache/transfer-resumed')
-            if entry_point.endswith('.comic_guidance_probe'):
-                request = subprocess.run([str(emulator.adb), '-s', serial, 'exec-out', 'run-as', bundle,
-                    'cat', 'cache/comic-guidance-request.json'], env=env, capture_output=True, timeout=15)
-                action = comic_guidance_action(request.stdout, android=True) if request.returncode == 0 else None
-                if action is not None:
-                    emulator.invoke('-s', serial, 'shell', 'run-as', bundle, 'rm', 'cache/comic-guidance-request.json')
-                    if action == 'background':
-                        emulator.invoke('-s', serial, 'shell', 'input', 'keyevent', 'KEYCODE_HOME')
-                        time.sleep(1)
-                        emulator.invoke('-s', serial, 'shell', 'am', 'start', '-n', bundle + '/org.beeware.android.MainActivity')
-                    else:
-                        emulator.invoke('-s', serial, 'shell', 'settings', 'put', 'global',
-                            'animator_duration_scale', '0' if action == 'reduce-motion-on' else '1')
-                    emulator.invoke('-s', serial, 'shell', 'run-as', bundle, 'touch', 'cache/comic-guidance-done')
-                    (output / ('android-comic-' + action + '.json')).write_text(json.dumps(dict(action=action, completed=True)))
-            if entry_point.endswith(('.documentation_header_probe', '.android_header_probe')):
-                capture = subprocess.run([str(emulator.adb), '-s', serial, 'exec-out', 'run-as', bundle,
-                    'cat', 'cache/header-capture.json'], env=env, capture_output=True, timeout=15)
-                try:
-                    request = json.loads(capture.stdout) if capture.returncode == 0 else {}
-                except (ValueError, UnicodeError):
-                    request = {}  # Retry a marker observed during its write.
-                name = request.get('name') if isinstance(request, dict) else None
-                if name is not None:
-                    if not isinstance(name, str) or not re.fullmatch(r'(?:help|notes)-[a-z-]+', name):
-                        raise ValueError('Unexpected header screenshot name')
-                    screen = subprocess.check_output([str(emulator.adb), '-s', serial,
-                        'exec-out', 'screencap', '-p'], env=env, timeout=45)
-                    if not screen.startswith(b'\x89PNG'):
-                        raise RuntimeError('Android header screenshot was not a PNG')
-                    directory = output / 'cache/viewer-layout'
-                    directory.mkdir(parents=True, exist_ok=True)
-                    (directory / (name + '.png')).write_bytes(screen)
-                    emulator.invoke('-s', serial, 'shell', 'run-as', bundle, 'rm', 'cache/header-capture.json')
-                    emulator.invoke('-s', serial, 'shell', 'run-as', bundle, 'touch', 'cache/header-capture-done')
-            if tablet or (device is None and entry_point.endswith(('.comic_guidance_probe', '.workspace_edges_probe', '.document_creation_probe', '.documentation_header_probe', '.android_header_probe', '.lockscreen_probe', '.chat_settings_probe', '.notes_search_probe', '.chat_notes_feedback_probe'))):
-                result = subprocess.run([str(emulator.adb), '-s', serial, 'exec-out', 'run-as', bundle,
-                    'cat', 'cache/creation-orientation'], env=env, capture_output=True, timeout=15)
-                pose = result.stdout.strip()
-                if result.returncode == 0 and pose in (b'portrait', b'landscape-left', b'landscape-right') and pose != last_orientation:
-                    emulator.invoke('-s', serial, 'shell', 'wm', 'user-rotation', 'lock',
-                                    {b'landscape-left': '1', b'landscape-right': '3', b'portrait': '0'}[pose])
-                    last_orientation = pose
-            if entry_point.endswith('.lockscreen_probe'):
-                request = subprocess.run([str(emulator.adb), '-s', serial, 'exec-out', 'run-as', bundle,
-                    'cat', 'cache/lockscreen-capture.json'], env=env, capture_output=True, timeout=15)
-                capture_name = lockscreen_capture_name(request.stdout) if request.returncode == 0 else None
-                if capture_name is not None:
-                    screen = subprocess.check_output([str(emulator.adb), '-s', serial, 'exec-out', 'screencap', '-p'], env=env, timeout=15)
-                    (output / ('screen-' + capture_name + '.png')).write_bytes(screen)
-                    emulator.invoke('-s', serial, 'shell', 'run-as', bundle, 'rm', 'cache/lockscreen-capture.json')
-                    emulator.invoke('-s', serial, 'shell', 'run-as', bundle, 'touch', 'cache/lockscreen-capture-done')
-            if memory_probe:
-                progress = subprocess.run([str(emulator.adb), '-s', serial, 'exec-out', 'run-as', bundle,
-                    'cat', 'cache/notebook-memory-progress.json'], env=env, capture_output=True, timeout=15)
-                if progress.returncode == 0 and progress.stdout != last_stage:
-                    last_stage = progress.stdout
-                    (output / 'memory-progress.json').write_bytes(progress.stdout)
-                    try:
-                        print('Memory QA: ' + json.dumps(json.loads(progress.stdout)['samples'][-1]), flush=True)
-                        ordinal = len(json.loads(progress.stdout)['samples'])
-                        (output / f'android-memory-{ordinal:02d}.txt').write_text(
-                            emulator.invoke('-s', serial, 'shell', 'dumpsys', 'meminfo', '--package', bundle))
-                    except (ValueError, KeyError, IndexError):
-                        pass
-            if raw_ink or hands_on:
-                ready = subprocess.run([str(emulator.adb), '-s', serial, 'exec-out', 'run-as', bundle,
-                    'cat', 'cache/boox-raw-ink/stage.json'], env=env, capture_output=True, timeout=15)
-                try:
-                    ready_stage = json.loads(ready.stdout) if ready.returncode == 0 else None
-                except json.JSONDecodeError:
-                    ready_stage = None
-                if isinstance(ready_stage, dict) and 'stage' in ready_stage and ready.stdout != last_stage:
-                    last_stage = ready.stdout
-                    (output / 'stage.json').write_bytes(ready.stdout)
-                    print('Raw ink QA: ' + ready.stdout.decode().strip(), flush=True)
-            value = subprocess.run([str(emulator.adb), '-s', serial, 'exec-out', 'run-as', bundle,
-                'cat', 'cache/' + result_name], env=env, capture_output=True, timeout=15)
-            if entry_point.endswith('.document_creation_probe'):
-                request = 'cache/document-creation-evidence/keyboard-request.json'
-                pending = subprocess.run([str(emulator.adb), '-s', serial, 'exec-out', 'run-as', bundle,
-                    'cat', request], env=env, capture_output=True, timeout=15)
-                try:
-                    keyboard_request = json.loads(pending.stdout) if pending.returncode == 0 else None
-                except json.JSONDecodeError:
-                    keyboard_request = None
-                if keyboard_request is not None:
-                    pose = keyboard_request['pose']
-                    if pose not in ('portrait', 'landscape-left', 'landscape-right'):
-                        raise ValueError('Unexpected creation keyboard pose')
-                    screen = subprocess.run([str(emulator.adb), '-s', serial, 'exec-out', 'screencap', '-p'],
-                        env=env, capture_output=True, check=True, timeout=15)
-                    (output / f'keyboard-{pose}.png').write_bytes(screen.stdout)
-                    emulator.invoke('-s', serial, 'shell', 'run-as', bundle, 'rm', request)
-                    emulator.invoke('-s', serial, 'shell', 'run-as', bundle, 'touch',
-                                    'cache/document-creation-evidence/keyboard-done')
-            if value.returncode == 0:
-                try:
-                    result = json.loads(value.stdout)
-                except json.JSONDecodeError:
-                    time.sleep(.1)
-                    continue
-                if entry_point.endswith('.lockscreen_probe') and result.get('phase') not in ('complete', 'failed'):
-                    time.sleep(.2)
-                    continue
-                (output / 'android-result.json').write_text(json.dumps(result, indent=2))
-                if observe is not None:
-                    observe('result', emulator, record, output)
-                if not result['success']:
-                    raise RuntimeError(result.get('error') or result.get('errors') or 'Native layout assertions failed')
-                if entry_point in (UNIFIED_PROGRESS_ANDROID_ENTRY, UNIFIED_PROGRESS_VIDEO_ENTRY):
-                    pid = check_progress_report(result, initial_progress_pid)
-                    if initial_progress_pid is None:
-                        initial_progress_pid = pid
-                        (output / 'android-progress-before-restart.json').write_text(json.dumps(result, indent=2))
-                        emulator.invoke('-s', serial, 'shell', 'am', 'force-stop', bundle)
-                        emulator.invoke('-s', serial, 'shell', 'run-as', bundle, 'rm', 'cache/' + result_name)
-                        emulator.invoke('-s', serial, 'shell', 'am', 'start', '-n', bundle + '/org.beeware.android.MainActivity')
-                        deadline = time.monotonic() + (probe_timeout or 240)
-                        continue
-                if result_name == 'notebook-result.json':
-                    def read(name):
-                        found = subprocess.run([str(emulator.adb), '-s', serial, 'exec-out', 'run-as', bundle,
-                            'cat', 'cache/' + name], env=env, capture_output=True, timeout=15)
-                        return found.stdout if found.returncode == 0 else None
-                    def write(name, data):
-                        subprocess.run([str(emulator.adb), '-s', serial, 'shell', 'run-as', bundle,
-                            'tee', 'cache/' + name], input=data, env=env, capture_output=True, check=True, timeout=15)
-                    result = notebook_lifecycle(read, write,
-                        lambda: emulator.invoke('-s', serial, 'shell', 'input', 'keyevent', 'KEYCODE_HOME'),
-                        lambda: emulator.invoke('-s', serial, 'shell', 'am', 'start', '-n', bundle + '/org.beeware.android.MainActivity'),
-                        lambda: emulator.invoke('-s', serial, 'shell', 'am', 'force-stop', bundle))
-                    (output / 'android-result.json').write_text(json.dumps(result, indent=2))
-                    for name in ('acceptance.rmdoc', 'modern.rmdoc'):
-                        archive = subprocess.run([str(emulator.adb), '-s', serial, 'exec-out', 'run-as', bundle,
-                            'cat', 'cache/notebook-ui/acceptance/' + name], env=env, capture_output=True, check=True, timeout=15)
-                        (output / name).write_bytes(archive.stdout)
-                return result
-            time.sleep(.3)
-        raise TimeoutError('Android document storage probe timed out')
+        _launch_android_probe(emulator, serial, bundle)
+        return _observe_android_probe(emulator, record, serial, bundle, output, env, entry_point, result_name,
+            device=device, tablet=tablet, probe_timeout=probe_timeout, observe=observe,
+            memory_probe=memory_probe, raw_ink=raw_ink, hands_on=hands_on)
     except BaseException:
         import traceback
         (output / 'android-run-error.txt').write_text(traceback.format_exc())
@@ -1103,95 +938,332 @@ def exercise_android_app(apk, workspace, output, env, options, *, bundle=BUNDLE,
     finally:
         try:
             if record is not None:
-                if entry_point.endswith(('.dataview_probe', '.viewer_layout_probe', '.control_center_probe', '.rclone_transfer_probe', '.notes_library_probe', '.notes_audit_probe', '.notes_markdown_feedback_probe', '.documentation_header_probe', '.android_header_probe')):
-                    import io
-                    import tarfile
-                    archive = subprocess.run([str(emulator.adb), '-s', record['serial'], 'exec-out',
-                        'run-as', bundle, 'tar', '-cf', '-', 'cache/viewer-layout'],
-                        env=env, capture_output=True, timeout=45)
-                    if archive.returncode == 0:
-                        try:
-                            with tarfile.open(fileobj=io.BytesIO(archive.stdout)) as evidence:
-                                evidence.extractall(output, filter='data')
-                        except (tarfile.TarError, EOFError):
-                            # A startup failure can leave no evidence directory;
-                            # Android's shell may still return status zero. Keep
-                            # the original run failure and continue cleanup.
-                            (output / 'android-evidence-archive-error.txt').write_text(
-                                archive.stdout[:4096].decode(errors='replace'))
-                if raw_ink or hands_on:
-                    for name in ('baseline.png', 'raw-final.png', 'comparison.rmdoc', 'stage.json', 'observations.json'):
-                        artifact = subprocess.run([str(emulator.adb), '-s', record['serial'], 'exec-out',
-                            'run-as', bundle, 'cat', 'cache/boox-raw-ink/' + name], env=env, capture_output=True, timeout=15)
-                        if artifact.returncode == 0 and not artifact.stdout.startswith(b'cat: '):
-                            (output / name).write_bytes(artifact.stdout)
-                if entry_point.endswith('.notebook_input_probe'):
-                    for name in ('canvas.png', 'dropdown.png', 'overview.png'):
-                        artifact = subprocess.run([str(emulator.adb), '-s', record['serial'], 'exec-out',
-                            'run-as', bundle, 'cat', 'cache/notebook-input/' + name], env=env, capture_output=True, timeout=15)
-                        if artifact.returncode == 0:
-                            (output / name).write_bytes(artifact.stdout)
-                if memory_probe:
-                    for name in ('notebook-memory-progress.json', 'notebook-memory.rmdoc', 'notebook-memory.png',
-                                 *[f'notebook-soak-{index:02d}.png' for index in range(8)]):
-                        artifact = subprocess.run([str(emulator.adb), '-s', record['serial'], 'exec-out',
-                            'run-as', bundle, 'cat', 'cache/' + name], env=env, capture_output=True, timeout=15)
-                        if artifact.returncode == 0:
-                            (output / name).write_bytes(artifact.stdout)
-                try:
-                    screen = subprocess.run([str(emulator.adb), '-s', record['serial'], 'exec-out',
-                        'screencap', '-p'], env=env, capture_output=True, timeout=15)
-                    if screen.returncode == 0:
-                        (output / 'android-final.png').write_bytes(screen.stdout)
-                except (OSError, subprocess.SubprocessError):
-                    pass  # A missing screenshot must not prevent owned cleanup.
-                report_data = subprocess.run([str(emulator.adb), '-s', record['serial'], 'exec-out',
-                    'run-as', bundle, 'cat', 'cache/' + result_name], env=env, capture_output=True, timeout=15)
-                if report_data.returncode == 0 and report_data.stdout:
-                    try:
-                        json.loads(report_data.stdout)
-                    except (ValueError, UnicodeDecodeError):
-                        (output / 'android-result-read-error.txt').write_bytes(report_data.stdout)
-                    else:
-                        (output / 'android-result.json').write_bytes(report_data.stdout)
-                for name in diagnostics(entry_point):
-                    artifact = subprocess.run([str(emulator.adb), '-s', record['serial'], 'exec-out',
-                        'run-as', bundle, 'cat', 'cache/' + name], env=env, capture_output=True, timeout=15)
-                    if (artifact.returncode == 0 and not artifact.stdout.startswith((b'cat:', b'run-as:'))
-                            and (not name.endswith('.png') or artifact.stdout.startswith(b'\x89PNG'))):
-                        (output / name).write_bytes(artifact.stdout)
-                (output / 'android-logcat.txt').write_text(emulator.invoke('-s', record['serial'], 'logcat', '-d', '-t', '2000'))
-                try:
-                    (output / 'android-exit-info.txt').write_text(emulator.invoke(
-                        '-s', record['serial'], 'shell', 'dumpsys', 'activity', 'exit-info', bundle))
-                except RuntimeError:
-                    pass
+                _collect_android_probe(emulator, record['serial'], bundle, output, env, entry_point, result_name,
+                    memory_probe=memory_probe, ink_probe=raw_ink or hands_on)
         finally:
-            boot_log = emulator.workspace / 'emulator.log'
+            _cleanup_android_probe(emulator, record, device, bundle, output)
+
+
+def _prepare_android_probe(apk, emulator, serial, bundle, output, env, entry_point, *,
+                           device, tablet, install_timeout, comic_scope):
+    if device is None and not tablet and entry_point.endswith('.android_header_probe'):
+        emulator.invoke('-s', serial, 'shell', 'wm', 'size', '720x1600')
+        emulator.invoke('-s', serial, 'shell', 'wm', 'density', '320')
+    if device is None and entry_point.endswith(('.document_creation_probe', '.lockscreen_probe')):
+        emulator.invoke('-s', serial, 'shell', 'settings', 'put', 'secure', 'show_ime_with_hard_keyboard', '1')
+    if entry_point == READER_APPEARANCE_ENTRY:
+        emulator.invoke('-s', serial, 'shell', 'settings', 'put', 'secure',
+                        'immersive_mode_confirmations', 'confirmed')
+    if tablet:
+        emulator.invoke('-s', serial, 'shell', 'wm', 'size', '1600x2400')
+        emulator.invoke('-s', serial, 'shell', 'wm', 'density', '320')
+    if device is None and entry_point.endswith('.sync_status_probe'):
+        emulator.invoke('-s', serial, 'shell', 'wm', 'size', '640x1136')
+        emulator.invoke('-s', serial, 'shell', 'wm', 'density', '320')
+    if device is None and entry_point.endswith('.lockscreen_probe'):
+        # A fresh Pixel Launcher's first-boot ANR can steal the QA window's
+        # input focus. Stop only that unrelated launcher on our disposable
+        # emulator before installing the foreground form; retain app errors.
+        emulator.invoke('-s', serial, 'shell', 'am', 'force-stop', 'com.google.android.apps.nexuslauncher')
+        emulator.invoke('-s', serial, 'shell', 'wm', 'size', '720x1600')
+        emulator.invoke('-s', serial, 'shell', 'wm', 'density', '320')
+    emulator.invoke('-s', serial, 'install', str(apk), timeout=install_timeout)
+    if device is not None:
+        # Boox's launcher can auto-freeze a newly installed QA identity.
+        # Only this disposable package is enabled, then removed in finally.
+        time.sleep(2)
+        emulator.invoke('-s', serial, 'shell', 'pm', 'enable', bundle)
+    if device is None and entry_point.endswith('.chat_notes_feedback_probe'):
+        prepare_chat_notes_emulator(emulator, serial, output)
+    if comic_scope is not None:
+        prepare_comic_android(emulator, serial, bundle, output, env, comic_scope)
+
+
+def _launch_android_probe(emulator, serial, bundle):
+    emulator.invoke('-s', serial, 'shell', 'am', 'start', '-n', bundle + '/org.beeware.android.MainActivity')
+
+
+def _observe_android_probe(emulator, record, serial, bundle, output, env, entry_point, result_name, *,
+                           device, tablet, probe_timeout, observe, memory_probe, raw_ink, hands_on):
+    if probe_timeout is not None:
+        timeout = probe_timeout
+    elif hands_on or result_name == 'logistics-native-ui-result.json':
+        timeout = 2400
+    elif raw_ink or memory_probe:
+        timeout = 900
+    elif entry_point.endswith(('.lockscreen_probe', '.notes_drawers_probe', '.links_images_voices_probe',
+                               '.folder_feedback_probe', '.documentation_header_probe', '.android_header_probe')):
+        timeout = 600
+    else:
+        timeout = 240
+    deadline = time.monotonic() + timeout
+    last_stage = last_orientation = initial_progress_pid = None
+    while time.monotonic() < deadline:
+        if observe is not None:
+            observe('poll', emulator, record, output)
+        if entry_point == READER_APPEARANCE_ENTRY:
+            request = 'cache/reader-appearance-swipe.json'
+            pending = subprocess.run([str(emulator.adb), '-s', serial, 'exec-out', 'run-as', bundle,
+                'cat', request], env=env, capture_output=True, timeout=15)
             try:
-                if boot_log.is_file():
-                    shutil.copyfile(boot_log, output / 'android-emulator.log')
-            except OSError:
-                pass  # Evidence failure must not prevent owned cleanup.
+                swipe = json.loads(pending.stdout) if pending.returncode == 0 else None
+            except (ValueError, UnicodeError):
+                swipe = None
+            if swipe is not None:
+                points = swipe.get('points') if isinstance(swipe, dict) else None
+                if (not isinstance(points, list) or len(points) != 4
+                        or any(type(point) is not int or point < 0 for point in points)):
+                    raise ValueError('Expected four nonnegative reader swipe coordinates.')
+                emulator.invoke('-s', serial, 'shell', 'run-as', bundle, 'rm', request)
+                emulator.invoke('-s', serial, 'shell', 'input', 'swipe', *map(str, points), '250')
+                with (output / 'android-reader-swipes.jsonl').open('a') as log:
+                    log.write(json.dumps(dict(serial=serial, points=points)) + '\n')
+                emulator.invoke('-s', serial, 'shell', 'run-as', bundle, 'touch',
+                                'cache/reader-appearance-swipe-done')
+        if entry_point.endswith('.rclone_transfer_probe'):
+            request = subprocess.run([str(emulator.adb), '-s', serial, 'shell', 'run-as', bundle,
+                'test', '-f', 'cache/transfer-background'], env=env, capture_output=True, timeout=15)
+            if request.returncode == 0:
+                emulator.invoke('-s', serial, 'shell', 'run-as', bundle, 'rm', 'cache/transfer-background')
+                emulator.invoke('-s', serial, 'shell', 'input', 'keyevent', 'KEYCODE_HOME')
+                time.sleep(1)
+                _launch_android_probe(emulator, serial, bundle)
+                emulator.invoke('-s', serial, 'shell', 'run-as', bundle, 'touch', 'cache/transfer-resumed')
+        if entry_point.endswith('.comic_guidance_probe'):
+            request = subprocess.run([str(emulator.adb), '-s', serial, 'exec-out', 'run-as', bundle,
+                'cat', 'cache/comic-guidance-request.json'], env=env, capture_output=True, timeout=15)
+            action = comic_guidance_action(request.stdout, android=True) if request.returncode == 0 else None
+            if action is not None:
+                emulator.invoke('-s', serial, 'shell', 'run-as', bundle, 'rm', 'cache/comic-guidance-request.json')
+                if action == 'background':
+                    emulator.invoke('-s', serial, 'shell', 'input', 'keyevent', 'KEYCODE_HOME')
+                    time.sleep(1)
+                    _launch_android_probe(emulator, serial, bundle)
+                else:
+                    emulator.invoke('-s', serial, 'shell', 'settings', 'put', 'global',
+                        'animator_duration_scale', '0' if action == 'reduce-motion-on' else '1')
+                emulator.invoke('-s', serial, 'shell', 'run-as', bundle, 'touch', 'cache/comic-guidance-done')
+                (output / ('android-comic-' + action + '.json')).write_text(json.dumps(dict(action=action, completed=True)))
+        if entry_point.endswith(('.documentation_header_probe', '.android_header_probe')):
+            capture = subprocess.run([str(emulator.adb), '-s', serial, 'exec-out', 'run-as', bundle,
+                'cat', 'cache/header-capture.json'], env=env, capture_output=True, timeout=15)
             try:
-                if record is not None:
-                    installed = emulator.invoke('-s', record['serial'], 'shell', 'pm', 'list', 'packages', bundle)
-                    if 'package:' + bundle in installed.splitlines():
-                        emulator.invoke('-s', record['serial'], 'uninstall', bundle)
-                    if device is not None:
-                        remaining = emulator.invoke('-s', device, 'shell', 'pm', 'list', 'packages', 'logistics')
-                        (output / 'remaining-packages.txt').write_text(remaining)
-            finally:
-                # An app install/uninstall error must not bypass owned-device cleanup.
-                emulator.cleanup()
-                for name in ('emulator.log', 'removed-lease.json'):
-                    evidence = emulator.workspace / name
-                    if evidence.is_file():
-                        shutil.copyfile(evidence, output / ('android-' + name))
-                completed_lease = emulator.workspace / 'removed-lease.json'
-                if completed_lease.is_file():
-                    shutil.copyfile(completed_lease, output / 'android-emulator-lease.json')
-                (output / 'android-cleanup.json').write_text(json.dumps(dict(removed=not emulator.marker.exists())))
+                request = json.loads(capture.stdout) if capture.returncode == 0 else {}
+            except (ValueError, UnicodeError):
+                request = {}  # Retry a marker observed during its write.
+            name = request.get('name') if isinstance(request, dict) else None
+            if name is not None:
+                if not isinstance(name, str) or not re.fullmatch(r'(?:help|notes)-[a-z-]+', name):
+                    raise ValueError('Unexpected header screenshot name')
+                screen = subprocess.check_output([str(emulator.adb), '-s', serial,
+                    'exec-out', 'screencap', '-p'], env=env, timeout=45)
+                if not screen.startswith(b'\x89PNG'):
+                    raise RuntimeError('Android header screenshot was not a PNG')
+                directory = output / 'cache/viewer-layout'
+                directory.mkdir(parents=True, exist_ok=True)
+                (directory / (name + '.png')).write_bytes(screen)
+                emulator.invoke('-s', serial, 'shell', 'run-as', bundle, 'rm', 'cache/header-capture.json')
+                emulator.invoke('-s', serial, 'shell', 'run-as', bundle, 'touch', 'cache/header-capture-done')
+        if tablet or (device is None and entry_point.endswith(('.comic_guidance_probe', '.workspace_edges_probe', '.document_creation_probe', '.documentation_header_probe', '.android_header_probe', '.lockscreen_probe', '.chat_settings_probe', '.notes_search_probe', '.chat_notes_feedback_probe'))):
+            result = subprocess.run([str(emulator.adb), '-s', serial, 'exec-out', 'run-as', bundle,
+                'cat', 'cache/creation-orientation'], env=env, capture_output=True, timeout=15)
+            pose = result.stdout.strip()
+            if result.returncode == 0 and pose in (b'portrait', b'landscape-left', b'landscape-right') and pose != last_orientation:
+                emulator.invoke('-s', serial, 'shell', 'wm', 'user-rotation', 'lock',
+                                {b'landscape-left': '1', b'landscape-right': '3', b'portrait': '0'}[pose])
+                last_orientation = pose
+        if entry_point.endswith('.lockscreen_probe'):
+            request = subprocess.run([str(emulator.adb), '-s', serial, 'exec-out', 'run-as', bundle,
+                'cat', 'cache/lockscreen-capture.json'], env=env, capture_output=True, timeout=15)
+            capture_name = lockscreen_capture_name(request.stdout) if request.returncode == 0 else None
+            if capture_name is not None:
+                screen = subprocess.check_output([str(emulator.adb), '-s', serial, 'exec-out', 'screencap', '-p'], env=env, timeout=15)
+                (output / ('screen-' + capture_name + '.png')).write_bytes(screen)
+                emulator.invoke('-s', serial, 'shell', 'run-as', bundle, 'rm', 'cache/lockscreen-capture.json')
+                emulator.invoke('-s', serial, 'shell', 'run-as', bundle, 'touch', 'cache/lockscreen-capture-done')
+        if memory_probe:
+            progress = subprocess.run([str(emulator.adb), '-s', serial, 'exec-out', 'run-as', bundle,
+                'cat', 'cache/notebook-memory-progress.json'], env=env, capture_output=True, timeout=15)
+            if progress.returncode == 0 and progress.stdout != last_stage:
+                last_stage = progress.stdout
+                (output / 'memory-progress.json').write_bytes(progress.stdout)
+                try:
+                    print('Memory QA: ' + json.dumps(json.loads(progress.stdout)['samples'][-1]), flush=True)
+                    ordinal = len(json.loads(progress.stdout)['samples'])
+                    (output / f'android-memory-{ordinal:02d}.txt').write_text(
+                        emulator.invoke('-s', serial, 'shell', 'dumpsys', 'meminfo', '--package', bundle))
+                except (ValueError, KeyError, IndexError):
+                    pass
+        if raw_ink or hands_on:
+            ready = subprocess.run([str(emulator.adb), '-s', serial, 'exec-out', 'run-as', bundle,
+                'cat', 'cache/boox-raw-ink/stage.json'], env=env, capture_output=True, timeout=15)
+            try:
+                ready_stage = json.loads(ready.stdout) if ready.returncode == 0 else None
+            except json.JSONDecodeError:
+                ready_stage = None
+            if isinstance(ready_stage, dict) and 'stage' in ready_stage and ready.stdout != last_stage:
+                last_stage = ready.stdout
+                (output / 'stage.json').write_bytes(ready.stdout)
+                print('Raw ink QA: ' + ready.stdout.decode().strip(), flush=True)
+        value = subprocess.run([str(emulator.adb), '-s', serial, 'exec-out', 'run-as', bundle,
+            'cat', 'cache/' + result_name], env=env, capture_output=True, timeout=15)
+        if entry_point.endswith('.document_creation_probe'):
+            request = 'cache/document-creation-evidence/keyboard-request.json'
+            pending = subprocess.run([str(emulator.adb), '-s', serial, 'exec-out', 'run-as', bundle,
+                'cat', request], env=env, capture_output=True, timeout=15)
+            try:
+                keyboard_request = json.loads(pending.stdout) if pending.returncode == 0 else None
+            except json.JSONDecodeError:
+                keyboard_request = None
+            if keyboard_request is not None:
+                pose = keyboard_request['pose']
+                if pose not in ('portrait', 'landscape-left', 'landscape-right'):
+                    raise ValueError('Unexpected creation keyboard pose')
+                screen = subprocess.run([str(emulator.adb), '-s', serial, 'exec-out', 'screencap', '-p'],
+                    env=env, capture_output=True, check=True, timeout=15)
+                (output / f'keyboard-{pose}.png').write_bytes(screen.stdout)
+                emulator.invoke('-s', serial, 'shell', 'run-as', bundle, 'rm', request)
+                emulator.invoke('-s', serial, 'shell', 'run-as', bundle, 'touch',
+                                'cache/document-creation-evidence/keyboard-done')
+        if value.returncode == 0:
+            try:
+                result = json.loads(value.stdout)
+            except json.JSONDecodeError:
+                time.sleep(.1)
+                continue
+            if entry_point.endswith('.lockscreen_probe') and result.get('phase') not in ('complete', 'failed'):
+                time.sleep(.2)
+                continue
+            (output / 'android-result.json').write_text(json.dumps(result, indent=2))
+            if observe is not None:
+                observe('result', emulator, record, output)
+            if not result['success']:
+                raise RuntimeError(result.get('error') or result.get('errors') or 'Native layout assertions failed')
+            if entry_point in (UNIFIED_PROGRESS_ANDROID_ENTRY, UNIFIED_PROGRESS_VIDEO_ENTRY):
+                pid = check_progress_report(result, initial_progress_pid)
+                if initial_progress_pid is None:
+                    initial_progress_pid = pid
+                    (output / 'android-progress-before-restart.json').write_text(json.dumps(result, indent=2))
+                    emulator.invoke('-s', serial, 'shell', 'am', 'force-stop', bundle)
+                    emulator.invoke('-s', serial, 'shell', 'run-as', bundle, 'rm', 'cache/' + result_name)
+                    _launch_android_probe(emulator, serial, bundle)
+                    deadline = time.monotonic() + (probe_timeout or 240)
+                    continue
+            if result_name == 'notebook-result.json':
+                def read(name):
+                    found = subprocess.run([str(emulator.adb), '-s', serial, 'exec-out', 'run-as', bundle,
+                        'cat', 'cache/' + name], env=env, capture_output=True, timeout=15)
+                    return found.stdout if found.returncode == 0 else None
+                def write(name, data):
+                    subprocess.run([str(emulator.adb), '-s', serial, 'shell', 'run-as', bundle,
+                        'tee', 'cache/' + name], input=data, env=env, capture_output=True, check=True, timeout=15)
+                result = notebook_lifecycle(read, write,
+                    lambda: emulator.invoke('-s', serial, 'shell', 'input', 'keyevent', 'KEYCODE_HOME'),
+                    lambda: _launch_android_probe(emulator, serial, bundle),
+                    lambda: emulator.invoke('-s', serial, 'shell', 'am', 'force-stop', bundle))
+                (output / 'android-result.json').write_text(json.dumps(result, indent=2))
+                for name in ('acceptance.rmdoc', 'modern.rmdoc'):
+                    archive = subprocess.run([str(emulator.adb), '-s', serial, 'exec-out', 'run-as', bundle,
+                        'cat', 'cache/notebook-ui/acceptance/' + name], env=env, capture_output=True, check=True, timeout=15)
+                    (output / name).write_bytes(archive.stdout)
+            return result
+        time.sleep(.3)
+    raise TimeoutError('Android document storage probe timed out')
+
+
+def _collect_android_probe(emulator, serial, bundle, output, env, entry_point, result_name, *,
+                           memory_probe, ink_probe):
+    if entry_point.endswith(('.dataview_probe', '.viewer_layout_probe', '.control_center_probe', '.rclone_transfer_probe', '.notes_library_probe', '.notes_audit_probe', '.notes_markdown_feedback_probe', '.documentation_header_probe', '.android_header_probe')):
+        import io
+        import tarfile
+        archive = subprocess.run([str(emulator.adb), '-s', serial, 'exec-out',
+            'run-as', bundle, 'tar', '-cf', '-', 'cache/viewer-layout'],
+            env=env, capture_output=True, timeout=45)
+        if archive.returncode == 0:
+            try:
+                with tarfile.open(fileobj=io.BytesIO(archive.stdout)) as evidence:
+                    evidence.extractall(output, filter='data')
+            except (tarfile.TarError, EOFError):
+                # A startup failure can leave no evidence directory;
+                # Android's shell may still return status zero. Keep
+                # the original run failure and continue cleanup.
+                (output / 'android-evidence-archive-error.txt').write_text(
+                    archive.stdout[:4096].decode(errors='replace'))
+    if ink_probe:
+        for name in ('baseline.png', 'raw-final.png', 'comparison.rmdoc', 'stage.json', 'observations.json'):
+            artifact = subprocess.run([str(emulator.adb), '-s', serial, 'exec-out',
+                'run-as', bundle, 'cat', 'cache/boox-raw-ink/' + name], env=env, capture_output=True, timeout=15)
+            if artifact.returncode == 0 and not artifact.stdout.startswith(b'cat: '):
+                (output / name).write_bytes(artifact.stdout)
+    if entry_point.endswith('.notebook_input_probe'):
+        for name in ('canvas.png', 'dropdown.png', 'overview.png'):
+            artifact = subprocess.run([str(emulator.adb), '-s', serial, 'exec-out',
+                'run-as', bundle, 'cat', 'cache/notebook-input/' + name], env=env, capture_output=True, timeout=15)
+            if artifact.returncode == 0:
+                (output / name).write_bytes(artifact.stdout)
+    if memory_probe:
+        for name in ('notebook-memory-progress.json', 'notebook-memory.rmdoc', 'notebook-memory.png',
+                     *[f'notebook-soak-{index:02d}.png' for index in range(8)]):
+            artifact = subprocess.run([str(emulator.adb), '-s', serial, 'exec-out',
+                'run-as', bundle, 'cat', 'cache/' + name], env=env, capture_output=True, timeout=15)
+            if artifact.returncode == 0:
+                (output / name).write_bytes(artifact.stdout)
+    try:
+        screen = subprocess.run([str(emulator.adb), '-s', serial, 'exec-out',
+            'screencap', '-p'], env=env, capture_output=True, timeout=15)
+        if screen.returncode == 0:
+            (output / 'android-final.png').write_bytes(screen.stdout)
+    except (OSError, subprocess.SubprocessError):
+        pass  # A missing screenshot must not prevent owned cleanup.
+    report_data = subprocess.run([str(emulator.adb), '-s', serial, 'exec-out',
+        'run-as', bundle, 'cat', 'cache/' + result_name], env=env, capture_output=True, timeout=15)
+    if report_data.returncode == 0 and report_data.stdout:
+        try:
+            json.loads(report_data.stdout)
+        except (ValueError, UnicodeDecodeError):
+            (output / 'android-result-read-error.txt').write_bytes(report_data.stdout)
+        else:
+            (output / 'android-result.json').write_bytes(report_data.stdout)
+    for name in diagnostics(entry_point):
+        artifact = subprocess.run([str(emulator.adb), '-s', serial, 'exec-out',
+            'run-as', bundle, 'cat', 'cache/' + name], env=env, capture_output=True, timeout=15)
+        if (artifact.returncode == 0 and not artifact.stdout.startswith((b'cat:', b'run-as:'))
+                and (not name.endswith('.png') or artifact.stdout.startswith(b'\x89PNG'))):
+            (output / name).write_bytes(artifact.stdout)
+    (output / 'android-logcat.txt').write_text(emulator.invoke('-s', serial, 'logcat', '-d', '-t', '2000'))
+    try:
+        (output / 'android-exit-info.txt').write_text(emulator.invoke(
+            '-s', serial, 'shell', 'dumpsys', 'activity', 'exit-info', bundle))
+    except RuntimeError:
+        pass
+
+
+def _cleanup_android_probe(emulator, record, device, bundle, output):
+    boot_log = emulator.workspace / 'emulator.log'
+    try:
+        if boot_log.is_file():
+            shutil.copyfile(boot_log, output / 'android-emulator.log')
+    except OSError:
+        pass  # Evidence failure must not prevent owned cleanup.
+    try:
+        if record is not None:
+            installed = emulator.invoke('-s', record['serial'], 'shell', 'pm', 'list', 'packages', bundle)
+            if 'package:' + bundle in installed.splitlines():
+                emulator.invoke('-s', record['serial'], 'uninstall', bundle)
+            if device is not None:
+                remaining = emulator.invoke('-s', device, 'shell', 'pm', 'list', 'packages', 'logistics')
+                (output / 'remaining-packages.txt').write_text(remaining)
+    finally:
+        # An app install/uninstall error must not bypass owned-device cleanup.
+        emulator.cleanup()
+        for name in ('emulator.log', 'removed-lease.json'):
+            evidence = emulator.workspace / name
+            if evidence.is_file():
+                shutil.copyfile(evidence, output / ('android-' + name))
+        completed_lease = emulator.workspace / 'removed-lease.json'
+        if completed_lease.is_file():
+            shutil.copyfile(completed_lease, output / 'android-emulator-lease.json')
+        (output / 'android-cleanup.json').write_text(json.dumps(dict(removed=not emulator.marker.exists())))
 
 
 def boox_sd_observer(*, recovery=False):

@@ -976,16 +976,18 @@ def github_client(values, root):
     return GitHub(values['github.repository'],token)
 
 
-# The terminal witness below is valid only for this reviewed release DAG:
-# package requires selected gates or explicit owned bypass; publish requires package success.
-_RELEASE_DAG_SHA256 = 'aa812c1f8a0456486886547c38338aba972cf0e149fbcc6338f781448265d914'
-
-
 def _publication_capabilities(client):
+    from importlib import import_module
+
     required = ('get', 'attempt', 'rerun_failed', 'reconcile_rerun', 'job_log')
     if any(not callable(getattr(client, name, None)) for name in required):
         raise RuntimeError('Pinned build-manager lacks owned publication recovery APIs; '
                            'qualify and publish its update before preparing this release. No external effect was attempted.')
+    try:
+        import_module('logistics_build.release_workflow_contract')
+    except ImportError as error:
+        raise RuntimeError('Owned publication recovery requires the locked desktop dependencies. '
+                           'Run python3 dev.py setup desktop before publishing.') from error
 
 
 def _publication_get(client, path, cancelled):
@@ -1013,13 +1015,12 @@ def _publication_jobs(client, run_id, attempt, cancelled):
 
 
 def _publication_terminal(root, commit, jobs):
-    import hashlib
+    from logistics_build.release_workflow_contract import REQUIRED_SUCCESS_JOBS, verify_release_workflow
     workflow = subprocess.check_output(['git', 'show', commit + ':.github/workflows/release.yml'], cwd=root, timeout=30)
-    if hashlib.sha256(workflow).hexdigest() != _RELEASE_DAG_SHA256:
-        raise ValueError('Release DAG changed; review its terminal publication witness before recovery.')
+    verify_release_workflow(workflow)
     if not jobs or any(row.get('status') != 'completed' or row.get('conclusion') not in {'success', 'skipped'} for row in jobs):
         return False
-    for name in ('evidence', 'package', 'publish'):
+    for name in REQUIRED_SUCCESS_JOBS:
         matches = [row for row in jobs if row.get('name') == name]
         if len(matches) != 1 or matches[0].get('conclusion') != 'success':
             return False

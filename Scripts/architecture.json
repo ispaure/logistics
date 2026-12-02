@@ -701,9 +701,9 @@
     },
     {
       "module": "features.images.processing",
-      "scope": "ImageFile.compress",
+      "scope": "ImageFile.compress.allocate_output",
       "operation": "raw-method:unlink",
-      "reason": "Existing standalone image compression tool owns exclusive sibling staging, encoded-image verification and publication/cleanup. It is separate from provider-backed image viewing; no source document path is opened by the viewer."
+      "reason": "Standalone image compression registers cleanup only after exclusively creating its sibling staging file. The callback removes only the owned candidate and is disarmed on publication or handoff."
     },
     {
       "module": "features.images.processing",

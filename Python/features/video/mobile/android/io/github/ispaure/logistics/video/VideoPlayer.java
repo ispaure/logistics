@@ -1012,128 +1012,182 @@ public final class VideoPlayer {
 
     private void onPlayerEvent(MediaPlayer.Event event) {
         if (done) return;
-        if (optionsReloadPending && (event.type == MediaPlayer.Event.Stopped ||
-                event.type == MediaPlayer.Event.EndReached)) return;
-        if (event.type == MediaPlayer.Event.Vout) {
-            liveVideoOutput = event.getVoutCount() > 0;
-            inlineSubtitles.refresh();
+        int type = event.type;
+        if (optionsReloadPending && (type == MediaPlayer.Event.Stopped || type == MediaPlayer.Event.EndReached)) return;
+
+        switch (type) {
+            case MediaPlayer.Event.Vout:
+                liveVideoOutput = event.getVoutCount() > 0;
+                inlineSubtitles.refresh();
+                break;
+            case MediaPlayer.Event.ESAdded:
+            case MediaPlayer.Event.ESDeleted:
+            case MediaPlayer.Event.ESSelected:
+                handleTrackEvent(event);
+                break;
+            case MediaPlayer.Event.Buffering:
+                handleBufferingEvent(event);
+                break;
+            case MediaPlayer.Event.TimeChanged:
+                handleTimeChanged(event);
+                break;
+            case MediaPlayer.Event.Paused:
+                handlePaused();
+                break;
+            case MediaPlayer.Event.Playing:
+                if (!handlePlaying()) return;
+                updateScreenAwake();
+                break;
+            case MediaPlayer.Event.SeekableChanged:
+                if (event.getSeekable() && tools != null) tools.apply();
+                break;
+            case MediaPlayer.Event.LengthChanged:
+                updateTimeline();
+                break;
+            case MediaPlayer.Event.EndReached:
+                if (!handleEndReached()) return;
+                break;
+            case MediaPlayer.Event.Stopped:
+                if (!handleStopped()) return;
+                break;
+            case MediaPlayer.Event.EncounteredError:
+                handlePlaybackFailure();
+                break;
         }
-        if ((event.type == MediaPlayer.Event.ESAdded || event.type == MediaPlayer.Event.ESDeleted ||
-                event.type == MediaPlayer.Event.ESSelected) && event.getEsChangedType() == IMedia.Track.Type.Text)
-            inlineSubtitles.rendererChanged();
+
+        // Tail recovery returns above to preserve the replacement input's state.
+        if (type == MediaPlayer.Event.Paused || type == MediaPlayer.Event.Stopped ||
+                type == MediaPlayer.Event.EndReached || type == MediaPlayer.Event.EncounteredError)
+            finishPlaybackEvent(type);
+        schedulePlaybackWatch();
+    }
+
+    private void handleTrackEvent(MediaPlayer.Event event) {
+        int trackType = event.getEsChangedType();
+        if (trackType == IMedia.Track.Type.Text) inlineSubtitles.rendererChanged();
+        if (audioTrackSwitch != null && event.type == MediaPlayer.Event.ESSelected && trackType == IMedia.Track.Type.Audio)
+            audioTrackSwitch.selected(event.getEsChangedID());
+        if (event.type == MediaPlayer.Event.ESAdded && tools != null) tools.apply();
+    }
+
+    private void handleBufferingEvent(MediaPlayer.Event event) {
+        // Ordinary network-buffering UI is driven by observed playback stalls.
+        if (!confirmingStartupVideoSeek && audioTrackSwitch == null) return;
+        float percent = event.getBuffering();
         if (confirmingStartupVideoSeek) {
-            if (event.type == MediaPlayer.Event.Buffering && event.getBuffering() == 0f) {
+            if (percent == 0f) {
                 startupSeekReset = true;
                 startupSeekBuffered = false;
                 startupSeekClock = -1;
-            } else if (event.type == MediaPlayer.Event.Buffering && event.getBuffering() >= 100f && startupSeekReset) {
+            } else if (percent >= 100f && startupSeekReset) {
                 startupSeekBuffered = true;
-            } else if (event.type == MediaPlayer.Event.TimeChanged && startupSeekBuffered) {
-                startupSeekClock = event.getTimeChanged();
             }
         }
-        if (audioTrackSwitch != null) {
-            if (event.type == MediaPlayer.Event.ESSelected && event.getEsChangedType() == IMedia.Track.Type.Audio) {
-                audioTrackSwitch.selected(event.getEsChangedID());
-            } else if (event.type == MediaPlayer.Event.Buffering) {
-                float percent = event.getBuffering();
-                IMedia.Stats stats = percent >= 100f ? playbackStats() : null;
-                if (percent == 0f) audioSwitchPrerollPending = true;
-                else if (percent >= 100f && audioSwitchPrerollPending && stats != null) {
-                    audioSwitchFrames = stats.displayedPictures;
-                    audioSwitchDecoded = stats.decodedAudio;
-                    audioSwitchPrerollPending = false;
-                }
-                audioTrackSwitch.buffering(percent, stats == null ? 0 : stats.playedAbuffers);
-            } else if (event.type == MediaPlayer.Event.TimeChanged) {
-                audioTrackSwitch.timeChanged(event.getTimeChanged());
-            }
+        if (audioTrackSwitch == null) return;
+        IMedia.Stats stats = percent >= 100f ? playbackStats() : null;
+        if (percent == 0f) audioSwitchPrerollPending = true;
+        else if (percent >= 100f && audioSwitchPrerollPending && stats != null) {
+            audioSwitchFrames = stats.displayedPictures;
+            audioSwitchDecoded = stats.decodedAudio;
+            audioSwitchPrerollPending = false;
         }
-        // Ordinary network-buffering UI is driven by observed playback stalls.
-        if (event.type == MediaPlayer.Event.Paused || event.type == MediaPlayer.Event.Stopped)
-            pausePending = false;
-        if (event.type == MediaPlayer.Event.Paused && playRequested && !manualResumeRequired
-                && !networkResumePending && focusHeld && allowed(casting ||
+        audioTrackSwitch.buffering(percent, stats == null ? 0 : stats.playedAbuffers);
+    }
+
+    private void handleTimeChanged(MediaPlayer.Event event) {
+        if (confirmingStartupVideoSeek && startupSeekBuffered) startupSeekClock = event.getTimeChanged();
+        if (audioTrackSwitch != null) audioTrackSwitch.timeChanged(event.getTimeChanged());
+    }
+
+    private void handlePaused() {
+        pausePending = false;
+        if (playRequested && !manualResumeRequired && !networkResumePending && focusHeld && allowed(casting ||
                 (Build.VERSION.SDK_INT >= 26 && activity.isInPictureInPictureMode()))) player.play();
-        if (event.type == MediaPlayer.Event.Playing) {
-            optionsReloadPending = false;
-            playbackActive = true;
-            ended = false;
-            if (!playRequested || manualResumeRequired || !focusHeld || !allowed(false)) {
-                pause();
-                return;
-            }
-            if (resume >= 0) {
-                // A fresh input already has a demux seek queued by :start-time.
-                if (!mediaStartsAtResume && startupVideoSeek < 0 && audioTrackSwitch == null &&
-                        Math.abs(player.getTime() - resume) >= 1500)
-                    player.setTime(resume);
-                resumeSeekSubmitted = true;
-            }
-            mediaStartsAtResume = false;
-            if (progressSeek >= 0 && seekIssuedAt < 0) beginProgressSeek();
-            if (tools != null) tools.apply();
-            scheduleControls();
-            inlineSubtitles.rendererChanged();
+    }
+
+    private boolean handlePlaying() {
+        optionsReloadPending = false;
+        playbackActive = true;
+        ended = false;
+        if (!playRequested || manualResumeRequired || !focusHeld || !allowed(false)) {
+            pause();
+            return false;
         }
-        if ((event.type == MediaPlayer.Event.ESAdded ||
-                (event.type == MediaPlayer.Event.SeekableChanged && event.getSeekable())) && tools != null) tools.apply();
-        if (event.type == MediaPlayer.Event.LengthChanged) updateTimeline();
-        if (event.type == MediaPlayer.Event.EndReached) {
-            if (ended) return;
-            IMedia.Stats stats = playbackStats();
-            long clock = Math.max(observedClock, player.getTime());
-            if (playRequested && !casting && aviVideoFailed(stats)) {
-                failOpening("The video track could not be decoded. Try another copy or a supported video codec.");
-                return;
-            }
-            if (playRequested && !casting && openDeadline != 0 && !hasDecodedMedia(stats)) {
-                failOpening(false);
-                return;
-            }
-            if (recoverTerminalTail(clock, stats)) return;
-            if (playRequested && progressSeek >= 0 && durationMilliseconds() - progressSeek > EARLY_END_MARGIN_MS) {
-                failProgressSeek();
-                return;
-            }
-            cancelAudioTrackSwitch();
-            progressSeek = seekIssuedAt = -1;
-            ended = true;
-            setPlayRequested(false);
-            lastPosition = 0;
-            setControlsVisible(true);
-            if (tools != null) tools.emit("ended", "");
+        if (resume >= 0) {
+            // A fresh input already has a demux seek queued by :start-time.
+            if (!mediaStartsAtResume && startupVideoSeek < 0 && audioTrackSwitch == null &&
+                    Math.abs(player.getTime() - resume) >= 1500)
+                player.setTime(resume);
+            resumeSeekSubmitted = true;
         }
-        if (event.type == MediaPlayer.Event.EncounteredError ||
-                (event.type == MediaPlayer.Event.Stopped && playbackActive && playRequested && !ended)) {
-            if (event.type == MediaPlayer.Event.Stopped &&
-                    recoverTerminalTail(Math.max(observedClock, player.getTime()), playbackStats())) return;
-            if (audioTrackSwitch != null) failAudioTrackSwitch();
-            else if (progressSeek >= 0) failProgressSeek();
-            else if (playRequested && !casting && openDeadline != 0) failOpening(false);
-            else {
-                playbackFailed = true;
-                long position = Math.max(0, lastPosition);
-                pause();
-                resume = position;
-                status(transportFailure != null ? transportFailure :
-                    "Playback stopped unexpectedly. Press Play to retry from this position.");
-            }
+        mediaStartsAtResume = false;
+        if (progressSeek >= 0 && seekIssuedAt < 0) beginProgressSeek();
+        if (tools != null) tools.apply();
+        scheduleControls();
+        inlineSubtitles.rendererChanged();
+        return true;
+    }
+
+    private boolean handleEndReached() {
+        if (ended) return false;
+        IMedia.Stats stats = playbackStats();
+        long clock = Math.max(observedClock, player.getTime());
+        if (playRequested && !casting && aviVideoFailed(stats)) {
+            failOpening("The video track could not be decoded. Try another copy or a supported video codec.");
+            return false;
         }
-        if (event.type == MediaPlayer.Event.Playing) updateScreenAwake();
-        else if (event.type == MediaPlayer.Event.Paused || event.type == MediaPlayer.Event.Stopped
-                || event.type == MediaPlayer.Event.EndReached || event.type == MediaPlayer.Event.EncounteredError) {
-            if (event.type == MediaPlayer.Event.Paused) inlineSubtitles.rendererChanged();
-            else inlineSubtitles.reset();
-            playbackActive = false;
-            if (event.type == MediaPlayer.Event.Stopped) cancelAudioTrackSwitch();
-            if (!playRequested || event.type != MediaPlayer.Event.Paused) {
-                buffering = false;
-                updateBufferingOverlay();
-            }
-            root.setKeepScreenOn(false);
+        if (playRequested && !casting && openDeadline != 0 && !hasDecodedMedia(stats)) {
+            failOpening(false);
+            return false;
         }
-        schedulePlaybackWatch();
+        if (recoverTerminalTail(clock, stats)) return false;
+        if (playRequested && progressSeek >= 0 && durationMilliseconds() - progressSeek > EARLY_END_MARGIN_MS) {
+            failProgressSeek();
+            return false;
+        }
+        cancelAudioTrackSwitch();
+        progressSeek = seekIssuedAt = -1;
+        ended = true;
+        setPlayRequested(false);
+        lastPosition = 0;
+        setControlsVisible(true);
+        if (tools != null) tools.emit("ended", "");
+        return true;
+    }
+
+    private boolean handleStopped() {
+        pausePending = false;
+        if (playbackActive && playRequested && !ended) {
+            if (recoverTerminalTail(Math.max(observedClock, player.getTime()), playbackStats())) return false;
+            handlePlaybackFailure();
+        }
+        return true;
+    }
+
+    private void handlePlaybackFailure() {
+        if (audioTrackSwitch != null) failAudioTrackSwitch();
+        else if (progressSeek >= 0) failProgressSeek();
+        else if (playRequested && !casting && openDeadline != 0) failOpening(false);
+        else {
+            playbackFailed = true;
+            long position = Math.max(0, lastPosition);
+            pause();
+            resume = position;
+            status(transportFailure != null ? transportFailure :
+                "Playback stopped unexpectedly. Press Play to retry from this position.");
+        }
+    }
+
+    private void finishPlaybackEvent(int type) {
+        if (type == MediaPlayer.Event.Paused) inlineSubtitles.rendererChanged();
+        else inlineSubtitles.reset();
+        playbackActive = false;
+        if (type == MediaPlayer.Event.Stopped) cancelAudioTrackSwitch();
+        if (!playRequested || type != MediaPlayer.Event.Paused) {
+            buffering = false;
+            updateBufferingOverlay();
+        }
+        root.setKeepScreenOn(false);
     }
 
     private boolean hasDecodedMedia(IMedia.Stats stats) {

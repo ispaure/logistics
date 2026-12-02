@@ -25,6 +25,7 @@ import unittest
 from unittest.mock import patch
 
 from logistics_build import build_project as owner
+from logistics_build.release_workflow_contract import verify_release_workflow
 
 
 class Missing(RuntimeError):
@@ -126,9 +127,9 @@ class PublicationRecoveryTests(unittest.TestCase):
         git('config', 'user.email', 'fixture@example.invalid')
         git('config', 'commit.gpgsign', 'false')
         git('config', 'tag.gpgsign', 'false')
-        workflow = self.root / '.github/workflows/release.yml'
-        workflow.parent.mkdir(parents=True)
-        shutil.copyfile(Path(owner.__file__).parents[1] / '.github/workflows/release.yml', workflow)
+        self.workflow = self.root / '.github/workflows/release.yml'
+        self.workflow.parent.mkdir(parents=True)
+        shutil.copyfile(Path(owner.__file__).parents[1] / '.github/workflows/release.yml', self.workflow)
         git('add', '.')
         git('update-index', '--add', '--cacheinfo', '160000,' + self.dependency + ',Python/commonUtils')
         git('commit', '-qm', 'Synthetic release DAG')
@@ -447,6 +448,68 @@ class PublicationRecoveryTests(unittest.TestCase):
         self.assertEqual(proof['aggregate_status'], 'queued')
         self.assertEqual(proof['run_attempt'], 1)
 
+    def test_terminal_contract_accepts_cosmetic_edits_in_captured_workflow(self):
+        source = self.workflow.read_text()
+        formatted = source.replace('on:\n', "'on': # trigger configuration\n", 1).replace(
+            '  contents: read\n  actions: read', '  actions: read\n  contents: read').replace(
+            'needs: [evidence, validate, mobile-build, mobile-runtime]',
+            'needs:\n      - mobile-runtime\n      - evidence\n      - mobile-build\n      - validate').replace(
+            'needs: package', 'needs: [package]').replace(
+            "needs.package.result == 'success'", "needs.package.result=='success'")
+        self.assertNotEqual(formatted, source)
+        self.workflow.write_bytes(formatted.replace('\n', '\r\n').encode())
+        self.git('add', '.github/workflows/release.yml')
+        self.git('commit', '-qm', 'Reformat synthetic release workflow')
+        captured = self.git('rev-parse', 'HEAD')
+        self.workflow.write_text('jobs: {}\n')
+
+        self.assertTrue(owner._publication_terminal(self.root, captured, self.client.jobs))
+
+    def test_terminal_contract_rejects_workflow_drift(self):
+        source = self.workflow.read_bytes()
+        changes = (
+            (b'  publish:\n', b'  ship:\n'),
+            (b'  publish:\n', b'  publish:\n    name: Ship\n'),
+            (b'needs: [evidence, validate, mobile-build, mobile-runtime]', b'needs: [evidence, validate, mobile-build]'),
+            (b'needs: package', b'needs: evidence'),
+            (b'needs: package', b'needs: [package, package]'),
+            (b'needs.evidence.result ==', b'needs.evidence.result !='),
+            (b"needs.package.result == 'success'", b"needs.package.result == 'suc cess'"),
+            (b'archive-platform-checks.yml', b'other-checks.yml'),
+            (b'run: python .github/scripts/select_release_evidence.py', b'run: echo success'),
+            (b'    timeout-minutes: 5', b'    timeout-minutes: 5\n    continue-on-error: true'),
+            (b'actions/download-artifact@', b'actions/upload-artifact@'),
+            (b"        if: needs.evidence.outputs['hosted-skip'] != 'true'", b'        if: [true]'),
+            (b'persist-credentials: false', b"persist-credentials: 'false'"),
+            (b'    needs: package', b'    needs: evidence\n    needs: package'),
+            (b'    needs: package', b'    needs: [package'),
+            (b'  evidence:', b'  evidence: &anchor'),
+        )
+        for original, changed in changes:
+            with self.subTest(changed=changed):
+                self.assertIn(original, source)
+                with self.assertRaisesRegex(ValueError, 'Release DAG changed'):
+                    verify_release_workflow(source.replace(original, changed, 1))
+
+    def test_changed_captured_gate_prevents_transient_rerun(self):
+        self.workflow.write_text(self.workflow.read_text().replace(
+            "github.event_name == 'push'", "github.event_name == 'workflow_dispatch'"))
+        self.git('add', '.github/workflows/release.yml')
+        self.git('commit', '-qm', 'Change synthetic publication condition')
+        self.commit = self.git('rev-parse', 'HEAD')
+        self.git('tag', '-fa', self.tag, self.commit, '-m', self.message)
+        self.tag_object = self.git('rev-parse', 'refs/tags/' + self.tag)
+        self.seed()
+        self.failed('timed_out', artifact=True)
+
+        with self.assertRaisesRegex(ValueError, 'Release DAG changed'):
+            self.run_owned()
+
+        self.assertFalse(self.client.posts)
+        record = json.loads(self.receipt.read_text())
+        self.assertEqual(record['reruns'], [])
+        self.assertNotIn('proof', record)
+
     def test_unowned_existing_tag_is_not_adopted(self):
         self.receipt.unlink()
         with self.assertRaisesRegex(ValueError, 'without this operation'):
@@ -474,6 +537,15 @@ class PublicationRecoveryTests(unittest.TestCase):
                 owner._owned_release_source(self.root, object(), self.tag, self.commit, Event(),
                     receipt=self.receipt, owner=self.token, reuse_test_results=True, published_commit=True)
         run.assert_not_called()
+
+    def test_missing_workflow_parser_fails_before_any_source_or_provider_effect(self):
+        with patch('importlib.import_module', side_effect=ModuleNotFoundError('yaml')) as load, \
+                patch.object(owner.subprocess, 'run') as run, patch.object(self.client, 'get') as read:
+            with self.assertRaisesRegex(RuntimeError, 'requires the locked desktop dependencies'):
+                self.run_owned()
+        load.assert_called_once_with('logistics_build.release_workflow_contract')
+        run.assert_not_called()
+        read.assert_not_called()
 
     def test_pre_cancelled_or_invalid_budget_or_commit_has_no_provider_effect(self):
         for change in ({'timeout': 0}, {'poll': float('inf')}, {'commit': 'HEAD'}, {'cancelled': True}):

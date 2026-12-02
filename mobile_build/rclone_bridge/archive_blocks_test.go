@@ -164,6 +164,32 @@ func TestArchiveBlocksEncryptedMemberAndAuthentication(t *testing.T) {
 	}
 }
 
+func TestCryptArchiveAndThumbnailMemberReplies(t *testing.T) {
+	clearSession()
+	t.Cleanup(clearSession)
+	page := []byte("synthetic archive page")
+	item := protocolCase{Action: "crypt_archive", Setup: "localcrypt", Request: map[string]any{
+		"remote": "Secret", "path": "cover.cbz", "identity": exampleCipherIdentity,
+		"member": "cover.png", "password": "synthetic-inner-password",
+		"width": float64(2), "height": float64(3),
+	}}
+	prepareProtocolRequest(t, item, page)
+	reply := protocolReply(t, item, checkProtocolRequestFields(t, item))
+	result, _ := reply["result"].(map[string]any)
+	if reply["ok"] != true || len(result) != 1 || result["data"] != base64.StdEncoding.EncodeToString(page) {
+		t.Fatalf("unexpected archive member reply: %v", reply)
+	}
+
+	item.Request["password"] = "wrong-password"
+	for _, action := range []string{"crypt_archive", "crypt_thumbnail"} {
+		item.Action = action
+		reply := protocolReply(t, item, checkProtocolRequestFields(t, item))
+		if reply["ok"] != false || reply["error_code"] != "archive_password" || reply["result"] != nil {
+			t.Errorf("%s returned an unexpected wrong-password reply: %v", action, reply)
+		}
+	}
+}
+
 func BenchmarkCryptArchivePage(b *testing.B) {
 	_, plain, source := comicArchiveFixture(b)
 	for _, reuse := range []bool{false, true} {

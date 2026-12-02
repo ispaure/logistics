@@ -4,10 +4,10 @@
 name: Documentation contracts
 on:
   pull_request:
-    paths: ['docs/**', 'README.md', 'AGENTS.md', 'Python/features/**', 'Python/desktop/**', 'Python/commonUtils', 'Python/tests/tooling/test_documentation_layout.py', '.github/workflows/documentation.yml']
+    paths: ['docs/**', 'README.md', 'LICENSE.md', 'AGENTS.md', 'Python/features/**', 'Python/desktop/**', 'Python/commonUtils', 'Python/mobile/documentation_ui.py', 'Python/tests/tooling/test_documentation_layout.py', 'mobile_build/tools.py', '.github/workflows/documentation.yml']
   push:
     branches: [main, alpha]
-    paths: ['docs/**', 'README.md', 'AGENTS.md', 'Python/features/**', 'Python/desktop/**', 'Python/commonUtils', 'Python/tests/tooling/test_documentation_layout.py', '.github/workflows/documentation.yml']
+    paths: ['docs/**', 'README.md', 'LICENSE.md', 'AGENTS.md', 'Python/features/**', 'Python/desktop/**', 'Python/commonUtils', 'Python/mobile/documentation_ui.py', 'Python/tests/tooling/test_documentation_layout.py', 'mobile_build/tools.py', '.github/workflows/documentation.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -25,7 +25,8 @@ jobs:
           python-version: '3.12.2'
       - name: Check documentation ownership, hierarchy and links
         env:
-          PYTHONPATH: Python
+          PYTHONPATH: Python:.
         run: |
+          python -m pip install markdown-it-py==4.2.0
           python dev.py test-structure
           python Python/tests/run_regressions.py Python/tests --pattern test_documentation_layout.py --isolate-modules

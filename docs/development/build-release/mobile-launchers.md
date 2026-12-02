@@ -78,4 +78,4 @@ On Windows use `py` and set `$env:PYTHONPATH = "Python;Python/tests"` for the sm
 
 ## Hosted builds and runtime checks
 
-[Native builds](../../../.github/workflows/mobile-build.yml) test development APKs and simulator apps. [Runtime checks](../../../.github/workflows/mobile-runtime.yml) test pinned CPython on Android/iOS. Both have platform-selectable diagnostics and source-bound result verification; full releases require both platforms. For signed Apple distribution, see [TestFlight and Friends](mobile-testflight.md#automatic-distribution-to-friends).
+[Native builds](../../../.github/workflows/mobile-build.yml?checkout) test development APKs and simulator apps. [Runtime checks](../../../.github/workflows/mobile-runtime.yml?checkout) test pinned CPython on Android/iOS. Both have platform-selectable diagnostics and source-bound result verification; full releases require both platforms. For signed Apple distribution, see [TestFlight and Friends](mobile-testflight.md#automatic-distribution-to-friends).

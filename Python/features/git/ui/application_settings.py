@@ -128,7 +128,7 @@ class GitPreferencesForm(qt.QWidget):
         self.check(box, 'fetch_updates', 'Fetch origin periodically while this repository is open')
         self.number(form, 'fetch_minutes', 'Fetch interval (minutes)', 1, 1440)
         self.check(box, 'confirm_stage', 'Confirm before staging or unstaging files')
-        self.check(box, 'confirm_switch', 'Confirm switching branches when the working copy is clean')
+        self.check(box, 'confirm_switch', 'Confirm before switching local branches')
         self.note(box, 'Theme, language and general app updates use Logistics settings. Repositories retain their own author overrides. Background fetch is off by default.')
         box.addStretch()
 

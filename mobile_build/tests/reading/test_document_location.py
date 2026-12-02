@@ -128,15 +128,21 @@ class DocumentLocationTests(unittest.TestCase):
         with patch('mobile.folder_title.storage_title', return_value=object()) as make, \
                 patch('mobile.ios_toolbar.vertical_edge', return_value=2) as edge, \
                 patch('mobile.document_location.empty_bar_title', return_value=object()), \
-                patch('mobile.document_location.place_title_in_header'):
+                patch('mobile.document_location.place_title_in_header') as place:
             mount_apple_title(view, controller, 'Comic.cbz')
             self.assertIsNone(row.parent)
             header = view._document_title_header
             self.assertIs(view.children[0], header)
             self.assertLess(view.children.index(header), view.children.index(frame.content))
             self.assertIs(controller.navigationItem.titleView, header._empty_bar_title)
+            top_controls = frame.top_controls
             frame.set_immersive(True, comic=True)
+            mount_apple_title(view, controller, 'Comic.cbz')
             self.assertIsNone(header.parent)
+            self.assertEqual(frame.controls.count(header), 1)
+            self.assertEqual(frame.top_controls, top_controls)
+            self.assertIs(controller.navigationItem.titleView, header._empty_bar_title)
+            place.assert_called_once()
             frame.set_immersive(False, comic=True)
             self.assertIsNone(row.parent)
             mount_apple_title(view, controller, 'Comic.cbz')
@@ -196,3 +202,40 @@ class DocumentLocationTests(unittest.TestCase):
                 self.assertIs(controller.navigationItem.titleView, header._empty_bar_title)
                 place.assert_called_with(header, view._document_title_view, '')
             self.assertEqual(make.call_args.args[0], 'A long library name')
+
+    def test_notes_title_uses_split_pane_width_and_returns_close_to_native_rail(self):
+        view = toga.Box()
+        pane = toga.Box(children=[view])
+        view._document_title_parent = pane
+        view._document_storage_status = 'On-device'
+        close, files, links = (toga.Button(text) for text in ('Close', 'Files', 'Links'))
+        for button, width in zip((close, files, links), (44, 56, 52)):
+            button.style.width = width
+        view._notes_title_controls = (close, files, links)
+        controller = NS(view=NS(bounds=NS(size=NS(width=466))), navigationItem=NS(titleView=None))
+
+        with patch('mobile.folder_title.storage_title', return_value=object()) as make, \
+                patch('mobile.ios_toolbar.vertical_edge', return_value=0) as edge, \
+                patch('mobile.document_location.empty_bar_title', return_value=object()), \
+                patch('mobile.document_location.place_title_in_header'):
+            mount_apple_title(view, controller, 'Notes.md')
+            header = view._document_title_header
+            self.assertIs(pane.children[0], header)
+            self.assertEqual(view._document_title_controls, (close, files, links))
+            self.assertEqual(list(header.children), [close, files, header._title_content, links])
+            self.assertEqual(header.style.margin_left, 4)
+            self.assertEqual(make.call_args.args[3], 274)
+
+            edge.return_value = 2
+            mount_apple_title(view, controller, 'Notes.md')
+            self.assertEqual(view._document_title_controls, (files, links))
+            self.assertEqual(list(header.children), [files, header._title_content, links])
+            self.assertIsNone(close.parent)
+            self.assertEqual(header.style.margin_left, 8)
+            self.assertEqual(make.call_args.args[3], 310)
+
+            edge.return_value = 0
+            mount_apple_title(view, controller, 'Notes.md')
+            self.assertIs(pane.children[0], header)
+            self.assertIs(controller.navigationItem.titleView, header._empty_bar_title)
+            self.assertEqual(list(header.children), [close, files, header._title_content, links])

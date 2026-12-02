@@ -304,11 +304,6 @@ class MobileRoutes(Routes):
         if (browser is not None and browser.on_check_entry is not None
                 and contains(self.body(), browser.widget)):
             return self.invoke_back(browser.back_action())
-        if (self.host.state.destination == 'documents'
-                and not self.screens['documents']
-                and not getattr(self.app.adaptive, 'in_detail', False)
-                and self.back_from_documents_overview()):
-            return True
         library = getattr(self.app, 'vault_browser', None)
         chooser = getattr(library, 'folder_chooser', None)
         if chooser is not None and contains(body, chooser.view):
@@ -365,12 +360,6 @@ class MobileRoutes(Routes):
                     self.folders.restore_viewport(destination, expected)
             self.app.loop.call_soon(restore)
         return handled
-
-    def back_from_documents_overview(self):
-        if (getattr(self.app, 'documents_search_open', False)
-                or bool(getattr(self.app, 'documents_query', '').strip())):
-            return self.invoke_back(self.app.close_document_search)
-        return False
 
     def retire_private_search_folders(self):
         for destination, screens in self.screens.items():
@@ -570,12 +559,6 @@ class MobileRoutes(Routes):
             handled = dismiss(body, destination)
             if handled is not None:
                 return handled
-
-        adaptive = app.adaptive
-        if (destination == 'documents' and not self.screens[destination]
-                and not getattr(adaptive, 'in_detail', False)
-                and self.back_from_documents_overview()):
-            return True
 
         action = app.reader_back_action(body)
         if action is not None:

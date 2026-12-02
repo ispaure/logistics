@@ -99,6 +99,7 @@ class GitUIPresentationTests(GitUIFixture, QtTestCase):
         self.assertGreater(self.page.changes.composer.width(),self.page.changes.width())
 
     def test_file_checkboxes_stage_and_unstage_exact_path(self):
+        self.page.preferences.options['auto_refresh'] = False
         self.commit_fixture(); self.open()
         (self.repo.path / 'file.txt').write_text('second\n')
         self.page.refresh(); self.wait()
@@ -113,6 +114,22 @@ class GitUIPresentationTests(GitUIFixture, QtTestCase):
         item=self.page.changes.staged_files.topLevelItem(0)
         item.setCheckState(0,qt.Qt.CheckState.Unchecked); self.wait()
         self.assertFalse(self.page.snapshot.status.changes[0].staged)
+
+    def test_filtering_out_a_changed_file_clears_its_preview_actions(self):
+        self.page.preferences.options['auto_refresh'] = False
+        (self.repo.path / 'pending.txt').write_text('Untracked edit')
+        self.open()
+        changes = self.page.changes
+        tree = changes.unstaged_files
+        tree.setCurrentItem(tree.topLevelItem(0)); self.wait()
+        self.assertTrue(self.page.preview.stage_button.isVisible())
+        changes.filter.setText('another file')
+        changes._filter(changes.filter.text())
+        self.assertIsNone(tree.currentItem())
+        self.assertFalse(self.page.preview.stage_button.isVisible())
+        self.assertEqual(self.page.preview.title.text(), 'Select a changed file')
+        self.page.refresh(); self.wait()
+        self.assertFalse(self.page.preview.stage_button.isVisible())
 
     def test_diff_hunks_have_old_new_numbers_and_plain_files_reset_them(self):
         self.commit_fixture()

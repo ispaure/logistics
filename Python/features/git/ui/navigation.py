@@ -76,7 +76,10 @@ def populate_navigation(page, snapshot):
             item=nested(group,name,(kind,name,ref),ref.current)
             if ref.current and snapshot.status.upstream:
                 item.setText(0,item.text(0)+f'  ↑{snapshot.status.ahead} ↓{snapshot.status.behind}')
-        for ref,message in snapshot.stashes: nested('STASHES',message,('stash',ref,None))
+        for ref, oid, message in snapshot.stashes:
+            item = qt.QTreeWidgetItem([f'{ref} · {message}'])
+            item.setData(0, qt.Qt.ItemDataRole.UserRole, ('stash', ref, oid))
+            groups['STASHES'].addChild(item)
         for path in snapshot.submodule_paths: nested('SUBMODULES',path,('submodule',path,None))
         for mapping in page.preferences.subtrees.get(str(snapshot.root),[]):
             if isinstance(mapping,dict) and isinstance(mapping.get('prefix'),str):

@@ -104,7 +104,7 @@ class ShellProbe(ToolbarProbe):
             tap(self, search)
             await asyncio.sleep(.5)
             assert self.documents_search_open
-            tap(self, self.hub_controller()._document_search_route.close_button)
+            tap(self, self.hub_controller().search.route.close_button)
             await asyncio.sleep(.5)
             assert not self.documents_search_open
             assert self.routes.body('documents') is overview

@@ -699,6 +699,7 @@ class ProjectWorkspace(Navigation, qt.QMainWindow):
     def external_change(self, path):
         path = Path(path)
         if path in self.documents and not self.closing:
+            self.browser.git_status.invalidate()
             self.disk_pending.add(path)
             # Bound the delay under sustained writes to a watched directory.
             if not self.disk_timer.isActive():

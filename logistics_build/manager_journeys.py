@@ -109,6 +109,171 @@ def _namespace(plan, prefix, barrier=()):
     return phases
 
 
+class _JourneyBuilder:
+    """Combine project branch plans into one Build Manager journey."""
+
+    def __init__(self, project, selected, context, release_devices):
+        self.project = project
+        self.selected = selected
+        self.context = context
+        self.release_devices = release_devices
+        self.phases = []
+        self.gates = {}
+        self.branch_sources = {}
+        self.executions = {}
+        self.preparations = {}
+        self.evidence = {}
+        self.plans = []
+        self.locks = set()
+        self.resources = {}
+        self.capacities = {}
+
+    def _retain(self, plan):
+        self.plans.append(plan)
+        self.locks.update(plan.resource_locks)
+        self.locks.add(str(Path(plan.workspace) / 'operation.lock'))
+        for name, amount in plan.resources.items():
+            self.resources[name] = max(self.resources.get(name, 0), amount)
+        for name, amount in plan.capacities.items():
+            if name in self.capacities and self.capacities[name] != amount:
+                raise ValueError('Project branches disagree about resource capacity: ' + name)
+            self.capacities[name] = amount
+
+    def add_validation(self):
+        locations = self.selected.get('backends', {})
+        destinations = self.selected['destinations']
+        delivery = self.selected['goal'] == 'deliver'
+        for target in self.selected['platforms']:
+            row = self.project.journey_capability['platforms'][target]
+            backend = locations.get(target, row['backend'])
+            tester_destination = {'ios': 'testflight', 'android': 'firebase'}.get(target)
+            release_validation = delivery and tester_destination is not None and (
+                tester_destination in destinations or target in self.release_devices)
+            plan = self.project.make_plan('Test', target, backend, revision=self.context.revision,
+                include_ipad=target == 'ios', _context=self.context, _release_validation=release_validation)
+            self._retain(plan)
+            self.branch_sources[target] = plan.source
+            branch = _namespace(plan, target + '.validation')
+            if any(phase.effect in EXTERNAL - {'dispatch'} for phase in branch):
+                raise ValueError('Validation cannot publish or deliver builds.')
+            self.executions[target] = dict(backend=backend,
+                steps=[phase.id for phase in branch if phase.effect == 'dispatch'])
+            self.phases.extend(branch)
+            gate = Phase(target + '.validated', (str(self.project.interpreter), '-c', 'pass'), str(self.project.root),
+                dependencies=tuple(phase.id for phase in branch), effect='test', section='platforms')
+            self.phases.append(gate)
+            self.gates[target] = [gate.id]
+
+    def add_preparation(self, build_override):
+        destinations = self.selected['destinations']
+        for target, provider, operation in (('ios', 'testflight', 'Prepare TestFlight'),
+                                            ('android', 'firebase', 'Prepare Firebase')):
+            if provider not in destinations and target not in self.release_devices:
+                continue
+            plan = self.project.make_plan(operation, target, 'This Mac', revision=self.context.revision,
+                                          build_override=build_override, _context=self.context)
+            if target == 'ios' and provider not in destinations:
+                plan = replace(plan, phases=tuple(phase for phase in plan.phases if phase.id != 'prepare-verified-artifact'))
+            self._retain(plan)
+            preparation = _namespace(plan, target + '.preparation', tuple(self.gates[target]))
+            if any(phase.effect in EXTERNAL for phase in preparation):
+                raise ValueError('Release preparation must stop before delivery.')
+            self.phases.extend(preparation)
+            self.preparations[target] = preparation
+
+    def add_delivery(self, device_targets, release_tag, source, values):
+        for name in self.selected['destinations']:
+            platforms = self.selected['destination_platforms'][name]
+            required_gates = tuple(step for target in platforms for step in self.gates[target])
+            if name in {'android-devices', 'ios-devices'}:
+                target = 'android' if name == 'android-devices' else 'ios'
+                self._add_device_delivery(name, target, device_targets[target], platforms, required_gates)
+            elif name == 'github':
+                self._add_github_delivery(release_tag, source, values, platforms, required_gates)
+            else:
+                self._add_tester_delivery(name, source, values, platforms, required_gates)
+
+    def _add_device_delivery(self, name, target, devices, platforms, required_gates):
+        from logistics_build.manager_devices import make_plan as device_plan
+
+        shared = None
+        if target in self.release_devices:
+            preparation = self.preparations[target]
+            shared = next((phase for phase in preparation if phase.id.endswith('.build-release-archive')), preparation[-1])
+        plan = device_plan(self.project, target, devices, self.context, self.context.revision,
+                           shared=shared, skip_tests=not self.selected['platforms'])
+        self._retain(plan)
+        dependencies = (*required_gates, shared.id) if shared else required_gates
+        branch = _namespace(plan, target + '.devices', dependencies)
+        self.phases.extend(branch)
+        evidence = dict(
+            identity='Install in place · ' + ', '.join(device['name'] + ' [' + device['id'] + ']' for device in devices),
+            steps=[phase.id for phase in branch if phase.effect == 'deploy'], platforms=platforms,
+            testing_optional=bool(self.project.journey_capability['destinations'][name].get('testing_optional')))
+        recipients = {}
+        for device in devices:
+            steps = [phase.id for phase in branch if '--device' in phase.argv
+                     and phase.argv[phase.argv.index('--device') + 1] == device['id']]
+            if steps:
+                recipients[device['id']] = dict(label=device['name'], steps=steps)
+        actions = set(evidence['steps'])
+        if recipients and actions.issubset({step for row in recipients.values() for step in row['steps']}):
+            evidence['recipients'] = recipients
+        self.evidence[name] = evidence
+
+    def _add_github_delivery(self, release_tag, source, values, platforms, required_gates):
+        target = self.selected['platforms'][0]
+        plan = self.project.make_plan('Release', target, 'GitHub', revision=self.context.revision,
+                                      release_tag=release_tag, _context=self.context)
+        self._retain(plan)
+        branch = [replace(phase, dependencies=tuple(dict.fromkeys((*phase.dependencies, *required_gates))))
+                  for phase in _namespace(plan, 'github.delivery')]
+        self.phases.extend(branch)
+        self.evidence['github'] = dict(identity=values['github.repository'] + ' · ' + release_tag +
+            ' · commit ' + source['logistics_commit'] +
+            ' · pushes shared/app source and tag; hosted release ZIP (separate from local tester packages)',
+            steps=[phase.id for phase in branch if phase.effect in EXTERNAL], platforms=platforms)
+
+    def _add_tester_delivery(self, provider, source, values, platforms, required_gates):
+        target, label = ('ios', 'TestFlight') if provider == 'testflight' else ('android', 'Firebase')
+        preparation = self.preparations[target]
+        output = preparation[-1]
+        report = Path(output.artifacts[0])
+        receipt = report.with_name(report.stem + '-distribution.json')
+        upload = Phase(provider + '.upload', (output.argv[0], '-m', 'logistics_build.distribute_prepared',
+            '--report', str(report), '--receipt', str(receipt)), output.cwd, timeout=14400,
+            dependencies=(*required_gates, *(phase.id for phase in preparation)), environment=dict(output.environment),
+            kind='distribution', effect='upload', provider=provider, artifacts=(str(receipt),),
+            label='Upload to ' + label, section='delivery',
+            resources={'provider.destination:' + provider + ':Logistics': 1})
+        self.phases.append(upload)
+        identity = (str(values['testflight.app_id']) + ' · ' + values['testflight.external_group']
+                    if provider == 'testflight' else values['firebase.app_id'] + ' · ' + values['firebase.group'])
+        self.evidence[provider] = dict(identity=provider + ' · app ' + identity + ' · version ' + source['app_version'],
+                                      steps=[upload.id], platforms=platforms)
+
+    def build_plan(self, source):
+        # Preparation-only work is intentionally not an external effect. All deliveries
+        # carry explicit effects and retain the existing session/artifact-scoped review.
+        workspace = self.project.private / 'workspaces' / 'journeys' / uuid4().hex
+        secrets = tuple(dict.fromkeys(secret for plan in self.plans for secret in plan.secret_environment))
+        # The executor chooses ready phases in plan order. Give mobile delivery
+        # branches their worker slots before desktop work, including signing and
+        # uploads once their own validation gate passes. All gates remain required.
+        destinations = self.selected['destinations']
+        mobile_prefixes = tuple(prefix for target, provider in (('ios', 'testflight'), ('android', 'firebase'))
+                                if provider in destinations or target + '-devices' in destinations
+                                for prefix in (target + '.', provider + '.'))
+        if mobile_prefixes:
+            self.phases.sort(key=lambda phase: not phase.id.startswith(mobile_prefixes))
+        goal = self.selected['goal']
+        return Plan('Logistics', 'Validate and deliver' if goal == 'deliver' else 'Validate selected platforms',
+            dict(source, platform_plans=self.branch_sources), tuple(self.phases), str(workspace),
+            backend='Per-platform execution choices', max_workers=4, capacities=self.capacities, resources=self.resources,
+            resource_locks=tuple(sorted(self.locks)), secret_environment=secrets,
+            journey=dict(schema=1, goal=goal, platforms=self.gates, destinations=self.evidence, executions=self.executions))
+
+
 def make_journey(project, intent, *, revision='working-tree', pattern='', build_override='', release_tag='', backends=None, run_overrides=None):
     if not isinstance(intent, dict):
         raise ValueError('A Logistics journey needs a structured intent.')
@@ -166,128 +331,16 @@ def make_journey(project, intent, *, revision='working-tree', pattern='', build_
                 raise ValueError('Choose local validation for device delivery; hosted evidence is not linked to local development packages.')
             device_targets[target] = selected_devices(project.root, target, run_values(run_overrides or {}))
 
-    phases, gates, locks, resources, capacities = [], {}, set(), {}, {}
-    branch_sources, evidence, executions = {}, {}, {}
-    plans = []
-    def retain(plan):
-        plans.append(plan)
-        locks.update(plan.resource_locks)
-        locks.add(str(Path(plan.workspace) / 'operation.lock'))
-        for name, amount in plan.resources.items():
-            resources[name] = max(resources.get(name, 0), amount)
-        for name, amount in plan.capacities.items():
-            if name in capacities and capacities[name] != amount:
-                raise ValueError('Project branches disagree about resource capacity: ' + name)
-            capacities[name] = amount
-
-    for target in targets:
-        row = project.journey_capability['platforms'][target]
-        mobile = target in {'ios', 'android'}
-        backend = locations.get(target,row['backend'])
-        plan = project.make_plan('Test', target, backend, revision=revision,
-            include_ipad=target == 'ios', _context=context,
-            _release_validation=delivery and mobile and (('testflight' if target == 'ios' else 'firebase') in destinations or target in release_devices))
-        retain(plan)
-        branch_sources[target] = plan.source
-        branch = _namespace(plan, target + '.validation')
-        if any(phase.effect in EXTERNAL - {'dispatch'} for phase in branch):
-            raise ValueError('Validation cannot publish or deliver builds.')
-        executions[target] = dict(backend=backend,steps=[phase.id for phase in branch if phase.effect=='dispatch'])
-        phases.extend(branch)
-        gate = Phase(target + '.validated', (str(project.interpreter), '-c', 'pass'), str(project.root),
-            dependencies=tuple(phase.id for phase in branch), effect='test', section='platforms')
-        phases.append(gate)
-        gates[target] = [gate.id]
-
-    preparations = {}
-    for target, provider, operation in (('ios', 'testflight', 'Prepare TestFlight'), ('android', 'firebase', 'Prepare Firebase')):
-        if provider not in destinations and target not in release_devices:continue
-        plan = project.make_plan(operation, target, 'This Mac', revision=revision,
-                                 build_override=build_override, _context=context)
-        if target == 'ios' and provider not in destinations:
-            plan = replace(plan, phases=tuple(p for p in plan.phases if p.id != 'prepare-verified-artifact'))
-        retain(plan)
-        preparation = _namespace(plan, target + '.preparation', tuple(gates[target]))
-        if any(phase.effect in EXTERNAL for phase in preparation):
-            raise ValueError('Release preparation must stop before delivery.')
-        phases.extend(preparation)
-        preparations[target] = preparation
-
-    for name in destinations:
-        required_platforms = selected['destination_platforms'][name]
-        required_gates = tuple(step for target in required_platforms for step in gates[target])
-        if name in {'android-devices', 'ios-devices'}:
-            from logistics_build.manager_devices import make_plan as device_plan
-            target = 'android' if name == 'android-devices' else 'ios'
-            shared = None
-            if target in release_devices:
-                shared = next((p for p in preparations[target] if p.id.endswith('.build-release-archive')), preparations[target][-1])
-            plan = device_plan(project, target, device_targets[target], context, revision,
-                               shared=shared, skip_tests=not targets)
-            retain(plan)
-            branch = _namespace(plan, target + '.devices', (*required_gates, *((shared.id,) if shared else ())))
-            phases.extend(branch)
-            evidence[name] = dict(identity='Install in place · ' + ', '.join(row['name'] + ' [' + row['id'] + ']' for row in device_targets[target]),
-                steps=[phase.id for phase in branch if phase.effect == 'deploy'], platforms=required_platforms,
-                testing_optional=bool(project.journey_capability['destinations'][name].get('testing_optional')))
-            recipients = {}
-            for device in device_targets[target]:
-                steps = [phase.id for phase in branch if '--device' in phase.argv
-                         and phase.argv[phase.argv.index('--device') + 1] == device['id']]
-                if steps:
-                    recipients[device['id']] = dict(label=device['name'], steps=steps)
-            actions = set(evidence[name]['steps'])
-            if recipients and actions.issubset({step for row in recipients.values() for step in row['steps']}):
-                evidence[name]['recipients'] = recipients
-            continue
-        if name == 'github':
-            plan = project.make_plan('Release', targets[0], 'GitHub', revision=revision,
-                                     release_tag=release_tag, _context=context)
-            retain(plan)
-            branch = _namespace(plan, 'github.delivery')
-            branch = [replace(phase, dependencies=tuple(dict.fromkeys((*phase.dependencies, *required_gates)))) for phase in branch]
-            phases.extend(branch)
-            evidence[name] = dict(identity=values['github.repository'] + ' · ' + release_tag +
-                ' · commit ' + source['logistics_commit'] + ' · pushes shared/app source and tag; hosted release ZIP (separate from local tester packages)',
-                steps=[phase.id for phase in branch if phase.effect in EXTERNAL], platforms=required_platforms)
-            continue
-        target, operation, provider = ('ios', 'Prepare TestFlight', 'testflight') if name == 'testflight' else ('android', 'Prepare Firebase', 'firebase')
-        preparation = preparations[target]
-        output = preparation[-1]
-        report = Path(output.artifacts[0])
-        receipt = report.with_name(report.stem + '-distribution.json')
-        upload = Phase(name + '.upload', (output.argv[0], '-m', 'logistics_build.distribute_prepared',
-            '--report', str(report), '--receipt', str(receipt)), output.cwd, timeout=14400,
-            dependencies=(*required_gates, *(phase.id for phase in preparation)), environment=dict(output.environment),
-            kind='distribution', effect='upload', provider=provider, artifacts=(str(receipt),),
-            label='Upload to ' + ('TestFlight' if name == 'testflight' else 'Firebase'), section='delivery',
-            resources={'provider.destination:' + provider + ':Logistics': 1})
-        phases.append(upload)
-        identity = (str(values['testflight.app_id']) + ' · ' + values['testflight.external_group']
-                    if name == 'testflight' else values['firebase.app_id'] + ' · ' + values['firebase.group'])
-        evidence[name] = dict(identity=provider + ' · app ' + identity + ' · version ' + source['app_version'], steps=[upload.id], platforms=required_platforms)
+    builder = _JourneyBuilder(project, selected, context, release_devices)
+    builder.add_validation()
+    builder.add_preparation(build_override)
+    builder.add_delivery(device_targets, release_tag, source, values)
 
     # Refuse changes during preparation, including changing selected settings.
     final = capture(project, revision, run_overrides).source(project, revision)
     if final != source:
         raise ValueError('Source or effective settings changed during combined planning. Prepare a fresh plan.')
-    # Preparation-only work is intentionally not an external effect. All deliveries
-    # carry explicit effects and retain the existing session/artifact-scoped review.
-    workspace = project.private / 'workspaces' / 'journeys' / uuid4().hex
-    secrets = tuple(dict.fromkeys(secret for plan in plans for secret in plan.secret_environment))
-    # The executor chooses ready phases in plan order. Give mobile delivery
-    # branches their worker slots before desktop work, including signing and
-    # uploads once their own validation gate passes. All gates remain required.
-    mobile_prefixes = tuple(prefix for target, provider in (('ios', 'testflight'), ('android', 'firebase'))
-                            if provider in destinations or target + '-devices' in destinations
-                            for prefix in (target + '.', provider + '.'))
-    if mobile_prefixes:
-        phases.sort(key=lambda phase: not phase.id.startswith(mobile_prefixes))
-    result = Plan('Logistics', 'Validate and deliver' if delivery else 'Validate selected platforms',
-        dict(source, platform_plans=branch_sources), tuple(phases), str(workspace),
-        backend='Per-platform execution choices', max_workers=4, capacities=capacities, resources=resources,
-        resource_locks=tuple(sorted(locks)), secret_environment=secrets,
-        journey=dict(schema=1, goal=selected['goal'], platforms=gates, destinations=evidence, executions=executions))
+    result = builder.build_plan(source)
     from logistics_build.source_layout import adapt_plan
     result = adapt_plan(result)
     validate_plan(result, selected)

@@ -33,7 +33,7 @@ names/metadata, so text matching still reads current files or unsaved buffers.
 
 ## Markdown, markers and autosave
 
-Markdown splits share source and source undo. Formatted undo is per-view. Positions use source UTF-16 offsets. Local links carry view modes. See the [shared embedding contract](../../../../Python/commonUtils/docs/development/reference/ui/markdown/markdown.md#internal-ownership-and-embedding-contracts).
+Markdown splits share source and source undo. Formatted undo is per-view. Positions use source UTF-16 offsets. Local links carry view modes. See the [shared embedding contract](../../../../Python/commonUtils/docs/development/reference/ui/markdown/markdown.md?checkout#internal-ownership-and-embedding-contracts).
 
 Markers use a verified Git index or saved baseline. Hunk revert is undoable. Staging requires buffer/disk agreement and reviewed complete Git hunks. Autosave captures a snapshot and keeps newer changes dirty. Active writes block final close, manual save and reload. Explicit save or reload resumes autosave after failure.
 

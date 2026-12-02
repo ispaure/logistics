@@ -249,7 +249,7 @@ class HistoryPanel(qt.QWidget):
 
     def selected_commit(self):
         item = self.table.currentItem()
-        return item.data(1, qt.Qt.ItemDataRole.UserRole) if item else None
+        return item.data(1, qt.Qt.ItemDataRole.UserRole) if item and not item.isHidden() else None
 
     def _selected(self, item, previous):
         if item and item.data(1, WORKING_COPY_ROLE):
@@ -258,7 +258,7 @@ class HistoryPanel(qt.QWidget):
         # Removing the selected file can briefly select another old item. That
         # must not launch a file read ahead of the new commit's metadata read.
         with qt.QSignalBlocker(self.tree): self.tree.clear()
-        if item: self.commit_selected.emit(item.data(1, qt.Qt.ItemDataRole.UserRole))
+        self.commit_selected.emit(item.data(1, qt.Qt.ItemDataRole.UserRole) if item else None)
 
     def _filter(self, *args):
         text = self.search.text().casefold()
@@ -280,6 +280,9 @@ class HistoryPanel(qt.QWidget):
                 item.setHidden(text not in 'uncommitted changes')
                 continue
             item.setHidden((limited and commit.oid not in reachable) or text not in f'{commit.subject} {commit.author} {commit.oid} {commit.decorations}'.casefold())
+        current = self.table.currentItem()
+        if current is not None and current.isHidden():
+            self.table.setCurrentItem(None)
 
     def set_tree(self, entries):
         with qt.QSignalBlocker(self.tree):

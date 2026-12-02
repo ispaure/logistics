@@ -49,6 +49,15 @@ class WidgetBuildTests(unittest.TestCase):
             self.assertEqual(len(targets), 5)
             app = next(obj for obj in targets if obj['productType'] == 'com.apple.product-type.application')
             self.assertEqual(len(app['dependencies']), 3)
+            message_targets = set()
+            for target in targets:
+                for phase in (objects[key] for key in target['buildPhases']):
+                    if phase['isa'] == 'PBXSourcesBuildPhase' and any(
+                        Path(objects[objects[key]['fileRef']]['path']).name == 'WatchValueMessage.swift'
+                        for key in phase['files']
+                    ):
+                        message_targets.add(target['name'])
+            self.assertEqual(message_targets, {app['name'], 'LogisticsWatch'})
             self.assertEqual((root / 'LogisticsMobile/main.m').read_text().count('Python'), 0)
             for name, suffix, point, local, shared in EXTENSIONS:
                 target = next(obj for obj in targets if obj['name'] == name)

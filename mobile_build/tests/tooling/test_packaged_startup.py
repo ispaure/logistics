@@ -153,6 +153,9 @@ print('PACKAGED_HOME_OK')
     @stage(TestStage.EXTENDED)
     def test_packaged_help_links_restore_root_catalog(self):
         code = '''
+import asyncio
+from unittest.mock import AsyncMock, patch
+from urllib.parse import quote
 import mobile
 from mobile.app import LogisticsMobile
 LogisticsMobile.storage_root = Path('private').resolve()
@@ -166,6 +169,9 @@ wiki = owner.catalog.root
 route = (
     ('../features/lm/user_mobile/user_mobile.md', 'features/lm/user_mobile/user_mobile.md'),
     ('../../../docs.md', 'docs.md'),
+    ('user/user.md', 'user/user.md'),
+    ('../../README.md#get-started', '../README.md'),
+    ('docs/docs.md', 'docs.md'),
     ('development/development.md', 'development/development.md'),
     ('setup/setup.md', 'development/setup/setup.md'),
     ('getting-started.md#1-prepare-your-environment', 'development/setup/getting-started.md'),
@@ -179,12 +185,61 @@ opened = [owner.path]
 for href, path in route:
     owner.follow_link(owner.web, href)
     assert owner.catalog.root == wiki
-    assert owner.path == wiki / path, (owner.path, path)
+    assert owner.path == (wiki / path).resolve(), (owner.path, path)
     opened.append(owner.path)
 for path in reversed(opened[:-1]):
     assert owner.back()
     assert owner.path == path
     assert owner.catalog.root == wiki
+assert owner.open_page(wiki.parent / 'README.md', linked=True)
+owner.follow_link(owner.web, 'LICENSE.md')
+assert owner.path == wiki.parent / 'LICENSE.md'
+assert owner.catalog.root == wiki and owner.back()
+assert owner.path == wiki.parent / 'README.md'
+assert owner.open_page(wiki / 'user/files-and-documents.md')
+page, history = owner.path, list(owner.history)
+def activate(target):
+    url = owner.base + '?target=' + quote(target, safe='')
+    assert owner.web.on_navigation_starting(url=url) is False
+    app.loop.run_until_complete(asyncio.sleep(0))
+
+with (patch('services.mobile_prompts.message', new_callable=AsyncMock) as notice,
+      patch('services.mobile_prompts.choose', new_callable=AsyncMock) as choose,
+      patch('commonUtils.integrations.web.open_url') as open_url):
+    for target in ('../../Python/commonUtils/docs/user/sqlite_browser/sqlite_browser.md?checkout',
+                   '../../Python/features/emulation/README.md?checkout',
+                   '../../Credentials/example.json?checkout', '../../tmp/example.md?checkout',
+                   '../../unpublished.py?checkout'):
+        activate(target)
+        notice.assert_awaited_once()
+        assert notice.await_args.args[1] == 'Repository checkout required'
+        notice.reset_mock()
+    activate('https://example.invalid/file?checkout')
+    notice.assert_not_called()
+    choose.assert_not_called()
+    open_url.assert_not_called()
+    assert owner.path == page and owner.history == history and owner.reading
+    assert owner.open_page(wiki / 'development/build-release/mobile-launchers.md')
+    target = '../../../.github/workflows/mobile-build.yml?checkout#L12-L15'
+    # Source copies without origin refs use checkout guidance. Seed the same
+    # staged metadata shape in that environment to exercise the browser route.
+    if not owner.public_base:
+        owner.public_base = 'https://github.com/ispaure/logistics/blob/' + '0' * 40 + '/'
+        owner.public_paths = frozenset({'.github/workflows/mobile-build.yml', 'mobile_build/README.md'})
+    page, history = owner.path, list(owner.history)
+    choose.return_value = None
+    activate(target)
+    assert choose.await_args.args[1].actions[0].label == 'Open on GitHub'
+    open_url.assert_not_called()
+    choose.return_value = 'open'
+    activate(target)
+    assert owner.public_base.startswith('https://github.com/ispaure/logistics/blob/')
+    open_url.assert_called_once_with(owner.public_base + '.github/workflows/mobile-build.yml#L12-L15')
+    open_url.reset_mock()
+    activate('../../../mobile_build/README.md?checkout#mobile-build-and-deployment')
+    open_url.assert_called_once_with(owner.public_base + 'mobile_build/README.md#mobile-build-and-deployment')
+    notice.assert_not_called()
+assert owner.path == page and owner.history == history and owner.reading
 assert not (wiki / 'development/iphone-duo-feedback-plan.md').exists()
 assert not list(wiki.rglob('mobile-evidence'))
 assert not (Path(mobile.__file__).parent / 'help/Python/features/emulation').exists()

@@ -183,7 +183,8 @@ class RepositorySettingsDialog(qt.QDialog):
             elif value != (self.settings['effective'][key] or '') or all(
                     self.settings['local'][field] is None for field in ('user.name', 'user.email')):
                 local[key] = value
-        return {'original': {'local': self.settings['local'], 'remotes': self.settings['remotes']},
+        return {'original': {'local': self.settings['local'], 'remotes': self.settings['remotes'],
+                             'remote_revisions': self.settings['remote_revisions']},
                 'local': local, 'template_mode': mode, 'template_text': self.template.toPlainText(),
                 'template_changed': self.template_mode.currentIndex() != self._original_template_mode or self.template.toPlainText() != self.settings['template_text'],
                 'remotes': {self.remotes.topLevelItem(i).text(0): self.remotes.topLevelItem(i).text(1)

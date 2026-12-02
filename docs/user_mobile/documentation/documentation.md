@@ -25,10 +25,12 @@ restore the full tree.
 ## Relative links and text files
 
 Relative links open bundled Markdown pages and folder guides within Help.
+Choose **Open on GitHub** when Help offers a public source link. Links to
+separate repositories or unavailable source files show checkout instructions.
 Local `.txt` and `.py` links open a separate text editor session. Return to
 Help through Settings. Links support Markdown and wiki aliases.
 
 ## Reading formatted pages
 
 Swipe wide tables horizontally. Local heading links jump within the page.
-External links are inert, and scripts and remote resources are blocked.
+Other external links are inert, and scripts and remote resources are blocked.

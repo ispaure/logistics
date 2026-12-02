@@ -3,7 +3,7 @@
 `.github/workflows/archive-platform-checks.yml` validates macOS, Windows and
 Fedora userspace in a container hosted on Ubuntu. It runs shared and Logistics
 suites plus historical compression parity, keeping reports for 14 days.
-[test-environments.json](../../../test-environments.json) pins environments.
+[test-environments.json](../../../test-environments.json?checkout) pins environments.
 Local macOS desktop runs require macOS 27. GitHub desktop runs use `macos-26`
 and require macOS 26. Older profiles and profiles with a blank local macOS
 major use the hosted major for both checks.

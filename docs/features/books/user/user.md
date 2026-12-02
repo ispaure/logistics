@@ -14,7 +14,7 @@ Use the chapter list, **Previous chapter** and **Next chapter** or **Alt+Left/Ri
 
 Open the speaker or **View → Read aloud…**, choose speed and press **Play**. Select a passage to read only that text. Otherwise, speech continues from the visible page through later chapters. The 15-second skips follow that scope and preserve pause. Hiding controls keeps speech running. Opening another chapter manually or closing stops it.
 
-Automatic language detection uses installed system voices and falls back to book metadata for uncertain text. Choose another language or voice in the panel. See [shared read-aloud controls](../../../../Python/commonUtils/docs/user/markdown/markdown.md#read-aloud).
+Automatic language detection uses installed system voices and falls back to book metadata for uncertain text. Choose another language or voice in the panel. See [shared read-aloud controls](../../../../Python/commonUtils/docs/user/markdown/markdown.md?checkout#read-aloud).
 
 ## Keep your place
 

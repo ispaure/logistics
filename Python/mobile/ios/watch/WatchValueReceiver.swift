@@ -51,7 +51,7 @@ final class WatchValueReceiver: NSObject, ObservableObject, WCSessionDelegate {
             }
             self.refreshPending = false
             // A Watch-originated message can wake the paired iPhone in the background.
-            session.sendMessage(["requestValues": true], replyHandler: { reply in
+            session.sendMessage(WatchValueMessage.refreshRequest, replyHandler: { reply in
                 self.receive(reply)
             }, errorHandler: { _ in
                 DispatchQueue.main.async { self.status = "iPhone unavailable. Showing the last received value." }
@@ -62,10 +62,10 @@ final class WatchValueReceiver: NSObject, ObservableObject, WCSessionDelegate {
     private func receive(_ payload: [String: Any]) {
         queue.async {
             defer { self.completeTasks() }
-            guard let data = payload["values"] as? Data else { return }
+            guard let message = WatchValueMessage(payload: payload) else { return }
             do {
                 let url = try WatchValueStorage.location()
-                let incoming = try WatchValueSnapshot.receive(data, at: url)
+                let incoming = try WatchValueSnapshot.receive(message.snapshotData, at: url)
                 DispatchQueue.main.async { self.status = nil }
                 guard let incoming else { return }
                 WidgetCenter.shared.reloadTimelines(ofKind: LogisticsWidgetSettings.kind)

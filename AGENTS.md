@@ -98,12 +98,14 @@ build path or temporary device, give it an explicit cleanup lifecycle and report
 any leftovers; do not leave SDK/AVD copies in global temporary storage.
 
 Automatic retention keeps three newest provider builds plus those used within
-one day; source snapshots keep three newest plus those used within five days,
-subject to a 24 GiB soft budget and one-hour grace period. Recipe-owned device-build
-workspaces keep three newest per platform plus one day, with 12 GiB per platform.
+one day, with a 1 GiB soft budget per provider. Source snapshots keep three
+newest plus those used within one day, with a 4 GiB soft budget. Recipe-owned
+device-build workspaces keep three newest per platform plus one day, with 3 GiB
+per platform across both workspace roots.
 Metadata-identified Xcode project caches keep three newest eligible entries plus
-one day, with 12 GiB and one-hour access protection. Budget pressure evicts oldest
-eligible entries sooner; newest entries, pins, durable holds and active locks win.
+one day, with a 4 GiB budget. These groups have one-hour access protection.
+Budget pressure evicts oldest eligible entries sooner. Newest entries, pins,
+durable holds and active locks win.
 Preserve other projects' caches and all existing personal simulators/device data.
 A `.keep` file anywhere inside an owned tree pins it. Active leases protect
 running work. Retention never sweeps arbitrary `/tmp` paths, existing personal
@@ -114,7 +116,7 @@ app/data. Historical prepared artifact paths may expire unless pinned.
 
 
 Rebuildable compiler caches are a separate retention group from source, signed
-packages and evidence. Known snapshot/device compiler caches share a 12 GiB soft
+packages and evidence. Known snapshot/device compiler caches share a 3 GiB soft
 budget, one-day age limit and one-hour grace. Workflow holds do not pin these
 rebuildable caches; explicit `.keep` pins and active operation locks still do.
 Adopt legacy temporary probes or QA simulators explicitly before cleaning them;

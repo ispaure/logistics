@@ -10,6 +10,8 @@ __email__ = "marcandre.voyer@gmail.com"
 __status__ = "Production"
 
 import base64
+from collections.abc import Callable
+from dataclasses import dataclass
 from hashlib import sha256
 from io import BytesIO
 import json
@@ -18,7 +20,20 @@ from types import SimpleNamespace
 from zipfile import ZipFile, BadZipFile
 
 from commonUtils.persistence import atomic_write_bytes
-from .credential_state import LIMIT, DesktopCredentialCipher, _io_lock, checkpoint_write_lock
+from .credential_state import (
+    LIMIT,
+    DesktopCredentialCipher,
+    MobileCredentialCipher,
+    _io_lock,
+    checkpoint_write_lock,
+)
+
+
+@dataclass(frozen=True)
+class _CredentialCandidate:
+    cipher: DesktopCredentialCipher | MobileCredentialCipher
+    authorities: set[str]
+    revoked: Callable[[], bool]
 
 
 def _member(data):
@@ -64,163 +79,189 @@ def _desktop_open(data, password, member):
         raise ValueError("Unreadable reader state was preserved.") from error
 
 
-def migrate(root, previous_password, *, app=None):
-    """Re-encrypt only state matching currently unlocked credential sources."""
-    if not previous_password:
-        raise ValueError("Enter the previous credential ZIP password.")
-    root = Path(root)
+def _desktop_candidates():
+    from features.rclone import desktop_session
+
+    session = desktop_session()
     candidates = []
-    if app is None:
-        from features.rclone import desktop_session
-
-        session = desktop_session()
-
-        for context in session.paths():
-            cipher = DesktopCredentialCipher(SimpleNamespace(context=context))
-            try:
-                cipher.identity
-                settings = session.credentials(context)
-                authority = sha256(
-                    json.dumps(settings, sort_keys=True).encode()
-                ).hexdigest()
-                candidates.append(
-                    (cipher, {authority}, session.revocation_check(context))
-                )
-            except (OSError, ValueError):
-                continue
-    else:
-        from .credential_state import MobileCredentialCipher
-
-        client = getattr(app, "cloud_client", None)
-        generation = getattr(client, "generation", None)
-        for record in getattr(client, "package_records", ()):
-            if record.get("saved") or not record.get("document_cache_id"):
-                continue
-            identities = dict(
-                record.get("identities", {}), **record.get("crypt_identities", {})
-            )
-            if not identities:
-                continue
-            remote, identity = next(iter(identities.items()))
-            cipher = MobileCredentialCipher(
-                SimpleNamespace(client=client, remote=remote, identity=identity), app
-            )
+    for context in session.paths():
+        cipher = DesktopCredentialCipher(SimpleNamespace(context=context))
+        try:
+            # A loaded session can lack an unlocked ZIP password.
+            cipher.identity
+            settings = session.credentials(context)
+            authority = sha256(json.dumps(settings, sort_keys=True).encode()).hexdigest()
             candidates.append(
-                (
-                    cipher,
-                    set(identities.values()),
-                    lambda: client is not app.cloud_client
-                    or generation != client.generation,
+                _CredentialCandidate(
+                    cipher, {authority}, session.revocation_check(context)
                 )
             )
-    if not candidates:
-        raise ValueError("Unlock the updated password-protected credential ZIP first.")
-    migrated, preserved = 0, 0
+        except (OSError, ValueError):
+            continue
+    return candidates
+
+
+def _mobile_candidates(app):
+    client = getattr(app, "cloud_client", None)
+    generation = getattr(client, "generation", None)
+
+    def revoked():
+        return client is not app.cloud_client or generation != client.generation
+
+    candidates = []
+    for record in getattr(client, "package_records", ()):
+        if record.get("saved") or not record.get("document_cache_id"):
+            continue
+        identities = dict(
+            record.get("identities", {}), **record.get("crypt_identities", {})
+        )
+        if not identities:
+            continue
+        remote, identity = next(iter(identities.items()))
+        cipher = MobileCredentialCipher(
+            SimpleNamespace(client=client, remote=remote, identity=identity), app
+        )
+        candidates.append(
+            _CredentialCandidate(cipher, set(identities.values()), revoked)
+        )
+    return candidates
+
+
+def _source_paths(root, *, include_document_lists):
+    """Take a fixed inventory before migration can publish new archives."""
     files = [
         *(root / "ReaderKeys" / "positions").glob("*.zip"),
         *(root / "ReaderKeys" / "bookmarks").glob("*.zip"),
         *(root / "ReaderPositions").glob("*.zip"),
         *(root / "ReaderBookmarks").glob("*.zip"),
     ]
-    if app is not None:
-        files += list((root / "CredentialDocumentLists").glob("*/*.zip"))
+    if include_document_lists:
+        files.extend((root / "CredentialDocumentLists").glob("*/*.zip"))
+    return files
+
+
+def _read_record(path, previous_password, app):
+    if path.is_symlink() or path.parent.is_symlink():
+        raise ValueError("Linked reader state was preserved.")
+    with path.open("rb") as stream:
+        data = stream.read(LIMIT + 2049)
+    try:
+        member = _member(data)
+    except BadZipFile as error:
+        raise ValueError("Invalid encrypted history was preserved.") from error
+    if app is None:
+        raw = _desktop_open(data, previous_password, member)
+    else:
+        with path.open("rb") as stream:
+            result = app.cloud_client.request(
+                "file_archive",
+                fd=stream.fileno(),
+                password=previous_password,
+                member=member,
+            )
+        raw = base64.b64decode(result["data"], validate=True)
+        if len(raw) > LIMIT:
+            raise ValueError("Reader state exceeds limits.")
+    record = json.loads(raw)
+    if not isinstance(record, dict):
+        raise ValueError("Invalid reader state was preserved.")
+    return data, record
+
+
+def _history_matches(record, authorities):
+    if record.get("version") != 1 or set(record) != {
+        "version", "credential", "open", "recent"
+    }:
+        return False
+    if not all(isinstance(record[field], list) for field in ("open", "recent")):
+        raise ValueError("Invalid document history was preserved.")
+    entries = [*record["open"], *record["recent"]]
+    return bool(entries) and all(
+        isinstance(item, dict)
+        and isinstance(item.get("source"), dict)
+        and item["source"].get("identity") in authorities
+        for item in entries
+    )
+
+
+def _choose_credential(record, candidates):
+    for candidate in candidates:
+        authorities = candidate.authorities
+        if record.get("authority") in authorities or _history_matches(record, authorities):
+            return candidate
+    raise ValueError("Matching credential source is not unlocked.")
+
+
+def _merge_history(current, previous, limit):
+    # Stable sorting gives the published copy precedence at equal timestamps.
+    newest = {}
+    for item in sorted(
+        [*current, *previous], key=lambda value: value.get("opened", 0), reverse=True
+    ):
+        newest.setdefault(item["resource"], item)
+    return list(newest.values())[:limit]
+
+
+def _prepare_target(path, record, cipher):
+    if "credential" not in record:
+        return path, record
+
+    identity = cipher.identity
+    record = {**record, "credential": identity}
+    target = path.parent.parent / identity / path.name
+    if target == path or not target.exists():
+        return target, record
+
+    if target.is_symlink():
+        raise ValueError("Linked history target was preserved.")
+    with target.open("rb") as stream:
+        current = json.loads(cipher.transform(stream.read(LIMIT + 2049), True))
+    if current.get("credential") != identity:
+        raise ValueError("History target belongs to different credentials.")
+    for field, limit in (("open", 32), ("recent", 10)):
+        record[field] = _merge_history(current[field], record[field], limit)
+    return target, record
+
+
+def _commit_record(source, original, target, record, candidate):
+    cipher = candidate.cipher
+    encrypted = cipher.transform(json.dumps(record).encode())
+    if json.loads(cipher.transform(encrypted, True)) != record:
+        raise ValueError("Migrated state verification failed.")
+    if candidate.revoked():
+        raise PermissionError("Credentials changed during migration.")
+    if source.read_bytes() != original:
+        raise ValueError("Reader state changed during migration.")
+    target.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
+    if target.is_symlink() or target.parent.is_symlink():
+        raise ValueError("Linked target was preserved.")
+    atomic_write_bytes(target, encrypted)
+    if target != source:
+        # If unlink fails, the next attempt merges into the published target.
+        source.unlink()
+
+
+def migrate(root, previous_password, *, app=None):
+    """Re-encrypt only state matching currently unlocked credential sources."""
+    if not previous_password:
+        raise ValueError("Enter the previous credential ZIP password.")
+    root = Path(root)
+    candidates = _desktop_candidates() if app is None else _mobile_candidates(app)
+    if not candidates:
+        raise ValueError("Unlock the updated password-protected credential ZIP first.")
+    files = _source_paths(root, include_document_lists=app is not None)
     from features.rclone.mobile.document_lists import _cache_io_lock
 
+    migrated, preserved = 0, 0
     with _io_lock, checkpoint_write_lock(root), _cache_io_lock:
         for path in files:
             try:
-                if path.is_symlink() or path.parent.is_symlink():
-                    raise ValueError("Linked reader state was preserved.")
-                with path.open("rb") as stream:
-                    data = stream.read(LIMIT + 2049)
-                try:
-                    member = _member(data)
-                except BadZipFile as error:
-                    raise ValueError(
-                        "Invalid encrypted history was preserved."
-                    ) from error
-                if app is None:
-                    raw = _desktop_open(data, previous_password, member)
-                else:
-                    with path.open("rb") as stream:
-                        result = app.cloud_client.request(
-                            "file_archive",
-                            fd=stream.fileno(),
-                            password=previous_password,
-                            member=member,
-                        )
-                    raw = base64.b64decode(result["data"], validate=True)
-                    if len(raw) > LIMIT:
-                        raise ValueError("Reader state exceeds limits.")
-                record = json.loads(raw)
-                if not isinstance(record, dict):
-                    raise ValueError("Invalid reader state was preserved.")
-                chosen = None
-                for cipher, authorities, revoked in candidates:
-                    if record.get("authority") in authorities:
-                        chosen = cipher, revoked
-                        break
-                    if record.get("version") == 1 and set(record) == {
-                        "version",
-                        "credential",
-                        "open",
-                        "recent",
-                    }:
-                        if not all(isinstance(record[field], list) for field in ("open", "recent")):
-                            raise ValueError("Invalid document history was preserved.")
-                        entries = [*record["open"], *record["recent"]]
-                        if entries and all(
-                            isinstance(item, dict)
-                            and isinstance(item.get("source"), dict)
-                            and item["source"].get("identity") in authorities
-                            for item in entries
-                        ):
-                            chosen = cipher, revoked
-                            break
-                if chosen is None:
-                    raise ValueError("Matching credential source is not unlocked.")
-                cipher, revoked = chosen
-                target = path
-                if "credential" in record:
-                    record["credential"] = cipher.identity
-                    target = path.parent.parent / cipher.identity / path.name
-                    if target != path and target.exists():
-                        if target.is_symlink():
-                            raise ValueError("Linked history target was preserved.")
-                        with target.open("rb") as stream:
-                            current = json.loads(
-                                cipher.transform(stream.read(LIMIT + 2049), True)
-                            )
-                        if current.get("credential") != cipher.identity:
-                            raise ValueError(
-                                "History target belongs to different credentials."
-                            )
-                        for field, limit in (("open", 32), ("recent", 10)):
-                            merged, seen = [], set()
-                            for item in sorted(
-                                [*current[field], *record[field]],
-                                key=lambda value: value.get("opened", 0),
-                                reverse=True,
-                            ):
-                                identity = item["resource"]
-                                if identity not in seen:
-                                    merged.append(item)
-                                    seen.add(identity)
-                            record[field] = merged[:limit]
-                encrypted = cipher.transform(json.dumps(record).encode())
-                if json.loads(cipher.transform(encrypted, True)) != record:
-                    raise ValueError("Migrated state verification failed.")
-                if revoked():
-                    raise PermissionError("Credentials changed during migration.")
-                if path.read_bytes() != data:
-                    raise ValueError("Reader state changed during migration.")
-                target.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
-                if target.is_symlink() or target.parent.is_symlink():
-                    raise ValueError("Linked target was preserved.")
-                atomic_write_bytes(target, encrypted)
-                if target != path:
-                    path.unlink()
-                migrated += 1
+                original, record = _read_record(path, previous_password, app)
+                candidate = _choose_credential(record, candidates)
+                target, record = _prepare_target(path, record, candidate.cipher)
+                _commit_record(path, original, target, record, candidate)
             except (OSError, ValueError, RuntimeError, KeyError, TypeError):
                 preserved += 1
+            else:
+                migrated += 1
     return dict(migrated=migrated, preserved=preserved)

@@ -20,15 +20,31 @@ import sys
 ROOT = Path(__file__).resolve().parents[1]
 
 
+def _classify_go(path):
+    """Collect bridge test names and their file-level stage from one source read."""
+    from commonUtils.testing.stages import Classification, TestStage
+
+    source = path.read_text(encoding='utf-8')
+    declarations = re.findall(r'^(?:#|//)\s*TEST_STAGE\s*=\s*TestStage\.(\w+)\s*$', source, re.M)
+    for name in declarations:
+        if name not in TestStage.__members__:
+            raise ValueError(f'{path}: invalid TestStage member {name}')
+    if len(declarations) != 1:
+        raise ValueError(f'{path}: declare exactly one TEST_STAGE = TestStage member (found {len(declarations)})')
+    default = TestStage[declarations[0]]
+    cases = tuple((name, default, 'module') for name in re.findall(r'^func (Test\w+)\(', source, re.M))
+    return Classification(path, default, {}, cases)
+
+
 def inventory(root=ROOT):
     root = Path(root).resolve()
     sys.path.insert(0, str(root / 'Python'))
-    from commonUtils.testing.stages import validate
+    from commonUtils.testing.stages import classify
     declaration = json.loads((root / 'test-structure.json').read_text())
     if (not isinstance(declaration, dict) or declaration.get('schema') != 1
             or not isinstance(declaration.get('roots'), list) or not declaration['roots']):
         raise ValueError('Expected test structure schema 1 and nonempty roots')
-    paths, owners = [], {}
+    owners = {}
     for row in declaration['roots']:
         if (not isinstance(row, dict) or set(row) != {'owner', 'directory', 'patterns'}
                 or not isinstance(row['owner'], str) or not row['owner']
@@ -50,8 +66,14 @@ def inventory(root=ROOT):
             if path in owners:
                 raise ValueError('Duplicate test root coverage: ' + str(path))
             owners[path] = row['owner']
-        paths.extend(selected)
-    rows = validate(paths)
+    rows, issues = [], []
+    for path in sorted(owners):
+        try:
+            rows.append(_classify_go(path) if path.name.endswith('_test.go') else classify(path))
+        except (OSError, SyntaxError, ValueError) as error:
+            issues.append(str(error))
+    if issues:
+        raise ValueError('Invalid test structure:\n' + '\n'.join(issues))
     return [dict(path=r.path.relative_to(root).as_posix(), owner=owners[r.path],
                  stage=r.default.value, cases=r.inventory()) for r in rows]
 
@@ -70,11 +92,10 @@ def run_bridge(rows, profile, mode, fail_fast):
     rows = bridge_sources(rows, profile)
     failed = False
     for stage in PROFILES[profile]:
-        selected = [r for r in rows if r['path'].endswith('_test.go') and r['stage'] == stage.value]
+        selected = [row for row in rows if row['stage'] == stage.value]
         if not selected:
             continue
-        names = [name for row in selected for name in re.findall(
-            r'^func (Test\w+)\(', (ROOT / row['path']).read_text(), re.M)]
+        names = [case['case'] for row in selected for case in row['cases']]
         if not names:
             raise ValueError('No Go test functions in selected stage: ' + stage.value)
         command = ['go', 'test', './...', '-count=1', '-run', '^(' + '|'.join(names) + ')$']
@@ -87,6 +108,22 @@ def run_bridge(rows, profile, mode, fail_fast):
             print('Remaining bridge stages not run after failure.', flush=True)
             break
     return int(failed)
+
+
+def run_bridge_command(rows, pattern, args, parser):
+    """Handle profile-based bridge selection from dev.py."""
+    if pattern != 'test*.py' or args.native_python or args.timings:
+        parser.error('Bridge selection uses execution profiles, not Python filename/interpreter options.')
+    if args.inventory:
+        print(json.dumps(bridge_sources(rows, args.profile), indent=2))
+        return 0
+    if args.dry_run:
+        print('Validated bridge profile: ' + args.profile)
+        return 0
+    try:
+        return run_bridge(rows, args.profile, args.mode, args.fail_fast)
+    except OSError as error:
+        parser.error('Bridge prerequisite unavailable: ' + str(error))
 
 
 def main(argv=None):

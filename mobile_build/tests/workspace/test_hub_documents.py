@@ -245,7 +245,6 @@ class HubDocumentTests(unittest.TestCase):
             for contrast in (False, True):
                 palette.set_eink_enabled(contrast)
                 for query in ('',):
-                    app.documents_query = query
                     hub = app.build_documents_hub()
                     app.document_search.value = query
                     app.loop.run_until_complete(asyncio.sleep(.35))
@@ -648,6 +647,19 @@ class HubDocumentTests(unittest.TestCase):
         self.assertEqual(app.document_books_list.style.display, 'pack')
         self.assertEqual(app.document_books_list.style.visibility, 'visible')
 
+    def test_refused_documents_navigation_preserves_the_mounted_collection_tabs(self):
+        app = self.app
+        app.show_documents_hub(collection='Recent')
+        overview = app.documents_sections
+        with patch.object(app, 'checkpoint', return_value=False):
+            self.assertFalse(app.show_documents_hub())
+        self.assertIs(app.documents_sections, overview)
+        for name, section in (('Libraries', app.document_libraries_list),
+                              ('Favourites', app.document_favourites_list),
+                              ('Recent', app.document_recent_list)):
+            app.document_view_buttons[name].on_press()
+            self.assertEqual(list(app.document_results.children), [section])
+
     def test_documents_search_retains_input_and_finds_local_files_beyond_recent(self):
         import toga
         from mobile.workspace import Session
@@ -663,7 +675,7 @@ class HubDocumentTests(unittest.TestCase):
         search.value = 'OLD SAVED'
         app.loop.run_until_complete(asyncio.sleep(.35))
         self.assertIs(app.document_search, search)
-        task = app.hub_controller()._documents_file_search.task
+        task = app.hub_controller().search.task
         app.loop.run_until_complete(task)
         found = [widget for widget in widgets(app.document_search_results)
                  if isinstance(widget, toga.Button) and widget.text == 'Old saved draft.md']

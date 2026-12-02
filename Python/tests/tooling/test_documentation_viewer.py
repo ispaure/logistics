@@ -181,3 +181,13 @@ class DocumentationViewerTests(QtTestCase):
         viewer.forward_button.click()
         self.assert_scope(viewer, page, scope)
         viewer.close()
+
+    def test_checkout_marked_link_opens_its_owning_wiki(self):
+        wiki = ROOT / 'docs'
+        target = ROOT / 'Python/commonUtils/docs/user/sqlite_browser/sqlite_browser.md'
+        viewer = MarkdownViewer(wiki / 'user/files-and-documents.md', directory=wiki)
+        self.addCleanup(viewer.close)
+        link = '../../Python/commonUtils/docs/user/sqlite_browser/sqlite_browser.md?checkout'
+        self.assertIn(link, viewer.browser.toHtml())
+        viewer.follow_link(qt.QUrl(link))
+        self.assert_scope(viewer, target, ROOT / 'Python/commonUtils/docs')

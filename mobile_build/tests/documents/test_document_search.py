@@ -140,7 +140,8 @@ class LocalDocumentSearchTests(TestCase):
         folder = next(hit for hit in hits if hit['name'] == 'Needle folder')
         self.assertTrue(folder['directory'])
         app.show_documents_hub()
-        app.publish_document_search(hits, [])
+        view = app.hub_controller().search.view
+        view.publish(hits, [])
         rows = list(widgets(app.document_search_results))
         titles = [w for w in rows if isinstance(w, toga.Button) and w.text in {hit['name'] for hit in hits}]
         self.assertEqual(len(titles), len(hits))
@@ -149,7 +150,7 @@ class LocalDocumentSearchTests(TestCase):
         menus = [w.document_actions for w in rows if hasattr(w, 'document_actions')]
         self.assertEqual(len(menus), len(hits))
         self.assertTrue(all(menu.load_actions()[0][0] == 'Open' for menu in menus))
-        app.hub_controller().clear_document_search_results()
+        view.clear()
         self.assertTrue(all(menu.disposed for menu in menus))
 
     def test_recursive_local_shared_received_and_unlocked_crypt_names_only(self):
@@ -241,6 +242,76 @@ class LocalDocumentSearchTests(TestCase):
                 self.assertEqual(set(scan()), {'cached-needle.txt', 'new-needle.txt'})
                 validate.assert_called_once_with('new-needle.txt')
 
+    def test_current_device_and_crypt_trees_visit_each_listing_once(self):
+        from collections import Counter
+        from commonUtils.search.providers import search_resources
+        from features.rclone.localcrypt.mobile.resources import CryptFiles
+        from features.rclone.mobile.credential_state import NativeCredentialState
+        from mobile.device_name_cache import device_name_listing
+        from mobile.document_search import _scan_locations
+        from mobile_build.tests.transfers.test_localcrypt_access import Client
+
+        app = self.app
+        ordinary = app.private_root / 'ordinary'
+        ordinary.mkdir()
+        client = Client()
+        client.credential_state = NativeCredentialState()
+        crypt_root = app.private_root / 'ciphertext'
+
+        def crypt_provider():
+            return CryptFiles(crypt_root, client, 'Fixture')
+
+        initial = crypt_provider()
+        physical = initial.root
+        old = 'One/Two/old-needle.txt'
+        new = 'One/Two/new-needle.txt'
+        try:
+            for root in (ordinary, physical):
+                (root / 'One/Two').mkdir(parents=True)
+                (root / 'Empty').mkdir()
+                (root / old).touch()
+            # A current root listing alone cannot cover its descendants.
+            initial.search_listing(names_only=True)
+            with device_name_listing(LocalFiles(ordinary), app.private_root / 'Cache') as listing:
+                listing('', cancelled=lambda: False)
+        finally:
+            initial.close()
+
+        visits = Counter()
+
+        def count(provider, *args, list_children, **kwargs):
+            def children(folder, **options):
+                visits[provider.private] += 1
+                return list_children(folder, **options)
+
+            return search_resources(provider, *args, list_children=children, **kwargs)
+
+        def scan(ordinary_match, crypt_match, progress=None):
+            visits.clear()
+            crypt = crypt_provider()
+            roots = {'Ordinary': LocalFiles(ordinary), 'Encrypted': crypt}
+            hits, failures = _scan_locations(app, roots, 'needle', cancelled=lambda: False, progress=progress)
+            self.assertEqual(failures, [])
+            self.assertTrue(crypt.closed)
+            self.assertCountEqual([(hit['private'], hit['path']) for hit in hits],
+                                  [(False, ordinary_match), (True, crypt_match)])
+
+        with (patch.object(app, 'storage_provider', side_effect=lambda label, roots: roots[label]),
+              patch('mobile.document_search.search_resources', side_effect=count)):
+            scan(old, old)
+            self.assertEqual(visits, {False: 7, True: 7})
+            progress = []
+            scan(old, old, lambda *row: progress.append(row))
+            self.assertEqual(visits, {False: 4, True: 4})
+            self.assertIn('crypt_cached_hints', {phase for checked, phase, _, _ in progress if checked})
+
+            (ordinary / old).rename(ordinary / new)
+            scan(new, old)
+            self.assertEqual(visits, {False: 8, True: 4})
+            (physical / old).rename(physical / new)
+            scan(new, new)
+            self.assertEqual(visits, {False: 4, True: 8})
+
     def test_notes_documents_and_browser_reuse_one_physical_folder_snapshot(self):
         from contextlib import closing
         from sqlite3 import connect
@@ -304,7 +375,7 @@ class LocalDocumentSearchTests(TestCase):
         app.open_document_search()
         app.document_search.value = 'unique filename'
         self.assertIsNotNone(app.document_views.parent)
-        search = app.hub_controller()._documents_file_search
+        search = app.hub_controller().search
 
         async def wait():
             task = await wait_until(lambda: search.task, timeout=5, interval=.01,
@@ -420,38 +491,137 @@ class LocalDocumentSearchTests(TestCase):
             self.assertEqual(list(companion.children), [])
             self.assertIs(app.document_results.parent, hub._document_results_pane)
 
-    def test_replaced_query_and_credentials_cannot_publish_late_worker(self):
+    def test_credential_client_or_generation_change_rejects_progress_and_results(self):
         app = self.app
         app.show_documents_hub()
-        started, release = Event(), Event()
-        def slow(*args, **kwargs):
-            kwargs['progress'](4501, 'cached', (), 'Fixture')
-            started.set()
-            release.wait(4)
-            return [dict(name='Private stale.md')], []
-        owner = app.hub_controller()._documents_file_search
-        published = []
-        owner.publish = lambda *args: published.append(args)
-        async def run():
-            app.documents_query = 'private'
-            with patch('mobile.document_search.scan_local_documents', side_effect=slow):
-                owner.start('private')
-                self.assertTrue(await asyncio.to_thread(started.wait, 2))
-                await wait_until(lambda: '4,501 checked' in app.hub_controller()._documents_search_status.text,
-                                 timeout=2, interval=.01, message='No progress in the Documents status row')
-                self.assertIn('Checking folders for changes', app.hub_controller()._documents_search_status.text)
-                hub = app.hub_controller()
-                self.assertEqual(hub._documents_search_location.text, 'Fixture')
-                self.assertEqual(list(hub._documents_search_header.children),
-                                 [hub._documents_search_location, hub._documents_search_status])
-                with patch.object(app, 'cloud_client', SimpleNamespace(generation=2)):
-                    release.set()
+        owner = app.hub_controller().search
+        view = owner.view
+        stale = dict(name='Private stale.md', directory=False, source=dict(type='managed', resource='stale'))
+
+        async def run(change_client):
+            report_old, finish = Event(), Event()
+            reported = app.loop.create_future()
+            client = SimpleNamespace(generation=1)
+
+            def slow(_app, _query, *, cancelled, progress):
+                progress(4501, 'cached', (), 'Fixture')
+                if report_old.wait(4):
+                    progress(1, 'cached', (stale,), 'Stale provider')
+                    app.loop.call_soon_threadsafe(reported.set_result, True)
+                    finish.wait(4)
+                return [stale], []
+
+            with patch.object(app, 'cloud_client', client), \
+                    patch('mobile.document_search.scan_local_documents', side_effect=slow):
+                try:
+                    app.document_search.value = 'private'
+                    await wait_until(lambda: '4,501 checked' in view.status.text)
+                    self.assertIn('Checking folders for changes', view.status.text)
+                    self.assertEqual(view.location.text, 'Fixture')
+                    self.assertEqual(list(view.header.children), [view.location, view.status])
+                    if change_client:
+                        app.cloud_client = SimpleNamespace(generation=client.generation)
+                    else:
+                        client.generation += 1
+                    # The worker completes before the queued credential refresh runs.
+                    report_old.set()
+                    await asyncio.wait_for(reported, 3)
+                    self.assertEqual(view.location.text, 'Fixture')
+                    self.assertIsNone(view.group)
+                    finish.set()
                     await owner.task
-            self.assertEqual(published, [])
-        try:
-            app.loop.run_until_complete(run())
-        finally:
-            release.set()
+                    self.assertIsNone(view.group)
+                finally:
+                    report_old.set()
+                    finish.set()
+
+        for change_client in (False, True):
+            with self.subTest(change_client=change_client):
+                panel = app.open_document_search()
+                app.loop.run_until_complete(run(change_client))
+                panel.close()
+
+    def test_query_debounce_is_independent_of_refresh_and_cancelled_on_route_close(self):
+        from commonUtils.search.policy import SEARCH_DEBOUNCE_SECONDS
+
+        app = self.app
+        owner = app.hub_controller().search
+
+        async def run(scan):
+            panel = app.open_document_search()
+            app.document_search.value = 'first'
+            app.refresh_document_list()
+            app.document_search.value = 'SECOND'
+            app.refresh_document_list()
+            self.assertIsNone(owner.task)
+            task = await wait_until(lambda: owner.task)
+            await task
+            self.assertEqual(scan.call_args.args, (app, 'second'))
+            scan.assert_called_once()
+
+            app.document_search.value = 'retired during debounce'
+            panel.close()
+            await asyncio.sleep(SEARCH_DEBOUNCE_SECONDS)
+            scan.assert_called_once()
+            self.assertFalse(panel.active)
+            self.assertEqual(app.document_search.value, '')
+            self.assertFalse(app.document_search_results.children)
+
+        with patch('mobile.document_search.scan_local_documents', return_value=([], [])) as scan:
+            app.loop.run_until_complete(run(scan))
+
+    def test_queued_private_progress_is_fenced_by_query_edit_and_retirement(self):
+        from mobile.application_lifecycle import lifecycle
+
+        app = self.app
+        owner = app.hub_controller().search
+        hit = dict(name='Private.png', directory=False, source=dict(type='crypt', key='Private.png'))
+        schedule = app.loop.call_soon_threadsafe
+
+        async def run():
+            def replace_query(panel):
+                app.document_search.value = 'replacement'
+                self.assertIs(owner.route, panel)
+
+            for invalidate in (replace_query, lambda panel: panel.close(), lambda panel: lifecycle(app).abort_startup()):
+                queued = app.loop.create_future()
+                release = Event()
+                panel = app.open_document_search()
+
+                def hold_progress(callback, *args, **kwargs):
+                    if len(args) == 4 and args[2] == (hit,):
+                        return schedule(queued.set_result, (callback, args))
+                    return schedule(callback, *args, **kwargs)
+
+                def slow(_app, _query, *, cancelled, progress):
+                    progress(1, 'cached', (hit,), 'Private provider')
+                    release.wait(4)
+                    return [hit], []
+
+                try:
+                    with patch.object(app.loop, 'call_soon_threadsafe', side_effect=hold_progress), \
+                            patch('mobile.document_search.scan_local_documents', side_effect=slow):
+                        app.document_search.value = 'private'
+                        callback, args = await asyncio.wait_for(queued, 3)
+                        task = owner.task
+                        invalidate(panel)
+                        callback(*args)
+                        release.set()
+                        await task
+                        self.assertIsNone(owner.view.group)
+                        self.assertEqual(owner.view.location.text, '')
+                        if invalidate is replace_query:
+                            self.assertEqual(app.document_search.value, 'replacement')
+                            panel.close()
+                        else:
+                            self.assertFalse(panel.active)
+                            self.assertIsNone(owner.route)
+                            self.assertEqual(app.document_search.value, '')
+                            self.assertFalse(app.document_search_results.children)
+                finally:
+                    release.set()
+
+        app.loop.run_until_complete(run())
 
     def test_document_search_appends_hits_without_replacing_or_resorting_rows(self):
         import toga
@@ -460,8 +630,8 @@ class LocalDocumentSearchTests(TestCase):
 
         app = self.app
         app.show_documents_hub()
-        hub = app.hub_controller()
-        hub.clear_document_search_results()
+        view = app.hub_controller().search.view
+        view.clear()
 
         def hit(name):
             return dict(name=name, path=name, location='Local files', private=False, directory=False,
@@ -469,19 +639,19 @@ class LocalDocumentSearchTests(TestCase):
 
         first = hit('Zulu - A long filename that needs to wrap in a narrow viewport.txt')
         second = hit('Alpha.txt')
-        hub.show_document_search_progress(5, 'cached_hints', (first,), 'Local files')
-        self.assertEqual(hub._documents_search_status.text, 'Searching saved filenames… · 5 checked')
-        group = hub._document_search_group
+        view.progress(5, 'cached_hints', (first,), 'Local files')
+        self.assertEqual(view.status.text, 'Searching saved filenames… · 5 checked')
+        group = view.group
         original = group.children[0]
-        hub.show_document_search_progress(9, '', (first, second))
-        hub.publish_document_search([first, second], [], checked_localcrypt_cache=True)
+        view.progress(9, '', (first, second))
+        view.publish([first, second], [], checked_localcrypt_cache=True)
         self.assertIs(group.children[0], original)
         buttons = [w for w in widgets(group) if isinstance(w, toga.Button) and w.text.endswith('.txt')]
         self.assertEqual([button.text for button in buttons], [first['name'], second['name']])
         self.assertEqual(buttons[0].accessible_name, first['name'])
         self.assertEqual(buttons[0].style.height, WRAPPED_FILENAME_ROW_HEIGHT)
         self.assertEqual([button.parent.style.margin_bottom for button in buttons], [0, 0])
-        self.assertEqual(hub._documents_search_status.text, '2 matches · LocalCrypt cache checked')
+        self.assertEqual(view.status.text, '2 matches · LocalCrypt cache checked')
 
     def test_libraries_have_direct_lists_with_bounded_discovery(self):
         app = self.app

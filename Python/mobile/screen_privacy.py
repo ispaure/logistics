@@ -191,10 +191,17 @@ class ScreenPrivacy:
         from .protection import for_app
         return for_app(self.app).process.protected()
 
+    @property
+    def folder_work_paused(self):
+        return getattr(self, '_folder_work_paused', False)
+
     def _pause_folder_work(self):
-        if getattr(self, '_folder_work_paused', False):
+        if self.folder_work_paused:
             return
         self._folder_work_paused = True
+        hub = getattr(self.app, '_hub_controller', None)
+        if hub is not None:
+            hub.search.pause(protected=self.sensitive())
         tablet = getattr(getattr(self.app, '_folder_controller', None), 'tablet_panel', None)
         if tablet is not None:
             tablet.disconnect()
@@ -483,8 +490,11 @@ class ScreenPrivacy:
         ready = (not self.inactive and not getattr(self, 'interrupted', False) and not hidden
                  and not any(gate.locked for gate in gates)
                  and getattr(self.app, 'scene_active', True) is not False)
-        if ready and getattr(self, '_folder_work_paused', False):
+        if ready and self.folder_work_paused:
             self._folder_work_paused = False
+            hub = getattr(self.app, '_hub_controller', None)
+            if hub is not None:
+                hub.search.resume()
             from .browser_ui import sync_browser_population
             sync_browser_population(self.app)
         if ready and getattr(self, 'browser_refresh_pending', False):

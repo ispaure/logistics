@@ -58,8 +58,9 @@ def configure(project, data):
 
     shared = ('Python/commonUtils/ui/native/ios/WidgetValueStore.swift',
               'Python/mobile/ios/widgets/WidgetSettings.swift', 'Python/mobile/ios/widgets/WatchValueSnapshot.swift')
+    connectivity = (*shared, 'Python/mobile/ios/widgets/WatchValueMessage.swift')
     # The containing app retries persisted publications on launch and responds to Watch refresh requests.
-    host_sources = sources('LogisticsWatchBridge', (*shared,
+    host_sources = sources('LogisticsWatchBridge', (*connectivity,
         'Python/mobile/ios/widgets/WatchValuePublisher.swift', 'Python/mobile/ios/widgets/WatchValueBootstrap.m',
         'Python/mobile/ios/widgets/SyncWatchValues.swift'))
     host_phase = next(objects[key] for key in app['buildPhases'] if objects[key]['isa'] == 'PBXSourcesBuildPhase')
@@ -73,8 +74,9 @@ def configure(project, data):
     products = []
     for index, (folder, suffix) in enumerate(zip(WATCH_FOLDERS, WATCH_SUFFIXES)):
         widget = index == 1
+        common_sources = shared if widget else connectivity
         names = ('WatchValueWidget.swift',) if widget else ('LogisticsWatchApp.swift', 'WatchValueReceiver.swift')
-        builds = sources(folder, (*shared, *('Python/mobile/ios/watch/' + name for name in names)))
+        builds = sources(folder, (*common_sources, *('Python/mobile/ios/watch/' + name for name in names)))
         destination = project / folder
         info = dict(CFBundleDisplayName='Logistics', CFBundleName=folder,
             CFBundleExecutable='$(EXECUTABLE_NAME)', CFBundleIdentifier='$(PRODUCT_BUNDLE_IDENTIFIER)',

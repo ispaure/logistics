@@ -86,9 +86,9 @@ class ApplicationPreferences:
         if not self.path or not self.preferences.options['auto_refresh'] or not self.snapshot:
             if watched: self.watch.removePaths(sorted(watched))
             return
-        paths = {str(self.path)}
-        git = self.path / '.git'
-        if git.is_dir(): paths.add(str(git))
+        metadata = {str(path) for path in self.snapshot.metadata_watch_paths if path.exists()}
+        metadata.add(str(self.path))
+        paths = set()
         for change in self.snapshot.status.changes:
             file = self.path / change.path
             if file.is_file() and not file.is_symlink(): paths.add(str(file))
@@ -98,7 +98,7 @@ class ApplicationPreferences:
             path = self.path / file
             if path.is_file() and not path.is_symlink(): paths.add(str(path))
             if path.parent.is_dir(): paths.add(str(path.parent))
-        paths = set(sorted(paths)[:2000])
+        paths = metadata | set(sorted(paths - metadata)[:2000 - len(metadata)])
         if watched - paths: self.watch.removePaths(sorted(watched - paths))
         if paths - watched: self.watch.addPaths(sorted(paths - watched))
 
@@ -126,9 +126,9 @@ class ApplicationPreferences:
 
     def run_custom_action(self, entry):
         if self.busy or not self.path: return
-        change = self.changes.selected()
-        path = change[0].path if change else ''
-        commit = self.history.selected_commit()
+        changes = self.changes.selected() if self.views.currentIndex() == 0 else []
+        path = changes[0].path if len(changes) == 1 else ''
+        commit = self.selected_commit()
         values = {'{repo}': str(self.path), '{file}': path, '{commit}': commit.oid if commit else ''}
         args = []
         for argument in entry['arguments']:

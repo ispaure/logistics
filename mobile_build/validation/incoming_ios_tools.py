@@ -24,6 +24,8 @@ from unicodedata import normalize
 from uuid import UUID
 from xml.etree import ElementTree as ET
 
+from mobile_build.validation import incoming_contract as contract
+
 
 SENDER_BUNDLE = 'io.github.ispaure.logisticsincomingsender'
 TEST_BUNDLE = f'{SENDER_BUNDLE}.uitests'
@@ -353,20 +355,21 @@ def _file_digest(path):
 def _queue_state(root):
     records = dict(exists=root.is_dir(), ready={}, partial={}, failure=False, producer=False)
     if root.is_dir():
-        records['producer'] = (root / '.producer.lock').is_file()
-        records['failure'] = (root / 'failed').is_file()
+        records['producer'] = (root / contract.PRODUCER_LOCK).is_file()
+        records['failure'] = (root / contract.FAILURE_MARKER).is_file()
         for delivery in sorted(root.iterdir()):
-            kind = delivery.suffix.removeprefix('.')
-            if kind not in ('ready', 'partial') or delivery.is_symlink() or not delivery.is_dir():
+            if (delivery.suffix not in (contract.READY_SUFFIX, contract.PARTIAL_SUFFIX)
+                    or delivery.is_symlink() or not delivery.is_dir()):
                 continue
+            kind = delivery.suffix.removeprefix('.')
             entry = {}
             try:
-                payload = delivery / 'payload'
+                payload = delivery / contract.PAYLOAD_FILE
                 if payload.is_file() and not payload.is_symlink():
                     entry.update(_file_digest(payload) if kind == 'ready' else dict(length=payload.stat().st_size))
-                metadata = delivery / 'metadata.json'
+                metadata = delivery / contract.METADATA_FILE
                 if metadata.is_file() and not metadata.is_symlink():
-                    entry['raw_name'] = json.loads(metadata.read_bytes())['name']
+                    entry['raw_name'] = contract.metadata_name(metadata.read_bytes())
                     entry['name'] = normalize('NFC', entry['raw_name'])
             except FileNotFoundError:
                 # Publication or cancellation can retire a record during this read.
@@ -380,8 +383,8 @@ def _receiver_paths(device, environment):
     receiver = _udid(device)
     container = _container(receiver, RECEIVER_BUNDLE, 'data', environment)
     group = _container(receiver, RECEIVER_BUNDLE, INCOMING_GROUP, environment)
-    return (container / 'Documents', container / 'Library/Application Support/Logistics/Incoming',
-            group / 'Incoming')
+    return (container / 'Documents', container / 'Library/Application Support/Logistics' / contract.QUEUE_DIRECTORY,
+            group / contract.QUEUE_DIRECTORY)
 
 
 def _receiver_state(device, paths):

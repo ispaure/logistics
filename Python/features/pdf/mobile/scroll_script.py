@@ -38,10 +38,16 @@ html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; }
     const ratios = PAGE_RATIOS;
     const scroll = document.getElementById('scroll'), pages = document.getElementById('pages');
     const lens = document.getElementById('lens');
-    const nodes = new Map(), gap = 10;
+    const nodes = new Map(), gap = 10, actions = [];
     let magnifier = false, magnification = 190, held = false, moved = false, holdTimer, touchOrigin;
     let rows = [], width = 0, height = 0, zoom = 1, revision = 0;
-    let action = null, pinch = null;
+    let firstVisible = -1, lastVisible = -1, wanted = [], pinch = null;
+
+    function queueAction(action) {
+        // Input can arrive in bursts between viewport samples.
+        if (actions.length === 16) actions.shift();
+        actions.push(action);
+    }
 
     function pageAt(y) {
         let lo = 0, hi = rows.length;
@@ -86,7 +92,8 @@ html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; }
     }
 
     function seek(page, offset, x, scale, version) {
-        if (!scroll.clientWidth || !scroll.clientHeight) return false;
+        if (version < revision || !scroll.clientWidth || !scroll.clientHeight) return false;
+        if (version !== revision) actions.length = 0;
         revision = version;
         zoom = scale;
         geometry();
@@ -100,7 +107,10 @@ html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; }
         if (!rows.length || !height) return [];
         const first = pageAt(scroll.scrollTop);
         const last = pageAt(scroll.scrollTop + height);
-        const wanted = [first];
+        if (first === firstVisible && last === lastVisible) return wanted;
+        firstVisible = first;
+        lastVisible = last;
+        wanted = [first];
         for (let i = first + 1; i <= last + 1 && i < rows.length; i++) wanted.push(i);
         if (first > 0) wanted.push(first - 1);
         for (const [index, node] of nodes) {
@@ -134,7 +144,7 @@ html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; }
             button.setAttribute('aria-label', 'Go to page ' + (link.index + 1));
             button.addEventListener('click', event => {
                 event.stopPropagation();
-                if (acceptedClick(event)) action = {target: link.index, from: index};
+                if (acceptedClick(event)) queueAction({target: link.index, from: index});
             });
             node.append(button);
         }
@@ -144,7 +154,7 @@ html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; }
         return true;
     }
 
-    function state() {
+    function state(drainActions = false) {
         if (!scroll.clientWidth || !scroll.clientHeight) return null;
         if (scroll.clientWidth !== width || scroll.clientHeight !== height) {
             const [page, offset] = anchor(scroll.scrollTop);
@@ -153,8 +163,8 @@ html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; }
         const wanted = reconcile();
         const [page, offset] = anchor(scroll.scrollTop);
         const result = {page, offset, zoom, x: (scroll.scrollLeft + width / 2) / (width * zoom),
-            wanted, missing: wanted.filter(index => !nodes.has(index)), action, revision};
-        action = null;
+            wanted, missing: wanted.filter(index => !nodes.has(index)), revision};
+        if (drainActions && actions.length) result.actions = actions.splice(0);
         return result;
     }
 
@@ -162,7 +172,7 @@ html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; }
     function acceptedClick(event) {
         return !held && !moved && event.pointerType !== 'pen';
     }
-    scroll.addEventListener('click', event => { if (acceptedClick(event)) action = {tap: true}; });
+    scroll.addEventListener('click', event => { if (acceptedClick(event)) queueAction({tap: true}); });
     scroll.addEventListener('contextmenu', event => event.preventDefault());
 
     function fingers(event) {
@@ -203,7 +213,7 @@ html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; }
         button.addEventListener('touchstart', event => {
             event.preventDefault();
             const next = Math.min(300, Math.max(150, magnification + (index ? -10 : 10)));
-            action = {magnification: next};
+            queueAction({magnification: next});
             magnification = next;
             if (touchOrigin) showLens(...touchOrigin);
         }, {passive: false});
@@ -270,11 +280,12 @@ html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; }
             if (!enabled) clearLens();
         },
         clear(version) {
+            if (version < revision) return;
             revision = version;
             clearLens();
             pages.replaceChildren();
             nodes.clear();
-            action = null;
+            actions.length = 0;
         }
     };
 })();

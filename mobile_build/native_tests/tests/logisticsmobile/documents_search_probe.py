@@ -9,11 +9,11 @@ __maintainer__ = "Marc-André Voyer"
 __email__ = "marcandre.voyer@gmail.com"
 __status__ = "Production"
 
-import asyncio
 from pathlib import Path
 
 import toga
 from commonUtils.testing.stages import TestStage
+from commonUtils.testing.waiting import wait_until
 from .document_workspace_probe import DocumentWorkspaceProbe
 from .documents_hub_probe import walk
 from .fixtures import capture_window
@@ -35,12 +35,12 @@ class DocumentsSearchProbe(DocumentWorkspaceProbe):
         self.show_documents_hub()
         self.open_document_search()
         self.document_search.value = 'railgun 8'
-        await asyncio.sleep(.4)
-        await self.hub_controller()._documents_file_search.task
+        task = await wait_until(lambda: self.hub_controller().search.task)
+        await task
         for orientation in ('portrait', 'landscape-left'):
             await rotate(self, orientation, settle=.5)
             buttons = [w for w in walk(self.document_search_results)
-                       if isinstance(w, toga.Button) and not hasattr(w, '_document_search_menu')]
+                       if isinstance(w, toga.Button) and not hasattr(w, 'document_actions')]
             assert sorted(w.text for w in buttons) == ['Railgun 8 folder', 'Railgun 8.cbz']
             for button in buttons:
                 frame = control_frame(self, button)

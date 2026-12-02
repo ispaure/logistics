@@ -36,6 +36,9 @@ class Change:
     def unstaged(self):
         return self.worktree != '.' or self.index == '?' or self.conflict
 
+    def source_path(self, *, staged):
+        return self.original_path if (self.index if staged else self.worktree) in ('R', 'C') else None
+
 
 @dataclass
 class Status:
@@ -103,15 +106,16 @@ class Ref:
     oid: str
     upstream: str = ''
     current: bool = False
+    symbolic_target: str = ''
 
 
 def parse_refs(data: bytes) -> list[Ref]:
     refs = []
     for record in data.splitlines():
         if not record: continue
-        name, oid, upstream, head = record.split(b'\0')
+        name, oid, upstream, head, symbolic = record.split(b'\0')
         refs.append(Ref(name.decode('utf-8', 'replace'), oid.decode('ascii'),
-                        upstream.decode('utf-8', 'replace'), head == b'*'))
+                        upstream.decode('utf-8', 'replace'), head == b'*', os.fsdecode(symbolic)))
     return refs
 
 

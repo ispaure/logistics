@@ -6,13 +6,13 @@ package main
 import (
 	"context"
 	"errors"
+	"io"
+	"path"
+	"strings"
+
 	"github.com/rclone/rclone/backend/crypt"
 	"github.com/rclone/rclone/fs"
 	"github.com/yeka/zip"
-	"io"
-	"path"
-	"sort"
-	"strings"
 )
 
 type remoteReaderAt struct {
@@ -41,6 +41,29 @@ func (reader remoteReaderAt) ReadAt(buffer []byte, offset int64) (int, error) {
 	}
 	defer stream.Close()
 	return io.ReadFull(stream, buffer)
+}
+
+func selectPreviewImage(files []*zip.File) *zip.File {
+	var best *zip.File
+	var bestName string
+	var bestCover bool
+	for _, file := range files {
+		switch strings.ToLower(path.Ext(file.Name)) {
+		case ".png", ".jpg", ".jpeg", ".webp":
+		default:
+			continue
+		}
+		if file.UncompressedSize64 > 16*1024*1024 || !validPath(file.Name) || file.FileInfo().IsDir() {
+			continue
+		}
+		name := strings.ToLower(file.Name)
+		cover := strings.Contains(name, "cover")
+		// Strict comparison keeps the first archive entry when names tie.
+		if best == nil || (cover && !bestCover) || (cover == bestCover && name < bestName) {
+			best, bestName, bestCover = file, name, cover
+		}
+	}
+	return best
 }
 
 func remoteThumbnail(ctx context.Context, name, p, password string, width, height int) (map[string]string, error) {
@@ -81,24 +104,10 @@ func remoteThumbnail(ctx context.Context, name, p, password string, width, heigh
 		if err != nil || len(archive.File) > 10000 {
 			return nil, errors.New("invalid preview archive")
 		}
-		images := []*zip.File{}
-		for _, file := range archive.File {
-			extension := strings.ToLower(path.Ext(file.Name))
-			if validPath(file.Name) && !file.FileInfo().IsDir() && (extension == ".png" || extension == ".jpg" || extension == ".jpeg" || extension == ".webp") && file.UncompressedSize64 <= 16*1024*1024 {
-				images = append(images, file)
-			}
-		}
-		sort.Slice(images, func(i, j int) bool {
-			a, b := strings.ToLower(images[i].Name), strings.ToLower(images[j].Name)
-			if strings.Contains(a, "cover") != strings.Contains(b, "cover") {
-				return strings.Contains(a, "cover")
-			}
-			return a < b
-		})
-		if len(images) == 0 {
+		file := selectPreviewImage(archive.File)
+		if file == nil {
 			return nil, errors.New("no preview image")
 		}
-		file := images[0]
 		if file.IsEncrypted() {
 			if password == "" {
 				return nil, archivePasswordError

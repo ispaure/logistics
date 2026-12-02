@@ -138,6 +138,19 @@ class PackageTests(unittest.TestCase):
                     self.assertEqual((root / name).read_bytes(), original)
                 self.assertEqual(archive.read('Logistics/unchanged.sh'), original)
 
+    def test_windows_script_preserves_newline_bytes_across_chunks(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            original = b'abc\r\nx\n\r\r\nstandalone\rX\r'
+            expected = b'abc\r\nx\r\n\r\r\nstandalone\rX\r'
+            (root / 'Launch.cmd').write_bytes(original)
+            with patch.object(packaging, 'FILE_CHUNK_SIZE', 4):
+                packaging.package(root, root / 'release.zip', ['Launch.cmd'], required=set())
+            with zipfile.ZipFile(root / 'release.zip') as archive:
+                self.assertEqual(archive.read('Logistics/Launch.cmd'), expected)
+                manifest = json.loads(archive.read('Logistics/.app-install.json'))
+                self.assertEqual(manifest['files']['Launch.cmd'], hashlib.sha256(expected).hexdigest())
+
     @unittest.skipUnless(os.name == 'nt', 'Requires native Windows cmd.exe and PowerShell')
     def test_packaged_windows_launcher_reads_config_before_bootstrap(self):
         repository = Path(__file__).resolve().parents[2]

@@ -16,6 +16,7 @@ from zipfile import BadZipFile
 
 from features.books.locations import MAX_OFFSET, TEXT_PROGRESS_METHOD, text_completion
 from services.documents.completion import page_percent, video_percent
+from services.documents.mobile_formats import classify_document
 
 _READ_ERRORS = (OSError, ValueError, KeyError, RuntimeError, BadZipFile, ParseError)
 _text_starts = OrderedDict()
@@ -45,14 +46,13 @@ def _book_text_starts(book, state):
 
 
 def tracked_kind(path, kind=None):
-    from features.video.formats import VIDEO_EXTENSIONS
-    suffix = Path(path).suffix.lower()
-    if suffix in VIDEO_EXTENSIONS or kind == 'video':
+    document = classify_document(Path(path))
+    if document.kind == 'video' or kind == 'video':
         return 'video'
-    if suffix in {'.epub', '.cbz', '.pdf'}:
-        return suffix
-    if suffix == '.zip' and kind == 'comic':
-        return '.zip'
+    if document.kind in {'epub', 'pdf'} or document.suffix == '.cbz':
+        return document.suffix
+    if document.kind == 'zip' and kind == 'comic':
+        return document.suffix
     return None
 
 

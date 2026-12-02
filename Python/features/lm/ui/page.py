@@ -103,7 +103,6 @@ class LMPage(qt.QWidget):
         self.styling = styling(qt.QApplication.instance())
         self.styling.bind(self.transcript, 'reading')
         self.styling.bind(self.composer, 'reading')
-        self.styling.changed.connect(self.render)
         build_menus(self, layout)
         self.apply_chrome()
         self.styling.changed.connect(self.apply_chrome)
@@ -137,7 +136,7 @@ class LMPage(qt.QWidget):
         self.render_timer = qt.QTimer(self)
         self.render_timer.setSingleShot(True)
         self.render_timer.setInterval(80)
-        self.render_timer.timeout.connect(self.render)
+        self.render_timer.timeout.connect(self.render_active_message)
         self.search_timer = qt.QTimer(self)
         self.search_timer.setSingleShot(True)
         self.search_timer.setInterval(SEARCH_DEBOUNCE_MS)
@@ -671,14 +670,15 @@ class LMPage(qt.QWidget):
         return True
 
     def record_changes(self, changes):
-        if self.active_message is None:
+        entry = self.active_message
+        if entry is None:
             return
-        self.active_message['changes'] = deepcopy(changes)
+        entry['changes'] = deepcopy(changes)
         self.dirty = True
         # Publish after each successful edit, before another model round starts.
         # A later failed/cancelled response still retains its already-saved edits.
         self.checkpoint()
-        self.render()
+        self.render(entry=entry)
 
     def undo_changes(self, message_id):
         if self.client.busy or self.data is None or self.lease is None or not self.persist():
@@ -705,7 +705,7 @@ class LMPage(qt.QWidget):
             count = sum(bool(item.get('undone')) for item in changes) - previous
             progress = f'{count} file(s) already reverted; remaining files were not reverted. ' if count else 'No files were reverted. '
             self.status.setText('Undo stopped. ' + progress + str(error))
-        self.render()
+        self.render(entry=entry)
         self.update_controls()
 
     def show_changes(self, message_id, path):
@@ -758,9 +758,10 @@ class LMPage(qt.QWidget):
 
     def completed(self, status, error, metadata):
         self.checkpoint_timer.stop()
+        entry = self.active_message
         if self.session.complete_response(status, error, metadata):
             saved = self.persist() if not self.discard_approved else False
-            self.render()
+            self.render(entry=entry)
             if error:
                 self.status.setText(error)
             elif saved:
@@ -784,23 +785,31 @@ class LMPage(qt.QWidget):
         window = self.window()
         return self.isVisible() and window.isActiveWindow() and not window.isMinimized()
 
-    def render(self):
+    def render_active_message(self):
+        if self.active_message is not None:
+            self.render(entry=self.active_message)
+
+    def render(self, *, entry=None):
         self.render_timer.stop()
         bar = self.transcript.verticalScrollBar()
         current = self.data['id'] if self.data else None
         bottom = self.transcript.key != current or bar.value() >= bar.maximum() - 12
         old = bar.value()
-        self.transcript.sync(self.data)
-        self.disclaimer.setVisible(not self.data or not self.data['messages'])
+        changed = self.transcript.sync(self.data, entry=entry)
+        empty = not self.data or not self.data['messages']
+        if self.disclaimer.isHidden() == empty:
+            self.disclaimer.setVisible(empty)
         pane = self.changes_pane
         if pane.key is not None:
-            entry = next((item for item in self.data['messages'] if item['id'] == pane.key[1]), None) if self.data else None
-            if self.data is None or pane.key[0] != self.data['id'] or not entry or not entry.get('changes'):
+            bubble = self.transcript.bubbles.get(pane.key[1]) if pane.key[0] == current else None
+            changes = bubble.changes_card.records if bubble is not None else None
+            if not changes:
                 pane.clear()
-            elif not pane.isHidden() and pane.records != entry['changes']:
-                pane.show_changes(pane.key, entry['changes'], pane.files.currentData())
-        self.transcript.body.layout().activate()
-        bar.setValue(bar.maximum() if bottom else old)
+            elif not pane.isHidden() and pane.records != changes:
+                pane.show_changes(pane.key, changes, pane.files.currentData())
+        if changed:
+            self.transcript.box.activate()
+            bar.setValue(bar.maximum() if bottom else old)
 
     def update_controls(self):
         busy = self.client.busy

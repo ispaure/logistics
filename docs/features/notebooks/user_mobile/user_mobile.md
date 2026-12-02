@@ -14,7 +14,7 @@ The top navigation bar shows the filename and storage location between the docum
 - Use **Select / move** to lasso fully enclosed visible ink and images. Drag the selection, a corner or the rotation handle. You can paste the same copied or cut selection repeatedly. Capture has its own reusable image clipboard.
 - **Notebook actions → Pages Overview** opens thumbnails, **Go to page** and add, duplicate, delete, reorder and copy actions. Open or import the receiving notebook first. After copying, open its draft and save to update its file. In **Layers**, hold a grip and drag to reorder. Tap the red minus and confirm to delete a layer and its contents. **Undo** restores it. Each page keeps at least one layer. **Hide tools** maximizes the canvas. Use **Show tools** to restore them.
 
-**Notebook actions → Delete document…** requests confirmation before removing the source and recovery draft. Reopen an externally changed source before deletion. See [desktop compatibility limits](../user/user.md#current-compatibility-limits) and [brush settings](../user/user.md#paper-pro--move-brush-settings). Physical Boox, iPad Pencil and reMarkable behavior remain under validation.
+**Notebook actions → Delete document…** requests confirmation before removing the source and recovery draft. Reopen an externally changed source before deletion. See [desktop compatibility limits](../user/user.md#current-compatibility-limits) and [brush settings](../user/user.md#paper-pro-and-move-brush-settings). Physical Boox, iPad Pencil and reMarkable behavior remain under validation.
 
 ## Retrieve a notebook from a tablet
 

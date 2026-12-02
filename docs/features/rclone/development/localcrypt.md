@@ -1,6 +1,6 @@
 # LocalCrypt ownership and data flow
 
-Open an **Encrypted Copy** from Workspaces → Local and unlock its associated ZIP. Desktop `localcrypt/backend.py:CryptResources` and mobile `localcrypt/mobile/content.py:CryptContentProvider` expose virtual decoded paths. Keep physical I/O on ciphertext paths. [Shared provider contracts](../../../../Python/commonUtils/docs/development/reference/ui/resource-providers.md)
+Open an **Encrypted Copy** from Workspaces → Local and unlock its associated ZIP. Desktop `localcrypt/backend.py:CryptResources` and mobile `localcrypt/mobile/content.py:CryptContentProvider` expose virtual decoded paths. Keep physical I/O on ciphertext paths. [Shared provider contracts](../../../../Python/commonUtils/docs/development/reference/ui/resource-providers.md?checkout)
 
 ```sh
 python3 dev.py test desktop --exact-file Python/tests/resources/test_localcrypt_transport.py

@@ -25,6 +25,16 @@ public final class ReceiveActivity extends Activity {
     private static final long FILE_LIMIT = 1024L * 1024 * 1024;
     private static final long QUEUE_LIMIT = 4L * FILE_LIMIT;
 
+    // Native handoff to mobile/incoming_files.py. Rename the directory only
+    // after payload and UTF-8 metadata {"name": ...} have been synced.
+    private static final String QUEUE_DIRECTORY = "Incoming";
+    private static final String PRODUCER_LOCK = ".producer.lock";
+    private static final String PARTIAL_SUFFIX = ".partial";
+    private static final String READY_SUFFIX = ".ready";
+    private static final String PAYLOAD_FILE = "payload";
+    private static final String METADATA_FILE = "metadata.json";
+    private static final String NAME_FIELD = "name";
+
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
         LinearLayout layout = new LinearLayout(this);
@@ -101,23 +111,23 @@ public final class ReceiveActivity extends Activity {
         if (name.isEmpty() || name.equals(".") || name.equals("..") || name.getBytes(StandardCharsets.UTF_8).length > 240
                 || name.contains("/") || name.contains("\\") || name.matches("(?s).*[\\x00-\\x1f].*"))
             throw new IOException("Invalid filename");
-        File queue = new File(getNoBackupFilesDir(), "Incoming");
+        File queue = new File(getNoBackupFilesDir(), QUEUE_DIRECTORY);
         if (!queue.isDirectory() && !queue.mkdirs()) throw new IOException("Cannot prepare incoming storage");
         // No backup of plaintext intake. Android's rules exclude this owner.
-        try (RandomAccessFile guard = new RandomAccessFile(new File(queue, ".producer.lock"), "rw");
+        try (RandomAccessFile guard = new RandomAccessFile(new File(queue, PRODUCER_LOCK), "rw");
              java.nio.channels.FileChannel channel = guard.getChannel();
              java.nio.channels.FileLock lock = channel.tryLock()) {
             if (lock == null) throw new IOException("Another delivery is receiving files");
             long queued = treeSize(queue);
             if (queued >= QUEUE_LIMIT) throw new IOException("Incoming storage is full");
             String id = UUID.randomUUID().toString();
-            File partial = new File(queue, id + ".partial");
+            File partial = new File(queue, id + PARTIAL_SUFFIX);
             if (!partial.mkdir()) throw new IOException("Cannot stage file");
             boolean complete = false;
             try {
                 long bytes = 0;
                 try (InputStream input = getContentResolver().openInputStream(uri);
-                     FileOutputStream output = new FileOutputStream(new File(partial, "payload"))) {
+                     FileOutputStream output = new FileOutputStream(new File(partial, PAYLOAD_FILE))) {
                     if (input == null) throw new IOException("Unavailable stream");
                     byte[] buffer = new byte[256 * 1024]; int count;
                     while ((count = input.read(buffer)) != -1) {
@@ -129,11 +139,11 @@ public final class ReceiveActivity extends Activity {
                     }
                     output.getFD().sync();
                 }
-                try (FileOutputStream output = new FileOutputStream(new File(partial, "metadata.json"))) {
-                    output.write(new JSONObject().put("name", name).toString().getBytes(StandardCharsets.UTF_8));
+                try (FileOutputStream output = new FileOutputStream(new File(partial, METADATA_FILE))) {
+                    output.write(new JSONObject().put(NAME_FIELD, name).toString().getBytes(StandardCharsets.UTF_8));
                     output.getFD().sync();
                 }
-                if (!partial.renameTo(new File(queue, id + ".ready"))) throw new IOException("Cannot finish handoff");
+                if (!partial.renameTo(new File(queue, id + READY_SUFFIX))) throw new IOException("Cannot finish handoff");
                 complete = true;
                 return bytes;
             } finally { if (!complete) remove(partial); }

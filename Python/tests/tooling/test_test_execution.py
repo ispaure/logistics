@@ -129,20 +129,17 @@ class Derived(Base): pass
 
     def test_bridge_gates_later_stages_but_diagnostic_mode_continues(self):
         from logistics_build import test_structure
-        with TemporaryDirectory() as directory:
-            root = Path(directory)
-            rows = []
-            for name, stage in [('Smoke', 'smoke'), ('Regular', 'regression')]:
-                path = root / (name + '_test.go')
-                path.write_text('func Test' + name + '(t *testing.T) {}')
-                rows.append(dict(path=path.name, stage=stage))
-            for mode, expected in [('fast', 1), ('diagnostic', 2)]:
-                with self.subTest(mode=mode), patch.object(test_structure, 'ROOT', root), \
-                        patch.object(test_structure.subprocess, 'run') as run:
-                    run.return_value.returncode = 1
-                    self.assertEqual(test_structure.run_bridge(rows, 'full', mode, False), 1)
-                    self.assertEqual(run.call_count, expected)
-                    self.assertIn('^(TestSmoke)$', run.call_args_list[0].args[0])
+        rows = [dict(owner='bridge', path=f'{stage}_test.go', stage=stage,
+                     cases=[dict(case=name, stage=stage, origin='module')])
+                for name, stage in [('TestSmoke', 'smoke'), ('TestRegular', 'regression')]]
+        for mode, fail_fast, expected in [('fast', False, 1), ('diagnostic', False, 2), ('diagnostic', True, 1)]:
+            with self.subTest(mode=mode, fail_fast=fail_fast), patch.object(test_structure.subprocess, 'run') as run:
+                run.return_value.returncode = 1
+                self.assertEqual(test_structure.run_bridge(rows, 'full', mode, fail_fast), 1)
+                self.assertEqual(run.call_count, expected)
+                command = run.call_args_list[0].args[0]
+                self.assertIn('^(TestSmoke)$', command)
+                self.assertEqual('-failfast' in command, fail_fast)
 
     def test_duration_order_is_optional_and_rejects_incompatible_reports(self):
         with TemporaryDirectory() as directory:
@@ -232,6 +229,13 @@ class Derived(Base): pass
                 with self.subTest(field=field), self.assertRaises(ValueError):
                     manifest.write_text(json.dumps(dict(schema=1, roots=[dict(row, **{field: value})])))
                     inventory(root)
+            manifest.write_text(json.dumps(dict(schema=1, roots=[dict(row, patterns=['test*.py', '*_test.go'])])))
+            (root / 'tests/test_source.py').write_text('raise RuntimeError("inventory must not import")\n')
+            (root / 'tests/source_test.go').write_text('// TEST_STAGE = TestStage.UNKNOWN\npackage main\n')
+            with self.assertRaises(ValueError) as error:
+                inventory(root)
+            self.assertIn('source_test.go: invalid TestStage member UNKNOWN', str(error.exception))
+            self.assertIn('test_source.py: declare exactly one TEST_STAGE', str(error.exception))
 
     @stage(TestStage.SMOKE)
     def test_successful_process_exit_without_case_evidence_is_a_failure(self):

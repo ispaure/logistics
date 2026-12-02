@@ -60,46 +60,422 @@
   ],
   "cases": [
     {
+      "name": "cancel",
       "action": "cancel",
       "request": {},
-      "ok": true
+      "reply": "cancel"
     },
     {
-      "action": "vault_info",
-      "request": {},
-      "ok": true
-    },
-    {
+      "name": "unsupported_action",
       "action": "unsupported-contract-fixture",
       "request": {},
-      "ok": false
+      "reply": "operation_failed"
     },
     {
+      "name": "missing_write_buffer",
       "action": "crypt_write_buffer",
       "request": {},
-      "ok": false
+      "reply": "operation_failed"
+    },
+    {
+      "name": "inline_thumbnail",
+      "action": "image_thumbnail",
+      "request": {
+        "data": "iVBORw0KGgoAAAANSUhEUgAAAAIAAAADCAIAAAA2iEnWAAAAEElEQVR4nGNwmXkXiBhQKABpRQpdd8SMfAAAAABJRU5ErkJggg==",
+        "width": 2,
+        "height": 3
+      },
+      "reply": "thumbnail"
+    },
+    {
+      "name": "invalid_thumbnail_edge",
+      "action": "image_thumbnail",
+      "request": {
+        "data": "iVBORw0KGgoAAAANSUhEUgAAAAIAAAADCAIAAAA2iEnWAAAAEElEQVR4nGNwmXkXiBhQKABpRQpdd8SMfAAAAABJRU5ErkJggg==",
+        "width": 1025,
+        "height": 3
+      },
+      "reply": "operation_failed"
+    },
+    {
+      "name": "file_thumbnail",
+      "action": "file_thumbnail",
+      "request": {
+        "fd": 7,
+        "width": 2,
+        "height": 3
+      },
+      "reply": "thumbnail",
+      "setup": "file"
+    },
+    {
+      "name": "invalid_image_descriptor",
+      "action": "file_thumbnail",
+      "request": {
+        "fd": 2,
+        "width": 2,
+        "height": 3
+      },
+      "reply": "operation_failed"
+    },
+    {
+      "name": "localcrypt_thumbnail",
+      "action": "crypt_thumbnail",
+      "request": {
+        "remote": "Secret",
+        "path": "cover.cbz",
+        "identity": "1111111111111111111111111111111111111111111111111111111111111111",
+        "fd": 7,
+        "member": "cover.png",
+        "password": "synthetic-inner-password",
+        "width": 2,
+        "height": 3
+      },
+      "reply": "thumbnail",
+      "setup": "localcrypt"
+    },
+    {
+      "name": "localcrypt_wrong_identity",
+      "action": "crypt_thumbnail",
+      "request": {
+        "remote": "Secret",
+        "path": "cover.cbz",
+        "identity": "0000000000000000000000000000000000000000000000000000000000000000",
+        "fd": 7,
+        "member": "cover.png",
+        "password": "synthetic-inner-password",
+        "width": 2,
+        "height": 3
+      },
+      "reply": "operation_failed",
+      "setup": "localcrypt"
+    },
+    {
+      "name": "remote_thumbnail",
+      "action": "remote_thumbnail",
+      "request": {
+        "remote": "Fixture",
+        "path": "contract-cover.cbz",
+        "width": 2,
+        "height": 3,
+        "password": "synthetic-inner-password"
+      },
+      "reply": "thumbnail",
+      "setup": "remote_archive"
+    },
+    {
+      "name": "remote_thumbnail_needs_password",
+      "action": "remote_thumbnail",
+      "request": {
+        "remote": "Fixture",
+        "path": "contract-cover.cbz",
+        "width": 2,
+        "height": 3
+      },
+      "reply": "archive_password",
+      "setup": "remote_archive"
+    },
+    {
+      "name": "read_vault_info",
+      "action": "vault_info",
+      "request": {},
+      "reply": "vault_info"
+    },
+    {
+      "name": "open_vault",
+      "action": "vault_open",
+      "request": {
+        "path": "/synthetic/credentials.bin",
+        "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "key": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="
+      },
+      "reply": "vault_update",
+      "setup": "vault"
+    },
+    {
+      "name": "clear_credentials",
+      "action": "clear",
+      "request": {},
+      "reply": "clear"
+    },
+    {
+      "name": "import_credential_zip",
+      "action": "import",
+      "request": {
+        "package": "testdata/credentials-aes256.zip",
+        "password": "synthetic-fixture-password",
+        "package_name": "Contract.zip",
+        "session_only": true,
+        "aliases": {
+          "Fixture": "ContractAlias"
+        }
+      },
+      "reply": "import",
+      "setup": "credential_zip"
+    },
+    {
+      "name": "wrong_credential_zip_password",
+      "action": "import",
+      "request": {
+        "package": "testdata/credentials-aes256.zip",
+        "password": "wrong-password",
+        "package_name": "Contract.zip",
+        "session_only": true,
+        "aliases": {
+          "Fixture": "ContractAlias"
+        }
+      },
+      "reply": "operation_failed",
+      "setup": "credential_zip"
+    },
+    {
+      "name": "add_smb",
+      "action": "add_smb",
+      "request": {
+        "remote": "ContractShare",
+        "host": "files.example.invalid",
+        "user": "guest",
+        "password": "synthetic-smb-password",
+        "domain": "TEST",
+        "port": "1445",
+        "session_only": true
+      },
+      "reply": "smb"
+    },
+    {
+      "name": "forget_locked_package",
+      "action": "forget_package",
+      "request": {
+        "path": "/synthetic/credentials.bin",
+        "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "key": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
+        "package_name": "Contract.zip"
+      },
+      "reply": "vault_update",
+      "setup": "vault"
+    },
+    {
+      "name": "protect_retained_package",
+      "action": "protect_package",
+      "request": {
+        "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "key": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
+        "data": "c3ludGhldGljIHJldGFpbmVkIHBhY2thZ2UgYnl0ZXM="
+      },
+      "reply": "protected_package"
+    },
+    {
+      "name": "unprotect_retained_package",
+      "action": "unprotect_package",
+      "request": {
+        "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "key": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
+        "data": "AAAAAAAAAAAAAAAAvd4uSSUFHwdkbre2zpL0dhcEI7pWxUEVtsfV7AxyUP0sZdJyXv8HQR6uB9EKcAaC"
+      },
+      "reply": "unprotected_package"
+    },
+    {
+      "name": "import_while_busy",
+      "action": "import",
+      "request": {},
+      "reply": "credentials_busy",
+      "setup": "busy"
+    },
+    {
+      "name": "open_vault_while_busy",
+      "action": "vault_open",
+      "request": {},
+      "reply": "credentials_busy",
+      "setup": "busy"
+    },
+    {
+      "name": "add_smb_while_busy",
+      "action": "add_smb",
+      "request": {},
+      "reply": "credentials_busy",
+      "setup": "busy"
+    },
+    {
+      "name": "download_range_unavailable",
+      "action": "download_range",
+      "request": {},
+      "reply": "download_range_unavailable",
+      "setup": "encode_error"
+    },
+    {
+      "name": "remote_file_missing",
+      "action": "remote_stat",
+      "request": {},
+      "reply": "remote_file_not_found",
+      "setup": "encode_error"
     }
   ],
-  "request_limits": [
-    {
-      "action": "mirror_info",
-      "python": 2097152,
-      "native": 2097152
-    },
-    {
-      "action": "image_thumbnail",
-      "python": 25165824,
-      "native": 25165824
-    },
-    {
-      "action": "crypt_write_buffer",
-      "python": 47185920,
-      "native": 44804780
-    },
-    {
-      "action": "mirror_review",
-      "python": 2097152,
-      "native": 0
+  "request_limits": {
+    "default": 2097152,
+    "overrides": {
+      "image_thumbnail": {
+        "python": 25165824,
+        "native": 25165824
+      },
+      "crypt_write_buffer": {
+        "python": 47185920,
+        "native": 44804780,
+        "difference": "Python allows 45 MiB of encoded JSON. Go allows base64 for the 32 MiB write buffer plus 64 KiB of request overhead."
+      },
+      "mirror_review": {
+        "python": 2097152,
+        "native": 0,
+        "difference": "Python uses the general 2 MiB encoded JSON cap. Go leaves review request decoding uncapped for larger plans."
+      }
     }
-  ]
+  },
+  "replies": {
+    "cancel": {
+      "ok": true
+    },
+    "thumbnail": {
+      "ok": true,
+      "result": {
+        "data": "iVBORw0KGgoAAAANSUhEUgAAAAIAAAADCAIAAAA2iEnWAAAAEElEQVR4nGNwmXkXiBhQKABpRQpdd8SMfAAAAABJRU5ErkJggg=="
+      }
+    },
+    "vault_info": {
+      "ok": true,
+      "result": {
+        "package_name": "",
+        "remotes": [],
+        "saved": false,
+        "save_failed": false,
+        "packages": []
+      }
+    },
+    "vault_update": {
+      "ok": true,
+      "result": {
+        "package_name": "",
+        "remotes": [],
+        "saved": false,
+        "save_failed": false,
+        "packages": []
+      },
+      "credential_state": {
+        "package_name": "",
+        "remotes": [],
+        "saved": false,
+        "save_failed": false,
+        "packages": [],
+        "epoch": 1
+      }
+    },
+    "clear": {
+      "ok": true,
+      "result": true,
+      "credential_state": {
+        "package_name": "",
+        "remotes": [],
+        "saved": false,
+        "save_failed": false,
+        "packages": [],
+        "epoch": 1
+      }
+    },
+    "import": {
+      "ok": true,
+      "result": [
+        "ContractAlias"
+      ],
+      "credential_state": {
+        "package_name": "Contract.zip",
+        "remotes": [
+          "ContractAlias"
+        ],
+        "saved": false,
+        "save_failed": false,
+        "packages": [
+          {
+            "id": "1111111111111111111111111111111111111111111111111111111111111111",
+            "document_cache_id": "2222222222222222222222222222222222222222222222222222222222222222",
+            "package_name": "Contract.zip",
+            "saved": false,
+            "remotes": [
+              "ContractAlias"
+            ],
+            "aliases": {
+              "Fixture": "ContractAlias"
+            },
+            "identities": {
+              "ContractAlias": "3333333333333333333333333333333333333333333333333333333333333333"
+            },
+            "crypt_identities": {}
+          }
+        ],
+        "epoch": 1
+      }
+    },
+    "smb": {
+      "ok": true,
+      "result": [
+        "ContractShare"
+      ],
+      "credential_state": {
+        "package_name": "Session network shares",
+        "remotes": [
+          "ContractShare"
+        ],
+        "saved": false,
+        "save_failed": false,
+        "packages": [
+          {
+            "id": "1111111111111111111111111111111111111111111111111111111111111111",
+            "document_cache_id": "2222222222222222222222222222222222222222222222222222222222222222",
+            "package_name": "Session network shares",
+            "saved": false,
+            "remotes": [
+              "ContractShare"
+            ],
+            "aliases": {
+              "ContractShare": "ContractShare"
+            },
+            "identities": {
+              "ContractShare": "3333333333333333333333333333333333333333333333333333333333333333"
+            },
+            "crypt_identities": {}
+          }
+        ],
+        "epoch": 1
+      }
+    },
+    "protected_package": {
+      "ok": true,
+      "result": "AAAAAAAAAAAAAAAAvd4uSSUFHwdkbre2zpL0dhcEI7pWxUEVtsfV7AxyUP0sZdJyXv8HQR6uB9EKcAaC"
+    },
+    "unprotected_package": {
+      "ok": true,
+      "result": "c3ludGhldGljIHJldGFpbmVkIHBhY2thZ2UgYnl0ZXM="
+    },
+    "operation_failed": {
+      "ok": false,
+      "error": "Synthetic operation failed."
+    },
+    "archive_password": {
+      "ok": false,
+      "error_code": "archive_password",
+      "error": "Enter the inner ZIP password."
+    },
+    "credentials_busy": {
+      "ok": false,
+      "error_code": "credentials_busy",
+      "error": "Credentials are in use."
+    },
+    "download_range_unavailable": {
+      "ok": false,
+      "error_code": "download_range_unavailable",
+      "error": "The requested range is unavailable."
+    },
+    "remote_file_not_found": {
+      "ok": false,
+      "error_code": "remote_file_not_found",
+      "error": "The remote file was not found."
+    }
+  }
 }

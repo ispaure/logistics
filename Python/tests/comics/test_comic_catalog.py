@@ -23,6 +23,9 @@ from commonUtils.tests.qt_test_case import QtTestCase
 from unittest.mock import patch
 import zipfile
 
+import pyzipper
+
+from commonUtils.filesystem.local_access import protect_local_root
 from features.comics.catalog import LibraryCatalog, split_values
 from features.comics.library import ComicDocument
 
@@ -40,13 +43,37 @@ class CatalogTests(unittest.TestCase):
             archive.writestr('01.png', b'original pages')
             archive.writestr('ComicInfo.xml', f'<ComicInfo><Writer>{writer}</Writer><Publisher>{publisher}</Publisher></ComicInfo>')
 
+    def require_reusable_revision(self):
+        info = self.path.stat()
+        if (os.name != 'posix' or not info.st_dev or not info.st_ino
+                or info.st_ctime_ns % 1_000_000_000 == 0):
+            self.skipTest('The test filesystem does not provide a reusable revision')
+
+    def count_zip_opens(self):
+        return patch.object(zipfile.ZipFile, '__init__', autospec=True, side_effect=zipfile.ZipFile.__init__)
+
+    def test_cold_scan_opens_once_and_warm_scan_opens_no_archives(self):
+        self.comic()
+        self.require_reusable_revision()
+        with self.count_zip_opens() as opened:
+            cold = self.catalog.refresh()
+            self.assertEqual(opened.call_count, 1)
+            opened.reset_mock()
+            warm = LibraryCatalog(self.root).refresh()
+            opened.assert_not_called()
+        self.assertEqual((cold['count'], cold['parsed'], cold['errors']), (1, 1, []))
+        self.assertEqual((warm['count'], warm['parsed'], warm['errors']), (1, 0, []))
+        self.assertEqual(cold['suggestions'], warm['suggestions'])
+
     def test_unchanged_archives_skip_xml_and_changed_deleted_new_files_refresh(self):
         self.comic()
+        self.require_reusable_revision()
         first = self.catalog.refresh()
         self.assertEqual(first['suggestions']['Writer'], ['Alice', 'Bob'])
         before = self.catalog.path.read_bytes()
-        with patch('features.comics.catalog.ComicDocument', side_effect=AssertionError('Unchanged XML was reopened')):
+        with self.count_zip_opens() as opened:
             cached = self.catalog.refresh()
+        opened.assert_not_called()
         self.assertEqual(cached['parsed'], 0)
         self.assertEqual(before, self.catalog.path.read_bytes())
         ComicDocument(self.path).save({'Writer': 'Carol'})
@@ -59,7 +86,7 @@ class CatalogTests(unittest.TestCase):
         self.assertEqual(self.catalog.refresh()['suggestions']['Writer'], ['Dave'])
         data = json.loads(self.catalog.path.read_text())
         self.assertEqual(set(data['files']), {'extra.CBZ'})
-        self.assertEqual(data['files']['extra.CBZ'][:2], [extra.stat().st_mtime_ns, extra.stat().st_size])
+        self.assertEqual(data['files']['extra.CBZ'][0][2:4], [extra.stat().st_size, extra.stat().st_mtime_ns])
         self.assertEqual(data['suggestions']['Writer'], ['Dave'])
 
     def test_compact_cache_stores_only_unique_nonempty_autofill_values(self):
@@ -72,7 +99,7 @@ class CatalogTests(unittest.TestCase):
         data = json.loads(self.catalog.path.read_text())
         self.assertEqual(set(data['suggestions']), {'Writer', 'Publisher'})
         self.assertEqual(data['suggestions']['Writer'], ['Repeated author'])
-        self.assertEqual(data['files']['comic.cbz'][2], {'Writer': [0], 'Publisher': [0]})
+        self.assertEqual(data['files']['comic.cbz'][1], {'Writer': [0], 'Publisher': [0]})
         text = self.catalog.path.read_text()
         self.assertEqual(text.count('Repeated author'), 1)
         self.assertNotIn('Do not cache', text)
@@ -80,62 +107,181 @@ class CatalogTests(unittest.TestCase):
         self.assertNotIn('Inker', text)
         self.assertNotIn(': ', text)
 
-    def test_existing_cache_migrates_without_reopening_unchanged_archives(self):
+    def test_legacy_caches_rebuild_from_archives(self):
         self.comic()
         signature = self.path.stat()
         self.catalog.path.parent.mkdir()
-        self.catalog.path.write_text(json.dumps({'version': 1, 'files': {'comic.cbz': {
+        old_record = {
             'signature': [signature.st_size, signature.st_mtime_ns, signature.st_ctime_ns,
                           signature.st_dev, signature.st_ino],
             'metadata_sha256': 'obsolete hash',
-            'fields': {'Writer': 'Alice, Bob', 'Publisher': 'Publisher', 'Inker': '', 'Series': 'Unused'}
-        }}}))
-        with patch('features.comics.catalog.ComicDocument', side_effect=AssertionError('Migration reopened XML')):
+            'fields': {'Writer': 'Stale writer', 'Publisher': 'Publisher', 'Series': 'Unused'},
+        }
+        pooled_record = [signature.st_mtime_ns, signature.st_size, {'Writer': [0]}]
+        for version in (1, 2, 3):
+            with self.subTest(version=version):
+                old = {'version': version, 'files': {'comic.cbz': old_record if version == 1 else pooled_record},
+                       'suggestions': {'Writer': ['Stale writer']}}
+                self.catalog.path.write_text(json.dumps(old))
+                with self.count_zip_opens() as opened:
+                    result = self.catalog.refresh()
+                self.assertEqual(opened.call_count, 1)
+                self.assertEqual(result['parsed'], 1)
+                self.assertEqual(result['suggestions'], {'Writer': ['Alice', 'Bob'], 'Publisher': ['Publisher']})
+                data = json.loads(self.catalog.path.read_text())
+                self.assertEqual(data['version'], self.catalog.VERSION)
+                self.assertNotIn('Stale writer', self.catalog.path.read_text())
+
+    def test_weak_revision_reopens_archive_on_each_scan(self):
+        self.comic()
+
+        def whole_second_revision(info):
+            return (info.st_dev, info.st_ino, info.st_size, info.st_mtime_ns,
+                    info.st_ctime_ns // 1_000_000_000 * 1_000_000_000)
+
+        with patch('features.comics.catalog._revision', side_effect=whole_second_revision):
+            self.catalog.refresh()
+            before = json.loads(self.catalog.path.read_text())
+            self.assertIsNone(before['files']['comic.cbz'][0])
+            with self.count_zip_opens() as opened:
+                result = self.catalog.refresh()
+            self.assertEqual(opened.call_count, 1)
+            self.assertEqual(result['parsed'], 1)
+            self.assertEqual(result['suggestions']['Writer'], ['Alice', 'Bob'])
+
+    def test_in_place_edit_with_restored_mtime_invalidates_cached_fields(self):
+        self.comic(writer='Alice')
+        self.catalog.refresh()
+        before = self.path.stat()
+        changed = self.root / 'changed.zip'
+        self.comic(changed, writer='Carol')
+        self.path.write_bytes(changed.read_bytes())
+        os.utime(self.path, ns=(before.st_atime_ns, before.st_mtime_ns))
+        after = self.path.stat()
+        self.assertEqual((after.st_ino, after.st_size, after.st_mtime_ns),
+                         (before.st_ino, before.st_size, before.st_mtime_ns))
+        with self.count_zip_opens() as opened:
             result = self.catalog.refresh()
-        self.assertEqual(result['parsed'], 0)
-        self.assertEqual(result['suggestions'], {'Writer': ['Alice', 'Bob'], 'Publisher': ['Publisher']})
-        data = json.loads(self.catalog.path.read_text())
-        self.assertEqual(data['version'], self.catalog.VERSION)
-        self.assertNotIn('Unused', self.catalog.path.read_text())
+        self.assertEqual(opened.call_count, 1)
+        self.assertEqual(result['suggestions']['Writer'], ['Carol'])
+        self.assertEqual(result['errors'], [])
+
+    def test_protected_replacement_with_same_size_and_mtime_evicts_cached_fields(self):
+        replacement = self.root / 'replacement.zip'
+        with pyzipper.AESZipFile(replacement, 'w') as archive:
+            archive.writestr('ComicInfo.xml', '<ComicInfo><Writer>Private writer</Writer></ComicInfo>')
+            archive.setpassword(b'test-only')
+            archive.setencryption(pyzipper.WZ_AES, nbits=256)
+            archive.writestr('01.png', b'protected page')
+        self.comic()
+        with zipfile.ZipFile(self.path, 'a') as archive:
+            archive.comment = bytes(replacement.stat().st_size - self.path.stat().st_size)
+        self.assertEqual(self.catalog.refresh()['suggestions']['Writer'], ['Alice', 'Bob'])
+        before = self.path.stat()
+        os.utime(replacement, ns=(before.st_atime_ns, before.st_mtime_ns))
+        replacement.replace(self.path)
+        after = self.path.stat()
+        self.assertEqual((after.st_size, after.st_mtime_ns), (before.st_size, before.st_mtime_ns))
+        with self.count_zip_opens() as opened, patch.object(zipfile.ZipFile, 'open') as member_opened:
+            result = self.catalog.refresh()
+        self.assertEqual(opened.call_count, 1)
+        member_opened.assert_not_called()
+        self.assertEqual(result, {'suggestions': {}, 'count': 0, 'parsed': 0, 'errors': []})
+        self.assertEqual(json.loads(self.catalog.path.read_text())['files'], {})
+
+    def test_ambiguous_metadata_evicts_cached_fields(self):
+        self.comic()
+        self.catalog.refresh()
+        with zipfile.ZipFile(self.path, 'a') as archive:
+            archive.writestr('nested/comicinfo.xml', '<ComicInfo><Writer>Ambiguous</Writer></ComicInfo>')
+        result = self.catalog.refresh()
+        self.assertEqual(result['suggestions'], {})
+        self.assertEqual(result['count'], 0)
+        self.assertIn('Multiple ComicInfo.xml', result['errors'][0])
+        self.assertEqual(json.loads(self.catalog.path.read_text())['files'], {})
+
+    def test_new_storage_boundary_evicts_cached_fields(self):
+        self.comic()
+        self.require_reusable_revision()
+        self.catalog.refresh()
+        self.addCleanup(protect_local_root(self, self.path, 'Protected by its storage provider'))
+        with self.count_zip_opens() as opened:
+            result = self.catalog.refresh()
+        opened.assert_not_called()
+        self.assertEqual(result['suggestions'], {})
+        self.assertIn('Protected by its storage provider', result['errors'][0])
+        self.assertEqual(json.loads(self.catalog.path.read_text())['files'], {})
+
+    def test_replacement_during_scan_discards_both_cold_and_cached_candidates(self):
+        self.comic()
+        for had_cache in (False, True):
+            with self.subTest(had_cache=had_cache):
+                if had_cache:
+                    self.assertEqual(self.catalog.refresh()['suggestions']['Writer'], ['Alice', 'Bob'])
+                extra = self.root / 'extra.cbz'
+                self.comic(extra, writer='Other')
+                replacement = self.root / 'replacement.zip'
+                self.comic(replacement, writer='New')
+                read_member = zipfile.ZipFile.open
+
+                def replace_earlier_archive(archive, member, *args, **kwargs):
+                    if Path(archive.filename) == extra:
+                        replacement.replace(self.path)
+                    return read_member(archive, member, *args, **kwargs)
+
+                with patch.object(zipfile.ZipFile, 'open', replace_earlier_archive):
+                    result = self.catalog.refresh()
+                self.assertEqual(result['suggestions']['Writer'], ['Other'])
+                self.assertEqual(result['count'], 1)
+                self.assertIn('Archive changed during indexing', result['errors'][0])
+                self.assertEqual(set(json.loads(self.catalog.path.read_text())['files']), {'extra.cbz'})
+                self.assertEqual(self.catalog.refresh()['suggestions']['Writer'], ['New', 'Other'])
+                self.comic()
+                extra.unlink()
 
     def test_empty_metadata_keeps_only_change_tracking_and_is_reused(self):
         with zipfile.ZipFile(self.path, 'w') as archive:
             archive.writestr('01.png', b'original pages')
+        self.require_reusable_revision()
         self.catalog.refresh()
         data = json.loads(self.catalog.path.read_text())
         self.assertEqual(data['suggestions'], {})
-        self.assertEqual(data['files']['comic.cbz'][2], {})
-        with patch('features.comics.catalog.ComicDocument', side_effect=AssertionError('Empty archive reopened')):
+        self.assertEqual(data['files']['comic.cbz'][1], {})
+        with self.count_zip_opens() as opened:
             self.assertEqual(self.catalog.refresh()['parsed'], 0)
+        opened.assert_not_called()
 
     def test_bad_pooled_reference_rebuilds_only_the_affected_file(self):
         self.comic()
+        self.require_reusable_revision()
         extra = self.root / 'extra.cbz'
         self.comic(extra, 'Carol')
         self.catalog.refresh()
         data = json.loads(self.catalog.path.read_text())
-        data['files']['comic.cbz'][2]['Writer'] = [-1]
+        data['files']['comic.cbz'][1]['Writer'] = [-1]
         self.catalog.path.write_text(json.dumps(data))
-        with patch('features.comics.catalog.ComicDocument', wraps=ComicDocument) as loaded:
+        with self.count_zip_opens() as opened:
             result = self.catalog.refresh()
         self.assertEqual(result['parsed'], 1)
-        loaded.assert_called_once_with(self.path)
+        self.assertEqual(opened.call_count, 1)
+        self.assertEqual(Path(opened.call_args.args[1].name), self.path)
         self.assertEqual(result['suggestions']['Writer'], ['Alice', 'Bob', 'Carol'])
 
     def test_whitespace_normalizes_new_and_cached_suggestions_without_changing_xml(self):
         self.comic(writer='Alice  Writer, Bob', publisher='Publisher&#10;')
+        self.require_reusable_revision()
         before = self.path.read_bytes()
         result = self.catalog.refresh()
         self.assertEqual(result['suggestions']['Publisher'], ['Publisher'])
         self.assertEqual(result['suggestions']['Writer'], ['Alice Writer', 'Bob'])
         data = json.loads(self.catalog.path.read_text())
-        data['version'] = 2
         data['suggestions']['Publisher'] = ['  Publisher\r\n', 'Publisher']
-        data['files']['comic.cbz'][2]['Publisher'] = [0, 1]
+        data['files']['comic.cbz'][1]['Publisher'] = [0, 1]
         self.catalog.path.write_text(json.dumps(data))
-        with patch('features.comics.catalog.ComicDocument', side_effect=AssertionError('Unchanged archive reopened')):
-            migrated = self.catalog.refresh()
-        self.assertEqual(migrated['suggestions']['Publisher'], ['Publisher'])
+        with self.count_zip_opens() as opened:
+            warm = self.catalog.refresh()
+        opened.assert_not_called()
+        self.assertEqual(warm['suggestions']['Publisher'], ['Publisher'])
         self.assertEqual(self.path.read_bytes(), before)
         self.assertEqual(json.loads(self.catalog.path.read_text())['version'], self.catalog.VERSION)
 

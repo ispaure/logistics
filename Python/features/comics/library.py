@@ -26,6 +26,20 @@ from services.documents.zip_passwords import resolve_password, remember_verified
 MAX_METADATA_BYTES = 4 * 1024 * 1024
 
 
+def read_comic_info(archive):
+    """Read the single bounded ComicInfo member from an already opened archive."""
+    matches = [info for info in archive.infolist()
+               if Path(info.filename).name.casefold() == 'comicinfo.xml']
+    if len(matches) > 1:
+        raise ValueError('Multiple ComicInfo.xml entries; cannot choose one safely')
+    if not matches:
+        return 'ComicInfo.xml', False, b'<ComicInfo />'
+    member = matches[0]
+    if member.file_size > MAX_METADATA_BYTES:
+        raise ValueError('ComicInfo.xml is too large to edit')
+    return member.filename, True, archive.read(member)
+
+
 class ComicDocument:
     def __init__(self, path, *, password=None, source=None):
         self.path = Path(path)
@@ -55,15 +69,7 @@ class ComicDocument:
                 with source.open(self.path) as stream:
                     authenticate(stream, self.password)
         with self.open_archive() as archive:
-            matches = [info for info in archive.infolist()
-                       if Path(info.filename).name.casefold() == 'comicinfo.xml']
-            if len(matches) > 1:
-                raise ValueError('Multiple ComicInfo.xml entries; cannot choose one safely')
-            self.member = matches[0].filename if matches else 'ComicInfo.xml'
-            if matches and matches[0].file_size > MAX_METADATA_BYTES:
-                raise ValueError('ComicInfo.xml is too large to edit')
-            self.exists = bool(matches)
-            data = archive.read(matches[0]) if matches else b'<ComicInfo />'
+            self.member, self.exists, data = read_comic_info(archive)
         if not self.unchanged():
             raise RuntimeError('Comic changed while loading; select it again')
         self.info = ComicInfoXML.from_bytes(data)
