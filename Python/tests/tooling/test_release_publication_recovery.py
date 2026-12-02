@@ -466,7 +466,7 @@ class PublicationRecoveryTests(unittest.TestCase):
         self.assertTrue(owner._publication_terminal(self.root, captured, self.client.jobs))
 
     def test_terminal_contract_rejects_workflow_drift(self):
-        source = self.workflow.read_bytes()
+        source = self.workflow.read_bytes().replace(b'\r\n', b'\n')
         changes = (
             (b'  publish:\n', b'  ship:\n'),
             (b'  publish:\n', b'  publish:\n    name: Ship\n'),
