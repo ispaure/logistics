@@ -86,14 +86,17 @@ class ConnectionIndex:
         finally:
             self._reading.release()
 
-    def note(self, library, path, *, cancelled=lambda: False):
+    def note(self, library, path, *, entry=None, cancelled=lambda: False):
         from .catalog import canvas_content, markdown_metadata
 
         requested = cancelled
         cancelled = lambda: self._closed or library._links_closed or requested()
         with self.reading(cancelled), operation(library.provider, cancelled):
             check_cancelled(cancelled)
-            entry = library.entry(path)
+            # Completed inventory results already carry the provider's checked
+            # revision. Name-only listings still require an individual stat.
+            if entry is None or entry.get("revision") is None:
+                entry = library.entry(path)
             before = entry.get("revision")
             with self._lock:
                 generation = self._generation

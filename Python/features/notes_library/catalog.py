@@ -232,7 +232,9 @@ class Catalog:
         suffix = PurePosixPath(path).suffix.lower()
         note = {}
         if suffix in MARKDOWN or (self.include_embeds and suffix == ".canvas"):
-            note = library.connection_index.note(library, path, cancelled=cancelled)
+            note = library.connection_index.note(
+                library, path, entry=entry, cancelled=cancelled
+            )
         current = self.rows[path]
         outgoing, unresolved = set(), set()
         targets = note.get("targets", frozenset())
