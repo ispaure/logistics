@@ -135,7 +135,7 @@ async def exercise_obsidian(app, encrypted):
         if get_os() is OS.IOS:
             if owner.sidebar.side == 'files':
                 scroll = getattr(owner.rows, 'native_list', owner.rows_scroll)
-                assert_drawer_bottom(app, owner.sidebar.overlay, scroll)
+                assert_drawer_bottom(app, owner.sidebar.overlay, scroll, footer=owner.tree._bottom_footer[0])
             owner.sidebar.show_links()
             await asyncio.sleep(.35)
             assert_drawer_bottom(app, owner.sidebar.overlay, owner.links_scroll)
@@ -181,12 +181,24 @@ async def exercise_obsidian(app, encrypted):
             assert b'Nested Markdown note' not in path.read_bytes()
 
 
-def assert_drawer_bottom(app, overlay, scroll):
+def assert_drawer_bottom(app, overlay, scroll, *, footer=None):
     window = app.main_window._impl.native
     height = float(window.bounds.size.height)
+    scroll_edge = height
+    safe_bottom = float(window.safeAreaInsets.bottom)
+    if footer is not None:
+        native_footer = footer._impl.native
+        frame = native_footer.convertRect(native_footer.bounds, toView=window)
+        scroll_edge = float(frame.origin.y)
+        assert abs(scroll_edge + float(frame.size.height) + footer.style.margin_bottom - height) <= 2
+        button = footer.children[0]._impl.native
+        frame = button.convertRect(button.bounds, toView=window)
+        assert float(frame.origin.y + frame.size.height) <= height - safe_bottom + 2
+        safe_bottom = 0
     for label, native in (('drawer', overlay.container.native), ('scroll viewport', scroll._impl.native)):
         frame = native.convertRect(native.bounds, toView=window)
         bottom = float(frame.origin.y + frame.size.height)
-        assert abs(bottom - height) <= 2, (label, bottom, height)
+        expected = height if label == 'drawer' else scroll_edge
+        assert abs(bottom - expected) <= 2, (label, bottom, expected)
     padding = float(scroll._impl.native.contentInset.bottom)
-    assert padding >= float(window.safeAreaInsets.bottom) + 12, padding
+    assert padding >= safe_bottom + 12, padding

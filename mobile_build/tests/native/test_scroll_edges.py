@@ -117,6 +117,19 @@ class ScrollEdgesTests(TestCase):
         sync_bottom(view)
         native.setPadding.assert_called_once()
 
+    def test_fixed_graph_footer_owns_the_home_indicator_clearance(self):
+        impl = type('AppleBox', (), {'__module__': 'toga_iOS.widgets.box'})()
+        native = NS(contentInset=insets(), verticalScrollIndicatorInsets=insets())
+        footer = NS(style=Pack(margin_bottom=4))
+        view = NS(_impl=impl, style=Pack(), _bottom_footer=(footer, 4))
+        with patch.dict('sys.modules', {'rubicon.objc': NS(UIEdgeInsets=insets)}):
+            fill_bottom(view, NS(_impl=NS(native=native)))
+            sync_bottom(view, overlap=34.5)
+            self.assertEqual(footer.style.margin_bottom, 39)
+            self.assertEqual(native.contentInset.bottom, 12)
+            sync_bottom(view)
+            self.assertEqual(footer.style.margin_bottom, 4)
+
     def test_ordinary_pages_keep_their_existing_clearance(self):
         view = NS(style=Pack(margin=12))
         self.assertFalse(sync_bottom(view, inset=34, overlap=49))

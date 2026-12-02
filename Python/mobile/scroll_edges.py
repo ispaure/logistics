@@ -10,6 +10,8 @@ __email__ = "marcandre.voyer@gmail.com"
 __status__ = "Production"
 
 
+from math import ceil
+
 BOTTOM_GAP = 12
 
 
@@ -79,9 +81,18 @@ def sync_bottom(view, *, inset=0, overlap=0):
     margin = -inset
     if view.style.margin_bottom != margin:
         view.style.margin_bottom = margin
+    clearance = inset + overlap
+    footer = getattr(view, '_bottom_footer', None)
+    if footer is not None:
+        # Keep fixed controls above the safe area and let the list meet them.
+        control, gap = footer
+        footer_margin = gap + ceil(clearance)
+        if control.style.margin_bottom != footer_margin:
+            control.style.margin_bottom = footer_margin
+        clearance = 0
     backend = type(view._impl).__module__
     for scroll in scrolls:
-        _pad_bottom(scroll, inset + overlap + BOTTOM_GAP, backend)
+        _pad_bottom(scroll, clearance + BOTTOM_GAP, backend)
     return True
 
 
