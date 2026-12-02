@@ -411,6 +411,17 @@ class SceneManager:
         self.window_class = SceneWindow
         # Classes are defined once per process. Their methods use the manager
         # retained by this application rather than the backend's global window.
+        def attach_workspace(delegate, host, scene):
+            if host is manager.app:
+                manager.primary_disconnected = False
+                set_window_available(host.main_window, True)
+            delegate.host = host
+            delegate.window = host.main_window._impl.native
+            delegate.window.windowScene = scene
+            manager.scenes[host.window_id] = host
+            host.native_scene = scene
+            delegate.window.makeKeyAndVisible()
+
         class LogisticsSceneDelegate(ObjCClass('UIResponder'),
                                      protocols=(ObjCProtocol('UIWindowSceneDelegate'),)):
             window = objc_property()
@@ -478,20 +489,9 @@ class SceneManager:
                         return
                     if manager.deferred_workspace == identifier:
                         manager.deferred_workspace = None
-                self.attach_workspace(host, scene)
+                attach_workspace(self, host, scene)
                 for context in options.URLContexts.allObjects() if options.URLContexts is not None else ():
                     ObjCClass('LogisticsIncomingFiles').receiveURL(context.URL)
-
-            def attach_workspace(self, host, scene):
-                if host is manager.app:
-                    manager.primary_disconnected = False
-                    set_window_available(host.main_window, True)
-                self.host = host
-                self.window = host.main_window._impl.native
-                self.window.windowScene = scene
-                manager.scenes[host.window_id] = host
-                host.native_scene = scene
-                self.window.makeKeyAndVisible()
 
             @objc_method
             def scene_openURLContexts_(self, scene, contexts) -> None:
@@ -517,7 +517,7 @@ class SceneManager:
                     if manager.recover_primary(self.host):
                         self.window.setHidden(True)
                         self.window.windowScene = None
-                        self.attach_workspace(manager.app, scene)
+                        attach_workspace(self, manager.app, scene)
                     manager.scene_activity(self.host, True)
 
             @objc_method

@@ -241,9 +241,12 @@ class SceneRetirementTests(unittest.TestCase):
             stateRestorationActivity=activity, persistentIdentifier='restored-secondary')
         scene = SimpleNamespace(session=session)
         options = SimpleNamespace(userActivities=None, URLContexts=None)
-        delegate = self.install_delegate()
+        delegate_class = type(self.install_delegate())
+        # UIKit invokes this method on an Objective-C proxy. A regular Python
+        # method on the class would be invisible to that proxy.
+        delegate = SimpleNamespace()
         with patch.object(manager, 'saved_workspace', return_value=True), patch.object(manager, 'make_host') as make:
-            delegate.scene_willConnectToSession_options_(scene, session, options)
+            delegate_class.scene_willConnectToSession_options_(delegate, scene, session, options)
             make.assert_not_called()
         self.assertIs(delegate.host, primary)
         self.assertIs(primary.native_scene, scene)
@@ -269,13 +272,13 @@ class SceneRetirementTests(unittest.TestCase):
         primary.native_scene = object()
         manager.primary_disconnected = True
         scene = child.native_scene = SimpleNamespace()
-        delegate = self.install_delegate()
-        delegate.window = child.main_window._impl.native
+        delegate_class = type(self.install_delegate())
+        delegate = SimpleNamespace(host=child, window=child.main_window._impl.native)
         child.checkpoint.return_value = False
         self.assertFalse(manager.recover_primary(child))
         self.assertTrue(child.active_host)
         child.checkpoint.return_value = True
-        delegate.sceneDidBecomeActive_(scene)
+        delegate_class.sceneDidBecomeActive_(delegate, scene)
         self.assertIs(delegate.host, primary)
         self.assertIs(primary.native_scene, scene)
         self.assertFalse(manager.primary_disconnected)
