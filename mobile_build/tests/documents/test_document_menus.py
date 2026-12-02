@@ -365,7 +365,7 @@ class DocumentMenuTests(TestCase):
                 self.assertTrue(await show_in_folder(app, session))
                 self.assertEqual(app.folder_source, 'Local')
                 self.assertEqual(app.file_path, 'Projects')
-                self.assertTrue(app.close_session(session.id))
+                self.assertNotIn(session.id, app.workspace.sessions)
         with patch('features.pdf.document.PDFDocument.open', native_pdf):
             self.run_async(exercise())
 
@@ -388,7 +388,9 @@ class DocumentMenuTests(TestCase):
                 self.assertTrue(Path(drawer.provider.root).samefile(path.parent))
                 await drawer.browser.close()
                 path.unlink()
-                owner.reader_actions.refresh()
+                self.assertNotIn(owner.session.id, app.workspace.sessions)
+                self.assertTrue(await app.open_book(record['id']))
+                owner = app.readers.active
                 labels = self.labels(owner.reader_actions)
                 self.assertIn('Show cached copy in folder', labels)
                 self.assertNotIn('Show in folder', labels)
@@ -398,7 +400,7 @@ class DocumentMenuTests(TestCase):
                 drawer = app.adaptive.browser('files')
                 self.assertEqual(Path(drawer.provider.root), store.root)
                 await drawer.browser.close()
-                self.assertTrue(app.close_session(owner.session.id))
+                self.assertNotIn(owner.session.id, app.workspace.sessions)
         self.run_async(exercise())
 
     def test_legacy_import_with_unknown_source_reveals_cached_copy(self):
@@ -437,7 +439,7 @@ class DocumentMenuTests(TestCase):
                 await app.parent_cloud()
                 self.assertEqual(app.native_host.state.destination, 'files')
                 self.assertEqual(app.folder_source, expected)
-                self.assertTrue(app.close_session(owner.session.id))
+                self.assertNotIn(owner.session.id, app.workspace.sessions)
         self.run_async(exercise())
 
     def test_fallback_menu_has_group_spacing_and_invokes_the_selected_command(self):

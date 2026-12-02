@@ -172,7 +172,7 @@ class HubUI(HomeScreen, DocumentsHub):
 
     def document_row_menu(self, session, *, progress_target=None):
         from .document_completion import commands
-        from .document_sources import folder_location, ordinary_browser_location, show_folder_location
+        from .document_sources import folder_location, ordinary_browser_location, show_folder_location, show_in_folder
         from .file_items import native_menu, reference_actions, reference_available, row_actions
 
         app = self.app
@@ -180,7 +180,7 @@ class HubUI(HomeScreen, DocumentsHub):
             location = folder_location(app, session)
         except (OSError, ValueError):
             location = None
-        actions = [('Document location', lambda: show_folder_location(app, location))] if location else []
+        actions = [('Document location', lambda: show_in_folder(app, session))] if location else []
         path, provider = (location or {}).get('path'), (location or {}).get('provider')
         if path is None and provider is not None and not provider.private:
             path = Path(provider.root) / location['key']

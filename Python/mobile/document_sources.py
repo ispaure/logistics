@@ -388,7 +388,20 @@ def folder_action(app, session, owner=None):
 
 async def show_in_folder(app, session, owner=None):
     location = folder_location(app, session, owner)
-    return await show_folder_location(app, location)
+    if location is None:
+        return False
+    provider = location.get('provider')
+    acquire = getattr(provider, 'acquire', None)
+    release = acquire() if acquire is not None else None
+    try:
+        if app.workspace.sessions.get(session.id) is session:
+            from .session_workflows.transitions import transitions_for
+            if not await transitions_for(app).close_before_navigation(session.id):
+                return False
+        return await show_folder_location(app, location)
+    finally:
+        if release is not None:
+            release()
 
 
 def ordinary_browser_location(app, path):

@@ -69,8 +69,9 @@ playback position again. Marking an item unread or unwatched resets its
 position to the start. Built-in help stays out of Recent.
 
 From a document with a browsable source, choose
-**••• → Show in folder** to select it in Workspaces. The document remains
-open. For a locked source, use **Unlock LocalCrypt** on Home, Workspaces
+**••• → Show in folder** to close it and select its file in Workspaces.
+If there are unsaved edits, choose **Save**, **Discard**, or **Cancel**.
+For a locked source, use **Unlock LocalCrypt** on Home, Workspaces
 or Documents before browsing its files.
 
 ## Text and Markdown
