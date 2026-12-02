@@ -957,11 +957,11 @@ class VaultBrowser(LibraryFileForms, LibraryPanels):
         if task is not None:
             task.cancel()
 
-    def refresh_library_indexes(self):
+    def refresh_library_indexes(self, path=None):
         context = self._search_return
         preserve_viewport = (context is not None and context.scope == self._search_scope
                              and context.query == (self.search.value or ''))
-        self.library.connection_index.invalidate()
+        self.library.connection_index.invalidate(path)
         self.invalidate_search_interfaces()
         if not self.valid():
             return

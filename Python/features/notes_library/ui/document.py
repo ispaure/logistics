@@ -179,7 +179,7 @@ class PageStorage:
             completed('Save notes through their selected library context.')
             return
         relative = owner.library.contained(path.relative_to(owner.provider.root.resolve()).as_posix())
-        owner.pending = ('save', data, completed)
+        owner.pending = ('save', relative, data, completed)
         owner.set_navigation_enabled(False)
         owner.viewer.setEnabled(False)
         def write(report, cancelled):
@@ -584,13 +584,14 @@ class DocumentPresentation:
         self.refresh_breadcrumb_path()
 
     def text_saved(self, error):
+        if not error and not self.locked and self.library is not None:
+            path = self.provider.relative(self.document_resource_path)
+            self.library.connection_index.invalidate(path)
+            self.document_saved.emit()
         if self.closing or self.locked or self.pending_close and not error:
             self.close()
             return
         self.pending_close = False
-        if not error:
-            self.library.connection_index.invalidate()
-            self.document_saved.emit()
         if not self.resume_after_save(error) and not error:
             if self.search is not None and self.search.text():
                 self.filter()
@@ -734,12 +735,12 @@ class DocumentPresentation:
             surface.verticalScrollBar().setValue(self.positions[path])
 
     def complete_save(self, values, error):
-        data, completed = values
+        path, data, completed = values
         if not error:
             self.storage.data = data
+            self.library.connection_index.invalidate(path)
         completed(error)
         if not error:
-            self.library.connection_index.invalidate()
             self.document_saved.emit()
         self.progress.hide()
         self.idle.emit()

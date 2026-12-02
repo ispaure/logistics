@@ -23,7 +23,7 @@ function hit(p) {
     }
     for (let i = board.model.rows.edges.length - 1; i >= 0; i--) {
         const edge = board.model.rows.edges[i], ends = board.ends(edge);
-        if (ends && lineDistance(world, ...ends) < tolerance)
+        if (ends?.some((p, i) => i > 0 && lineDistance(world, ends[i - 1], p) < tolerance))
             return {id: edge.id, edge: true};
     }
     return group ? {id: group.id} : {id: null};

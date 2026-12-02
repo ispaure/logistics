@@ -151,7 +151,7 @@ class LibraryText(LibraryTools):
                     raise interruption
                 return False
             self.snapshot = saved
-            self.library.refresh_library_indexes()
+            self.library.refresh_library_indexes(self.path)
             if interruption is not None:
                 # Save completed before cancellation reached the writer. Keep
                 # newer input dirty against the bytes actually on disk.

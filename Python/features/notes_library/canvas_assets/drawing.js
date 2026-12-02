@@ -32,6 +32,39 @@ function anchor(n, other, side) {
                                 y
     };
 }
+function loopRoute(n, sourceSide = 'right', targetSide = 'top') {
+    const sides = ['top', 'right', 'bottom', 'left'];
+    const normals = [{x: 0, y: -1}, {x: 1, y: 0}, {x: 0, y: 1}, {x: -1, y: 0}];
+    let i = sides.indexOf(sourceSide);
+    if (i < 0)
+        i = 1;
+    let j = sides.indexOf(targetSide);
+    if (j < 0)
+        j = 0;
+    const a = anchor(n, n, sides[i]), b = anchor(n, n, sides[j]);
+    const pad = 28;
+    const outside = (p, v) => ({x: p.x + pad * v.x, y: p.y + pad * v.y});
+    const out = outside(a, normals[i]), enter = outside(b, normals[j]);
+    if (i === j) {
+        const axis = normals[i].x ? 'y' : 'x';
+        const delta = Math.min(8, (axis === 'x' ? n.width : n.height) / 4);
+        a[axis] -= delta;
+        out[axis] -= delta;
+        b[axis] += delta;
+        enter[axis] += delta;
+        return [a, out, enter, b];
+    }
+    const left = n.x - pad, right = n.x + n.width + pad;
+    const top = n.y - pad, bottom = n.y + n.height + pad;
+    const corners = [{x: right, y: top}, {x: right, y: bottom}, {x: left, y: bottom}, {x: left, y: top}];
+    const route = [a, out];
+    const step = (j - i + 4) % 4 === 3 ? -1 : 1;
+    while (i !== j) {
+        route.push(corners[step === 1 ? i : (i + 3) % 4]);
+        i = (i + step + 4) % 4;
+    }
+    return [...route, enter, b];
+}
 function includesPoint(n, p, margin = 0) {
     return p.x >= n.x - margin && p.x <= n.x + n.width + margin && p.y >= n.y - margin &&
         p.y <= n.y + n.height + margin;
@@ -41,26 +74,42 @@ function lineDistance(p, a, b) {
     const t = len ? Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.y - a.y) * dy) / len)) : 0;
     return Math.hypot(p.x - a.x - t * dx, p.y - a.y - t * dy);
 }
-function drawText(ctx, text, x, y, w, h, size) {
+function drawText(ctx, text, x, y, w, h, size, markdown) {
     if (h < size || w < 8)
         return;
     const step = size * 1.32;
     let line = 0;
-    ctx.font = size + 'px system-ui';
-    for (const paragraph of String(text).slice(0, 1600).split(/\r?\n/)) {
+    const write = value => {
+        ctx.fillText(value, x, y + line++ * step);
+        return (line + 1) * step <= h;
+    };
+    for (const raw of String(text).slice(0, 1600).split(/\r?\n/)) {
+        const heading = markdown && /^ {0,3}#{1,6}\s+/.exec(raw);
+        ctx.font = (heading ? '600 ' : '') + size + 'px system-ui';
+        const paragraph = heading ? raw.slice(heading[0].length) :
+            markdown ? raw.replace(/^(\s*)[-*+]\s+/, '$1• ') : raw;
         let buffer = '';
         for (const word of paragraph.split(/\s+/)) {
-            const next = buffer ? buffer + ' ' + word : word;
-            if (buffer && ctx.measureText(next).width > w) {
-                ctx.fillText(buffer, x, y + line++ * step);
-                if ((line + 1) * step > h)
+            if (buffer && ctx.measureText(buffer + ' ' + word).width > w) {
+                if (!write(buffer))
                     return;
-                buffer = word;
-            } else
-                buffer = next;
+                buffer = '';
+            }
+            if (ctx.measureText(word).width <= w) {
+                buffer += (buffer ? ' ' : '') + word;
+                continue;
+            }
+            // File paths and URLs can fill a card without a space to wrap at.
+            for (const glyph of word) {
+                if (buffer && ctx.measureText(buffer + glyph).width > w) {
+                    if (!write(buffer))
+                        return;
+                    buffer = '';
+                }
+                buffer += glyph;
+            }
         }
-        ctx.fillText(buffer, x, y + line++ * step);
-        if ((line + 1) * step > h)
+        if (!write(buffer))
             return;
     }
 }
@@ -155,7 +204,7 @@ function paint(board) {
             if (body)
                 drawText(
                     c, body, n.x + 10, n.y + (title ? 42 : 23), n.width - 20,
-                    n.height - (title ? 33 : 12), 15);
+                    n.height - (title ? 33 : 12), 15, n.type === 'text' || /\.(?:md|markdown)$/i.test(n.file || ''));
         }
         c.restore();
         if (active && model.writable) {
@@ -172,24 +221,26 @@ function paint(board) {
         const ends = board.ends(e);
         if (!ends)
             continue;
-        const [a, b] = ends;
-        if (Math.max(a.x, b.x) < left || Math.min(a.x, b.x) > right || Math.max(a.y, b.y) < top ||
-            Math.min(a.y, b.y) > bottom)
+        const a = ends[0], b = ends.at(-1);
+        if (ends.length === 2 && (Math.max(a.x, b.x) < left || Math.min(a.x, b.x) > right || Math.max(a.y, b.y) < top ||
+            Math.min(a.y, b.y) > bottom))
             continue;
         const active = board.edge === e.id, color = active ? p.selection : itemColor(e.color, p.muted);
         c.strokeStyle = color;
         c.lineWidth = (active ? 3 : 1.4) / z;
         c.beginPath();
         c.moveTo(a.x, a.y);
-        c.lineTo(b.x, b.y);
+        for (let i = 1; i < ends.length; i++)
+            c.lineTo(ends[i].x, ends[i].y);
         c.stroke();
         if (e.fromEnd === 'arrow')
-            arrow(c, b, a, 9 / z, color);
+            arrow(c, ends[1], a, 9 / z, color);
         if (e.toEnd !== 'none')
-            arrow(c, a, b, 9 / z, color);
+            arrow(c, ends.at(-2), b, 9 / z, color);
         if (e.label && (detailed || active)) {
             c.font = '13px system-ui';
-            const x = (a.x + b.x) / 2, y = (a.y + b.y) / 2;
+            const mid = Math.floor(ends.length / 2);
+            const x = (ends[mid - 1].x + ends[mid].x) / 2, y = (ends[mid - 1].y + ends[mid].y) / 2;
             const label = e.label.slice(0, 140), width = c.measureText(label).width;
             c.fillStyle = p.surface;
             c.fillRect(x - width / 2 - 3, y - 10, width + 6, 18);

@@ -152,6 +152,34 @@ class CanvasHostTests(QtTestCase):
 
         return pane, editor, js
 
+    def test_base_card_previews_named_view_and_opens_through_notes_navigation(self):
+        with self.temporary_directory() as directory:
+            root = Path(directory)
+            (root / "Manifest.base").write_text(
+                "views:\n  - type: table\n    name: Everything\n"
+                "  - type: table\n    name: Cargo\n"
+                '    filters: file.ext == "md"\n    order: [file.name]\n'
+            )
+            (root / "Quartz.md").write_text("# Quartz")
+            node = card("base", "file", file="Manifest.base", subpath="#Cargo")
+            pane, editor, js = self.open_board(root, {"nodes": [node]})
+            def preview():
+                return js("Array.from(board.pictures.values())[0]?.text || ''")
+            self.wait_until(lambda: "Quartz" in preview(), timeout=12, message=preview)
+            self.assertIn("Cargo", preview())
+            self.assertIn("1 file", preview())
+            js("board.pick('base'); document.querySelector('#actions button').click()")
+            self.wait_until(lambda: "base" in pane.structured_editors)
+            base = pane.structured_editors["base"]
+            self.wait_until(lambda: base.session is not None and not base.busy)
+            self.assertIs(pane.document_stack.currentWidget(), base)
+            self.assertEqual(base.session.resource.path, "Manifest.base")
+            self.assertIsNone(editor.resource)
+            pane.back.click()
+            self.wait_until(lambda: pane.document_stack.currentWidget() is editor and editor.ready)
+            self.assertIsNone(base.session)
+            pane.retire()
+
     def test_large_board_keyboard_history_conflict_and_retirement(self):
         with self.temporary_directory() as directory:
             root = Path(directory)
@@ -243,6 +271,13 @@ class CanvasHostTests(QtTestCase):
                 ),
                 ("a", "b", "arrow", "none", "Delivers"),
             )
+            js("board.connection='a'; board.pick('a'); document.querySelector('#buttons .primary').click()")
+            self.assertTrue(js("""
+                (()=>{const e=board.model.rows.edges[1], route=board.ends(e);
+                     const p=route[1], q=route[2], c=board.camera;
+                     const target=hit({x:c.x+c.z*(p.x+q.x)/2,y:c.y+c.z*(p.y+q.y)/2});
+                     return e.fromNode==='a' && e.toNode==='a' && target.edge && target.id===e.id;})()
+            """))
             js("board.pick(null); board.fit()")
             before = js("board.camera.z")
             version = js("board.model.version")

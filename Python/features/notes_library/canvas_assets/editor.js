@@ -52,6 +52,8 @@ const board = window.board = {
             return null;
         a = this.geometry(a);
         b = this.geometry(b);
+        if (a.id === b.id)
+            return loopRoute(a, e.fromSide, e.toSide);
         return [anchor(a, b, e.fromSide), anchor(b, a, e.toSide)];
     },
     world(p) {
@@ -169,7 +171,7 @@ const board = window.board = {
             this.changed();
     },
     pick(id, edge = false, extend = false) {
-        if (this.connection !== null && !edge && id !== null && id !== this.connection) {
+        if (this.connection !== null && !edge && id !== null) {
             this.connectTo(id);
             return;
         }
@@ -455,7 +457,7 @@ function jump(connect = false, choose = null) {
         let count = 0;
         for (const n of board.model.rows.nodes) {
             const label = title(n);
-            if ((connect && n.id === board.connection) || !label.toLowerCase().includes(q))
+            if (!label.toLowerCase().includes(q))
                 continue;
             list.append(button(label, () => {
                 dialog.close();

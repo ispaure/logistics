@@ -40,7 +40,7 @@ class LibraryCanvas:
         )
         self.view = toga.Box(children=[self.web], style=Pack(flex=1))
         try:
-            set_inline_html(self.web, self.base, canvas_html())
+            set_inline_html(self.web, self.base, canvas_html(browser.host.presentation.css_variables()))
         except BaseException:
             self.dispose()
             raise
@@ -202,14 +202,14 @@ class LibraryCanvas:
                 if self.active() and not worker.cancelled() and not worker.exception():
                     self.snapshot, version = worker.result()
                     await self.call("didSave", version)
-                    self.browser.refresh_library_indexes()
+                    self.browser.refresh_library_indexes(self.path)
                     await self.flush()
                 raise
             if not self.active():
                 return False
             self.snapshot = updated
             await self.call("didSave", version)
-            self.browser.refresh_library_indexes()
+            self.browser.refresh_library_indexes(self.path)
             await self.flush()
             return not self.dirty
         except (ValueError, OSError, OperationCancelled) as error:

@@ -55,7 +55,7 @@ explains those parts of the app. Continue with
 
 | What you want to do | Where to start |
 | --- | --- |
-| Read and edit documents | [Text Editor](docs/features/text_editor/text_editor.md), [Notes Library](docs/features/notes_library/notes_library.md) with infinite canvases, [Books](docs/features/books/books.md), [Comics](docs/features/comics/comics.md), [PDF](docs/features/pdf/pdf.md) and experimental [Notebooks](docs/features/notebooks/notebooks.md) |
+| Read and edit documents | [Text Editor](docs/features/text_editor/text_editor.md), [Notes Library](docs/features/notes_library/notes_library.md) with [infinite canvases](docs/features/notes_library/user/user.md#canvas-documents), [Bases tables](docs/features/notes_library/user/bases.md) and the [library graph](docs/features/notes_library/user/graph.md), [Books](docs/features/books/books.md), [Comics](docs/features/comics/comics.md), [PDF](docs/features/pdf/pdf.md) and experimental [Notebooks](docs/features/notebooks/notebooks.md) |
 | View and process media | [Images](docs/features/images/images.md), [Video Player](docs/features/video/video.md) and [audio chapter tools](docs/features/media/media.md) |
 | Organize files | [File Browser](docs/user/files-and-documents.md), [Bulk Rename](docs/features/bulk_rename/bulk_rename.md) and [Archives](docs/features/archives/archives.md) |
 | Connect storage, keep offline copies and resume interrupted downloads | [rclone connections and LocalCrypt](docs/features/rclone/rclone.md), [FUSE mounts](docs/features/fuse/fuse.md) and [Dropbox tools](docs/features/dropbox/dropbox.md) |

@@ -5,6 +5,7 @@ from unittest.mock import AsyncMock, patch
 
 from commonUtils.testing.stages import TestStage
 from .fixtures import capture_window
+from .notes_graph_checks import pinch
 
 TEST_STAGE = TestStage.REGRESSION
 
@@ -25,6 +26,7 @@ async def check_json_canvas(probe, owner, root, evidence):
     await probe.wait_js(editor.web, 'window.board?.model?.nodes?.size===3')
     await probe.wait_js(editor.web, "Array.from(board.pictures.values()).some(v=>v.text?.includes('Technology'))")
     await capture_window(probe, evidence / 'notes-json-canvas.png')
+    gesture = await pinch(editor.web, probe._is_apple(), 'window.board.camera.z')
     await editor.web.evaluate_javascript("""
         board.pick('draft'); board.fit(board.selected);
         document.dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowRight',bubbles:true}));
@@ -42,3 +44,22 @@ async def check_json_canvas(probe, owner, root, evidence):
     with patch.object(probe.main_window, 'dialog', new=AsyncMock(return_value='discard')):
         assert await owner.open_note('Home.md')
     assert editor.closed and editor.source is None and editor.resource.closed
+
+    large = root / 'Large.canvas'
+    count = 2048
+    cards = [node(str(i), 'text', (i % 64) * 240 - 7500, (i // 64) * 140 - 2100,
+                  180, 95, text=f'Station {i}') for i in range(count)]
+    lines = [dict(id=f'e{i}', fromNode=str(i - 1), toNode=str(i), label=f'Route {i}')
+             for i in range(1, count)]
+    large.write_text(json.dumps(dict(nodes=cards, edges=lines)))
+    try:
+        assert await owner.open_note('Large.canvas')
+        board = owner.embedded
+        await probe.wait_js(board.web, 'window.board?.model?.nodes.size===2048 && board.model.edges.size===2047')
+        await board.web.evaluate_javascript("board.pick('2047'); board.fit(board.selected); board.move(2,0)")
+        assert await board.save()
+        assert json.loads(large.read_bytes())['nodes'][-1]['x'] == cards[-1]['x'] + 2
+        assert await owner.open_note('Home.md')
+        return dict(cards=count, edges=len(lines), pinch=gesture, conflict_draft_retained=True)
+    finally:
+        large.unlink(missing_ok=True)

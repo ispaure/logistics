@@ -12,7 +12,7 @@ from .json_canvas import canvas_file
 
 
 @lru_cache(maxsize=1)
-def canvas_html():
+def _canvas_template():
     def asset(name):
         # Package resources also work under mobile import loaders.
         data = get_data(__package__, "canvas_assets/" + name)
@@ -21,8 +21,15 @@ def canvas_html():
         return data.decode("utf-8")
 
     scripts = ("model.js", "drawing.js", "editor.js", "gestures.js")
-    return (asset("editor.html").replace("/*CANVAS_STYLE*/", asset("editor.css"))
+    return (asset("editor.html").replace("/*CANVAS_STYLE*/", "/*PALETTE*/" + asset("editor.css"))
             .replace("/*CANVAS_SCRIPT*/", "\n".join(asset(name) for name in scripts)))
+
+
+def canvas_html(stylesheet=None):
+    if stylesheet is None:
+        from services.appearance_palette import css_variables
+        stylesheet = css_variables()
+    return _canvas_template().replace("/*PALETTE*/", stylesheet, 1)
 
 
 def script(method, *args):
@@ -83,7 +90,8 @@ def preview_card(library, canvas_path, name, subpath, *, visible, cancelled):
         )
         lines = [card["view"], "  ·  ".join(card["columns"])]
         lines.extend("  ·  ".join(str(cell) for cell in row) for row in card["rows"])
-        lines.append(card.get("diagnostic") or f"{card['total']} files")
+        total = card["total"]
+        lines.append(card.get("diagnostic") or f"{total} {'file' if total == 1 else 'files'}")
         return {"text": "\n".join(lines)}
     if suffix in (".md", ".markdown"):
         text = library.read(path, cancelled=cancelled).decode("utf-8-sig")
