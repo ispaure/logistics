@@ -1,0 +1,234 @@
+"""Embedded, credential-scoped JSON Canvas for mobile Notes Library."""
+
+import asyncio
+import json
+from threading import Event
+from uuid import uuid4
+
+import toga
+from toga.style import Pack
+from commonUtils.runtime.operations import OperationCancelled
+from commonUtils.ui.native.inline_html import set_inline_html
+from services.documents.mobile_views import retire_webview
+from services.documents.storage import DocumentResource
+from services.worker_retirement import drain_worker
+from ..canvas_runtime import canvas_snapshot, query, serialize, validate_canvas
+from ..canvas_surface import canvas_html, script
+from ..json_canvas import CanvasSource
+from ..notes import MAX_NOTE
+from ..preparation import PreparedDocument
+from .preparation import read_prepared
+
+
+class LibraryCanvas:
+    kind = "canvas"
+    owns_document_swipes = True
+
+    def __init__(self, browser, result):
+        self.browser, self.resource, self.path = browser, result.resource, result.path
+        self.snapshot, self.source = result.snapshot, result.rendered
+        self.closed = self.busy = self.ready = self.dirty = self.starting = False
+        self.worker = None
+        self.token = uuid4().hex
+        self.base = "https://canvas.invalid/" + self.token + "/"
+        self.serial = asyncio.Lock()
+        self.web = browser.access.webview(
+            max_bytes=MAX_NOTE,
+            style=Pack(flex=1),
+            on_webview_load=self.loaded,
+            on_navigation_starting=self.navigate,
+        )
+        self.view = toga.Box(children=[self.web], style=Pack(flex=1))
+        try:
+            set_inline_html(self.web, self.base, canvas_html())
+        except BaseException:
+            self.dispose()
+            raise
+
+    @classmethod
+    async def open(cls, browser, path):
+        epoch = browser.epoch
+
+        def cancelled():
+            return not browser.valid() or browser.epoch != epoch
+
+        def read():
+            result = PreparedDocument(path, cls.kind)
+            try:
+                result.resource = DocumentResource(
+                    browser.provider, path, max_bytes=MAX_NOTE
+                )
+                data = result.resource.read(cancelled=cancelled)
+                result.snapshot = canvas_snapshot(data, browser.provider.root / path)
+                result.rendered = CanvasSource(result.snapshot.text)
+                return result
+            except BaseException:
+                result.close()
+                raise
+
+        result = await read_prepared(read)
+        try:
+            if cancelled():
+                raise ValueError("Notes Library closed.")
+            return cls(browser, result)
+        except BaseException:
+            result.close()
+            raise
+
+    def active(self):
+        return not self.closed and self.browser.valid()
+
+    def loaded(self, widget=None, **kwargs):
+        if not self.active() or self.ready or self.starting:
+            return
+        self.starting = True
+
+        async def start():
+            try:
+                ok = await self.call(
+                    "start",
+                    self.source.projection(),
+                    self.browser.library.writable,
+                    self.token,
+                    True,
+                )
+                if self.active():
+                    self.ready = bool(ok)
+                    if not self.ready:
+                        self.browser.notice.text = "Canvas could not load."
+            except (OSError, ValueError, RuntimeError) as error:
+                if self.active():
+                    self.browser.notice.text = str(error)
+            finally:
+                self.starting = False
+
+        self.browser.host.loop.create_task(start())
+
+    async def call(self, name, *args):
+        if self.active():
+            try:
+                return await asyncio.wait_for(
+                    self.web.evaluate_javascript(script(name, *args)), 6
+                )
+            except (TimeoutError, RuntimeError) as error:
+                raise ValueError("Canvas input is unavailable.") from error
+
+    def navigate(self, widget, url, **kwargs):
+        if self.active() and url == self.base + "action":
+            self.browser.host.loop.create_task(self.drain())
+        return False
+
+    def mark(self, dirty):
+        self.dirty = dirty
+        if self.active() and self.browser.embedded is self:
+            self.browser.notice.text = "Unsaved changes" if dirty else ""
+            if self.browser.session is not None:
+                self.browser.session.dirty = dirty
+
+    async def drain(self):
+        async with self.serial:
+            if not self.active():
+                return
+            try:
+                requests = json.loads(await self.call("drain") or "[]")
+                for request in requests:
+                    if not self.active() or self.browser.embedded is not self:
+                        return
+                    op = request["op"]
+                    if op == "state":
+                        self.mark(bool(request["dirty"]))
+                    elif op == "save":
+                        await self.save()
+                    else:
+                        action, args = await asyncio.to_thread(
+                            query,
+                            self.browser.library,
+                            self.path,
+                            request,
+                            visible=self.browser.host.folder_visible,
+                            cancelled=lambda: not self.active(),
+                        )
+                        if not self.active() or self.browser.embedded is not self:
+                            return
+                        if action == "open":
+                            await self.browser.open_note(args[0], fragment=args[1])
+                        elif action == "url":
+                            self.browser.host.open_external(args[0])
+                        else:
+                            await self.call(action, *args)
+            except (OSError, ValueError, OperationCancelled) as error:
+                if self.active():
+                    self.browser.notice.text = str(error)
+
+    async def flush(self):
+        if self.active() and self.ready:
+            state = await self.call("state")
+            if self.active():
+                if not state:
+                    raise ValueError("Canvas input is unavailable.")
+                self.mark(bool(json.loads(state)["dirty"]))
+
+    async def save(self, widget=None, **kwargs):
+        if (
+            self.busy
+            or not self.active()
+            or not self.ready
+            or not self.browser.library.writable
+        ):
+            return False
+        self.busy = True
+        cancel = Event()
+        try:
+            raw = await self.call("snapshot")
+            if not self.active():
+                return False
+            source, snapshot, resource = self.source, self.snapshot, self.resource
+
+            def write():
+                data, version = serialize(source, snapshot, raw)
+                resource.save(
+                    data,
+                    validate=validate_canvas,
+                    cancelled=lambda: cancel.is_set() or not self.active(),
+                )
+                return canvas_snapshot(data, snapshot.path), version
+
+            worker = self.worker = asyncio.create_task(asyncio.to_thread(write))
+            try:
+                updated, version = await asyncio.shield(worker)
+            except asyncio.CancelledError:
+                cancel.set()
+                await drain_worker(worker)
+                if self.active() and not worker.cancelled() and not worker.exception():
+                    self.snapshot, version = worker.result()
+                    await self.call("didSave", version)
+                    self.browser.refresh_library_indexes()
+                    await self.flush()
+                raise
+            if not self.active():
+                return False
+            self.snapshot = updated
+            await self.call("didSave", version)
+            self.browser.refresh_library_indexes()
+            await self.flush()
+            return not self.dirty
+        except (ValueError, OSError, OperationCancelled) as error:
+            if self.active():
+                self.browser.notice.text = str(error)
+            return False
+        finally:
+            self.worker = None
+            self.busy = False
+            if self.closed:
+                self.resource.close()
+
+    def dispose(self):
+        if self.closed:
+            return
+        self.closed = True
+        self.dirty = self.ready = False
+        retire_webview(self.web)
+        self.view.clear()
+        self.source = self.snapshot = None
+        if self.worker is None:
+            self.resource.close()

@@ -78,6 +78,7 @@ class NotesHost:
     toolbar_insets: Callable = lambda toolbar: (8, 8)
     open_timing: Callable = None
     open_resource: Callable = None
+    open_external: Callable = None
     relocate_references: Callable = lambda provider, source, destination: None
     remember_document: Callable = lambda owner: None
     batch_rows: Callable = nullcontext

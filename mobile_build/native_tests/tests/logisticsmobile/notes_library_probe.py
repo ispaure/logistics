@@ -392,6 +392,9 @@ class NotesLibraryProbe(LogisticsMobile):
             assert len(Notebook.read(sketch.read_bytes()).pages) == 1
             assert await owner.open_note('Home.md')
             assert len(Notebook.read(sketch.read_bytes()).pages) == 2
+            from .notes_canvas_checks import check_json_canvas
+            await check_json_canvas(self, owner, root, evidence)
+            report['json_canvas'] = True
             with patch.object(self.main_window, 'dialog', new=AsyncMock(return_value='rmdoc')):
                 await owner.new_note()
             await capture_window(self, evidence / 'notes-new-name.png')

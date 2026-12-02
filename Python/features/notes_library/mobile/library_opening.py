@@ -296,6 +296,12 @@ class LibraryDocuments:
         if kind is None:
             from .file_preview import LibraryFilePreview
             return await self.open_embedded(path, LibraryFilePreview.open, remember=remember, epoch=epoch)
+        if kind in ('canvas', 'base'):
+            if kind == 'canvas':
+                from .library_canvas import LibraryCanvas as Editor
+            else:
+                from .library_base import LibraryBase as Editor
+            return await self.open_embedded(path, Editor.open, remember=remember, epoch=epoch)
         opener = self.open_text if kind == 'text' else self.open_canvas
         return await opener(path, remember=remember, epoch=epoch)
 

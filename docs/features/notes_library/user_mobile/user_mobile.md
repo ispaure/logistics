@@ -10,12 +10,18 @@ Discovery checks the storage root and two levels down for `.noteslibrary` or `.o
 
 ### Open, edit and organize
 
-- Use **New Document** for Markdown or Remarkable Document. Pick a name and folder inside the library. Tap the pencil to edit a note. **Contents…** jumps to headings, **Find / replace…** opens Source search, and **Properties…** or **Edit YAML…** edits draft frontmatter. See the [mobile editor](../../text_editor/user_mobile/user_mobile.md).
+- Use **New Document** for Markdown, Canvas, Base or Remarkable Document. Pick a name and folder inside the library. Tap the pencil to edit a note. **Contents…** jumps to headings, **Find / replace…** opens Source search, and **Properties…** or **Edit YAML…** edits draft frontmatter. See the [mobile editor](../../text_editor/user_mobile/user_mobile.md).
 - On iOS, use **Note actions → Add image or video…** in an ordinary local note. The attachment is copied beside the note. Save the note to keep its relative link. See [Markdown media limits](../../text_editor/user_mobile/user_mobile.md#media-in-folder-backed-markdown).
 - Save, discard or cancel before leaving an edited note. A failed save keeps the draft. Markdown is limited to 16 MiB. Above 1 MiB, use Source editing. For notebooks, **Note actions → Save a copy…** exports a separate editable copy.
 - In **Files**, tap a folder name to open `Folder/Folder.md` or tap its arrow to expand. The breadcrumb ends with the current filename. Tap a folder in the breadcrumb to open its landing note or reveal the folder. Swipe along the breadcrumb to reach earlier folders.
 - Hold an entry or tap **…** for **Rename…**, **Move…**, **Copy…** and **Delete…**. Existing destinations are protected. Renaming a folder also renames its matching landing note. File links keep their original paths. Confirmed deletion permanently removes the selected entry and its contents.
 - Open supported source files and use **••• → Save** or **Find / replace…**. PDFs scroll, videos open the native player and Markdown embeds play inline or with **Play fullscreen video**. See [source types and limits](../user/user.md#embedded-source-files-in-notes-library) and [data views](../user/user.md#json-data-views-in-notes-library).
+
+### Canvas on a phone or tablet
+
+Open a `.canvas` file from **Files** or use **New Document → Canvas**. Drag the board to pan and pinch to zoom. Tap **Fit** for an overview or **Jump** to find a card. The toolbar moves to the bottom on narrow screens. The library's Files and Links buttons remain available while the canvas owns the pan gesture.
+
+Tap a card before dragging it. Its lower-right handle resizes it. Hold another card to extend the selection. **Edit → Position and size** provides numeric controls. **Add** offers text, vault files, web links and groups. Select a card, tap **Connect**, then tap another card or use **Choose target**. Tap a line to edit the label and endpoints or follow it in either direction. **Note actions → Save** writes the board. A save conflict keeps the draft open. [Card types and keyboard shortcuts](../user/user.md#canvas-documents)
 
 ### Find notes and links
 

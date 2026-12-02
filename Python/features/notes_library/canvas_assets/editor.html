@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<style>/*CANVAS_STYLE*/</style><title>Notes Library Canvas</title></head>
+<body>
+<main id="stage"><canvas tabindex="0" aria-label="Canvas. Use Jump to navigate cards, Enter to edit, and arrow keys to move a selected card."></canvas></main>
+<nav id="tools" aria-label="Canvas tools">
+<button id="add" aria-haspopup="dialog">Add</button><button id="jump">Jump</button><button id="fit" title="Fit canvas (Shift+1)">Fit</button>
+<span class="divider"></span><button id="less" aria-label="Zoom out">−</button><button id="zoom" title="Reset zoom">100%</button><button id="more" aria-label="Zoom in">+</button>
+<span class="divider editTool"></span><button id="undo" class="editTool" aria-label="Undo" disabled>↶</button><button id="redo" class="editTool" aria-label="Redo" disabled>↷</button>
+</nav>
+<nav id="actions" aria-label="Selection actions" hidden></nav>
+<div id="notice" role="status" aria-live="polite"></div>
+<dialog id="panel"><form id="form"><h2></h2><div id="fields"></div><div id="buttons"></div></form></dialog>
+<script>/*CANVAS_SCRIPT*/</script></body></html>

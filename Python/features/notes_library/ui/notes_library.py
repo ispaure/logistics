@@ -359,7 +359,9 @@ class NotesLibraryWindow(LibraryPanels, DocumentPresentation, qt.QMainWindow):
             return
         menu = qt.QMenu(self)
         for title, extension, icon in [('Remarkable Document', 'rmdoc', qt.QStyle.StandardPixmap.SP_FileDialogDetailedView),
-                                       ('Markdown', 'md', qt.QStyle.StandardPixmap.SP_FileIcon)]:
+                                       ('Markdown', 'md', qt.QStyle.StandardPixmap.SP_FileIcon),
+                                       ('Canvas', 'canvas', qt.QStyle.StandardPixmap.SP_FileDialogContentsView),
+                                       ('Base', 'base', qt.QStyle.StandardPixmap.SP_FileDialogListView)]:
             action = menu.addAction(self.style().standardIcon(icon), title)
             from features.application import registry
             action.setEnabled(extension != 'rmdoc' or registry.is_feature_enabled('notebooks'))
@@ -373,7 +375,9 @@ class NotesLibraryWindow(LibraryPanels, DocumentPresentation, qt.QMainWindow):
             return
         if self.progress.busy or self.locked or self.library is None or not self.library.supports('create'):
             return
-        name, accepted = qt.QInputDialog.getText(self, 'New folder' if folder else 'New Remarkable Document' if extension == 'rmdoc' else 'New Markdown document', 'Folder name' if folder else 'File name')
+        from ..notes import DOCUMENT_LABELS
+        title = 'New folder' if folder else 'New ' + DOCUMENT_LABELS[extension]
+        name, accepted = qt.QInputDialog.getText(self, title, 'Folder name' if folder else 'File name')
         if not accepted:
             return
         parent = self.selected_parent()
@@ -558,6 +562,7 @@ class NotesLibraryWindow(LibraryPanels, DocumentPresentation, qt.QMainWindow):
         self.cancel_connections()
         return (not self.progress.busy and not self.aux.busy and not self.connections_progress.busy
                 and not (self.viewer.data_views and self.viewer.data_views.progress.busy)
+                and not any(getattr(editor, 'settling', editor.busy) for editor in self.structured_editors.values())
                 and not (self.text_document and (self.text_document.busy or self.text_document.search.busy)))
 
 

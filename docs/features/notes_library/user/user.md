@@ -2,7 +2,26 @@
 
 [Notes Library guides](../notes_library.md)
 
-Select **Notes Library → Open Library** and choose a Local or unlocked LocalCrypt folder. Download cloud folders first. Each library has its own workspace tab. Choose **Edit Markdown** on an existing note, then **Formatted** or **Source**. **New Document** creates Markdown or, with Notebooks enabled, an `.rmdoc` drawing. Save, discard or cancel when leaving an edited document. A failed save keeps the draft. Notes are limited to 16 MiB.
+Select **Notes Library → Open Library** and choose a Local or unlocked LocalCrypt folder. Download cloud folders first. Each library has its own workspace tab. Choose **Edit Markdown** on an existing note, then **Formatted** or **Source**. **New Document** creates Markdown notes, canvases, bases or, with Notebooks enabled, an `.rmdoc` drawing. Save, discard or cancel when leaving an edited document. A failed save keeps the draft. Notes are limited to 16 MiB.
+
+## Canvas documents
+
+Open a `.canvas` file from **Files**, or choose **New Document → Canvas**. **Add** places a text card, a file from the library, a web link or a group at the center of the view. Double-click empty space to add at that position. File cards can show note excerpts, images, PDF previews or a base view. Select a file or web card and choose **Open** for its full destination. **Edit** changes its reference. The heading, block or view field accepts a fragment such as `#Schedule`.
+
+Drag empty space to pan. Space-drag and middle-button drag also pan across cards. Scroll to pan, or hold Ctrl or Command while scrolling to zoom around the pointer. **Fit** shows the whole board. **Jump** searches card and group titles. Select a card, then drag it or its lower-right handle to move or resize it. Shift-click extends the selection. Shift-drag empty space encloses several cards. Moving a group also moves the cards fully inside it.
+
+Use **Connect**, then choose the destination card. **Edit line** changes the label, endpoint sides, arrowheads and color. Select a connection and use **From** or **To** to follow it, or **Reconnect** to change an endpoint. Undo and redo apply to card and connection edits. **Save canvas** checks the file revision. If another editor saved first, the current draft stays open and the other editor's version stays on disk.
+
+| Keyboard action | Shortcut |
+| --- | --- |
+| Previous or next card | `[` or `]` |
+| Find a card | J |
+| Add, edit or connect | N, E or C |
+| Open selected file or edit selected text | Enter |
+| Move selection | Arrow keys, Shift for larger steps |
+| Resize selection | Ctrl + arrow keys |
+| Fit board or selection | Shift+1 or Shift+2 |
+| Undo or redo | Ctrl/Cmd+Z or Ctrl/Cmd+Shift+Z |
 
 ## Notes Library and Documentation Library
 

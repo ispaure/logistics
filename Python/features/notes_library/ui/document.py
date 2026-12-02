@@ -256,6 +256,7 @@ class DocumentPresentation:
         self.viewer.browser.setPlaceholderText('Choose a document from the sidebar.')
         self.canvas = None
         self.text_document = None
+        self.structured_editors = {}
         self.document_stack = qt.QStackedWidget()
         self.welcome = qt.QWidget()
         welcome = qt.QVBoxLayout(self.welcome)
@@ -463,6 +464,8 @@ class DocumentPresentation:
         preview = getattr(self, 'file_preview', None)
         if preview is not None and self.document_stack.currentWidget() is preview:
             return True
+        if self.document_stack.currentWidget() in self.structured_editors.values():
+            return self.document_stack.currentWidget().can_leave()
         if self.text_document is not None and self.document_stack.currentWidget() is self.text_document:
             return self.text_document.can_leave()
         if self.canvas is None or self.document_stack.currentWidget() is not self.canvas:
@@ -498,13 +501,16 @@ class DocumentPresentation:
     @property
     def document_saving(self):
         return (self.viewer.document_state.save_pending or bool(self.canvas and self.canvas.busy)
-                or bool(self.text_document and self.text_document.busy))
+                or bool(self.text_document and self.text_document.busy)
+                or any(editor.busy for editor in self.structured_editors.values()))
 
 
     def save_current_document(self):
         current = self.document_stack.currentWidget()
         if current is getattr(self, 'file_preview', None):
             return False
+        if current in self.structured_editors.values():
+            return current.save()
         if current is self.text_document and self.text_document is not None:
             return self.text_document.save()
         if current is self.canvas and self.canvas is not None:
@@ -526,6 +532,7 @@ class DocumentPresentation:
 
 
     def show_text(self, resource, snapshot):
+        self.clear_structured()
         self.viewer.status.clear()
         if getattr(self, 'file_preview', None) is not None:
             self.file_preview.clear()
@@ -550,6 +557,32 @@ class DocumentPresentation:
         self.save_drawing.hide()
 
 
+    def clear_structured(self):
+        for editor in self.structured_editors.values():
+            editor.clear()
+
+    def show_structured(self, result):
+        self.clear_document()
+        kind = result.kind
+        editor = self.structured_editors.get(kind)
+        if editor is None:
+            if kind == 'canvas':
+                from .library_canvas import LibraryCanvasEditor as Editor
+            else:
+                from .library_base import LibraryBaseEditor as Editor
+            editor = self.structured_editors[kind] = Editor(self)
+            self.document_stack.addWidget(editor)
+            editor.saved.connect(self.text_saved)
+            editor.idle.connect(lambda: self.close() if self.closing or self.locked else None)
+        if kind == 'canvas':
+            editor.load(result.resource, result.snapshot, writable=self.library.writable, source=result.rendered)
+        else:
+            editor.load(result.resource, result.snapshot, writable=self.library.writable)
+        self.document_resource_path = self.provider.root / result.path
+        self.document_provider = self.provider
+        self.document_stack.setCurrentWidget(editor)
+        self.refresh_breadcrumb_path()
+
     def text_saved(self, error):
         if self.closing or self.locked or self.pending_close and not error:
             self.close()
@@ -573,6 +606,7 @@ class DocumentPresentation:
 
 
     def show_canvas(self, document, path):
+        self.clear_structured()
         self.viewer.status.clear()
         if getattr(self, 'file_preview', None) is not None:
             self.file_preview.clear()
@@ -652,6 +686,7 @@ class DocumentPresentation:
 
 
     def clear_document(self):
+        self.clear_structured()
         self.viewer.status.clear()
         self.breadcrumbs.clear_path()
         if getattr(self, 'file_preview', None) is not None:
@@ -759,8 +794,11 @@ class DocumentPresentation:
             self.refresh_connections()
             self.idle.emit()
             return
-        if result.kind == 'text':
-            self.show_text(result.resource, result.snapshot)
+        if result.kind in ('text', 'base', 'canvas'):
+            if result.kind == 'text':
+                self.show_text(result.resource, result.snapshot)
+            else:
+                self.show_structured(result)
             self.back.setEnabled(self.index > 0)
             self.forward.setEnabled(self.index < len(self.history) - 1)
             self.up.setEnabled(True)
@@ -773,6 +811,7 @@ class DocumentPresentation:
             self.text_document.clear()
         if getattr(self, 'file_preview', None) is not None:
             self.file_preview.clear()
+        self.clear_structured()
         self.document_stack.setCurrentWidget(self.viewer)
         self.save_drawing.setVisible(False)
         self.viewer.clear_data_views()
@@ -934,6 +973,7 @@ class NotesDocumentPane(LibraryConnections, DocumentPresentation, qt.QWidget):
             self.text_document.search.close_panel()
         return (not self.progress.busy and not self.connections_progress.busy
                 and not (self.viewer.data_views and self.viewer.data_views.progress.busy)
+                and not any(getattr(editor, 'settling', editor.busy) for editor in self.structured_editors.values())
                 and not (self.text_document and (self.text_document.busy or self.text_document.search.busy)))
 
     def closeEvent(self, event):

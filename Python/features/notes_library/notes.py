@@ -20,7 +20,8 @@ LIBRARY_MARKER = '.noteslibrary'
 MARKDOWN = {'.md', '.markdown'}
 TEXT = {'.json', '.jsonc', '.js', '.mjs', '.cjs', '.css', '.txt', '.csv',
         '.yaml', '.yml', '.toml', '.ini', '.xml', '.html', '.py', '.ts'}
-DOCUMENTS = MARKDOWN | TEXT | {'.rmdoc'}
+DOCUMENTS = MARKDOWN | TEXT | {'.rmdoc', '.canvas', '.base'}
+DOCUMENT_LABELS = {'md': 'Markdown', 'rmdoc': 'Remarkable Document', 'canvas': 'Canvas', 'base': 'Base'}
 MAX_NOTE = 16 * 1024 * 1024
 MAX_NOTE_IMAGES = 48 * 1024 * 1024
 MAX_RENDERED_HTML = 96 * 1024 * 1024
@@ -73,7 +74,11 @@ def fit_breadcrumbs(labels, width, measure=len, *, minimum=0, padding=0):
 def document_kind(path):
     """The library's shared, filename-only document routing contract."""
     suffix = PurePosixPath(path).suffix.lower()
-    return 'markdown' if suffix in MARKDOWN else 'text' if suffix in TEXT else 'notebook' if suffix == '.rmdoc' else None
+    if suffix in MARKDOWN:
+        return 'markdown'
+    if suffix in TEXT:
+        return 'text'
+    return {'.rmdoc': 'notebook', '.canvas': 'canvas', '.base': 'base'}.get(suffix)
 
 
 def library_name(provider, root='', fallback='Notes Library'):
@@ -315,19 +320,24 @@ class NotesLibrary:
         """Bounded content search for the same source types shown in Files."""
         from commonUtils.persistence.text import decode_bytes
         path = self.contained(path)
-        if document_kind(path) not in ('markdown', 'text'):
+        kind = document_kind(path)
+        if kind not in ('markdown', 'text', 'canvas', 'base'):
             return ''
         with DocumentResource(self.provider, path, max_bytes=MAX_NOTE, independent=False) as resource:
-            return decode_bytes(resource.read(cancelled=cancelled)).text
+            data = resource.read(cancelled=cancelled)
+            if kind == 'canvas':
+                from .json_canvas import canvas_index
+                return canvas_index(data)[0]
+            return decode_bytes(data).text
 
     def create(self, name, parent=None, *, extension='md', notebook_max_bytes=None, cancelled=lambda: False):
         from services.documents.names import document_name
         if not self.writable:
             raise ValueError('This Notes Library is read-only.')
         name = document_name(name)
-        if extension not in ('md', 'rmdoc'):
-            raise ValueError('Choose Markdown or Remarkable Document.')
-        suffixes = MARKDOWN if extension == 'md' else {'.rmdoc'}
+        if extension not in DOCUMENT_LABELS:
+            raise ValueError('Choose a supported Notes Library document type.')
+        suffixes = MARKDOWN if extension == 'md' else {'.' + extension}
         if PurePosixPath(name).suffix.lower() not in suffixes:
             name += '.' + extension
         path = self.contained(posixpath.join(self.root if parent is None else parent, name))
@@ -336,6 +346,12 @@ class NotesLibrary:
             from features.notebooks.notebook import Notebook, MAX_ARCHIVE
             limit = MAX_ARCHIVE if notebook_max_bytes is None else notebook_max_bytes
             data = Notebook.new(PurePosixPath(name).stem, max_bytes=limit).to_bytes()
+        elif extension == 'canvas':
+            from .json_canvas import NEW_CANVAS
+            data = NEW_CANVAS
+        elif extension == 'base':
+            from .bases import NEW_BASE
+            data = NEW_BASE
         DocumentResource.publish(self.provider, path, data, max_bytes=limit, cancelled=cancelled)
         return path
 

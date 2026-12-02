@@ -25,7 +25,13 @@ python3 dev.py test desktop --exact-file Python/tests/editing/test_notes_library
 
 `register`, `notes_actions.py` and `ui/page.py` own desktop entry points. Explicit Open Library accepts unmarked folders; browser discovery requires `.noteslibrary` or `.obsidian`. Reopen focuses the same normalized root/provider identity. Disable blocks new opens while pending sessions can save or close.
 
-`notes.py` routes Markdown, source and enabled notebooks. `DocumentResource` owns revision-checked writes and preserves encoding, BOM and line endings. The preview service handles images and PDFs; video hands off while retaining the current document. See [shared authoring and source editing](../../text_editor/development/development.md).
+`notes.py` routes Markdown, source, JSON Canvas, Bases and enabled notebooks. `DocumentResource` owns revision-checked writes and preserves encoding, BOM and line endings. The preview service handles images and PDFs; video hands off while retaining the current document. See [shared authoring and source editing](../../text_editor/development/development.md).
+
+### JSON Canvas
+
+The `json_canvas.py` source model preserves unknown JSON values, stable IDs, optional omissions and source stacking order. Only editable fields enter the WebView. A save merges those fields into the original JSON and publishes with the same `DocumentResource` that read the file. Viewport and selection live in the WebView. The two adapters retire the document, cancel queries and discard private state on close or revocation. [JSON Canvas 1.0](https://jsoncanvas.org/spec/1.0/)
+
+`canvas_assets/` draws visible cards and connections. File previews use admitted vault-root paths, a bounded in-memory image cache and existing file services. The Canvas file picker and `.base` projection receive the host visibility predicate. The desktop and mobile JSON Canvas suites cover the normal open route, moves, history, external saves and lock. The native `notes-library` probe exercises the embedded surface, preview and save lifecycle on its disposable device.
 
 ## Navigation, search and links
 

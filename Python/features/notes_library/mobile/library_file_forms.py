@@ -20,7 +20,7 @@ from toga.style.pack import COLUMN
 from commonUtils.runtime.operations import OperationCancelled
 from services.documents.names import document_name
 from ..library_files import renamed_path
-from ..notes import MARKDOWN
+from ..notes import DOCUMENT_LABELS, MARKDOWN
 from .library_destination import LibraryDestination
 
 
@@ -35,7 +35,7 @@ class LibraryFileForms:
             request = self.file_action_request = getattr(self, 'file_action_request', 0) + 1
             extension = await self.host.choose_type() if self.host.choose_type else 'md'
             if (self.valid() and self.file_action_request == request and self.host.destination() == origin
-                    and self.host.view_current(self.view) and extension in ('md', 'rmdoc')):
+                    and self.host.view_current(self.view) and extension in DOCUMENT_LABELS):
                 return self.name_document(extension, return_side=side)
         return self.host.loop.create_task(choose())
 
@@ -58,7 +58,7 @@ class LibraryFileForms:
             except (OSError, ValueError) as error:
                 status.text = str(error)
         form = toga.Box(children=[toga.Label('Name your document', style=Pack(font_size=20)),
-            toga.Label('Remarkable Document' if extension == 'rmdoc' else 'Markdown'), name, status,
+            toga.Label(DOCUMENT_LABELS[extension]), name, status,
             toga.Button('Choose location', on_press=next_step, style=Pack(height=48)),
             toga.Button('Cancel', on_press=lambda widget: self.return_from_file_action(view=form), style=Pack(height=48))],
             style=Pack(direction=COLUMN, margin=16))

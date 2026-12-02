@@ -1,0 +1,266 @@
+"""Interoperability, provider boundaries and real WebEngine canvas interaction."""
+
+import json
+from pathlib import Path
+from unittest import TestCase
+from unittest.mock import patch
+
+from commonUtils.testing.stages import TestStage
+from commonUtils.runtime.resources.local import LocalFiles
+from commonUtils.tests.qt_test_case import QtTestCase
+from commonUtils.ui import pyside as qt
+from features.notes_library.json_canvas import CanvasSource, canvas_file, canvas_index
+from features.notes_library.notes import NotesLibrary, document_kind
+from features.notes_library.ui.library_workspace import TabbedNotesLibrary
+
+TEST_STAGE = TestStage.REGRESSION
+
+
+def card(identity, kind="text", **fields):
+    row = dict(id=identity, type=kind, x=-40, y=18, width=180, height=95)
+    if kind == "text":
+        row["text"] = "Draft"
+    return dict(row, **fields)
+
+
+def large_board(count=2048):
+    nodes = [
+        card(
+            str(i),
+            x=(i % 64) * 240 - 7500,
+            y=(i // 64) * 140 - 2100,
+            text=f"Station {i}",
+        )
+        for i in range(count)
+    ]
+    edges = [
+        dict(
+            id=f"e{i}",
+            fromNode=str(i - 1),
+            toNode=str(i),
+            label=f"Route {i}",
+            toSide="left",
+            fromSide="right",
+        )
+        for i in range(1, count)
+    ]
+    return {"nodes": nodes, "edges": edges, "extension": {"precision": 2**80 + 3}}
+
+
+class CanvasFormatTests(TestCase):
+    def test_edit_preserves_omissions_extensions_order_precision_and_identifiers(self):
+        raw = json.dumps(
+            {
+                "plugin": {"amount": "decimal"},
+                "nodes": [
+                    card("group", "group", label="North", background="Images/A#B.png"),
+                    card(
+                        "a",
+                        "file",
+                        file="Notes/A.md",
+                        subpath="#A",
+                        state={"large": 2**80 + 1},
+                    ),
+                    card("extra", "plugin-card", text={"opaque": True}),
+                ],
+            }
+        ).replace('"decimal"', "1.2345678901234567890123e-300")
+        src = CanvasSource(raw)
+        self.assertEqual(src.updated(src.projection()), raw)
+        edited = src.projection()
+        edited["nodes"][1]["x"] += 14
+        saved = src.updated(edited)
+        self.assertIn("1.2345678901234567890123E-300", saved)
+        actual = CanvasSource(saved)
+        self.assertEqual(actual.root["plugin"], src.root["plugin"])
+        self.assertEqual(actual.root["nodes"][2], src.root["nodes"][2])
+        self.assertEqual(actual.root["nodes"][1], dict(src.root["nodes"][1], x=-26))
+        self.assertNotIn("edges", actual.root)
+        self.assertEqual(
+            canvas_index(raw.encode())[1], ("Images/A#B.png", "Notes/A.md")
+        )
+        self.assertEqual(CanvasSource("{}").updated({"nodes": [], "edges": []}), "{}")
+        with self.assertRaises(ValueError):
+            CanvasSource('{"nodes":[],"nodes":[]}')
+        self.assertEqual(document_kind("Map.CANVAS"), "canvas")
+
+    def test_literal_vault_file_with_nested_canvas_conflict_and_read_only(self):
+        from tempfile import TemporaryDirectory
+        from features.notes_library.preparation import prepare_document
+
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "Vault/Sub").mkdir(parents=True)
+            (root / "Vault/A#B.md").write_text("root")
+            (root / "Vault/Sub/A#B.md").write_text("nearby")
+            library = NotesLibrary(LocalFiles(root), "Vault")
+            self.addCleanup(library.close)
+            yes = lambda *a, **k: True
+            self.assertEqual(
+                canvas_file(library, "A#B.md", visible=yes), "Vault/A#B.md"
+            )
+            for name in ["../outside.md", "/etc/passwd", ".hidden/data.md"]:
+                with self.assertRaises((OSError, ValueError)):
+                    canvas_file(library, name, visible=yes)
+            with self.assertRaises(ValueError):
+                canvas_file(library, "A#B.md", visible=lambda *a, **kw: False)
+            path = library.create("Map", "Vault/Sub", extension="canvas")
+            with self.assertRaises((OSError, ValueError)):
+                library.create("Map", "Vault/Sub", extension="canvas")
+            opened = prepare_document(library, path)
+            try:
+                (root / path).write_bytes(b'{"external":true}')
+                with self.assertRaises((OSError, ValueError)):
+                    opened.resource.save(b'{"nodes":[]}')
+                self.assertEqual((root / path).read_bytes(), b'{"external":true}')
+            finally:
+                opened.close()
+
+
+class CanvasHostTests(QtTestCase):
+    def open_board(self, root, data):
+        self.app = qt.QApplication.instance() or qt.QApplication([])
+        path = root / "Board.canvas"
+        path.write_text(json.dumps(data))
+        owner = TabbedNotesLibrary(lambda: LocalFiles(root), "Canvas tests")
+        owner.resize(980, 720)
+        owner.show()
+        self.enterContext(
+            patch.object(
+                qt.QMessageBox,
+                "question",
+                return_value=qt.QMessageBox.StandardButton.Discard,
+            )
+        )
+        from shiboken6 import isValid
+
+        self.addCleanup(lambda: owner.close() if isValid(owner) else None)
+        self.wait_until(lambda: not owner.progress.busy)
+        pane = owner.open_note("Board.canvas", new_tab=True)
+        self.wait_until(
+            lambda: bool(pane.structured_editors.get("canvas"))
+            and pane.structured_editors["canvas"].ready,
+            timeout=15,
+        )
+        editor = pane.structured_editors["canvas"]
+
+        def js(expression):
+            result = []
+            editor.web.page().runJavaScript(expression, 0, result.append)
+            self.wait_until(lambda: bool(result), timeout=5)
+            return result[0]
+
+        return pane, editor, js
+
+    def test_large_board_keyboard_history_conflict_and_retirement(self):
+        with self.temporary_directory() as directory:
+            root = Path(directory)
+            pane, editor, js = self.open_board(root, large_board())
+            path = root / "Board.canvas"
+
+            def key(value):
+                js(
+                    'document.dispatchEvent(new KeyboardEvent("keydown",{key:'
+                    + json.dumps(value)
+                    + ",bubbles:true}))"
+                )
+
+            self.assertEqual(js("board.model.nodes.size"), 2048)
+            self.assertTrue(js("board.model.rows.edges.length===2047"))
+            key("]")
+            key("ArrowRight")
+            self.assertEqual(js('board.model.nodes.get("0").x'), -7498)
+            js("document.getElementById('undo').click()")
+            self.assertFalse(json.loads(editor.read_js("state"))["dirty"])
+            js("document.getElementById('redo').click()")
+            self.assertTrue(editor.save())
+            self.wait_until(lambda: not editor.busy)
+            actual = json.loads(path.read_bytes())
+            self.assertEqual(actual["nodes"][0]["x"], -7498)
+            self.assertEqual(actual["extension"]["precision"], 2**80 + 3)
+            key("ArrowDown")
+            path.write_text('{"external":true}')
+            self.assertTrue(editor.save())
+            self.wait_until(lambda: not editor.busy)
+            self.assertTrue(json.loads(editor.read_js("state"))["dirty"])
+            self.assertEqual(json.loads(path.read_text()), {"external": True})
+            pane.retire()
+            self.assertIsNone(editor.web)
+            self.assertIsNone(editor.source)
+            self.assertIsNone(editor.resource)
+
+    def test_pointer_movement_resize_pinch_and_labelled_connection(self):
+        from PySide6.QtTest import QTest
+
+        with self.temporary_directory() as directory:
+            root = Path(directory)
+            rows = [card("a", x=0, y=0), card("b", x=300, y=20)]
+            pane, editor, js = self.open_board(root, {"nodes": rows})
+            target = editor.web.focusProxy()
+
+            def position(x, y):
+                return qt.QPoint(
+                    *json.loads(
+                        js(
+                            f"JSON.stringify([Math.round(board.camera.x+{x}*board.camera.z), Math.round(board.camera.y+{y}*board.camera.z)])"
+                        )
+                    )
+                )
+
+            def drag(start, end):
+                QTest.mousePress(target, qt.Qt.MouseButton.LeftButton, pos=start)
+                QTest.mouseMove(target, end, delay=10)
+                QTest.mouseRelease(target, qt.Qt.MouseButton.LeftButton, pos=end)
+
+            drag(position(55, 42), position(75, 54))
+            self.wait_until(lambda: js("board.model.nodes.get('a').x") > 18)
+            moved = json.loads(js("JSON.stringify(board.model.nodes.get('a'))"))
+            drag(
+                position(moved["x"] + 178, moved["y"] + 93),
+                position(moved["x"] + 219, moved["y"] + 124),
+            )
+            self.wait_until(lambda: js("board.model.nodes.get('a').width") > 210)
+            js("document.querySelector('#actions button:nth-child(2)').click()")
+            QTest.mouseClick(
+                target, qt.Qt.MouseButton.LeftButton, pos=position(355, 62)
+            )
+            self.wait_until(lambda: js("!!board.draft?.edge"))
+            js("""
+                const label=document.querySelector('#fields input');
+                label.value='Delivers'; label.dispatchEvent(new Event('input'));
+                const ends=document.querySelectorAll('#fields select');
+                ends[1].value='arrow'; ends[3].value='none';
+                document.querySelector('#buttons .primary').click();
+            """)
+            edge = json.loads(js("JSON.stringify(board.model.rows.edges[0])"))
+            self.assertEqual(
+                (
+                    edge["fromNode"],
+                    edge["toNode"],
+                    edge["fromEnd"],
+                    edge["toEnd"],
+                    edge["label"],
+                ),
+                ("a", "b", "arrow", "none", "Delivers"),
+            )
+            js("board.pick(null); board.fit()")
+            before = js("board.camera.z")
+            version = js("board.model.version")
+            # Browser-generated pointer capture requires trusted contacts. Supply
+            # capture for the synthetic two-contact sequence on this test page.
+            js("""
+                const capture=canvas.setPointerCapture; canvas.setPointerCapture=()=>{};
+                const contact=(type,id,x,y)=>canvas.dispatchEvent(new PointerEvent(type,{
+                    pointerId:id,pointerType:'touch',clientX:x,clientY:y,button:0,bubbles:true}));
+                contact('pointerdown',11,140,160);contact('pointerdown',12,240,160);
+                contact('pointermove',12,320,160);contact('pointerup',11,140,160);
+                contact('pointerup',12,320,160);canvas.setPointerCapture=capture;
+            """)
+            self.assertGreater(js("board.camera.z"), before * 1.6)
+            self.assertEqual(js("board.model.version"), version)
+            self.assertTrue(editor.save())
+            self.wait_until(lambda: not editor.busy)
+            self.assertEqual(
+                json.loads((root / "Board.canvas").read_text())["edges"][0], edge
+            )
+            pane.retire()

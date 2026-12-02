@@ -47,6 +47,7 @@ def notes_drawer_host(app):
 def notes_host(app):
     from commonUtils.ui.native.markdown_preview import MarkdownPreviewLimits
     from features.notes_library.mobile.notes_library import NotesHost
+    from ..documentation_ui import open_external_source
     from features.notes_library.notes import MAX_NOTE, MAX_RENDERED_HTML, MAX_IMAGE_HTML
     from services.documents.mobile_notebooks import notes_editor
     from services.documents.mobile_storage import NotesDocumentAccess
@@ -170,6 +171,7 @@ def notes_host(app):
         show_error=partial(_show_error, app),
         remember_document=lambda owner: obsidian.remember_note(app, owner),
         open_resource=partial(_open_resource, app),
+        open_external=partial(open_external_source, app),
         relocate_references=lambda provider, source, destination: relocate(
             app, provider, source, destination,
         ),
@@ -227,7 +229,7 @@ async def _confirm_save(app):
 async def _choose_type(app):
     from services.documents.authoring.document_dialogs import DocumentTypeDialog
 
-    choices = [('Ⓜ  Markdown', 'md')]
+    choices = [('Ⓜ  Markdown', 'md'), ('Canvas', 'canvas'), ('Base', 'base')]
     if app.feature_enabled('notebooks'):
         choices.append(('▧  Remarkable Document', 'rmdoc'))
     return await prompt_choose(app.main_window, DocumentTypeDialog(choices=choices))

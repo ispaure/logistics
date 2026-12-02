@@ -61,10 +61,17 @@ def prepare_document(library, path, *, current='', resolve_link=False,
             result.preview = FilePreview.open(provider, path, cancelled=cancelled)
             if result.preview.document is None:
                 result.rendered = result.preview.content()
-        elif result.kind == 'text':
+        elif result.kind in ('text', 'canvas', 'base'):
             from commonUtils.persistence.text import decode_bytes
             result.resource = DocumentResource(provider, path, max_bytes=MAX_NOTE)
-            result.snapshot = decode_bytes(result.resource.read(cancelled=cancelled), path=provider.root / path)
+            data = result.resource.read(cancelled=cancelled)
+            if result.kind == 'canvas':
+                from .json_canvas import CanvasSource
+                from .canvas_runtime import canvas_snapshot
+                result.snapshot = canvas_snapshot(data, provider.root / path)
+                result.rendered = CanvasSource(result.snapshot.text)
+            else:
+                result.snapshot = decode_bytes(data, path=provider.root / path)
         elif result.kind == 'notebook':
             if open_notebook is None:
                 raise ValueError('Enable Notebooks to open Remarkable Documents.')
