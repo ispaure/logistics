@@ -160,12 +160,23 @@ def link_path(value):
     return None
 
 
+def instant(value):
+    if not isinstance(value, datetime):
+        value = datetime.combine(value, datetime.min.time())
+    try:
+        return value.timestamp()
+    except (ValueError, OSError, OverflowError) as error:
+        raise ExpressionError("Date exceeds the supported time range.") from error
+
+
 def equal(a, b):
     left, right = link_path(a), link_path(b)
     if left is not None or right is not None:
         return left is not None and right is not None and left.removesuffix(".md") == right.removesuffix(".md")
     if isinstance(a, bool) != isinstance(b, bool):
         return False
+    if isinstance(a, date) and isinstance(b, date):
+        return instant(a) == instant(b)
     return a == b
 
 
@@ -251,6 +262,8 @@ class Evaluation:
             if op in ("<", "<=", ">", ">="):
                 if a is None or b is None:
                     return False
+                if isinstance(a, date) and isinstance(b, date):
+                    a, b = instant(a), instant(b)
                 try:
                     return {"<": a < b, ">": a > b, "<=": a <= b, ">=": a >= b}[op]
                 except TypeError:
@@ -286,6 +299,8 @@ class Evaluation:
         return self.method(name, child(receiver), args)
 
     def formula(self, key):
+        if not isinstance(key, str):
+            raise ExpressionError("A formula name must be text.")
         if key in self.values:
             return self.values[key]
         if key not in self.formulas:
@@ -316,6 +331,8 @@ class Evaluation:
         if name == "list":
             return value if isinstance(value, (list, tuple)) else [value]
         if name == "date":
+            if isinstance(value, date):
+                return value
             try:
                 return date.fromisoformat(value) if len(value) == 10 else datetime.fromisoformat(value)
             except (ValueError, TypeError):
@@ -340,6 +357,8 @@ class Evaluation:
             if name == "hasLink":
                 self.spend(len(value["links"]))
                 path = arg.get("path") if isinstance(arg, dict) else link_path(arg) or display(arg)
+                if not isinstance(path, str):
+                    raise ExpressionError("A file link requires a path.")
                 return any(equal(item, Link(path)) for item in value["links"])
             self.spend(len(value["tags"]) * len(args))
             return any(

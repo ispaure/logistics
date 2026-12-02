@@ -28,8 +28,8 @@ from .base_config import (
     property_key,
     sort_keys,
 )
-from .base_expression import Evaluation, ExpressionError, Link, compile_expression, display, equal
-from .notes import MARKDOWN, MAX_NOTE
+from .base_expression import Evaluation, ExpressionError, Link, compile_expression, display, equal, instant
+from .notes import MARKDOWN, MAX_NOTE, operation
 
 PAGE = 40
 FILE_KEYS = (
@@ -107,7 +107,7 @@ def ordering(value):
     if isinstance(value, (int, float)):
         return (1, value)
     if isinstance(value, date):
-        return (2, value.isoformat())
+        return (2, instant(value))
     return (3, display(value).casefold())
 
 
@@ -236,19 +236,42 @@ class BaseSession:
         return self.data["views"][self.index]
 
     def refresh(self, cancelled):
-        self.records = tuple(
+        self.records = list(
             self.library.connection_index.files(self.library, visible=self.visible, cancelled=cancelled)
         )
         self.projection = None
+
+    def refresh_base_entry(self, cancelled):
+        """Changing this configuration only affects the base's own file metadata."""
+        from .catalog import allowed
+
+        path = self.resource.path
+        if not allowed(self.library, path, self.visible):
+            return False
+        for index, old in enumerate(self.records):
+            if old["path"] == path:
+                try:
+                    with operation(self.library.provider, cancelled):
+                        entry = self.library.entry(path)
+                except (FileNotFoundError, NotADirectoryError):
+                    return False
+                if entry.get("directory") or entry.get("hidden"):
+                    return False
+                self.records[index] = dict(old, size=entry.get("size"), revision=entry.get("revision"),
+                                           mtime=entry.get("modified"), ctime=entry.get("created"))
+                self.projection = None
+                return True
+        return False
 
     def query(self, cancelled):
         if self.data is None:
             return
         self.error = ""
         try:
-            changes = self.library.connection_index.changes
-            generation, invalidated = changes(self.generation)
-            if self.records is None or invalidated is None or invalidated:
+            generation, invalidated = self.library.connection_index.changes(self.generation)
+            if self.records is None or invalidated is None:
+                self.refresh(cancelled)
+            elif invalidated and (invalidated != {self.resource.path} or not self.refresh_base_entry(cancelled)):
                 self.refresh(cancelled)
             self.generation = generation
             if self.projection is None:

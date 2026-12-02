@@ -4,7 +4,7 @@ from datetime import datetime
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
-from unittest.mock import Mock
+from unittest.mock import Mock, patch
 
 from commonUtils.formats.markdown import parse_properties, split_frontmatter
 from commonUtils.persistence.text import decode_bytes
@@ -214,6 +214,30 @@ class BaseTests(unittest.TestCase):
         self.assertIn("2 files", card["text"])
         self.assertIn("Waiting", card["text"])
         self.assertNotIn("Hidden", card["text"])
+
+    def test_configuration_saves_restat_the_base_and_reuse_detached_note_metadata(self):
+        from features.notes_library.connection_index import ConnectionIndex
+
+        index = self.lib.connection_index = ConnectionIndex()
+        with patch.object(index, "files", wraps=index.files) as inventory:
+            self.session.model()
+            source = 'views:\n  - type: table\n    filters: file.ext == "base"\n    order: [file.size]\n'
+            model = self.session.command("source", {"source": source})
+            expected_size = len((self.root / self.resource.path).read_bytes())
+            self.assertEqual(model["rows"][0]["cells"][0]["text"], str(expected_size))
+            self.assertEqual(inventory.call_count, 1)
+            index.invalidate("Work/A.md")
+            self.session.model()
+            self.assertEqual(inventory.call_count, 2)
+
+    def test_dates_compare_by_instant_and_invalid_formula_names_have_a_diagnostic(self):
+        now = datetime.fromisoformat("2026-04-20T16:00:00+00:00")
+        row = Evaluation({"due": now, "fields": ["due"]}, {}, {}, {}, now, [100])
+        self.assertTrue(row.evaluate(compile_expression('due < date("2026-04-20T13:00:00-04:00")')))
+        self.assertTrue(row.evaluate(compile_expression('date(due) == now()')))
+        self.assertTrue(row.evaluate(compile_expression('date("2026-04-19") < now()')))
+        with self.assertRaisesRegex(ExpressionError, "formula name"):
+            row.evaluate(compile_expression('formula[fields]'))
 
     def test_manual_group_order_empty_groups_limit_unknown_and_bounded_filters(self):
         doc = configuration(SOURCE)
