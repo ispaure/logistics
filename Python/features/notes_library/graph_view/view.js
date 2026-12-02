@@ -98,21 +98,26 @@ function guard() {
   const sent = ++tokenGeneration;
   send("ping", {serial: sent});
   watchdog = setTimeout(() => {
-    if (closed)
-      return;
-    worker.terminate();
-    worker = null;
-    loadedScene = false;
-    moving = false;
-    notice("Search took too long. Edit the filter or reset settings to reload.");
-    xy = null;
-    names = [];
-    labels.replaceChildren();
-    canvas.style.visibility = "hidden";
-    $("listItems").replaceChildren();
-    $("count").textContent = "";
-    selection({i: -1, node: null, nearby: []});
+    if (!closed) failWorker("Search took too long. Edit the filter or reset settings to reload.");
   }, 8000);
+}
+function failWorker(message) {
+  clearTimeout(watchdog);
+  worker?.terminate();
+  worker = null;
+  xy = null;
+  names = [];
+  loadedScene = moving = waitTick = false;
+  first = true;
+  visibleLinks = 0;
+  commands.length = 0;
+  graphics?.scene({count: 0, edgeCount: 0, attributes: new Float32Array(), endpoints: new Uint32Array()});
+  canvas.style.visibility = "hidden";
+  labels.replaceChildren();
+  $("listItems").replaceChildren();
+  $("count").textContent = $("range").textContent = "";
+  selection({i: -1, node: null, nearby: []});
+  notice(message);
 }
 function changed() {
   clearTimeout(timer);
@@ -214,14 +219,14 @@ function zoom(factor, x = 0, y = 0) {
 function startWorker() {
   const url =
       URL.createObjectURL(new Blob([$("workerSource").textContent], {type: "text/javascript"}));
-  worker = new Worker(url);
+  const nextWorker = new Worker(url);
+  worker = nextWorker;
   URL.revokeObjectURL(url);
   worker.onerror = () => {
-    notice("The graph worker stopped. Refresh the library.");
-    moving = false;
+    if (!closed && worker === nextWorker) failWorker("The graph worker stopped. Refresh the library.");
   };
   worker.onmessage = ({data: m}) => {
-    if (closed)
+    if (closed || worker !== nextWorker)
       return;
     switch (m.kind) {
       case "pong":
@@ -234,16 +239,7 @@ function startWorker() {
         queue(m.kind);
         break;
       case "failure":
-        xy = null;
-        names = [];
-        moving = false;
-        loadedScene = false;
-        canvas.style.visibility = "hidden";
-        labels.replaceChildren();
-        $("listItems").replaceChildren();
-        $("count").textContent = "";
-        selection({i: -1, node: null, nearby: []});
-        notice(m.message);
+        failWorker(m.message);
         break;
       case "invalid":
         $("timeline").textContent = "Play creation history";

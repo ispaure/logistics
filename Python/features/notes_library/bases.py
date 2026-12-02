@@ -28,8 +28,8 @@ from .base_config import (
     property_key,
     sort_keys,
 )
-from .base_expression import Evaluation, ExpressionError, Link, compile_expression, display, equal
-from .notes import MARKDOWN, MAX_NOTE
+from .base_expression import Evaluation, ExpressionError, Link, compile_expression, display, equal, instant
+from .notes import MARKDOWN, MAX_NOTE, operation
 
 PAGE = 40
 FILE_KEYS = (
@@ -107,7 +107,7 @@ def ordering(value):
     if isinstance(value, (int, float)):
         return (1, value)
     if isinstance(value, date):
-        return (2, value.isoformat())
+        return (2, instant(value))
     return (3, display(value).casefold())
 
 
@@ -129,6 +129,8 @@ class Projection:
     def __init__(self, data, view, records, root, context_path, cancelled):
         self.rows, self.errors = [], set()
         self.columns, self.available = column_names(view), set(FILE_KEYS)
+        if "properties" in data and not isinstance(data["properties"], Mapping):
+            raise ValueError("Properties configuration must be a YAML mapping.")
         sort = sort_keys(view)
         groups = view.get("groupBy")
         group_key = None
@@ -236,19 +238,42 @@ class BaseSession:
         return self.data["views"][self.index]
 
     def refresh(self, cancelled):
-        self.records = tuple(
+        self.records = list(
             self.library.connection_index.files(self.library, visible=self.visible, cancelled=cancelled)
         )
         self.projection = None
+
+    def refresh_base_entry(self, cancelled):
+        """Changing this configuration only affects the base's own file metadata."""
+        from .catalog import allowed
+
+        path = self.resource.path
+        if not allowed(self.library, path, self.visible):
+            return False
+        for index, old in enumerate(self.records):
+            if old["path"] == path:
+                try:
+                    with operation(self.library.provider, cancelled):
+                        entry = self.library.entry(path)
+                except (FileNotFoundError, NotADirectoryError):
+                    return False
+                if entry.get("directory") or entry.get("hidden"):
+                    return False
+                self.records[index] = dict(old, size=entry.get("size"), revision=entry.get("revision"),
+                                           mtime=entry.get("modified"), ctime=entry.get("created"))
+                self.projection = None
+                return True
+        return False
 
     def query(self, cancelled):
         if self.data is None:
             return
         self.error = ""
         try:
-            changes = self.library.connection_index.changes
-            generation, invalidated = changes(self.generation)
-            if self.records is None or invalidated is None or invalidated:
+            generation, invalidated = self.library.connection_index.changes(self.generation)
+            if self.records is None or invalidated is None:
+                self.refresh(cancelled)
+            elif invalidated and (invalidated != {self.resource.path} or not self.refresh_base_entry(cancelled)):
                 self.refresh(cancelled)
             self.generation = generation
             if self.projection is None:
@@ -276,7 +301,7 @@ class BaseSession:
         model.update(
             views=[str(v.get("name", "Untitled")) for v in self.data["views"]],
             index=self.index,
-            layout=view.get("type", "table"),
+            layout=str(view.get("type", "table")),
             globalFilter=dump_yaml(self.data["filters"]) if "filters" in self.data else "",
             viewFilter=dump_yaml(view["filters"]) if "filters" in view else "",
         )
@@ -288,7 +313,8 @@ class BaseSession:
         start = self.page * PAGE
         sizes = view.get("columnSize") or {}
         sizes = (
-            {property_key(k): v for k, v in sizes.items() if isinstance(k, str) and isinstance(v, int)}
+            {property_key(k): v for k, v in sizes.items()
+             if isinstance(k, str) and 0 < len(k) <= 512 and isinstance(v, int)}
             if isinstance(sizes, Mapping)
             else {}
         )
@@ -338,10 +364,15 @@ class BaseSession:
         return model
 
     def target(self, args):
+        from .catalog import allowed
+
         index = args.get("row")
         if type(index) is not int or self.projection is None or not 0 <= index < len(self.projection.rows):
             raise ValueError("Refresh the base and select a row.")
-        return self.projection.rows[index]
+        row = self.projection.rows[index]
+        if not allowed(self.library, row.record["path"], self.visible):
+            raise ValueError("This file is no longer visible in the library. Refresh the base.")
+        return row
 
     def property(self, args):
         row = self.target(args)

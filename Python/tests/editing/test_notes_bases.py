@@ -4,7 +4,7 @@ from datetime import datetime
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
-from unittest.mock import Mock
+from unittest.mock import Mock, patch
 
 from commonUtils.formats.markdown import parse_properties, split_frontmatter
 from commonUtils.persistence.text import decode_bytes
@@ -173,6 +173,14 @@ class BaseTests(unittest.TestCase):
         self.assertEqual(path.read_bytes(), NEW_BASE)
         self.assertEqual(self.session.command("refresh", {})["views"], ["Table"])
 
+    def test_visible_parent_is_rechecked_before_acting_on_a_cached_row(self):
+        self.session.model()
+        self.session.visible = lambda path, **kwargs: path != "Work"
+        before = (self.root / "Work/C.md").read_bytes()
+        with self.assertRaisesRegex(ValueError, "no longer visible"):
+            self.session.command("property", {"row": 0, "column": "state", "value": "Closed"})
+        self.assertEqual((self.root / "Work/C.md").read_bytes(), before)
+
     def test_canvas_embedding_context_named_view_and_visibility(self):
         args = dict(visible=lambda p, **kw: not p.endswith("C.md"), cancelled=lambda: False)
         card = base_card(
@@ -186,6 +194,60 @@ class BaseTests(unittest.TestCase):
                 "diagnostic"
             ]
         )
+
+    def test_shared_dispatch_and_canvas_read_the_real_index_and_note_revisions(self):
+        from features.notes_library.canvas_surface import preview_card
+        from features.notes_library.connection_index import ConnectionIndex
+        from features.notes_library.preparation import prepare_document
+
+        self.lib.connection_index = ConnectionIndex()
+        board = self.lib.create("Board", parent="Work", extension="canvas")
+        prepared = prepare_document(self.lib, self.resource.path)
+        self.addCleanup(prepared.close)
+        self.assertEqual(prepared.kind, "base")
+        visible = lambda path, **kwargs: True
+        session = BaseSession(self.lib, prepared.resource, prepared.snapshot, visible=visible)
+        model = session.model()
+        self.assertEqual([r["name"] for r in model["rows"]], ["C.md", "B.md", "A.md"])
+        session.command("property", {"row": 0, "column": "state", "valueType": "text", "value": "Hidden"})
+        card = preview_card(self.lib, board, "Work/Inventory.base", "#Work", visible=visible, cancelled=lambda: False)
+        self.assertIn("2 files", card["text"])
+        self.assertIn("Waiting", card["text"])
+        self.assertNotIn("Hidden", card["text"])
+
+    def test_configuration_saves_restat_the_base_and_reuse_detached_note_metadata(self):
+        from features.notes_library.connection_index import ConnectionIndex
+
+        index = self.lib.connection_index = ConnectionIndex()
+        with patch.object(index, "files", wraps=index.files) as inventory:
+            self.session.model()
+            source = 'views:\n  - type: table\n    filters: file.ext == "base"\n    order: [file.size]\n'
+            model = self.session.command("source", {"source": source})
+            expected_size = len((self.root / self.resource.path).read_bytes())
+            self.assertEqual(model["rows"][0]["cells"][0]["text"], str(expected_size))
+            self.assertEqual(inventory.call_count, 1)
+            index.invalidate("Work/A.md")
+            self.session.model()
+            self.assertEqual(inventory.call_count, 2)
+
+    def test_dates_compare_by_instant_and_invalid_formula_names_have_a_diagnostic(self):
+        now = datetime.fromisoformat("2026-04-20T16:00:00+00:00")
+        row = Evaluation({"due": now, "fields": ["due"]}, {}, {}, {}, now, [100])
+        self.assertTrue(row.evaluate(compile_expression('due < date("2026-04-20T13:00:00-04:00")')))
+        self.assertTrue(row.evaluate(compile_expression('date(due) == now()')))
+        self.assertTrue(row.evaluate(compile_expression('date("2026-04-19") < now()')))
+        with self.assertRaisesRegex(ExpressionError, "duration arithmetic"):
+            row.evaluate(compile_expression('now() + "1 day"'))
+        with self.assertRaisesRegex(ExpressionError, "formula name"):
+            row.evaluate(compile_expression('formula[fields]'))
+
+    def test_invalid_display_settings_still_expose_the_source_for_repair(self):
+        source = "properties: [wrong]\nviews: [{name: Repairs, type: table}]\n"
+        model = self.session.command("source", {"source": source})
+        self.assertIn("YAML mapping", model["error"])
+        self.assertEqual(model["source"], self.session.snapshot.text)
+        self.assertEqual(model["views"], ["Repairs"])
+        self.assertFalse(self.session.command("source", {"source": SOURCE})["error"])
 
     def test_manual_group_order_empty_groups_limit_unknown_and_bounded_filters(self):
         doc = configuration(SOURCE)

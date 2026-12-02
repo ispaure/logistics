@@ -79,6 +79,14 @@ class GraphTests(unittest.TestCase):
 
     def test_edit_updates_only_the_changed_note_and_affected_neighbors(self):
         catalog = Catalog(self.library, self.visible).scan(lambda: False)
+        entry = self.library.entry("Library/A.md")
+        with patch.object(
+            self.library, "entry", side_effect=AssertionError("Redundant stat")
+        ):
+            note = self.library.connection_index.note(
+                self.library, "Library/A.md", entry=entry
+            )
+            self.assertEqual(note["revision"], entry["revision"])
         (self.root / "A.md").write_text("[[Orphan]]")
         self.library.connection_index.invalidate("Library/A.md")
         with patch.object(self.library, "read", wraps=self.library.read) as read:

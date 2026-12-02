@@ -8,7 +8,6 @@ from unittest.mock import AsyncMock, patch
 
 from commonUtils.testing.stages import TestStage
 from features.notes_library.base_config import NEW_BASE
-from features.notes_library.mobile.library_base import LibraryBase
 from mobile.obsidian import open_vault
 from mobile_build.tests.support import notes as fixtures
 
@@ -21,14 +20,12 @@ class MobileBaseTests(TestCase):
 
     async def open_editor(self):
         browser = await open_vault(self.app, self.provider, "Vault")
-        path = "Vault/Grid.base"
-        (self.root / path).write_bytes(NEW_BASE)
-        # Exercise the same admission guard the shared dispatcher calls. Supply the
-        # detached catalog contract so the test is also runnable in the Bases checkout.
-        index = browser.library.connection_index
-        for name, value in [("files", []), ("changes", (0, set())), ("invalidate", None)]:
-            self.enterContext(patch.object(index, name, create=True, return_value=value))
-        self.assertTrue(await browser.open_embedded(path, LibraryBase.open))
+        path = browser.library.create("Grid", extension="base")
+        self.assertTrue(await browser.open_note(path))
+        self.assertEqual(browser.embedded.kind, "base")
+        names = {row["name"] for row in browser.embedded.model["rows"]}
+        self.assertTrue({"Home.md", "Plan.MD", "Grid.base"} <= names)
+        self.assertNotIn("private.md", names)
         return browser, path
 
     def test_save_and_conflict_keep_the_presented_revision_and_draft(self):
