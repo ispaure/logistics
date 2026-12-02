@@ -37,6 +37,8 @@ Source types include JSON/JSONC, JS/MJS/CJS, CSS, TXT, CSV, YAML/YML, TOML, INI,
 
 ## JSON data views in Notes Library
 
+For standalone `.base` documents, see [Tables and properties in a base](bases.md). The data views below are embedded in Markdown.
+
 Supported `dataviewjs` blocks run automatically in reading mode and leave the authored block intact. Reopen the note to reload changed data. For `data/items.json` use
 
 ```dataviewjs
