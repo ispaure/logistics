@@ -144,6 +144,9 @@ class SceneManager:
         host.scene_manager = self
         host.workspace.window_owners = self.owners
         host.workspace.window_id = key
+        if key == 'primary':
+            host.preferences.changed = self.preferences_changed
+            host.recent_documents.changed = self.recent_changed
         for session in host.workspace.sessions.values():
             # Restored manifests carry no live views. The first window to restore
             # a resource retains its writer; another keeps an unavailable entry.
@@ -151,6 +154,44 @@ class SceneManager:
                 self.owners.claim(key, session.identity, private=session.private_access)
             except ValueError:
                 pass
+
+    def preferences_changed(self, origin, keys):
+        origin = origin or self.app
+        for host in tuple(self.owners.hosts.values()):
+            if host is not origin:
+                host.loop.call_soon(self.refresh_preferences, host, keys)
+
+    @staticmethod
+    def refresh_preferences(host, keys):
+        if not host.active_host:
+            return
+        settings = host.routes.screens['settings']
+        if (host.native_host.state.destination == 'settings'
+                and (not settings or settings[-1][0] == 'settings-category')):
+            host.show_settings(present=False, preserve_category=True)
+            host.routes.render('settings')
+        from .font_scaling import FONT_KEYS, refresh
+        if keys.intersection((*FONT_KEYS, 'markdown_justify', 'epub_justify')):
+            refresh(host)
+        if keys & {'accent_hue', 'accent_saturation', 'notebook_paper_appearance'}:
+            host.refresh_native_theme()
+        if 'seasonal_snow' in keys:
+            host.seasonal_snow.refresh()
+        folder = host.__dict__.get('_folder_controller')
+        if 'workspace_folder_view' in keys and folder is not None and folder.folder_picker_view is not None:
+            folder._style_folder_view_toggle()
+            folder.update_folder_list(folder.folder_all_choices)
+
+    def recent_changed(self):
+        if len(self.owners.hosts) > 1:
+            self.app.loop.call_soon(self.refresh_recent)
+
+    def refresh_recent(self):
+        for host in tuple(self.owners.hosts.values()):
+            if host.active_host and host.native_host.state.destination == 'documents':
+                hub = host.hub_controller()
+                if getattr(hub, 'documents_view', None) == 'Recent':
+                    hub.refresh_document_list()
 
     def new_window(self, widget=None, *, origin=None, workspace_id=None, **kwargs):
         self.reconcile_scenes()
@@ -502,8 +543,8 @@ class SceneManager:
     def make_host(self, identifier):
         from .app import LogisticsMobile
         host = object.__new__(workspace_class())
-        # Only application infrastructure is shared. Feature state, callbacks,
-        # routes, native containers, preferences and drafts belong to this host.
+        # Startup binds a shared settings and history store. Routes, native
+        # containers, drafts and credential state belong to this host.
         for field in ('factory', '_impl', '_paths', '_app_name', 'metadata', '_formal_name',
                       '_app_id', '_author', '_version', '_home_page', '_description', '_windows', '_commands'):
             setattr(host, field, getattr(self.app, field))

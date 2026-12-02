@@ -103,6 +103,11 @@ class FolderController(FolderHubUI):
     def discovery_snapshot(self):
         from features.rclone.transfers.mobile.jobs import resolved_job
 
+        if self.ordinary_window:
+            jobs = self.app.original_window().mirror_store().jobs
+            return FolderDiscoverySnapshot(private_root=self.private_root,
+                jobs=deepcopy({key: job for key, job in jobs.items() if not job['crypt']}),
+                remote_names=(), retained_packages=(), crypt_locations=(), crypt_roots={})
         client = getattr(self, "cloud_client", None)
         return FolderDiscoverySnapshot(
             private_root=self.private_root,
@@ -128,6 +133,10 @@ class FolderController(FolderHubUI):
         self.folder_hub_error = message[:300]
         if hasattr(self, "folder_loading_status"):
             self.set_folder_loading("Refresh failed: " + self.folder_hub_error)
+
+    @property
+    def ordinary_window(self):
+        return getattr(self.app, 'window_id', 'primary') != 'primary'
 
     _impl = HostAttribute("_impl")
     active_host = HostAttribute("active_host")

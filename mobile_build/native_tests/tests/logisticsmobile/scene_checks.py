@@ -14,6 +14,7 @@ from commonUtils.testing.stages import TestStage
 TEST_STAGE = TestStage.REGRESSION
 import asyncio
 import os
+from types import SimpleNamespace
 
 
 def side_by_side(first, second):
@@ -74,6 +75,36 @@ async def exercise_scenes(app):
         if required:
             assert app.scene_geometry['side_by_side'], app.scene_geometry
     assert child.routes is not app.routes and child.editor is not app.editor
+    from services.documents.locations import collection_path
+    local = collection_path(app.private_root)
+    local.mkdir(parents=True, exist_ok=True)
+    path = local / 'Duo shared recent.txt'
+    path.write_text('Ordinary file shared between windows.')
+    source = dict(type='local', path=str(path))
+    try:
+        app.recent_documents.remember_file(SimpleNamespace(kind='text', title=path.name), source)
+        child.show_documents_hub(collection='Recent')
+        assert any(item.title == path.name for item, _ in child.hub_controller().recent_items())
+        child.show_locations()
+        folder = child.folder_controller()
+        assert folder.folder_picker_view is not None and folder.folder_picker_view.window == child.main_window
+        assert set(folder.folder_source_buttons) == {'Local'}
+        assert set(folder.folder_local_buttons) == {'Rclone', 'Others'}
+    finally:
+        app.recent_documents.forget('file-reference', app.recent_documents.reference_id(
+            app.recent_documents.normalize_source(source)))
+        path.unlink()
+    before_font = app.preferences.values['text_font_size']
+    after_font = '20' if before_font == '18' else '18'
+    child.show_settings()
+    child.settings_navigation.choose('Text')
+    try:
+        app.preferences.save(text_font_size=after_font)
+        await asyncio.sleep(0)
+        assert child.text_font_size_choice.value == after_font
+    finally:
+        app.preferences.save(text_font_size=before_font)
+    child.show_documents(resume=True)
     original = app.current.id
     original_text = app.editor.value
     app.editor.value = 'Original window draft\n'

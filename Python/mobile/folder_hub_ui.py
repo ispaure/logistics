@@ -161,9 +161,6 @@ class FolderHubUI(WorkspacesScreen):
         self.discovery.invalidate()
 
     def show_folder_picker(self, *, initialize=True):
-        browser = getattr(self.app, 'ordinary_scene_browser', None)
-        if browser is not None:
-            return browser().show_root()
         if initialize and getattr(self, 'folder_source', 'Local') != 'Local':
             self.start_cloud_restore()
         box = self.folder_picker_or_error()
@@ -196,6 +193,8 @@ class FolderHubUI(WorkspacesScreen):
                 style=Pack(direction=COLUMN, margin=12, flex=1))
 
     def network_share_remotes(self):
+        if self.ordinary_window:
+            return set()
         import json
         associations = (json.loads(self.preferences.values['remote_packages'])
                         + self.retained_credential_associations()
@@ -207,6 +206,8 @@ class FolderHubUI(WorkspacesScreen):
                 for remote in item['remotes']}
 
     def change_folder_source(self, source):
+        if self.ordinary_window and source != 'Local':
+            return
         if source != 'Local' and not self.app.require_feature('rclone'):
             return
         # Source names and lock states need credentials, not a remote browser.
@@ -260,6 +261,8 @@ class FolderHubUI(WorkspacesScreen):
             if key not in seen:
                 seen.add(key)
                 add('Browse ' + copy['source'], lambda copy=copy: self.open_picker_folder(copy))
+        if self.ordinary_window:
+            return actions
         if entry['kind'] == 'job':
             add('Pull…', lambda: self.start_mirror_pull(entry['value']), needs_idle=True)
             add('Push…', lambda: self.start_mirror_review(entry['value']), needs_idle=True)
@@ -308,7 +311,7 @@ class FolderHubUI(WorkspacesScreen):
         return await self.open_picker_folder(folder_browse_copy(entry, self.folder_source))
 
     async def open_picker_folder(self, entry):
-        if not self.active_host:
+        if not self.active_host or (self.ordinary_window and entry['source'] != 'Local'):
             return False
         from .files_ui import local_read_available
         offline = entry['source'] == 'Local' or (entry['source'] == 'LocalCrypt'
@@ -368,11 +371,14 @@ class FolderHubUI(WorkspacesScreen):
                             resume=lambda: self.open_picker_folder(entry)):
                         return False
         if kind == 'job':
-            job = self.mirror_store().jobs.get(value)
+            owner = self.app.original_window().transfer_controller() if self.ordinary_window else self
+            job = owner.mirror_store().jobs.get(value)
             if job is None:
                 status.text = 'This folder mapping is no longer available. Choose another workspace.'
                 return False
             if job['crypt']:
+                if self.ordinary_window:
+                    return False
                 return await self.open_mirror_copy(value)
             value = job['target']
             kind = 'local'

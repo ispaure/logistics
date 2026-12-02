@@ -126,6 +126,53 @@ class NativeBrowserTests(unittest.TestCase):
 
         app.loop.run_until_complete(exercise())
 
+    def test_protected_comic_thumbnail_uses_inherited_archive_password(self):
+        from contextlib import contextmanager
+        from zipfile import ZipFile
+        from commonUtils.archives.zip_access import ArchivePasswordError
+        from commonUtils.runtime.resources.local import LocalFiles
+        from mobile.browser_preview import LocalThumbnails
+        from mobile_build.native_tests.tests.logisticsmobile.browser_thumbnail_checks import png
+        from mobile_build.tests.support.app import create_app
+        from services.documents.mobile_reading import DocumentReadCapabilities
+        from services.documents.zip_passwords import password_from_ini
+
+        app = create_app(self)
+        cover = png(24, (22, 88, 110))
+        attempts = []
+
+        class ProtectedCopy(LocalFiles):
+            private = True
+            document_capabilities = DocumentReadCapabilities(
+                private=True, writable=False, credential_bound=True, offline=True)
+
+            @contextmanager
+            def open_archive(self, path, password=None):
+                attempts.append(password)
+                if password != 'fixture-password':
+                    raise ArchivePasswordError('Archive password required or incorrect.')
+                with ZipFile(self.root / path) as archive:
+                    yield archive
+
+            def archive_password(self, path, *, cancelled):
+                return password_from_ini((self.root / 'remoteConfig.ini').read_bytes())[0]
+
+            def thumbnail(self, path, size, *, member, password, cancelled):
+                with self.open_archive(path, password) as archive:
+                    return archive.read(member)
+
+        provider = ProtectedCopy(app.private_root)
+        (provider.root / 'remoteConfig.ini').write_text('[LogisticsZIP]\narchive_password=fixture-password\n')
+        (provider.root / 'Nested').mkdir()
+        with ZipFile(provider.root / 'Nested/Book.cbz', 'w') as archive:
+            archive.writestr('001.png', cover)
+        row = provider.entry('Nested/Book.cbz')
+        self.assertEqual(LocalThumbnails(provider, None, '').load(row, (120, 120), lambda: False), cover)
+        self.assertEqual(attempts, ['', 'fixture-password', 'fixture-password'])
+        attempts.clear()
+        self.assertEqual(LocalThumbnails(provider, None, 'wrong').load(row, (120, 120), lambda: False), b'')
+        self.assertEqual(attempts, ['wrong'])
+
     def test_automatic_image_previews_exclude_private_local_subclasses(self):
         from base64 import b64decode
         from commonUtils.runtime.resources.local import LocalFiles

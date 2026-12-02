@@ -10,6 +10,7 @@ __email__ = "marcandre.voyer@gmail.com"
 __status__ = "Production"
 
 import asyncio
+from base64 import b64decode
 from io import BytesIO
 import json
 from pathlib import Path
@@ -274,7 +275,7 @@ async def exercise_browser_thumbnails(app):
           mixed_items=165, peak_decoders=2, formats=list(contents))), flush=True)
 
 
-async def exercise_locked_thumbnails(app, provider, label):
+async def exercise_locked_thumbnails(app, provider, label, fixture):
     """Keep one decode in flight across the real credential lock."""
     from shutil import rmtree
     folder = 'p8-thumbnail-lock'
@@ -283,6 +284,11 @@ async def exercise_locked_thumbnails(app, provider, label):
     contents = mixed_content()
     for name, data in contents.items():
         provider.create_file(folder + '/' + name, BytesIO(data))
+    example = 'configured-password-cover.cbz'
+    comic = f'{folder}/{example}'
+    provider.create_file(folder + '/remoteConfig.ini',
+                         BytesIO(b'[LogisticsZIP]\narchive_password=synthetic-archive-password\n'))
+    provider._physical(comic).write_bytes(b64decode(fixture['copies']['encrypted.cbz']['ciphertext']))
     assert await app.show_files(location=(label, folder)), app.file_status.value
     browser = app.file_browser
     gate, started = Event(), Event()
@@ -306,7 +312,43 @@ async def exercise_locked_thumbnails(app, provider, label):
 
     try:
         browser.show_tiles()
-        await expect_formats(browser, contents, 'Unlocked LocalCrypt thumbnails did not render')
+        await expect_formats(browser, [*contents, example], 'Unlocked LocalCrypt thumbnails did not render')
+        entry = next(item for item in browser.entries if item.label == example)
+        await browser.activate_entry(entry)
+        reader = app.private_sessions.active
+        assert reader is not None and reader.session.title == example
+        session_id = reader.session.id
+        app.show_documents_hub(collection='Recent')
+        hub = app.hub_controller()
+
+        def comic_cover(section):
+            media = getattr(section, '_document_card_media', None)
+            return next((artwork._document_cover for source, artwork, *_ in media.private_artwork
+                         if source['key'] == comic and getattr(artwork, '_document_cover', None)), None) if media else None
+
+        await wait_for(lambda: comic_cover(hub.document_recent_list), 'Recent hid the password-protected CBZ cover')
+        from mobile.favourites import favourite_resource
+        await favourite_resource(app, provider, comic, kind='file')
+        app.show_documents_hub(collection='Favourites')
+        await wait_for(lambda: comic_cover(hub.document_favourites_list),
+                       'Favourites hid the password-protected CBZ cover')
+        favourite = comic_cover(hub.document_favourites_list)
+        search = hub.search
+        hub.open_document_search(scope='copies')
+        hub.document_search.value = example
+
+        def search_cover():
+            media = search.view._media
+            return next((artwork.children[0] for _, source, artwork, fallback in media.rows
+                         if source.get('key') == comic and artwork.children[0] is not fallback), None) if media else None
+
+        await wait_for(search_cover, 'Search hid the password-protected CBZ cover')
+        found = search_cover()
+        hub.close_document_search()
+        assert found.image is None
+        assert app.close_session(session_id)
+        assert await app.show_files(location=(label, folder)), app.file_status.value
+        browser.show_tiles()
         assert not browser.icons and not browser.work.decoded
         with patch.object(type(browser.thumbnails), 'load', delayed):
             await asyncio.to_thread(provider.create_file, folder + '/080-delayed.png', BytesIO(png(18, (70, 20, 220))))
@@ -322,8 +364,10 @@ async def exercise_locked_thumbnails(app, provider, label):
             assert browser.closed and not browser.icons and not browser.work.decoded
             assert not browser._tile_previews and not len(browser.native_list.data)
             assert all(image.image is None for image in prior_tiles)
+            assert favourite.image is None
             assert not source.can_publish()
             print('LOGISTICS_NATIVE_DETAIL=' + json.dumps(dict(localcrypt_thumbnails='passed',
+                  configured_password_surfaces=['browser', 'recent', 'favourites', 'search'],
                   late_result_discarded=True)), flush=True)
     finally:
         gate.set()

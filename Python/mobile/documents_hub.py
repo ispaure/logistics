@@ -418,7 +418,8 @@ class DocumentsHub:
 
     async def clear_recent_documents(self, widget=None, **kwargs):
         try:
-            self.app.credential_document_lists.clear_recent()
+            if self.window_id == 'primary':
+                self.app.credential_document_lists.clear_recent()
             self.recent_documents.clear()
             notes = getattr(self.app, 'vault_browser', None)
             if notes is not None:

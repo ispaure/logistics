@@ -12,6 +12,8 @@ __status__ = "Production"
 import base64
 from functools import lru_cache
 from pathlib import Path
+from zipfile import BadZipFile
+from commonUtils.archives.zip_access import ArchivePasswordError
 from commonUtils.runtime.operations import check_cancelled
 from contextlib import closing
 from commonUtils.runtime.resources.content import ProviderContent
@@ -86,7 +88,7 @@ class LocalThumbnails:
     def load(self, row, size, cancelled):
         try:
             return self._load(row, size, cancelled)
-        except (OSError, ValueError):
+        except (ArchivePasswordError, BadZipFile, OSError, ValueError):
             return b''
 
     def _load(self, row, size, cancelled):
@@ -120,18 +122,30 @@ class LocalThumbnails:
             return data if provider.entry(path)['revision'] == row['revision'] else b''
 
 
+def reference_thumbnail(app, reference, client, size, cancelled, *, dark_notebooks=False):
+    from .file_items import _resolve_reference
+
+    check_cancelled(cancelled)
+    item, release = _resolve_reference(app, reference)
+    try:
+        return LocalThumbnails(item.provider, client, '', dark_notebooks=dark_notebooks).load(
+            item.validate(), size, cancelled)
+    finally:
+        release()
+
+
 def callbacks(provider, client, password=''):
-    def source(row, cancelled):
+    def source(row, cancelled, password=password):
         return ProviderContent(provider, row['path'], password=password, cancelled=cancelled)
 
-    def thumbnail(row, size, cancelled):
+    def render_thumbnail(row, size, cancelled, password):
         check_cancelled(cancelled)
         suffix = Path(row['path']).suffix.lower()
         native_thumbnail = getattr(provider, 'thumbnail', None)
         if native_thumbnail is not None:
             member = ''
             if suffix in ARCHIVE_SUFFIXES:
-                with closing(source(row, cancelled)) as content:
+                with closing(source(row, cancelled, password)) as content:
                     if suffix == '.epub':
                         from features.books.epub import EPUBBook
                         member = EPUBBook(row['path'], source=content).cover_path()
@@ -167,18 +181,16 @@ def callbacks(provider, client, password=''):
             # Ordinary ZIP/EPUB cover bytes also stay in memory.
             member_data = None
             if suffix in {'.zip', '.cbz'}:
-                from zipfile import ZipFile
                 from commonUtils.archives.zip_access import open_archive
                 from features.comics.collection.pages import page_names
                 with provider.open(row['path']) as stream:
-                    opener = open_archive(stream, password=password) if password else ZipFile(stream)
-                    with opener as archive:
+                    with open_archive(stream, password=password) as archive:
                         pages = page_names(archive)
                         if pages and archive.getinfo(pages[0]).file_size <= 8 * 1024 * 1024:
                             member_data = archive.read(pages[0])
             elif suffix == '.epub':
                 from features.books.epub import EPUBBook
-                with closing(source(row, cancelled)) as content:
+                with closing(source(row, cancelled, password)) as content:
                     book = EPUBBook(row['path'], source=content)
                     cover = book.cover_path()
                     if cover is not None:
@@ -192,6 +204,22 @@ def callbacks(provider, client, password=''):
                                   width=size[0], height=size[1])
         check_cancelled(cancelled)
         return base64.b64decode(data['data'], validate=True)
+
+    def thumbnail(row, size, cancelled):
+        try:
+            return render_thumbnail(row, size, cancelled, password)
+        except ArchivePasswordError:
+            # A protected offline comic inherits its password through the
+            # same credential-bound provider that already owns the file.
+            configured = getattr(provider, 'archive_password', None)
+            capabilities = getattr(provider, 'document_capabilities', None)
+            if (password or not getattr(capabilities, 'credential_bound', False) or configured is None
+                    or Path(row['path']).suffix.lower() not in {'.cbz', '.zip'}):
+                raise
+            resolved = configured(row['path'], cancelled=cancelled)
+            if not resolved:
+                raise
+            return render_thumbnail(row, size, cancelled, resolved)
 
     def details(row, cancelled):
         check_cancelled(cancelled)

@@ -67,10 +67,23 @@ def session_source(app, session):
     return dict(type='local')
 
 
-def document_preview_source(session):
-    if session.private_access:
+def document_preview_source(session, *, app=None):
+    source = getattr(session, 'source', None) or getattr(session, 'history_source', None)
+    if not session.private_access and source is not None:
+        return source
+    if session.kind != 'comic':
         return None
-    return getattr(session, 'source', None) or getattr(session, 'history_source', None)
+    source = getattr(session, 'cache_source', None)
+    if source is None and app is not None and session.provider == 'provider-session':
+        manager = getattr(app, 'private_sessions', None)
+        if manager is not None and manager.available(session.id):
+            owner = manager.controllers[session.id]
+            reader = owner.crypt_reader
+            try:
+                source = file_source(app, owner._crypt_reader_store, reader.key, session_only=True)
+            except (AttributeError, OSError, ValueError, KeyError):
+                return None
+    return source if source and source.get('type') == 'crypt' else None
 
 
 def source_icons(app, session):

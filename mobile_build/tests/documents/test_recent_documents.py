@@ -20,6 +20,28 @@ from mobile.workspace import Session
 
 
 class RecentDocumentTests(unittest.TestCase):
+    def test_secondary_history_merges_legacy_local_rows_and_keeps_credentials_private(self):
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            window = root / 'Windows' / 'secondary'
+            window.mkdir(parents=True)
+            history, legacy = RecentDocuments(root), RecentDocuments(window)
+            original = Session('', 'file-reference', '', 'text', title='Original.txt')
+            other = Session('', 'file-reference', '', 'text', title='Other.txt')
+            protected = Session('', 'file-reference', '', 'comic', title='Protected.cbz')
+            source = dict(type='crypt', remote='Private', identity='1' * 64,
+                          namespace='2' * 64, key='Protected.cbz')
+            history.remember_file(original, dict(type='local', path='/files/Original.txt'))
+            history.remember_file(protected, source)
+            legacy.remember_file(other, dict(type='local', path='/files/Other.txt'))
+            child = RecentDocuments(window, private_root=root, shared=history)
+            self.assertEqual({item.title for item in child.sessions()}, {'Original.txt', 'Other.txt'})
+            self.assertEqual({item.title for item in history.sessions()}, {'Original.txt', 'Other.txt', 'Protected.cbz'})
+            child.clear()
+            self.assertEqual([item.title for item in history.sessions()], ['Protected.cbz'])
+            reopened = RecentDocuments(window, private_root=root, shared=history)
+            self.assertEqual(reopened.sessions(), [])
+
     def test_note_reference_preserves_library_context_after_reload_and_folder_move(self):
         with TemporaryDirectory() as directory:
             history = RecentDocuments(Path(directory))

@@ -101,6 +101,8 @@ class HubController(HubUI):
                      'document_favourites_list'):
             target = getattr(self, name, None)
             if target is not None:
+                from .hub_controls import retire_document_actions
+                retire_document_actions(target)
                 target.clear()
         self._document_libraries_ready = False
         self.refresh_document_list()

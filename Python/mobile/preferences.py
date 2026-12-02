@@ -26,6 +26,7 @@ class Preferences:
             raise ValueError('Preferences require an absolute app-private directory.')
         root.mkdir(parents=True, exist_ok=True, mode=0o700)
         self.path = root / 'preferences.ini'
+        self.changed = None
         self.reload()
 
     def reload(self):
@@ -77,7 +78,7 @@ class Preferences:
     def validate(values):
         validate_preferences(values)
 
-    def save(self, **changes):
+    def save(self, *, _window=None, **changes):
         if self.error:
             raise ValueError('Repair or move the preserved preferences file before saving settings.')
         # Retain retired keys for INI compatibility, but keep cards and the saved legacy toggle off.
@@ -107,5 +108,47 @@ class Preferences:
             raise ValueError('Preferences exceed the size limit.')
         # Atomic replace works in Android sandboxes which forbid hard links.
         atomic_write_bytes(self.path, data, validate=check)
+        previous = self.values
         self.original, self.text, self.values = data, text, values
+        modified = {key for key, value in values.items() if value != previous[key]}
+        if modified and self.changed is not None:
+            self.changed(_window, modified)
+
+
+class WindowPreferences:
+    """Share device settings without giving a second window connection records."""
+    def __init__(self, preferences, window):
+        self.feature_preferences = preferences
+        self.window = window
+        self.local_group = preferences.values['workspace_local_group']
+
+    @property
+    def revision(self):
+        return self.feature_preferences.values
+
+    @property
+    def values(self):
+        return dict(self.revision, remote_packages='[]', workspace_local_group=self.local_group)
+
+    @property
+    def error(self):
+        return self.feature_preferences.error
+
+    @property
+    def path(self):
+        return self.feature_preferences.path
+
+    def reload(self):
+        self.feature_preferences.reload()
+        return self.values
+
+    def save(self, **changes):
+        if 'remote_packages' in changes:
+            raise ValueError('Use the original window to change connections.')
+        group = changes.pop('workspace_local_group', self.local_group)
+        if group not in ('Rclone', 'Others'):
+            raise ValueError('Invalid local workspace tab.')
+        if changes:
+            self.feature_preferences.save(_window=self.window, **changes)
+        self.local_group = group
 

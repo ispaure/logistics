@@ -88,6 +88,14 @@ def paint_completion_badge(badge, percent):
             outlined=False, eink_outlined=False)
 
 
+def refresh_private_card_artwork(app, *, visible):
+    for media in tuple(getattr(app, '_private_document_card_media', ())):
+        if visible:
+            media.resume_private_artwork()
+        else:
+            media.clear_private_artwork()
+
+
 class DocumentCardMedia:
     """Load artwork and progress for the cards in one retained list."""
 
@@ -98,6 +106,8 @@ class DocumentCardMedia:
         self.app = app
         self.pending_artwork = []
         self.notebook_artwork = []
+        self.private_artwork = []
+        self.private_artwork_revision = 0
         self.dark_notebooks = dark_notebook_thumbnails(app)
         self.notebook_appearance_revision = 0
         self.progress_badges = {}
@@ -123,11 +133,19 @@ class DocumentCardMedia:
                        margin=(3, 8, 3, 4)))
         artwork._document_artwork = True
         native = type(self.app._impl).__module__.startswith(('toga_iOS.', 'toga_android.'))
-        if (native and reference and reference.get('type') == 'local'
-                and Path(reference.get('path', '')).suffix.lower() in PREVIEW_SUFFIXES):
-            row = (reference['path'], artwork, placeholder, width, height)
+        source = reference.get('type') if reference else None
+        path = reference.get('path' if source == 'local' else 'key', '') if reference else ''
+        suffix = Path(path).suffix.lower()
+        private_comic = source == 'crypt' and (suffix == '.cbz' or (suffix == '.zip' and kind == 'comic'))
+        if native and (private_comic or (source == 'local' and suffix in PREVIEW_SUFFIXES)):
+            row = (reference, artwork, placeholder, width, height)
             self.pending_artwork.append(row)
-            if Path(reference['path']).suffix.lower() == '.rmdoc':
+            if private_comic:
+                if not hasattr(self.app, '_private_document_card_media'):
+                    self.app._private_document_card_media = WeakSet()
+                self.app._private_document_card_media.add(self)
+                self.private_artwork.append(row)
+            elif suffix == '.rmdoc':
                 if not hasattr(self.app, '_notebook_card_media'):
                     self.app._notebook_card_media = WeakSet()
                 self.app._notebook_card_media.add(self)
@@ -137,7 +155,8 @@ class DocumentCardMedia:
     def start(self):
         if self.pending_artwork:
             pending, self.pending_artwork = self.pending_artwork, []
-            self.app.loop.create_task(self._load_artwork(pending, self.dark_notebooks, self.notebook_appearance_revision))
+            self.app.loop.create_task(self._load_artwork(pending, self.dark_notebooks,
+                self.notebook_appearance_revision, self.private_artwork_revision))
         if self.pending_progress:
             if not hasattr(self.app, '_completion_card_media'):
                 self.app._completion_card_media = WeakSet()
@@ -147,10 +166,29 @@ class DocumentCardMedia:
 
     def cancel(self):
         self.cancelled.set()
+        self.clear_private_artwork()
         self.pending_artwork.clear()
         self.pending_progress.clear()
         self.progress_badges.clear()
         self.notebook_artwork.clear()
+        self.private_artwork.clear()
+
+    def clear_private_artwork(self):
+        self.private_artwork_revision += 1
+        self.pending_artwork = [row for row in self.pending_artwork if row[0]['type'] != 'crypt']
+        for _, artwork, placeholder, _, _ in self.private_artwork:
+            cover = getattr(artwork, '_document_cover', None)
+            if cover is not None:
+                cover.image = None
+                artwork.remove(cover)
+                artwork.insert(1, placeholder)
+                artwork._document_cover = None
+
+    def resume_private_artwork(self):
+        if self.active():
+            self.pending_artwork.extend(row for row in self.private_artwork
+                if not getattr(row[1], '_document_cover', None) and row not in self.pending_artwork)
+            self.start()
 
     def refresh_completion(self, kind):
         if not self.active():
@@ -172,7 +210,7 @@ class DocumentCardMedia:
                 artwork._document_cover = None
         if self.notebook_artwork and not self.pending_artwork:
             self.app.loop.create_task(self._load_artwork(list(self.notebook_artwork), dark,
-                                                       self.notebook_appearance_revision))
+                self.notebook_appearance_revision, self.private_artwork_revision))
 
     def active(self):
         return self.app.active_host and not self.cancelled.is_set()
@@ -195,28 +233,34 @@ class DocumentCardMedia:
                 else:
                     badge.style.display = 'none'
 
-    async def _load_artwork(self, pending, dark, revision):
+    async def _load_artwork(self, pending, dark, revision, private_revision):
         import asyncio
         from commonUtils.runtime.operations import OperationCancelled
-        from commonUtils.runtime.resources.local import LocalFiles
-        from .browser_preview import LocalThumbnails, local_image_bridge
-        from .document_sources import local_document_path
+        from .browser_preview import reference_thumbnail
 
-        def load(path, width, height):
-            physical = local_document_path(self.app, path)
-            provider = LocalFiles(physical.parent)
-            return LocalThumbnails(provider, local_image_bridge(), '', dark_notebooks=dark).load(
-                provider.entry(physical.name), (width * 2, height * 2), self.cancelled.is_set)
-
-        for path, artwork, placeholder, width, height in pending:
+        for source, artwork, placeholder, width, height in pending:
             if not self.active():
                 return
-            notebook = Path(path).suffix.lower() == '.rmdoc'
+            private = source['type'] == 'crypt'
+            notebook = not private and Path(source['path']).suffix.lower() == '.rmdoc'
             if notebook and revision != self.notebook_appearance_revision:
                 continue
+            client = getattr(self.app, 'cloud_client', None) if private else None
+            generation = getattr(client, 'generation', None)
+
+            def stale():
+                return (self.cancelled.is_set() or (private and (client is None
+                    or client is not self.app.cloud_client or generation != getattr(client, 'generation', None)
+                    or private_revision != self.private_artwork_revision
+                    or getattr(getattr(self.app, 'screen_privacy', None), 'folder_work_paused', False))))
+
+            if stale():
+                continue
             try:
-                data = await asyncio.to_thread(load, path, width, height)
-                if data and self.active() and (not notebook or revision == self.notebook_appearance_revision):
+                data = await asyncio.to_thread(reference_thumbnail, self.app, source, client,
+                    (width * 2, height * 2), stale, dark_notebooks=dark)
+                if (data and self.active() and not stale() and placeholder in artwork.children
+                        and (not notebook or revision == self.notebook_appearance_revision)):
                     cover = toga.Image(src=data)
                     scale = min(width / cover.width, height / cover.height)
                     image = toga.ImageView(cover, style=Pack(width=max(1, round(cover.width * scale)),

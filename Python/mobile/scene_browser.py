@@ -15,37 +15,19 @@ from pathlib import Path
 class OrdinarySceneBrowser:
     """A scene owns its ordinary folder listing, selection and open callbacks."""
     def __init__(self, host):
-        from .browser_ui import FileBrowser
+        from .file_browser_view import LocalFileBrowser
         from .folder_listing import FolderListing
         from .local_sources import destination_location_labels
         self.host = host
         self.roots = destination_location_labels(host, host.ordinary_file_roots(include_collections=False))
         self.roots.setdefault('Local', None)
         self.requested = None
-        self.browser = FileBrowser(host=host, folder_visible=host.folder_path_visible,
+        self.browser = LocalFileBrowser(host=host, folder_visible=host.folder_path_visible,
                                    open_folder=self.open_folder, open_file=self.open_file,
-                                   navigate=self.browse, preview=False, contextual_selection=False)
+                                   navigate=self.browse, contextual_selection=False)
         self.listing = FolderListing(active=lambda: host.active_host,
             context=lambda: host.navigation_generation, location=lambda: self.requested,
             credentials=lambda: (None, None))
-
-    def root_view(self):
-        import toga
-        from toga.style import Pack
-        from toga.style.pack import COLUMN
-        if hasattr(self, 'root'):
-            return self.root
-        box = toga.Box(style=Pack(direction=COLUMN, margin=12))
-        for label in self.roots:
-            async def open_root(widget, label=label, **kwargs):
-                await self.browse((label, ''))
-            box.add(toga.Button(label, on_press=open_root, style=Pack(height=48)))
-        self.root = box
-        return box
-
-    def show_root(self):
-        self.listing.invalidate()
-        return self.host.show_view(self.root_view(), destination='files', root=True)
 
     async def browse(self, location):
         from services.mobile_prompts import message
@@ -60,6 +42,10 @@ class OrdinarySceneBrowser:
             rows = await self.listing.read(request)
             if rows is None:
                 return False
+            from .browser_preview import LocalThumbnails, dark_notebook_thumbnails
+            previews = LocalThumbnails(provider, None, '', dark_notebooks=dark_notebook_thumbnails(self.host))
+            self.browser.configure_previews(previews)
+            self.browser.details = previews.details
             self.browser.set_entries(provider, request.folder, rows, location=location)
             return self.host.show_view(self.browser.widget, destination='files', route='browser',
                                        title=Path(path).name or label)

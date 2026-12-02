@@ -148,8 +148,9 @@ class WorkspacesScreen:
         self.folder_tab_views = {}
         self.folder_tab_snapshot = None
         self.folder_collapsed = getattr(self, 'folder_collapsed', set())
-        self.folder_credentials = self.credential_groups(source_choices(choices,
-            'Local' if self.folder_source == 'Local' else 'rclone', self.network_share_remotes(), local_group='Rclone'))
+        self.folder_credentials = ({'All': None} if self.ordinary_window else
+            self.credential_groups(source_choices(choices, 'Local' if self.folder_source == 'Local' else 'rclone',
+                                                  self.network_share_remotes(), local_group='Rclone')))
         selected = getattr(self, 'folder_credential_name', 'All')
         self.folder_credential = toga.Selection(items=list(self.folder_credentials),
             value=selected if selected in self.folder_credentials else 'All',
@@ -215,6 +216,8 @@ class WorkspacesScreen:
 
     def _workspace_sources(self, choices, source, network_remotes):
         """Read source and credential metadata once for this presentation."""
+        if self.ordinary_window:
+            return _WorkspaceSources(set(), {'All': None}, set(), set())
         # Setup hints depend on configuration, not search/visibility filters or
         # the selected credential. Retained locked connections count too.
         associations = (json.loads(self.preferences.values['remote_packages'])
@@ -268,7 +271,7 @@ class WorkspacesScreen:
         local_group = self.folder_local_group if source == 'Local' else None
         visible = source_choices(choices, source, network_remotes, local_group=local_group)
         has_device_root = any(entry.get('device_root') for entry in visible.values())
-        credential_filter = source == 'rclone' or local_group == 'Rclone'
+        credential_filter = not self.ordinary_window and (source == 'rclone' or local_group == 'Rclone')
         selected = metadata.credentials.get(credential)
         if credential_filter and selected is not None:
             visible = credential_choices(visible, selected)
@@ -343,7 +346,8 @@ class WorkspacesScreen:
         self.folder_source_styled = None
         self.folder_source_buttons = {}
         self.folder_source_tabs = toga.Box(style=Pack(direction=ROW, flex=1))
-        for source in (('Local', 'rclone', 'Network shares') if self.app.feature_enabled('rclone') else ('Local',)):
+        remote = not self.ordinary_window and self.app.feature_enabled('rclone')
+        for source in (('Local', 'rclone', 'Network shares') if remote else ('Local',)):
             def select_source(widget=None, selected=source, **kwargs):
                 if self.folder_source != selected:
                     from .haptics import feedback

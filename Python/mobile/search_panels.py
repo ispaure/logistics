@@ -549,18 +549,8 @@ class SearchThumbnails:
         return next(iter(self.pending))
 
     async def load(self, cancelled):
-        from commonUtils.runtime.operations import OperationCancelled, check_cancelled
-        from .browser_preview import LocalThumbnails, dark_notebook_thumbnails
-        from .file_items import _resolve_reference
-
-        def render(source, client, dark):
-            check_cancelled(cancelled.is_set)
-            item, release = _resolve_reference(self.app, source)
-            try:
-                loader = LocalThumbnails(item.provider, client, '', dark_notebooks=dark)
-                return loader.load(item.validate(), (96, 96), cancelled.is_set)
-            finally:
-                release()
+        from commonUtils.runtime.operations import OperationCancelled
+        from .browser_preview import dark_notebook_thumbnails, reference_thumbnail
 
         try:
             while self.pending and not cancelled.is_set():
@@ -569,7 +559,8 @@ class SearchThumbnails:
                 client = self.app.cloud_client
                 generation = getattr(client, 'generation', None)
                 try:
-                    data = await asyncio.to_thread(render, source, client, dark_notebook_thumbnails(self.app))
+                    data = await asyncio.to_thread(reference_thumbnail, self.app, source, client, (96, 96),
+                                                  cancelled.is_set, dark_notebooks=dark_notebook_thumbnails(self.app))
                 except (OSError, ValueError, AttributeError, RuntimeError, OperationCancelled):
                     data = None
                 if cancelled.is_set() or self.closed:

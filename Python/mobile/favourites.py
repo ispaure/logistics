@@ -306,6 +306,8 @@ def populate(app, container, *, heading=True, row_font=None, allow_remove=False,
         container.add(toga.Label(store.errors[0], style=Pack(font_size=12)))
     buttons = []
     for row in rows:
+        if getattr(app, 'window_id', 'primary') != 'primary' and row['source']['type'] != 'local':
+            continue
         if row['opener'].get('kind') == 'archive' and not app.feature_enabled('archives'):
             continue
         async def open_row(widget=None, row=row, **kwargs):

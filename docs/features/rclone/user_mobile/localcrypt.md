@@ -42,6 +42,9 @@ the archive contents, unrelated metadata, and the inner password. It verifies
 the replacement before publishing it. Failed validation keeps the original
 and your draft. Upload separately through a [reviewed Push](workflows.md#review-file-changes).
 
+When an unlocked LocalCrypt folder supplies a comic password in
+`remoteConfig.ini`, Logistics can show the cover in File Browser, Search,
+Recent, and Favourites. The cover is held in memory and cleared on lock.
 LocalCrypt previews read up to 16 MiB per archive member. See
 [mobile comic page limits](../../comics/user_mobile/reading.md#supported-formats-and-page-limits).
 Transfers and verified metadata saves stream data.

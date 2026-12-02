@@ -22,11 +22,11 @@ REFERENCE_KINDS = KINDS | {'video', 'archive'}
 
 
 class RecentDocuments:
-    def __init__(self, root, *, private_root=None):
+    def __init__(self, root, *, private_root=None, shared=None):
         self.private_root = root if private_root is None else private_root
         self.path = root / 'recent-documents.json'
-        from services.documents.history_controls import _recent
-        _recent.add(self)
+        self.shared = None
+        self.changed = None
         self.items = []
         self.private_items = []
         self.error = ''
@@ -52,6 +52,59 @@ class RecentDocuments:
                     atomic_write_json(self.path, self.items, max_bytes=MAX_HISTORY_BYTES, durable_directory=True)
         except (OSError, ValueError, TypeError) as error:
             self.error = str(error)
+        if shared is None:
+            from services.documents.history_controls import _recent
+            _recent.add(self)
+        else:
+            self._merge_legacy_window(shared)
+            self.shared = shared
+            self.path = shared.path
+
+    @staticmethod
+    def ordinary(item):
+        return item['provider'] != 'file-reference' or item['source']['type'] == 'local'
+
+    @property
+    def items(self):
+        if self.shared is not None:
+            return [item for item in self.shared.items if self.ordinary(item)]
+        return self._items
+
+    @items.setter
+    def items(self, value):
+        self._items = value
+
+    @property
+    def error(self):
+        return self.shared.error if self.shared is not None else self._error
+
+    @error.setter
+    def error(self, value):
+        self._error = value
+
+    def _merge_legacy_window(self, shared):
+        ordinary = [item for item in self.items if self.ordinary(item)]
+        if not ordinary or self.error or shared.error or self.path.parent.is_symlink():
+            return
+        try:
+            shared._replace_items(shared.normalize_items([*shared.items, *ordinary])[:MAX_RECENT])
+            atomic_write_json(self.path, [item for item in self.items if not self.ordinary(item)],
+                              max_bytes=MAX_HISTORY_BYTES, durable_directory=True)
+        except (OSError, ValueError):
+            # The legacy file remains eligible for import on a later launch.
+            import logging
+            logging.getLogger(__name__).warning('Could not migrate a window’s recent documents.')
+
+    def _replace_items(self, items):
+        if self.shared is not None:
+            hidden = [item for item in self.shared.items if not self.ordinary(item)]
+            items = self.normalize_items([*hidden, *(item for item in items if self.ordinary(item))])[:MAX_RECENT]
+            return self.shared._replace_items(items)
+        if items != self.items or self.error:
+            atomic_write_json(self.path, items, max_bytes=MAX_HISTORY_BYTES, durable_directory=True)
+            self.items = items
+            if self.changed is not None:
+                self.changed()
 
     def normalize_source(self, source):
         from services.documents.progress_identity import normalize_local_reference
@@ -124,9 +177,7 @@ class RecentDocuments:
                 item = self.items[0]
             items.insert(0, item)
         items = items[:MAX_RECENT]
-        if items != self.items:
-            atomic_write_json(self.path, items, max_bytes=MAX_HISTORY_BYTES, durable_directory=True)
-            self.items = items
+        self._replace_items(items)
 
     def sessions(self):
         history = sorted([*self.private_items, *self.items], key=lambda item: item.get('opened', 0), reverse=True)
@@ -212,7 +263,7 @@ class RecentDocuments:
         return sha256(json.dumps(source, sort_keys=True).encode()).hexdigest()
 
     def remember_file(self, session, source, *, opener=None):
-        if self.error or source is None:
+        if self.error or source is None or (self.shared is not None and source.get('type') != 'local'):
             return
         from services.documents.progress_identity import normalize_local_reference
         source, opener = normalize_local_reference(self.private_root, source, opener)
@@ -227,18 +278,14 @@ class RecentDocuments:
             item = self.items[0]
         self.validate_reference(item)
         items = [item, *(old for old in self.items if old['resource'] != item['resource'])][:MAX_RECENT]
-        if items != self.items:
-            atomic_write_json(self.path, items, max_bytes=MAX_HISTORY_BYTES, durable_directory=True)
-            self.items = items
+        self._replace_items(items)
 
     def forget(self, provider, resource):
         if self.error:
             raise ValueError('Recent history could not be read; it was preserved.')
         items = [item for item in self.items
                  if (item['provider'], item['resource']) != (provider, resource)]
-        if items != self.items:
-            atomic_write_json(self.path, items, max_bytes=MAX_HISTORY_BYTES, durable_directory=True)
-            self.items = items
+        self._replace_items(items)
 
     def relocate(self, source, destination=None, *, names=None):
         """Follow renamed files and descendants even when no reader is open."""
@@ -259,13 +306,12 @@ class RecentDocuments:
                     item['opener'] = relocated_opener(item['opener'], source, destination)
             items.append(item)
         items = self.normalize_items(items)
-        if items != self.items:
-            atomic_write_json(self.path, items, max_bytes=MAX_HISTORY_BYTES, durable_directory=True)
-            self.items = items
+        self._replace_items(items)
 
     def clear(self):
         """Clear reopen history while preserving documents and open sessions."""
-        atomic_write_json(self.path, [], max_bytes=MAX_HISTORY_BYTES, durable_directory=True)
-        self.items = []
+        if self.shared is not None and self.error:
+            raise ValueError('Clear preserved history in the original window.')
+        self._replace_items([])
         self.private_items = []
         self.error = ''

@@ -753,7 +753,7 @@ async def exercise_localcrypt(app, passed, *, notebook_images=None):
     if notebook_images is not None:
         await notebook_images()
         from .browser_thumbnail_checks import exercise_locked_thumbnails
-        await exercise_locked_thumbnails(app, app.file_provider_for(crypt_label), crypt_label)
+        await exercise_locked_thumbnails(app, app.file_provider_for(crypt_label), crypt_label, fixture)
     await app.clear_cloud()
     assert not browser.icons and not browser.info.children and not browser.entries
     passed.append('native_localcrypt_file_management')

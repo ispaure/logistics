@@ -258,16 +258,18 @@ class LogisticsMobile(ManagedDocumentWorkflows, ReaderLifecycle, ReaderWorkspace
         self.navigation_generation = 0
         workspace_root = getattr(self, 'workspace_root', root)
         models = self.__dict__.pop('_startup_models', None)
-        preferences = models['preferences'] if models is not None else Preferences(workspace_root)
+        primary = self.original_window()
+        if primary is not self:
+            from .preferences import WindowPreferences
+            preferences = WindowPreferences(primary.preferences, self)
+        else:
+            preferences = models['preferences'] if models is not None else Preferences(root)
         owner.require_startup_claim(identity)
         self.preferences = preferences
         from .clipboard import install as install_clipboard
         install_clipboard(self)
         from .palette import set_accent
         set_accent(self.preferences.values['accent_hue'], self.preferences.values['accent_saturation'])
-        manager = getattr(self, 'scene_manager', None)
-        if manager is not None and manager.app is not self:
-            self.preferences.feature_preferences = manager.app.preferences
         from .appearance import configure_android_eink
         configure_android_eink(self)
         return models, workspace_root
@@ -282,7 +284,9 @@ class LogisticsMobile(ManagedDocumentWorkflows, ReaderLifecycle, ReaderWorkspace
             from services.documents.migrations.references import upgrade_local_references
             upgrade_local_references(root)
         from .recent_documents import RecentDocuments, MAX_RECENT
-        self.recent_documents = models['recent'] if models is not None else RecentDocuments(workspace_root, private_root=root)
+        primary = self.original_window()
+        self.recent_documents = models['recent'] if models is not None else RecentDocuments(
+            workspace_root, private_root=root, shared=primary.recent_documents if primary is not self else None)
         self.workspace = models['workspace'] if models is not None else Workspace(workspace_root)
         self._startup_display = models['display'] if models is not None else {}
         from features.rclone.mobile.document_lists import CredentialDocumentLists
@@ -302,6 +306,9 @@ class LogisticsMobile(ManagedDocumentWorkflows, ReaderLifecycle, ReaderWorkspace
             self.scene_manager.owners.attach(self.window_id, self)
             self.scene_manager.bind_workspace(self.window_id, self)
         return restored_document
+
+    def original_window(self):
+        return getattr(getattr(self, 'scene_manager', None), 'app', self)
 
     def _prepare_startup_editor(self):
         self.text_views = {}
@@ -478,10 +485,7 @@ class LogisticsMobile(ManagedDocumentWorkflows, ReaderLifecycle, ReaderWorkspace
         if destination == 'chat' and not self.routes.screens['chat']:
             self.chat_controller().show_chat(present=False)
         if destination == 'settings':
-            if not hasattr(self, 'settings_navigation'):
-                self.show_settings(present=False)
-            else:
-                self.settings_navigation.reflow()
+            self.show_settings(present=False, preserve_category=True)
         self.hub_controller().refresh_hub(destination)
         if (destination == 'documents' and adaptive is not None and adaptive.split is not None
                 and adaptive.in_detail and adaptive.detail_routes):
@@ -855,6 +859,8 @@ class LogisticsMobile(ManagedDocumentWorkflows, ReaderLifecycle, ReaderWorkspace
         from .settings.navigation import SettingsNavigation
         from .settings.categories import settings_sections
         from .appearance import batch_surfaces
+        revision = self.original_window().preferences.values
+        rebuild = rebuild or getattr(self, '_settings_preferences', None) is not revision
         # Native controls receive several default/intermediate styles while
         # building. Paint only their final appearance, before presenting them.
         with batch_surfaces():
@@ -863,6 +869,7 @@ class LogisticsMobile(ManagedDocumentWorkflows, ReaderLifecycle, ReaderWorkspace
                     self.__dict__.pop(name, None)
                 previous = getattr(self, 'settings_navigation', None)
                 self.settings_navigation = SettingsNavigation(self, settings_sections(self))
+                self._settings_preferences = revision
                 if preserve_category and previous is not None:
                     self.settings_navigation.restore_selection(previous)
             # Fit before mounting to avoid repeatedly laying out visible rows.
@@ -874,9 +881,10 @@ class LogisticsMobile(ManagedDocumentWorkflows, ReaderLifecycle, ReaderWorkspace
             # recursively dispatch selection while its adapter is committing it.
             view = self.adaptive.prepare(self.settings_navigation, 'settings', root=True)
             root = self.routes.roots['settings']
-            for child in list(root.children):
-                root.remove(child)
-            root.add(view)
+            if list(root.children) != [view]:
+                for child in list(root.children):
+                    root.remove(child)
+                root.add(view)
         if preserve_category:
             self.settings_navigation.restore_detail_scroll()
 

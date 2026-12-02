@@ -11,7 +11,9 @@ the same file open, Logistics shows “This document is already open in another
 Logistics window.” Close the file in its first window to open it in the other.
 This also applies to images and PDFs opened for reading.
 
-Secondary Workspaces can browse ordinary folders and open files. Use the
+Recent ordinary documents and app settings are shared across windows.
+Each window keeps its own Workspaces tab and folder selection. Local
+Workspaces includes device folders and unencrypted rclone copies. Use the
 original window for connections, transfers, incoming shares, and chat.
 **Close window** in a secondary window checkpoints its recoverable drafts.
 Protected documents and session-only credentials still require a single

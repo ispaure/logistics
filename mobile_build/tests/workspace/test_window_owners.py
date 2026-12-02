@@ -12,6 +12,7 @@ __status__ = "Production"
 from commonUtils.testing.stages import TestStage
 
 TEST_STAGE = TestStage.REGRESSION
+import asyncio
 import unittest
 from tempfile import TemporaryDirectory
 from types import SimpleNamespace
@@ -392,8 +393,11 @@ class WindowOwnerTests(unittest.TestCase):
                 rail = object.__new__(DestinationRail)
                 rail.host, rail.active, rail.layout = child.native_host, True, Mock()
                 rail.select('files')
+                folder = child.folder_controller()
+                self.assertIn(folder.folder_picker_view, child.routes.roots['files'].children)
+                self.assertEqual(set(folder.folder_source_buttons), {'Local'})
+                self.assertEqual(set(folder.folder_local_buttons), {'Rclone', 'Others'})
                 browser = child.ordinary_scene_browser()
-                self.assertIn(browser.root_view(), child.routes.roots['files'].children)
                 label = next(iter(browser.roots))
                 root = child.storage_provider(label, browser.roots).root
                 (root / 'Generated').mkdir()
@@ -409,12 +413,22 @@ class WindowOwnerTests(unittest.TestCase):
                 self.assertEqual((app.body, app.navigation_generation, app.workspace.active), before)
                 self.assertIs(child.app, child)
                 self.assertIs(child.preferences.feature_preferences, app.preferences)
+                app.settings_navigation.choose('Text')
                 child.preferences.save(text_font_size='18')
+                app.loop.run_until_complete(asyncio.sleep(0))
+                self.assertEqual(app.text_font_size_choice.value, '18')
+                child.show_settings()
+                child.settings_navigation.choose('Text')
                 app.preferences.save(text_font_size='20')
-                self.assertEqual(child.preferences.reload()['text_font_size'], '18')
-                self.assertEqual(app.preferences.reload()['text_font_size'], '20')
-                self.assertNotEqual(child.recent_documents.path, app.recent_documents.path)
+                app.loop.run_until_complete(asyncio.sleep(0))
+                self.assertEqual(child.text_font_size_choice.value, '20')
+                self.assertEqual(child.preferences.values['text_font_size'], '20')
+                self.assertEqual(child.recent_documents.path, app.recent_documents.path)
                 self.assertTrue(any(item.title == 'note.txt' for item in child.recent_documents.sessions()))
+                self.assertTrue(any(item.title == 'note.txt' for item in app.recent_documents.sessions()))
+                with patch.object(child.credential_document_lists, 'clear_recent') as clear_credentials:
+                    app.loop.run_until_complete(child.hub_controller().clear_recent_documents())
+                    clear_credentials.assert_not_called()
                 self.assertFalse(any(item.title == 'note.txt' for item in app.recent_documents.sessions()))
             finally:
                 manager.disconnect(child)
@@ -491,7 +505,7 @@ class WindowOwnerTests(unittest.TestCase):
             manager.window_class = toga.Window
             child = manager.make_host('b' * 32)
             root = collection_path(app.private_root)
-            (root / '.obsidian').mkdir(exist_ok=True)
+            (root / '.obsidian').mkdir(parents=True, exist_ok=True)
             note = root / 'reference.md'
             note.write_text('Generated note')
             book = root / 'drawing.rmdoc'
