@@ -12,6 +12,7 @@ __status__ = "Production"
 from pathlib import Path
 import shutil
 import plistlib
+import tomllib
 
 
 def configure(project):
@@ -34,6 +35,9 @@ def configure(project):
         launcher.write_text(text)
     info = project / 'LogisticsMobile/LogisticsMobile-Info.plist'
     data = plistlib.loads(info.read_bytes())
-    data['NSCameraUsageDescription'] = 'Take photos for notebooks or from Home, or power the optional outer-display cover while reading.'
-    data['NSPhotoLibraryAddUsageDescription'] = 'Save your burst camera photos directly to your Photos library.'
+    configuration = Path(__file__).resolve().parents[1] / 'pyproject.toml'
+    with configuration.open('rb') as stream:
+        permissions = tomllib.load(stream)['tool']['briefcase']['app']['logisticsmobile']['iOS']['info']
+    for key in ('NSCameraUsageDescription', 'NSPhotoLibraryAddUsageDescription'):
+        data[key] = permissions[key]
     info.write_bytes(plistlib.dumps(data, sort_keys=False))
