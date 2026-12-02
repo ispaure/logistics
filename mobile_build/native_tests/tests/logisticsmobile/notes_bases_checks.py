@@ -24,7 +24,18 @@ async def check_bases(probe, owner, root, evidence):
     editor = owner.embedded
     assert editor.kind == "base" and editor.owns_document_swipes
     web = editor.view
-    await probe.wait_js(web, "document.querySelector('tbody button')?.textContent === 'Clips'")
+    try:
+        await probe.wait_js(web, "document.querySelector('tbody button')?.textContent === 'Clips'")
+    except AssertionError as error:
+        await capture_window(probe, evidence / "notes-bases-load-error.png")
+        state = await web.evaluate_javascript("""JSON.stringify({
+            ready:document.readyState, bridge:!!window.Base, status:document.getElementById('status')?.textContent,
+            first:document.querySelector('tbody button')?.textContent, title:document.title
+        })""")
+        raise AssertionError(
+            f"Base startup model rows={editor.model['total']}, error={editor.model['error']!r}, "
+            f"ready={editor.ready}, notice={owner.notice.text!r}, DOM={state}"
+        ) from error
     assert not owner.sidebar.opening_swipes_enabled()
     assert await web.evaluate_javascript("""(() => {
         const cell = document.querySelector('tbody button'), area = cell.getBoundingClientRect();

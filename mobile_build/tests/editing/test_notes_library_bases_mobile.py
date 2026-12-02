@@ -28,6 +28,25 @@ class MobileBaseTests(TestCase):
         self.assertNotIn("private.md", names)
         return browser, path
 
+    def test_blank_native_page_cannot_acknowledge_initial_table(self):
+        async def exercise():
+            browser, _ = await self.open_editor()
+            self.addCleanup(browser.dispose)
+            editor = browser.embedded
+            editor.startup.cancel()
+            await asyncio.gather(editor.startup, return_exceptions=True)
+            token = editor.bridge.rstrip("/").rsplit("/", 1)[-1]
+            evaluate = AsyncMock(side_effect=[None, token, True])
+            with patch.object(editor.view, "evaluate_javascript", evaluate):
+                await editor.load(token)
+            self.assertTrue(editor.ready)
+            self.assertEqual([call.args[0] for call in evaluate.await_args_list[:2]], ["window.Base?.token"] * 2)
+            self.assertIn("Base.draw", evaluate.await_args_list[2].args[0])
+            self.assertTrue(editor.navigate(editor.view, "app-document://logistics.invalid/bases/"))
+            self.assertFalse(editor.navigate(editor.view, "https://example.org/"))
+
+        self.run_async(exercise())
+
     def test_save_and_conflict_keep_the_presented_revision_and_draft(self):
         async def exercise():
             browser, path = await self.open_editor()

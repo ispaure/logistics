@@ -307,11 +307,12 @@
     el('position').textContent=(Number(data.page)+1)+' / '+data.pages;
     el('previous').disabled=data.page===0; el('next').disabled=data.page+1>=data.pages;
     el('previous').onclick=()=>send('page',{page:data.page-1}); el('next').onclick=()=>send('page',{page:data.page+1});
+    return true;
   }
   function failed(message) {
     pending=null; el('apply').disabled=false;el('cancel').disabled=false;
     el(modal.open?'error':'status').textContent=message || 'Could not complete the operation.';
   }
-  window.Base={draw,failed,editProperty,payload:()=>JSON.stringify(pending),draft:()=>JSON.stringify(draft()),dirty,save,
+  window.Base={token:'BRIDGE_TOKEN',draw,failed,editProperty,payload:()=>JSON.stringify(pending),draft:()=>JSON.stringify(draft()),dirty,save,
     released:()=>{pending=null;}};
 })();
