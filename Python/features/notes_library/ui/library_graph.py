@@ -95,6 +95,9 @@ class GraphPane(qt.QWidget):
         message = self.feed.pop()
         if message is None and monotonic() - self.last_poll < 0.080:
             return
+        if self.feed.cancelled():
+            self.owner.retire()
+            return
         self.last_poll = monotonic()
         script = self.feed.script(message) + ";\n" if message else ""
         self.busy = True
@@ -108,6 +111,8 @@ class GraphPane(qt.QWidget):
         if self.feed is None or not isinstance(raw, str):
             return
         for action in json.loads(raw):
+            if not self.owner.check_provider():
+                return
             kind = action.get("kind")
             if kind == "back":
                 self.close_graph()

@@ -3,11 +3,11 @@
 import json
 import posixpath
 import secrets
+from collections import deque
 from dataclasses import dataclass
 from functools import lru_cache
 from pkgutil import get_data
-from queue import Empty, Full, Queue
-from threading import Event, Lock, Thread
+from threading import Condition, Event, Thread
 
 from commonUtils.runtime.operations import OperationCancelled, check_cancelled
 from services.documents.storage import DocumentResource
@@ -75,9 +75,9 @@ class GraphFeed:
     def __init__(self, library, visible=lambda path, **kw: True):
         self.library, self.visible = library, visible
         self.token = secrets.token_hex(16)
-        self.output = Queue(maxsize=4)
+        self._output = deque()
         self.stopped, self.wake = Event(), Event()
-        self._lock = Lock()
+        self._lock = Condition()
         self._refresh = True
         self._restart = self._timeline = False
         self._text = self._scopes = False
@@ -88,7 +88,11 @@ class GraphFeed:
         self.thread.start()
 
     def cancelled(self):
-        return self.stopped.is_set() or self.library._links_closed
+        return (
+            self.stopped.is_set()
+            or self.library._links_closed
+            or getattr(self.library.provider, "closed", False) is True
+        )
 
     def openable(self, path):
         with self._lock:
@@ -119,14 +123,16 @@ class GraphFeed:
         self.wake.set()
         with self._lock:
             self._admitted = frozenset()
-        while self.pop() is not None:
-            pass
+            self._output.clear()
+            self._lock.notify_all()
 
     def pop(self):
-        try:
-            return self.output.get_nowait()
-        except Empty:
-            return None
+        with self._lock:
+            if self.cancelled() or not self._output:
+                return None
+            message = self._output.popleft()
+            self._lock.notify()
+            return message
 
     def _send(self, kind, value):
         payload = json.dumps(
@@ -136,13 +142,11 @@ class GraphFeed:
             message = GraphMessage(
                 kind, payload[start : start + CHUNK], start + CHUNK >= len(payload)
             )
-            while True:
+            with self._lock:
+                while len(self._output) >= 4 and not self.cancelled():
+                    self._lock.wait(0.1)
                 check_cancelled(self.cancelled)
-                try:
-                    self.output.put(message, timeout=0.05)
-                    break
-                except Full:
-                    continue
+                self._output.append(message)
 
     def _rows(self, catalog, paths, *, bodies=False, scopes=False):
         batch, size = [], 0
@@ -291,7 +295,12 @@ class GraphFeed:
                 generation = stamp
                 self.wake.wait(0.25)
                 self.wake.clear()
+        except OperationCancelled:
+            return
         finally:
+            with self._lock:
+                self._output.clear()
+                self._admitted = frozenset()
             self._release()
 
     def chronology(self, catalog):
