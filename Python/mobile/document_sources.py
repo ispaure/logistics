@@ -393,12 +393,13 @@ async def show_in_folder(app, session, owner=None):
     provider = location.get('provider')
     acquire = getattr(provider, 'acquire', None)
     release = acquire() if acquire is not None else None
+    origin = app.native_host.state.destination if app.workspace.sessions.get(session.id) is session else None
     try:
-        if app.workspace.sessions.get(session.id) is session:
+        if origin is not None:
             from .session_workflows.transitions import transitions_for
             if not await transitions_for(app).close_before_navigation(session.id):
                 return False
-        return await show_folder_location(app, location)
+        return await show_folder_location(app, location, document_origin=origin)
     finally:
         if release is not None:
             release()
@@ -453,7 +454,7 @@ def workspace_display_path(app, path):
     return str(path)
 
 
-async def show_folder_location(app, location, *, on_selected=None):
+async def show_folder_location(app, location, *, on_selected=None, document_origin=None):
     """Reveal and select an admitted reader source in the shared file browser."""
     if location is None or not app.checkpoint():
         return False
@@ -482,6 +483,8 @@ async def show_folder_location(app, location, *, on_selected=None):
     app.change_folder_source(source)
     if 'remote' in location:
         app.show_cloud(present=False)
+        app.remote_browser.search.value = ''
+        app.remote_browser.history.clear()
         if not await app.browser_cloud_location((location['remote'], location['key'].rpartition('/')[0])):
             return False
         app.show_cloud()
@@ -492,39 +495,62 @@ async def show_folder_location(app, location, *, on_selected=None):
         path = location.get('path')
         if path is None and not getattr(provider, 'private', True):
             path = Path(provider.root) / location['key']
+        scoped = None
         if path is not None:
-            await app.show_files()
             matching = ordinary_browser_location(app, path)
             if matching:
-                label, provider, row = matching
+                label, _, row = matching
                 key = row['path']
-                if not await app.browser_file_location((label, key.rpartition('/')[0])):
-                    return False
-                browser = app.file_browser
             else:
                 from commonUtils.runtime.resources.local import LocalFiles
-                provider, key = LocalFiles(path.parent), path.name
-                drawer = app.adaptive.browser('files')
-                if not await drawer.show_main_browser(path.parent.name, provider=provider):
-                    return False
-                browser = drawer.browser
+                from commonUtils.runtime.resources.provider import ResourceCapabilities
+                scoped, key = LocalFiles(path.parent), path.name
+                # A revealed import or cache is outside the normal workspace
+                # roots. The open reference grants browsing, not mutations.
+                scoped.capabilities = ResourceCapabilities()
+                scoped.read_only = True
+                label = path.parent.name or str(path.parent)
         else:
             key = location['key']
-            drawer = app.adaptive.browser('files')
-            if not await drawer.show_main_browser(getattr(provider, 'remote', 'Encrypted files'),
-                    folder=key.rpartition('/')[0], provider=provider):
+            scoped = provider
+            label = getattr(provider, 'remote', 'Encrypted files')
+        target = (label, key.rpartition('/')[0])
+        if not await app.show_files(location=target, location_provider=scoped):
+            return False
+        browser = app.file_browser
+    if not await _select_folder_entry(browser, key, on_selected):
+        return False
+    if document_origin is not None and not app.routes.apple:
+        local_provider = app.file_provider if not remote else None
+
+        async def reopen():
+            from services.mobile_prompts import message
+            from services.documents.mobile_storage import open_provider_document
+            try:
+                if document_origin != app.native_host.state.destination:
+                    app.routes.return_to(document_origin)
+                    if app.native_host.state.destination != document_origin:
+                        return False
+                if remote:
+                    from features.rclone.mobile.remote_readers import RemoteReaders
+                    return await app.open_crypt(copies=RemoteReaders(app.cloud_client, remote), key=key)
+                return await open_provider_document(app, local_provider, key)
+            except (OSError, ValueError) as error:
+                await message(app.main_window, 'Could not reopen file', str(error))
                 return False
-            browser = drawer.browser
-    return await _select_folder_entry(browser, key, on_selected)
+        browser.document_reveal_return = browser.location, reopen
+    return True
 
 
 async def _select_folder_entry(browser, key, on_selected):
     entry = next((entry for entry in browser.entries if entry.payload['path'] == key), None)
-    if entry is not None:
-        await browser.select(entry)
-        if on_selected is not None and browser.selected == entry.identity:
-            return await on_selected(browser, entry)
-    return entry is not None
+    if entry is None:
+        return False
+    await browser.select(entry)
+    if browser.selected != entry.identity:
+        return False
+    browser.scroll_to_entry(entry)
+    return await on_selected(browser, entry) if on_selected is not None else True
 
 
 

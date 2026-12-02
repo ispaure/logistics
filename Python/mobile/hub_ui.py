@@ -173,14 +173,17 @@ class HubUI(HomeScreen, DocumentsHub):
     def document_row_menu(self, session, *, progress_target=None):
         from .document_completion import commands
         from .document_sources import folder_location, ordinary_browser_location, show_folder_location, show_in_folder
-        from .file_items import native_menu, reference_actions, reference_available, row_actions
+        from .file_items import native_menu, reference_actions, reference_available, reference_folder_action, row_actions
 
         app = self.app
         try:
             location = folder_location(app, session)
         except (OSError, ValueError):
             location = None
-        actions = [('Document location', lambda: show_in_folder(app, session))] if location else []
+        source = (getattr(session, 'source', None) or getattr(session, 'history_source', None)
+                  or getattr(session, 'cache_source', None))
+        actions = ([('Show in folder', lambda: show_in_folder(app, session))] if location
+                   else reference_folder_action(app, source))
         path, provider = (location or {}).get('path'), (location or {}).get('provider')
         if path is None and provider is not None and not provider.private:
             path = Path(provider.root) / location['key']
@@ -211,8 +214,6 @@ class HubUI(HomeScreen, DocumentsHub):
                         browser.on_item_actions(entry.payload)
                 return await show_folder_location(app, location, on_selected=selected)
             actions.append(('File actions…', remote_actions))
-        source = (getattr(session, 'source', None) or getattr(session, 'history_source', None)
-                  or getattr(session, 'cache_source', None))
         opener = getattr(session, 'history_opener', None) or dict(kind=session.kind)
         if matching:
             _, item_provider, item_row = matching

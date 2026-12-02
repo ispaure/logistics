@@ -525,7 +525,7 @@ class NotebookStorageTests(unittest.TestCase):
         commands = dict(menu_button.document_actions.load_actions())
         self.assertIn('Rename…', commands)
         self.assertIn('Delete…', commands)
-        self.assertTrue(self.run_async(commands['Document location']()))
+        self.assertTrue(self.run_async(commands['Show in folder']()))
         self.assertEqual(self.app.selected_file()[1], 'Renamed.rmdoc')
         self.run_async(self.app.recent_opener(session)())
         reopened = self.app.notebook_panel

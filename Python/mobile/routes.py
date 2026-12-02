@@ -107,6 +107,11 @@ class MobileRoutes(Routes):
         route = 'editor' if route == 'preview' else route
         origin = self.host.state.destination
         target = destination or origin
+        if root and target == 'files':
+            for name in ('file_browser', 'remote_browser'):
+                browser = getattr(self.app, name, None)
+                if browser is not None:
+                    browser.document_reveal_return = None
         folder = getattr(view, '_folder_screen', None)
         if self.apple and target in ('files', 'home') and not root and folder is not None and route in ('browser', 'remote-browser', 'workspace-browser'):
             self.folders.present(folder, target)
@@ -654,6 +659,11 @@ class MobileRoutes(Routes):
                 continue
             if browser_name == 'file_browser' and browser.on_check_entry is not None:
                 return self.invoke_back(browser.back_action())
+            reveal = getattr(browser, 'document_reveal_return', None)
+            if (reveal is not None and browser.location == reveal[0]
+                    and not browser.search.value and not browser.search_open):
+                browser.document_reveal_return = None
+                return self.invoke_back(reveal[1])
             if (browser_name == 'file_browser' and not browser.search.value and not browser.search_open
                     and (app.file_storage.value, app.file_path)
                     == getattr(app.files_view, '_folder_entry_location', None)

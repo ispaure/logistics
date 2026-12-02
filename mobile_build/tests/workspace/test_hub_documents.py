@@ -350,12 +350,17 @@ class HubDocumentTests(unittest.TestCase):
             dict(type='remote', remote='Drive', identity='a' * 64, key='Cloud note.md'))
         recent, summary = app.recent_items()[0]
         row = app.recent_row(recent, summary)
-        self.assertEqual(len(row.children[0].children), 1)
+        menu = row.children[0].children[1].document_actions
+        show_folder = dict(menu.load_actions())['Show in folder']
         self.assertEqual([glyph for glyph, _ in row.children[0].children[0].leading_icons],
                          ['storage_remote', 'storage_crypt'])
         app.build_documents_hub()
         with patch.object(app, 'require_remote_credentials_async', new_callable=AsyncMock, return_value=False) as unlock:
             app.loop.run_until_complete(app.recent_opener(recent)())
+            self.assertNotIn('identity', unlock.await_args.kwargs)
+            unlock.reset_mock()
+            self.assertFalse(app.loop.run_until_complete(show_folder()))
+            self.assertEqual(unlock.await_args.args, ('Drive',))
             self.assertNotIn('identity', unlock.await_args.kwargs)
 
     def test_recent_hides_deleted_local_reference_but_preserves_history(self):

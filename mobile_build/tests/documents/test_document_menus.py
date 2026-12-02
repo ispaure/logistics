@@ -384,9 +384,8 @@ class DocumentMenuTests(TestCase):
                 owner = app.readers.active
                 self.assertIn('Show in folder', self.labels(owner.reader_actions))
                 self.assertTrue(await show_in_folder(app, owner.session))
-                drawer = app.adaptive.browser('files')
-                self.assertTrue(Path(drawer.provider.root).samefile(path.parent))
-                await drawer.browser.close()
+                self.assertTrue(Path(app.file_provider.root).samefile(path.parent))
+                self.assertIn(app.files_view, app.routes.body('files').children)
                 path.unlink()
                 self.assertNotIn(owner.session.id, app.workspace.sessions)
                 self.assertTrue(await app.open_book(record['id']))
@@ -397,9 +396,8 @@ class DocumentMenuTests(TestCase):
                 self.assertEqual(labels.count('Show cached copy in folder'), 1)
                 self.assertNotIn('All documents', labels)
                 self.assertTrue(await show_in_folder(app, owner.session))
-                drawer = app.adaptive.browser('files')
-                self.assertEqual(Path(drawer.provider.root), store.root)
-                await drawer.browser.close()
+                self.assertEqual(Path(app.file_provider.root), store.root)
+                self.assertIn(app.files_view, app.routes.body('files').children)
                 self.assertNotIn(owner.session.id, app.workspace.sessions)
         self.run_async(exercise())
 
@@ -416,9 +414,8 @@ class DocumentMenuTests(TestCase):
             owner = app.readers.active
             self.assertEqual(folder_action(app, owner.session)[0][0], 'Show cached copy in folder')
             self.assertTrue(await show_in_folder(app, owner.session))
-            drawer = app.adaptive.browser('files')
-            self.assertEqual(Path(drawer.provider.root), store.root)
-            await drawer.browser.close()
+            self.assertEqual(Path(app.file_provider.root), store.root)
+            self.assertIn(app.files_view, app.routes.body('files').children)
         self.run_async(exercise())
 
     def test_reveal_remote_file_returns_to_its_cloud_or_server_tab(self):

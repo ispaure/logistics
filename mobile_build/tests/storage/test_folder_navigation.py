@@ -487,6 +487,61 @@ class ShowInFolderTests(TestCase):
             self.assertFalse(app.routes.origins)
         app.loop.run_until_complete(exercise())
 
+    def test_recent_and_favourite_item_menus_reveal_their_own_file(self):
+        from mobile.favourites import catalog
+        from mobile_build.tests.workspace.test_hub_documents import widgets
+        app = self.app
+        async def exercise():
+            for name in ('note.txt', 'sibling.txt'):
+                path = self.folder / name
+                path.write_text(name)
+                self.assertTrue(await app.open_download(path=path))
+                self.assertTrue(app.close_session(app.workspace.active))
+                catalog(app).remember(dict(type='local', path=str(path)), name, dict(kind='text'), favourite=True)
+
+            for section in ('Recent', 'Favourites'):
+                with self.subTest(section=section):
+                    app.show_documents_hub(collection=section)
+                    container = app.document_recent_list if section == 'Recent' else app.document_favourites_list
+                    button = next(w for w in widgets(container)
+                                  if getattr(w, 'accessible_name', '') == 'File actions for note.txt')
+                    commands = dict(button.document_actions.load_actions())
+                    self.assertTrue(await commands['Show in folder']())
+                    self.assertEqual(app.native_host.state.destination, 'files')
+                    self.assertIn(app.files_view, app.routes.body('files').children)
+                    self.assertEqual(app.selected_file()[1], 'Projects/Reports/note.txt')
+                    self.assertIn('Rename…', dict(app.file_item_commands()))
+                    self.assertEqual(len(app.workspace.sessions), 0)
+        app.loop.run_until_complete(exercise())
+
+    def test_android_back_reopens_revealed_document_and_folder_button_goes_up(self):
+        from mobile.document_sources import show_in_folder
+        app = self.app
+
+        async def back():
+            self.assertTrue(app.routes.system_back())
+            task = app.routes.back_task
+            if task is not None:
+                await task
+            await asyncio.sleep(0)
+
+        async def exercise():
+            app.show_home()
+            self.assertTrue(await app.open_download(path=self.path))
+            key = app.workspace.active
+            self.assertTrue(await show_in_folder(app, app.workspace.sessions[key]))
+            self.assertNotIn(key, app.workspace.sessions)
+            await app.parent_file_folder()
+            self.assertEqual(app.file_path, 'Projects')
+            self.assertNotIn(key, app.workspace.sessions)
+            await back()
+            self.assertEqual(app.file_path, 'Projects/Reports')
+            await back()
+            self.assertEqual(app.native_host.state.destination, 'home')
+            self.assertIsNotNone(app.visible_reader())
+            self.assertEqual(app.private_sessions.active.crypt_reader.key, 'Projects/Reports/note.txt')
+        app.loop.run_until_complete(exercise())
+
     def test_native_folder_header_has_one_title_and_keeps_storage_identity_and_actions(self):
         from mobile.browser_ui import FolderLocationHeader
         app = self.app
@@ -649,11 +704,14 @@ class ShowInFolderTests(TestCase):
             owner = app.private_sessions.active
             self.assertIn('Show in folder', [label for label, _ in owner.crypt_actions_menu.actions])
             self.assertTrue(await show_in_folder(app, owner.session))
-            drawer = app.adaptive.browser('files')
-            self.assertIs(drawer.provider, provider)
+            self.assertIs(app.file_provider, provider)
             self.assertEqual(app.native_host.state.destination, 'files')
+            self.assertIn(app.files_view, app.routes.body('files').children)
+            self.assertEqual(app.selected_file(), (provider, 'note.txt'))
+            self.assertIn('Rename…', dict(app.file_item_commands()))
+            self.assertIn('Delete…', dict(app.file_item_commands()))
             self.assertNotIn(owner.session.id, app.workspace.sessions)
-            await drawer.browser.close()
+            await app.file_browser.close()
         app.loop.run_until_complete(exercise())
 
     def test_remote_reader_reveals_original_remote_and_selects_file(self):

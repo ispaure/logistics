@@ -292,6 +292,7 @@ async def reopen(app, row, *, error_title='Open favourite'):
 
 def populate(app, container, *, heading=True, row_font=None, allow_remove=False, limit=None):
     from .document_completion import commands, reference_target
+    from .file_items import native_menu, reference_actions, reference_folder_action
     from .hub_controls import DocumentCardMedia, bind_document_card, card_trailing, source_title
     previews = container._document_card_media = DocumentCardMedia(app) if row_font is not None else None
 
@@ -335,18 +336,16 @@ def populate(app, container, *, heading=True, row_font=None, allow_remove=False,
                                 row['source']['type'], ('storage_local', 'Saved document'))
             controls = [previews.artwork(row['source'], row['opener'].get('kind')),
                         source_title(opener, [(glyph, label)], text=label)]
-        from . import outbound_share
         progress = reference_target(app, row['source'], row['opener'].get('kind'))
+        folder = reference_folder_action(app, row['source'])
         tools = []
-        if allow_remove or progress is not None or (outbound_share.supported() and
-                            row['source']['type'] in {'local', 'remote', 'crypt', 'download'}):
+        if folder or allow_remove or progress is not None:
             from .control_icons import icon_button
-            from .file_items import native_menu, reference_actions
             more = icon_button('overflow', 'File actions for ' + row['title'])
 
-            def actions(row=row, button=more, remove_action=remove, progress=progress):
+            def actions(row=row, button=more, remove_action=remove, progress=progress, folder=folder):
                 removal = [('Remove from Favourites', remove_action)] if allow_remove else []
-                return removal + commands(app, progress) + reference_actions(
+                return folder + removal + commands(app, progress) + reference_actions(
                     app, row['source'], row['title'], row['opener'], anchor=button)
 
             tools.append(native_menu(app, more, actions))

@@ -275,6 +275,7 @@ class LogisticsBrowserPresentation(BrowserPresentation):
         return file_list_icon(folder)
 
 class FileBrowser(RecycledBrowser):
+    document_reveal_return = None
     COMPLETION_HEIGHT = 18
     TILE_ROW_HEIGHT = RecycledBrowser.TILE_ROW_HEIGHT + COMPLETION_HEIGHT
 
@@ -405,6 +406,20 @@ class FileBrowser(RecycledBrowser):
         position = min(position, self._tile_scroll.max_vertical_position)
         impl.native.setContentOffset(CGPoint(0, position), animated=False)
         return True
+
+    def scroll_to_entry(self, entry):
+        if self.mode == 'List':
+            index = self._list_indices.get(entry.identity)
+            if index is not None and index not in self._visible_rows():
+                self.vertical_position = index * self.native_list.appearance.row_height
+            return
+        index = next((i for i, item in enumerate(self._tile_entries) if item.identity == entry.identity), None)
+        if index is None:
+            return
+        position = (index // self.tile_columns) * self.TILE_ROW_HEIGHT
+        self._update_tile_window(position)
+        if not self._restore_apple_tile_position(position):
+            self.vertical_position = position
 
     def _show_completion(self):
         return (not self.closed and self.on_item_actions is not None and self.search_provider is not None
@@ -664,6 +679,7 @@ class FileBrowser(RecycledBrowser):
             self._queue_query(delay=0)
 
     def stop(self):
+        self.document_reveal_return = None
         self._completion_pending.clear()
         header = getattr(self, 'location_bar', None)
         if header is not None:

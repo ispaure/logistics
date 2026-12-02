@@ -71,6 +71,11 @@ position to the start. Built-in help stays out of Recent.
 From a document with a browsable source, choose
 **••• → Show in folder** to close it and select its file in Workspaces.
 If there are unsaved edits, choose **Save**, **Discard**, or **Cancel**.
+On Android, system Back from the revealed folder reopens the document.
+The file browser's up button goes to the parent folder.
+In **Documents → Recent** or **Favourites**, open the three-dot menu next
+to a file and choose **Show in folder**. Workspaces opens the containing
+folder in the file browser and selects the file so its usual actions are available.
 For a locked source, use **Unlock LocalCrypt** on Home, Workspaces
 or Documents before browsing its files.
 

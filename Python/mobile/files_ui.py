@@ -303,7 +303,7 @@ class FilesUI(FileSelectionUI):
                         browser.stop()
                 return False
 
-    async def show_files(self, widget=None, *, local_root=False, location=None, **kwargs):
+    async def show_files(self, widget=None, *, local_root=False, location=None, location_provider=None, **kwargs):
         # Files can be opened directly from Home/Documents on a cold launch.
         # Ordinary local browsing does not depend on saved credentials.
         if not self.active_host or getattr(self, '_storage_changing', False):
@@ -317,8 +317,8 @@ class FilesUI(FileSelectionUI):
             return False
         if (hasattr(self, 'files_view') and self.file_provider is not None
                 and not self.file_browser.closed):
-            if local_read_available(self, private=True):
-                roots = {**self.ordinary_file_roots(include_collections=False), **self.existing_crypt_locations(), **self.linked_crypt_locations()}
+            if local_read_available(self, private=True) or location_provider is not None:
+                roots, location = self.file_browser_roots(location, location_provider)
                 storage, destination = self.file_storage.value, self.file_destination.value
                 local_root = local_root or storage not in roots
                 self.file_changing_location = True
@@ -333,7 +333,10 @@ class FilesUI(FileSelectionUI):
             previous_notes = getattr(self.app, 'vault_browser', None)
             opened = None
             if location is not None:
+                self.file_browser.document_reveal_return = None
                 self.files_view._folder_entry_location = location
+                if self.file_browser.on_check_entry is not None:
+                    self.end_file_selection()
                 self.file_browser.search.value = ''
                 self.file_browser.history.clear()
                 opened = await self.browser_file_location(location)
@@ -360,7 +363,8 @@ class FilesUI(FileSelectionUI):
             return opened
         if hasattr(self, 'file_browser'):
             await self.file_browser.close()
-        self._build_file_browser(location)
+        roots, location = self.file_browser_roots(location, location_provider)
+        self._build_file_browser(location, roots)
         self.refresh_file_source_tabs()
         # A direct folder shortcut must make the choice over its origin screen.
         previous_notes = getattr(self.app, 'vault_browser', None)
@@ -374,12 +378,32 @@ class FilesUI(FileSelectionUI):
             return False
         return opened
 
-    def _build_file_browser(self, location):
-        """Construct browser/command controls before route publication and first listing."""
-        self.file_roots = self.ordinary_file_roots(include_collections=False)
+    def file_browser_roots(self, location, provider):
+        roots = self.ordinary_file_roots(include_collections=False)
         if local_read_available(self, private=True):
-            self.file_roots.update(self.existing_crypt_locations())
-            self.file_roots.update(self.linked_crypt_locations())
+            roots.update(self.existing_crypt_locations())
+            roots.update(self.linked_crypt_locations())
+        if provider is not None:
+            label, folder = location
+            # Use the admitted provider itself so the browser can adopt its lease.
+            # Keep a scoped root distinct from any existing destination.
+            match = next((name for name, entry in roots.items() if entry is provider or (
+                provider.private and isinstance(entry, LocalFiles) and entry.private
+                and entry.root == provider.root and entry.client is provider.client
+                and entry.identity == provider.identity)), None)
+            if match is None:
+                match = label
+                number = 2
+                while match in roots:
+                    match = f'{label} ({number})'
+                    number += 1
+            roots[match] = provider
+            location = match, folder
+        return roots, location
+
+    def _build_file_browser(self, location, roots):
+        """Construct browser/command controls before route publication and first listing."""
+        self.file_roots = roots
         self.file_storage = toga.Selection(items=list(self.file_roots), style=Pack(height=48))
         self.file_storage.value = self.local_browser_root()
         self.file_location = toga.TextInput(placeholder='Folder path (empty for root)', style=Pack(height=48))
@@ -721,7 +745,8 @@ class FilesUI(FileSelectionUI):
         if self.file_browser.on_check_entry is not None:
             self.end_file_selection()
             return True
-        if (self.file_storage.value, self.file_path) == getattr(self.files_view, '_folder_entry_location', None):
+        if ((self.file_storage.value, self.file_path) == getattr(self.files_view, '_folder_entry_location', None)
+                and not (self.file_path and getattr(self.file_browser, 'document_reveal_return', None) is not None)):
             self.show_locations()
             return
         if not self.file_path and self.file_storage.value == 'Local files' and self.local_browser_root() == 'Shared files':

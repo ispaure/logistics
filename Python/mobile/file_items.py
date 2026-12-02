@@ -94,6 +94,49 @@ def _resolve_reference(app, source):
     return FileItem(provider, path), provider.close
 
 
+def reference_folder_action(app, source):
+    if not source or source['type'] not in {'local', 'remote', 'crypt', 'download'}:
+        return []
+
+    async def reveal():
+        from .document_sources import show_folder_location
+        if not app.active_host:
+            return False
+        try:
+            if source['type'] == 'local':
+                path = local_document_path(app, source['path'])
+                if not path.is_file():
+                    raise FileNotFoundError('The file is no longer at its saved location.')
+                return await show_folder_location(app, dict(path=path))
+            if source['type'] == 'remote':
+                app.show_cloud(present=False)
+                client = app.cloud_client
+                remote = client.resolve_remote(source['remote'], None) if hasattr(client, 'resolve_remote') else source['remote']
+                if not await app.require_remote_credentials_async(remote, resume=reveal):
+                    return False
+                return await show_folder_location(app, dict(remote=remote, key=source['key']))
+            origin = app.navigation_generation
+            item, close = await asyncio.to_thread(_resolve_reference, app, source)
+            if not app.active_host or app.navigation_generation != origin:
+                close()
+                return False
+            try:
+                release = item.provider.acquire()
+            except BaseException:
+                close()
+                raise
+            try:
+                return await show_folder_location(app, dict(provider=item.provider, key=item.path))
+            finally:
+                release()
+        except (OSError, ValueError) as error:
+            if app.active_host:
+                await prompt_message(app.main_window, 'Could not show folder', str(error))
+            return False
+
+    return [('Show in folder', reveal)]
+
+
 def reference_actions(app, source, title, opener, *, anchor=None, favourite=False):
     if not source or source['type'] not in {'local', 'remote', 'crypt', 'download'}:
         return []
