@@ -167,6 +167,10 @@ async def exercise_scenes(app):
         if app.original_scene_close_tested:
             manager.reconcile_scenes()
             assert manager.primary_disconnects > disconnects, (errors, list(manager.owners.hosts), list(manager.scenes))
+            for _ in range(100):
+                if not manager.primary_disconnected:
+                    break
+                await asyncio.sleep(.1)
             if manager.primary_disconnected:
                 assert manager.new_window()
             for _ in range(100):
@@ -176,6 +180,17 @@ async def exercise_scenes(app):
             assert not manager.primary_disconnected
             assert app.native_scene != previous_scene
             assert app.current.id == original and app.editor.value == 'Original window draft\n'
+            if not child.active_host:
+                saved_workspace = child.window_id
+                assert manager.deferred_workspace == saved_workspace
+                assert app.store.open(child_key).text == 'Independent window draft\n'
+                assert manager.new_window()
+                for _ in range(100):
+                    child = manager.owners.hosts.get(saved_workspace)
+                    if child is not None and getattr(child, 'scene_active', False):
+                        break
+                    await asyncio.sleep(.1)
+                assert child is not None and child.scene_active
             assert child.editor.value == 'Independent window draft\n'
             assert len(manager.owners.hosts) == 2
         else:
