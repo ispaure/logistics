@@ -187,6 +187,26 @@ class BaseTests(unittest.TestCase):
             ]
         )
 
+    def test_shared_dispatch_and_canvas_read_the_real_index_and_note_revisions(self):
+        from features.notes_library.canvas_surface import preview_card
+        from features.notes_library.connection_index import ConnectionIndex
+        from features.notes_library.preparation import prepare_document
+
+        self.lib.connection_index = ConnectionIndex()
+        board = self.lib.create("Board", parent="Work", extension="canvas")
+        prepared = prepare_document(self.lib, self.resource.path)
+        self.addCleanup(prepared.close)
+        self.assertEqual(prepared.kind, "base")
+        visible = lambda path, **kwargs: True
+        session = BaseSession(self.lib, prepared.resource, prepared.snapshot, visible=visible)
+        model = session.model()
+        self.assertEqual([r["name"] for r in model["rows"]], ["C.md", "B.md", "A.md"])
+        session.command("property", {"row": 0, "column": "state", "valueType": "text", "value": "Hidden"})
+        card = preview_card(self.lib, board, "Work/Inventory.base", "#Work", visible=visible, cancelled=lambda: False)
+        self.assertIn("2 files", card["text"])
+        self.assertIn("Waiting", card["text"])
+        self.assertNotIn("Hidden", card["text"])
+
     def test_manual_group_order_empty_groups_limit_unknown_and_bounded_filters(self):
         doc = configuration(SOURCE)
         view = doc["views"][0]
