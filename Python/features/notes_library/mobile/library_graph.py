@@ -7,6 +7,7 @@ import toga
 from toga.style import Pack
 from toga.style.pack import COLUMN
 from commonUtils.ui.native.inline_html import set_inline_html
+from commonUtils.ui.native.text_size import native_backend
 from services.documents.mobile_views import retire_webview
 from ..graph import GraphFeed, graph_html
 
@@ -31,7 +32,7 @@ class MobileGraph:
     def start(self):
         owner = self.owner
         if not owner.show_file_action(
-            self.view, route="notes-graph", title="Library graph"
+            self.view, route="notes-graph:" + owner.session.id, title="Library graph"
         ):
             self.close()
             return
@@ -41,7 +42,7 @@ class MobileGraph:
             self.feed.token,
             owner.path,
             reduced=owner.host.drawer_host.eink(),
-            native_navigation=True,
+            native_navigation=native_backend(self.web).startswith("toga_iOS."),
         )
         owner.access.validate_preview(html, 1024 * 1024)
         set_inline_html(self.web, "https://notes-graph.invalid/", html)
