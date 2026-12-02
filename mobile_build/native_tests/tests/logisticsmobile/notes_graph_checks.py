@@ -181,8 +181,9 @@ async def check_notes_graph(probe, owner, root, evidence):
                        abs(layout["footerBottom"] - layout["viewportHeight"])) < 2, layout
             if probe._is_apple():
                 from mobile.fold_layout import is_iphone_duo
+                from mobile.screen_privacy import native_value
                 native = graph.web._impl.native
-                window = native.window
+                window = native_value(native, 'window')
                 frame = native.convertRect(native.bounds, toView=window)
                 result["native_viewport"] = [float(frame.origin.x), float(frame.origin.y),
                     float(frame.size.width), float(frame.size.height)]
