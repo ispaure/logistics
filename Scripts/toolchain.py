@@ -16,9 +16,13 @@ import tomllib
 ROOT = Path(__file__).resolve().parents[1]
 
 
+def package_name(name):
+    return re.sub(r'[-_.]+', '-', name.lower())
+
+
 def pins(text):
-    return {name.lower().replace('_', '-'): version for name, version in
-            re.findall(r'(?im)^\s*([a-z][a-z0-9_-]*)==([0-9][^\s;\\]*)', text)}
+    return {package_name(name): version for name, version in
+            re.findall(r'(?im)^\s*([a-z0-9][a-z0-9._-]*)==([0-9][^\s;\\]*)', text)}
 
 
 def check(root=ROOT):
@@ -34,14 +38,14 @@ def check(root=ROOT):
             errors.append(f'Mobile host lock differs for {name}; regenerate requirements-host.txt')
     for dependency in app['requires']:
         name, version = dependency.lower().split('==')
-        if host.get(name) != version:
+        if host.get(package_name(name)) != version:
             errors.append(f'Mobile host input differs from the native manifest for {name}')
     for backend in ('android', 'iOS'):
         for dependency in app[backend]['requires']:
             if dependency.startswith('toga-') and dependency.split('==')[1] != host['toga-dummy']:
                 errors.append(f'Toga backend {backend} differs from the host test version')
     canonical = pins('\n'.join(desktop['project']['dependencies']))
-    for name in ('markdown-it-py', 'pygments', 'pypdf'):
+    for name in ('markdown-it-py', 'pygments', 'pypdf', 'ruamel-yaml'):
         if host[name] != canonical[name]:
             errors.append(f'Desktop/mobile shared dependency differs: {name}')
     ruff = pins('\n'.join(desktop['dependency-groups']['dev']))['ruff']
