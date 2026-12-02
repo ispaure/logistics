@@ -40,6 +40,7 @@ class SceneRetirementTests(unittest.TestCase):
         self.manager.external_comics = Mock()
         self.manager.primary_disconnected = False
         self.manager.primary_disconnects = 0
+        self.manager.deferred_workspace = None
         self.host = self.make_host()
 
     def make_host(self):
@@ -226,6 +227,64 @@ class SceneRetirementTests(unittest.TestCase):
         primary.screen_privacy.reveal.assert_called_once_with()
         primary.main_window.on_gain_focus.assert_called_once_with()
 
+    def test_only_restored_secondary_opens_the_full_workspace(self):
+        manager = self.manager
+        manager.scenes.clear()
+        manager.owners.detach(self.host.window_id)
+        primary = manager.app
+        primary.window_id = 'primary'
+        primary.main_window = SimpleNamespace(_impl=SimpleNamespace(native=Mock()))
+        primary.workspace = SimpleNamespace(sessions={})
+        activity = SimpleNamespace(activityType='io.github.ispaure.logistics.workspace',
+                                   userInfo={'workspace': self.host.window_id})
+        session = SimpleNamespace(role='UIWindowSceneSessionRoleApplication',
+            stateRestorationActivity=activity, persistentIdentifier='restored-secondary')
+        scene = SimpleNamespace(session=session)
+        options = SimpleNamespace(userActivities=None, URLContexts=None)
+        delegate = self.install_delegate()
+        with patch.object(manager, 'saved_workspace', return_value=True), patch.object(manager, 'make_host') as make:
+            delegate.scene_willConnectToSession_options_(scene, session, options)
+            make.assert_not_called()
+        self.assertIs(delegate.host, primary)
+        self.assertIs(primary.native_scene, scene)
+        self.assertEqual(manager.scenes, {'primary': primary})
+        self.assertEqual(manager.deferred_workspace, self.host.window_id)
+        manager.workspace_device = True
+        other = SimpleNamespace(role=session.role, stateRestorationActivity=None, persistentIdentifier='other-window')
+        second_scene = SimpleNamespace(session=other)
+        with patch.object(manager, 'saved_workspace', return_value=True), \
+                patch.object(manager, 'make_host', return_value=self.host) as make:
+            manager.external_scene_delegate().scene_willConnectToSession_options_(second_scene, other, options)
+            make.assert_called_once_with(self.host.window_id)
+        self.assertIs(self.host.native_scene, second_scene)
+        self.assertEqual(manager.scenes, {'primary': primary, self.host.window_id: self.host})
+        self.assertIsNone(manager.deferred_workspace)
+
+    def test_remaining_active_secondary_can_recover_the_full_workspace(self):
+        manager, child = self.manager, self.host
+        primary = manager.app
+        primary.window_id = 'primary'
+        primary.main_window = SimpleNamespace(_impl=SimpleNamespace(native=Mock()), on_gain_focus=Mock())
+        primary.screen_privacy = SimpleNamespace(reveal=Mock())
+        primary.native_scene = object()
+        manager.primary_disconnected = True
+        scene = child.native_scene = SimpleNamespace()
+        delegate = self.install_delegate()
+        delegate.window = child.main_window._impl.native
+        child.checkpoint.return_value = False
+        self.assertFalse(manager.recover_primary(child))
+        self.assertTrue(child.active_host)
+        child.checkpoint.return_value = True
+        delegate.sceneDidBecomeActive_(scene)
+        self.assertIs(delegate.host, primary)
+        self.assertIs(primary.native_scene, scene)
+        self.assertFalse(manager.primary_disconnected)
+        self.assertFalse(child.active_host)
+        self.assertEqual(manager.scenes, {'primary': primary})
+        self.assertEqual(manager.deferred_workspace, child.window_id)
+        primary.screen_privacy.reveal.assert_called_once_with()
+        self.native_application.requestSceneSessionActivation.assert_not_called()
+
     def test_voluntary_close_veto_keeps_secondary_live(self):
         self.host.checkpoint.return_value = False
         self.assertFalse(self.manager.close_window(self.host))
@@ -247,6 +306,7 @@ class WindowOwnerTests(unittest.TestCase):
         manager.application = Mock(supportsMultipleScenes=True)
         manager.workspace_device, manager.ipad = True, False
         manager.primary_disconnected = False
+        manager.deferred_workspace = None
         manager.pending = {}
         manager.reconcile_scenes = Mock()
         native = Mock()
