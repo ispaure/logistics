@@ -446,6 +446,27 @@ print(json.dumps([loaded, state.load_status.value]))
         self.assertEqual(legacy.load(), {'page': 7, 'bookmarks': [4]})
         self.assertEqual(len(list((self.root / 'ReaderPositions').glob('*.zip'))), 1)
 
+    def test_rebinds_encrypted_comic_progress_from_matching_filesystem_revision(self):
+        provider = self.unlock('old-password')
+        old_revision = (17, 42, 16384, 111, 222)
+        new_revision = ('mobile-private-comic', 'f' * 64)
+        path = 'private-comic.cbz'
+        old = open_progress(provider, path, self.root, kind='.cbz', revision=old_revision)
+        self.assertIs(old.save({'page': 7, 'bookmarks': [3]}), ProgressStatus.SAVED)
+        old.retire()
+        migrated = open_progress(provider, path, self.root, kind='.cbz', revision=new_revision,
+                                 previous_revision=old_revision)
+        self.assertEqual(migrated.load(), {'page': 7, 'bookmarks': [3]})
+        migrated.retire()
+
+        session.forget(self.context)
+        reopened = open_progress(self.unlock('old-password'), path, self.root, kind='.cbz',
+                                 revision=new_revision, previous_revision=(18, 43, 16384, 111, 223))
+        self.assertEqual(reopened.load(), {'page': 7, 'bookmarks': [3]})
+        changed = open_progress(provider, path, self.root, kind='.cbz',
+                                 revision=('mobile-private-comic', '1' * 64))
+        self.assertEqual(changed.load(), {})
+
     def test_encrypted_copy_alias_reads_legacy_bookmarks_only_after_unlock(self):
         from features.rclone.localcrypt.mobile.resources import CryptFiles
 

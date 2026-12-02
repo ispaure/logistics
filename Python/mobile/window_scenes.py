@@ -35,6 +35,7 @@ class WorkspaceSceneAdmission:
     outcome: Literal['reuse-primary', 'create-secondary', 'reject', 'invalid-activity']
     identifier: str
     origin: object = None
+    deferred_workspace: str | None = None
 
 
 class SceneManager:
@@ -51,6 +52,7 @@ class SceneManager:
         self.scenes = {}
         self.primary_disconnected = False
         self.primary_disconnects = 0
+        self.deferred_workspace = None
         self.application = None
         self.ipad = False
         self.workspace_device = False
@@ -215,6 +217,8 @@ class SceneManager:
             return False
         if any(request[0] is origin for request in self.pending.values()):
             return False
+        if not recovering_primary and workspace_id is None:
+            workspace_id = self.deferred_workspace
         from rubicon.objc import ObjCClass, Block, objc_id
         options = ObjCClass('UIWindowSceneActivationRequestOptions').alloc().init()
         options.requestingScene = origin.native_scene
@@ -340,10 +344,17 @@ class SceneManager:
         primary_request = (not requested_workspace or (
             pending and pending[2] and self.creation_available(origin) and self.accepts_scene_events(origin)
         ))
-        if primary_request and primary_available:
-            return WorkspaceSceneAdmission('reuse-primary', identifier, origin)
-
         restoring = requested_workspace and not pending and session.stateRestorationActivity is not None
+        if primary_available:
+            if restoring and not self.scenes:
+                # UIKit can reopen only the saved secondary scene. Show the
+                # full app there and retain its saved workspace for New window.
+                return WorkspaceSceneAdmission('reuse-primary', identifier, origin, identifier)
+            if primary_request:
+                return WorkspaceSceneAdmission('reuse-primary', identifier, origin)
+        deferred = self.deferred_workspace
+        if not requested_workspace and deferred is not None and self.saved_workspace(deferred):
+            identifier, restoring = deferred, True
         if (not hasattr(self.app, 'workspace') or not self.owners.can_add()
                 or (pending and pending[2]) or identifier in self.owners.hosts
                 or not self.workspace_device
@@ -352,6 +363,24 @@ class SceneManager:
                                  or (origin is self.app and self.primary_disconnected)))):
             return WorkspaceSceneAdmission('reject', identifier, origin)
         return WorkspaceSceneAdmission('create-secondary', identifier, origin)
+
+    def recover_primary(self, host):
+        """Reuse the sole remaining scene after the original window closes."""
+        if (host is self.app or not self.primary_disconnected
+                or tuple(self.scenes.values()) != (host,)
+                or not self.accepts_scene_events(host) or not host.checkpoint()):
+            return False
+        self.deferred_workspace = host.window_id
+        self.disconnect(host, restore_focus=False)
+        return True
+
+    def recover_foreground_workspace(self):
+        if not self.primary_disconnected or len(self.scenes) != 1:
+            return
+        (host,) = self.scenes.values()
+        scene = host.native_scene
+        if int(scene.activationState) == 0:
+            scene.delegate.sceneDidBecomeActive_(scene)
 
     def install_ios(self):
         from rubicon.objc import ObjCClass, ObjCProtocol, objc_method, objc_property
@@ -382,6 +411,17 @@ class SceneManager:
         self.window_class = SceneWindow
         # Classes are defined once per process. Their methods use the manager
         # retained by this application rather than the backend's global window.
+        def attach_workspace(delegate, host, scene):
+            if host is manager.app:
+                manager.primary_disconnected = False
+                set_window_available(host.main_window, True)
+            delegate.host = host
+            delegate.window = host.main_window._impl.native
+            delegate.window.windowScene = scene
+            manager.scenes[host.window_id] = host
+            host.native_scene = scene
+            delegate.window.makeKeyAndVisible()
+
         class LogisticsSceneDelegate(ObjCClass('UIResponder'),
                                      protocols=(ObjCProtocol('UIWindowSceneDelegate'),)):
             window = objc_property()
@@ -437,8 +477,8 @@ class SceneManager:
                     return
                 if admission.outcome == 'reuse-primary':
                     host = manager.app
-                    manager.primary_disconnected = False
-                    set_window_available(host.main_window, True)
+                    if admission.deferred_workspace is not None:
+                        manager.deferred_workspace = admission.deferred_workspace
                 else:
                     try:
                         host = manager.make_host(identifier)
@@ -447,12 +487,9 @@ class SceneManager:
                         ObjCClass('UIApplication').sharedApplication.requestSceneSessionDestruction(
                             session, options=None, errorHandler=None)
                         return
-                self.host = host
-                self.window = host.main_window._impl.native
-                self.window.windowScene = scene
-                manager.scenes[identifier] = host
-                host.native_scene = scene
-                self.window.makeKeyAndVisible()
+                    if manager.deferred_workspace == identifier:
+                        manager.deferred_workspace = None
+                attach_workspace(self, host, scene)
                 for context in options.URLContexts.allObjects() if options.URLContexts is not None else ():
                     ObjCClass('LogisticsIncomingFiles').receiveURL(context.URL)
 
@@ -465,15 +502,22 @@ class SceneManager:
 
             @objc_method
             def stateRestorationActivityForScene_(self, scene):
-                if not hasattr(self, 'host') or self.host is manager.app:
+                if not hasattr(self, 'host'):
+                    return None
+                workspace = manager.deferred_workspace if self.host is manager.app else self.host.window_id
+                if workspace is None:
                     return None
                 activity = ObjCClass('NSUserActivity').alloc().initWithActivityType('io.github.ispaure.logistics.workspace')
-                activity.userInfo = {'workspace': self.host.window_id}
+                activity.userInfo = {'workspace': workspace}
                 return activity
 
             @objc_method
             def sceneDidBecomeActive_(self, scene) -> None:
                 if hasattr(self, 'host') and getattr(self.host, 'native_scene', scene) == scene:
+                    if manager.recover_primary(self.host):
+                        self.window.setHidden(True)
+                        self.window.windowScene = None
+                        attach_workspace(self, manager.app, scene)
                     manager.scene_activity(self.host, True)
 
             @objc_method
@@ -591,7 +635,7 @@ class SceneManager:
             host.recovery_notice.text = 'Window state was preserved; it cannot be restored.'
         return host
 
-    def disconnect(self, host):
+    def disconnect(self, host, *, restore_focus=True):
         if host is self.app:
             if not host.active_host or self.primary_disconnected:
                 return
@@ -604,6 +648,8 @@ class SceneManager:
             self.primary_disconnected = True
             self.primary_disconnects += 1
             self.scenes = {key: value for key, value in self.scenes.items() if value is not host}
+            if len(self.scenes) == 1:
+                self.app.loop.call_soon(self.recover_foreground_workspace)
             return
         from .application_lifecycle import lifecycle
         owner = lifecycle(host)
@@ -622,7 +668,9 @@ class SceneManager:
             self.scenes = {key: value for key, value in self.scenes.items() if value is not host}
             if host.main_window in self.app.windows:
                 self.app.windows.remove(host.main_window)
-        if (detached and len(self.owners.hosts) == 1 and hasattr(self.app, 'native_scene')
+        if restore_focus and detached and self.primary_disconnected and len(self.scenes) == 1:
+            self.app.loop.call_soon(self.recover_foreground_workspace)
+        if (restore_focus and detached and len(self.owners.hosts) == 1 and hasattr(self.app, 'native_scene')
                 and (not self.primary_disconnected or self.creation_available(self.app))):
             from rubicon.objc import ObjCClass
             ObjCClass('UIApplication').sharedApplication.requestSceneSessionActivation(

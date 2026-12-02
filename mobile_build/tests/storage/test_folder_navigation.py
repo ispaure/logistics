@@ -18,7 +18,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from types import SimpleNamespace
 from unittest import TestCase
-from unittest.mock import Mock, patch
+from unittest.mock import AsyncMock, Mock, patch
 
 import toga
 from commonUtils.ui.native.navigation import NativeNavigationHost
@@ -468,7 +468,7 @@ class ShowInFolderTests(TestCase):
             self.assertEqual(app.file_path, 'Projects/Reports')
         app.loop.run_until_complete(exercise())
 
-    def test_home_import_reveals_file_in_workspaces_and_keeps_reader(self):
+    def test_home_import_reveals_file_in_workspaces_and_closes_reader(self):
         from mobile.document_sources import folder_action, show_in_folder
         app = self.app
         async def exercise():
@@ -482,7 +482,8 @@ class ShowInFolderTests(TestCase):
             self.assertEqual(app.file_path, 'Projects/Reports')
             selected = next(item for item in app.file_browser.entries if item.identity == app.file_browser.selected)
             self.assertEqual(selected.payload['name'], 'note.txt')
-            self.assertIs(app.routes.body('home'), reader)
+            self.assertIsNot(app.routes.body('home'), reader)
+            self.assertNotIn(session.id, app.workspace.sessions)
             self.assertFalse(app.routes.origins)
         app.loop.run_until_complete(exercise())
 
@@ -634,7 +635,7 @@ class ShowInFolderTests(TestCase):
             self.assertIn('Show in folder', [label for label, _ in owner.crypt_actions_menu.actions])
         app.loop.run_until_complete(exercise())
 
-    def test_encrypted_reader_reveals_scoped_folder_and_preserves_session(self):
+    def test_encrypted_reader_closes_and_leaves_the_folder_scope_available(self):
         from features.rclone.localcrypt.mobile.resources import CryptFiles, ManagedCopies
         from mobile_build.tests.support.localcrypt import ReaderClient
         from mobile.document_sources import show_in_folder
@@ -651,7 +652,7 @@ class ShowInFolderTests(TestCase):
             drawer = app.adaptive.browser('files')
             self.assertIs(drawer.provider, provider)
             self.assertEqual(app.native_host.state.destination, 'files')
-            self.assertIn(owner.session.id, app.workspace.sessions)
+            self.assertNotIn(owner.session.id, app.workspace.sessions)
             await drawer.browser.close()
         app.loop.run_until_complete(exercise())
 
@@ -672,7 +673,8 @@ class ShowInFolderTests(TestCase):
             self.assertEqual(app.native_host.state.destination, 'files')
             selected = next(item for item in app.remote_browser.entries if item.identity == app.remote_browser.selected)
             self.assertEqual(selected.payload['path'], 'note.txt')
-            self.assertIs(app.routes.body('home'), reader)
+            self.assertIsNot(app.routes.body('home'), reader)
+            self.assertNotIn(owner.session.id, app.workspace.sessions)
             client.generation += 1
             self.assertFalse(folder_action(app, owner.session))
         app.loop.run_until_complete(exercise())
@@ -688,9 +690,18 @@ class ShowInFolderTests(TestCase):
             owner = app.private_sessions.active
             owner.crypt_text.value = 'Unsaved provider draft'
             self.assertIn('Show in folder', [label for label, _ in owner.crypt_actions_menu.actions])
-            self.assertTrue(await show_in_folder(app, owner.session))
-            self.assertEqual(app.file_path, 'Projects/Reports')
+            with patch('mobile.session_workflows.transitions.prompt_choose', AsyncMock(return_value='cancel')) as prompt:
+                self.assertFalse(await show_in_folder(app, owner.session))
+                prompt.assert_awaited_once()
+            self.assertEqual(app.native_host.state.destination, 'home')
+            self.assertIn(owner.session.id, app.workspace.sessions)
             self.assertEqual(owner.crypt_text.value, 'Unsaved provider draft')
+            with patch('mobile.session_workflows.transitions.prompt_choose', AsyncMock(return_value='save')) as prompt:
+                self.assertTrue(await show_in_folder(app, owner.session))
+                prompt.assert_awaited_once()
+            self.assertEqual(app.file_path, 'Projects/Reports')
+            self.assertEqual(self.path.read_text(), 'Unsaved provider draft')
+            self.assertNotIn(owner.session.id, app.workspace.sessions)
             app.create_chosen_document('txt')
             self.assertFalse(folder_action(app, app.editor_view.session))
         app.loop.run_until_complete(exercise())

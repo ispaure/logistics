@@ -309,6 +309,39 @@ class SessionTransitions:
                 return self._defer_reader_close(key, token, private, self._wait_for_provider_close)
         return host.request_close_session(key)
 
+    async def close_before_navigation(self, key):
+        """Wait for the existing reader close, including native input and Save."""
+        import asyncio
+
+        host = self.host
+        if not self.request_reader_close(key):
+            host.__dict__.get('_reader_closing', set()).discard(key)
+            return False
+        while host.active_host and key in host.workspace.sessions:
+            tasks = self._pending_close_tasks(key)
+            if not tasks:
+                host.__dict__.get('_reader_closing', set()).discard(key)
+                return False
+            await asyncio.gather(*(asyncio.shield(task) for task in tasks))
+        return host.active_host
+
+    def _pending_close_tasks(self, key):
+        host = self.host
+        book = self._book_controller(key)
+        private = host.provider_sessions().controllers.get(key)
+        editor = host.text_views.get(key) or private
+        notebook = getattr(host, '_notebook_views', {}).get(key)
+        notes = getattr(host, 'vault_browser', None)
+        if getattr(getattr(notes, 'session', None), 'id', None) != key:
+            notes = None
+        tasks = (host.__dict__.get('_document_close_tasks', {}).get(key),
+                 getattr(book or private, '_exit_task', None),
+                 getattr(editor, '_markdown_close_task', None),
+                 getattr(notebook, '_native_close_task', None),
+                 getattr(private, '_progress_close_task', None),
+                 getattr(notes, '_close_task', None))
+        return tuple(task for task in tasks if task is not None and not task.done())
+
     def _book_controller(self, key):
         readers = getattr(self.host, 'readers', None)
         return readers.controllers.get(key) if readers is not None else None

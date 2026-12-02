@@ -18,3 +18,7 @@ original window for connections, transfers, incoming shares, and chat.
 **Close window** in a secondary window checkpoints its recoverable drafts.
 Protected documents and session-only credentials still require a single
 workspace for protected document access.
+
+If iPad or Duo restores a secondary window on its own, Logistics opens the
+full workspace there. Use **New window** to reopen the saved secondary
+workspace and its draft.
