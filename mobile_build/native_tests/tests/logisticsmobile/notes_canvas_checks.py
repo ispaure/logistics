@@ -25,6 +25,7 @@ async def check_json_canvas(probe, owner, root, evidence):
     assert editor.kind == 'canvas' and not owner.sidebar.opening_swipes_enabled()
     await probe.wait_js(editor.web, 'window.board?.model?.nodes?.size===3')
     await probe.wait_js(editor.web, "Array.from(board.pictures.values()).some(v=>v.text?.includes('Technology'))")
+    assert editor.ready and owner.notice.text != 'Canvas could not load.', owner.notice.text
     await capture_window(probe, evidence / 'notes-json-canvas.png')
     gesture = await pinch(editor.web, probe._is_apple(), 'window.board.camera.z')
     await editor.web.evaluate_javascript("""

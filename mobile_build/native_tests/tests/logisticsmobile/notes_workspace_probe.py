@@ -43,7 +43,10 @@ class NotesWorkspaceProbe(NotesLibraryProbe):
                     if owner is not None:
                         owner.dispose()
                     (evidence / 'notes-workspace-progress.json').write_text(json.dumps(report, indent=2))
-        report['success'] = all(value is True or 'error' not in value for value in report.values())
+        failures = [name for name, value in report.items() if isinstance(value, dict) and 'error' in value]
+        report['success'] = not failures
+        if failures:
+            report['error'] = '; '.join(f"{name}: {report[name]['error'].splitlines()[-1]}" for name in failures)
         (cache / 'notes-workspace-result.json').write_text(json.dumps(report, indent=2))
 
 

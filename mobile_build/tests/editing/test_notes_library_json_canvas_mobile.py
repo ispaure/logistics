@@ -17,6 +17,38 @@ class MobileCanvasTests(TestCase):
     setUp = fixtures.set_up_vault
     run_async = fixtures.run_async
 
+    def test_a_placeholder_load_cannot_drop_the_subsequent_canvas_load(self):
+        async def exercise():
+            owner = await open_vault(self.app, self.provider, "Vault")
+            path = owner.library.create("Board", extension="canvas")
+            self.assertTrue(await owner.open_note(path))
+            editor = owner.embedded
+            started, release, complete = asyncio.Event(), asyncio.Event(), asyncio.Event()
+            calls = []
+
+            async def dom(method, *args):
+                calls.append(method)
+                if len(calls) == 1:
+                    started.set()
+                    await release.wait()
+                    return None
+                complete.set()
+                return True
+
+            with patch.object(editor, "call", side_effect=dom):
+                editor.loaded(url="about:blank")
+                editor.loaded()
+                await asyncio.wait_for(started.wait(), 2)
+                editor.loaded(url=editor.base)
+                release.set()
+                await asyncio.wait_for(complete.wait(), 2)
+                self.assertTrue(editor.ready)
+                self.assertEqual(calls, ["start", "start"])
+                self.assertNotEqual(owner.notice.text, "Canvas could not load.")
+            owner.dispose()
+
+        self.run_async(exercise())
+
     def test_normal_dispatch_cancel_leave_conflict_and_lock_retire_the_draft(self):
         async def exercise():
             owner = await open_vault(self.app, self.provider, "Vault")

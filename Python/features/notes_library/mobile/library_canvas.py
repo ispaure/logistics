@@ -27,7 +27,7 @@ class LibraryCanvas:
     def __init__(self, browser, result):
         self.browser, self.resource, self.path = browser, result.resource, result.path
         self.snapshot, self.source = result.snapshot, result.rendered
-        self.closed = self.busy = self.ready = self.dirty = self.starting = False
+        self.closed = self.busy = self.ready = self.dirty = False
         self.worker = None
         self.token = uuid4().hex
         self.base = "https://canvas.invalid/" + self.token + "/"
@@ -78,31 +78,27 @@ class LibraryCanvas:
     def active(self):
         return not self.closed and self.browser.valid()
 
-    def loaded(self, widget=None, **kwargs):
-        if not self.active() or self.ready or self.starting:
-            return
-        self.starting = True
+    def loaded(self, widget=None, url=None, **kwargs):
+        if self.active() and not self.ready and url != "about:blank":
+            self.browser.host.loop.create_task(self.start_board())
 
-        async def start():
+    async def start_board(self):
+        # WebKit can finish the placeholder page while the actual inline
+        # document is loading. Keep the subsequent completion in the queue.
+        async with self.serial:
+            if not self.active() or self.ready:
+                return
             try:
-                ok = await self.call(
-                    "start",
-                    self.source.projection(),
-                    self.browser.library.writable,
-                    self.token,
-                    True,
-                )
-                if self.active():
-                    self.ready = bool(ok)
-                    if not self.ready:
-                        self.browser.notice.text = "Canvas could not load."
-            except (OSError, ValueError, RuntimeError) as error:
-                if self.active():
-                    self.browser.notice.text = str(error)
-            finally:
-                self.starting = False
-
-        self.browser.host.loop.create_task(start())
+                ok = await self.call("start", self.source.projection(),
+                                     self.browser.library.writable, self.token, True)
+            except (OSError, ValueError, RuntimeError):
+                ok = False
+            if self.active():
+                self.ready = bool(ok)
+                if not self.ready:
+                    self.browser.notice.text = "Canvas could not load."
+                elif self.browser.notice.text == "Canvas could not load.":
+                    self.browser.notice.text = ""
 
     async def call(self, name, *args):
         if self.active():
