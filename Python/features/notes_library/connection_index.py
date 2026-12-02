@@ -10,6 +10,8 @@ __email__ = "marcandre.voyer@gmail.com"
 __status__ = "Production"
 
 from contextlib import contextmanager
+from collections import deque
+from pathlib import PurePosixPath
 from threading import Lock, RLock
 from commonUtils.runtime.operations import check_cancelled
 from .notes import operation
@@ -23,17 +25,41 @@ class ConnectionIndex:
         self._rows, self._bytes = {}, 0
         self._closed = False
         self._generation = 0
+        self._changes = deque(maxlen=64)
 
-    def invalidate(self):
+    def invalidate(self, path=None):
         with self._lock:
             self._generation += 1
-            self._rows.clear()
-            self._bytes = 0
+            self._changes.append((self._generation, path))
+            # Inventory changes revalidate revisions on the next scan. Retain
+            # parsed metadata for unaffected files and evict removed names then.
+            if path is not None and (previous := self._rows.pop(path, None)):
+                self._bytes -= previous[2]
+
+    def prune(self, admitted):
+        with self._lock:
+            for path in self._rows.keys() - admitted:
+                self._bytes -= self._rows.pop(path)[2]
+
+    def changes(self, since):
+        with self._lock:
+            if since is None or (self._changes and since < self._changes[0][0] - 1):
+                return self._generation, None
+            paths = {p for n, p in self._changes if n > since}
+            return self._generation, None if None in paths else paths
+
+    def files(self, library, *, visible, cancelled):
+        from .catalog import Catalog
+        catalog = Catalog(library, visible).scan(cancelled)
+        return [catalog.file(path) for path in catalog.rows]
 
     def close(self):
         with self._lock:
             self._closed = True
             self.invalidate()
+            self._rows.clear()
+            self._bytes = 0
+            self._changes.clear()
 
     @contextmanager
     def reading(self, cancelled):
@@ -47,7 +73,7 @@ class ConnectionIndex:
             self._reading.release()
 
     def note(self, library, path, *, cancelled=lambda: False):
-        from .notes_links import Targets
+        from .catalog import canvas_content, markdown_metadata
         requested = cancelled
         cancelled = lambda: self._closed or library._links_closed or requested()
         with self.reading(cancelled), operation(library.provider, cancelled):
@@ -58,15 +84,22 @@ class ConnectionIndex:
                 cached = self._rows.get(path)
                 if before is not None and cached is not None and cached[0] == before:
                     return cached[1]
-            data = library.read(path, cancelled=cancelled)
-            text = data.decode('utf-8-sig')
-            value = dict(size=len(data), words=len(text.split()), characters=len(text),
-                         targets=frozenset(Targets(text).targets))
+            if PurePosixPath(path).suffix.lower() == '.canvas':
+                text, targets, size = canvas_content(library, path, cancelled)
+                value = dict(file_targets=targets, targets=frozenset(), size=size,
+                             words=len(text.split()), characters=len(text))
+            else:
+                data = library.read(path, cancelled=cancelled)
+                value = markdown_metadata(data.decode('utf-8-sig'))
+                value['size'] = len(data)
+            value['revision'] = before
             check_cancelled(cancelled)
             # No note bodies are retained. Providers without revisions are read
             # afresh; changing files and invalidated scans never populate cache.
-            cost = sum(len(target.encode('utf-8')) + 64 for target in value['targets']) + len(path.encode('utf-8')) + 256
+            cost = len(repr(value).encode('utf-8')) * 2 + len(path.encode('utf-8')) + 384
             after = library.entry(path).get('revision')
+            if before != after:
+                raise ValueError('A file changed during indexing. Refresh to use its new revision.')
             with self._lock:
                 check_cancelled(cancelled)
                 if (generation == self._generation and before is not None and before == after
@@ -74,9 +107,8 @@ class ConnectionIndex:
                     previous = self._rows.pop(path, None)
                     if previous is not None:
                         self._bytes -= previous[2]
-                    if self._bytes + cost > MAX_RETAINED or len(self._rows) >= 5000:
-                        self._rows.clear()
-                        self._bytes = 0
+                    while self._rows and (self._bytes + cost > MAX_RETAINED or len(self._rows) >= 10000):
+                        self._bytes -= self._rows.pop(next(iter(self._rows)))[2]
                     self._rows[path] = before, value, cost
                     self._bytes += cost
             return value
