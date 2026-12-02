@@ -609,7 +609,12 @@ async def exercise_localcrypt(app, passed, *, notebook_images=None):
     assert not (local / 'exported').exists()
     await app.clear_cloud()
     # Shared native presentation and a file exceeding the former 32 MiB cap.
-    app.cloud_client.request('import', package=fixture['package'], password='synthetic-session-password', package_name='Synthetic.zip', session_only=True)
+    # Favourite rows need the document-state key issued by a password-protected
+    # credential ZIP. Both fixtures contain the same synthetic rclone config.
+    package, password = (('encrypted_package', 'synthetic-package-password') if notebook_images is not None
+                         else ('package', 'synthetic-session-password'))
+    app.cloud_client.request('import', package=fixture[package], password=password,
+                             package_name='Synthetic.zip', session_only=True)
     await app._load_crypt_remote_names()
     await app.show_files()
     from zipfile import ZipFile
@@ -752,6 +757,7 @@ async def exercise_localcrypt(app, passed, *, notebook_images=None):
     # is still live. Focused LocalCrypt-only probes retain their original scope.
     if notebook_images is not None:
         await notebook_images()
+        assert any(record.get('document_cache_id') for record in app.cloud_client.package_records)
         from .browser_thumbnail_checks import exercise_locked_thumbnails
         await exercise_locked_thumbnails(app, app.file_provider_for(crypt_label), crypt_label, fixture)
     await app.clear_cloud()
