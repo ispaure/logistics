@@ -32,8 +32,12 @@ class GitWatcherTests(GitUIFixture, QtTestCase):
         self.assertTrue(any(path.name == 'HEAD' and str(path) in files for path in metadata))
         self.assertTrue(any(path.name == 'topic' and str(path) in files for path in metadata))
         self.repo.commit('Amended from outside Logistics', amend=True)
-        self.wait_until(lambda: self.page.snapshot.commits[0].subject == 'Amended from outside Logistics',
+        # All-ref topological history can put either independent tip first.
+        amended = self.repo.status().oid
+        self.wait_until(lambda: self.page.snapshot.status.oid == amended,
                         message='External worktree ref change did not refresh Git')
+        subjects = {commit.oid: commit.subject for commit in self.page.snapshot.commits}
+        self.assertEqual(subjects[amended], 'Amended from outside Logistics')
         self.assertEqual(self.page.snapshot.status.changes, [])
 
     def test_clean_file_edit_refreshes_status_automatically(self):
