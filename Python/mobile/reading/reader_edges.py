@@ -145,9 +145,16 @@ def extend_graph_canvas(container):
     from math import ceil
     from ..ios_toolbar import vertical_edge
     from ..ios_content_background import reduce_transparency
+    from ..screen_privacy import native_value
     edge = vertical_edge(getattr(container, 'controller', None))
     left, right, top, bottom = (ceil(max(0, margin)) for margin in (
         container.left_inset, container.right_inset, container.top_inset, container.bottom_inset))
+    native = container.native
+    window = native_value(native, 'window')
+    if window is not None:
+        frame = native.convertRect(native.bounds, toView=window)
+        safe_bottom = float(window.bounds.size.height - window.safeAreaInsets.bottom)
+        bottom = max(bottom, ceil(float(frame.origin.y + frame.size.height) - safe_bottom))
     view._graph_viewport_insets = (left, right, top, bottom, left if edge == 1 else 0,
                                   right if edge == 2 else 0, reduce_transparency())
     container.left_inset = container.right_inset = container.top_inset = container.bottom_inset = 0

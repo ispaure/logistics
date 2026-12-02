@@ -179,6 +179,16 @@ async def check_notes_graph(probe, owner, root, evidence):
                        abs(layout["width"] - layout["viewportWidth"]),
                        abs(layout["height"] - layout["viewportHeight"]),
                        abs(layout["footerBottom"] - layout["viewportHeight"])) < 2, layout
+            if probe._is_apple():
+                from mobile.fold_layout import is_iphone_duo
+                native = graph.web._impl.native
+                window = native.window
+                frame = native.convertRect(native.bounds, toView=window)
+                result["native_viewport"] = [float(frame.origin.x), float(frame.origin.y),
+                    float(frame.size.width), float(frame.size.height)]
+                if is_iphone_duo():
+                    assert abs(float(frame.origin.y) + float(frame.size.height)
+                               - float(window.bounds.size.height)) < 2, result["native_viewport"]
             driver = (result["renderer"] or "").lower()
             software = any(
                 s in driver for s in ("swiftshader", "llvmpipe", "software", "warp")

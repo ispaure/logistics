@@ -243,7 +243,7 @@ def reserve_navigation(app, *, view=None):
     # Chat owns composer clearance; fullscreen comics hide their navigation.
     # Readers with controls still need room above a floating destination bar.
     if (view is getattr(app, 'chat_view', None) or getattr(view, '_comic_fullscreen', False)
-            or getattr(view, '_reader_fullscreen', False)):
+            or getattr(view, '_reader_fullscreen', False) or getattr(view, '_graph_canvas', False)):
         return
     container = view._impl.container
     if container is None or container.native.bounds.size.height <= 0:
