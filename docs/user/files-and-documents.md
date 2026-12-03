@@ -1,9 +1,16 @@
 # Files and documents in Logistics
 
-Use **File Browser** to find files in a folder on your computer. Use
-**Documents** to get back to the readers and editors you have open, even after
-browsing somewhere else. If you are new to the app, [make and reopen a local
-note](user.md#make-a-note-and-reopen-it) to see both views in action.
+Use **File Browser** to work with files on disk and **Open documents** to
+return to active readers and editors. Try both views in the [first note
+walkthrough](user.md#make-a-note-and-reopen-it).
+
+| I want to… | Go to |
+| --- | --- |
+| Move, copy, rename or inspect files | [Browse and organize a folder](#browse-and-organize-a-folder) |
+| Find a file missing from results | [Search and inspect storage](#search-and-inspect-storage) |
+| Split or detach open documents | [Work in several panes](#work-in-several-panes) |
+| Open a configured folder or server | [Workspaces](#find-a-configured-integration), [SMB setup](#browse-an-smb-server) |
+| Find a guide in the app | [Documentation browsing](#documentation-browsing) |
 
 ## Browse and organize a folder
 
@@ -13,9 +20,8 @@ an EPUB opens in Books, a CBZ opens in Comics, and a ZIP or TAR opens in
 Archives.
 
 Select one or more files or folders and drag them onto a folder, another tab,
-or a detached File Browser window. The highlighted folder or tab pulses twice
-before opening. Move away to stop the timer or press **Escape** to cancel the
-drag.
+or a detached File Browser window. Hover over a folder or tab during the drag
+to open it. Move away to stop the timer or press **Escape** to cancel the drag.
 
 Use **Cut** and **Paste** from the context or Edit menu, or press **Ctrl/⌘+X**
 and **Ctrl/⌘+V**. A move leaves both items in place when the destination already
@@ -75,7 +81,7 @@ copy and move commands remain available and can use the file-manager clipboard.
 ## Search and inspect storage
 
 Search and size charts use saved folder metadata. If you can see a file in
-its folder and cannot find it in search, choose **Refresh index** and let the
+its folder and search omits it, choose **Refresh index** and let the
 scan finish. That checks the whole subtree and takes priority over automatic
 indexing once the current work can yield. **Queued for indexing** appears while
 the refresh is waiting its turn. Open **Index details…** to

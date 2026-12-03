@@ -1,7 +1,7 @@
-# Aviation Tools documentation
+# Aviation Tools
 
-Calculate distances, headings and aircraft performance with the supplied reference data.
+Calculate distances, headings and aircraft performance, or inspect the supplied reference tables.
 
-- [Desktop usage](user/user.md)
+- [Use the flight calculators](user/user.md)
 - [Mobile availability](user_mobile/user_mobile.md)
-- [Implementation and validation scope](development/development.md)
+- [Calculator owners and focused tests](development/development.md)

@@ -1,15 +1,12 @@
 # Notes Library
 
-Notes Library reads, edits and organizes local and unlocked LocalCrypt folder
-workspaces on desktop, iOS and Android. Desktop has a separate Notes Library
-destination with library tabs and document groups; mobile opens libraries from
-Documents and uses adaptive Files and Links panels. Cloud folders must first be
-downloaded or synced locally.
+Open a local or unlocked LocalCrypt folder to read and organize Markdown,
+canvases, bases and other supported documents. Download or sync a cloud
+folder before opening it as a library.
 
-A `.noteslibrary` file or an `.obsidian` directory enables discovery. The desktop **Open Library**
-picker also accepts unmarked folders. The separate [Obsidian integration](../obsidian/obsidian.md)
-launches the external desktop application.
+- [Open a library and edit files on desktop](user/user.md)
+- [Find and edit a library on Android and iOS](user_mobile/user_mobile.md)
+- [Explore the library graph](user/graph.md) or [work with tables and properties](user/bases.md)
+- [Notes Library owners and tests](development/development.md)
 
-- [Desktop user guide](user/user.md)
-- [Mobile user guide](user_mobile/user_mobile.md)
-- [Development and validation](development/development.md)
+To launch the external Obsidian app, use the [Obsidian integration](../obsidian/obsidian.md).

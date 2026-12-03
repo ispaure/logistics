@@ -21,12 +21,15 @@ headset requires another Play, even when both headsets have approval.
 
 Read-aloud owns the app's speech media session. Losing protected output
 consent withdraws iOS Now Playing and the Android media session and notification,
-including for an already-paused passage. Timer updates recheck consent. On an
-admitted protected output, published speech controls use **Read aloud**, the app
-label or sleep timer, and transport state. The adapters omit passage text,
-source author, artwork and queue entries. The mobile VLC video surfaces keep
-their titles and folder queues in the player. Ordinary iOS AirPlay uses a
-separate AVKit player item with a title.
+including for an already-paused passage. Each update, including a sleep timer
+tick, rechecks consent and publishes the current privacy-safe title with the
+timer. For protected speech, lock screens, Apple Watch and car displays can
+receive **Read aloud**, the app label or sleep timer, and transport state.
+The adapters omit filenames, passage text, source author, artwork and queue
+entries. The mobile VLC video surfaces keep their titles and folder queues in
+the player. Protected Notes video embeds and provider Markdown video embeds
+open the native player, where the same audio consent rules apply. Ordinary
+iOS AirPlay uses a separate AVKit player item with a title.
 
 OS rerouting may precede notification and receivers can retain buffered audio.
 iOS general still screenshots and external cameras remain outside app shielding.

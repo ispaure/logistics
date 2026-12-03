@@ -4,7 +4,11 @@ Use [Build Deployment Manager](operator/workflows.md) for routine validation, bu
 
 ## Checkout and device ownership
 
-Develop in the main `alpha` checkout. If `logistics.releaseWorktree` and `logistics.developmentWorktree` designate separate checkouts, reserve the former and leave physical deployment to its coordinator. Use each checkout's own environments and manager-owned workspaces. Use disposable manager devices for testing. See [retention](build-manager.md#automatic-storage-retention).
+Use the [development checkout](../setup/setup.md#choose-the-checkout) for
+local checks and keep its build workspaces separate. Use Manager-owned
+disposable devices. When a separate release checkout is reserved,
+coordinate physical deployment through its operator.
+[Build retention](build-manager.md#automatic-storage-retention)
 
 ## Set up a Mac
 

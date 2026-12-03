@@ -11,51 +11,24 @@ lifecycle outcome. Pair the failing input with a nearby success. Use
 a fixture and suite. Check selected cases with `dev.py test desktop --inventory`
 or `dev.py test mobile --inventory`.
 
-## Worked example: WebP header acceptance
+## Worked example: preserve files during image compression
 
-Create `Python/tests/images/test_image_header_contributor.py` to check static WebP
-dimensions and reject PNG at the Images validation boundary.
-
-```python
-"""The WebP entry point accepts WebP dimensions and rejects PNG input."""
-from io import BytesIO
-import unittest
-
-from PIL import Image
-from commonUtils.testing.stages import TestStage
-from features.images.validation import webp_dimensions
-
-TEST_STAGE = TestStage.REGRESSION
-
-
-def image_bytes(format):
-    with BytesIO() as output, Image.new('RGB', (2, 3)) as image:
-        image.save(output, format=format)
-        return output.getvalue()
-
-
-class WebPHeaderTests(unittest.TestCase):
-    def test_static_webp_keeps_width_and_height(self):
-        self.assertEqual(webp_dimensions(image_bytes('WEBP')), (2, 3))
-
-    def test_png_is_rejected_by_the_webp_entry_point(self):
-        with self.assertRaises(ValueError):
-            webp_dimensions(image_bytes('PNG'))
-```
-
-Run the test, validate classification, then check the affected owner and lint:
+Use `test_batch_continues_after_bad_image_and_preserves_unrelated_outputs`
+in `Python/tests/images/test_image_folder_tool.py` as a model. It puts a
+valid PNG, broken PNG and pre-existing WebP in a temporary directory,
+invokes the folder action, then checks the converted dimensions, the
+reported failure and the untouched files.
 
 ```sh
-python3 dev.py test desktop test_image_header_contributor.py --dry-run
-python3 dev.py test desktop test_image_header_contributor.py
+python3 dev.py test desktop --exact-file Python/tests/images/test_image_folder_tool.py
 python3 dev.py test-structure
-python3 dev.py test-owner images --dry-run
-python3 dev.py lint
 ```
 
-Expect two passes. Temporarily expect `(99, 3)` to verify the dimensions case
-fails, then restore `(2, 3)`. Remove practice-only tests and extend existing
-coverage where available.
+For a related regression, reuse the existing image fixture and assert the
+result at the folder-action boundary. Use the focused test until you can
+reproduce the failure and verify the fix. Then preview the
+[Images owner selection](../../features/images/development/development.md#compression-regression-coverage)
+with `python3 dev.py test-owner images --dry-run`.
 
 For GUI cleanup use [QtTestCase](testing.md#correctness-checks-and-test-ownership).
 Synchronous Toga tests use `mobile_build/tests/support/app.py`'s `mobile_app()`

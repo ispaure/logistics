@@ -1,20 +1,15 @@
-# Read-only corpus validation preparation
+# Read-only notebook corpus validation
 
-The reusable owners are `Python/tests/notebooks/corpus_receipts.py`,
-`corpus_prepare.py`, `corpus_calibration.py` and their focused regression tests.
-The command-line rehearsal generates synthetic fixtures only. It accepts no
-host, port, credential, source-file or live-acquisition option. Its transport
-replaces `ssh_stream` with generated TAR streams while exercising production
-`list_snapshot` and `export_document`. It never calls tablet writers or service
-controls. A successful rehearsal is not permission to read a personal corpus.
+Use the corpus harness to verify inventory, export and desktop reader
+behavior with generated notebooks. `Python/tests/notebooks/corpus_receipts.py`
+owns the report, `corpus_prepare.py` runs the rehearsal and
+`corpus_calibration.py` measures PDF geometry. The command-line transport
+provides synthetic TAR streams to the normal export path.
 
 ## Run the synthetic rehearsal
 
-Use an isolated source snapshot, its own desktop environment and the Build
-Manager revision pinned by that source. From the snapshot root, choose a new
-ignored output directory:
-
-Use a fresh run identifier for `RUN_ID`.
+Use an isolated source snapshot, its own desktop environment and pinned
+Build Manager. From the snapshot root, substitute a fresh run ID.
 
 ```sh
 BUILD_MANAGER_DEPENDENCIES=project PYTHONDONTWRITEBYTECODE=1 \
@@ -93,10 +88,8 @@ physical pointer-input or native firmware acceptance.
 The mixed ink/image fixture uses the current writer and synthetic image helper.
 Run `test_notebook_images.py` and `test_native_image_fixture.py` alongside the
 harness to cover native anchor age, stacking, resources and byte-exact public
-fixture regeneration. The bounded native ink/image round-trip result and later
-halted metadata trial are recorded in [SSH transfer qualification](ssh-transfers.md).
-Do not reopen personal exports or treat those historical observations as new
-acceptance. This preparation does not enable remote publication or restart tests.
+fixture regeneration. Use [SSH transfer qualification](ssh-transfers.md) for hardware checks of
+ink, images and PDF re-export.
 
 ## PDF calibration
 
@@ -109,42 +102,14 @@ These are model/serialization checks, not measured browser stroke edges, optical
 widths, native mobile rendering or firmware matching. See [brush calibration](brush-calibration.md)
 for the existing aggregate native reference and its limits.
 
-## Proposed separately authorized corpus session
+## Real tablet data
 
-No corpus session is authorized or enabled by this preparation. One concrete
-proposal for the coordinator to present for approval is:
+Keep any separately approved live run read-only and bound to an exact tablet,
+source revision and stable-ID selection. Scoped before/after sidecar hashes
+can detect changes during acquisition. Record exclusions and interruptions
+explicitly, and inspect exports on disposable local copies. Keep personal
+IDs, paths, originals and derived visuals in private storage. Share only
+redacted totals and synthetic fixture identifiers.
 
-- One read-only session, up to 60 minutes, on one user-confirmed tablet endpoint,
-  using its existing approved host key and authentication route. The tablet stays
-  awake and quiescent; model/firmware and source pins are recorded. Credentials
-  are never placed in manifests or worker handoffs.
-- Read top-level native metadata once, including exclusion diagnostics. Select
-  all active `DocumentType` IDs under the root and its folder descendants;
-  exclude deleted/Trash ancestry. Retain unknown/unreadable entries as unresolved
-  outcomes. Bind this exact ID selection to a new private manifest before export.
-- Export selected IDs serially through `export_document` into a named owner-only
-  ignored workspace, without replacing any existing archive. Use `read_sidecars`
-  for exact-ID before/after hashes in batches of at most 256; changed sidecars
-  require a changed-during-session disposition, not automatic reuse. Matching
-  sidecars are useful change detection, not an atomic content-snapshot guarantee.
-- Stop acquisition on cancellation, expiry of the agreed session, transport
-  failure or detected change. Keep completed exports and pending counts. A later
-  session needs its own authorization and freshness binding; local hash reuse
-  alone is insufficient.
-- Perform editor observations afterward on disposable local copies. Report
-  excluded, unsupported, blocked, failed, observed and untested items separately.
-  Review distinct formats/anomalies and arrange separate visual, edit/save and
-  mobile acceptance before declaring the corpus validated.
-
-Allow only discovery, scoped sidecar reads and streamed exports. No upload,
-import, rename, move, trash, deletion, direct SSH publication, service stop/start,
-firmware change or credential/configuration modification belongs to this scope.
-Inventory, export and sidecar APIs accept an owned `ssh_connection` to reuse
-approved authentication. Open the connection after the session is authorized. Its lifetime
-ends with that session; it grants no permission to use writer APIs.
-
-The native picker is a separate check from corpus validation. Coordinate all physical
-work with the owning executor; a prior disposable-device authorization does not
-extend to personal notebooks. Public reports contain redacted totals and fixture
-IDs only. Personal stable IDs, titles, paths, originals and derived visuals remain
-outside Git, CI attachments and worker messages.
+The native save picker, pen input and hardware round trips have separate
+checks in [notebook hardware acceptance](hardware-acceptance.md).

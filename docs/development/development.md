@@ -1,41 +1,25 @@
 # Developing Logistics
 
-Logistics brings file browsing, readers, editors and other tools into one
-application. A file can stay open in an editor while you return to browsing.
-That simple workflow shows how the app fits together: the host keeps the
-browser and the open document available, while the editor owns what happens to
-the text.
+Start with [developer setup](setup/setup.md) and run the
+[first-run walkthrough](setup/getting-started.md). It opens and saves a local
+document using the checkout and its pinned desktop environment.
 
-If you are new to the project, [set up and run a checkout](setup/setup.md) and
-try the local text file walkthrough. Then read
-[how the application fits together](architecture/architecture.md) to see what
-the desktop and mobile hosts share, and where features and services fit. Then
-use the steps below to find the right place for a change.
+| I need to… | Go to |
+| --- | --- |
+| Understand how the app fits together | [Application architecture](architecture/architecture.md) |
+| Find the owner of a screen, action or feature | [Screen and panel ownership](architecture/ui-architecture.md), [feature guides](../features/features.md), or `python3 dev.py owners` |
+| Pick and run checks for a change | [Testing Logistics](testing/testing.md) |
+| Prepare a build, verify on a device or coordinate a release | [Build and release](build-release/build-release.md) |
+| Update Help or its offline copy | [Maintaining the documentation](documentation/documentation.md) |
 
 ## Make your first contribution
 
-Start with a behavior you can describe from the user's point of view. For a
-bug, reproduce it with a small file or other input you can share, and note
-what should have happened. For an improvement, identify the step that should
-work differently. This gives you something concrete to check after editing.
+For a fix, reproduce what the user sees with a small file or fixture. For a
+new workflow, identify the result that should change. Use the owning guide to
+trace the action to the code and find focused coverage. Then repeat the
+workflow and run those checks. Update the affected guide when the workflow
+or contract changes.
 
-Use the [feature catalog](../features/features.md) when the behavior belongs
-to a particular tool. Its Development guide explains what that tool owns and
-where its tests live. If the behavior involves navigation, file access, or
-another part shared across tools, use the [code map](architecture/code-map.md)
-to follow it to the relevant host or service.
-
-Before editing, find an existing check that covers your example. The
-[testing guide](testing/testing.md) shows how to preview a test selection and
-run the tests for an owner. If the behavior needs new coverage,
-[add and diagnose a test](testing/adding-tests.md) walks through checking WebP
-input with two small generated images. After making the change, repeat the
-original workflow and run the focused tests. If a workflow or a contract has
-changed, update the [guide for the people it affects](documentation/documentation.md).
-
-## Build and release work
-
-Use [Build and release](build-release/build-release.md) when you need to stage
-a mobile app, review a validation plan, or prepare a release. The desktop
-walkthrough above does not require a mobile SDK or signing setup.
-For reports from an existing run, see [validation artifacts](testing/validation-artifacts.md).
+Use `python3 dev.py --help` for contributor commands and
+`python3 dev.py doctor` to inspect the local environments. On Windows, use
+`py` in place of `python3`.

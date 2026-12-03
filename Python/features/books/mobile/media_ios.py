@@ -51,11 +51,11 @@ class AppleMedia:
             target = remote.addTargetWithHandler(block)
             self.targets.append((remote, target, block))
 
-    def update(self, state, *, timer_text=''):
+    def update(self, state, *, title, timer_text=''):
         if self.closed:
             return
-        self.state, self.timer_text = state, timer_text
-        self._publish_info()
+        self.state = state
+        self.update_metadata(title, timer_text)
         if state == 'speaking':
             self.audio.setActive(True, error=None)
         self.info.playbackState = 1 if state == 'speaking' else 2
@@ -73,14 +73,9 @@ class AppleMedia:
             key('MPNowPlayingInfoPropertyPlaybackRate'): 1.0 if self.state == 'speaking' else 0.0,
             key('MPNowPlayingInfoPropertyIsLiveStream'): False})
 
-    def update_timer(self, text):
+    def update_metadata(self, title, timer_text):
         if not self.closed:
-            self.timer_text = text
-            self._publish_info()
-
-    def update_content(self, title):
-        if not self.closed:
-            self.title = title
+            self.title, self.timer_text = title, timer_text
             self._publish_info()
 
     def close(self):

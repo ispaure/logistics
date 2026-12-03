@@ -42,8 +42,7 @@ class SpeechPlayback:
             self.update_output()
             # An already-paused utterance emits no state change. Retire its
             # system session too when protection or the selected output changed.
-            if self.media is not None and not self.can_publish():
-                self.clear()
+            self.refresh_metadata()
 
     @contextmanager
     def monitor_pending_output(self):
@@ -121,8 +120,7 @@ class SpeechPlayback:
                         if not self.can_publish():
                             self.clear()
                             return
-                    self.media.update_content(self.content())
-                    self.media.update(state, timer_text=self.timer_text)
+                    self.media.update(state, title=self.content(), timer_text=self.timer_text)
                 except Exception as error:
                     self.media_error = str(error)
                     self.clear()
@@ -137,8 +135,8 @@ class SpeechPlayback:
         # Hosts opt ordinary readers in with a title provider. Private hosts leave
         # it empty; credential-session readers remain generic even with opt-in audio.
         privacy = getattr(self.app, 'screen_privacy', None)
-        protected = (self.audio_output.protected() if self.audio_output is not None
-                     else privacy is not None and getattr(privacy, 'sensitive', lambda: False)())
+        protected = ((self.audio_output is not None and self.audio_output.protected())
+                     or (privacy is not None and getattr(privacy, 'sensitive', lambda: False)()))
         private = (getattr(self.panel, 'private_metadata', False) or self.gate() is not None
                    or protected)
         title = getattr(self.panel, 'document_title', lambda: '')() if not private else ''
@@ -157,11 +155,18 @@ class SpeechPlayback:
             return
         self.timer_text = text
         if self.media is not None and self.active():
-            try:
-                self.media.update_timer(text)
-            except Exception as error:
-                self.media_error = str(error)
-                self.clear()
+            self.refresh_metadata()
+
+    def refresh_metadata(self):
+        if self.media is None:
+            return
+        try:
+            if self.can_publish():
+                self.media.update_metadata(self.content(), self.timer_text)
+                return
+        except Exception as error:
+            self.media_error = str(error)
+        self.clear()
 
     def command(self, action):
         if not self.can_publish() or self.panel.session.state not in {'speaking', 'paused'}:
@@ -205,11 +210,7 @@ class SpeechPlayback:
             enforce()
         elif not self.credential_start():
             self.pause_audio()
-        if self.media is not None:
-            if self.can_publish():
-                self.media.update_content(self.content())
-            else:
-                self.clear()
+        self.refresh_metadata()
         if enforce is None and not self.allowed():
             gate = self.gate()
             inactive = getattr(getattr(self.app, 'screen_privacy', None), 'inactive', False)

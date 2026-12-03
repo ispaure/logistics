@@ -128,39 +128,22 @@ registered root. Check `test_local_search.py` for restart reuse and exclusions.
 
 ## Home and Documents hub sections
 
-`HomeScreen` uses `HubSections` to keep its recent cards in the leading pane
-and move Favourites and library shortcuts into a separately scrolling pane on
-wide windows or across a physical fold. `DocumentsHub` mounts one collection
-at a time, with Libraries as the default and search above the results. Its
-collection tabs stay horizontal and stay within one pane across a physical
-division. All five roots use `destination_actions.py` for a title and actions in
-a single header. Portrait titles center in the space before the action group.
-The open Duo uses the measured free strip beside its portrait status controls.
-Landscape centers the title and keeps actions alongside it, with Duo's native
-vertical bar continuing to own its actions. Workspaces mounts the same header
-above its native columns. iPhone slab landscape uses a leading destination rail
-backed by the existing tab controllers. It reclaims UIKit's mirrored margin
-on the clear side of the screen. The rail follows the same tab visibility
-policy for readers and the keyboard. On Android the rail may use the camera's
-side strip when all tab targets fit around the reported cutout.
-Library scans start on entry. Keep the main browser separate from the menu and
-revalidate credentials for retained library shortcuts. Books and Comics use
-one retained folder route across width changes. Its wide layout borrows the
-Libraries list, keeping the original library selected as the folder changes.
-Choosing a Documents collection from a library browser returns to the overview.
-`DocumentSearch` owns one retained Search route per window, shared by Documents
-and Workspaces. A route and credential generation fence the debounced query,
-progress and results. Lock clears the rows and preserves the query for a new
-scan after unlock. Closing the route or retiring the window discards the query
-and releases its results. Private thumbnails are cleared when the route is
-hidden and decoded again when the authenticated results are visible.
-On iOS, Documents and Workspaces share the file browser's folder title and
-storage caption. A split Documents layout places the title over its folder pane.
-Notes shortcuts open the Notes Library view in every layout. Close/Delete refreshes
-the visible rows after commit. The [Notes Library guide](../../features/notes_library/development/development.md#mobile-browsing-and-document-lifecycle)
-owns note navigation, scoped browsing and Search return. The
-[Books & Comics guide](../../features/books/development/development.md#find-the-mobile-books-and-comics-panel)
-owns library discovery.
+`HomeScreen` uses `HubSections` to lay out recents, Favourites and library
+shortcuts. `DocumentsHub` mounts one collection at a time and defaults to
+Libraries. `destination_actions.py` owns shared root headers. Match title
+and action placement to the available pane and the native reservations.
+[System occlusion clearance](#system-occlusion-clearance)
+
+Books and Comics keep one retained folder route across width changes. Its
+wide layout keeps the selected library visible beside the folder. Choosing
+a Documents collection returns to the overview. Revalidate credentials
+before opening retained library shortcuts. [Library discovery](../../features/books/development/development.md#find-the-mobile-books-and-comics-panel)
+
+`DocumentSearch` owns one Search route per window, shared by Documents
+and Workspaces. A route and credential generation fence results. Lock
+clears rows and private thumbnails while preserving the query for unlock.
+Retiring the route frees the query and results. Close and Delete refresh
+visible rows after commit. [Notes browsing and Search return](../../features/notes_library/development/development.md#mobile-browsing-and-document-lifecycle)
 
 `RecentDocuments` caps each window's stored history at 20. Home previews the
 first three results. The Recent collection displays up to 20 rows with close
@@ -225,6 +208,7 @@ and [independent back stacks](https://developer.android.com/guide/navigation/bac
 | Native keyboard, modal or menu | Native dismissal |
 | Compact drawer or fullscreen reader | Dismiss controls or leave fullscreen as handled by the visible owner |
 | Inline browser Find | Clear query, close search, then retrace folder history or return to the entry parent |
+| Folder revealed from an open document | Reopen the document from the revealed folder when search is closed |
 | Dedicated file Search screen | Close search and restore the same browser before retracing folder history |
 | Notes or Help | Dismiss compact browser, then follow note/page history and owning route |
 | Reader or editor | Dismiss search, chapter list or tools first; main surface requests guarded Close |
@@ -235,6 +219,14 @@ Failed async navigation retains browser history. Checkpoint refusal consumes
 Back without popping. Explicit toolbar Back/Cancel keep their route actions.
 Uninstall retires pending Back once; the feature still owns its worker drain.
 Retired pop, reflow and eligibility callbacks exit without touching native UI.
+
+`document_sources.show_in_folder` resolves the source and requests a guarded
+close before revealing its entry. On Android it records a one-use return
+action on the browser for the same folder. The return action reopens through
+the provider and the original destination. The browser's parent button
+continues to use folder ancestry. Verify this path with
+`mobile_build/tests/storage/test_folder_navigation.py` and
+`mobile_build/tests/documents/test_document_menus.py`.
 
 For a Back change on Android, start at Workspaces → Local in a disposable
 folder. Open a child folder, enter Search, then dispatch Back through
@@ -289,8 +281,9 @@ Check `test_document_navigation.py`, `test_file_loading.py` and
 measured iOS insets or Android internal padding. On iOS, a route whose bottom
 is occupied by vertical scrollers extends to the host edge so content can
 scroll behind a floating destination bar. The final row can scroll clear of
-the bar and Home indicator. Routes with a fixed footer and views with their
-own edge layout keep their existing clearance. Preserve native view padding
+the bar and Home indicator. When a drawer has a fixed footer, apply that
+clearance to the footer and let the list scroll up to it. Views that own
+their edge layout manage their own clearance. Preserve native view padding
 when repainting Android backgrounds. Grouped lists keep clipped pressed states
 and retain native touch targets. Reset reused UIKit cell corner masks and keep
 separator insets bounded. Selected rows keep readable outlines and foregrounds
@@ -414,6 +407,11 @@ Close and actions to the notebook toolbar's centerline. In Workspaces, the
 source selectors sit below the heading. In side-by-side layouts, the empty
 detail pane aligns its workspace prompt with the source selectors. Check optical alignment
 against the notebook separately from native hit testing and accessibility labels.
+
+Fixed drawer controls use `scroll_edges.sync_bottom` with the footer
+registered by the feature. Keep the controls above system clearance and
+let the scrolling list reach them. The Notes Files graph button is an
+example. Check `test_scroll_edges.py` and the native Notes drawer journey.
 
 ## Offline documentation wiki
 

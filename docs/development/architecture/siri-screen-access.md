@@ -91,39 +91,25 @@ exclusion contract for these modes. Apple explicitly advises against using
 
 ## Verification and next gate
 
-The focused protection-scope, screen-privacy and trusted-Wi-Fi host suite
-passed 66 tests with synthetic credentials and native doubles. It verifies
-publication order, scope across windows, retained protection, and reactions
-to modeled lifecycle and capture signals. The simulated signals establish no
-Siri behavior.
+Use the mobile host tests for the app's protection contract.
 
-On a disposable iPhone 18 Pro simulator running iOS 27.0, the native resume
-form passed keyboard and rotation checks, rejected a wrong password, accepted
-Unlock through the native button and restored navigation. On a disposable
-13-inch iPad Pro (M5) simulator running iPadOS 27.0, the form and keyboard
-appeared in portrait. The probe stopped on the first rotation because the
-keyboard disappeared, so iPad resume after rotation remains unverified.
-Both runs used the reviewed Python revision and an existing Manager shell
-with the native source checks enforced by the probe. The Manager removed both
-simulators without reporting app cleanup errors.
+```sh
+python3 dev.py test mobile \
+  --exact-file mobile_build/tests/workspace/test_protection_scope.py \
+  --exact-file mobile_build/tests/workspace/test_screen_privacy.py \
+  --exact-file mobile_build/tests/workspace/test_trusted_wifi.py
+```
 
-Before making a Siri exclusion claim, ask Apple through Feedback Assistant
-for a public exclusion contract that can take effect before visual acquisition
-and be updated across all windows at a session transition. If Logistics later
-adds structured context, control its publication separately at the shared
-protection boundary, including any app-owned stale associations and index items.
-On coordinated, Siri AI-capable iPhone and iPad hardware, record the device,
-OS build, feature settings and app revision. Establish a positive unprotected
-control for each mode, then use fresh synthetic text and image markers for
-activation, protected use and deactivation. Inspect actual replies, attachment
-previews and the order of publication, scene events and acquisition where
-observable. An absent answer alone is inconclusive.
+These tests exercise credential and window lifetimes with synthetic accounts
+and native doubles. For the resume form, use the native portrait and rotation
+checks, including password rejection, resubmission and an iPad return to
+the workspace. Keep simulator findings scoped to the tested OS and device
+profile.
 
-Include Siri already open when credentials activate, first import, second
-package, replacement, single removal, final removal with retained content and
-release, lock/unlock and background/resume. Exercise ordinary lists, text and
-WebView readers, images/PDFs and full-screen media in iPad windows created
-before and after activation. Check VoiceOver, ordinary capture, app-switcher
-snapshots and external displays separately. Test the user-managed Excluded
-Apps setting with the same positive controls before relying on its visual
-coverage. No physical device has been used for this investigation.
+Siri visual access needs a separate check on capable iPhone and iPad hardware.
+First verify that the system can answer about a synthetic unprotected screen.
+Then repeat with fresh text and image markers during first unlock, lock and
+resume, and while removing the last credential with protected content still
+open. Include an already-open Siri session and secondary iPad windows.
+Check actual replies and attachment previews. Repeat with **Excluded Apps**
+enabled before claiming it covers visual acquisition.

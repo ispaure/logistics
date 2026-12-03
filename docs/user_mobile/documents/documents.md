@@ -8,76 +8,40 @@ lives, whether its source is locked and whether it is read-only.
 
 ## Return to something you opened
 
-**Recent** in Documents lists up to 20 items, including open files and files you can reopen. Open
-entries keep their current reader or editor, including unsaved edits, and show
-an **Open** badge. Use their close control to close a view. Home previews up to
-three recent items, and **See all** opens Recent in Documents. Filenames on both
-screens can wrap to two lines.
+Use **Documents → Recent** to reopen a file. An **Open** badge identifies a
+reader or editor that is still open, including any unsaved edits. Tap **…**
+for file actions or use the close control to close the view. If a Recent
+entry fails, find the file in its current folder, reconnect the remote or
+unlock the credential.
 
-**Libraries** shows available Notes, Comics and
-[Books](../../features/books/user_mobile/library.md) libraries. Use the shortcuts
-under **Your libraries** on Home to go straight to Notes, Books or Comics.
-Select **Libraries** again to see every library. **Saved files** lists
-app-managed text files and notebooks outside Recent. Library rows show their
-names, with a caption for encrypted libraries. A storage icon and caption
-identify the source beneath individual file names. Home, Favourites and Recent
-show thumbnails for supported local files.
-When a saved credential ZIP can be unlocked, Documents shows the Unlock
-button and a hint above Libraries, Favourites and Recent. Unlocking all
-available ZIPs removes both.
-In a wide window, Documents keeps its libraries and document lists on the left.
-Select a Books or Comics library to browse its files. Use the folder toolbar to
-search, switch between tiles and rows, or select items for available file actions.
-Back to a parent folder keeps the current layout. The selected library stays on
-the left when there is room for both panes. Rotating keeps the current folder,
-including any subfolder. Select a Notes library to open its Notes Library view.
-Tap a favourite or recent file card to open it directly. Tap its three-dot button for file actions.
-If a Recent entry fails, find the file in its current folder,
-reconnect its remote, or unlock its credential.
+**Libraries** finds Notes, Comics and
+[Books](../../features/books/user_mobile/library.md) libraries. Home also
+has shortcuts under **Your libraries**. In a wide window, the library list
+can stay beside the open folder. **Saved files** lists app-managed text
+files and notebooks. Use **Unlock** above the Documents lists when a saved
+credential is locked.
 
 ## Find the file in its folder
 
-Browse to a file in [Workspaces](../folder_hub/folder_hub.md). In
-Documents, **Search documents** finds
-on-device filenames and folders, including files you have never opened and
-files in unlocked LocalCrypt copies. Search checks cached matches first and
-shows those it verifies on storage. It then checks for new files and adds
-matches as it finds them. The status shows the current location, phase, and
-how many names have been checked in that location during the current pass.
-Search reports locations it could not access. Tap **×** to leave search.
-Search opens in its own panel with one **×** control. Tap a file to open it;
-closing the reader returns to the same populated results. Supported files
-show thumbnails, and **…** beside a result opens its actions. Tap a matching
-folder to browse it and its subfolders with File Browser actions and List or
-Tiles. Back retraces those visits to the search, where results remain available
-and an unfinished scan continues. **×** returns to the collection or original
-folder. In Workspaces, the local subtabs also offer search before
-selecting a folder: **On My Phone/Tablet** searches device files, while
-**Rclone copies** searches available local copies, including unlocked copies.
-If a Markdown result belongs to a Notes Library, choose **Open in Notes Library**
-or **Open in Regular Viewer**. An **Always Open** option remembers the choice for
-future results. Change or reset it under **Settings → Markdown → Notes Library
-files from search**.
+Open **Documents → Search documents** to find names in device folders or
+unlocked LocalCrypt copies. Search verifies cached matches and adds new results
+as it scans. The status names the current location and flags inaccessible
+folders. Opening a result and then closing it returns to the results.
+Tap **×** to leave search. Tap a matching folder to browse it, then use
+Back to return to the result list. For a Markdown note in a library,
+choose **Open in Notes Library** or **Open in Regular Viewer**. To change
+a remembered choice, use **Settings → Markdown → Notes Library files from
+search**.
 
-EPUBs, comics, PDFs and videos show their reading or playback percentage on
-document cards, above the File Browser row menu and in the upper-right of tiles.
-**0%** is gray, progress is blue, and **100%** is green. Use the file's action
-menu to mark a document read or unread, or a video watched or unwatched.
-Marking an item read or watched keeps your saved place. When you reopen a
-document or resume playback, the percentage follows the displayed page or
-playback position again. Marking an item unread or unwatched resets its
-position to the start. Built-in help stays out of Recent.
+To browse the location of a particular file, choose **… → Show in folder**
+from the document's menu or its row in Recent or Favourites. For a downloaded cache,
+choose **Show cached copy in folder** when available. Workspaces opens the
+containing folder and selects the file.
 
-From a document with a browsable source, choose
-**••• → Show in folder** to close it and select its file in Workspaces.
-If there are unsaved edits, choose **Save**, **Discard**, or **Cancel**.
-On Android, system Back from the revealed folder reopens the document.
-The file browser's up button goes to the parent folder.
-In **Documents → Recent** or **Favourites**, open the three-dot menu next
-to a file and choose **Show in folder**. Workspaces opens the containing
-folder in the file browser and selects the file so its usual actions are available.
-For a locked source, use **Unlock LocalCrypt** on Home, Workspaces
-or Documents before browsing its files.
+From an open document, the action closes its view first. Resolve any save
+prompt to continue. On Android, system Back from the revealed folder can reopen
+that document. The folder's up button goes to the parent. Unlock encrypted
+storage to reveal a file there. [Workspaces](../folder_hub/folder_hub.md)
 
 ## Text and Markdown
 
@@ -114,7 +78,7 @@ which locations you can save to and where a copy goes.
 Open the document and use its menu to add it to Favourites. The shortcut
 appears in **Documents → Favourites** and restores the context
 the document was opened in. A note favourited from Notes Library reopens
-there. Home previews two favourites. Tap **See all** for the full list.
+there. Tap **See all** on Home for the full list.
 To remove a shortcut from the list, use the row’s **… → Remove from
 Favourites** in **Documents → Favourites**. Session-only favourites appear
 after you unlock the matching credential.

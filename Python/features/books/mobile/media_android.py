@@ -23,17 +23,13 @@ class AndroidMedia:
         self.listener = Listener()
         SpeechMediaService.attach(self.context, self.listener)
 
-    def update(self, state, *, timer_text=''):
+    def update(self, state, *, title, timer_text=''):
         if not self.closed:
-            self.service.update(self.context, state == 'speaking', timer_text)
+            self.service.update(self.context, state == 'speaking', title, timer_text)
 
-    def update_timer(self, text):
+    def update_metadata(self, title, timer_text):
         if not self.closed:
-            self.service.updateTimer(self.context, text)
-
-    def update_content(self, title):
-        if not self.closed:
-            self.service.updateContent(self.context, title)
+            self.service.updateMetadata(self.context, title, timer_text)
 
     def close(self):
         if not self.closed:

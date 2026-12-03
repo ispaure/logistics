@@ -35,13 +35,29 @@ The `json_canvas.py` source model preserves unknown JSON values, stable IDs, opt
 
 ## Graph rendering and search
 
-The graph reads the existing filename inventory under an admitted provider lease. The session connection index caches parsed Markdown and Canvas metadata by revision. The graph feed resolves links and reverse edges in a background thread. A path invalidation reparses the edited file and updates its affected edges. An unscoped change reconciles the inventory. Parsed metadata has an 8 MiB retention budget. One discovery pass admits up to 10,000 entries and 64 MiB of note and Canvas source.
+`graph.py:GraphFeed` reads the admitted provider inventory. The
+`ConnectionIndex` caches parsed metadata by revision. Links in the note body
+and frontmatter share the same edge set. An edit updates the affected nodes
+and edges. An unscoped change reconciles the inventory. Keep file exclusions
+and provider visibility in both paths.
 
-The worker receives at most one 32 KiB segment per host pump and builds filtered scenes with at most 24,000 nodes and 200,000 links. Text searches request document bodies on demand. Block, section and task operators additionally request Markdown token line ranges. The worker performs layout and picking. WebGL 2 draws points and instanced links from a shared position texture. The host keeps 30 accessible rows per list page and at most 22 labels on the plot. A graph close cancels reads, rejects stale host actions and retires its web surface. The provider lease outlives any cancelled read.
+`graph_view/worker.js` owns search, layout and picking. It requests document
+bodies on demand for text filters and token ranges for block, section and task
+filters. `graph_view/view.js` renders through WebGL and provides the paged
+Nodes list. During active pan or zoom, keep camera movement responsive by
+holding positions and deferring label work. Retiring the graph cancels queries
+and rejects stale actions. The provider lease stays alive until pending reads
+have exited.
 
-Run `python3 dev.py test desktop --exact-file Python/tests/editing/test_notes_graph.py` and `python3 dev.py test mobile --exact-file mobile_build/tests/editing/test_notes_library_graph_mobile.py` for index, query and retirement regressions. The synthetic desktop probe in `Python/tests/editing/notes_graph_desktop_probe.py` uses Build Manager scratch. Its index mode counts cold, warm and single-edit reads. Its visible mode checks node and link pixels independently, reports the WebGL renderer, samples pan and zoom intervals and measures process-tree RSS. The mobile Notes Library probe records the mobile WebView renderer, per-layer coverage, frame intervals, update latency and app RSS where available.
+```sh
+python3 dev.py test desktop --exact-file Python/tests/editing/test_notes_graph.py
+python3 dev.py test mobile --exact-file mobile_build/tests/editing/test_notes_library_graph_mobile.py
+```
 
-During a pan or zoom burst the viewer holds layout positions and defers label discovery. At 1,000 visible nodes or 3,000 links, it draws moving geometry at one pixel per CSS pixel. Two hundred milliseconds after the final camera input it restores display resolution and resumes the layout.
+The host tests cover link updates, exclusions, query scopes, worker filters and
+retirement. For performance, use `notes_graph_desktop_probe.py` with Build
+Manager scratch. Use the native `notes-workspace` probe for mobile WebView
+painting, viewport and touch. [Library graph controls](../user/graph.md)
 
 ## Navigation, search and links
 
@@ -106,7 +122,7 @@ Standalone `.base` files use `bases.py:BaseSession`. The editor evaluates the se
 
 Run the focused desktop suites `test_notes_bases.py` and `test_notes_library_bases_desktop.py` and the mobile host suite `test_notes_library_bases_mobile.py`. The native Notes Library probe exercises file dispatch, numeric sort and editing a synthetic row on the installed renderer. [Bases controls and compatibility](../user/bases.md)
 
-Desktop and mobile `playlist_panel.py` keep playlist commands in a top icon toolbar and entry commands in trailing menus. On iOS the trailing entry button presents a UIKit alert. A button menu inside the compact drawer did not expose its actions on tap in Simulator. The alert names the selected entry and the playlist owner rechecks its ID before applying the choice. Entries display basenames. Drag position selects the gap before or after a row and paints an insertion line. Entry clicks use ordinary document opening. Queue speech opens each admitted foreground note, waits for its reader, and maps words to that rendered document. Document speech actions route to the active playlist controls while playing or paused. Locked continuation uses prepared passages without opening documents. The pane has no transcript or playback-status field. File actions resolve `NotesLibrary.playlist_note` to a Markdown file or the folder's same-named landing note, without listing descendants. `test_notes_library_desktop.py`, `test_notes_library_panels.py`, `test_playlist_speech.py` and `test_notes_playlists.py` cover these routes, cancellation, word mappings and queue editing.
+Desktop and mobile `playlist_panel.py` keep playlist commands in a top icon toolbar and entry commands in trailing menus. On iOS the trailing entry button presents a UIKit alert. The alert names the selected entry and the playlist owner rechecks its ID before applying the choice. Entries display basenames. Drag position selects the gap before or after a row and paints an insertion line. Entry clicks use ordinary document opening. Queue speech opens each admitted foreground note, waits for its reader, and maps words to that rendered document. Document speech actions route to the active playlist controls while playing or paused. Locked continuation uses prepared passages without opening documents. The pane has no transcript or playback-status field. File actions resolve `NotesLibrary.playlist_note` to a Markdown file or the folder's same-named landing note, without listing descendants. `test_notes_library_desktop.py`, `test_notes_library_panels.py`, `test_playlist_speech.py` and `test_notes_playlists.py` cover these routes, cancellation, word mappings and queue editing.
 
 `dataview.py` discovers top-level fences and brokers bounded read-only requests. `dataview_script.py` implements an independent API subset in a disposable worker without network or writes. Trust defaults on. Generated content stays outside source/save baselines. Navigation retires workers. `test_text_editor_dataview.py` checks Chromium execution and source preservation. [Supported script surface](../user/user.md#json-data-views-in-notes-library)
 

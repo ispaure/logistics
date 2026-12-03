@@ -20,9 +20,14 @@ folder on your computer.
    typed anything since saving, closing would prompt you to save or discard
    those edits, or cancel the close.
 
-File Browser shows where your files are stored. Documents shows the readers
-and editors that are still open. Use **Workspaces** when you want to return to
-a configured folder, a remote account or its managed offline copy.
+## Find your way around
+
+| Where | Use it to |
+| --- | --- |
+| **File Browser** | Browse folders, preview files and open them in the appropriate tool |
+| **Open documents** | Return to the readers and editors you left open |
+| **Workspaces** | Find configured libraries, offline copies, rclone remotes and SMB shares |
+| **Logistics Settings** | Enable features, change preferences or open a feature's **User Guide** |
 
 ## Where to go next
 
@@ -35,8 +40,6 @@ For interface, startup and storage preferences, see
 [configuration and resources](configuration.md). To remove old filenames from Recent or reset
 where readers resume, see [reader history and saved positions](reader-history.md).
 
-The [platform availability table](features.md) links to individual tools. In the app,
-open **Logistics Settings**, select a feature and choose **User Guide** to
-read its installed guide. If a launcher is missing, check **Features**.
-Enabling a tool also enables its required features. Save the selection to
-apply it.
+Use the [feature catalog](../features/features.md) to find a tool or compare
+desktop and mobile availability. Check [feature settings](features.md) if an
+installed tool is missing from the app.

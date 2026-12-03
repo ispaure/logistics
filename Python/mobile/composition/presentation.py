@@ -245,6 +245,7 @@ def reading_presentation(owner):
 
 def provider_markdown(owner, view, footer):
     """Compose the Markdown workflow without exposing the host to the feature."""
+    import asyncio
     from services.documents.authoring.provider_markdown import (
         ProviderMarkdown,
         ProviderMarkdownHost,
@@ -324,11 +325,11 @@ def provider_markdown(owner, view, footer):
                                      source.expected, current=lambda: current() and not owner.cloud_busy
                                      and surface in workflow.content.children, **editor)
 
-    def attachment_preview(reader, content, size, **options):
+    def attachment_preview(reader, content, size, *, image_source):
         source = getattr(reader, 'source', None)
         provider = getattr(source, 'provider', None)
         ordinary = provider is not None and writable_destination(provider)
-        html = preview.markdown_preview(content, size, local_links=ordinary, **options)
+        html = preview.provider_markdown_preview(content, size, local_links=ordinary, image_source=image_source)
         if ordinary:
             from services.documents.authoring.media_attachments import preview_video_links
             return preview_video_links(html, source.path)
@@ -340,21 +341,33 @@ def provider_markdown(owner, view, footer):
         source = getattr(reader, 'source', None)
         provider = getattr(source, 'provider', None)
         parsed = urlsplit(url)
-        target = parse_qs(parsed.query).get('attachment', [''])[0]
-        if (parsed.hostname == 'logistics.invalid' and provider is not None
-                and writable_destination(provider) and shown(reader)):
-            path = relative_video(source.path, target)
-            if path is not None:
+        if parsed.hostname != 'logistics.invalid' or provider is None or not shown(reader):
+            return False
+        params = parse_qs(parsed.query)
+        embedded = params.get('embedded-video', [''])[0]
+        link = params.get('attachment', [''])[0]
+        path = relative_video(source.path, link) if link and writable_destination(provider) else None
+        if embedded or path is not None:
+            access = access_stamp()
+            def current():
+                return shown(reader) and access_stamp() == access and workflow.mode == 'preview'
+
+            async def open_video():
                 from services.documents.mobile_storage import open_provider_document
-                async def open_video():
-                    if shown(reader):
-                        try:
-                            await open_provider_document(app, provider, path)
-                        except (OSError, ValueError) as error:
-                            from services.mobile_prompts import message
-                            await message(app.main_window, 'Could not open video', str(error),
-                                          valid=lambda: shown(reader))
-                app.loop.create_task(open_video())
+                try:
+                    if not current():
+                        return
+                    video = path
+                    if embedded:
+                        video = await asyncio.to_thread(preview.embedded_video_path, provider, source.path, embedded)
+                    if current():
+                        if workflow.speech is not None:
+                            workflow.speech.close()
+                        await open_provider_document(app, provider, video)
+                except (OSError, ValueError) as error:
+                    from services.mobile_prompts import message
+                    await message(app.main_window, 'Could not open video', str(error), valid=current)
+            app.loop.create_task(open_video())
         return False
 
     title, actions_button = view.crypt_title, view.crypt_actions
@@ -367,8 +380,8 @@ def provider_markdown(owner, view, footer):
         valid=valid,
         access_stamp=access_stamp,
         render=attachment_preview,
-        image_source=lambda reader: preview.reader_image_source(
-            owner._crypt_reader_store, reader
+        image_source=lambda reader, **options: preview.reader_image_source(
+            owner._crypt_reader_store, reader, **options
         ),
         font_size=lambda: int(owner.preferences.values["markdown_font_size"]),
         stylesheet=css_variables,

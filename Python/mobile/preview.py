@@ -9,9 +9,13 @@ __maintainer__ = "Marc-André Voyer"
 __email__ = "marcandre.voyer@gmail.com"
 __status__ = "Production"
 
-from commonUtils.ui.native.markdown_preview import markdown_body, markdown_preview as _markdown_preview
+import posixpath
+import re
+from urllib.parse import quote, urlsplit
+
+from commonUtils.ui.native.markdown_preview import VideoPlaceholder, markdown_body, markdown_preview as _markdown_preview
 from .palette import css_variables
-from services.documents.markdown_media import reader_media_source
+from services.documents.markdown_media import reader_media_source, video_reference
 from services.documents.authoring.markdown_style import READING_CSS
 
 __all__ = ['markdown_body', 'markdown_preview']
@@ -30,14 +34,53 @@ def markdown_preview(text, font_size=16, *, local_links=False, image_source=None
     return content.replace('</head>', '<meta name="logistics-native-font" content="true"></head>', 1)
 
 
-def reader_image_source(copies, reader):
+def reader_image_source(copies, reader, *, video_links=False):
     provider = (getattr(copies, 'provider', None)
                 or getattr(getattr(reader, 'source', None), 'resource', None)
                 or getattr(copies, 'resource', None))
     key = getattr(reader, 'key', None)
-    if provider is not None and key is not None:
-        return reader_media_source(provider, reader, key)
-    return None
+    if provider is None or key is None:
+        return None
+    media = reader_media_source(provider, reader, key)
+
+    def image(target):
+        if video_reference(target):
+            if video_links:
+                return 'video/mp4', VideoPlaceholder(quote(target, safe=''))
+            return None
+        return media(target)
+
+    return image
+
+
+def provider_markdown_preview(text, font_size, *, image_source, local_links):
+    html = markdown_preview(text, font_size, local_links=local_links, image_source=image_source)
+
+    def player_link(match):
+        label = match[2] or 'Play video'
+        return f'<a href="?embedded-video={match[1]}">{label}</a>'
+
+    return re.sub(r'<video\b[^>]*\bdata-video-key="([^"]+)"[^>]*>([^<]*)</video>', player_link, html)
+
+
+def embedded_video_path(provider, note, target):
+    from commonUtils.formats.markdown import link_path_names
+    from services.documents.storage import document_operation
+    if not video_reference(target):
+        raise ValueError('Choose a video attachment.')
+    with document_operation(provider):
+        folder = posixpath.dirname(provider.relative(note))
+        for name in link_path_names(urlsplit(target).path):
+            path = posixpath.normpath(posixpath.join(folder, name))
+            if any(part.startswith('.') for part in path.split('/')):
+                continue
+            path = provider.relative(path)
+            try:
+                if not provider.entry(path)['directory']:
+                    return path
+            except (FileNotFoundError, NotADirectoryError):
+                continue
+    raise FileNotFoundError('Video attachment not found.')
 
 
 def prepare_managed_preview(owner, *, on_edit, valid):

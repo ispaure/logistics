@@ -91,54 +91,41 @@ class NativeMediaTimerTests(unittest.TestCase):
         from features.books.mobile.media_ios import AppleMedia
         media = AppleMedia.__new__(AppleMedia)
         media.closed = False
-        media.title = 'Read aloud'
         media.audio, media.info = Mock(), SimpleNamespace()
         media._key = lambda name: name
         with patch.dict('sys.modules', {'rubicon.objc': SimpleNamespace(ns_from_py=lambda value: value)}):
-            media.update('speaking', timer_text='Time remaining: 15:00')
+            media.update('speaking', title='Book.epub', timer_text='Time remaining: 15:00')
             media.audio.setActive.assert_called_once_with(True, error=None)
             self.assertEqual(media.info.nowPlayingInfo['MPMediaItemPropertyArtist'], 'Time remaining: 15:00')
-            media.update_timer('Time remaining: 14:59')
+            media.update_metadata('Book.epub', 'Time remaining: 14:59')
             self.assertEqual(media.info.nowPlayingInfo['MPMediaItemPropertyArtist'], 'Time remaining: 14:59')
             media.audio.setActive.assert_called_once()
-            media.update('paused', timer_text='Time remaining: 14:59')
+            media.update('paused', title='Book.epub', timer_text='Time remaining: 14:59')
             self.assertEqual(media.info.nowPlayingInfo['MPNowPlayingInfoPropertyPlaybackRate'], 0)
-            media.update_timer('Time remaining: 30:00')
+            media.update_metadata('Read aloud', 'Time remaining: 30:00')
             self.assertEqual(media.info.playbackState, 2)
             self.assertEqual(media.info.nowPlayingInfo['MPNowPlayingInfoPropertyPlaybackRate'], 0)
-            media.update_timer('')
+            self.assertEqual(media.info.nowPlayingInfo['MPMediaItemPropertyTitle'], 'Read aloud')
+            media.update_metadata('Read aloud', '')
             self.assertEqual(media.info.nowPlayingInfo['MPMediaItemPropertyArtist'], 'Logisticks')
-            media.update_content('Book.epub')
-            self.assertEqual(media.info.nowPlayingInfo['MPMediaItemPropertyTitle'], 'Book.epub')
-            self.assertEqual(media.info.nowPlayingInfo['MPMediaItemPropertyArtist'], 'Logisticks')
-            media.update_timer('Time remaining: 15:00')
-            self.assertEqual(media.info.nowPlayingInfo['MPMediaItemPropertyArtist'],
-                'Time remaining: 15:00')
-            self.assertEqual(media.info.playbackState, 2)
             media.closed = True
-            media.update_content('ignored')
-            self.assertEqual(media.info.nowPlayingInfo['MPMediaItemPropertyTitle'], 'Book.epub')
+            media.update_metadata('ignored', '')
+            self.assertEqual(media.info.nowPlayingInfo['MPMediaItemPropertyTitle'], 'Read aloud')
 
     def test_android_timer_refresh_uses_metadata_only_path(self):
         from features.books.mobile.media_android import AndroidMedia
         media = AndroidMedia.__new__(AndroidMedia)
         media.closed, media.service, media.context = False, Mock(), object()
-        media.update('speaking', timer_text='Time remaining: 15:00')
-        media.service.update.assert_called_once_with(media.context, True, 'Time remaining: 15:00')
-        media.update_timer('Time remaining: 14:59')
-        media.service.updateTimer.assert_called_once_with(media.context, 'Time remaining: 14:59')
+        media.update('speaking', title='Book.epub', timer_text='Time remaining: 15:00')
+        media.service.update.assert_called_once_with(media.context, True, 'Book.epub', 'Time remaining: 15:00')
+        media.update_metadata('Read aloud', 'Time remaining: 14:59')
+        media.service.updateMetadata.assert_called_once_with(media.context, 'Read aloud', 'Time remaining: 14:59')
         media.service.update.assert_called_once()
-        media.update('paused', timer_text='Time remaining: 14:59')
-        media.service.update.assert_called_with(media.context, False, 'Time remaining: 14:59')
-        media.update_timer('')
-        media.service.updateTimer.assert_called_with(media.context, '')
-        media.update_content('Book.epub')
-        media.service.updateContent.assert_called_once_with(media.context, 'Book.epub')
+        media.update('paused', title='Read aloud', timer_text='Time remaining: 14:59')
+        media.service.update.assert_called_with(media.context, False, 'Read aloud', 'Time remaining: 14:59')
         media.closed = True
-        media.update_timer('ignored')
-        media.update_content('ignored')
-        media.service.updateContent.assert_called_once()
-        self.assertEqual(media.service.updateTimer.call_count, 2)
+        media.update_metadata('ignored', '')
+        media.service.updateMetadata.assert_called_once()
 
 
 if __name__ == '__main__':

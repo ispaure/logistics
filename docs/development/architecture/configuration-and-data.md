@@ -58,6 +58,25 @@ from cache into persistent INIs. Git scalar values move from JSON into feature
 INI; identity and actions stay in JSON. Blender copies legacy combined-release
 fields into version-specific INIs without replacing newer choices.
 
+## Typed INI settings
+
+The suffix selects the editor and validation type. An unsuffixed key stays
+text. A mode can use a companion list for its available values.
+
+| Key suffix | Value |
+| --- | --- |
+| _str, _mode | Text or one named choice |
+| _int, _float, _bool | Whole number, decimal or true/false |
+| _list-str, _list-int, _list-float, _list-bool | JSON list of that type |
+
+```ini
+[Display]
+preview_bool = true
+scale_float = 1.25
+view_mode = tiles
+view_choices_list-str = ["tiles", "list", "columns"]
+```
+
 ## Storage and credential owners
 
 - [Mobile file storage](mobile-file-storage.md) owns collection locations and migration.

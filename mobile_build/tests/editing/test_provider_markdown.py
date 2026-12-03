@@ -19,7 +19,7 @@ from tempfile import TemporaryDirectory
 from threading import Event
 from types import SimpleNamespace
 import unittest
-from unittest.mock import patch
+from unittest.mock import AsyncMock, patch
 from urllib.parse import quote
 
 from commonUtils.runtime.resources.local import LocalFiles
@@ -94,6 +94,30 @@ class ProviderMarkdownTests(unittest.TestCase):
         workflow.search.ready = False
         workflow.preview._font_binding._previous_load_handler(workflow.preview, "https://logistics.invalid/loaded/")
         self.assertTrue(workflow.search.ready)
+
+    def test_video_embed_in_markdown_preview_opens_in_native_player(self):
+        (self.files / 'Private Clip.mp4').write_bytes(b'synthetic video bytes')
+        with patch('services.documents.authoring.provider_markdown.set_inline_html') as publish:
+            owner = self.open_note('Video.md', b'![Clip](Private%20Clip.mp4)')
+        workflow = owner._provider_markdown
+        _, base, html = next(call.args for call in publish.call_args_list
+                             if call.args[0] is workflow.preview and call.args[2].startswith('<!doctype html>'))
+        href = '?embedded-video=Private%2520Clip.mp4'
+        self.assertIn(f'<a href="{href}">Clip</a>', html)
+        self.assertNotIn('<video', html)
+        provider = owner.crypt_reader.source.provider
+
+        async def exercise():
+            played = asyncio.Event()
+            async def play(*args):
+                played.set()
+
+            with patch('services.documents.mobile_storage.open_provider_document', new=AsyncMock(side_effect=play)) as native:
+                self.assertFalse(workflow.host.follow_attachment(base + href))
+                await asyncio.wait_for(played.wait(), 2)
+                native.assert_awaited_once_with(self.app, provider, 'Private Clip.mp4')
+
+        self.app.loop.run_until_complete(exercise())
 
     def setUp(self):
         self.temporary = TemporaryDirectory()

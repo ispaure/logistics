@@ -35,18 +35,14 @@ LocalCrypt search covers subfolders. Cloud and computer-share search filters
 the folder you are viewing. Separate words may appear in any order. Put
 a phrase in quotes to match it in order. Tap **×** to clear the filter.
 
-If a large ordinary folder takes time to search, the app may show saved
-matches while it checks them. **Checking…** means those checks are still
-running. Tapping a saved result checks that file immediately. A result
-that is missing or inaccessible leaves the list and shows a message.
+To search before opening a folder, use Search in the **On My Phone**,
+**On My Tablet** or **Rclone Copies** list. **Checking…** marks results
+the app is still verifying. Tapping one checks that file immediately.
 Private names stay out of the saved local index.
 
-List shows a larger thumbnail beside supported filenames. Tiles add columns
-when the browser pane has room, keep each image’s proportions and align the
-filenames in each row. Tap anywhere inside a tile to open the file or folder.
-In **Select items**, tap anywhere inside a tile to select or deselect it.
-Previews from unlocked LocalCrypt folders are held in memory for display
-and released when the browser is hidden or the storage is locked.
+Use **List** or **Tiles** to change the view. Tap a tile to open it, or
+tap it in **Select items** mode to change the selection. Previews from
+unlocked LocalCrypt are released when the browser is hidden or storage locks.
 
 In List, tap **…** beside an item. In Tiles, press and hold the tile to
 show eligible actions such as **Details**,
@@ -61,17 +57,10 @@ Use the open folder’s **…** button beside its view controls to create a
 **New folder…** or enter **Select items**. An individual item's menu
 offers **Move…** and, where the storage supports it, **Duplicate**.
 
-Press and hold a file or folder in List or Tiles, then move your finger
-and drop it on a folder in the same writable location. In Tiles, a longer
-stationary hold opens the item menu while your finger is still down. Start
-moving after the hold registers to drag. On iOS, a card with the item's
-filename and a file or folder icon follows your finger in either layout. A
-checkmark and outline mark the eligible folder. In List, tap the item's
-**…** for its menu. If the destination already contains an item of the same name, the
-move stops and both items stay in place.
-Keep holding over a folder to make it flash twice and open. Continue
-dragging to another folder, or release to move the item into the open
-folder.
+To drag a file or folder, press and hold, then move your finger before
+the item menu opens. Drop it on a folder in the same writable location.
+Hover over a folder to open it during the drag. If a destination already
+has an item with that name, both items stay in place.
 
 Tap the **Transfers** icon next to **Server** in Workspaces to see live
 progress, completed transfers and interrupted downloads.

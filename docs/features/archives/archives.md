@@ -1,8 +1,7 @@
-# Archives documentation
+# Archives
 
-Browse, create, edit and extract archives on desktop, Android and iOS.
-The platform guides explain which formats and storage locations each app supports.
+Browse, create, edit and extract supported archives. The desktop and mobile guides cover the formats and storage each app supports.
 
-- [Desktop Archive manager](user/user.md)
-- [Archives on mobile](user_mobile/user_mobile.md)
-- [Archives development](development/development.md)
+- [Use Archive Manager on desktop](user/user.md)
+- [Manage archives on Android and iOS](user_mobile/user_mobile.md)
+- [Archive routing, rewrites and extraction](development/development.md)

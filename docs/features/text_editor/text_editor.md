@@ -1,8 +1,7 @@
-# Text Editor documentation
+# Text Editor
 
-Create and edit plain text and source files on desktop, or text and Markdown on
-mobile. Choose the guide for your platform.
+Create and edit text and source files, or write and preview Markdown.
 
-- [Desktop user guide](user/user.md)
-- [Mobile user guide](user_mobile/user_mobile.md)
-- [Development and validation](development/development.md)
+- [Open, edit and compare files on desktop](user/user.md)
+- [Edit text and Markdown on mobile](user_mobile/user_mobile.md)
+- [Editor routing, save and recovery](development/development.md)

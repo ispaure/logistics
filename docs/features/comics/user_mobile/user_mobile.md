@@ -1,12 +1,9 @@
 # Comics on mobile
 
-Read CBZ/ZIP comics on iOS and Android, including imported, local, LocalCrypt
-and remote documents. Start with the workflows guide for formats, library
-management, page layouts and metadata editing. Mobile does not provide desktop
-compression, CBR conversion or collection organization.
+Open a CBZ or ZIP from **Workspaces**, or choose a library in
+**Documents → Libraries**. Mobile opens imported, local, unlocked LocalCrypt
+and remote comics.
 
-## Further reading
-
-- [Comics mobile workflows](reading.md)
-
-- [Comic gestures on mobile](gestures.md)
+- [Read comics and manage a library](reading.md) for formats, page layouts and metadata.
+- [Turn pages and zoom](gestures.md) for tap zones and gestures.
+- [Desktop Comics](../user/user.md) for compression, CBR conversion and collection organization.

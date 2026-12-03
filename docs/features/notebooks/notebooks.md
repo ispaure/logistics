@@ -1,17 +1,12 @@
 # Notebooks
 
-Create and edit native reMarkable ink in local notebook copies.
+Create, draw in and save reMarkable `.rmdoc` notebooks on desktop, Android
+and iOS. Use the document chooser or open an existing file. Save keeps native
+ink editable and embeds supported custom page layouts as PDF backgrounds.
 
-Notebooks open through the shared document chooser or `.rmdoc` file activation
-on desktop, Android and iOS; they have no separate navigation destination.
-Save embeds supported custom backgrounds as vector PDF pages and retains editable
-Logistics templates and native handwriting in the same file. You can import that
-file on reMarkable or use Export Copy (mobile: Export .rmdoc) for a separate copy.
+Format support is experimental. Keep the original file when trying an
+import or export, and check the compatibility notes for your platform.
 
-Format support remains experimental. Historical software checks do not complete
-the remaining platform responsiveness, native mobile or physical tablet
-acceptance gates described in the developer guide.
-
-- [Desktop usage](user/user.md)
-- [Android and iOS usage](user_mobile/user_mobile.md)
-- [Implementation and validation](development/development.md)
+- [Open, edit and export notebooks on desktop](user/user.md)
+- [Draw, save and retrieve notebooks on mobile](user_mobile/user_mobile.md)
+- [Notebook implementation and validation](development/development.md)

@@ -1,8 +1,7 @@
-# Smart Home documentation
+# Smart Home
 
-Smart Home provides desktop Philips Hue group controls and standalone Tautulli
-scripts. The mobile app does not currently include this feature.
+Control Philips Hue groups on desktop or use the standalone Tautulli scripts.
 
-- [Desktop: control Philips Hue lights](user/user.md)
+- [Set up Hue or run a Tautulli script](user/user.md)
 - [Mobile availability](user_mobile/user_mobile.md)
-- [Implementation and validation](development/development.md)
+- [Hue commands and integration tests](development/development.md)

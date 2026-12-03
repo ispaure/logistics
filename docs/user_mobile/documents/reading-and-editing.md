@@ -29,6 +29,13 @@ unlock its source and reopen the file. See [reader history and
 credentials](../../user/reader-history.md) for when private references and
 positions can be restored.
 
+## Mark a document read or a video watched
+
+Open the file's action menu in Documents or File Browser. Marking a file
+read or watched keeps your saved position. Marking it unread or unwatched
+resets the position. When you reopen the file, its displayed percentage
+follows the position in the reader or player.
+
 ## Work with a Markdown draft
 
 Use **Command-C/X/V** on iPhone or iPad, or **Ctrl-C/X/V** on Android, to

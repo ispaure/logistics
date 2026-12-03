@@ -1,9 +1,14 @@
 # Configuration and resources
 
 Open **Logistics Settings** from the rail or floating Settings button.
-Start there to change the app's appearance, choose which tools are available
-or control what opens on launch. The configuration files below are useful
-when you have a specific path, resource or integration to set up.
+
+| I want to… | Go to |
+| --- | --- |
+| Enable a tool | **Features** and the [feature catalog](../features/features.md) |
+| Change fonts, colors or the startup layout | [Appearance and workspace layout](#appearance-and-workspace-layout) |
+| Change update channels | [Logistics updates](#logistics-updates) |
+| Set up tools, local folders or credentials | [Configuration files](#configuration-layers), [resource directories](#private-resource-directories) |
+| Clear recent files or saved positions | [Reader history](reader-history.md) |
 
 ## Software defaults and personal settings
 
@@ -59,26 +64,11 @@ Each feature defines how its folder settings apply. See
 
 ## Feature INI settings
 
-Save explicitly. Invalid values or concurrent file changes block the save.
-Key suffixes determine the setting's type. A mode can use a companion list
-for its dropdown. Unsuffixed keys remain as text.
-
-| Key suffix | Value |
-| --- | --- |
-| _str, _mode | Text or one named choice |
-| _int, _float, _bool | Whole number, decimal or true/false |
-| _list-str, _list-int, _list-float, _list-bool | JSON list of that type |
-
-```ini
-[Display]
-preview_bool = true
-scale_float = 1.25
-view_mode = tiles
-view_choices_list-str = ["tiles", "list", "columns"]
-```
-
-See [configuration and data](../development/architecture/configuration-and-data.md)
-for schema details.
+Edit feature options under the feature's Settings page and choose **Save
+Settings**. Invalid values or concurrent changes can block a save. Reopen
+the settings after a conflict to see the current file. See the
+[typed INI reference](../development/architecture/configuration-and-data.md#typed-ini-settings)
+when editing the file directly.
 
 ## Managed data paths
 

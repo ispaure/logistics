@@ -44,7 +44,7 @@ The vendored **rmscene 0.8.0** codec is MIT-licensed, Copyright (c) 2023 Rick Lu
 
 `templates.py` supplies the artwork and base paper geometry for new notebooks and stores custom layouts as document-level vector artwork. The Restaurant review preset includes the Dining Journal v6 PDFs for Pro and Move. Saving merges their original PDF text and vectors. Raster previews stay out of saved notebooks. The editor, page overview, file thumbnails and export read the saved artwork. Stock presets use native ruled references, and older stock pages without a fixed size retain adaptive framing. Paper size is saved separately from ink. Inserted pages inherit paper without ink. Updating a preset replaces its saved Pro and Move artwork under the same preset ID and participates in notebook Undo.
 
-`remarkable_export.py` bakes supported custom artwork and hidden rules into vector PDF pages on Save, keeping scene bytes and storing the template mapping for Logistics. On reopen, Logistics uses the editable template mapping when the page redirects, PDF and template assets agree. Otherwise it opens the fixed PDF. Export Copy writes the same PDF representation as a separate file with fixed backgrounds. Save preserves imported content when conversion is unavailable. In the sampled two-page copy, reMarkable Desktop 3.28.1 retained vector backgrounds and editable ink and discarded named custom assets. Check `test_remarkable_export.py`.
+`remarkable_export.py` bakes supported custom artwork and hidden rules into vector PDF pages on Save, keeping scene bytes and storing the template mapping for Logistics. On reopen, Logistics uses the editable template mapping when the page redirects, PDF and template assets agree. Otherwise it opens the fixed PDF. Export Copy writes the same PDF representation as a separate file with fixed backgrounds. Save preserves imported content when conversion is unavailable. A round trip through reMarkable can discard Logistics-specific template assets. Check `test_remarkable_export.py`.
 
 ## Editing and recovery
 
@@ -56,6 +56,11 @@ Fence pending canvas edits before save, page changes and close. Replacement canv
 
 ## Current implementation and acceptance boundary
 
-- Portable tests cover creation, ink, export and recovery. Open checks include Linux/Windows stress latency, the macOS native save picker and current mobile template and command-fence payloads.
-- Use [hardware acceptance](hardware-acceptance.md) for physical Boox/Pencil input and reMarkable editing. The [3.29.1.0 direct-write trial](ssh-transfers.md#evidence-and-exact-device-work-needed) remains halted. The browser stays read-only.
-- [Read-only corpus validation](corpus-validation.md) covers inventory, editor observations and width calibration. The authorized software run is recorded separately from [physical input and tablet round trips](hardware-acceptance.md).
+- Use host tests for creation, ink, export and recovery. For changes to the
+  native save picker, check suffix insertion, Replace and Cancel with a
+  synthetic export.
+- Use [hardware acceptance](hardware-acceptance.md) for Boox or Apple Pencil
+  delivery and reMarkable round trips. The tablet browser remains read-only.
+  [Transfer qualification](ssh-transfers.md#evidence-and-exact-device-work-needed)
+- Use [corpus validation](corpus-validation.md) for read-only format coverage,
+  editor observations and width calibration.

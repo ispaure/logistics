@@ -336,15 +336,6 @@ that depend on both sides of the boundary. For gaps longer than four frames,
 the remuxer checks that the next CRA is followed by the expected number of
 leading pictures. The native HLS fixture exercises a stream with eight.
 
-An iPhone simulator probe linked the pinned VLCKit binary, requested
-fragments out of order and decoded each fragment independently. Compressed
-stream hashes matched for AVC/AAC, HEVC/AAC, HEVC/AC-3 and HEVC/E-AC-3,
-and AVPlayer loaded the generated HEVC/AAC stream over HTTP and resumed
-from a saved 12.5-second seek. An HEVC Main 10 fixture retained its compressed
-video, PQ transfer and BT.2020 primaries while its six-channel Opus audio
-converted to six-channel AAC. AVPlayer resumed that stream at 12.5 seconds
-and continued playing after a backward seek to 2.4 seconds.
-
 Physical acceptance includes Dolby audio selection, HDR color and timing,
 Apple TV retrieval of the playlist and segments, forward and backward remote
 seeks, handoff to VLC and revocation during streaming. Test the fallback
@@ -412,11 +403,12 @@ mount/retirement, settings and native-source staging. Compile native adapters
 with `mobile_build.validation.video_native` for `android` or `ios` in the
 project environment.
 
-Run the generated chaptered and chapterless clips through the normal mobile open path on owned disposable devices:
+Run the generated chaptered and chapterless clips through the normal mobile open path on owned disposable devices. Replace
+`RUN_ID` with a fresh run identifier.
 
 ```sh
-python -m mobile_build.validation.document_storage_tools ios --probe video-chapters --output tmp/test-results/ios-chapters
-python -m mobile_build.validation.document_storage_tools android --probe video-chapters --output tmp/test-results/android-chapters
+python -m mobile_build.validation.document_storage_tools ios --probe video-chapters --output tmp/test-results/RUN_ID/ios-chapters
+python -m mobile_build.validation.document_storage_tools android --probe video-chapters --output tmp/test-results/RUN_ID/android-chapters
 ```
 
 Both probes check marker positions, accessible chapter labels, skips while paused and playing, and clearing markers when the stream changes.

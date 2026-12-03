@@ -643,6 +643,29 @@ class NotesLibraryTests(unittest.TestCase):
 
         self.run_async(exercise())
 
+    def test_play_on_protected_embed_uses_native_player_without_loading_a_web_video(self):
+        from unittest.mock import AsyncMock
+        from mobile.obsidian import open_vault
+        (self.vault / 'Home.md').write_text('![[clip.mp4]]')
+        (self.vault / 'clip.mp4').write_bytes(b'synthetic video bytes')
+
+        async def exercise():
+            owner = await open_vault(self.app, self.provider, 'Vault', 'documents')
+            self.assertTrue(await owner.open_note('Vault/Home.md'))
+            videos = owner.document._page.videos
+            key = next(iter(videos.targets))
+            with patch.object(videos.audio, 'protected', return_value=True), \
+                    patch.object(owner.library, 'open_embedded_video') as web_video, \
+                    patch.object(owner.web, 'evaluate_javascript', new_callable=AsyncMock), \
+                    patch('features.video.mobile.player.open_video', new_callable=AsyncMock, return_value=True) as native:
+                owner.follow_link(owner.web, owner.base + '?inline-video=' + key)
+                self.assertTrue(await videos.task)
+                native.assert_awaited_once_with(self.app, self.provider, 'Vault/clip.mp4', fullscreen=True)
+                web_video.assert_not_called()
+            owner.dispose()
+
+        self.run_async(exercise())
+
     def test_android_inline_video_retires_only_the_current_output_on_dom_stop(self):
         from unittest.mock import AsyncMock
         from mobile.obsidian import open_vault
@@ -1317,16 +1340,14 @@ class NotesLibraryTests(unittest.TestCase):
                     videos = discovered.document._page.videos
                     key = next(iter(videos.targets))
                     from unittest.mock import AsyncMock
-                    with patch.object(videos.audio, 'request_play', return_value=True), \
-                            patch.object(videos.audio, 'permitted', return_value=True), \
+                    with patch('features.video.mobile.player.open_video', new_callable=AsyncMock, return_value=True) as native, \
                             patch.object(discovered.web, 'evaluate_javascript', new_callable=AsyncMock):
                         discovered.follow_link(discovered.web, discovered.base + '?inline-video=' + key)
                         self.assertTrue(await videos.task, discovered.notice.text)
+                        native.assert_awaited_once_with(self.app, discovered.provider, 'Nested/clip.mp4', fullscreen=True)
                     lookup.assert_called_once()
-                    self.assertEqual(list(media.videos), ['Nested/clip.mp4'])
-                    transport = media.videos['Nested/clip.mp4'][1]
+                    self.assertFalse(media.videos)
                 self.assertTrue(await discovered.open_note('Nested/Next.md'), discovered.notice.text)
-                self.assertTrue(transport.closed.is_set())
                 await discovered.navigate_history(-1)
                 self.assertEqual(discovered.path, 'Home.md')
                 self.assertNotIn('Synthetic.zip', self.app.preferences.values.get('remote_packages', ''))

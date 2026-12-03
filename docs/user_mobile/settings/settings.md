@@ -1,18 +1,25 @@
 # Mobile settings
 
+| I want to… | Go to |
+| --- | --- |
+| Change text size or contrast | [Appearance](#appearance-and-e-ink-status) |
+| Show or hide a tool | [Features](#features) |
+| Choose what reopens at launch | [Document restoration](#document-restoration) |
+| Understand capture and clipboard controls | [Screen privacy](#screen-privacy-and-platform-limits), [clipboard](#clipboard-in-protected-sessions) |
+| Change storage or remove data | [File storage](#file-storage), [reset and cleanup](#reset-and-cleanup) |
+| Read Help offline | [Mobile documentation](#mobile-documentation) |
+
 ## Categories and adaptive layout
 
 Tap a category to open its options. Use **Back** to return to the list on a
-phone. A wide window shows the list beside the selected category, starting
-with **App**. On Duo the panes can follow the fold. A category you select
-stays open when the window resizes. Preferences save as you change them.
+phone, or choose another category from the sidebar on a wide window.
+Preferences save as you change them.
 
 ## Appearance and E Ink status
 
 Use **Settings → Appearance → Accent color** to preview Hue and Saturation.
 Release the slider to save, or choose **Reset to Default Accent Color**.
-**Seasonal snow** runs December 15 through January 2 while the workspace is
-active and visible. System high contrast and Android E Ink suppress it.
+Turn off **Seasonal snow** to hide the animation.
 
 ### Interface size on phones and tablets
 
@@ -150,10 +157,9 @@ run First Aid.
 
 ## Erase all app data
 
-Use **Clear all saved positions…** or **Clear all recent files…** under **Reset**
-for those individual lists. To reset the entire app, finish active work, close
-other Logistics windows, export anything you need, and confirm **Erase all app
-data…** by typing **ERASE**. This permanently deletes private app data,
+To reset the entire app, finish active work, close other Logistics windows
+and export anything you need. Open **Settings → Reset → Erase all app data…**
+and type **ERASE** to confirm. This permanently deletes private app data,
 credentials, drafts and app-owned storage. On iOS it also deletes the whole
 **On My iPhone/iPad → Logisticks** folder.
 
@@ -191,8 +197,7 @@ stops its playback.
 
 ## Reset and cleanup
 
-**Settings → Reset** separates cleanup into four groups. Each action has a short
-description beneath it explaining what it removes and keeps:
+Open **Settings → Reset** and choose the scope to clear.
 
 - **Reader history** clears saved reading/video positions or recent-file lists
   separately. Files are kept. See [reader history](../../user/reader-history.md).
@@ -204,8 +209,7 @@ description beneath it explaining what it removes and keeps:
   copies…** removes verified duplicates and their import reading records. It
   keeps originals, unsaved drafts, changed copies and copies whose originals
   cannot be verified.
-- **All app data** opens the full erasure scope and confirmation. This includes
-  local app files, drafts, settings, history and saved credentials.
+- Use [Erase all app data](#erase-all-app-data) for the full reset.
 
 ## Audio playback
 

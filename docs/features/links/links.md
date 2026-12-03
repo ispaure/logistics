@@ -1,7 +1,7 @@
-# Links documentation
+# Personal Links
 
-Personal Links is the desktop shortcut launcher for configured websites and services.
+Open configured websites and service shortcuts from the desktop rail.
 
-- [Desktop user guide](user/user.md)
+- [Configure shortcuts and open a link](user/user.md)
 - [Mobile availability](user_mobile/user_mobile.md)
-- [Development and validation](development/development.md)
+- [Shortcut resolution and tests](development/development.md)

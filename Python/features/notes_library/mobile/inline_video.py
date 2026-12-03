@@ -16,6 +16,7 @@ from threading import Event
 from uuid import uuid4
 
 from commonUtils.runtime.operations import OperationCancelled
+from services.access_policy import session_only
 
 
 PREPARING_VIDEO = 'Preparing video…'
@@ -80,6 +81,9 @@ class PageVideos:
     def _pause_for_handoff(self):
         return self.web.evaluate_javascript(self._in_dom(PAUSE_VIDEOS))
 
+    def protected(self):
+        return session_only(self.browser.provider) or (self.audio is not None and self.audio.protected())
+
     def close(self):
         self.closed = True
         if self.task is not None:
@@ -98,6 +102,7 @@ class PageVideos:
             return
         if self.task is not None and not self.task.done():
             return
+        inline = inline and not self.protected()
         audio = self.audio if inline else None
         if inline:
             if audio is None or not audio.interactive():
@@ -129,7 +134,7 @@ class PageVideos:
                 return current() and await open_native_video(self.browser, path, pause=self._pause_for_handoff,
                     close_speech=self.speech.close, current=current, fullscreen=True)
             url = await asyncio.to_thread(self.browser.library.open_embedded_video, document, target, cancelled=cancelled)
-            if (not current() or (attempt is not None and self.pending_output != attempt)
+            if (not current() or self.protected() or (attempt is not None and self.pending_output != attempt)
                     or not audio.interactive() or not audio.permitted()):
                 return False
             if url is None:

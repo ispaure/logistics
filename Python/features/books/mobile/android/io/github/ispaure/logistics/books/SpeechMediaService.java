@@ -16,8 +16,15 @@ public final class SpeechMediaService extends Service {
     private static volatile Listener listener;
     private static volatile SpeechMediaService instance;
     private static volatile boolean playing;
-    private static volatile String timerText = "";
-    private static volatile String title = "Read aloud";
+    private static final class SpeechMetadata {
+        final String title, timerText;
+        SpeechMetadata(String title, String timerText) {
+            this.title = title;
+            this.timerText = timerText;
+        }
+    }
+    private static final SpeechMetadata DEFAULT_METADATA = new SpeechMetadata("Read aloud", "");
+    private static volatile SpeechMetadata metadata = DEFAULT_METADATA;
     private static volatile long epoch;
     private MediaSession session;
     private AudioManager audio;
@@ -29,29 +36,25 @@ public final class SpeechMediaService extends Service {
     private static final int NOTICE = 8715;
 
     public static synchronized void attach(Context context, Listener value) {
-        epoch++; playing = true; timerText = ""; title = "Read aloud"; listener = value;
+        epoch++; playing = true; metadata = DEFAULT_METADATA; listener = value;
         Intent intent = new Intent(context, SpeechMediaService.class);
         if (Build.VERSION.SDK_INT >= 26) context.startForegroundService(intent);
         else context.startService(intent);
     }
-    public static void update(Context context, boolean value, String timer) {
-        playing = value; timerText = timer;
+    public static void update(Context context, boolean value, String title, String timer) {
+        playing = value;
+        metadata = new SpeechMetadata(title, timer);
         SpeechMediaService service = instance;
         if (service != null) service.render();
     }
-    public static void updateTimer(Context context, String timer) {
-        timerText = timer;
-        SpeechMediaService service = instance;
-        if (service != null) service.publish(false);
-    }
-    public static void updateContent(Context context, String name) {
-        title = name;
+    public static void updateMetadata(Context context, String title, String timer) {
+        metadata = new SpeechMetadata(title, timer);
         SpeechMediaService service = instance;
         if (service != null) service.publish(false);
     }
     public static synchronized void detach(Context context, Listener value) {
         if (listener != value) return;
-        epoch++; playing = false; timerText = ""; title = "Read aloud"; listener = null;
+        epoch++; playing = false; metadata = DEFAULT_METADATA; listener = null;
         SpeechMediaService service = instance;
         if (service != null) {
             service.cleanup();
@@ -152,7 +155,9 @@ public final class SpeechMediaService extends Service {
     }
     private void publish(boolean foreground) {
         if (session == null) return;
-        String subtitle = timerText.isEmpty() ? "Logisticks" : timerText;
+        SpeechMetadata current = metadata;
+        String title = current.title;
+        String subtitle = current.timerText.isEmpty() ? "Logisticks" : current.timerText;
         session.setMetadata(new MediaMetadata.Builder()
             .putString(MediaMetadata.METADATA_KEY_TITLE, title)
             .putString(MediaMetadata.METADATA_KEY_DISPLAY_TITLE, title)

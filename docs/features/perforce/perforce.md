@@ -1,7 +1,7 @@
-# Perforce documentation
+# Perforce Server
 
 Launch a configured local Perforce server and open its console on Linux desktop.
 
-- [Desktop user guide](user/user.md)
+- [Set up the folder and open the console](user/user.md)
 - [Mobile availability](user_mobile/user_mobile.md)
-- [Developer guide](development/development.md)
+- [Process and console ownership](development/development.md)

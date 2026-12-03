@@ -2,55 +2,33 @@
 
 ## Pull and push managed folders
 
-In **Workspaces**, use an online folder's **••• → Pull…** to create or refresh
-its on-device copy. Use a managed copy's **••• → Push…** to update the remote.
-Both use rclone Sync.
-Destination files and empty folders can be replaced or deleted without a backup.
-Rclone removes destination-only files after transfers succeed. Replacements
-free the old file's space as each new copy takes its place.
-One transfer runs at a time. Existing local copies stay available for browsing.
-Files copied to the destination by another tool can appear as replacements
-if their modification times differ. Without a shared checksum, a timestamp
-difference can trigger a full copy even if the file contents are identical.
-A readable Pull to an Android FAT or exFAT card accepts matching file sizes
-and modification times within one second. Up to ten files can stage in
-parallel as available space permits, with a 16 MiB free-space margin.
-Review another Pull after resolving a space error.
+Open **Workspaces** and choose the folder's **•••** menu.
 
-Tap the **Transfers** icon next to **Server** in Workspaces. The overview
-shows the active transfer above interrupted downloads and completed transfers.
-Tap the active card for its source, destination, MB/s, and the progress of
-each file currently copying. Scroll to see all active files. On Android, a
-file with a known size shows its progress bar next to the copied-size text
-when the panel has room. The file and byte
-totals can grow while rclone compares more of the source with the destination.
-Percentages use the work found so far. Removal counters show attempts.
-Resumable downloads show **Verified on disk** after copying. A finished
-folder is published once it passes verification.
+- Use **Pull…** on an online folder to create or refresh its offline copy.
+- Use **Push…** on a managed copy to update its online folder.
 
-**Back** and **Continue browsing** return to the screen that opened the details.
-If you started a transfer in the File Browser, they return to that folder.
-**Stop transfer** asks before cancellation. Completed changes remain after
-a failure or stop.
+Both use rclone Sync. The operation can replace files and delete destination
+items that are missing from the source. Finish edits and check the direction,
+destination and preview before starting. Changes made before a stop or failure
+can remain. Review the result before retrying.
 
-Workspaces source tabs and local folders stay usable during a transfer.
-Opening an online workspace that shares the connection can wait until the
-transfer ends. Its status page offers **View transfers**.
+Files copied with another tool can appear as replacements when timestamps
+differ. A readable Pull to an Android FAT or exFAT card allows a one-second
+timestamp difference when sizes match. If a transfer runs out of space,
+free space and review another Pull.
 
-When a managed sync or download runs for at least 30 seconds and you are away
-from its progress view, an in-app banner can open the transfer details.
-For a failed or incomplete transfer, review what changed before retrying.
-Short jobs and cancellations report their outcome in **Transfers**.
+Open **Workspaces → Transfers** and tap the active card to see progress,
+source and destination. Totals can grow as comparison finds more work.
+For a resumable download, **Verified on disk** indicates checked bytes and
+a verified folder becomes visible after publication. Use **Stop transfer**
+to cancel. **Continue browsing** leaves the transfer running. Online
+locations using the same connection may wait until it ends.
 
-Turn on **Settings → Workspaces → Background transfer notifications** to get
-generic system notifications while the app is in the background. Android and iOS
-apply their own permissions and notification settings. If a result is ready and
-system delivery is unavailable, Logistics shows the banner when you return.
-The sync shortcut also keeps the latest eligible result available. Notification
-text omits filenames, paths, connection names and error output. Unlock a
-protected connection in Logistics to review its details. Android and iOS can
-suspend or stop the app. A notification does not grant background execution
-time, and interrupted downloads may require recovery.
+Enable **Settings → Workspaces → Background transfer notifications** for
+generic system notifications. Android and iOS may suspend or stop the app
+during a transfer. Use **Transfers** to check its outcome and resume an
+interrupted download when offered. Unlock the connection to see protected
+details.
 
 ### Choose storage on the first pull
 

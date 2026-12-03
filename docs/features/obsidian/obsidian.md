@@ -1,9 +1,7 @@
-# Obsidian documentation
+# Obsidian
 
-The Obsidian feature finds local vaults and launches the external Obsidian
-application on Windows, macOS and Linux. Reading and editing those notes inside
-Logistics belongs to the separate [Notes Library](../notes_library/notes_library.md).
+Find local vaults and launch Obsidian on desktop. Use Notes Library to read and edit vault files inside Logistics.
 
-- [Open Obsidian vaults on desktop](user/user.md)
-- [Obsidian notes on mobile](user_mobile/user_mobile.md)
-- [Implementation and validation](development/development.md)
+- [Launch Obsidian from a workspace](user/user.md)
+- [Open a vault in Notes Library on mobile](user_mobile/user_mobile.md)
+- [Vault registration and launcher checks](development/development.md)

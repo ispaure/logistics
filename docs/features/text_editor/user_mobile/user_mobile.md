@@ -25,7 +25,8 @@ open editing. If the draft has no folder, use **Save As…** first.
 The editor copies the file beside the Markdown document and inserts a relative
 link. If the filename already exists, the copy receives a numbered name.
 Images use PNG, JPEG, GIF or static WebP. Videos use MP4, MOV or M4V up to
-128 MiB and open in the video player from preview. Save the Markdown to keep
+128 MiB and open in the video player from preview. Video embeds in folder-backed
+Markdown also open in the player. Save the Markdown to keep
 the attachment. Undo and redo work while editing. Leaving without saving
 cleans up unchanged copies that the saved note does not reference.
 
@@ -35,7 +36,7 @@ PNG, JPEG, GIF and static WebP use an 8 MiB and 16-megapixel limit per image and
 
 ## Lock-screen speech
 
-Session-only background read-aloud requires an explicit opt-in. See [Speech while locked](../../../user_mobile/settings/settings.md#speech-while-locked).
+Session-only background read-aloud requires an explicit opt-in. Lock screens and connected displays use **Read aloud** as the playback title. See [Speech while locked](../../../user_mobile/settings/settings.md#speech-while-locked).
 
 ## Notes Library and Documentation Library
 

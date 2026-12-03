@@ -212,9 +212,11 @@ class ProviderMarkdown:
             try:
                 if not current():
                     return
-                image_source = self.host.image_source(reader)
                 if delay:
                     await asyncio.sleep(delay)
+                if not current():
+                    return
+                image_source = self.host.image_source(reader, video_links=True)
                 content = await asyncio.to_thread(self.host.render, reader, text, size, image_source=image_source)
                 if not current():
                     return

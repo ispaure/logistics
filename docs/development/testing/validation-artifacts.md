@@ -2,7 +2,18 @@
 
 ## Find an output
 
-Write new checkout-local evidence under `tmp/test-results/<run-id>/` and use `tmp/` for other scratch. Use the run’s recorded artifact paths when inspecting results. When updating a producer, migrate its consumers and verify a failed run in both Project History and the CI artifacts.
+| If you ran checks through | Where to look |
+| --- | --- |
+| `dev.py test` | The **Timing report** path printed by the runner |
+| Build Deployment Manager | **Project History**, then the matching result and artifact list |
+| GitHub Actions | The workflow's exact attempt and uploaded artifacts |
+
+Write new local evidence under `tmp/test-results/<run-id>/`. Use the path
+recorded by the original run for older results. When changing an evidence
+writer, verify that failed-run output remains available through the
+runner, Project History, CI artifacts and retention.
+
+### Output paths
 
 | Output | Paths used by existing producers and receipts |
 | --- | --- |

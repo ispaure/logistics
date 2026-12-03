@@ -37,11 +37,11 @@ class Engine:
 class Media:
     def __init__(self, loop, command):
         self.command, self.states, self.closed = command, [], False
-    def update(self, state, *, timer_text=''):
+    def update(self, state, *, title, timer_text=''):
         self.states.append(state)
-        self.timer_text = timer_text
-    def update_timer(self, text): self.timer_text = text
-    def update_content(self, title): self.title = title
+        self.update_metadata(title, timer_text)
+    def update_metadata(self, title, timer_text):
+        self.title, self.timer_text = title, timer_text
     def close(self): self.closed = True
 
 
@@ -108,6 +108,17 @@ class SpeechMediaTests(unittest.TestCase):
         self.assertIsNone(second.media)
         self.assertEqual(other.session.ranges, [])
         self.assertFalse(second.command('play'))
+
+    def test_timer_refresh_replaces_a_previous_title_after_protection_changes(self):
+        panel, owner = self.player(title='Book.epub')
+        panel.session.pause()
+        media = owner.media
+        self.assertEqual(media.title, 'Book.epub')
+        self.app.screen_privacy.sensitive = lambda: True
+        owner.timer_changed('Time remaining: 15:00')
+        self.assertEqual(media.title, 'Read aloud')
+        self.assertEqual(media.timer_text, 'Time remaining: 15:00')
+        self.assertEqual(media.states[-1], 'paused')
 
     def test_session_default_off_and_remembered_opt_in_keeps_gate_locked(self):
         gate = ResumePassword('temporary')

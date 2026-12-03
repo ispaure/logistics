@@ -40,31 +40,27 @@ for overrides and selection rules.
 
 ## Find the tests for your change
 
-Feature Development guides explain the behavior and focused checks owned by
-that feature. Use [the feature catalog](../../features/features.md) to find one,
-or list the project owner associations:
+Use a feature's Development guide for its source and focused checks. To
+find a guide by owner or preview the suites for a cross-platform change,
+run these commands.
 
 ```sh
 python3 dev.py owners
 python3 dev.py test-owner images --dry-run
 ```
 
-Replace `images` with your owner ID. Removing `--dry-run` runs its deduplicated
-selections across the required environments. `Scripts/ownership.json` owns these
-associations. For example, an image compression change can start with
-`Python/tests/images/test_image_folder_tool.py`, then use the Images owner
-selection to check related behavior.
+Replace `images` with the owner ID. Remove `--dry-run` to run its selections
+across the applicable environments. `Scripts/ownership.json` defines the
+mapping. Use [Add and diagnose a test](adding-tests.md) for fixtures and
+discovery.
 
-| What changed | Additional check |
+| What changed | Check |
 | --- | --- |
-| A wiki page or link | [Documentation checks](../documentation/documentation-viewer-verification.md) |
-| An owning `mobile_sources.json` | `python3 dev.py test desktop test_mobile_packaging.py` |
-| Imports or owner boundaries | `python3 dev.py architecture` and the [portable import matrix](runner-reference.md#portable-import-matrix) |
-| A test declaration or discovery root | `python3 dev.py test-structure` |
-| Native controls, gestures or OS behavior | The owning feature's native journey and [mobile handbook](../build-release/mobile-handbook.md) |
-
-When behavior lacks coverage, follow [Add and diagnose a test](adding-tests.md)
-for a small worked example, fixture cleanup and ownership rules.
+| Wiki text, links or Help | [Documentation checks](../documentation/documentation-viewer-verification.md) |
+| Mobile source manifest | `python3 dev.py test desktop test_mobile_packaging.py` |
+| Import or owner boundary | `python3 dev.py architecture` and the [portable import matrix](runner-reference.md#portable-import-matrix) |
+| Test stage or discovery root | `python3 dev.py test-structure`, then run the affected selection |
+| Native controls, gestures or OS behavior | The feature's native journey and [mobile handbook](../build-release/mobile-handbook.md) |
 
 ## Execution stages and failure policy
 

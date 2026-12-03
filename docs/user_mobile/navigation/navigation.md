@@ -6,8 +6,7 @@ its main screen. Your open files and drafts stay available under
 [Documents](../documents/documents.md).
 
 Opening a file from a folder leaves you in the same destination. Back returns
-to the previous screen or folder with its search and selection. Use the
-**Documents** tab to return to open readers and editors.
+to the previous screen or folder.
 
 ## iOS toolbars and iPhone Duo
 
@@ -21,8 +20,9 @@ into the menu.
 Back dismisses the current drawer, Find panel, reader tool or fullscreen
 view before leaving the screen. In a file browser it clears the query,
 closes search and then retraces visited folders. Use **Parent folder** to
-go up one level in the folder tree. From a destination's root, Back returns
-to **Home**.
+go up one level in the folder tree. After **Show in folder**, system Back
+can reopen the document you left. From a destination's root, Back returns
+to **Home**. [Show in folder](../documents/documents.md#find-the-file-in-its-folder)
 
 Leaving a transfer comparison cancels that review. Leaving active transfer
 details lets the transfer continue. Closing read-aloud controls can leave

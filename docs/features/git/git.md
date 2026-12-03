@@ -1,7 +1,7 @@
-# Git documentation
+# Git
 
 Review changes, manage commits and exchange work with remotes in the desktop Git workspace.
 
-- [Desktop user guide](user/user.md)
+- [Open a repository and work with changes](user/user.md)
 - [Mobile availability](user_mobile/user_mobile.md)
-- [Developer guide](development/development.md)
+- [Repository jobs, diffs and tests](development/development.md)

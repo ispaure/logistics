@@ -1,7 +1,7 @@
-# Minecraft documentation
+# Minecraft Server
 
-Discover and launch local Minecraft servers from desktop Workspaces.
+Find and launch local Java or Bedrock servers from desktop Workspaces.
 
-- [Desktop user guide](user/user.md)
+- [Discover and configure a server](user/user.md)
 - [Mobile availability](user_mobile/user_mobile.md)
-- [Developer guide](development/development.md)
+- [Discovery and launch checks](development/development.md)

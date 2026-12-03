@@ -1,7 +1,7 @@
-# Flight Sim documentation
+# X-Plane Presets
 
-Apply the supplied machine-specific graphics and window presets to X-Plane 12.
+Apply a supplied graphics and window preset to X-Plane 12 on desktop.
 
-- [Desktop usage](user/user.md)
+- [Prepare, apply or restore a preset](user/user.md)
 - [Mobile availability](user_mobile/user_mobile.md)
-- [Implementation and validation scope](development/development.md)
+- [Preference validation and publication](development/development.md)

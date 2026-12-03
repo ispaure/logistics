@@ -1,22 +1,24 @@
 # Logistics on mobile
 
 Start by [creating, saving and reopening a note](getting_started/getting_started.md).
-You can do it on the device before connecting to other storage. Use **Home**
-to start a document, **Workspaces** to see the folders that hold your files,
-and **Documents** to return to open readers and editors.
+You can do it on the device before connecting to other storage.
 
-## Keep working with your files
+| Where | Use it to |
+| --- | --- |
+| **Home** | Start a document or reopen a recent file |
+| **Workspaces** | Browse device folders, remote connections and transfers |
+| **Documents** | Return to open files, favourites and libraries |
+| **Chat** | Use a configured model or start a conversation |
+| **Settings** | Adjust appearance, storage, restoration, privacy and features |
 
-Use [Documents and readers](documents/documents.md) to find saved files, switch
-between open documents, and work with drafts. To browse a folder or connect to
-another location, open [Workspaces](folder_hub/folder_hub.md). Its storage guide
-explains which folders you can edit, keep offline or access over a connection.
+[Mobile navigation](navigation/navigation.md) covers Back, drawers and
+multiple windows. Use [mobile settings](settings/settings.md) to find a
+preference. To read these guides offline, open **Settings → Help → Mobile
+documentation**. [Using documentation](documentation/documentation.md)
 
-[Mobile navigation](navigation/navigation.md) covers tab behavior, drawers and
-multiple windows. [Mobile settings](settings/settings.md) covers appearance,
-restoration, storage and privacy. Read [Using documentation](documentation/documentation.md)
-for browsing and searching this guide offline from **Settings → Help → Mobile
-documentation**.
+[Documents and readers](documents/documents.md) explains drafts, favourites
+and reopening a file. [Workspaces](folder_hub/folder_hub.md) shows where
+files are stored and how to find them.
 
 ## Open the guide for your tool
 

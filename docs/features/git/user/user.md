@@ -121,7 +121,7 @@ the child before staging its reference in the parent. **Subtrees…** needs your
 installation’s subtree extension. Start with a clean working tree and check the
 prefix, URL and branch before Add, Pull or Push.
 
-## Progress and first-version boundaries
+## Follow or cancel an operation
 
 Follow one active job per repository in **Operation log**. Cancelling can leave
 partial clones or completed writes. Inspect the refreshed state before retrying.

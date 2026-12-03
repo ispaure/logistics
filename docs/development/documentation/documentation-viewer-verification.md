@@ -1,33 +1,36 @@
 # Documentation viewer checks
 
-Start with the [documentation hierarchy](documentation-hierarchy.md#validation)
-for page structure and link checks. When changing viewer entry points or layouts,
-exercise the production desktop and mobile hosts as well.
+## Check a documentation edit
 
-## Desktop and mobile host tests
-
-Run from the repository root:
+Run from the repository root.
 
 ```sh
 python3 dev.py test desktop test_documentation_layout.py
+```
+
+The suite checks wiki ownership, landing pages, headings, links and anchors,
+including links against the staged offline Help tree. It also checks the
+desktop feature guide routes and compatibility links.
+
+## Check the desktop and mobile viewers
+
+Run these when changing Help entry points, navigation or packaging.
+
+```sh
 python3 dev.py test desktop test_documentation_viewer.py --profile full
 python3 dev.py test mobile 'test_documentation_*.py'
 python3 dev.py test mobile test_packaged_startup.py --profile full
 ```
 
-Desktop tests use real Qt widgets to check feature Settings, Help and File
-Browser entry points. They check the selected article, the visible catalog and
-history across scopes. Mobile host tests check the Settings entry, folder links,
-page history, search, speech lifetime and compact/wide layouts. The full desktop viewer profile includes the extended feature and folder sweeps.
-The full packaged-startup profile checks the staged payload and offline Help
-history in an isolated process.
+The Qt tests cover Help entry points, feature Settings and scope history.
+Mobile host tests cover the Settings entry, search, speech and adaptive
+layout. Packaged-startup checks the offline Help payload in an isolated
+process.
 
 For a desktop click-through, open **File Browser → Help → File Browser Guide**.
-Select **Logistics documentation** in the tree, then follow **Developing
-Logistics → Set up and run Logistics → Run a checkout and open your first
-document**. Press **Back** to return through setup, Developing Logistics,
-the wiki home and the File Browser guide. The
-highlighted tree row should follow the article. **Forward** opens the wiki home.
+Select **Logistics documentation**, then open the developer guide and its
+setup walkthrough. Use **Back** and **Forward**. The article and highlighted
+tree row should change together.
 
 ## Native layout
 

@@ -65,20 +65,20 @@ Before enabling native mutations, qualify fresh IDs and asset publication for up
 
 ## Evidence and exact device work needed
 
-- **USB importer, user-reported 3.29.1.0.** A mixed version-1/`cPages` candidate returned HTTP 201 with PDF only. Its two ink files and PNG were absent on re-export. Version-2 diagnostics isolated mixed ink/image insertion anchors. Clock-ordered reconstruction referencing older IDs preserved both previously failing arrangements, including geometry, stacking, PNG and PDF bytes after native pen edits. Qualification is limited to those fixtures.
-- **Native UI and scoped reads.** Exact-ID USB re-exports confirmed rename, move, trash and explicit restore to My files with unchanged document content. Scoped SSH reads confirmed collection metadata without content sidecars.
-- **Direct-write trial halted.** On the Paper Pro Move (RM03A, firmware 3.29.1.0, systemd 259.5), stale guard rejection, rename, two moves and a post-submit disconnect passed their scoped checks. The following trash operation attempted a fifth Xochitl start inside a ten-minute window. The previous boot journal records `start-limit-hit`, activation of the firmware emergency service, and normal shutdown. The installed emergency script invokes `reboot`. Readback verified that the disposable copy was in Trash and its original content survived.
-- **Cleanup and current status.** Owned inactive transaction files and the stale lease were removed after preserving evidence. Service start times and restart counts stayed unchanged during cleanup. The browser remains read-only pending native qualification of the start-window check and recovery. The [read-only corpus validation](corpus-validation.md) ran separately.
+Run `test_remarkable_transfer.py`, `test_remarkable_mutations.py` and
+`test_remarkable_transaction.py` under `Python/tests/notebooks/` for the
+host contracts. Include legacy and version-2 packages with mixed ink,
+images and PDF assets in native USB round trips. Verify the re-export after
+a pen edit. An HTTP success alone cannot establish that imported members
+survived.
 
-Host coverage includes `test_remarkable_transfer.py`, `test_remarkable_mutations.py` and `test_remarkable_transaction.py` under `Python/tests/notebooks/`.
+The desktop and mobile browsers support read-only retrieval. Before admitting
+a writer, qualify exact-folder publication, reindexing, native editing and
+readback on the target firmware, as well as interruption and duplicate
+prevention. On firmware 3.29.1.0 a repeated-stop trial hit the Xochitl
+systemd start limit and triggered a reboot. Direct SSH publication remains
+unqualified until the restart guard and recovery are verified on hardware.
+Keep run-specific details with their [validation artifacts](../../../development/testing/validation-artifacts.md).
 
-## Remaining acceptance
-
-1. **Read-only corpus:** use the stable-ID enumeration and export contract for authorized reruns. Preserve the existing USB fixtures and native organization receipts.
-2. **Two-way browser:** qualify a supported route that accepts the selected folder and verifies the new copy by identity. Confirm indexing, native pen editing and re-export with preserved ink, images and PDF on the exact hardware and firmware. Any direct SSH publication also requires the restart and recovery checks above. The folder upload fixture covers desktop batch behavior. Physical collection creation, batch publication and recovery remain open.
-
-The November 15 read-only diagnostic confirmed the reboot chain. Next verify the start-window check on compatible firmware using read-only service and journal queries. Any later writer qualification needs a separate, authorized single operation on a disposable copy, a verified stable interval before stopping, and readback after reindexing.
-
-No tablet interaction is required to close the completed temporary-file cleanup. Restoring or renaming the disposable notebook in Trash is optional housekeeping, not a prerequisite for read-only retrieval.
-
-The user-operated macOS save picker check passed on 2026-11-14 with a synthetic export. It verified Replace, preservation after Cancel, and adding the `.rmdoc` suffix to a new destination.
+For an inventory and desktop render rehearsal, use
+[read-only corpus validation](corpus-validation.md).

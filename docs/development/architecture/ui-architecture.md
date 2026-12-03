@@ -10,9 +10,7 @@ passed to `python3 dev.py test desktop`, `mobile` or `shared` as indicated.
 Keep cross-feature navigation, window lifetime and registration projection in
 `desktop/` and `mobile/`. Keep feature panels, controllers and assets with
 their feature, using `features/<owner>/ui/` for Qt and
-`features/<owner>/mobile/` for native mobile. Add a subfolder when a workflow
-has several pieces to find together (for example, transfer review and progress).
-The host supplies capabilities such as artwork, provider access and navigation
+`features/<owner>/mobile/` for native mobile. The host supplies capabilities such as artwork, provider access and navigation
 through the adapter. Portable services own behavior and data. Reusable controls
 belong under the appropriate toolkit in commonUtils.
 
@@ -22,7 +20,8 @@ belong under the appropriate toolkit in commonUtils.
 `desktop/navigation/catalog.py:LaunchCatalog` projects enabled
 `PageContribution` declarations into `desktop/landing.py` and
 `desktop/sidebar.py:DestinationRail`. For a contributed label, search for its
-declaration in the feature and follow the lazy factory. The same page can be
+declaration in the feature and follow the lazy factory. Keep the reserved
+`DestinationRail.tools_menu` and its Misc icon for future nested destinations. The same page can be
 shown in a standalone window; the chooser and rail are shell presentation.
 
 | Visible label or entry point | Current owner and next edit point | Desktop check |

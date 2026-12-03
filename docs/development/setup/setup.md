@@ -5,6 +5,14 @@ takes you from a Git checkout to a local file you can open, edit, save and
 reopen. You need Git, Python 3 and an internet connection for initial setup. Check the
 [desktop platform requirements](../../../README.md#get-started) before you start.
 
+## Choose the checkout
+
+Use the main `alpha` checkout for routine development. If the Git settings
+`logistics.developmentWorktree` and `logistics.releaseWorktree` name different
+checkouts, develop in the former and leave the latter for release
+coordination. Keep each checkout's environments and mutable build outputs
+separate. [Managed mobile builds](../build-release/mobile-handbook.md)
+
 ## Desktop interpreter and lockfile
 
 The setup command uses uv to install the dependencies from the lockfile in

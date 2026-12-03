@@ -1,14 +1,10 @@
 # Maintaining the documentation
 
-The wiki serves readers learning the app and contributors learning the project.
-Keep those journeys understandable as features grow: introduce the concepts a
-page needs, explain the task, then lead to more detailed reference material.
+When a change affects a workflow, update the guide for the people using it.
+When it changes a code boundary or a verification step, update the owner's
+development guide.
 
-Use [documentation ownership and writing](documentation-hierarchy.md) to choose
-the right home and page purpose. It explains the audience paths, directory
-contract and how to add information without turning an introduction into a list
-of unrelated facts.
-
-Run the [documentation checks](documentation-viewer-verification.md) to validate
-structure and links. When changing navigation or Help packaging, also check the
-desktop viewer and bundled mobile guides.
+- [Documentation ownership and writing](documentation-hierarchy.md) explains
+  where each guide belongs and what details to keep.
+- [Documentation checks](documentation-viewer-verification.md) covers links,
+  headings, desktop Help and the offline mobile copy.

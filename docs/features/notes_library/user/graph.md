@@ -1,10 +1,19 @@
 # Library graph
 
-Open **Library graph** at the bottom-left of the desktop Notes sidebar. On mobile, open **Files** and tap the graph icon at the bottom. The canvas fills the view behind the controls, with counts and the current selection along the bottom. Larger circles have more visible connections. Zoom in to reveal file names. Select a circle to highlight its links and choose **Open file** to visit it.
+1. On desktop, choose **Library graph** at the bottom of the Notes sidebar.
+   On mobile, open **Files** and choose the graph icon.
+2. Drag to pan. Pinch, scroll or use **+** and **−** to zoom. Choose **Fit**
+   to see all visible nodes. Labels appear as you zoom in.
+3. Select a node to highlight its connections, then choose **Open file**.
+   On mobile, use the graph's **Back** button to return to Notes.
 
-Drag or swipe to pan. On mobile, use the graph’s **Back** button to return to the Notes sidebar. Pinch, scroll or use **+** and **−** to zoom. **Fit** brings the visible nodes into view. With keyboard focus on the plot, use the arrow keys to pan, hold **Shift** to move farther, press **Home** to fit and **Enter** to open the selection.
+With keyboard focus on the graph, use the arrow keys to pan, hold **Shift**
+to move farther, press **Home** to fit, and press **Enter** to open the
+selection.
 
-Outgoing links in the body and YAML property values define the edges between notes. Wikilinks, Markdown links and embeds connect files, with one edge per source and destination. Both ends of each link influence the layout, and stronger connections bring pockets closer. Enable **Link arrows** to see which way each link points.
+The graph connects files through wikilinks, Markdown links and embeds in
+the note body or YAML properties. Repeated links from one file to the same
+destination share a line. Enable **Link arrows** to see the direction.
 
 **Nodes** gives you a searchable, paged list of the visible points. Select one to reveal its path and opening action. Expand **Selected node’s connections** to browse up to 24 neighbors. This list also works with a screen reader or when the device cannot draw the GPU plot.
 
@@ -25,7 +34,9 @@ Spaces combine terms. Use uppercase `OR` for alternatives, `-` to exclude a term
 
 Under **Settings → Filters**, enable **Tags** for tag nodes and **Attachments** for other files. **Existing files only** hides missing link destinations. **Orphans** shows files with no displayed connections around the linked clusters. **Local graph** centers the scope on the note that was open when you entered the graph. **Link depth** follows incoming and outgoing connections for one to eight hops.
 
-The graph respects the vault’s excluded-file patterns. Add temporary exclusions under **Excluded paths**, one vault-relative path, wildcard or `/regular expression/` per line. The open Notes Library session keeps a bounded index in memory and checks file revisions when you reopen the graph. **Refresh library** picks up outside edits. [Obsidian graph settings](https://obsidian.md/help/plugins/graph)
+The graph respects the vault’s excluded-file patterns. Add temporary
+exclusions under **Excluded paths**, one vault-relative path, wildcard or
+`/regular expression/` per line. Use **Refresh library** to pick up outside edits. [Obsidian graph settings](https://obsidian.md/help/plugins/graph)
 
 While the graph opens or refreshes, the status below **Filter graph** shows the current step and the number of files, links and tags found so far. The counts at the bottom show the nodes and links visible with your current filters.
 

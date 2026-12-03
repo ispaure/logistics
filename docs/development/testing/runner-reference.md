@@ -13,8 +13,9 @@ for the full selection, quote filename globs, or use repeatable
 be combined. Unknown paths, duplicate paths and empty selections fail.
 
 Desktop uses root `.venv` and offscreen Qt. Mobile host tests use
-`mobile_build/.venv` and `TOGA_BACKEND=toga_dummy`. Windows interpreters live under
-`Scripts/python.exe`. `--python PATH` overrides the selected interpreter;
+`mobile_build/.venv` and `TOGA_BACKEND=toga_dummy`. On Windows, each environment's interpreter is under
+`Scripts/python.exe` inside that environment. `--python PATH` overrides
+the selected interpreter.
 `--dry-run` prints the command and environment without executing tests.
 
 ## Stages, isolation and failure policy
