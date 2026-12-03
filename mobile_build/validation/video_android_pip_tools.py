@@ -26,6 +26,7 @@ from build_manager.android_emulators import AndroidEmulator
 from build_manager.retention import lease, remove_tree
 from logistics_build.build_retention import owned_scratch, scratch, scratch_location
 from mobile_build.deployment import manager_settings
+from mobile_build.build_support.video_build import android_video_dependency
 
 ROOT = Path(__file__).resolve().parents[2]
 BUNDLE = 'io.github.ispaure.logisticsvideopipqa'
@@ -64,7 +65,6 @@ def project_files(project, fixture_name='VideoPipQAActivity', *, config_changes=
         sourceSets.main.java.srcDir(""" + json.dumps(str(native)) + """)
     }
     dependencies {
-        implementation 'org.videolan.android:libvlc-all:3.7.5'
         implementation 'androidx.appcompat:appcompat:1.7.1'
         implementation 'com.google.android.material:material:1.12.0'
         implementation 'androidx.constraintlayout:constraintlayout:1.1.3'
@@ -73,6 +73,7 @@ def project_files(project, fixture_name='VideoPipQAActivity', *, config_changes=
         implementation 'androidx.window:window-java:1.4.0'
     }
     """)
+    android_video_dependency(app / 'build.gradle')
     (app / 'src/main/AndroidManifest.xml').write_text("""<manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <uses-permission android:name="android.permission.INTERNET"/>
     <application android:theme="@android:style/Theme.Material.Light.NoActionBar" android:label="Video PiP QA">

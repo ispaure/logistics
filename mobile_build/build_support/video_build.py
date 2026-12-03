@@ -14,12 +14,17 @@ from pathlib import Path
 import plistlib
 import shutil
 import subprocess
+import sys
 import tarfile
 import xml.etree.ElementTree as ET
 from urllib.request import urlopen
 
 ROOT = Path(__file__).resolve().parents[2]
-VLC_REVISION = '2e0868f5ed40fe59cd92f377645fdcc260c6e759'
+if str(ROOT / 'Python') not in sys.path:
+    sys.path.insert(0, str(ROOT / 'Python'))
+
+from commonUtils.integrations.mobile_video import APPLE_VLC_REVISION as VLC_REVISION
+from commonUtils.integrations.mobile_video.native_build import android_video_dependency, link_apple_video
 FFMPEG_HEADERS_URL = 'https://ffmpeg.org/releases/ffmpeg-9.0.tar.xz'
 FFMPEG_HEADERS_SHA256 = '7f607a00dd0d28a729d5a4811205812eef01cf6ef6155025febb6f36a9062d52'
 
@@ -54,6 +59,9 @@ def install_remux_headers(support):
 
 
 def configure_android(project):
+    gradle = Path(project) / 'app/build.gradle'
+    if gradle.is_file():
+        android_video_dependency(gradle)
     path = Path(project) / 'app/src/main/AndroidManifest.xml'
     namespace = 'http://schemas.android.com/apk/res/android'
     ET.register_namespace('android', namespace)
@@ -97,37 +105,18 @@ def configure_ios(project, *, remux_headers=None):
     if len(targets) != 1:
         raise ValueError('Expected one containing iOS video app.')
     target = targets[0]
-    for key in objects[target['buildConfigurationList']]['buildConfigurations']:
-        settings = objects[key]['buildSettings']
-        paths = settings.setdefault('HEADER_SEARCH_PATHS', ['$(inherited)'])
-        if isinstance(paths, str):
-            paths = settings['HEADER_SEARCH_PATHS'] = [paths]
-        for path in ['$(BUILT_PRODUCTS_DIR)/VLCKit.framework/Headers', *(
-                ['$(SRCROOT)/Support/VideoFFmpeg'] if remux_headers is not None else [])]:
-            if path not in paths:
-                paths.append(path)
+    phase = link_apple_video(data, target, namespace='logistics.video.')['PBXFrameworksBuildPhase']
+    if remux_headers is not None:
+        for key in objects[target['buildConfigurationList']]['buildConfigurations']:
+            paths = objects[key]['buildSettings']['HEADER_SEARCH_PATHS']
+            if '$(SRCROOT)/Support/VideoFFmpeg' not in paths:
+                paths.append('$(SRCROOT)/Support/VideoFFmpeg')
+
     def put(name, **value):
         key = sha256(('logistics.video.' + name).encode()).hexdigest()[:24].upper()
         objects[key] = value
         return key
-    package = put('package', isa='XCRemoteSwiftPackageReference',
-        repositoryURL='https://github.com/videolan/vlckit.git',
-        requirement=dict(kind='revision', revision=VLC_REVISION))
-    product = put('product', isa='XCSwiftPackageProductDependency', package=package, productName='VLCKit')
-    build_file = put('framework', isa='PBXBuildFile', productRef=product)
-    project_object = objects[data['rootObject']]
-    packages = project_object.setdefault('packageReferences', [])
-    if package not in packages:
-        packages.append(package)
-    dependencies = target.setdefault('packageProductDependencies', [])
-    if product not in dependencies:
-        dependencies.append(product)
-    phase = next((objects[key] for key in target['buildPhases']
-                  if objects[key]['isa'] == 'PBXFrameworksBuildPhase'), None)
-    if phase is None:
-        raise ValueError('Missing iOS framework link phase.')
-    if build_file not in phase['files']:
-        phase['files'].append(build_file)
+
     callkit = put('callkit-reference', isa='PBXFileReference', lastKnownFileType='wrapper.framework',
         path='System/Library/Frameworks/CallKit.framework', sourceTree='SDKROOT')
     callkit_build = put('callkit-build', isa='PBXBuildFile', fileRef=callkit)

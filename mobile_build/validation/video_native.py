@@ -27,6 +27,7 @@ from zipfile import ZipFile
 
 from logistics_build.build_retention import scratch
 from mobile_build.build_support.video_build import VLC_REVISION, install_remux_headers
+from commonUtils.integrations.mobile_video import ANDROID_VLC_DEPENDENCY
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -44,7 +45,8 @@ def android(workspace):
     if not platforms:
         raise RuntimeError('An existing Android SDK platform is required.')
     aar = workspace / 'libvlc.aar'
-    download('https://repo.maven.apache.org/maven2/org/videolan/android/libvlc-all/3.7.5/libvlc-all-3.7.5.aar', aar)
+    group, name, version = ANDROID_VLC_DEPENDENCY.split(':')
+    download(f'https://repo.maven.apache.org/maven2/{group.replace(".", "/")}/{name}/{version}/{name}-{version}.aar', aar)
     with ZipFile(aar) as archive:
         (workspace / 'classes.jar').write_bytes(archive.read('classes.jar'))
     source = ROOT / 'Python/features/video/mobile/android/io/github/ispaure/logistics/video/VideoPlayer.java'
@@ -105,7 +107,7 @@ def main():
         source_sha256=sha256(source.read_bytes()).hexdigest(),
         sources={str(path.relative_to(ROOT)): sha256(path.read_bytes()).hexdigest()
                  for path in sorted(source.parent.glob('*.m' if args.platform == 'ios' else '*.java'))},
-        sdk=VLC_REVISION if args.platform == 'ios' else 'libvlc-all:3.7.5', scratch_removed=True), indent=2) + '\n')
+        sdk=VLC_REVISION if args.platform == 'ios' else ANDROID_VLC_DEPENDENCY.split(':', 1)[1], scratch_removed=True), indent=2) + '\n')
     print(args.platform + ' video adapter API compile passed; scratch removed.')
     print(f'Report: {report}')
 

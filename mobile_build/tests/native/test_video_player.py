@@ -1164,12 +1164,17 @@ class VideoBuildTests(unittest.TestCase):
             project = Path(directory)
             manifest = project / 'app/src/main/AndroidManifest.xml'
             manifest.parent.mkdir(parents=True)
+            gradle = project / 'app/build.gradle'
+            gradle.write_text('dependencies { implementation "org.videolan.android:libvlc-all:3.0.0" }')
             manifest.write_text('''<manifest xmlns:android="http://schemas.android.com/apk/res/android">
 <application android:networkSecurityConfig="@xml/existing"><activity android:name="Main" android:configChanges="uiMode">
 <intent-filter><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
 </activity></application></manifest>''')
             configure_android(project)
             configure_android(project)
+            from commonUtils.integrations.mobile_video import ANDROID_VLC_DEPENDENCY
+            self.assertEqual(gradle.read_text().count(ANDROID_VLC_DEPENDENCY), 1)
+            self.assertNotIn('3.0.0', gradle.read_text())
             application = ET.parse(manifest).getroot().find('application')
             def attr(name):
                 return '{http://schemas.android.com/apk/res/android}' + name
