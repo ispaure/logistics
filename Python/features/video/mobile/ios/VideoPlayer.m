@@ -2099,8 +2099,12 @@ static char LGVideoCastMenuKey;
     UIAlertController *menu = [self menu:@"Cast video" sender:sender];
     self.castMenu = menu;
     objc_setAssociatedObject(menu, &LGVideoCastMenuKey, @YES, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
-    menu.popoverPresentationController.delegate = self;
-    menu.presentationController.delegate = self;
+    // UIKit owns the presentation delegate for phone alerts. Their actions
+    // and the playback backdrop already notify us when they dismiss.
+    if (menu.preferredStyle == UIAlertControllerStyleActionSheet) {
+        menu.popoverPresentationController.delegate = self;
+        menu.presentationController.delegate = self;
+    }
     __weak LGVideoController *weakSelf = self;
     __weak UIAlertController *weakMenu = menu;
     __weak LGVideoCastScan *weakScan = scan;
