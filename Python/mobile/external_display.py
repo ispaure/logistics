@@ -172,9 +172,9 @@ class ExternalComicDisplay:
         video_allowed = allowed and video is not None and not system_video and video.allowed(external=True)
         if self.ios_video is not None:
             attached, view = self.ios_video
-            if not allowed or (video is not None and not video_allowed):
+            if not allowed or (video is not None and not video_allowed and not system_video):
                 self.detach_video(revoke=True)
-            elif (video is None or video.native is not attached
+            elif (system_video or video is None or video.native is not attached
                   or not any(view == picture for _, _, picture in self.ios.values())):
                 self.detach_video()
         canvas = comic_canvas(app.body) if allowed and video is None and cast_owner is None else None

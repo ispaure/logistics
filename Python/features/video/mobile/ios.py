@@ -192,6 +192,24 @@ class IOSVideo:
     def play(self):
         self.native.startByUser()
 
+    def play_on_tv(self, *, wait=False):
+        """Start on the selected AirPlay TV, or locally when this video cannot.
+
+        ``wait`` continues AirPlay from the previous video: the route may
+        reappear only after that player has released it.
+        """
+        self.native.playOnSelectedTVWaiting(wait)
+
+    def tv_connected(self):
+        # A dedicated external-display scene exists only while iOS mirrors to
+        # a screen. The native side still requires an AirPlay audio route.
+        return bool(self.display is not None and self.display.ios)
+
+    @property
+    def system_airplay(self):
+        """AVKit owns the TV; the mirrored-display window yields to it."""
+        return not self.disposed and bool(self.native.hasAirPlay())
+
     def pause(self):
         self.native.pause()
 

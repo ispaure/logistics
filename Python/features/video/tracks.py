@@ -17,7 +17,7 @@ def compact_codec(value):
     key = re.sub(r'[^a-z0-9]', '', value.lower())
     aliases = {
         'a52': 'AC-3', 'ac3': 'AC-3', 'audiocoding3ac3': 'AC-3',
-        'eac3': 'E-AC-3', 'audiocoding3eac3': 'E-AC-3', 'enhancedac3': 'E-AC-3',
+        'eac3': 'E-AC-3', 'ec3': 'E-AC-3', 'audiocoding3eac3': 'E-AC-3', 'enhancedac3': 'E-AC-3',
         'a52baudioakaeac3': 'E-AC-3',
         'truehd': 'TrueHD', 'trhd': 'TrueHD', 'dolbytruehd': 'TrueHD',
         'mp4a': 'AAC', 'aac': 'AAC', 'mpeg4audioaac': 'AAC',
@@ -42,7 +42,8 @@ def audio_label(number, *, title='', description='', language='', codec='', chan
     if channels:
         generic.update(('surround', 'stereo', 'mono'))
     for value in (language, title, description, *roles):
-        value = ' '.join(str(value or '').split())
+        # VLC names streams "Title - [Language]"; language is its own part.
+        value = re.sub(r'\s*-\s*\[[^\]]*\]\s*$', '', ' '.join(str(value or '').split()))
         key = value.casefold()
         if key in generic or re.fullmatch(r'(?:audio\s*)?track\s*\d+', key):
             continue

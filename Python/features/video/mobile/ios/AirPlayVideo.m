@@ -29,6 +29,21 @@ static NSString *LGAirPlayTrackKey(AVMediaSelectionOption *option, AVMediaSelect
     return nil;
 }
 
+// MKV/HLS renditions are named "#N · …" after the source audio stream number,
+// which is also VLC's audio track order. Other AVKit assets list the file's
+// audio tracks in source order, so their position identifies the same stream.
+static NSInteger LGAirPlayAudioNumber(AVMediaSelectionOption *option, AVMediaSelectionGroup *group) {
+    if (!option) return 0;
+    NSString *name = option.displayName ?: @"";
+    NSRange marker = [name rangeOfString:@"^#[0-9]+ · " options:NSRegularExpressionSearch];
+    if (marker.location != NSNotFound) return [[name substringWithRange:NSMakeRange(1, marker.length - 4)] integerValue];
+    for (AVMediaSelectionOption *candidate in group.options)
+        if ([candidate.displayName rangeOfString:@"^#[0-9]+ · " options:NSRegularExpressionSearch].location != NSNotFound)
+            return 0; // Numbered group without a number: no reliable mapping.
+    NSUInteger index = [group.options indexOfObject:option];
+    return index == NSNotFound ? 0 : (NSInteger)index + 1;
+}
+
 static NSString * const LGAirPlaySelectedPrompt = @"TV selected. Press Play to watch on TV or choose iPhone in AirPlay.";
 
 @interface LGVideoRoutePicker : AVRoutePickerView
@@ -112,6 +127,7 @@ static NSString * const LGAirPlaySelectedPrompt = @"TV selected. Press Play to w
     if (!self.airPlayCastToken ||
         ![self castOutput:LGCastAirPlay action:LGCastPrepare token:self.airPlayCastToken]) return NO;
     self.airPlayRouteDeadline = 0;
+    self.airPlayHandoffPending = NO;
     self.airPlayPreparing = YES;
     [self refreshAirPlayPicker];
     [self showStatus:@"Connecting to TV…"];
@@ -125,6 +141,45 @@ static NSString * const LGAirPlaySelectedPrompt = @"TV selected. Press Play to w
     if (!(requestCast && [self requestAirPlayOnSelectedRoute]) && !self.airPlayPreparing)
         [self showStatus:[self allowsAirPlay] ? LGAirPlaySelectedPrompt : @"Choose iPhone in AirPlay to play here."];
     return YES;
+}
+
+- (void)playOnSelectedTVWaiting:(BOOL)wait {
+    if (![self canPlay:YES]) return;
+    if (!self.airPlayAvailable || self.casting || [self castIsBlocked] ||
+        (!wait && ![self hasAirPlayAudioRoute])) { [self startByUser]; return; }
+    if ([self hasAirPlayAudioRoute]) {
+        self.airPlayHandoffPending = NO;
+        [self startPlaybackRequestingAirPlay:YES];
+        return;
+    }
+    // Closing the previous AVPlayer can briefly withdraw the AirPlay route.
+    // Wait for it instead of starting sound on this device.
+    self.airPlayHandoffPending = YES;
+    self.airPlayResumeLocal = NO;
+    self.airPlayPickerRoute = nil;
+    self.airPlayRouteDeadline = NSProcessInfo.processInfo.systemUptime + 3;
+    [self showStatus:@"Connecting to TV…"];
+    [self startPlaybackMonitoring];
+}
+
+- (NSInteger)localAudioNumber {
+    NSArray<VLCMediaPlayerTrack *> *tracks = self.player.audioTracks;
+    for (NSUInteger index = 0; index < tracks.count; index++)
+        if (tracks[index].isSelected) return (NSInteger)index + 1;
+    NSNumber *saved = [self playbackOptions][@"audio_track"];
+    return [saved isKindOfClass:NSNumber.class] && saved.integerValue >= 0 ? saved.integerValue + 1 : 0;
+}
+
+- (void)restoreLocalAudioNumber:(NSInteger)number {
+    if (number <= 0 || self.retired) return;
+    NSArray<VLCMediaPlayerTrack *> *tracks = self.player.audioTracks;
+    if (tracks.count && number > (NSInteger)tracks.count) return;
+    VLCMediaPlayerTrack *track = tracks.count ? tracks[number - 1] : nil;
+    NSNumber *saved = [self playbackOptions][@"audio_track"];
+    if (track ? track.isSelected : ([saved isKindOfClass:NSNumber.class] && saved.integerValue == number - 1)) return;
+    // An unknown key restores by position once VLC discovers the tracks.
+    [self selectTrack:@"audio_track" index:number - 1 key:track ? [self trackKey:track] : @""];
+    [self applyPlaybackOptions];
 }
 
 - (void)routePickerViewWillBeginPresentingRoutes:(AVRoutePickerView *)picker {
@@ -166,6 +221,7 @@ static NSString * const LGAirPlaySelectedPrompt = @"TV selected. Press Play to w
         [self pause];
         self.airPlayResumeLocal = YES;
     }
+    if (external && self.airPlayHandoffPending && [self requestAirPlayOnSelectedRoute]) return;
     if (!external && self.airPlayResumeLocal && !self.airPlayPickerOpen && !self.airPlayPreparing &&
         [self canPlay:NO]) {
         self.airPlayResumeLocal = NO;
@@ -175,6 +231,10 @@ static NSString * const LGAirPlaySelectedPrompt = @"TV selected. Press Play to w
     if (self.airPlayRouteDeadline <= 0) return;
     if (NSProcessInfo.processInfo.systemUptime > self.airPlayRouteDeadline) {
         self.airPlayRouteDeadline = 0;
+        if (self.airPlayHandoffPending) {
+            self.airPlayHandoffPending = NO;
+            [self showStatus:@"The TV is no longer selected. Press Play to continue on this device."];
+        }
         if (self.airPlayCastToken && !self.airPlayPreparing && !self.airPlayPickerOpen)
             [self detachAirPlay];
         return;
@@ -226,6 +286,7 @@ static NSString * const LGAirPlaySelectedPrompt = @"TV selected. Press Play to w
     self.airPlayChapters = [self chapterRows];
     self.airPlayRecovered = NO;
     self.airPlayResumeLocal |= self.playRequested;
+    self.airPlayLocalAudioNumber = [self localAudioNumber];
     [self pause];  // Silence VLC before handing the same timeline to AVKit.
     [self moveVideoToExternalHost:nil];
     [self clearPausePresentation];
@@ -237,6 +298,10 @@ static NSString * const LGAirPlaySelectedPrompt = @"TV selected. Press Play to w
     self.airPlayPlayer = player;
     [self startPlaybackMonitoring];
     self.airPlayPlayer.allowsExternalPlayback = YES;
+    // With Screen Mirroring active, AVKit otherwise leaves the movie in the
+    // mirrored app and never starts external playback. It returns the TV to
+    // mirroring when this player releases the route.
+    self.airPlayPlayer.usesExternalPlaybackWhileExternalScreenIsActive = YES;
     if (@available(iOS 15.0, *)) self.airPlayPlayer.audiovisualBackgroundPlaybackPolicy =
         AVPlayerAudiovisualBackgroundPlaybackPolicyContinuesIfPossible;
     [self installAirPlayItemAtURL:url metadata:@[name] position:position];
@@ -415,7 +480,20 @@ static NSString * const LGAirPlaySelectedPrompt = @"TV selected. Press Play to w
 - (void)restoreAirPlayTrackGroup:(AVMediaSelectionGroup *)group item:(AVPlayerItem *)item subtitles:(BOOL)text {
     NSString *field = LGAirPlayTrackField(text);
     NSString *saved = [self playbackOptions][field];
-    if ([saved isKindOfClass:NSString.class] && saved.length) {
+    AVMediaSelectionOption *local = nil;
+    if (!text && self.airPlayLocalAudioNumber > 0) {
+        // Continue the stream that was playing on this device. Only the first
+        // load uses it; a recovery keeps the TV-side choice saved below.
+        NSInteger number = self.airPlayLocalAudioNumber;
+        self.airPlayLocalAudioNumber = 0;
+        for (AVMediaSelectionOption *option in [AVMediaSelectionGroup playableMediaSelectionOptionsFromArray:group.options])
+            if (LGAirPlayAudioNumber(option, group) == number) { local = option; break; }
+    }
+    if (local) {
+        [item selectMediaOption:local inMediaSelectionGroup:group];
+        NSString *key = LGAirPlayTrackKey(local, group, NO);
+        if (key && ![key isEqual:saved]) [self setting:field value:key];
+    } else if ([saved isKindOfClass:NSString.class] && saved.length) {
         if (text && group.allowsEmptySelection && [saved isEqualToString:@"off"])
             [item selectMediaOption:nil inMediaSelectionGroup:group];
         else {
@@ -798,7 +876,7 @@ static NSString * const LGAirPlaySelectedPrompt = @"TV selected. Press Play to w
     }
     self.airPlayPreparing = NO;
     self.airPlayRouteDeadline = 0;
-    self.airPlayResumeLocal = NO;
+    self.airPlayResumeLocal = self.airPlayHandoffPending = NO;
     AVPlayer *player = self.airPlayPlayer;
     if (!player) {
         [self completeAirPlayDetach];
@@ -806,6 +884,9 @@ static NSString * const LGAirPlaySelectedPrompt = @"TV selected. Press Play to w
     }
     self.startMilliseconds = self.ended ? 0 : self.airPlayConfirmedPosition;
     self.lastPosition = self.startMilliseconds;
+    AVMediaSelectionGroup *audioGroup = self.airPlayTrackGroups[LGAirPlayTrackField(NO)];
+    NSInteger audioNumber = self.airPlayWasExternal && audioGroup ? LGAirPlayAudioNumber(
+        [player.currentItem.currentMediaSelection selectedMediaOptionInMediaSelectionGroup:audioGroup], audioGroup) : 0;
     [self removeAirPlayItemObservers];
     self.airPlaySeekPending = NO;
     self.airPlayItemFailed = self.airPlayLockPlaybackIntent = NO;
@@ -826,7 +907,11 @@ static NSString * const LGAirPlaySelectedPrompt = @"TV selected. Press Play to w
     self.airPlayPicker.accessibilityValue = nil;
     self.localAudioNeedsRefresh = YES;
     self.playRequested = NO;
-    if (!self.retired) [self showStatus:@""];
+    self.airPlayLocalAudioNumber = 0;
+    if (!self.retired) {
+        [self showStatus:@""];
+        [self restoreLocalAudioNumber:audioNumber];
+    }
     [self completeAirPlayDetach];
 }
 

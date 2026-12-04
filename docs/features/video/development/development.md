@@ -207,6 +207,31 @@ A failed recovery retires the player and leaves the confirmed position for an
 explicit retry or local playback. Returning from AirPlay flushes queued VLC
 audio at the held position and preserves the user's mute setting.
 
+The audio stream follows each handoff by its 1-based source audio number. HLS
+renditions start with `#N · `, which matches VLC's audio track order and survives
+filtering of unsupported codecs. Other AVKit assets use their audio option
+position. `beginAirPlay` records the VLC selection, and the first group load
+selects and saves the matching AirPlay key. A recovery reload keeps the saved
+TV-side choice. `detachAirPlay` selects the TV's stream in VLC by position.
+Both menus use one label layout: `features.video.tracks.audio_label` for HLS
+names and `LGVideoAudioLabel` on device. Both strip VLC's ` - [Language]`
+suffix. The playlist keeps `DEFAULT=YES`; the menu labels omit a Default suffix.
+
+The AirPlay AVPlayer sets `usesExternalPlaybackWhileExternalScreenIsActive`.
+With it, Screen Mirroring switches to the movie and returns to mirroring when
+the item is released. `IOSVideo.system_airplay` reports that state. The
+external-display refresh then yields its window and detaches the VLC drawable
+without revoking it, so the dedicated display resumes after AirPlay ends.
+
+`_open_video` hands an AirPlay claim in `PREPARE` or `ACTIVE` to the next video.
+It waits for full retirement and calls `IOSVideo.play_on_tv(wait=True)`.
+`playOnSelectedTVWaiting:` waits up to three seconds for the AirPlay route to
+reappear. That wait never starts local sound; a video without AirPlay support
+uses ordinary `startByUser`. While a mirrored display is
+connected, an ordinary open uses `wait=False` and starts on the TV only when
+the AirPlay route is present. VLC Cast still blocks replacement. Session-only
+video has no AirPlay item and no dedicated-display output on any of these paths.
+
 `video_chrome_tools --airplay-controls` checks the production controller with
 real VLC audio state and simulated AVPlayer loading, interrupted and stale seek
 completions, phone/receiver Pause, a ready item with a stationary playhead,
@@ -234,6 +259,10 @@ receiver shows the movie with Screen Mirroring disconnected, exercise Siri
 Remote Play/Pause and seeking, and check the output refresh rate with a 24 fps
 fixture and Match Frame Rate enabled. Check saved position when switching back
 to VLC and verify TV output stops when the app enters session-only protection.
+Also confirm that **Next video** continues on the TV with the same audio stream,
+and that a video opened during Screen Mirroring plays on the TV and returns to
+mirroring when closed. Opening a session-only video while mirroring must keep
+the TV black.
 Local playback and SDK compilation cannot establish receiver compatibility.
 
 #### Process ownership across iOS windows

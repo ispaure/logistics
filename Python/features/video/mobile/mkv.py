@@ -57,12 +57,15 @@ def playlist(boundaries, extension, *, initialization=False, end_ms=None):
     return ('\n'.join([*lines, '#EXT-X-ENDLIST']) + '\n').encode('ascii')
 
 
-def rendition_name(track, number, *, audio=False, default=False):
+def rendition_name(track, number, *, audio=False):
     if audio:
         # Opus is converted to AAC for AirPlay; describe what the TV receives.
+        # Match the on-device menu: the source number, language, title, codec
+        # and layout identify a stream. The playlist DEFAULT flag stays in the
+        # playlist; the menus mark the current choice instead.
         name = audio_label(track.get('number', number), title=track['name'], language=track.get('languageName', track['language']),
             codec='aac' if track['codec'] == 'opus' else track['codec'],
-            channels=track.get('channels', 0), sample_rate=track.get('sampleRate', 0), default=default,
+            channels=track.get('channels', 0), sample_rate=track.get('sampleRate', 0),
             roles=[label for key, label in (('commentary', 'Commentary'), ('visualImpaired', 'Audio description'))
                    if track.get(key)])
         return ''.join(c for c in name[:192] if c.isprintable() and c not in '"\\')
@@ -136,7 +139,7 @@ def master_playlist(audio, subtitles, default_audio, bandwidth, video):
                 flags += f',CHARACTERISTICS="{key[2]}"'
             if kind == 'AUDIO' and track['channels'] > 0:
                 flags += f',CHANNELS="{track["channels"]}"'
-            lines.append(f'#EXT-X-MEDIA:TYPE={kind},GROUP-ID="{group}",NAME="{rendition_name(track, number, audio=kind == "AUDIO", default=default)}",'
+            lines.append(f'#EXT-X-MEDIA:TYPE={kind},GROUP-ID="{group}",NAME="{rendition_name(track, number, audio=kind == "AUDIO")}",'
                          f'{flags},URI="{route}/index.m3u8"')
     codecs = list(dict.fromkeys([codec_string(video), *(codec_string(track) for track in audio.values())]))
     if subtitles:

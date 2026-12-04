@@ -23,6 +23,12 @@ class CastAdmission:
         with self._lock:
             return self._owner is not None and self._owner is not player
 
+    def phase(self, player, output):
+        """The player's current phase for one output, or None without a claim."""
+        with self._lock:
+            claim = self._claims.get(output) if self._owner is player else None
+            return claim[1] if claim else None
+
     def transition(self, player, output, action, token=0):
         """Match the live scene/player and the exact attempt before mutating it."""
         with self._lock:

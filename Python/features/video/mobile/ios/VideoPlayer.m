@@ -76,7 +76,7 @@ static NSString *LGVideoCompactCodec(NSString *value) {
     NSString *key = [[(value ?: @"") lowercaseString] stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet];
     NSDictionary *names = @{@"a52": @"AC-3", @"ac3": @"AC-3", @"ac-3": @"AC-3",
         @"audio coding 3 (ac-3)": @"AC-3", @"eac3": @"E-AC-3", @"e-ac-3": @"E-AC-3",
-        @"a/52 b audio (aka e-ac3)": @"E-AC-3", @"audio coding 3 (e-ac-3)": @"E-AC-3",
+        @"a/52 b audio (aka e-ac3)": @"E-AC-3", @"audio coding 3 (e-ac-3)": @"E-AC-3", @"ec-3": @"E-AC-3",
         @"trhd": @"TrueHD", @"truehd": @"TrueHD", @"dolby truehd": @"TrueHD",
         @"mp4a": @"AAC", @"aac": @"AAC", @"mpeg aac audio": @"AAC", @"mpeg aac audio (mp4a)": @"AAC", @"mpeg-4 audio (aac)": @"AAC",
         @"dts": @"DTS", @"dts audio (dts )": @"DTS", @"flac": @"FLAC", @"opus": @"Opus"};
@@ -90,7 +90,12 @@ static NSString *LGVideoAudioLabel(NSUInteger number, NSArray<NSString *> *names
     NSMutableSet *seen = [NSMutableSet setWithArray:@[@"", @"und", @"unknown", @"undefined", @"audio", codec.lowercaseString]];
     if (channels) [seen addObjectsFromArray:@[@"surround", @"stereo", @"mono"]];
     for (NSString *raw in names) {
-        NSString *name = [raw stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet];
+        // VLC names untitled streams "Track N - [Language]" and titled ones
+        // "Title - [Language]". Language is its own part; keep the bare title
+        // so local and AirPlay menus describe a stream identically.
+        NSString *name = [raw ?: @"" stringByReplacingOccurrencesOfString:@"\\s*-\\s*\\[[^\\]]*\\]\\s*$"
+            withString:@"" options:NSRegularExpressionSearch range:NSMakeRange(0, raw.length)];
+        name = [name stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet];
         NSString *key = name.lowercaseString;
         if ([seen containsObject:key] || [LGVideoCompactCodec(name).lowercaseString isEqual:codec.lowercaseString] ||
             [key rangeOfString:@"^(audio\\s*)?track\\s*[0-9]+$" options:NSRegularExpressionSearch].location != NSNotFound) continue;
@@ -157,6 +162,10 @@ static NSString *LGVideoAudioLabel(NSUInteger number, NSArray<NSString *> *names
 @property(nonatomic, copy) NSString *airPlayPickerRoute;
 @property(nonatomic) uint64_t airPlayCastToken, airPlayRetiringToken;
 @property(nonatomic) NSTimeInterval airPlayRouteDeadline;
+// Source audio stream number (1-based) carried between VLC and AVKit, and
+// whether the pending route wait continues AirPlay from the previous video.
+@property(nonatomic) NSInteger airPlayLocalAudioNumber;
+@property(nonatomic) BOOL airPlayHandoffPending;
 @property(nonatomic) int64_t airPlaySeekTarget, airPlayStartPosition;
 @property(nonatomic) int64_t airPlayClock, airPlayConfirmedPosition;
 @property(nonatomic) BOOL airPlayAdvanced, airPlayRecovered, airPlaySystemPaused, airPlaySawTransport;
@@ -344,6 +353,7 @@ static id<LGCaptionPiPControlling> LGCreateCaptionPiP(LGVideoController *owner);
 - (BOOL)hasAirPlayAudioRoute;
 - (void)updateAirPlayRoute;
 - (BOOL)holdLocalPlayForAirPlayRequestingCast:(BOOL)requestCast;
+- (void)playOnSelectedTVWaiting:(BOOL)wait;
 - (void)airPlayPreparationFailed:(NSString *)message;
 - (void)cancelAirPlayPreparation:(uint64_t)token;
 - (void)showAirPlayTracks:(id)sender subtitles:(BOOL)text;

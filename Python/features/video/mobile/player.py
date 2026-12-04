@@ -613,10 +613,16 @@ async def _open_video(app, provider, path, play_context, fullscreen, continuatio
         content.close()
         return False
     admission = getattr(previous, 'cast_admission', None)
+    airplay_handoff = False
     if admission is not None and admission.owner is previous and not previous.closed:
-        previous.native.status('Stop casting before opening another video.')
-        content.close()
-        return False
+        if admission.phase(previous, CastOutput.VLC) not in (None, CastAction.ACQUIRE):
+            previous.native.status('Stop VLC Cast before opening another video.')
+            content.close()
+            return False
+        # AirPlay and the dedicated display follow the next video. The
+        # replacement re-checks its own protection before using either output.
+        airplay_handoff = admission.phase(previous, CastOutput.AIRPLAY) in (
+            CastAction.PREPARE, CastAction.ACTIVE)
     try:
         if previous is not None:
             await previous.close()
@@ -657,7 +663,11 @@ async def _open_video(app, provider, path, play_context, fullscreen, continuatio
                 and (not continuation or app.audio_output.permitted())):
             player.opening_play_context = play_context
             try:
-                player.native.play()
+                prefer_airplay = getattr(player.native, 'play_on_tv', None)
+                if prefer_airplay is not None and (airplay_handoff or player.native.tv_connected()):
+                    prefer_airplay(wait=airplay_handoff)
+                else:
+                    player.native.play()
             finally:
                 player.opening_play_context = None
         if content.remote:

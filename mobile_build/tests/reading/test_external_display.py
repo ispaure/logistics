@@ -213,6 +213,22 @@ class ExternalDisplayTests(unittest.TestCase):
         self.assertIs(self.window.windowScene, self.scene)
         self.assertEqual(self.picture.image, 'page one')
 
+    def test_airplay_from_a_mirrored_video_returns_to_the_dedicated_display(self):
+        sync(self.host, select=True)
+        native = Mock(system_airplay=False)
+        self.host.video_player = NS(closed=False, hidden=False, native=native, allowed=Mock(return_value=True))
+        self.output.refresh()
+        native.set_external_display.assert_called_with(self.picture)
+        native.system_airplay = True  # AVKit takes over Screen Mirroring.
+        self.output.refresh()
+        native.set_external_display.assert_called_with(None)
+        native.revoke_external_display.assert_not_called()
+        self.assertIsNone(self.window.windowScene)
+        native.system_airplay = False  # AirPlay ended; the TV mirrors again.
+        self.output.refresh()
+        native.set_external_display.assert_called_with(self.picture)
+        self.assertIs(self.window.windowScene, self.scene)
+
     def test_video_denies_protected_entry_and_revokes_on_process_protection(self):
         from mobile.protection import for_app
         process = for_app(self.host).process

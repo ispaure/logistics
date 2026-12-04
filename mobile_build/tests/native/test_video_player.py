@@ -1361,7 +1361,8 @@ class VideoPresentationReadinessTests(unittest.IsolatedAsyncioTestCase):
         sibling = SimpleNamespace(active_host=True)
         owner = sibling.video_player = SimpleNamespace(app=sibling, closed=False, cast_admission=admission,
             native=Mock(), close=AsyncMock())
-        self.assertTrue(admission.transition(owner, CastOutput.AIRPLAY, CastAction.ACQUIRE))
+        token = admission.transition(owner, CastOutput.VLC, CastAction.ACQUIRE)
+        self.assertTrue(admission.transition(owner, CastOutput.VLC, CastAction.PREPARE, token))
         player = SimpleNamespace(prepare=lambda: (0, []), allowed=lambda: True, closed=False,
             present=Mock(), native=SimpleNamespace(wait_ready=AsyncMock(return_value=True), play=Mock()),
             close=AsyncMock(), discover_sidecars=AsyncMock(), cast_admission=admission)
@@ -1378,7 +1379,56 @@ class VideoPresentationReadinessTests(unittest.IsolatedAsyncioTestCase):
                 app.audio_output, app.require_feature, app.checkpoint)
             self.assertFalse(await open_video(sibling, Mock(), 'different.mp4'))
             self.assertIs(sibling.video_player, owner)
-            owner.native.status.assert_called_once_with('Stop casting before opening another video.')
+            owner.native.status.assert_called_once_with('Stop VLC Cast before opening another video.')
+
+    async def _open_after(self, phase=0, *, tv_connected=False):
+        """Open a second video in the window whose first video holds AirPlay ``phase``."""
+        from features.video.mobile.player import open_video
+        admission = CastAdmission()
+        app = SimpleNamespace(audio_output=Mock(monitor_opening=lambda: nullcontext((None, None)),
+            permitted=lambda: True), require_feature=lambda name: True, checkpoint=lambda: True,
+            active_host=True, navigation_generation=1)
+
+        async def close():
+            admission.retire_player(owner)
+            admission.release_player(owner)
+            app.video_player = None
+        owner = app.video_player = SimpleNamespace(app=app, closed=False, cast_admission=admission,
+            native=Mock(), close=AsyncMock(side_effect=close))
+        token = admission.transition(owner, CastOutput.AIRPLAY, CastAction.ACQUIRE)
+        for step in (CastAction.PREPARE, CastAction.ACTIVE)[:phase]:
+            self.assertTrue(admission.transition(owner, CastOutput.AIRPLAY, step, token))
+        native = SimpleNamespace(wait_ready=AsyncMock(return_value=True), play=Mock(), play_on_tv=Mock(),
+            tv_connected=lambda: tv_connected)
+        player = SimpleNamespace(prepare=lambda: (0, []), allowed=lambda: True, closed=False,
+            present=Mock(), native=native, close=AsyncMock(), discover_sidecars=AsyncMock(),
+            cast_admission=admission)
+        with patch('features.video.mobile.player.VideoContent', return_value=Mock()), patch(
+                'features.video.mobile.player.MobileVideo', return_value=player), patch(
+                'services.documents.mobile_storage.remember_video'):
+            self.assertTrue(await open_video(app, Mock(), 'next.mp4'))
+            await player.discovery
+        owner.close.assert_awaited_once()
+        self.assertIsNone(admission.owner)
+        self.assertIs(app.video_player, player)
+        return native
+
+    async def test_next_video_continues_an_active_airplay_session(self):
+        for phase in (1, 2):  # Connecting, then playing on the TV.
+            with self.subTest(phase=phase):
+                native = await self._open_after(phase)
+                native.play_on_tv.assert_called_once_with(wait=True)
+                native.play.assert_not_called()
+
+    async def test_unused_airplay_picker_does_not_redirect_the_next_video(self):
+        native = await self._open_after()
+        native.play.assert_called_once_with()
+        native.play_on_tv.assert_not_called()
+
+    async def test_video_opened_while_mirroring_prefers_the_selected_tv(self):
+        native = await self._open_after(tv_connected=True)
+        native.play_on_tv.assert_called_once_with(wait=False)
+        native.play.assert_not_called()
 
     async def test_cancelled_native_readiness_waits_for_teardown(self):
         from features.video.mobile.player import open_video
@@ -1576,6 +1626,12 @@ class IOSPresentationPrivacyTests(unittest.TestCase):
             channels=8), '#3 · English · TrueHD · 8 ch')
         self.assertEqual(audio_label(4, title='Track 4', language='und'), '#4 · Audio')
         self.assertEqual(audio_label(5, title='Original theatrical mix'), '#5 · Original theatrical mix')
+        # VLC's "Title - [Language]" / "Track N - [Language]" names reduce to
+        # the same parts as the AirPlay rendition for that stream.
+        self.assertEqual(audio_label(2, language='French', title='Commentary - [French]',
+            description='Commentary', codec='ec-3', channels=2), '#2 · French · Commentary · E-AC-3 · Stereo')
+        self.assertEqual(audio_label(1, language='English', title='Track 1 - [English]', codec='a52',
+            channels=6), '#1 · English · AC-3 · 6 ch')
 
     def test_airplay_track_number_survives_unsupported_audio_filtering(self):
         from features.video.mobile.mkv import rendition_name
@@ -1640,7 +1696,7 @@ class IOSPresentationPrivacyTests(unittest.TestCase):
         self.assertEqual(sum(row.startswith('#EXT-X-MEDIA:') for row in rows), 8)
         main = next(row for row in rows if 'URI="audio-2/' in row)
         self.assertIn('DEFAULT=YES,AUTOSELECT=YES', main)
-        self.assertIn('NAME="#2 · en · Main · E-AC-3 · 6 ch · Default"', main)
+        self.assertIn('NAME="#2 · en · Main · E-AC-3 · 6 ch"', main)
         commentary = next(row for row in rows if 'URI="audio-1/' in row)
         self.assertIn('DEFAULT=NO,AUTOSELECT=NO', commentary)
         self.assertIn('NAME="#1 · en · Commentary · AAC · Stereo"', commentary)
