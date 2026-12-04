@@ -29,7 +29,9 @@ The adapters omit filenames, passage text, source author, artwork and queue
 entries. The mobile VLC video surfaces keep their titles and folder queues in
 the player. Protected Notes video embeds and provider Markdown video embeds
 open the native player, where the same audio consent rules apply. Ordinary
-iOS AirPlay uses a separate AVKit player item with a title.
+iOS AirPlay uses a separate AVKit player item with a title. Entering protection
+detaches that item during the audio pause callback. The Notes viewer unloads
+any inline media and revokes pending inline Play gestures on the same transition.
 
 OS rerouting may precede notification and receivers can retain buffered audio.
 iOS general still screenshots and external cameras remain outside app shielding.

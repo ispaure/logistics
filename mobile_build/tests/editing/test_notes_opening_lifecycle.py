@@ -163,9 +163,9 @@ class NotesOpeningLifecycleTests(unittest.TestCase):
                         self.assertIn(replacement, audio.players)
                         with self.assertRaises(asyncio.CancelledError):
                             await old_task
-                        queued_pause = next(script for script in scripts if 'video.pause()' in script)
-                        self.assertIn('logistics-note:' + old_marker, queued_pause)
-                        self.assertNotIn('logistics-note:' + new_marker, queued_pause)
+                        queued_clear = next(script for script in scripts if 'logisticsClearVideos' in script)
+                        self.assertIn('logistics-note:' + old_marker, queued_clear)
+                        self.assertNotIn('logistics-note:' + new_marker, queued_clear)
                         script_count = len(scripts)
                         old_pause()
                         self.assertEqual(len(scripts), script_count)

@@ -795,6 +795,21 @@ class VideoMobileLifetimeTests(unittest.IsolatedAsyncioTestCase):
         native.dispose.assert_called_once()
         self.assertTrue(owner.closed)
 
+    async def test_audio_policy_revocation_disposes_named_presentation_before_screen_refresh(self):
+        owner = self.player(restricted=False)
+        owner.native_restricted = False
+        native = owner.native
+        _, pause = owner.audio_output.register.call_args.args
+        pause()
+        native.pause.assert_called_once()
+        native.dispose.assert_not_called()
+
+        owner.app.screen_privacy = SimpleNamespace(inactive=False, gates=lambda: (SimpleNamespace(locked=False),))
+        pause()
+        self.assertTrue(owner.closed)
+        native.dispose.assert_called_once()
+        native.pause.assert_called_once()
+
     async def test_plain_video_conceals_when_another_session_protects_the_app(self):
         owner = self.player(restricted=False)
         owner.app.screen_privacy = SimpleNamespace(inactive=True, gates=lambda: (SimpleNamespace(locked=False),))

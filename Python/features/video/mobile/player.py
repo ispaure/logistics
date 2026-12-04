@@ -110,7 +110,13 @@ class MobileVideo:
                 self.native.transport_failed(self.failure_message)
 
     def pause_audio(self):
-        if self.native is not None:
+        if self.closed or self.native is None:
+            return
+        # Protection can change before the scheduled screen refresh. Dispose an
+        # ordinary native presentation now so its named AirPlay item detaches.
+        if self.native_restricted is False and self.restricted:
+            self.retire()
+        else:
             self.native.pause()
 
     def continues_after_display_disconnect(self):

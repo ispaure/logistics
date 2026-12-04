@@ -21,6 +21,8 @@ from services.access_policy import session_only
 
 PREPARING_VIDEO = 'Preparing video…'
 PAUSE_VIDEOS = "document.querySelectorAll('video').forEach(video => video.pause())"
+PAUSE_INLINE = "document.querySelectorAll('.note-video video').forEach(video => video.pause())"
+CLEAR_INLINE = 'window.logisticsClearVideos?.()'
 
 
 async def open_native_video(browser, path, *, pause, close_speech, current, fullscreen=False):
@@ -52,6 +54,12 @@ class PageVideos:
         self.browser, self.web, self.speech = browser, web, speech
         self.targets = targets
         self._current, self._in_dom = current, in_dom
+        # Keep the admitted provider policy even after credentials are revoked.
+        # Some providers can no longer resolve their session once that happens.
+        try:
+            self.source_protected = session_only(browser.provider)
+        except (OSError, ValueError):
+            self.source_protected = True
         self.task = None
         self.closed = False
         self.pending_output = self.inline_output = None
@@ -60,10 +68,15 @@ class PageVideos:
             self.audio.register(self, self.pause)
 
     def pause(self):
-        if not self.closed:
-            self.pending_output = None
-            self._update_output()
-            self._pause_inline()
+        if self.closed:
+            return
+        self.pending_output = None
+        script = PAUSE_INLINE
+        if self.protected():
+            self.inline_output = None
+            script = CLEAR_INLINE
+        self._update_output()
+        self.web.evaluate_javascript(self._in_dom(script))
 
     def output_stopped(self, attempt):
         if attempt == self.inline_output:
@@ -74,15 +87,11 @@ class PageVideos:
         if self.audio is not None:
             self.audio.set_playback_active(self, bool(self.pending_output or self.inline_output))
 
-    def _pause_inline(self):
-        return self.web.evaluate_javascript(self._in_dom(
-            "document.querySelectorAll('.note-video video').forEach(video => video.pause())"))
-
     def _pause_for_handoff(self):
         return self.web.evaluate_javascript(self._in_dom(PAUSE_VIDEOS))
 
     def protected(self):
-        return session_only(self.browser.provider) or (self.audio is not None and self.audio.protected())
+        return self.source_protected or (self.audio is not None and self.audio.protected())
 
     def close(self):
         self.closed = True
@@ -92,7 +101,7 @@ class PageVideos:
             if self.browser.notice.text == PREPARING_VIDEO:
                 self.browser.notice.text = ''
         if self.audio is not None:
-            self._pause_inline()
+            self.web.evaluate_javascript(self._in_dom(CLEAR_INLINE))
             self.audio.unregister(self)
             self.audio = None
         self.pending_output = self.inline_output = None
@@ -111,7 +120,7 @@ class PageVideos:
             if not audio.request_play():
                 return
         attempt = None
-        if audio is not None and audio.tracks_playback:
+        if audio is not None:
             attempt = self.pending_output = uuid4().hex
             self._update_output()
         self.task = self.browser.host.loop.create_task(self._play(path, key, self.targets[key], audio, attempt))
@@ -123,7 +132,7 @@ class PageVideos:
             return not self.closed and self._current(document)
 
         def cancelled():
-            return stopped.is_set() or not current()
+            return stopped.is_set() or not current() or (attempt is not None and self.pending_output != attempt)
 
         try:
             if not current():
@@ -134,22 +143,22 @@ class PageVideos:
                 return current() and await open_native_video(self.browser, path, pause=self._pause_for_handoff,
                     close_speech=self.speech.close, current=current, fullscreen=True)
             url = await asyncio.to_thread(self.browser.library.open_embedded_video, document, target, cancelled=cancelled)
-            if (not current() or self.protected() or (attempt is not None and self.pending_output != attempt)
-                    or not audio.interactive() or not audio.permitted()):
+            if cancelled() or self.protected() or not audio.interactive() or not audio.permitted():
                 return False
             if url is None:
                 raise ValueError('Video unavailable.')
-            args = (key, url) if attempt is None else (key, url, attempt)
-            if attempt is not None:
-                self.inline_output = attempt
+            output_token = attempt if audio.tracks_playback else None
+            args = (key, url) if output_token is None else (key, url, output_token)
+            if output_token is not None:
+                self.inline_output = output_token
             dispatched = False
             try:
                 dispatched = await self.web.evaluate_javascript(
                     self._in_dom('window.logisticsPlayVideo?.(' + ','.join(map(dumps, args)) + ')'))
             finally:
-                if attempt is not None and not dispatched:
-                    self.output_stopped(attempt)
-            return attempt is None or bool(dispatched)
+                if output_token is not None and not dispatched:
+                    self.output_stopped(output_token)
+            return output_token is None or bool(dispatched)
         except OperationCancelled:
             return False
         except (OSError, RuntimeError, ValueError):
@@ -258,6 +267,19 @@ SCRIPT = """
     for (const player of players.values()) if (player !== selected) player.video.pause();
     selected.start(url, output);
     return true;
+  };
+  window.logisticsClearVideos = () => {
+    active = null;
+    for (const {video} of players.values()) {
+      if (!video.hasAttribute('src')) continue;
+      video.pause();
+      video.removeAttribute('src');
+      video.load();
+    }
+    if (navigator.mediaSession) {
+      navigator.mediaSession.metadata = null;
+      navigator.mediaSession.playbackState = 'none';
+    }
   };
 })();
 """

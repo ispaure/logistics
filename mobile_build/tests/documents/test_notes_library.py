@@ -701,6 +701,55 @@ class NotesLibraryTests(unittest.TestCase):
 
         self.run_async(exercise())
 
+    def test_protection_clears_inline_media_and_invalidates_pending_play_without_polling(self):
+        from threading import Event
+        from mobile.obsidian import open_vault
+        (self.vault / 'Home.md').write_text('![[clip.mp4]]')
+        started, release = Event(), Event()
+        media_url = 'http://127.0.0.1:1234/synthetic/video.mp4'
+
+        def pending_video(document, target, *, cancelled):
+            started.set()
+            if not release.wait(3):
+                raise RuntimeError('Test did not release video preparation')
+            return media_url
+
+        async def exercise():
+            owner = await open_vault(self.app, self.provider, 'Vault', 'documents')
+            self.assertTrue(await owner.open_note('Vault/Home.md'))
+            videos = owner.document._page.videos
+            start = owner.base + '?inline-video=' + next(iter(videos.targets))
+            self.assertFalse(videos.audio.tracks_playback)
+            def evaluate(_script):
+                result = self.app.loop.create_future()
+                result.set_result(True)
+                return result
+            with patch.object(videos.audio, 'protected', return_value=False) as protected, \
+                    patch.object(videos.audio, 'request_play', return_value=True), \
+                    patch.object(videos.audio, 'permitted', return_value=True), \
+                    patch.object(owner.library, 'open_embedded_video', return_value=media_url) as open_embed, \
+                    patch.object(owner.web, 'evaluate_javascript', side_effect=evaluate) as js:
+                owner.follow_link(owner.web, start)
+                self.assertTrue(await videos.task)
+                self.assertIn(media_url, js.call_args.args[0])
+                open_embed.side_effect = pending_video
+                owner.follow_link(owner.web, start)
+                try:
+                    self.assertTrue(await asyncio.to_thread(started.wait, 2))
+                    js.reset_mock()
+                    protected.return_value = True
+                    videos.audio.pause()
+                    self.assertIn('logisticsClearVideos', js.call_args.args[0])
+                    # A later grant cannot revive the pending ordinary Play.
+                    protected.return_value = False
+                finally:
+                    release.set()
+                self.assertFalse(await videos.task)
+                js.assert_called_once()
+            owner.dispose()
+
+        self.run_async(exercise())
+
     def test_miscellaneous_files_are_visible_and_movable_but_dotfiles_are_hidden(self):
         from mobile.obsidian import open_vault
         for name in ('clip.mp4', 'archive.bin', 'LICENSE', '.secret'):

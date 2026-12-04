@@ -38,6 +38,15 @@ after restart and removing it during playback takes effect. In ordinary
 playback, unapproved outputs need no approval. Calls and actual output loss
 still pause.
 
+With a connected Apple Watch and an approved Bluetooth car stereo, play a
+synthetic video with distinct filename and embedded title, then read aloud from
+a synthetic note. Check their Now Playing displays during protected playback
+and after pausing or updating the speech timer. Protected speech can display
+**Read aloud**. Record any displayed filename, embedded title, artwork or passage.
+Repeat by entering protection while an ordinary inline video or AirPlay item is
+already paused. Record whether a receiver retains a previous title after the
+app unloads the item.
+
 Start iPhone Mirroring before and after loading a session. Repeat in an
 ordinary document while the session stays loaded, with multiple windows,
 and while a password or Wi-Fi decision is pending. The restriction is
