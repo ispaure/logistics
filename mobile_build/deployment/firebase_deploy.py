@@ -148,12 +148,15 @@ def _allocation_inputs(root, private):
     """Keep Android history/date policy outside the generic number allocator."""
     record = private / 'build.json'
     previous = json.loads(record.read_text())['last_build'] if record.exists() else 0
-    existing = [previous, *(int(p.name) for p in (root / 'build/firebase').glob('*') if p.name.isdigit())]
+    # Firebase and Google Play share one counter; standalone Play builds land in build/play.
+    existing = [previous, *(int(p.name) for provider in ('firebase', 'play')
+                            for p in (root / 'build' / provider).glob('*') if p.name.isdigit())]
     local = root / '.tools/android-deployment-build.json'
     if local.exists():
         existing.append(int(json.loads(local.read_text())['last_build']))
-    history = Path(os.environ.get('LOGISTICS_BUILD_HISTORY', root / 'build')) / 'firebase'
-    existing.extend(int(p.name) for p in history.glob('*') if p.name.isdigit())
+    history = Path(os.environ.get('LOGISTICS_BUILD_HISTORY', root / 'build'))
+    existing.extend(int(p.name) for provider in ('firebase', 'play')
+                    for p in (history / provider).glob('*') if p.name.isdigit())
     return dict(existing=existing, minimum=int(datetime.now(timezone.utc).strftime('%Y%m%d')) * 10 + 1)
 
 

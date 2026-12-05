@@ -36,10 +36,12 @@ def defaults(root):
     root = Path(root)
     testflight = json.loads((root / 'testflight-distribution.json').read_text())
     firebase = json.loads((root / 'firebase-distribution.json').read_text())
+    google_play = json.loads((root / 'play-distribution.json').read_text())
     auth_path = root / '.testflight-auth.json'
     auth = json.loads(auth_path.read_text()) if auth_path.exists() else {}
     values = {'testflight.' + k: v for k, v in testflight.items()}
     values.update({'firebase.' + k: v for k, v in firebase.items()})
+    values.update({'google_play.' + k: v for k, v in google_play.items()})
     values.update({
         'tools.desktop_python': str(root.parent / '.venv/bin/python'),
         'tools.mobile_python': str(root / '.venv/bin/python'),
@@ -64,6 +66,10 @@ def defaults(root):
         'github.authentication': 'existing git credential helper',
         'github.workflow': 'release.yml',
         'firebase.release_notes': '',
+        'google_play.release_notes': '',
+        # The Play service account key is shared by every app on the developer account.
+        'auth.google_play_reference': str(Path.home() / 'Library/Application Support/BuildDeploymentManager'
+                                          / 'credentials/google-play/service-account.json'),
     })
     from logistics_build.test_environments import load
     values.update({'testing.' + key: value for key, value in load(root.parent).items()})
@@ -83,8 +89,11 @@ RESETTABLE = frozenset({
     'testflight.external_group', 'testflight.what_to_test', 'testflight.enabled',
     'testflight.locale', 'testflight.poll_interval_seconds', 'testflight.processing_timeout_seconds',
     'firebase.app_id', 'firebase.group', 'firebase.release_notes',
+    'google_play.track', 'google_play.release_notes',
     'github.repository', 'github.workflow',
 })
+GUARDED = frozenset({'testflight.app_id', 'testflight.bundle_id', 'firebase.bundle_id', 'google_play.package_name'})
+PLAY_TRACKS = ('internal', 'alpha', 'beta')
 TIMING_FIELDS = ('testflight.poll_interval_seconds', 'testflight.processing_timeout_seconds')
 
 
@@ -102,7 +111,7 @@ def resolve_layers(configured, profile, *, overrides=None):
     account = json.loads(os.environ.get('LOGISTICS_MANAGER_ACCOUNT_DEFAULTS', '{}'))
     schema = {key: Field(value, account=key.startswith('auth.'),
                         machine=key.startswith(('tools.', 'vm.', 'ios.', 'android.')),
-                        guarded=key in {'testflight.app_id', 'testflight.bundle_id', 'firebase.bundle_id'},
+                        guarded=key in GUARDED,
                         variable=VARIABLES.get(key)) for key, value in configured.items()}
     return resolve(schema, account=account, profile=current_settings(profile),
                    environment=os.environ, overrides=current_settings(overrides or {}))
@@ -166,7 +175,7 @@ def validate(values, configured):
     for name in ('testflight.enabled', 'vm.shutdown_after_run'):
         if not isinstance(values[name], bool):
             raise ValueError(name + ' must be a boolean.')
-    for name in ('testflight.app_id', 'testflight.bundle_id', 'firebase.bundle_id'):
+    for name in sorted(GUARDED):
         if values[name] != configured[name]:
             raise ValueError('App identity is guarded; configure it through the existing identity workflow: ' + name)
     if not 1 <= values['testflight.poll_interval_seconds'] <= 60:
@@ -175,6 +184,8 @@ def validate(values, configured):
         raise ValueError('TestFlight processing limit must be 1–3600 seconds.')
     if not re.fullmatch(r'1:\d+:android:[a-f0-9]+', values['firebase.app_id']):
         raise ValueError('Invalid Firebase application identifier.')
+    if values['google_play.track'] not in PLAY_TRACKS:
+        raise ValueError('Google Play track must be internal, alpha or beta.')
     for name in ('testflight.external_group', 'firebase.group', 'testflight.what_to_test'):
         if not str(values[name]).strip():
             raise ValueError(name + ' cannot be empty.')
@@ -193,7 +204,7 @@ def distribution(root, provider, original):
     profile = {key: value for key, value in loaded_profile(root).items() if key in configured}
     variables = {key: name for key, name in VARIABLES.items() if key in configured}
     values, _ = effective(configured, profile, os.environ, variables=variables)
-    guarded = ['bundle_id'] + (['app_id'] if provider == 'testflight' else [])
+    guarded = ['bundle_id', 'package_name'] + (['app_id'] if provider == 'testflight' else [])
     for key in guarded:
         name = provider + '.' + key
         if key in original and values[name] != original[key]:
@@ -259,6 +270,7 @@ def record_prepared_artifact(record):
 
 def authentication_references(root):
     account = json.loads(os.environ.get('LOGISTICS_MANAGER_ACCOUNT_DEFAULTS', '{}'))
-    if set(account) - {'auth.testflight_reference', 'auth.key_reference', 'auth.github_reference', 'auth.github_kind'}:
+    if set(account) - {'auth.testflight_reference', 'auth.key_reference', 'auth.github_reference', 'auth.github_kind',
+                       'auth.google_play_reference'}:
         raise ValueError('Shared accounts may supply protected auth references only.')
     return dict(account, **{key: value for key, value in loaded_profile(root).items() if key.startswith('auth.')})

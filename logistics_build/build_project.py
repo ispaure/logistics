@@ -43,7 +43,8 @@ class LogisticsProject:
     secret_environment = ('GH_TOKEN', 'GITHUB_TOKEN', 'FIREBASE_TOKEN')
     run_options = {'include_ipad': dict(label='Include iPad independent-window coverage in the sequential local run', default=False)}
     platforms = ('macos', 'linux', 'windows', 'ios', 'android')
-    operations = ('Test', 'Build', 'Prepare TestFlight', 'Prepare Firebase', 'Reviewed TestFlight workflow', 'Reviewed Firebase workflow', 'Release')
+    operations = ('Test', 'Build', 'Prepare TestFlight', 'Prepare Firebase', 'Prepare Google Play',
+                  'Reviewed TestFlight workflow', 'Reviewed Firebase workflow', 'Reviewed Google Play workflow', 'Release')
     description = 'Select source, platform and execution location; inspect the ordered plan before running.'
 
     def __init__(self, root, *, results_directory=None):
@@ -90,7 +91,7 @@ class LogisticsProject:
         rows = {}
         reserved = {'vm.shared_host', 'vm.shared_guest'}
         guarded = {'testflight.app_id', 'testflight.bundle_id', 'firebase.bundle_id',
-                   'github.token_environment'}
+                   'google_play.package_name', 'github.token_environment'}
         for name, value in values.items():
             kind = ('bool' if isinstance(value, bool) else
                     'int' if isinstance(value, int) else
@@ -152,7 +153,8 @@ class LogisticsProject:
         defaults = {field['id']:rows[field['id']]['value'] for field in self.run_fields if field['id'] in rows}
         ios = rows['testflight.what_to_test']['value']
         android = rows['firebase.release_notes']['value']
-        defaults['testers.message'] = ios if ios == android else ''
+        play = rows['google_play.release_notes']['value']
+        defaults['testers.message'] = ios if ios == android == play else ''
         return defaults
 
     def save_settings(self, values, *, resets=()):
@@ -198,6 +200,8 @@ class LogisticsProject:
             base_operation = 'Prepare TestFlight'
         elif operation == 'Reviewed Firebase workflow':
             base_operation = 'Prepare Firebase'
+        elif operation == 'Reviewed Google Play workflow':
+            base_operation = 'Prepare Google Play'
         plan = self._make_plan(base_operation, target, backend, suite=suite, **options)
         mobile_test = target in {'ios', 'android'} and operation == 'Test'
         if base_operation != operation:
@@ -237,7 +241,9 @@ class LogisticsProject:
         upload = Phase('reviewed-distribution', (preparation.argv[0], '-m', 'logistics_build.distribute_prepared',
             '--report', str(report), '--receipt', str(receipt)), preparation.cwd, timeout=14400,
             dependencies=(preparation.id,), environment=dict(preparation.environment), kind='distribution',
-            effect='upload', provider='testflight' if target == 'ios' else 'firebase', artifacts=(str(receipt),))
+            effect='upload', provider=('testflight' if target == 'ios' else
+                                       'google-play' if 'Google Play' in operation else 'firebase'),
+            artifacts=(str(receipt),))
         return replace(plan, operation=operation, phases=(*plan.phases, upload))
 
     def _finalize_plan(self, plan, base_operation, target, started):
@@ -265,6 +271,8 @@ class LogisticsProject:
             destination = {'app': values.get('testflight.app_id'), 'group': values.get('testflight.external_group')}
         elif base_operation == 'Prepare Firebase':
             destination = {'app': values.get('firebase.app_id'), 'group': values.get('firebase.group')}
+        elif base_operation == 'Prepare Google Play':
+            destination = {'package': values.get('google_play.package_name'), 'track': values.get('google_play.track')}
         else:
             destination = 'local ' + target + ' workspace'
         plan = replace(plan, resource_locks=(*plan.resource_locks, *snapshot_locks), source=dict(
@@ -681,7 +689,7 @@ class LogisticsProject:
                         (phase,), str(workspace), backend='This Mac', effect='build')
         if operation == 'Test' and target == 'ios':
             return self.ios_simulator_plan(source, snapshot, workspace, options, env, pattern, include_ipad)
-        if operation in ('Prepare TestFlight', 'Prepare Firebase'):
+        if operation in ('Prepare TestFlight', 'Prepare Firebase', 'Prepare Google Play'):
             expected = 'ios' if operation == 'Prepare TestFlight' else 'android'
             if target != expected:
                 raise ValueError('Choose ' + expected + ' for ' + operation + '.')
@@ -707,7 +715,11 @@ class LogisticsProject:
                 env['JAVA_HOME'] = options['tools.java']
             env['PATH'] = str(self.mobile / '.tools/go/bin') + os.pathsep + env.get('PATH', os.environ.get('PATH', ''))
             env['PIP_FIND_LINKS'] = str(self.mobile / '.tools/release-wheels')
-            module = 'testflight_deploy' if target == 'ios' else 'firebase_deploy'
+            module = ('testflight_deploy' if target == 'ios' else
+                      'play_deploy' if operation == 'Prepare Google Play' else 'firebase_deploy')
+            if operation == 'Prepare Google Play' and os.environ.get('LOGISTICS_MANAGER_CHECKOUT'):
+                # Until the pinned manager includes the Play client, sign and upload with the running manager's.
+                env['BUILD_MANAGER_PYTHONPATH'] = str(Path(os.environ['LOGISTICS_MANAGER_CHECKOUT']) / 'Python')
             arguments = ['--prepare-only'] if target == 'ios' else ['--build-only']
             if build_override:
                 arguments += ['--build-number' if target == 'ios' else '--version-code', build_override]
@@ -741,10 +753,12 @@ class LogisticsProject:
                     kind='build', effect='build', artifacts=(str(artifact),), label='Export & sign for TestFlight',
                     description='App Store distribution package · no upload')
                 return Plan('Logistics', operation, source, (archive, export), str(workspace), backend='This Mac', effect='build')
+            label, description = (('Build & sign Android release bundle', 'Upload-key signed AAB for Google Play testing')
+                                  if module == 'play_deploy' else
+                                  ('Build & sign Android Release APK', 'One signed APK can serve Firebase and selected Release devices'))
             phase = Phase('prepare-verified-artifact', (options['tools.mobile_python'], '-m',
                 'mobile_build.deployment.' + module, *arguments), str(snapshot), timeout=14400,
-                environment=env, kind='build', artifacts=(str(artifact),),
-                label='Build & sign Android Release APK', description='One signed APK can serve Firebase and selected Release devices')
+                environment=env, kind='build', artifacts=(str(artifact),), label=label, description=description)
             return Plan('Logistics', operation, source, (phase,), str(workspace), backend='This Mac', effect='build')
         raise ValueError('Local mobile backend is not installed yet; no hosted fallback or passing result is implied.')
 
@@ -822,6 +836,11 @@ def main():
             raise ValueError('Firebase CLI is missing; install it before verifying a connection.')
         preflight(cli, allow_login=False)
         print('App Store Connect and Firebase app/group read-only checks passed.')
+        if Path(values['auth.google_play_reference']).is_file():
+            from mobile_build.deployment.play_deploy import check as play_check
+            play_check()
+        else:
+            print('Google Play is not configured: no service account key at ' + values['auth.google_play_reference'] + '.')
         github_client(values, args.root).verify()
         print('GitHub repository read access verified; workflow write permission was not exercised.')
         return 0

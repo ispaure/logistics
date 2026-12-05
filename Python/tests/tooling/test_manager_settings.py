@@ -28,7 +28,7 @@ class ManagerSettingsTests(unittest.TestCase):
         self.addCleanup(temporary.cleanup)
         self.root = Path(temporary.name)
         source = Path(__file__).resolve().parents[3] / 'mobile_build'
-        for name in ('testflight-distribution.json', 'firebase-distribution.json', 'pyproject.toml'):
+        for name in ('testflight-distribution.json', 'firebase-distribution.json', 'play-distribution.json', 'pyproject.toml'):
             shutil.copyfile(source / name, self.root / name)
 
     def test_manager_profile_migrates_legacy_values_only_on_save(self):

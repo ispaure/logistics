@@ -55,10 +55,21 @@ def distribute(report,receipt):
         config,group=preflight(cli,allow_login=False)
         if config!=data['destination']:raise ValueError('Reviewed Firebase destination changed.')
         transport=FirebaseCLI(cli,ROOT/'.tools',environment=dict(os.environ))
+    elif provider=='Google Play':
+        from mobile_build.deployment.play_deploy import destination,service_account
+        from mobile_build.deployment.play_client import google_play
+        bundle=Path(data['aab'])
+        if file_sha256(bundle)!=data['aab_sha256']:raise ValueError('Reviewed bundle changed.')
+        if destination()[0]!=data['destination']:raise ValueError('Reviewed Google Play destination changed.')
+        # Build the client before recording an attempt so a missing key never looks like an upload.
+        play=google_play().PlayClient(service_account(),data['destination']['package_name'])
     else:raise ValueError('Unsupported prepared distribution provider.')
     attempt.write_text(json.dumps(dict(schema=1,operation_id=os.environ.get('BUILD_MANAGER_OPERATION_ID') or str(uuid4()),provider=provider,
         plan=os.environ['BUILD_MANAGER_APPROVED_PLAN'],status='unknown until reconciled'))+'\n')
-    if provider=='Firebase':
+    if provider=='Google Play':
+        remote=play.upload(bundle,notes=(bundle.parent/'release-notes.txt').read_text().strip(),
+                           track=data['destination']['track'])
+    elif provider=='Firebase':
         remote=transport.distribute(apk,app_id=config['app_id'],group=group,
             release_notes=apk.parent/'release-notes.txt',capture_result=True)
     else:

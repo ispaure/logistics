@@ -11,7 +11,7 @@ __status__ = "Production"
 
 SECTIONS = {
     'tools': 'Tools and runtimes', 'ios': 'iOS simulators', 'android': 'Android emulator',
-    'vm': 'Virtual machines', 'testflight': 'TestFlight', 'firebase': 'Firebase',
+    'vm': 'Virtual machines', 'testflight': 'TestFlight', 'firebase': 'Firebase', 'google_play': 'Google Play',
     'auth': 'Credentials', 'signing': 'Apple signing', 'github': 'GitHub releases',
     'testing': 'Test environments (local and GitHub)',
     'app': 'App version', 'build': 'Build numbers',
@@ -68,6 +68,10 @@ HELP = {
     'firebase.bundle_id': 'Android package identity. Guarded to preserve the existing application and its data.',
     'firebase.group': 'Existing Firebase tester group alias that receives the release.',
     'firebase.release_notes': 'Notes for Firebase testers for this distribution.',
+    'google_play.package_name': 'Android package name registered in Play Console. Guarded to preserve the existing application and its data.',
+    'google_play.track': 'Play testing track that receives the release: internal (up to 100 listed testers, no review), alpha or beta.',
+    'google_play.release_notes': 'Notes for Google Play testers for this release. Play shows the first 500 characters.',
+    'auth.google_play_reference': 'Google Cloud service account JSON key invited in Play Console with permission to release to testing tracks. Its contents are never entered here or synced to GitHub.',
     'github.repository': 'GitHub owner/repository that receives releases and workflow requests.',
     'github.token_environment': 'Name of the environment variable containing an optional GitHub token; never the token value.',
     'github.authentication': 'Local GitHub authentication mechanism. Credentials stay with the existing credential provider.',
@@ -105,11 +109,14 @@ def describe_settings(rows):
             entry['label'] = 'Processing check interval'
         elif name == 'testflight.processing_timeout_seconds':
             entry['label'] = 'Processing timeout'
-        if name in {'testflight.what_to_test','testflight.external_group','firebase.release_notes','firebase.group'}:
+        if name in {'testflight.what_to_test','testflight.external_group','firebase.release_notes','firebase.group',
+                    'google_play.release_notes'}:
             entry['section']='Defaults for new runs'
             entry['description'] += ' This is a saved default; the run screen can override it without changing this profile.'
-        if name in ('testflight.what_to_test', 'firebase.release_notes'):
+        if name in ('testflight.what_to_test', 'firebase.release_notes', 'google_play.release_notes'):
             entry['kind'] = 'multiline'
+        if name == 'google_play.track':
+            entry['choices'] = ('internal', 'alpha', 'beta')
         if name == 'auth.github_kind':
             entry['choices'] = ('auto','credential-helper','environment-name')
         if name in ('vm.fedora', 'vm.windows'):

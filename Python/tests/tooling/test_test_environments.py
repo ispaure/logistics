@@ -50,7 +50,7 @@ class TestEnvironmentTests(unittest.TestCase):
         from mobile_build.deployment.settings_help import describe_settings
         with TemporaryDirectory() as folder:
             root = Path(folder); mobile = root / 'mobile_build'; mobile.mkdir()
-            for name in ('testflight-distribution.json', 'firebase-distribution.json'):
+            for name in ('testflight-distribution.json', 'firebase-distribution.json', 'play-distribution.json'):
                 (mobile / name).write_bytes((ROOT / 'mobile_build' / name).read_bytes())
             profile = root / 'private.json'
             wheel = 'C:/Build tools/pyside6_webengine-6.12.0.140-1-cp310-abi3-win_arm64.whl'

@@ -234,7 +234,8 @@ class JourneyAdapterTests(unittest.TestCase):
     def test_shared_tester_message_maps_to_both_owned_service_fields(self):
         from logistics_build.manager_journeys import run_values
         self.assertEqual(run_values({'testers.message': 'Try search'}),
-            {'firebase.release_notes': 'Try search', 'testflight.what_to_test': 'Try search'})
+            {'firebase.release_notes': 'Try search', 'google_play.release_notes': 'Try search',
+             'testflight.what_to_test': 'Try search'})
         for message in ('', '  \n '):
             with self.subTest(message=message):
                 self.assertEqual(run_values({'testers.message': message}), {})
@@ -259,7 +260,7 @@ class JourneyAdapterTests(unittest.TestCase):
         saved['testers.message'] = 'Check both platforms'
         self.assertEqual(run_values(saved), {
             'testflight.what_to_test': 'Check both platforms',
-            'firebase.release_notes': 'Check both platforms'})
+            'firebase.release_notes': 'Check both platforms', 'google_play.release_notes': 'Check both platforms'})
 
     def test_shared_capture_and_destination_platform_gates_precede_their_delivery(self):
         plan = self.make()

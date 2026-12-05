@@ -23,8 +23,10 @@
       "Build",
       "Prepare TestFlight",
       "Prepare Firebase",
+      "Prepare Google Play",
       "Reviewed TestFlight workflow",
       "Reviewed Firebase workflow",
+      "Reviewed Google Play workflow",
       "Release"
     ],
     "backends": {
@@ -76,7 +78,15 @@
             "This Linux host",
             "GitHub"
           ],
+          "Prepare Google Play": [
+            "This Linux host",
+            "GitHub"
+          ],
           "Reviewed Firebase workflow": [
+            "This Linux host",
+            "GitHub"
+          ],
+          "Reviewed Google Play workflow": [
             "This Linux host",
             "GitHub"
           ],
@@ -112,7 +122,15 @@
             "This Windows host",
             "GitHub"
           ],
+          "Prepare Google Play": [
+            "This Windows host",
+            "GitHub"
+          ],
           "Reviewed Firebase workflow": [
+            "This Windows host",
+            "GitHub"
+          ],
+          "Reviewed Google Play workflow": [
             "This Windows host",
             "GitHub"
           ],
@@ -170,7 +188,15 @@
             "This Mac",
             "GitHub"
           ],
+          "Prepare Google Play": [
+            "This Mac",
+            "GitHub"
+          ],
           "Reviewed Firebase workflow": [
+            "This Mac",
+            "GitHub"
+          ],
+          "Reviewed Google Play workflow": [
             "This Mac",
             "GitHub"
           ],
@@ -204,13 +230,16 @@
         "Test",
         "Build",
         "Prepare Firebase",
+        "Prepare Google Play",
         "Reviewed Firebase workflow",
+        "Reviewed Google Play workflow",
         "Release"
       ]
     },
     "providers": [
       "github",
       "firebase",
+      "google-play",
       "testflight"
     ]
   },
@@ -222,6 +251,7 @@
   },
   "account_fields": {
     "testflight": "auth.testflight_reference",
+    "google-play": "auth.google_play_reference",
     "github": {
       "reference": "auth.github_reference",
       "kind": "auth.github_kind"
@@ -265,6 +295,11 @@
       "platform": "android",
       "backend": "This Mac"
     },
+    "Android Google Play preparation": {
+      "operation": "Prepare Google Play",
+      "platform": "android",
+      "backend": "This Mac"
+    },
     "Reviewed TestFlight distribution": {
       "operation": "Reviewed TestFlight workflow",
       "platform": "ios",
@@ -272,6 +307,11 @@
     },
     "Reviewed Firebase distribution": {
       "operation": "Reviewed Firebase workflow",
+      "platform": "android",
+      "backend": "This Mac"
+    },
+    "Reviewed Google Play distribution": {
+      "operation": "Reviewed Google Play workflow",
       "platform": "android",
       "backend": "This Mac"
     },
@@ -407,7 +447,8 @@
       ],
       "operations": [
         "Reviewed TestFlight workflow",
-        "Reviewed Firebase workflow"
+        "Reviewed Firebase workflow",
+        "Reviewed Google Play workflow"
       ],
       "description": "Full native/runtime gates, preparation, and a separately reviewed upload. Cannot be narrowed."
     }
@@ -473,6 +514,16 @@
         "package": "android-release",
         "source_policy": "captured"
       },
+      "google-play": {
+        "label": "Google Play \u00b7 Android testers",
+        "platforms": [
+          "android"
+        ],
+        "description": "Prepares a signed release bundle, then pauses before releasing it to the configured Play testing track. Runs alongside Firebase.",
+        "category": "Mobile tester platforms",
+        "package": "android-bundle",
+        "source_policy": "captured"
+      },
       "testflight": {
         "label": "TestFlight \u00b7 iOS testers",
         "platforms": [
@@ -521,15 +572,24 @@
     "selectable_backends": true,
     "unavailable_destinations": [
       {
-        "label": "App Store and Play Store",
+        "label": "App Store and Play Store production",
         "category": "Mobile stores",
-        "reason": "Store submission is not implemented by this project. Use tester platforms or development devices."
+        "reason": "Public store submission is not implemented by this project. Use tester platforms (including Google Play testing tracks) or development devices."
       }
     ],
     "packages": {
       "android-release": {
         "label": "Build & sign Android Release APK",
         "description": "Shared signed APK \u00b7 Firebase and Release devices",
+        "stage": "build",
+        "platforms": [
+          "android"
+        ],
+        "source_policy": "captured"
+      },
+      "android-bundle": {
+        "label": "Build & sign Android release bundle",
+        "description": "Upload-key signed AAB \u00b7 packaged from the Firebase build (same build number) when both are selected",
         "stage": "build",
         "platforms": [
           "android"
@@ -636,13 +696,14 @@
     },
     {
       "id": "testers.message",
-      "label": "Message for testers (Firebase and TestFlight)",
+      "label": "Message for testers (Firebase, Google Play and TestFlight)",
       "kind": "multiline",
       "destinations": [
         "firebase",
+        "google-play",
         "testflight"
       ],
-      "description": "One message for both tester services. Leave blank to keep each saved service default."
+      "description": "One message for every tester service. Leave blank to keep each saved service default."
     },
     {
       "id": "testflight.what_to_test",
@@ -676,6 +737,19 @@
         "Reviewed Firebase workflow"
       ],
       "description": "Release notes for this build only."
+    },
+    {
+      "id": "google_play.release_notes",
+      "label": "What should Google Play testers try?",
+      "kind": "multiline",
+      "destinations": [
+        "google-play"
+      ],
+      "operations": [
+        "Prepare Google Play",
+        "Reviewed Google Play workflow"
+      ],
+      "description": "Release notes for this build only. Play shows the first 500 characters."
     },
     {
       "id": "firebase.group",

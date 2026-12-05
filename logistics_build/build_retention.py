@@ -36,7 +36,7 @@ PROVIDER_BUDGET = GIB  # Per provider.
 XCODE_BUDGET = 4 * GIB
 WINDOWS_TOOL_MAX_AGE = 24 * 60 * 60
 
-RESERVED_OUTPUTS = {'firebase', 'testflight', 'mobile_app', 'logisticsmobile',
+RESERVED_OUTPUTS = {'firebase', 'play', 'testflight', 'mobile_app', 'logisticsmobile',
                     'physical-device', 'cloud-host', 'go-cache'}
 
 COMPILER_CACHE_MARKER = '.manager-compiler-cache'
@@ -372,7 +372,7 @@ def clean(root=ROOT, *, apply=False, snapshots=True, warnings=None):
     root = Path(root)
     mobile = root / 'mobile_build'
     removed = []
-    for provider in ('testflight', 'firebase'):
+    for provider in ('testflight', 'firebase', 'play'):
         removed += prune(mobile / 'build' / provider, eligible=lambda p: p.name.isdigit(),
                          order_key=lambda p: int(p.name), max_bytes=PROVIDER_BUDGET,
                          grace_days=1/24, apply=apply)
@@ -544,6 +544,7 @@ def storage_groups(root=ROOT):
     groups = {
         'iOS / TestFlight': dict(root=mobile / 'build/testflight', eligible=lambda p: p.name.isdigit()),
         'Android / Firebase': dict(root=mobile / 'build/firebase', eligible=lambda p: p.name.isdigit()),
+        'Android / Google Play': dict(root=mobile / 'build/play', eligible=lambda p: p.name.isdigit()),
         'Reviewed build outputs': dict(root=mobile / 'build', eligible=reviewed_output, ownership_files=(OUTPUT_MARKER,)),
         'Source snapshots': dict(root=mobile / '.tools/build-manager/snapshots',
             eligible=owned_snapshot, ownership_files=('.manager-source.json',),

@@ -25,6 +25,17 @@ mobile_build/.venv/bin/python -m mobile_build.deployment.firebase_deploy --build
 
 Use the project owner's Google account. The direct helper builds from current local files; `--build-only` retains the aligned, signed and verified APK under `mobile_build/build/firebase/<number>/`. Upload requires artifact/destination review. Keep the durable PKCS12 key, password, legacy `build.json` and manager-format counter in a secure backup of `mobile_build/.android-beta/`. Both counters and local debug reservations feed future allocation. Preview reserves nothing. Preserve the key for future updates. Avoid concurrent direct beta and device builds against the same generated project/payload.
 
+## Google Play testing alongside Firebase
+
+Google Play is a separate Android tester destination; Firebase is unchanged. Select **Google Play · Android testers** in a delivery journey, or the **Android Google Play preparation** and **Reviewed Google Play distribution** presets. Preparation builds and signs a release bundle (AAB) with the Play upload key; the reviewed upload releases that exact bundle to the configured track. Configure package and track in `mobile_build/play-distribution.json` and the service account key in **Settings → Google Play**. From the root, for diagnostics:
+
+```sh
+PYTHONPATH=Python mobile_build/.venv/bin/python -m mobile_build.deployment.play_deploy --check
+PYTHONPATH=Python mobile_build/.venv/bin/python -m mobile_build.deployment.play_deploy --build-only
+```
+
+Upload an app's first bundle in Play Console by hand; the API cannot create a first release. Bundles land in `mobile_build/build/play/<number>/` and share the Firebase version counter. Back up the upload key under the manager's credentials folder with the Beta key. Until the pinned manager includes `build_manager.google_play`, the helpers load it from the running manager checkout (or `BUILD_MANAGER_PYTHONPATH`).
+
 ## Prepare a native build
 
 Complete [tooling readiness](operator/setup.md#project-tooling-readiness-and-repair). Use the [platform recipes](mobile-handbook.md#run-in-an-iphone-simulator-and-open-xcode) and [prepared wheel cache](mobile-device-deployment.md). Source staging defaults to committed inputs; `--allow-dirty` supports development. Normal app artifacts precede the separate Briefcase test build. The [artwork installer](mobile-preparation.md#launcher-artwork) runs during native composition.

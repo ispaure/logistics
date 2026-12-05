@@ -33,7 +33,7 @@ class PlanningContext:
         return json.loads(self.captured)
 
 
-RUN_FIELDS={'devices.availability','testing.manager_source','testing.reuse_verified_results','testing.github_validation','devices.android_signing','devices.android_connections','devices.android_variant','devices.ios_variant','devices.ios_provisioning','devices.android','devices.ios','testers.message','testflight.what_to_test','firebase.release_notes','testflight.external_group','firebase.group'}
+RUN_FIELDS={'devices.availability','testing.manager_source','testing.reuse_verified_results','testing.github_validation','devices.android_signing','devices.android_connections','devices.android_variant','devices.ios_variant','devices.ios_provisioning','devices.android','devices.ios','testers.message','testflight.what_to_test','firebase.release_notes','google_play.release_notes','testflight.external_group','firebase.group'}
 
 
 def run_values(values):
@@ -58,7 +58,8 @@ def run_values(values):
         # Empty shared messages mean use each service's saved notes, including
         # when the manager restores a blank remembered choice without service fields.
         if message.strip():
-            result.update({'testflight.what_to_test': message, 'firebase.release_notes': message})
+            result.update({'testflight.what_to_test': message, 'firebase.release_notes': message,
+                           'google_play.release_notes': message})
     from build_manager.run_fields import selection_ids
     if 'devices.android_connections' in result:
         from logistics_build.manager_devices import android_connections
@@ -85,6 +86,15 @@ def capture(project, revision, run_overrides=None):
     source['effective_settings'] = dict(values=values, origins=origins)
     reject_secrets(source)
     return PlanningContext(str(project.root), revision, json.dumps(source))
+
+
+def _without_version(argv):
+    """Drop an explicit --version-code: a bundle packaged from the Firebase build reuses its number."""
+    argv = list(argv)
+    if '--version-code' in argv:
+        index = argv.index('--version-code')
+        del argv[index:index + 2]
+    return tuple(argv)
 
 
 def _namespace(plan, prefix, barrier=()):
@@ -146,9 +156,9 @@ class _JourneyBuilder:
         for target in self.selected['platforms']:
             row = self.project.journey_capability['platforms'][target]
             backend = locations.get(target, row['backend'])
-            tester_destination = {'ios': 'testflight', 'android': 'firebase'}.get(target)
-            release_validation = delivery and tester_destination is not None and (
-                tester_destination in destinations or target in self.release_devices)
+            tester_destinations = {'ios': {'testflight'}, 'android': {'firebase', 'google-play'}}.get(target, set())
+            release_validation = delivery and bool(tester_destinations) and (
+                bool(tester_destinations & set(destinations)) or target in self.release_devices)
             plan = self.project.make_plan('Test', target, backend, revision=self.context.revision,
                 include_ipad=target == 'ios', _context=self.context, _release_validation=release_validation)
             self._retain(plan)
@@ -180,6 +190,27 @@ class _JourneyBuilder:
                 raise ValueError('Release preparation must stop before delivery.')
             self.phases.extend(preparation)
             self.preparations[target] = preparation
+        if 'google-play' in destinations:
+            plan = self.project.make_plan('Prepare Google Play', 'android', 'This Mac', revision=self.context.revision,
+                                          build_override=build_override, _context=self.context)
+            firebase = self.preparations.get('android', ())
+            if firebase:
+                # One Android build for both services: package the Play bundle from the Firebase
+                # preparation's compiled project, with the same version code.
+                report = firebase[-1].artifacts[0]
+                plan = replace(plan, phases=tuple(
+                    replace(phase, argv=(*_without_version(phase.argv), '--from-firebase', report),
+                            label='Package Android bundle from the same build',
+                            description='Same build number as the Firebase APK · signed with the Play upload key')
+                    if phase.id == 'prepare-verified-artifact' else phase for phase in plan.phases))
+            self._retain(plan)
+            # Both Android packages use the one generated Gradle project, so run them in turn.
+            after = (*self.gates['android'], *(phase.id for phase in firebase))
+            preparation = _namespace(plan, 'google-play.preparation', after)
+            if any(phase.effect in EXTERNAL for phase in preparation):
+                raise ValueError('Release preparation must stop before delivery.')
+            self.phases.extend(preparation)
+            self.preparations['google-play'] = preparation
 
     def add_delivery(self, device_targets, release_tag, source, values):
         for name in self.selected['destinations']:
@@ -235,8 +266,9 @@ class _JourneyBuilder:
             steps=[phase.id for phase in branch if phase.effect in EXTERNAL], platforms=platforms)
 
     def _add_tester_delivery(self, provider, source, values, platforms, required_gates):
-        target, label = ('ios', 'TestFlight') if provider == 'testflight' else ('android', 'Firebase')
-        preparation = self.preparations[target]
+        target, label = {'testflight': ('ios', 'TestFlight'), 'firebase': ('android', 'Firebase'),
+                         'google-play': ('android', 'Google Play')}[provider]
+        preparation = self.preparations['google-play' if provider == 'google-play' else target]
         output = preparation[-1]
         report = Path(output.artifacts[0])
         receipt = report.with_name(report.stem + '-distribution.json')
@@ -248,7 +280,9 @@ class _JourneyBuilder:
             resources={'provider.destination:' + provider + ':Logistics': 1})
         self.phases.append(upload)
         identity = (str(values['testflight.app_id']) + ' · ' + values['testflight.external_group']
-                    if provider == 'testflight' else values['firebase.app_id'] + ' · ' + values['firebase.group'])
+                    if provider == 'testflight' else
+                    values['google_play.package_name'] + ' · ' + values['google_play.track'] + ' track'
+                    if provider == 'google-play' else values['firebase.app_id'] + ' · ' + values['firebase.group'])
         self.evidence[provider] = dict(identity=provider + ' · app ' + identity + ' · version ' + source['app_version'],
                                       steps=[upload.id], platforms=platforms)
 
@@ -261,7 +295,8 @@ class _JourneyBuilder:
         # branches their worker slots before desktop work, including signing and
         # uploads once their own validation gate passes. All gates remain required.
         destinations = self.selected['destinations']
-        mobile_prefixes = tuple(prefix for target, provider in (('ios', 'testflight'), ('android', 'firebase'))
+        mobile_prefixes = tuple(prefix for target, provider in (('ios', 'testflight'), ('android', 'firebase'),
+                                                                 ('android', 'google-play'))
                                 if provider in destinations or target + '-devices' in destinations
                                 for prefix in (target + '.', provider + '.'))
         if mobile_prefixes:
@@ -285,7 +320,7 @@ def make_journey(project, intent, *, revision='working-tree', pattern='', build_
     overrides = run_values(run_overrides or {})
     release_devices = {target for target in ('android', 'ios') if target + '-devices' in destinations
                        and overrides.get('devices.' + target + '_variant', 'debug') == 'release'}
-    if any(name not in {'github', 'firebase', 'testflight', 'android-devices', 'ios-devices'} for name in destinations):
+    if any(name not in {'github', 'firebase', 'google-play', 'testflight', 'android-devices', 'ios-devices'} for name in destinations):
         raise ValueError('This Logistics destination has no reviewed integrated delivery implementation.')
     if pattern:
         raise ValueError('Combined validation uses complete project suites. Use an advanced operation for focused checks.')
@@ -310,7 +345,7 @@ def make_journey(project, intent, *, revision='working-tree', pattern='', build_
     if 'github' in destinations and not release_tag:
         from logistics_build.release_naming import suggest_tag, source_version
         release_tag = suggest_tag(project.root, source_version(project.root, source['logistics_commit']))
-    for name,target in (('testflight','ios'),('firebase','android')):
+    for name,target in (('testflight','ios'),('firebase','android'),('google-play','android')):
         if name in destinations and locations.get(target,project.journey_capability['platforms'][target]['backend']) == 'GitHub':
             raise ValueError(name+' preparation needs local native validation and matching receipts. Choose the local host for '+target+' or remove this delivery destination; GitHub validation is available for checks-only runs.')
     if source.get('run_overrides', {}).get('testing.manager_source') == 'working-tree-local' and (delivery or any(value == 'GitHub' for value in locations.values())):
@@ -319,7 +354,7 @@ def make_journey(project, intent, *, revision='working-tree', pattern='', build_
         from logistics_build.build_snapshots import git
         if git(project.root, 'status', '--porcelain') or git(project.root, 'rev-parse', 'HEAD') != source['logistics_commit']:
             raise ValueError('GitHub publication uses the current clean checkout. Commit intended changes and select its HEAD before planning a release.')
-    if any(name in destinations for name in ('firebase', 'testflight')) and sys.platform != 'darwin':
+    if any(name in destinations for name in ('firebase', 'google-play', 'testflight')) and sys.platform != 'darwin':
         raise ValueError('Local tester preparation currently requires the configured macOS signing/build host.')
 
     device_targets = {}
