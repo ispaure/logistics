@@ -143,6 +143,49 @@ class LandingAppearanceTests(QtTestCase):
             page._settle_layout()
             self.assertEqual(page.saved_files.width(), page.content.width())
 
+    def test_saved_rows_use_right_click_without_adding_favourites_or_dragging(self):
+        import tempfile
+        from pathlib import Path
+        from unittest.mock import patch
+        from services.documents.catalog import DocumentCatalog
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            liked, plain = root / 'Liked.md', root / 'Plain.md'
+            for path in (liked, plain):
+                path.write_text('# ' + path.stem)
+            stores = {False: DocumentCatalog(root / 'state'), True: DocumentCatalog(root / 'state', recent=True)}
+            notes = dict(editor='notes', root=str(root))
+            for path in (plain, liked):
+                stores[True].remember(dict(type='local', path=str(path)), path.name, notes)
+            stores[False].remember(dict(type='local', path=str(liked)), liked.name, notes, favourite=True)
+            with patch('desktop.document_catalog.catalog', side_effect=lambda recent=False: stores[recent]), \
+                    patch('desktop.document_catalog.unlocked_ciphers', return_value=[]), \
+                    patch('desktop.document_catalog.reopen') as reopen:
+                page = self.page(SLATE_LIGHT)
+                page.resize(1250, 800)
+                page.show()
+                self.app.processEvents()
+
+                def menu_for(layout, title):
+                    button = next(widget for widget in page.saved_files.findChildren(qt.QPushButton)
+                                  if widget.text() == title and layout.indexOf(widget.parentWidget()) >= 0)
+                    self.assertEqual(button.contextMenuPolicy(), qt.Qt.ContextMenuPolicy.CustomContextMenu)
+                    self.assertFalse([tool for tool in button.parentWidget().findChildren(qt.QToolButton)
+                                      if tool.text() in ('…', '⋯')])
+                    button.customContextMenuRequested.emit(qt.QPoint(2, 2))
+                    menu = button.row_menu
+                    self.addCleanup(lambda: menu.close() if __import__('shiboken6').isValid(menu) else None)
+                    return {action.text(): action for action in menu.actions() if not action.isSeparator()}
+
+                self.assertEqual(set(menu_for(page.recent_layout, plain.name)), {'Open'})
+                self.assertEqual(set(menu_for(page.recent_layout, liked.name)), {'Open', 'Remove from Favourites'})
+                actions = menu_for(page.favourites_layout, liked.name)
+                self.assertEqual(set(actions), {'Open', 'Remove from Favourites'})
+                actions['Open'].trigger()
+                self.assertEqual(reopen.call_args.args[0]['opener'], notes)
+                actions['Remove from Favourites'].trigger()
+                self.assertEqual(stores[False].entries(), [])
+
     def test_first_paint_preserves_positions_across_scrollbar_column_breakpoint(self):
         for colors in (SLATE_LIGHT, SLATE_DARK):
             for width, height in ((920, 800), (1250, 800), (850, 550)):

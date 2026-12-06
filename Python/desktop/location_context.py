@@ -214,17 +214,7 @@ class DocumentLocationRow(qt.QWidget):
         self.label.setWordWrap(True)
         row.addWidget(self.icon)
         row.addWidget(self.label, 1)
-        self.actions_button = qt.QToolButton()
-        self.actions_button.setText('…')
-        self.actions_button.setAccessibleName('File actions')
-        self.actions_button.setPopupMode(qt.QToolButton.ToolButtonPopupMode.InstantPopup)
-        menu = qt.QMenu(self.actions_button)
-        from desktop.document_catalog import favourite
-        if not hasattr(window, 'favourite_button'):
-            menu.addAction('Favourite file', lambda: favourite(self.document))
-        self.actions_button.setMenu(menu)
-        row.addWidget(self.actions_button)
-        self.actions_button.setVisible(bool(menu.actions()))
+        # Favourites live in the document's File menu (see install_favourite_menu).
         self.refresh()
 
     def refresh(self):

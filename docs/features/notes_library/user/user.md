@@ -34,6 +34,8 @@ Workspaces offers **Open as Notes Library** for folders marked with `.noteslibra
 
 In writable libraries, use **New folder**, **F2** to rename, or right-click for **Rename…**, **Move…**, **Copy…** and **Delete…**. Drag an item onto a folder or empty sidebar space to move it. Moving resolves unsaved edits first and preserves history. Existing destinations are refused. Links keep their original paths. Renaming a folder also renames its matching landing note. Permanent deletion includes descendants and requires confirmation.
 
+To favourite the open note on desktop, choose **File → Add to Favourites**. The favourite reopens the note inside this library rather than in the plain Markdown editor.
+
 ### Playlists
 
 In **Playlist**, use the **New playlist** icon to name a queue. Choose **Add to playlist** from a Markdown note's actions. For a folder note, this adds only `Folder/Folder.md`. Entries show filenames; click one to open it in the document pane. Drag an entry to the line between notes to reorder it, or use its trailing **…** menu for **Move up/down**, **Repair reference** and **Remove entry**. The top **Playlist actions (…)** menu renames or deletes the queue. Removing entries or deleting the playlist keeps source notes. **This session** queues stay in memory.

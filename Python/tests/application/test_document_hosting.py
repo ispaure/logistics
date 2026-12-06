@@ -105,6 +105,12 @@ class DocumentHostingTests(MainWindowFixture, QtTestCase):
                     file_menu = next(a.menu() for a in window.dlg.menuBar().actions() if a.text().replace('&', '') == 'File')
                     commands = [a.text() for a in file_menu.actions()]
                     self.assertEqual('Force Open as Text…' in commands, document is text)
+                    # The favourite toggle sits with the document commands, above Close.
+                    self.assertIs(document.favourite_action, next(a for a in file_menu.actions()
+                                                                   if a.text() == 'Add to Favourites'))
+                    if document is markdown:
+                        close = commands.index('Close')
+                        self.assertEqual(commands[close - 2:close], ['Add to Favourites', ''])
                 self.assertGreaterEqual(resolve.call_count, 4)
             for document in (markdown, text): document.close()
             for _ in range(5): self.app.processEvents()

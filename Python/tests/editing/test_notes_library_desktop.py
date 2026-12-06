@@ -781,6 +781,31 @@ class NotesLibraryDesktopTests(QtTestCase):
             restored.close()
             window.close()
 
+    def test_file_menu_favourite_records_the_notes_library_context(self):
+        from desktop import document_catalog
+        from services.documents.catalog import DocumentCatalog
+        with self.temporary_directory() as directory, self.temporary_directory() as state:
+            root = Path(directory)
+            (root / 'Home.md').write_text('# Home')
+            window = self.open_library(root)
+            window.open_note('Home.md')
+            self.wait_until(lambda: not window.progress.busy)
+            store = DocumentCatalog(Path(state))
+            with patch.object(document_catalog, 'catalog', return_value=store):
+                action = document_catalog.install_favourite_menu(window)
+                file_menu, = [item.menu() for item in window.menuBar().actions() if item.text() == 'File']
+                self.assertIn(action, file_menu.actions())
+                file_menu.aboutToShow.emit()
+                self.assertEqual(action.text(), 'Add to Favourites')
+                action.trigger()
+                row, = store.entries()
+                self.assertEqual(row['opener'], dict(editor='notes', root=str(root.resolve())))
+                file_menu.aboutToShow.emit()
+                self.assertEqual(action.text(), 'Remove from Favourites')
+                action.trigger()
+                self.assertEqual(store.entries(), [])
+            window.close()
+
     def test_search_activation_opens_nested_document_from_its_provider_path(self):
         from PySide6.QtTest import QTest
         with self.temporary_directory() as directory:

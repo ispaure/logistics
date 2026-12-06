@@ -195,15 +195,23 @@ editing controls.
 
 ## Favourite files
 
-Right-click a single file in File Browser or use **…** on its Recent row
-on the landing page. Choose **Add to Favourites** or **Remove from Favourites**.
-On an open document’s storage row, **… → Favourite file** adds that document.
-Favouriting a note from Notes Library remembers both the library and the note.
-Use **×** on the landing page to remove a favourite. Session-only favourites
+Add a favourite from the open document: choose **File → Add to Favourites**
+in its viewer or editor. The favourite remembers where you opened it, so
+it reopens in the same place. A note favourited from Notes Library reopens in
+that library; the same file favourited from the Markdown editor reopens there.
+Adding the file again from another viewer replaces the saved place. When the
+document is already a favourite, the command reads **Remove from Favourites**.
+Videos use the heart button in the player header instead.
+
+On the landing page, click a Recent or Favourites file name to reopen it, or
+right-click the name for **Open** and, for favourites, **Remove from
+Favourites**. Recent rows, File Browser and the Favourites list do not add
+favourites. Use **×** to remove a favourite. Session-only favourites
 appear after you unlock their credentials. See [reader history](reader-history.md)
 for clearing Recent.
 
-Choose **Drag File to App…** on an ordinary file, then drag it from the
+Right-click an ordinary file in File Browser and choose **Drag File to App…**,
+then drag it from the
 handoff window to an app or file manager. In a remote or LocalCrypt browser,
 choose **Prepare File to Drag…** to save a readable copy to a folder you choose.
 

@@ -42,6 +42,8 @@ class DocumentPane(qt.QWidget):
         from desktop.location_context import DocumentLocationRow
         self.storage_location = DocumentLocationRow(window, self)
         layout.addWidget(self.storage_location)
+        from .document_catalog import install_favourite_menu
+        install_favourite_menu(window)
         self.workspace_controls = getattr(window, 'workspace_controls', None)
         if self.workspace_controls is None:
             self.workspace_controls_widget = qt.QWidget(self)

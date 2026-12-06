@@ -255,7 +255,8 @@ class DockedVideoTests(QtTestCase):
             pane.show()
             qt.QApplication.processEvents()
             slot = pane.layout().indexOf(window)
-            self.assertFalse(pane.storage_location.actions_button.isVisible())
+            self.assertFalse(hasattr(pane.storage_location, 'actions_button'))
+            self.assertFalse(hasattr(window, 'favourite_action'))  # The header heart remains video's control.
             window.toggle_fullscreen()
             qt.QApplication.processEvents()
             self.assertIsNone(window.parentWidget())

@@ -37,7 +37,7 @@ def _install_browser_extension(host):
 
 
 class BrowserWindowTests(QtTestCase):
-    def test_item_menu_favourites_and_drags_the_clicked_file(self):
+    def test_item_menu_drags_the_clicked_file_without_favourites(self):
         from desktop import document_catalog
         from desktop.browser_export import PreparedFiles
         from services.documents.catalog import DocumentCatalog
@@ -57,15 +57,14 @@ class BrowserWindowTests(QtTestCase):
                 patch.object(document_catalog, 'reference', side_effect=AssertionError('Do not use the open document')):
             menu = browser.context_menu_for(index)
             actions = {action.text(): action for action in menu.actions()}
-            actions['Add to Favourites'].trigger()
-            self.assertEqual([row['title'] for row in store.entries()], [selected.name])
+            # Favourites are added only from an open viewer/editor, which knows the context.
+            self.assertNotIn('Add to Favourites', actions)
+            self.assertNotIn('Remove from Favourites', actions)
             actions['Drag File to App…'].trigger()
             widget, = browser.findChildren(PreparedFiles)
             self.addCleanup(widget.window().close)
             self.assertEqual(widget.paths, (selected,))
             self.assertEqual(widget.paths[0].read_bytes(), b'Exact clicked file')
-            menu = browser.context_menu_for(index)
-            next(action for action in menu.actions() if action.text() == 'Remove from Favourites').trigger()
             self.assertEqual(store.entries(), [])
         self.assertEqual(self.path.read_bytes(), original)
 

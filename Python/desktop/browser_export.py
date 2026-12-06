@@ -73,10 +73,8 @@ class BrowserExport(qt.QObject):
         self.operation.completed.connect(self._finish)
         self.release = None
         layout.addWidget(self.operation)
-        from .document_catalog import resource_actions
         browser = host.file_browser
-        browser.actions += (*resource_actions(host, host.provider),
-                            ('Prepare File to Drag…', lambda row: not row['directory'], self.prepare_file))
+        browser.actions += (('Prepare File to Drag…', lambda row: not row['directory'], self.prepare_file),)
         self.action = menu.addAction('Prepare Selected Items to Drag…', lambda: self.prepare())
         menu.aboutToShow.connect(self.update_action)
         host._private_view_guard.revoked.connect(self.operation.request_cancel)

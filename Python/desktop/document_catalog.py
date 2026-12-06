@@ -111,65 +111,76 @@ def favourite(window):
     try:
         remember(window, favourite=True)
     except (OSError, ValueError, PermissionError) as error:
-        qt.QMessageBox.warning(window, 'Favourite file', str(error))
+        qt.QMessageBox.warning(window, 'Add to Favourites', str(error))
 
 
-def resource_favourite(path, provider=None):
-    source, cipher = source_reference(path, provider)
-    return catalog().is_favourite(source, cipher=cipher)
-
-
-def change_resource_favourite(parent, item, *, remove, opener=None):
-    provider = item.provider
-    title = 'Remove from Favourites' if remove else 'Add to Favourites'
+def window_favourite(window):
+    """Return whether the open document is a favourite, or None when it has no saved reference."""
     try:
-        item.validate()
-        path = provider.root / item.path
-        source, cipher = source_reference(path, provider)
+        source, _title, opener, cipher = reference(window)
+        return catalog().is_favourite(source, opener, cipher=cipher)
+    except (OSError, ValueError, PermissionError):
+        return None
+
+
+def change_window_favourite(window):
+    """Add the open document with its viewer/editor context, or remove an existing favourite."""
+    if not window_favourite(window):
+        favourite(window)
+        return
+    try:
+        source, _title, opener, cipher = reference(window)
         store = catalog()
-        if remove:
-            store.remove(store.identity(source), cipher=cipher)
-        else:
-            store.remember(source, path.name, opener or dict(editor=path.suffix.lower()),
-                           favourite=True, cipher=cipher)
+        store.remove(store.favourite_id(source, opener, cipher=cipher), cipher=cipher)
         signals.favourites_changed.emit()
-    except (OSError, ValueError) as error:
-        qt.QMessageBox.warning(parent, title, str(error))
+    except (OSError, ValueError, PermissionError) as error:
+        qt.QMessageBox.warning(window, 'Remove from Favourites', str(error))
 
 
-def resource_actions(parent, provider):
-    """Expose fixed labels to the provider browser's per-row actions API."""
-    from services.documents.storage import FileItem
+def install_favourite_menu(window):
+    """Place the favourite toggle in the viewer/editor's own File menu.
 
-    def available(row, remove):
-        if row['directory']:
-            return False
-        try:
-            return resource_favourite(provider.root / row['path'], provider) == remove
-        except (OSError, ValueError):
-            return False
+    Desktop favourites are created only from an open document so the saved
+    opener records the context (for example a Notes library) to reopen it in.
+    """
+    if not isinstance(window, qt.QMainWindow) or hasattr(window, 'favourite_button'):
+        return None
+    bar = window.menuBar()
+    menu = next((action.menu() for action in bar.actions()
+                 if action.menu() is not None and action.text().replace('&', '') == 'File'), None)
+    if menu is None:
+        menu = qt.QMenu('File', bar)
+        first = next(iter(bar.actions()), None)
+        bar.insertMenu(first, menu) if first is not None else bar.addMenu(menu)
+    action = qt.QAction('Add to Favourites', menu)
+    action.triggered.connect(lambda checked=False: change_window_favourite(window))
+    close = next((item for item in menu.actions() if item.text().replace('&', '').startswith('Close')), None)
+    if close is not None:
+        index = menu.actions().index(close)
+        previous = menu.actions()[index - 1] if index else None
+        # Keep the favourite with the document actions, above Close's group.
+        menu.insertAction(previous if previous is not None and previous.isSeparator() else close, action)
+    else:
+        if menu.actions():
+            menu.addSeparator()
+        menu.addAction(action)
 
-    def invoke(path, remove):
-        change_resource_favourite(parent, FileItem(provider, provider.relative(path)), remove=remove)
+    def update():
+        state = window_favourite(window)
+        action.setEnabled(state is not None)
+        action.setText('Remove from Favourites' if state else 'Add to Favourites')
 
-    return tuple((title, lambda row, remove=remove: available(row, remove),
-                  lambda path, remove=remove: invoke(path, remove))
-                 for title, remove in (('Add to Favourites', False), ('Remove from Favourites', True)))
+    menu.aboutToShow.connect(update)
+    update()
+    window.favourite_action = action
+    return action
 
 
-def add_resource_menu(parent, menu, item, *, opener=None, favourite=True):
+def add_resource_menu(parent, menu, item):
+    """Offer the drag handoff for browser rows; favourites are added from open documents."""
     from .browser_export import offer_local_file
     from services.documents.storage import DocumentPolicy
-    provider = item.provider
-    if favourite:
-        try:
-            remove = resource_favourite(provider.root / item.path, provider)
-        except (OSError, ValueError):
-            pass
-        else:
-            menu.addAction('Remove from Favourites' if remove else 'Add to Favourites',
-                           lambda: change_resource_favourite(parent, item, remove=remove, opener=opener))
-    if DocumentPolicy.for_provider(provider).persistent:
+    if DocumentPolicy.for_provider(item.provider).persistent:
         menu.addAction('Drag File to App…', lambda: offer_local_file(parent, item))
 
 
@@ -277,63 +288,62 @@ def populate(layout, parent, *, recent=False):
         button.setToolTip(row['title'])
         button.clicked.connect(lambda checked=False, row=row: reopen(row, parent))
         line.addWidget(button, 1)
-        if recent or row['source']['type'] == 'local':
-            commands = qt.QToolButton()
-            commands.setText('…')
-            commands.setAccessibleName('File actions for ' + row['title'])
-            commands.setPopupMode(qt.QToolButton.ToolButtonPopupMode.InstantPopup)
-            menu = qt.QMenu(commands)
-            commands.setMenu(menu)
-            menu.aboutToShow.connect(lambda row=row, menu=menu: _catalog_row_menu(parent, menu, row, recent=recent))
-            line.addWidget(commands)
+        # Desktop rows use the file name's context menu rather than a row button.
+        button.setContextMenuPolicy(qt.Qt.ContextMenuPolicy.CustomContextMenu)
+        button.customContextMenuRequested.connect(
+            lambda position, button=button, row=row: _show_row_menu(parent, button, row, position, recent=recent))
         if not recent:
             remove = qt.QToolButton()
             remove.setText('×')
             remove.setAccessibleName('Remove favourite ' + row['title'])
-            def forget(checked=False, row=row):
-                try:
-                    cipher = next((value for value in unlocked_ciphers()
-                        if any(item['id'] == row['id'] for item in catalog().read(value)['favourites'])), None)
-                    catalog().remove(row['id'], cipher=cipher)
-                    signals.favourites_changed.emit()
-                except (OSError, ValueError, PermissionError) as error:
-                    qt.QMessageBox.warning(parent, 'Remove favourite', str(error))
-            remove.clicked.connect(forget)
+            remove.clicked.connect(lambda checked=False, row=row: _forget(parent, row))
             line.addWidget(remove)
         layout.addWidget(container)
 
 
-def _catalog_row_menu(parent, menu, row, *, recent):
-    from services.documents.storage import FileItem
+def _row_cipher(row, field):
+    return next((value for value in unlocked_ciphers()
+                 if any(item['id'] == row['id']
+                        for item in catalog(recent=field == 'recent').read(value)[field])), None)
 
-    def change(remove):
-        try:
-            provider, path = provider_for(row['source'])
-        except (OSError, ValueError) as error:
-            qt.QMessageBox.warning(parent, 'File actions', str(error))
-            return
-        try:
-            change_resource_favourite(parent, FileItem(provider, path), remove=remove,
-                                      opener=row['opener'])
-        finally:
-            if hasattr(provider, 'close'):
-                provider.close()
 
-    menu.clear()
-    source = row['source']
-    if source['type'] == 'local':
-        try:
-            provider, path = provider_for(source)
-            selected = FileItem(provider, path).validate()
-        except (OSError, ValueError):
-            return
-        add_resource_menu(parent, menu, FileItem(provider, path, selected['revision']),
-                          opener=row['opener'], favourite=recent)
-        return
+def _forget(parent, row, *, recent=False):
+    """Remove a listed favourite, or the favourite matching a Recent row."""
     try:
-        cipher = next((value for value in unlocked_ciphers()
-                       if any(item['id'] == row['id'] for item in catalog(recent=True).read(value)['recent'])), None)
-        remove = catalog().is_favourite(source, cipher=cipher)
-    except (OSError, ValueError):
-        return
-    menu.addAction('Remove from Favourites' if remove else 'Add to Favourites', lambda: change(remove))
+        if recent:
+            cipher = _row_cipher(row, 'recent')
+            store = catalog()
+            store.remove(store.favourite_id(row['source'], row['opener'], cipher=cipher), cipher=cipher)
+        else:
+            catalog().remove(row['id'], cipher=_row_cipher(row, 'favourites'))
+        signals.favourites_changed.emit()
+    except (OSError, ValueError, PermissionError) as error:
+        qt.QMessageBox.warning(parent, 'Remove from Favourites', str(error))
+
+
+def catalog_row_menu(parent, row, *, recent, owner=None):
+    """Right-click options for a main-page Recent/Favourites row.
+
+    Rows never add favourites: only an open viewer/editor knows the context
+    the file should reopen in.
+    """
+    menu = qt.QMenu(owner or parent)
+    menu.addAction('Open', lambda: reopen(row, parent))
+    if recent:
+        try:
+            favourite_row = catalog().is_favourite(row['source'], row['opener'],
+                                                   cipher=_row_cipher(row, 'recent'))
+        except (OSError, ValueError, PermissionError):
+            favourite_row = False
+    else:
+        favourite_row = True
+    if favourite_row:
+        menu.addAction('Remove from Favourites', lambda: _forget(parent, row, recent=recent))
+    return menu
+
+
+def _show_row_menu(parent, button, row, position, *, recent):
+    menu = catalog_row_menu(parent, row, recent=recent, owner=button)
+    menu.setAttribute(qt.Qt.WidgetAttribute.WA_DeleteOnClose)
+    button.row_menu = menu
+    menu.popup(button.mapToGlobal(position))
