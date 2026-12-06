@@ -22,7 +22,7 @@ from commonUtils.ui import pyside as qt
 from commonUtils.ui.appearance.colors import contrast_ratio
 from commonUtils.ui.appearance.theme import configured_colors, theme_palette
 from features.ide.ui.browser import ProjectBrowser
-from features.ide.ui.project_structure import ProjectStructure
+from features.ide.ui.project_structure import ProjectStructure, excluded_row_color, folder_icon
 from features.ide.projects import Project
 
 
@@ -123,6 +123,8 @@ class ProjectBrowserTests(QtTestCase):
 
             foreground = qt.Qt.ItemDataRole.ForegroundRole
             tooltip = qt.Qt.ItemDataRole.ToolTipRole
+            decoration = qt.Qt.ItemDataRole.DecorationRole
+            background_role = qt.Qt.ItemDataRole.BackgroundRole
             self.assertIsNone(browser_index('src/shown.py').data(foreground))
             excluded = 'src/lib/generated'
             browser.proxy.git_changes[root / excluded] = ('ignored', 'Ignored')
@@ -142,6 +144,7 @@ class ProjectBrowserTests(QtTestCase):
                 background = palette.color(palette_role.Base).rgba()
                 self.assertGreaterEqual(contrast_ratio(palette.color(palette_role.HighlightedText).rgba(),
                                                        palette.color(palette_role.Highlight).rgba()), 4.5)
+                marked_sources = {'src', 'other/code'}
                 for name, status in roles.items():
                     with self.subTest(name=name, dark=dark):
                         index = browser_index(name)
@@ -149,26 +152,70 @@ class ProjectBrowserTests(QtTestCase):
                         settings_index = settings.model.index(str(root / name))
                         self.assertTrue(settings_index.isValid())
                         self.assertEqual(settings.status_for(root / name), status)
-                        self.assertEqual(index.data(foreground), settings_index.data(foreground))
+                        marked = status if status == 'Excluded' or name in marked_sources else ''
+                        self.assertEqual(browser.proxy.folder_roles.marked(root / name), marked)
                         if status:
                             self.assertEqual(index.data(tooltip).splitlines()[1], status)
-                            color = index.data(foreground).color()
-                            self.assertGreaterEqual(contrast_ratio(color.rgba(), background), 4.5)
-                            for tree, item in ((browser.tree, index), (settings.tree, settings_index)):
-                                option = qt.QStyleOptionViewItem()
-                                option.initFrom(tree)
-                                tree.itemDelegate().initStyleOption(option, item)
-                                self.assertEqual(option.palette.color(qt.QPalette.ColorRole.Text), color)
+                        expected_icon = folder_icon(marked, palette, excluded_row_color(palette)
+                                                    if marked == 'Excluded' else None).pixmap(16, 16).toImage()
+                        neutral_icon = folder_icon('', palette).pixmap(16, 16).toImage()
+                        self.assertEqual(index.data(decoration).pixmap(16, 16).toImage(), expected_icon)
+                        settings_icon = settings_index.data(decoration).pixmap(16, 16).toImage()
+                        self.assertEqual(settings_icon == neutral_icon, not marked)
+                        if marked != 'Excluded':
+                            # Source folders keep the theme's text color; only the icon is tinted.
+                            self.assertIsNone(index.data(foreground))
+                            self.assertIsNone(settings_index.data(foreground))
+                            self.assertIsNone(index.data(background_role))
+                            continue
+                        row = index.data(background_role).color()
+                        self.assertEqual(row, excluded_row_color(palette))
+                        self.assertIsNone(settings_index.data(background_role))
+                        for tree, item, behind in ((browser.tree, index, row.rgba()),
+                                                   (settings.tree, settings_index, background)):
+                            color = item.data(foreground).color()
+                            self.assertGreaterEqual(contrast_ratio(color.rgba(), behind), 4.5)
+                            option = qt.QStyleOptionViewItem()
+                            option.initFrom(tree)
+                            tree.itemDelegate().initStyleOption(option, item)
+                            self.assertEqual(option.palette.color(qt.QPalette.ColorRole.Text), color)
                 # Resolve the path after event processing and any proxy layout changes.
                 excluded_index = browser_index(excluded)
                 description = excluded_index.data(tooltip)
                 self.assertIn('Git: Ignored', description)
                 self.assertIn('Excluded', description)
-                source_color = browser_index('src').data(foreground)
-                excluded_color = excluded_index.data(foreground)
-                self.assertNotEqual(source_color, excluded_color)
-                colors.append((source_color, excluded_color))
+                colors.append((excluded_index.data(foreground), excluded_index.data(background_role)))
             self.assertNotEqual(*colors)
+            owner.close()
+
+    def test_excluded_row_highlight_survives_the_application_item_stylesheet(self):
+        # The theme styles QAbstractItemView::item, which makes Qt skip
+        # BackgroundRole; the project tree paints the row itself.
+        from commonUtils.ui.appearance.theme import theme_stylesheet
+        with self.temporary_directory() as directory:
+            root = Path(directory).resolve()
+            for name in ('build', 'src'):
+                (root / name).mkdir()
+            owner = qt.QWidget()
+            owner.setStyleSheet(theme_stylesheet(configured_colors(False)))
+            layout = qt.QVBoxLayout(owner)
+            browser = ProjectBrowser(Project('test', str(root), source_paths=['src'],
+                                             excluded_paths=['build'], autosave='off'), owner)
+            browser.git_status.stop()
+            layout.addWidget(browser)
+            owner.resize(320, 240)
+            owner.show()
+            self.wait_for_names(browser, root, ['build', 'src'])
+            self.app.processEvents()
+            image = browser.tree.viewport().grab().toImage()
+            for name, highlighted in (('build', True), ('src', False)):
+                index = browser.proxy.mapFromSource(browser.model.index(str(root / name)))
+                rect = browser.tree.visualRect(index)
+                ratio = image.devicePixelRatio()
+                x, y = int((browser.tree.viewport().width() - 4) * ratio), int(rect.center().y() * ratio)
+                expected = excluded_row_color(browser.tree.palette())
+                with self.subTest(name=name):
+                    self.assertEqual(image.pixelColor(x, y) == expected, highlighted)
             owner.close()
 
     def test_git_colors_refresh_for_modified_new_staged_and_clean_files(self):
@@ -217,9 +264,12 @@ class ProjectBrowserTests(QtTestCase):
             for folder in (root, root / 'new_folder', root / 'deleted_folder'):
                 self.assertNotIn(folder, browser.proxy.git_changes)
                 self.assertIsNone(data(folder, foreground))
+            for path in (ignored, ignored / 'nested'):
+                self.assertIsNone(data(path, foreground))
             for path in (ignored, ignored / 'nested', ignored / 'nested' / 'child.py', root / 'ignored.py'):
-                self.assertEqual(data(path, foreground).color().name(), '#848504')
                 self.assertIn('Git: Ignored', data(path, tooltip))
+            for path in (ignored / 'nested' / 'child.py', root / 'ignored.py'):
+                self.assertEqual(data(path, foreground).color().name(), '#848504')
             self.assertNotIn(root / 'clean.py', browser.proxy.git_changes)
             git('add', str(new))
             browser.git_status.refresh()

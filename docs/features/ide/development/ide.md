@@ -17,8 +17,15 @@ The browser and Project Structure share recursive folder roles from
 `projects.py` and palette-adjusted brushes from `ui/project_structure.py`.
 Exclusions take precedence over source roots. The browser keeps excluded
 directory rows visible and applies the same exclusions as search to file rows.
-Folder roles supply the color when a folder also has Git status, and its
-tooltip includes both.
+Roles stay recursive for search and tooltips, but `ProjectFolderRoles.marked()`
+drives display. Every folder row draws the Notes Library folder artwork. Only a
+folder listed as a source tints its icon, and its name keeps the theme text
+color. Excluded folders at any depth tint both the icon and the name, and the
+browser adds `excluded_row_color()` as the row background. `ProjectTree.drawRow()`
+paints that background itself, because the theme's `QAbstractItemView::item`
+stylesheet makes Qt ignore `BackgroundRole`. Git status, including
+ignored folders, never colors a folder row and appears only in its tooltip. Files keep their Git colors, and files inside Git-ignored
+folders inherit the ignored color.
 On macOS the browser uses the shared vnode watcher to re-list affected expanded
 directories through the existing model. Model indexes, filters and selection
 stay in place.

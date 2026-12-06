@@ -20,11 +20,51 @@ COLORS = {'Source': '#2878df', 'Excluded': '#cf681d', 'Missing': '#d82741'}
 ITEM_ROLE = qt.Qt.ItemDataRole.UserRole
 
 
-def path_color(status, palette):
+EXCLUDED_ROW = {'light': '#fff3c2', 'dark': '#5a3f0e'}
+
+
+def path_color(status, palette, background=None):
     foreground = palette.color(qt.QPalette.ColorRole.Text).rgba()
-    background = palette.color(qt.QPalette.ColorRole.Base).rgba()
+    background = (background or palette.color(qt.QPalette.ColorRole.Base)).rgba()
     accent = qt.QColor(COLORS[status]).rgba()
     return qt.QBrush(qt.QColor.fromRgba(readable_accent(accent, foreground, background) & 0xffffffff))
+
+
+def excluded_row_color(palette):
+    """Pastel yellow behind excluded rows in light themes, dark amber in dark themes."""
+    dark = palette.color(qt.QPalette.ColorRole.Base).lightness() < 128
+    return qt.QColor(EXCLUDED_ROW['dark' if dark else 'light'])
+
+
+class FolderArtwork:
+    """The Notes Library folder artwork, tinted with a folder-role color."""
+
+    def __init__(self, color):
+        from features.notes_library.ui.library_icons import EntryArtwork
+        self.artwork = EntryArtwork('files')
+        self.color = qt.QColor(color)
+
+    def paint(self, painter, rect, mode, state):
+        ratio = painter.device().devicePixelRatioF()
+        image = self.artwork.image.scaled(rect.size() * ratio, qt.Qt.AspectRatioMode.KeepAspectRatio,
+                                          qt.Qt.TransformationMode.SmoothTransformation)
+        tint = qt.QPainter(image)
+        try:
+            tint.setCompositionMode(qt.QPainter.CompositionMode.CompositionMode_SourceIn)
+            color = (qt.QApplication.palette().color(qt.QPalette.ColorRole.HighlightedText)
+                     if mode == qt.QIcon.Mode.Selected else self.color)
+            tint.fillRect(image.rect(), color)
+        finally:
+            tint.end()
+        painter.drawImage(rect, image)
+
+
+def folder_icon(status, palette, background=None):
+    """Notes Library folder artwork: role-tinted when marked, text-colored otherwise."""
+    from commonUtils.ui.appearance.icons import painted_icon
+    color = (path_color(status, palette, background).color() if status
+             else palette.color(qt.QPalette.ColorRole.Text))
+    return painted_icon(FolderArtwork, color.name())
 
 
 class StructureModel(qt.QFileSystemModel):
@@ -42,13 +82,20 @@ class StructureModel(qt.QFileSystemModel):
             role.setData(self.data(index, role.role()))
 
     def data(self, index, role=qt.Qt.ItemDataRole.DisplayRole):
-        if index.isValid() and role in (qt.Qt.ItemDataRole.ForegroundRole, qt.Qt.ItemDataRole.ToolTipRole):
+        if index.isValid() and index.column() == 0 and role in (
+                qt.Qt.ItemDataRole.ForegroundRole, qt.Qt.ItemDataRole.DecorationRole,
+                qt.Qt.ItemDataRole.ToolTipRole):
             path = Path(self.filePath(index))
-            status = self.panel.status_for(path)
-            if status and role == qt.Qt.ItemDataRole.ForegroundRole:
-                return path_color(status, self.panel.tree.palette())
             if role == qt.Qt.ItemDataRole.ToolTipRole:
+                status = self.panel.status_for(path)
                 return f'{path}\n{status}' if status else str(path)
+            # Sources tint only the marked folder's icon; exclusions tint the
+            # icon and name of the excluded folder and everything below it.
+            marked = self.panel.folder_roles.marked(path)
+            if role == qt.Qt.ItemDataRole.DecorationRole:
+                return folder_icon(marked, self.panel.tree.palette())
+            if marked == 'Excluded' and role == qt.Qt.ItemDataRole.ForegroundRole:
+                return path_color(marked, self.panel.tree.palette())
         return super().data(index, role)
 
 

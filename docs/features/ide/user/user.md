@@ -9,10 +9,13 @@ Choose **+ → Register / Open existing project**, select a folder and name it.
 Open **Project → Project Settings…** to edit an existing project.
 
 - In **Project Structure**, select a folder and choose **Mark as Source** (blue)
-  or **Mark as Excluded** (orange). Both Project Structure and the IDE project
-  tree show these colors on folders and their subfolders. An exclusion takes
-  precedence inside a source folder. Hover over a colored folder to see its
-  role. Use **Add Path…**, **Remove**, or double-click a list entry to edit it.
+  or **Mark as Excluded** (orange). In Project Structure and the IDE project
+  tree, a source folder you marked gets a blue folder icon and keeps the normal
+  text color. Its subfolders still count as source but are not tinted. Excluded
+  folders, and every folder inside them, get an orange icon and name. In the
+  project tree their rows are also highlighted in pale yellow (dark amber in
+  dark mode). An exclusion takes precedence inside a source folder. Hover over
+  a folder to see its role and any Git status; folders never take Git colors. Use **Add Path…**, **Remove**, or double-click a list entry to edit it.
   A source folder can be absolute or relative to the project root. Use `.`
   for the root itself. An exclusion such as `build` matches that name anywhere
   in the project. Use a path such as `mobile/build` for a particular nested folder.

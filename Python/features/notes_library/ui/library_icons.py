@@ -17,9 +17,30 @@ from commonUtils.ui.file_browser.navigation import BreadcrumbSeparator
 from services.documents.entry_icons import ENTRY_ICONS
 
 
+# Source pixels added on each side of each 128 px outline so desktop strokes
+# match at about 10 px: folders and files are drawn at 6 px, folder notes at 8 px.
+OUTLINE_GROWTH = {'files': 2, 'documents': 2, 'folder_document': 1}
+
+
+def thickened(image, radius):
+    """Dilate an outline's alpha by drawing it at every offset within a disc."""
+    result = qt.QImage(image.size(), qt.QImage.Format.Format_ARGB32_Premultiplied)
+    result.fill(qt.Qt.GlobalColor.transparent)
+    with qt.QPainter(result) as painter:
+        for dx in range(-radius, radius + 1):
+            for dy in range(-radius, radius + 1):
+                if dx * dx + dy * dy <= radius * radius:
+                    painter.drawImage(dx, dy, image)
+    return result
+
+
 class EntryArtwork:
     def __init__(self, kind):
         self.image = qt.QImage.fromData(b64decode(ENTRY_ICONS[kind]))
+        if kind in OUTLINE_GROWTH:
+            # Desktop entries draw at 16 px, where the shared mobile strokes
+            # are thin and uneven; mobile keeps the original artwork.
+            self.image = thickened(self.image, OUTLINE_GROWTH[kind])
 
     def paint(self, painter, rect, mode, state):
         ratio = painter.device().devicePixelRatioF()

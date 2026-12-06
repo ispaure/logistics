@@ -62,6 +62,14 @@ class ProjectFolderRoles:
                 break
         return ''
 
+    def marked(self, path):
+        """Return the role to display: exclusions at every depth, sources only where marked."""
+        if self.root is None or not path.is_relative_to(self.root):
+            return ''
+        if is_excluded(path.relative_to(self.root), self.exclusions, self.patterns):
+            return 'Excluded'
+        return 'Source' if path in self.sources else ''
+
 
 @dataclass
 class Project:

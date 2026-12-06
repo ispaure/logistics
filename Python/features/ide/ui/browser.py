@@ -18,7 +18,22 @@ from commonUtils.ui.file_browser.index_watcher import create_macos_watcher
 from commonUtils.ui.file_browser.model import BrowserFileSystemModel, ByteSortModel
 from commonUtils.filesystem.transfers import validate_name
 from features.ide.projects import ProjectFolderRoles, is_excluded
-from features.ide.ui.project_structure import path_color
+from features.ide.ui.project_structure import excluded_row_color, folder_icon, path_color
+
+
+class ProjectTree(qt.QTreeView):
+    """Paint BackgroundRole across the whole row, beneath branches and items.
+
+    The application stylesheet styles ``QAbstractItemView::item``, which makes
+    Qt ignore the model's BackgroundRole for excluded rows.
+    """
+
+    def drawRow(self, painter, option, index):
+        brush = index.siblingAtColumn(0).data(qt.Qt.ItemDataRole.BackgroundRole)
+        if brush is not None and not self.selectionModel().isSelected(index):
+            painter.fillRect(qt.QRect(0, option.rect.top(), self.viewport().width(),
+                                      option.rect.height()), brush)
+        super().drawRow(painter, option, index)
 
 
 class ProjectFilter(ByteSortModel):
@@ -37,13 +52,29 @@ class ProjectFilter(ByteSortModel):
 
     def data(self, index, role=qt.Qt.ItemDataRole.DisplayRole):
         if index.isValid() and index.column() == 0 and role in (
-                qt.Qt.ItemDataRole.ForegroundRole, qt.Qt.ItemDataRole.ToolTipRole):
+                qt.Qt.ItemDataRole.ForegroundRole, qt.Qt.ItemDataRole.ToolTipRole,
+                qt.Qt.ItemDataRole.DecorationRole, qt.Qt.ItemDataRole.BackgroundRole):
             model = self.sourceModel()
             source = self.mapToSource(index)
             path = Path(model.filePath(source))
-            folder_status = self.folder_roles.status(path) if model.isDir(source) else ''
-            if folder_status and role == qt.Qt.ItemDataRole.ForegroundRole:
-                return path_color(folder_status, self.browser.tree.palette())
+            is_dir = model.isDir(source)
+            if role != qt.Qt.ItemDataRole.ToolTipRole:
+                # Folders never take Git colors. Every folder uses the Notes
+                # Library artwork; a marked source tints only its own icon, and
+                # exclusions tint the icon and name at every depth on a
+                # highlighted row.
+                marked = self.folder_roles.marked(path) if is_dir else ''
+                if marked == 'Excluded' or (is_dir and role == qt.Qt.ItemDataRole.DecorationRole):
+                    palette = self.browser.tree.palette()
+                    background = excluded_row_color(palette) if marked == 'Excluded' else None
+                    if role == qt.Qt.ItemDataRole.DecorationRole:
+                        return folder_icon(marked, palette, background)
+                    if role == qt.Qt.ItemDataRole.BackgroundRole:
+                        return qt.QBrush(background)
+                    return path_color(marked, palette, background)
+                if is_dir or role != qt.Qt.ItemDataRole.ForegroundRole:
+                    return super().data(index, role)
+            folder_status = self.folder_roles.status(path) if is_dir else ''
             status = self.git_changes.get(path)
             if status is None:
                 # Git reports ignored directories once, without enumerating
@@ -135,7 +166,7 @@ class ProjectBrowser(qt.QWidget):
         self.model.setFilter(self.model.filter() | qt.QDir.Filter.Hidden)
         self.proxy = ProjectFilter(project, self.model, self)
         self.proxy.sort(0, qt.Qt.SortOrder.AscendingOrder)
-        self.tree = qt.QTreeView()
+        self.tree = ProjectTree()
         from commonUtils.ui.appearance.styling import bind_font
         bind_font(self.tree, 'browser')
         self.tree.setModel(self.proxy)
