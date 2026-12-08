@@ -195,6 +195,24 @@ class LMAppearanceTests(QtTestCase):
             self.assertEqual(page.composer_frame.mapTo(surface, qt.QPoint()), draft_position)
             self.assertEqual(page.composer.toPlainText(), draft)
 
+    def test_streamed_message_keeps_a_stable_text_width(self):
+        from features.lm.ui.conversation_view import MessageBrowser
+        browser = MessageBrowser()
+        self.addCleanup(browser.deleteLater)
+        browser.resize(900, 100)
+        browser.show()
+        self.app.processEvents()
+        text = ''
+        margins = set()
+        for word in ('Comparing the outputs to decide which branch handles the edge case. ' * 8).split():
+            text += word + ' '
+            browser.set_source(text)
+            self.app.processEvents()
+            fmt = browser.document().rootFrame().frameFormat()
+            margins.add((fmt.leftMargin(), fmt.rightMargin()))
+        # Height growth resizes the browser; that must not switch wrapping width.
+        self.assertEqual(margins, {(8.0, 8.0)})
+
     def test_duplicate_appearance_signals_preserve_document_and_selection(self):
         from commonUtils.ui.appearance.theme import apply_theme
         from commonUtils.ui.appearance.styling import styling

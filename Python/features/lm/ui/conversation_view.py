@@ -60,6 +60,12 @@ class MessageBrowser(MarkdownBrowser):
     def loadResource(self, kind, url):
         return qt.QByteArray()
 
+    def update_reading_width(self):
+        # Bubbles keep their fixed document margin. The inherited centered
+        # reading column would only apply after resizes, so streamed text would
+        # alternate between full width and a narrow column on each update.
+        pass
+
     def refresh_font(self):
         font = styling().font('reading')
         appearance = (font.key(), monospace_family(), qt.QApplication.palette().cacheKey())
