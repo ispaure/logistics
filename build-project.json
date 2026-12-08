@@ -10,6 +10,10 @@
   },
   "bridge": "logistics_build/manager_bridge.py",
   "results": "test-results/build-manager",
+  "test_evidence": [
+    "test-results",
+    "tmp/test-results"
+  ],
   "capabilities": {
     "platforms": [
       "macos",

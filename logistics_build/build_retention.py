@@ -153,6 +153,53 @@ def device_group(root, platform, directory=LEGACY_DEVICE_WORKSPACES):
     return dict(root=parent, eligible=eligible, lock_path=lambda p: p / 'operation.lock', ownership_files=('recipe.json',))
 
 
+EMULATOR_RUN_DIRECTORY = 'mobile_build/.tools/build-manager/workspaces/android'
+EMULATOR_RUN_BUDGET = 2 * GIB
+EMULATOR_RUN_GRACE = 60 * 60
+
+
+def emulator_run(path):
+    """Per-run Android emulator workspaces from android_emulator_plan."""
+    return (bool(re.fullmatch('emulator-[0-9a-f]{32}', path.name)) and not linked(path)
+            and any(not linked(path / name) and (path / name).exists() for name in ('device', 'build.json')))
+
+
+def emulator_run_access(path):
+    """Newest run output; dot markers such as pins, holds and locks are not use."""
+    newest = None
+    for folder, directories, files in os.walk(path, followlinks=False):
+        directories[:] = [name for name in directories if not linked(Path(folder) / name)]
+        for name in files:
+            if name.startswith('.'):
+                continue
+            try:
+                newest = max(newest or 0, os.lstat(os.path.join(folder, name)).st_mtime)
+            except OSError:
+                pass
+    return path.lstat().st_mtime if newest is None else newest
+
+
+def emulator_run_protection(path):
+    """Never remove a workspace an emulator, build or test process still references."""
+    import time
+    if reason := nested_workflow_hold_reason(path):
+        return reason
+    try:
+        processes = subprocess.check_output(['/bin/ps', '-Ao', 'command='], text=True, timeout=15) if os.name != 'nt' else ''
+    except (OSError, subprocess.SubprocessError):
+        return 'Process state unavailable; protected'
+    if any(str(path) in line for line in processes.splitlines()):
+        return 'In use by a running emulator or build'
+    if time.time() - emulator_run_access(path) < EMULATOR_RUN_GRACE:
+        return 'Recently written'
+    return ''
+
+
+def emulator_run_group(root):
+    return dict(root=Path(root) / EMULATOR_RUN_DIRECTORY, eligible=emulator_run,
+                protection=emulator_run_protection)
+
+
 def device_groups(root, platform):
     # Saved storage selections address a group and basename. Keep each bound
     # to its original root even if both roots contain the same basename.
@@ -389,6 +436,8 @@ def clean(root=ROOT, *, apply=False, snapshots=True, warnings=None):
             expired_devices += prune_device_workspaces(root, platform, apply=apply)
         removed += expired_devices
         removed += prune_legacy_android_payloads(root, apply=apply)
+        removed += prune(**emulator_run_group(root), keep=3, age_days=1, max_bytes=EMULATOR_RUN_BUDGET,
+                         grace_days=EMULATOR_RUN_GRACE / 86400, last_used=emulator_run_access, apply=apply)
         expired_devices = set(map(Path, expired_devices))
         device_caches = [(group, spec) for group, spec in device_intermediates(root)
                          if spec['root'] not in expired_devices]
@@ -552,6 +601,7 @@ def storage_groups(root=ROOT):
         **device_groups(root, 'ios'),
         **device_groups(root, 'android'),
         **scratch_groups(root),
+        'Android emulator runs': emulator_run_group(root),
     }
     groups.update(device_intermediates(root))
     groups.update(snapshot_intermediates(root))

@@ -24,7 +24,8 @@ from unittest.mock import patch
 
 from logistics_build.build_retention import (clean, clean_builds, compiler_cache, compiler_cache_group,
                                             COMPILER_CACHE_MARKER, delete_storage, enroll_output,
-                                            device_intermediates, prune_device_workspaces,
+                                            device_intermediates, emulator_run_group, EMULATOR_RUN_DIRECTORY,
+                                            prune_device_workspaces,
                                             prune_legacy_android_payloads, prune_packaged_device_caches,
                                             scratch, snapshot_intermediates,
                                             storage_inventory)
@@ -106,6 +107,42 @@ class BuildRetentionTests(unittest.TestCase):
             self.assertTrue(all((path / 'runtime-payload').is_dir() for path in workspaces[1:]))
             self.assertTrue(all((workspaces[0] / filename).is_file()
                                 for filename in ('runtime.json', 'runtime.log', 'validated-test.apk')))
+
+    def test_emulator_run_workspaces_keep_newest_pinned_held_and_recent(self):
+        with TemporaryDirectory() as directory:
+            root = Path(directory).resolve()
+            parent = root / EMULATOR_RUN_DIRECTORY
+            old = time.time() - 3 * 86400
+
+            def run(number, stamp):
+                path = parent / f'emulator-{number:032x}'
+                (path / 'device').mkdir(parents=True)
+                for file in (path / 'build.json', path / 'device' / 'emulator.log'):
+                    file.write_text('fixture')
+                    os.utime(file, (stamp, stamp))
+                os.utime(path / 'device', (stamp, stamp))
+                os.utime(path, (stamp, stamp))
+                return path
+
+            expired = [run(i, old + i) for i in range(2)]
+            pinned, held = run(2, old + 2), run(3, old + 3)
+            newest = [run(i, old + i) for i in range(4, 7)]
+            recent = run(7, time.time())
+            unowned = parent / 'emulator-not-a-run'
+            unowned.mkdir()
+            (pinned / '.keep').touch()
+            durable_hold(held, 'fixture')
+            rows = {row['path']: row for row in storage_inventory(root) if row['group'] == 'Android emulator runs'}
+            self.assertNotIn(str(unowned), rows)
+            self.assertEqual(rows[str(recent)]['protected'], 'Recently written')
+            self.assertTrue(rows[str(pinned)]['protected'] and rows[str(held)]['protected'])
+            self.assertFalse(rows[str(expired[0])]['protected'])
+            self.assertFalse(delete_storage(root, {'Android emulator runs': [recent.name, pinned.name]})['removed'])
+            # The recent run counts toward the newest three, so the oldest of the rest expires too.
+            self.assertEqual(sorted(clean(root, apply=True)), sorted(map(str, (*expired, newest[0]))))
+            self.assertTrue(all(path.is_dir() for path in (pinned, held, recent, unowned, *newest[1:])))
+            self.assertEqual(delete_storage(root, {'Android emulator runs': [newest[1].name]})['removed'],
+                             [str(newest[1])])
 
     def test_device_workspace_age_and_protection_across_roots(self):
         with TemporaryDirectory() as directory:
