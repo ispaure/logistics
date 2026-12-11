@@ -27,6 +27,7 @@ import zipfile
 ROOT = Path(__file__).resolve().parents[1]
 if __package__ in (None, ""):
     sys.path.insert(0, str(ROOT))
+from logistics_build.locations import go_executable, go_root, release_wheels
 REMEDY = 'Set up the mobile environment, then explicitly Update project tooling (CLI: tooling --update --confirm).'
 GO_MARKER = '.logistics-native-tool.json'
 WHEEL_RECEIPT = 'langdetect-receipt.json'
@@ -49,12 +50,16 @@ def digest(path):
 
 def owned(root, path):
     from logistics_build.tooling_bootstrap import owned_path
-    if not owned_path(root, path):
+    from logistics_build.locations import tools_directory
+    # Toolchains live in the per-user cache; check links below that root instead.
+    tools = tools_directory().absolute()
+    base = tools if Path(path).absolute().is_relative_to(tools) else root
+    if not owned_path(base, path):
         raise ValueError('Native tooling refuses linked destinations. Preserve the existing path. ' + REMEDY)
 
 
 def go_path(root):
-    return Path(root) / 'mobile_build/.tools/go/bin' / ('go.exe' if os.name == 'nt' else 'go')
+    return go_executable()
 
 
 def go_status(root, *, environment=None):
@@ -108,7 +113,7 @@ def readable(path):
 
 
 def wheel_status(root, *, directory=None):
-    directory = Path(directory) if directory is not None else Path(root) / 'mobile_build/.tools/release-wheels'
+    directory = Path(directory) if directory is not None else release_wheels()
     result = dict(ready=False, directory=str(directory))
     try:
         readable(directory)
@@ -195,10 +200,10 @@ def provision(root=ROOT):
     if not current['applicable'] or current['ready']:
         return current
     # Never reset/adopt an existing installation. Valid user-selected SDKs are read-only.
-    destination = root / 'mobile_build/.tools/go'
+    destination = go_root()
     if not current['go']['ready'] and (destination.exists() or destination.is_symlink()):
         raise ValueError('The selected Go SDK conflicts with the pin. Preserve it and move the selector aside. ' + REMEDY)
-    wheel_dir = root / 'mobile_build/.tools/release-wheels'
+    wheel_dir = release_wheels()
     owned(root, wheel_dir)
     if not current['wheel']['ready'] and wheel_dir.exists() and any(wheel_dir.iterdir()):
         raise ValueError('The wheel directory is unverified. Preserve it and move it aside. ' + REMEDY)
@@ -236,6 +241,7 @@ def provision(root=ROOT):
                 raise ValueError('Prepared wheel receipt failed verification.')
             if wheel_dir.exists():
                 wheel_dir.rmdir()  # Only an empty directory was accepted above.
+            wheel_dir.parent.mkdir(parents=True, exist_ok=True)
             output.rename(wheel_dir)
     result = status(root)
     if not result['ready']:

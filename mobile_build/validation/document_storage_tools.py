@@ -21,6 +21,7 @@ import subprocess
 import sys
 import time
 
+from logistics_build.locations import go_bin
 from logistics_build.build_retention import scratch
 from mobile_build.tools import stage
 from mobile_build.deployment import manager_settings
@@ -1396,7 +1397,7 @@ def main():
     env = dict(os.environ, DEVELOPER_DIR=options['tools.xcode'], ANDROID_HOME=options['tools.android_sdk'],
                ANDROID_SDK_ROOT=options['tools.android_sdk'], JAVA_HOME=options['tools.java'])
     env['PATH'] = os.pathsep.join((str(Path(sys.executable).parent),
-        str(REPO / 'mobile_build/.tools/go/bin'), env['PATH']))
+        str(go_bin()), env['PATH']))
     env.pop('SIMCTL_CHILD_LOGISTICS_PROGRESS_CASE', None)
     if args.external_subtitle_only:
         env['SIMCTL_CHILD_LOGISTICS_PROGRESS_CASE'] = 'external-subtitle'

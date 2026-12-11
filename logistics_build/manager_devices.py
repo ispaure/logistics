@@ -27,6 +27,7 @@ from build_manager import Phase, Plan
 from build_manager.profiles import save_json
 from build_manager.run_fields import selection_ids
 from commonUtils.runtime.streams import file_sha256
+from logistics_build.locations import go_bin, release_wheels, snapshot_path
 
 BUNDLE = 'io.github.ispaure.logisticsmobile'
 RETRY_CONNECTION = 'BUILD_MANAGER_DEVICE_RETRY_CONNECTION'
@@ -217,7 +218,7 @@ def make_plan(project, platform, targets, context, revision, *, shared=None, ret
         parent = project.root / DEVICE_WORKSPACES / platform
         if any(linked(part) for part in (parent, *parent.parents)):
             raise ValueError('Device workspaces require an unlinked build directory.')
-    snapshot = project.private / 'snapshots' / source['fingerprint']
+    snapshot = snapshot_path(project.root, source['fingerprint'])
     if retained_snapshot is None:
         materialize(project.root, snapshot, revision, expected=source)
         for name in PRIVATE_RUNTIME_NAMES:
@@ -254,8 +255,8 @@ def make_plan(project, platform, targets, context, revision, *, shared=None, ret
     package = workspace / ('app.apk' if platform == 'android' else 'app.zip')
     env = dict(PYTHONPATH=os.pathsep.join((str(snapshot), str(snapshot / 'Python'))),
                LOGISTICS_DEPLOY_WORKSPACE=str(workspace), PYTHONUNBUFFERED='1',
-               PIP_FIND_LINKS=str(project.mobile / '.tools/release-wheels'),
-               PATH=str(project.mobile / '.tools/go/bin') + os.pathsep + os.environ.get('PATH', ''))
+               PIP_FIND_LINKS=str(release_wheels()),
+               PATH=str(go_bin()) + os.pathsep + os.environ.get('PATH', ''))
     for key, name in [('tools.android_sdk', 'ANDROID_HOME'), ('tools.java', 'JAVA_HOME'), ('tools.xcode', 'DEVELOPER_DIR')]:
         if options.get(key):env[name] = options[key]
     if env.get('ANDROID_HOME'):env['ANDROID_SDK_ROOT'] = env['ANDROID_HOME']

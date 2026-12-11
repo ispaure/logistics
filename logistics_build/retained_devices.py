@@ -33,6 +33,7 @@ from build_manager.registry import Registry
 from build_manager.run_fields import selection_ids
 from build_manager.workflows import transitive_dependency_ids, verify_artifacts
 from commonUtils.runtime.streams import file_sha256
+from logistics_build.locations import snapshot_path
 
 try:
     from build_manager.retained_evidence import passed_phase_rows, select_artifact
@@ -166,7 +167,7 @@ def inspect_run(project, run_directory, destinations):
     _require(report.get('source') == plan.source and report.get('project') == plan.project,
              'Original retained source/project does not match its plan. ' + REBUILD)
     _require(re.fullmatch('[0-9a-f]{64}', plan.source.get('fingerprint', '')), REBUILD)
-    snapshot = Path(project.private) / 'snapshots' / plan.source['fingerprint']
+    snapshot = snapshot_path(project.root, plan.source['fingerprint'])
     snapshot_proof = verify_snapshot(snapshot, plan.source)
     trusted = _trusted(project, plan, snapshot)
     shared = {DESTINATIONS[key]: _shared_input(plan, report, DESTINATIONS[key]) for key in destinations}

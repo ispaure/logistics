@@ -23,6 +23,7 @@ from urllib.request import urlopen
 from urllib.parse import urljoin
 
 from .build_retention import scratch
+from logistics_build.locations import go_executable
 
 ROOT = Path(__file__).resolve().parents[1]
 QT_MODULES = ('qtbase', 'qtimageformats', 'qtsvg', 'qtdeclarative', 'qt3d', 'qtcharts',
@@ -218,7 +219,7 @@ def main():
     parser.add_argument('--webengine-version')
     parser.add_argument('--webengine-url', default='https://doc-snapshots.qt.io/qtwebengine/qtwebengine-licensing.html')
     parser.add_argument('--rclone-version')
-    parser.add_argument('--go', type=Path, default=ROOT / 'mobile_build/.tools/go/bin/go')
+    parser.add_argument('--go', type=Path, default=go_executable())
     args = parser.parse_args()
     if not any((args.qt_version, args.webengine_version, args.rclone_version)):
         parser.error('Select a pinned component to refresh.')

@@ -25,8 +25,9 @@ Follow [project tooling readiness and repair](operator/setup.md#project-tooling-
 
 ```sh
 source mobile_build/.venv/bin/activate
-export PATH="$PWD/mobile_build/.tools/go/bin:$PATH"
-export PIP_FIND_LINKS="$PWD/mobile_build/.tools/release-wheels"
+TOOLS="$(mobile_build/.venv/bin/python -c 'from logistics_build.locations import tools_directory; print(tools_directory())')"
+export PATH="$TOOLS/go/bin:$PATH"
+export PIP_FIND_LINKS="$TOOLS/release-wheels"
 ```
 
 On an existing checkout, preserve local app and commonUtils edits before pulling or updating the submodule.

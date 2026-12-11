@@ -26,6 +26,7 @@ from urllib.request import urlopen
 from commonUtils.runtime.streams import file_sha256
 
 from build_manager.firebase import FirebaseCLI, FirebaseError
+from logistics_build import locations
 
 from . import android_deploy as android
 from .deployment_confirmation import gui_input
@@ -41,7 +42,7 @@ def private_json(path, value):
 
 
 def firebase_cli():
-    local = ROOT / '.tools/firebase'
+    local = locations.firebase_cli()
     local.parent.mkdir(parents=True, exist_ok=True)
     if local.is_file():
         return str(local)
@@ -57,14 +58,14 @@ def firebase_cli():
         with urlopen('https://firebase.tools/bin/macos/latest', timeout=120) as response, download.open('wb') as output:
             shutil.copyfileobj(response, output)
         download.chmod(0o755)
-        subprocess.run([str(download), '--version'], check=True, cwd=ROOT / '.tools')
+        subprocess.run([str(download), '--version'], check=True, cwd=locations.tools_directory())
         download.replace(local)
     return str(local)
 
 
 def firebase_json(cli, *args):
     try:
-        return FirebaseCLI(cli, ROOT / '.tools').query(*args)
+        return FirebaseCLI(cli, locations.tools_directory()).query(*args)
     except FirebaseError:
         raise ValueError('Firebase access failed. Run mobile_build/.venv/bin/python -m mobile_build.deployment.firebase_deploy --login '
                          'and use the Google account that owns the Firebase project. '
@@ -92,14 +93,14 @@ def preflight(cli, *, login=False, allow_login=True):
     if not match or config['bundle_id'] != android.BUNDLE:
         raise ValueError('Invalid Firebase app/package configuration.')
     if login:
-        FirebaseCLI(cli, ROOT / '.tools').login(reauth=True)
+        FirebaseCLI(cli, locations.tools_directory()).login(reauth=True)
     else:
         accounts = firebase_json(cli, 'login:list')
         if not accounts:
             if not allow_login:
                 raise ValueError('Firebase sign-in is needed. Run mobile_build/.venv/bin/python -m mobile_build.deployment.firebase_deploy --login once, then retry.')
             print('Sign in with the Google account that owns your Firebase project.', flush=True)
-            FirebaseCLI(cli, ROOT / '.tools').login()
+            FirebaseCLI(cli, locations.tools_directory()).login()
     projects = firebase_json(cli, 'projects:list')
     project = next((p['projectId'] for p in projects if str(p['projectNumber']) == match[1]), None)
     if not project:
@@ -277,7 +278,7 @@ def main():
             if answer.strip().lower() not in ('y', 'yes'):
                 print('Build saved. Nothing uploaded.')
                 return
-            FirebaseCLI(cli, ROOT / '.tools').distribute(apk, app_id=config['app_id'],
+            FirebaseCLI(cli, locations.tools_directory()).distribute(apk, app_id=config['app_id'],
                 group=group, release_notes=notes)
     except (OSError, ValueError, RuntimeError, subprocess.SubprocessError, EOFError) as error:
         print('Android beta stopped: ' + str(error), file=sys.stderr)

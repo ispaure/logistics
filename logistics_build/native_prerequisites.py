@@ -19,6 +19,8 @@ import shutil
 import subprocess
 from uuid import uuid4
 
+from logistics_build.locations import release_wheels
+
 EXPECTED = {'briefcase': '0.4.5', 'pip': '26.3', 'go': '1.26.9'}
 BUILD_PHASES = {'ios-build', 'android-build', 'android-native', 'build-release-archive', 'prepare-verified-artifact'}
 RUNTIME_PHASES = {'ios-runtime', 'ios-runtime-tools', 'android-runtime', 'android-runtime-tools'}
@@ -40,7 +42,7 @@ def with_prerequisites(plan, target, interpreter):
     output = Path(plan.workspace) / ('native-prerequisites-' + uuid4().hex + '.json')
     gate = Phase('native-prerequisites', (str(interpreter), '-m', 'logistics_build.native_prerequisites',
         '--python', subject.argv[0], '--capability', capability, '--output', str(output),
-        '--wheel-directory', dict(subject.environment).get('PIP_FIND_LINKS', str(Path(subject.cwd) / 'mobile_build/.tools/release-wheels'))),
+        '--wheel-directory', dict(subject.environment).get('PIP_FIND_LINKS', str(release_wheels()))),
         subject.cwd, timeout=45, environment=dict(subject.environment), kind='setup', effect='inspect',
         artifacts=(str(output),), dependencies=('test-structure',) if any(p.id == 'test-structure' for p in plan.phases) else (),
         label='Check native host prerequisites', description='Read-only tool versions; no installation, download or device operation.')

@@ -14,6 +14,7 @@ import time
 from xml.etree import ElementTree
 
 from build_manager.android_emulators import AndroidEmulator
+from logistics_build.locations import go_executable
 from logistics_build.build_retention import scratch
 from logistics_build.test_environments import android_image, load
 from mobile_build.deployment import manager_settings
@@ -29,7 +30,7 @@ def fixture(directory, output):
     with (output / 'loopback.log').open('w') as log:
         process = subprocess.Popen(
             [
-                ROOT / 'mobile_build/.tools/go/bin/go',
+                go_executable(),
                 'test',
                 '-v',
                 '-count=1',

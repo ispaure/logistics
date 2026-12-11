@@ -27,6 +27,7 @@ from urllib.request import urlopen
 
 from build_manager.resources import HostResourceSlots
 
+from logistics_build.locations import go_bin, release_wheels
 from logistics_build.build_retention import scratch, compiler_cache
 from logistics_build.build_snapshots import materialize
 from mobile_build.deployment import manager_settings
@@ -69,8 +70,8 @@ def main():
     env = dict(os.environ, DEVELOPER_DIR=options['tools.xcode'],
         GOTOOLCHAIN='local', GOTELEMETRY='off', GOMAXPROCS='2',
         XCODE_XCCONFIG_FILE=str(config),
-        PATH=os.pathsep.join((str(Path(sys.executable).parent), str(root / 'mobile_build/.tools/go/bin'), os.environ.get('PATH', ''))))
-    wheels = root / 'mobile_build/.tools/release-wheels'
+        PATH=os.pathsep.join((str(Path(sys.executable).parent), str(go_bin()), os.environ.get('PATH', ''))))
+    wheels = release_wheels()
     if wheels.is_dir():
         env['PIP_FIND_LINKS'] = str(wheels)
     os.environ.update(env)

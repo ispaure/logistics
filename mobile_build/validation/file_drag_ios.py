@@ -21,6 +21,7 @@ from uuid import uuid4
 
 from build_manager.apple_simulators import AppleSimulators
 from build_manager.native_commands import interrupt
+from logistics_build.locations import go_bin
 from logistics_build.build_retention import scratch
 from logistics_build.native_tooling import wheel_status
 from logistics_build.test_environments import load, runtime_id
@@ -91,7 +92,7 @@ def run(output, source_app=None):
     with scratch(ROOT) as work:
         env = dict(os.environ, LOGISTICS_DEPLOY_WORKSPACE=str(work),
             PATH=os.pathsep.join((str(Path(sys.executable).parent),
-                str(ROOT / 'mobile_build/.tools/go/bin'), os.environ['PATH'])),
+                str(go_bin()), os.environ['PATH'])),
             GOCACHE=str(work / 'go-cache'), DEVELOPER_DIR=options['tools.xcode'],
             GOTOOLCHAIN='local', GOTELEMETRY='off')
         if wheels['ready']:

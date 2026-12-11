@@ -37,9 +37,10 @@ class InputIdentityTests(unittest.TestCase):
                              environment=environment) for suffix in ('.smoke', ''))
         plan = Plan('Fixture', 'Test', source, phases, str(root / 'workspace'))
         with patch('logistics_build.test_evidence.sys.platform', 'darwin'), \
-                patch.dict(os.environ, {'PATH': '/system/bin', 'LOGISTICS_REUSE_TEST_RESULTS': 'on', 'GITHUB_REF': ''}):
+                patch.dict(os.environ, {'PATH': '/system/bin', 'LOGISTICS_REUSE_TEST_RESULTS': 'on', 'GITHUB_REF': '',
+                                        'LOGISTICS_TOOLS_DIRECTORY': '/user-cache/tools'}):
             configured = with_reuse(plan)
-        expected = [str(mobile / '.tools/go/bin'), str(node.parent), '/system/bin']
+        expected = [str(Path('/user-cache/tools/go/bin')), str(node.parent), '/system/bin']
         for phase in configured.phases:
             self.assertEqual(phase.environment['PATH'].split(os.pathsep), expected)
 

@@ -35,6 +35,8 @@ except ImportError as error:
                        'with python -m pip install --no-deps -e /path/to/build-deployment-manager/Python; '
                        'adapter API 1 is required.') from error
 from mobile_build.deployment import manager_settings
+from logistics_build.locations import (RUN_WORKSPACES, VERIFICATION, cpython_cache, firebase_cli, go_bin,
+                                       release_wheels, snapshot_path)
 from logistics_build.build_snapshots import git, identity, materialize
 from logistics_build.validation_plans import desktop_checks
 
@@ -257,7 +259,7 @@ class LogisticsProject:
         plan = with_prerequisites(plan, target, self.interpreter)
         plan = with_reports(plan, target)
         plan = with_worker_budget(plan, target)
-        snapshot = self.private / 'snapshots' / plan.source.get('fingerprint', '')
+        snapshot = snapshot_path(self.root, plan.source.get('fingerprint', ''))
         snapshot_locks = (str(snapshot.with_suffix('.lock')),) if (snapshot / '.manager-source.json').is_file() else ()
         plan = declare_resources(plan, target)
 
@@ -315,7 +317,7 @@ class LogisticsProject:
             source = _context.source(self, revision)
             options = dict(source['effective_settings']['values'])
             origins = dict(source['effective_settings']['origins'])
-        workspace = self.private / 'workspaces' / target
+        workspace = self.root / RUN_WORKSPACES / target
         if operation == 'Release':
             from logistics_build.build_snapshots import require_committed_source
             require_committed_source(source, operation)
@@ -333,7 +335,7 @@ class LogisticsProject:
                 raise ValueError('Selected desktop Python differs from the shared test environment profile.')
             if source['toolchain']['system'] != expected_system:
                 raise ValueError('The selected interpreter does not run on the requested native host; no fallback was selected.')
-        snapshot = self.private / 'snapshots' / source['fingerprint']
+        snapshot = snapshot_path(self.root, source['fingerprint'])
         materialize(self.root, snapshot, revision, expected=source)
         env = dict(PYTHONPATH=os.pathsep.join((str(snapshot), str(snapshot / 'Python'))),
                    QT_QPA_PLATFORM='offscreen', PYTHONUNBUFFERED='1',
@@ -458,7 +460,7 @@ class LogisticsProject:
         if not selector:
             raise ValueError('No Fedora test machine is configured. Open Setup → Test machines to create or recover the dedicated Linux machine, then reopen Project settings and Save. Container mode requires its own explicit host.')
         guest = client.selected(selector)  # Existing read-only inventory; no VM start.
-        snapshot = self.private / 'snapshots' / source['fingerprint']
+        snapshot = snapshot_path(self.root, source['fingerprint'])
         materialize(self.root, snapshot, source['selection'], expected=source)
         from logistics_build.guest_source_readiness import ensure
         source['guest_source_readiness'] = ensure(self.root, snapshot, options['tools.manager_checkout'], source)
@@ -495,7 +497,7 @@ class LogisticsProject:
         if not options['vm.windows']:
             raise ValueError('No Windows test machine is configured. Open Setup → Test machines to create or recover the dedicated Windows machine, then reopen Project settings and Save.')
         guest = Parallels().selected(options['vm.windows'])  # Read-only inventory.
-        snapshot = self.private / 'snapshots' / source['fingerprint']
+        snapshot = snapshot_path(self.root, source['fingerprint'])
         materialize(self.root, snapshot, source['selection'], expected=source)
         from logistics_build.guest_source_readiness import ensure
         source['guest_source_readiness'] = ensure(self.root, snapshot, options['tools.manager_checkout'], source)
@@ -549,8 +551,8 @@ class LogisticsProject:
         if not options['tools.android_sdk'] or not options['tools.java'] or not (java/'bin/java').is_file():
             raise ValueError('Configure an explicit complete Android SDK and Java17 JDK in Settings.')
         env = dict(env, ANDROID_HOME=str(sdk), ANDROID_SDK_ROOT=str(sdk), JAVA_HOME=str(java),
-                   PATH=str(self.mobile/'.tools/go/bin')+os.pathsep+env.get('PATH',os.environ.get('PATH','')),
-                   PIP_FIND_LINKS=str(self.mobile/'.tools/release-wheels'), GRADLE_OPTS='-Dorg.gradle.daemon=false')
+                   PATH=str(go_bin())+os.pathsep+env.get('PATH',os.environ.get('PATH','')),
+                   PIP_FIND_LINKS=str(release_wheels()), GRADLE_OPTS='-Dorg.gradle.daemon=false')
         if options['tools.xcode']:
             env['DEVELOPER_DIR'] = options['tools.xcode']
         run_id = 'emulator-' + uuid4().hex
@@ -567,7 +569,7 @@ class LogisticsProject:
         if operation=='Test':
             source['acceleration'] = AndroidEmulator(sdk,device,environment=env).inspect(options['android.image'], acceleration=android_acceleration())
             pin = json.loads((self.root/'logistics_build/mobile_runtime_tools.json').read_text())['cpython']
-            cache = self.private/('cpython-'+pin['revision'])
+            cache = cpython_cache(pin['revision'])
             phases += [Phase('android-runtime-tools',(python,'-m','logistics_build.mobile_runtime','prepare','--cache',str(cache),
                                 '--result',str(run/'runtime-prepared.json')),str(snapshot),timeout=5400,environment=env,kind='setup',
                                 artifacts=(str(run/'runtime-prepared.json'),)),
@@ -596,8 +598,8 @@ class LogisticsProject:
         environments = load_environments(snapshot)
         if options['tools.xcode']:
             env['DEVELOPER_DIR'] = options['tools.xcode']
-        env.update(PATH=str(self.mobile/'.tools/go/bin')+os.pathsep+env.get('PATH',os.environ.get('PATH','')),
-                   PIP_FIND_LINKS=str(self.mobile/'.tools/release-wheels'))
+        env.update(PATH=str(go_bin())+os.pathsep+env.get('PATH',os.environ.get('PATH','')),
+                   PIP_FIND_LINKS=str(release_wheels()))
         client = AppleSimulators(env)
         from mobile_build.select_ios_sdk import choose
         sdk = subprocess.check_output(['xcrun', '--sdk', 'iphonesimulator', '--show-sdk-version'], env=env, text=True, timeout=30).strip()
@@ -638,7 +640,7 @@ class LogisticsProject:
                           timeout=180, environment=env, always=True, kind='cleanup', dependencies=(kind,)))
             previous_cleanup = kind+'-cleanup'
         pin = json.loads((self.root / 'logistics_build/mobile_runtime_tools.json').read_text())['cpython']
-        cache = self.private / ('cpython-ios-' + pin['revision'])
+        cache = cpython_cache(pin['revision'], ios=True)
         core = (python, '-m', 'logistics_build.ios_runtime')
         lease = leases / 'runtime-lease.json'
         report = run / 'runtime' / 'result.json'
@@ -663,8 +665,8 @@ class LogisticsProject:
                 raise ValueError('Local iOS development builds require macOS.')
             if pattern:
                 raise ValueError('A development build does not select test filenames.')
-            env = dict(env, PATH=str(self.mobile/'.tools/go/bin')+os.pathsep+env.get('PATH',os.environ.get('PATH','')),
-                       PIP_FIND_LINKS=str(self.mobile/'.tools/release-wheels'))
+            env = dict(env, PATH=str(go_bin())+os.pathsep+env.get('PATH',os.environ.get('PATH','')),
+                       PIP_FIND_LINKS=str(release_wheels()))
             if options['tools.xcode']:
                 env['DEVELOPER_DIR'] = options['tools.xcode']
             report = workspace / ('build-' + uuid4().hex) / 'build.json'
@@ -713,8 +715,8 @@ class LogisticsProject:
                 env.update(ANDROID_HOME=options['tools.android_sdk'], ANDROID_SDK_ROOT=options['tools.android_sdk'])
             if options['tools.java']:
                 env['JAVA_HOME'] = options['tools.java']
-            env['PATH'] = str(self.mobile / '.tools/go/bin') + os.pathsep + env.get('PATH', os.environ.get('PATH', ''))
-            env['PIP_FIND_LINKS'] = str(self.mobile / '.tools/release-wheels')
+            env['PATH'] = str(go_bin()) + os.pathsep + env.get('PATH', os.environ.get('PATH', ''))
+            env['PIP_FIND_LINKS'] = str(release_wheels())
             module = ('testflight_deploy' if target == 'ios' else
                       'play_deploy' if operation == 'Prepare Google Play' else 'firebase_deploy')
             if operation == 'Prepare Google Play' and os.environ.get('LOGISTICS_MANAGER_CHECKOUT'):
@@ -766,14 +768,14 @@ class LogisticsProject:
         source = identity(self.root)
         from build_manager.profiles import save_profile
         values, origins = manager_settings.settings(self.mobile)
-        reference = self.private / 'verification' / 'settings' / (uuid4().hex + '.json')
+        reference = self.root / VERIFICATION / 'settings' / (uuid4().hex + '.json')
         save_profile(reference, values, allowed=manager_settings.defaults(self.mobile))
         source['effective_settings'] = dict(values=values, origins=origins)
         environment = dict(LOGISTICS_MANAGER_PROFILE=str(reference), LOGISTICS_MANAGER_ACCOUNT_DEFAULTS='{}')
         command = (str(self.interpreter), '-m', 'logistics_build.build_project', 'verify', '--root', str(self.root))
         return Plan('Logistics', 'Read-only connection verification', source,
                     (Phase('verify-settings', command, str(self.root), timeout=120, kind='inspect', environment=environment),),
-                    str(self.private / 'verification'), effect='inspect')
+                    str(self.root / VERIFICATION), effect='inspect')
 
 
 def declare_resources(plan, target):
@@ -830,7 +832,7 @@ def main():
         from mobile_build.deployment.testflight_external import Client, credentials, settings, target
         target(Client(credentials()), settings())
         from mobile_build.deployment.firebase_deploy import preflight
-        firebase = args.root / 'mobile_build/.tools/firebase'
+        firebase = firebase_cli()
         cli = str(firebase) if firebase.is_file() else shutil.which('firebase')
         if not cli:
             raise ValueError('Firebase CLI is missing; install it before verifying a connection.')

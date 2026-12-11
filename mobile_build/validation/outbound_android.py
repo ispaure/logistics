@@ -19,6 +19,7 @@ import shutil
 import sys
 from urllib.parse import unquote
 
+from logistics_build.locations import go_bin
 from logistics_build.build_retention import scratch
 from mobile_build.deployment import manager_settings
 from mobile_build.tools import stage
@@ -41,7 +42,7 @@ def run(output):
         environment = dict(os.environ, ANDROID_HOME=sdk, ANDROID_SDK_ROOT=sdk, JAVA_HOME=java,
                            GOCACHE=str(work / 'go-cache'), LOGISTICS_DEPLOY_WORKSPACE=str(work))
         environment['PATH'] = os.pathsep.join((str(Path(sys.executable).parent),
-            str(ROOT / 'mobile_build/.tools/go/bin'), environment['PATH']))
+            str(go_bin()), environment['PATH']))
         os.environ.update(environment)
         receiver = build_fixture(work, sdk, java, output, source=ROOT / 'mobile_build/native_tests/android/outbound',
                                  package=PACKAGE, activity='OutgoingReceiver', artifact='receiver')

@@ -28,7 +28,7 @@ from logistics_build.build_retention import (clean, clean_builds, compiler_cache
                                             prune_device_workspaces,
                                             prune_legacy_android_payloads, prune_packaged_device_caches,
                                             scratch, snapshot_intermediates,
-                                            storage_inventory)
+                                            storage_groups, storage_inventory)
 from logistics_build.device_workspace_paths import DEVICE_WORKSPACES, LEGACY_DEVICE_WORKSPACES
 from build_manager.locking import workspace_lock
 from build_manager.retention import durable_hold, lease
@@ -108,6 +108,23 @@ class BuildRetentionTests(unittest.TestCase):
             self.assertTrue(all((workspaces[0] / filename).is_file()
                                 for filename in ('runtime.json', 'runtime.log', 'validated-test.apk')))
 
+    def test_run_state_uses_tmp_build_and_still_retires_legacy_roots(self):
+        from logistics_build.locations import LEGACY_SNAPSHOTS, SNAPSHOTS, snapshot_path
+        with TemporaryDirectory() as directory:
+            root = Path(directory).resolve()
+            fingerprint = 'b' * 64
+            self.assertEqual(snapshot_path(root, fingerprint), root / SNAPSHOTS / fingerprint)
+            legacy = root / LEGACY_SNAPSHOTS / fingerprint
+            legacy.mkdir(parents=True)
+            (legacy / '.manager-source.json').write_text('{}')
+            # An existing legacy snapshot is reused until retention retires it.
+            self.assertEqual(snapshot_path(root, fingerprint), legacy)
+            groups = storage_groups(root)
+            self.assertEqual(groups['Source snapshots']['root'], root / LEGACY_SNAPSHOTS)
+            self.assertEqual(groups['Source snapshots / tmp']['root'], root / SNAPSHOTS)
+            self.assertEqual(groups['Android emulator runs / tmp']['root'], root / EMULATOR_RUN_DIRECTORY)
+            self.assertIn('.tools', groups['Android emulator runs']['root'].parts)
+
     def test_emulator_run_workspaces_keep_newest_pinned_held_and_recent(self):
         with TemporaryDirectory() as directory:
             root = Path(directory).resolve()
@@ -132,16 +149,16 @@ class BuildRetentionTests(unittest.TestCase):
             unowned.mkdir()
             (pinned / '.keep').touch()
             durable_hold(held, 'fixture')
-            rows = {row['path']: row for row in storage_inventory(root) if row['group'] == 'Android emulator runs'}
+            rows = {row['path']: row for row in storage_inventory(root) if row['group'] == 'Android emulator runs / tmp'}
             self.assertNotIn(str(unowned), rows)
             self.assertEqual(rows[str(recent)]['protected'], 'Recently written')
             self.assertTrue(rows[str(pinned)]['protected'] and rows[str(held)]['protected'])
             self.assertFalse(rows[str(expired[0])]['protected'])
-            self.assertFalse(delete_storage(root, {'Android emulator runs': [recent.name, pinned.name]})['removed'])
+            self.assertFalse(delete_storage(root, {'Android emulator runs / tmp': [recent.name, pinned.name]})['removed'])
             # The recent run counts toward the newest three, so the oldest of the rest expires too.
             self.assertEqual(sorted(clean(root, apply=True)), sorted(map(str, (*expired, newest[0]))))
             self.assertTrue(all(path.is_dir() for path in (pinned, held, recent, unowned, *newest[1:])))
-            self.assertEqual(delete_storage(root, {'Android emulator runs': [newest[1].name]})['removed'],
+            self.assertEqual(delete_storage(root, {'Android emulator runs / tmp': [newest[1].name]})['removed'],
                              [str(newest[1])])
 
     def test_device_workspace_age_and_protection_across_roots(self):

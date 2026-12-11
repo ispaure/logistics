@@ -25,6 +25,7 @@ import signal
 import subprocess
 import sys
 from uuid import uuid4
+from logistics_build.locations import go_bin, release_wheels
 
 MAIN_BUNDLE = 'io.github.ispaure.logisticsmobile'
 QA_BUNDLE = 'io.github.ispaure.logisticsinboxqa'
@@ -302,8 +303,8 @@ def plan(project, target, source, snapshot, workspace, options, environment):
     from logistics_build.test_environments import load, runtime_id, android_image
     settings = load(snapshot)
     env = dict(environment, LOGISTICS_STORAGE_OWNER_ROOT=str(project.root),
-               PATH=str(project.mobile / '.tools/go/bin') + os.pathsep + os.environ.get('PATH', ''),
-               PIP_FIND_LINKS=str(project.mobile / '.tools/release-wheels'),
+               PATH=str(go_bin()) + os.pathsep + os.environ.get('PATH', ''),
+               PIP_FIND_LINKS=str(release_wheels()),
                GOTOOLCHAIN='local', GOTELEMETRY='off')
     if options['tools.xcode']:
         env['DEVELOPER_DIR'] = options['tools.xcode']

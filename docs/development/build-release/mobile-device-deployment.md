@@ -3,7 +3,8 @@
 Use [manager delivery](operator/workflows.md) → Dev devices and select saved recipients. The low-level helper is `mobile_build/deployment/device_tools.py`. Set up [verified native prerequisites](build-manager.md#project-owned-native-prerequisite-setup), then expose the pure langdetect wheel to binary-only child installers:
 
 ```sh
-export PIP_FIND_LINKS="$PWD/mobile_build/.tools/release-wheels"
+TOOLS="$(mobile_build/.venv/bin/python -c 'from logistics_build.locations import tools_directory; print(tools_directory())')"
+export PIP_FIND_LINKS="$TOOLS/release-wheels"
 ```
 
 ## Reuse a verified Release archive

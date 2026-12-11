@@ -19,6 +19,7 @@ import subprocess
 import sys
 
 from commonUtils.runtime.streams import file_sha256
+from logistics_build.locations import go_bin, release_wheels
 
 HOST_SUITES = {'commonutils', 'logistics', 'portable-contracts', 'desktop-ui', 'mobile-host', 'release-tooling', 'manager-contracts', 'compression-parity'}
 
@@ -105,11 +106,11 @@ def host_environment(phase, source):
     mobile = Path(mobile_python).parents[2]
     if mobile.name != 'mobile_build':
         return dict(phase.environment)
-    tool_paths = [str(mobile / '.tools/go/bin')]
+    tool_paths = [str(go_bin())]
     if node := phase.environment.get('LOGISTICS_NODE'):
         tool_paths.append(str(Path(node).parent))
     env = dict(phase.environment, LOGISTICS_REQUIRE_LOCALCRYPT_TESTS='1',
-               PIP_FIND_LINKS=str(mobile / '.tools/release-wheels'),
+               PIP_FIND_LINKS=str(release_wheels()),
                PATH=os.pathsep.join((*tool_paths, os.environ.get('PATH', ''))),
                GRADLE_OPTS='-Dorg.gradle.daemon=false')
     for setting, variable in (('tools.xcode', 'DEVELOPER_DIR'), ('tools.android_sdk', 'ANDROID_HOME'),

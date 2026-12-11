@@ -244,6 +244,7 @@ class PackageTests(unittest.TestCase):
             'logistics_build/manager_bridge.py',
             'logistics_build/tooling_bootstrap.py',
             'logistics_build/device_workspace_paths.py',
+            'logistics_build/locations.py',
             'logistics_build/native_tooling.py',
             'logistics_build/native_tooling.json',
         }

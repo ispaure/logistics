@@ -772,8 +772,9 @@ def _suite_workspace(workspace):
     from build_manager.retention import linked
 
     workspace = Path(workspace).absolute()
-    suffix = ('mobile_build', '.tools', 'build-manager', 'workspaces', 'android')
-    require(workspace.parent.parts[-len(suffix):] == suffix
+    suffixes = (('tmp', 'build', 'workspaces', 'android'),
+                ('mobile_build', '.tools', 'build-manager', 'workspaces', 'android'))
+    require(any(workspace.parent.parts[-len(suffix):] == suffix for suffix in suffixes)
             and re.fullmatch(r'incoming-[a-f0-9]{32}', workspace.name)
             and '..' not in workspace.parts
             and not any(linked(path) for path in (workspace, *workspace.parents)),

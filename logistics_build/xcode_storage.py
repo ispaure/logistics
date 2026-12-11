@@ -51,12 +51,14 @@ def workspace(path):
 
 
 def source_snapshot(project, source):
-    parent = project / 'mobile_build/.tools/build-manager/snapshots'
-    try:
-        name = source.relative_to(parent).parts[0]
-    except (ValueError, IndexError):
-        return None
-    return parent / name if re.fullmatch('[0-9a-f]{64}', name) else None
+    from logistics_build.locations import snapshot_parents
+    for parent in snapshot_parents(project):
+        try:
+            name = source.relative_to(parent).parts[0]
+        except (ValueError, IndexError):
+            continue
+        return parent / name if re.fullmatch('[0-9a-f]{64}', name) else None
+    return None
 
 
 def owned_workspace(project, source):

@@ -115,11 +115,13 @@ def directory_groups(root):
 
 def simulator_records(root):
     root = Path(root).absolute()
-    workspace = private(root) / 'workspaces/ios'
+    from logistics_build.locations import run_workspace_parents
     # Existing leases prove a unique session identity; never infer ownership
     # from a global simulator's display name alone.
     records = {}
-    if workspace.is_dir() and not any(linked(p) for p in (workspace, *workspace.parents)):
+    for workspace in run_workspace_parents(root, 'ios'):
+        if not workspace.is_dir() or any(linked(p) for p in (workspace, *workspace.parents)):
+            continue
         for lease in workspace.glob('simulators-*/*-lease.json'):
             if any(linked(p) for p in (lease, lease.parent)):
                 continue

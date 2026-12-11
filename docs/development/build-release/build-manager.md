@@ -129,7 +129,7 @@ those layouts, preview with `python -m logistics_build.build_retention --coalesc
 Add `--apply` to coalesce the verified copies. Different packages, active runs,
 pinned runs and files on volumes without clone support keep their existing storage.
 
-New independent Android Debug and supported iOS Build recipes use `tmp/build/mobile/<platform>/`. Older and mixed-signing recipes can use `mobile_build/.tools/build-manager/workspaces/devices/`; old iOS runners can build in snapshots. Known compiler caches also use `tmp/cache/compiler/` and marked legacy roots. Keep artifact references with their actual workspace. Replan expired inputs.
+New independent Android Debug and supported iOS Build recipes use `tmp/build/mobile/<platform>/`. Source snapshots use `tmp/build/snapshots/`, run workspaces `tmp/build/workspaces/` and verification copies `tmp/build/verification/`. Older and mixed-signing recipes can use `mobile_build/.tools/build-manager/workspaces/devices/`; old iOS runners can build in snapshots. Retention still reuses and retires snapshots and runs under the legacy `mobile_build/.tools/build-manager/` roots. Known compiler caches also use `tmp/cache/compiler/` and marked legacy roots. Keep artifact references with their actual workspace. Replan expired inputs.
 
 From the repository root:
 
@@ -148,9 +148,11 @@ Copy needed evidence to ignored `tmp/test-results/<run-id>/` before exit. New ma
 
 ### Project-owned native prerequisite setup
 
-After `python3 dev.py setup desktop` and `python3 dev.py setup mobile`, choose **Project tooling → Update project tooling…** or run `python -m build_manager.cli tooling --project NAME --update --confirm`. On supported hosts this prepares verified Go 1.26.9 and the pure langdetect 1.0.9 wheel from `native_tooling.json`. Xcode/SDK, Java and signing have separate setup. Preserve an exact existing Go selection. Move conflicting Go or unverified legacy wheel contents aside under the guarded tooling lock before repair. Use [tooling readiness and repair](operator/setup.md#project-tooling-readiness-and-repair) for environment recovery.
+After `python3 dev.py setup desktop` and `python3 dev.py setup mobile`, choose **Project tooling → Update project tooling…** or run `python -m build_manager.cli tooling --project NAME --update --confirm`. On supported hosts this prepares verified Go 1.26.9 and the pure langdetect 1.0.9 wheel from `native_tooling.json`. Xcode/SDK, Java and signing have separate setup.
 
-To preserve a legacy unverified wheel folder, run the guarded move from the root. On Windows change the child interpreter to `mobile_build/.venv/Scripts/python.exe`. Then rerun the tooling update.
+Re-downloadable toolchains live outside the checkout, in the per-user cache the Manager assigns to the project: `~/Library/Caches/BuildDeploymentManager/tools/io.github.ispaure.logistics/` on macOS, `$XDG_CACHE_HOME/BuildDeploymentManager/tools/…` on Linux and `%LOCALAPPDATA%\Cache\BuildDeploymentManager\tools\…` on Windows. It holds Go (`go/`), the wheel (`release-wheels/`), the Firebase CLI (`firebase`), the mobile CPython runtime caches (`cpython-*`). The Android SDK is shared with other projects, so it stays at the standard `~/Library/Android/sdk` and is selected through the `tools.android_sdk` setting. Worktrees share it, and `logistics_build/locations.py` resolves it; `LOGISTICS_TOOLS_DIRECTORY` overrides it for tests. The operating system may clear caches under storage pressure, so a missing toolchain is reinstalled by the tooling update. Counters and records such as `ios-build.json`, `profile.json`, `test-devices.json` and `android-sdk.json` stay in the checkout's `mobile_build/.tools/`. Preserve an exact existing Go selection. Move conflicting Go or unverified legacy wheel contents aside under the guarded tooling lock before repair. Use [tooling readiness and repair](operator/setup.md#project-tooling-readiness-and-repair) for environment recovery.
+
+To preserve a legacy unverified wheel folder from an older checkout layout, run the guarded move from the root. On Windows change the child interpreter to `mobile_build/.venv/Scripts/python.exe`. Then rerun the tooling update.
 
 ```sh
 python3 -m logistics_build.tooling_bootstrap sync --venv mobile_build/.venv -- \
@@ -159,7 +161,7 @@ from pathlib import Path
 from uuid import uuid4
 from logistics_build.tooling_bootstrap import owned_path
 root = Path.cwd().resolve()
-source = root / "mobile_build/.tools/release-wheels"
+source = root / "mobile_build/.tools/release-wheels"  # legacy in-checkout location
 target = root / "tmp" / ("native-wheels-preserved-" + uuid4().hex)
 if not all(owned_path(root, path) for path in (source, target)) or not source.is_dir():
     raise SystemExit("Preserve the existing linked or missing path separately; no changes made.")

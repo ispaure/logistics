@@ -153,7 +153,8 @@ def device_group(root, platform, directory=LEGACY_DEVICE_WORKSPACES):
     return dict(root=parent, eligible=eligible, lock_path=lambda p: p / 'operation.lock', ownership_files=('recipe.json',))
 
 
-EMULATOR_RUN_DIRECTORY = 'mobile_build/.tools/build-manager/workspaces/android'
+EMULATOR_RUN_DIRECTORY = 'tmp/build/workspaces/android'
+LEGACY_EMULATOR_RUN_DIRECTORY = 'mobile_build/.tools/build-manager/workspaces/android'
 EMULATOR_RUN_BUDGET = 2 * GIB
 EMULATOR_RUN_GRACE = 60 * 60
 
@@ -195,9 +196,26 @@ def emulator_run_protection(path):
     return ''
 
 
-def emulator_run_group(root):
-    return dict(root=Path(root) / EMULATOR_RUN_DIRECTORY, eligible=emulator_run,
+def emulator_run_group(root, directory=EMULATOR_RUN_DIRECTORY):
+    return dict(root=Path(root) / directory, eligible=emulator_run,
                 protection=emulator_run_protection)
+
+
+def emulator_run_groups(root):
+    # Legacy selections keep their original group ID; the tmp root adds a suffix.
+    return {'Android emulator runs': emulator_run_group(root, LEGACY_EMULATOR_RUN_DIRECTORY),
+            'Android emulator runs / tmp': emulator_run_group(root)}
+
+
+def snapshot_group(parent):
+    return dict(root=parent, eligible=owned_snapshot, ownership_files=('.manager-source.json',),
+                protection=snapshot_native_activity, lock_path=lambda p: p.with_suffix('.lock'))
+
+
+def snapshot_groups(root):
+    from logistics_build.locations import snapshot_parents
+    new, legacy = snapshot_parents(root)
+    return {'Source snapshots': snapshot_group(legacy), 'Source snapshots / tmp': snapshot_group(new)}
 
 
 def device_groups(root, platform):
@@ -338,7 +356,12 @@ def prune_packaged_device_caches(groups, *, apply=False):
 
 
 def snapshot_intermediates(root, *, expiring=()):
-    parent = Path(root) / 'mobile_build/.tools/build-manager/snapshots'
+    from logistics_build.locations import snapshot_parents
+    for parent in snapshot_parents(root):
+        yield from _snapshot_intermediates(parent, expiring)
+
+
+def _snapshot_intermediates(parent, expiring):
     if not parent.is_dir() or any(linked(p) for p in (parent, *parent.parents)):
         return
     for snapshot in sorted(parent.iterdir()):
@@ -425,19 +448,18 @@ def clean(root=ROOT, *, apply=False, snapshots=True, warnings=None):
                          grace_days=1/24, apply=apply)
     removed += prune(mobile / 'build', eligible=reviewed_output, ownership_files=(OUTPUT_MARKER,), age_days=5, apply=apply)
     if snapshots:
-        expired_snapshots = prune(mobile / '.tools/build-manager/snapshots',
-                                  eligible=owned_snapshot, ownership_files=('.manager-source.json',),
-                                  age_days=1, max_bytes=SNAPSHOT_BUDGET, grace_days=1/24,
-                                  apply=apply, protection=snapshot_native_activity,
-                                  lock_path=lambda p: p.with_suffix('.lock'))
+        expired_snapshots = []
+        for spec in snapshot_groups(root).values():
+            expired_snapshots += prune(**spec, age_days=1, max_bytes=SNAPSHOT_BUDGET, grace_days=1/24, apply=apply)
         removed += expired_snapshots
         expired_devices = []
         for platform in ('ios', 'android'):
             expired_devices += prune_device_workspaces(root, platform, apply=apply)
         removed += expired_devices
         removed += prune_legacy_android_payloads(root, apply=apply)
-        removed += prune(**emulator_run_group(root), keep=3, age_days=1, max_bytes=EMULATOR_RUN_BUDGET,
-                         grace_days=EMULATOR_RUN_GRACE / 86400, last_used=emulator_run_access, apply=apply)
+        for spec in emulator_run_groups(root).values():
+            removed += prune(**spec, keep=3, age_days=1, max_bytes=EMULATOR_RUN_BUDGET,
+                             grace_days=EMULATOR_RUN_GRACE / 86400, last_used=emulator_run_access, apply=apply)
         expired_devices = set(map(Path, expired_devices))
         device_caches = [(group, spec) for group, spec in device_intermediates(root)
                          if spec['root'] not in expired_devices]
@@ -595,13 +617,11 @@ def storage_groups(root=ROOT):
         'Android / Firebase': dict(root=mobile / 'build/firebase', eligible=lambda p: p.name.isdigit()),
         'Android / Google Play': dict(root=mobile / 'build/play', eligible=lambda p: p.name.isdigit()),
         'Reviewed build outputs': dict(root=mobile / 'build', eligible=reviewed_output, ownership_files=(OUTPUT_MARKER,)),
-        'Source snapshots': dict(root=mobile / '.tools/build-manager/snapshots',
-            eligible=owned_snapshot, ownership_files=('.manager-source.json',),
-            protection=snapshot_native_activity, lock_path=lambda p: p.with_suffix('.lock')),
+        **snapshot_groups(root),
         **device_groups(root, 'ios'),
         **device_groups(root, 'android'),
         **scratch_groups(root),
-        'Android emulator runs': emulator_run_group(root),
+        **emulator_run_groups(root),
     }
     groups.update(device_intermediates(root))
     groups.update(snapshot_intermediates(root))

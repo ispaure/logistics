@@ -20,6 +20,7 @@ from uuid import uuid4
 from build_manager.native_commands import command
 from build_manager.retention import linked
 from logistics_build.device_workspace_paths import DEVICE_WORKSPACES
+from logistics_build.locations import snapshot_parents
 from logistics_build.mobile_payload import stage_payload
 from mobile_build.deployment.deployment_paths import prepare_workspace
 
@@ -36,7 +37,7 @@ def build_paths(root, workspace, result):
     owner = workspace.parents[4]
     if (workspace.parent != owner / DEVICE_WORKSPACES / 'ios'
             or not re.fullmatch('[0-9a-f]{32}', workspace.name)
-            or root.parent != owner / 'mobile_build/.tools/build-manager/snapshots'
+            or root.parent not in snapshot_parents(owner)
             or result != workspace / 'build.json'):
         raise ValueError('Simulator build paths do not match the owned workspace.')
     recipe = workspace / 'recipe.json'

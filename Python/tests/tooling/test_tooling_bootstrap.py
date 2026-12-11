@@ -231,7 +231,7 @@ class ToolingBootstrapTests(TestCase):
         repo = Path(tooling.__file__).resolve().parents[1]
         package = self.root / 'logistics_build'
         package.mkdir()
-        for name in ('manager_bridge.py', 'tooling_bootstrap.py', 'device_workspace_paths.py',
+        for name in ('manager_bridge.py', 'tooling_bootstrap.py', 'device_workspace_paths.py', 'locations.py',
                      'native_tooling.py', 'native_tooling.json'):
             shutil.copy2(repo / 'logistics_build' / name, package / name)
         for action, values in [('tooling_status', {}), ('tooling_update', {'confirmed': False})]:
@@ -454,7 +454,7 @@ class ToolingBootstrapTests(TestCase):
         repo = Path(tooling.__file__).resolve().parents[1]
         package = self.root / 'logistics_build'
         package.mkdir()
-        for name in ('manager_bridge.py', 'tooling_bootstrap.py', 'device_workspace_paths.py',
+        for name in ('manager_bridge.py', 'tooling_bootstrap.py', 'device_workspace_paths.py', 'locations.py',
                      'native_tooling.py', 'native_tooling.json'):
             shutil.copy2(repo / 'logistics_build' / name, package / name)
         (package / 'build_project.py').write_text(

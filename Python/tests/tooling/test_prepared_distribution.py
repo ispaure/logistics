@@ -23,12 +23,14 @@ from unittest.mock import patch
 from logistics_build.distribute_prepared import reviewed,distribute
 from build_manager.providers import ProviderOutcomeUnknown
 from mobile_build.deployment import firebase_deploy
+from logistics_build.locations import TOOLS_ENVIRONMENT
 
 
 class PreparedDistributionTests(unittest.TestCase):
     def firebase_fixture(self, root):
         apk=root/'app.apk';apk.write_bytes(b'synthetic artifact')
         (root/'.tools').mkdir();(root/'.tools/firebase').touch()
+        os.environ[TOOLS_ENVIRONMENT]=str(root/'.tools');self.addCleanup(os.environ.pop,TOOLS_ENVIRONMENT,None)
         destination=dict(app_id='other-app',group='testers',bundle_id=firebase_deploy.android.BUNDLE)
         data=dict(provider='Firebase',apk=str(apk),apk_sha256=hashlib.sha256(apk.read_bytes()).hexdigest(),destination=destination)
         report=root/'prepared.json';report.write_text(json.dumps(data))

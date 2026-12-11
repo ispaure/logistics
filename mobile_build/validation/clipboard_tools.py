@@ -15,6 +15,7 @@ import os
 from pathlib import Path
 import shutil
 
+from logistics_build.locations import go_bin
 from logistics_build.build_retention import scratch
 from mobile_build.deployment import manager_settings
 from mobile_build.tools import stage
@@ -36,7 +37,7 @@ def main():
         options['android.image'] = args.android_image
     env = dict(os.environ, DEVELOPER_DIR=options['tools.xcode'], ANDROID_HOME=options['tools.android_sdk'],
                ANDROID_SDK_ROOT=options['tools.android_sdk'], JAVA_HOME=options['tools.java'])
-    env['PATH'] = str(focused.REPO / 'mobile_build/.tools/go/bin') + os.pathsep + env['PATH']
+    env['PATH'] = str(go_bin()) + os.pathsep + env['PATH']
     os.environ.update(env)
     with scratch(focused.REPO) as workspace:
         os.environ['LOGISTICS_DEPLOY_WORKSPACE'] = env['LOGISTICS_DEPLOY_WORKSPACE'] = str(workspace)

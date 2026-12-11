@@ -15,7 +15,7 @@ The helper recognizes `ANDROID_HOME`, `ANDROID_SDK_ROOT` and `BRIEFCASE_HOME`. I
 
 ## Firebase setup and counter compatibility
 
-Select Firebase delivery for the signed APK and configured Friends group. Configure app and destination in `mobile_build/firebase-distribution.json`. The helper installs the official CLI in ignored `.tools/`, checks existing package identity and resolves the group alias. From the root:
+Select Firebase delivery for the signed APK and configured Friends group. Configure app and destination in `mobile_build/firebase-distribution.json`. The helper installs the official CLI in the [per-user tools cache](build-manager.md#project-owned-native-prerequisite-setup), checks existing package identity and resolves the group alias. From the root:
 
 ```sh
 mobile_build/.venv/bin/python -m mobile_build.deployment.firebase_deploy --login

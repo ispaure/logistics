@@ -47,14 +47,15 @@ def distribute(report,receipt):
         env=dict(os.environ,TESTFLIGHT_UPLOAD='1')
     elif provider=='Firebase':
         from build_manager.firebase import FirebaseCLI
-        from mobile_build.deployment.firebase_deploy import ROOT,preflight
+        from mobile_build.deployment.firebase_deploy import preflight
+        from logistics_build.locations import firebase_cli,tools_directory
         apk=Path(data['apk'])
         if file_sha256(apk)!=data['apk_sha256']:raise ValueError('Reviewed APK changed.')
-        local=ROOT/'.tools/firebase';cli=str(local) if local.is_file() else shutil.which('firebase')
+        local=firebase_cli();cli=str(local) if local.is_file() else shutil.which('firebase')
         if not cli:raise ValueError('Install Firebase CLI explicitly before distribution.')
         config,group=preflight(cli,allow_login=False)
         if config!=data['destination']:raise ValueError('Reviewed Firebase destination changed.')
-        transport=FirebaseCLI(cli,ROOT/'.tools',environment=dict(os.environ))
+        transport=FirebaseCLI(cli,tools_directory(),environment=dict(os.environ))
     elif provider=='Google Play':
         from mobile_build.deployment.play_deploy import destination,service_account
         from mobile_build.deployment.play_client import google_play

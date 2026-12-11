@@ -23,6 +23,7 @@ import time
 from uuid import uuid4
 
 from build_manager.apple_simulators import AppleSimulators
+from logistics_build.locations import go_bin
 from logistics_build.build_retention import scratch
 from logistics_build.incoming_acceptance import ios_apps
 from logistics_build.ios_backend import bundle_digest
@@ -178,7 +179,7 @@ def run(output):
     with scratch(ROOT) as work:
         env = dict(os.environ, LOGISTICS_DEPLOY_WORKSPACE=str(work),
                    PATH=os.pathsep.join((str(Path(sys.executable).parent),
-                       str(ROOT / 'mobile_build/.tools/go/bin'), os.environ['PATH'])),
+                       str(go_bin()), os.environ['PATH'])),
                    GOCACHE=str(work / 'go-cache'), DEVELOPER_DIR=options['tools.xcode'])
         os.environ.update(env)
         payload = work / 'payload'

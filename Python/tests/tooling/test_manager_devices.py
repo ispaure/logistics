@@ -25,6 +25,7 @@ from unittest.mock import patch, Mock
 from commonUtils.runtime.streams import file_sha256
 from logistics_build import manager_devices as devices
 from logistics_build.build_project import LogisticsProject
+from logistics_build.locations import TOOLS_ENVIRONMENT
 from logistics_build.manager_journeys import PlanningContext
 
 
@@ -46,6 +47,8 @@ class ManagerDeviceTests(unittest.TestCase):
         self.temp = TemporaryDirectory(); self.addCleanup(self.temp.cleanup)
         self.root = Path(self.temp.name); self.mobile = self.root / 'mobile_build'
         (self.mobile / '.tools').mkdir(parents=True)
+        self.tools = self.root / 'user-cache/tools'
+        patcher = patch.dict(os.environ, {TOOLS_ENVIRONMENT: str(self.tools)}); patcher.start(); self.addCleanup(patcher.stop)
         self.package = self.root / 'app.apk'; self.package.write_bytes(b'synthetic apk')
         self.saved = [dict(platform='Android', id='hardware-1', connection='usb-1', name='Tablet', online=False)]
         (self.mobile / '.tools/test-devices.json').write_text(json.dumps(self.saved))
@@ -94,7 +97,7 @@ class ManagerDeviceTests(unittest.TestCase):
                         android_signing=dict(mode='debug', certificate='a' * 64))]
         shared = Phase('release', (sys.executable, '-V'), str(self.root), artifacts=(str(self.report),))
         def snapshot(*args, **kwargs):
-            (project.private / 'snapshots/source/mobile_build').mkdir(parents=True, exist_ok=True)
+            (project.root / 'tmp/build/snapshots/source/mobile_build').mkdir(parents=True, exist_ok=True)
         with patch('logistics_build.build_snapshots.materialize', side_effect=snapshot):
             for release in (None, shared):
                 with self.subTest(shared=release is not None):
@@ -191,7 +194,7 @@ class ManagerDeviceTests(unittest.TestCase):
         source = dict(fingerprint='source', dirty=True, effective_settings=dict(values={'tools.mobile_python':sys.executable}))
         context = PlanningContext(str(project.root), 'working-tree', json.dumps(source))
         def snapshot(*args, **kwargs):
-            (project.private / 'snapshots/source/mobile_build').mkdir(parents=True)
+            (project.root / 'tmp/build/snapshots/source/mobile_build').mkdir(parents=True)
         with patch('logistics_build.build_snapshots.materialize', side_effect=snapshot):
             plan = devices.make_plan(project, 'android', [dict(id='one',name='Phone',connection='one'), dict(id='two',name='Tablet',connection='two')], context,'working-tree')
         self.assertEqual([row.effect for row in plan.phases], ['build','inspect','deploy','inspect','deploy'])
@@ -208,7 +211,7 @@ class ManagerDeviceTests(unittest.TestCase):
         workspace = Path(plan.workspace)
         self.assertEqual(workspace.parent, project.root / 'tmp/build/mobile/android')
         self.assertEqual(plan.resource_locks, (str(project.mobile / '.deploy-workspaces/deploy.lock'),))
-        self.assertEqual(Path(plan.phases[0].cwd), project.private / 'snapshots/source')
+        self.assertEqual(Path(plan.phases[0].cwd), project.root / 'tmp/build/snapshots/source')
         recipe = workspace / 'recipe.json'
         self.assertEqual(json.loads(recipe.read_text())['workspace'], str(workspace))
         self.assertEqual(plan.phases[0].argv[-4:], ('--recipe', str(recipe), '--sha256', file_sha256(recipe)))
@@ -217,9 +220,9 @@ class ManagerDeviceTests(unittest.TestCase):
         self.assertIn('one', plan.phases[1].argv); self.assertNotIn('two', plan.phases[1].argv)
         self.assertEqual(len(plan.phases[0].artifacts), 2)
         self.assertEqual(plan.phases[0].environment['PATH'].split(os.pathsep)[0],
-                         str(project.mobile / '.tools/go/bin'))
+                         str(self.tools / 'go/bin'))
         self.assertEqual(plan.phases[0].environment['PIP_FIND_LINKS'],
-                         str(project.mobile / '.tools/release-wheels'))
+                         str(self.tools / 'release-wheels'))
 
     def test_new_android_workspace_refuses_linked_parent(self):
         project = LogisticsProject(self.root)
@@ -391,7 +394,7 @@ class ManagerDeviceTests(unittest.TestCase):
         source = dict(fingerprint='source', dirty=False, effective_settings=dict(values={'tools.mobile_python':sys.executable}))
         context = PlanningContext(str(project.root), 'HEAD', json.dumps(source))
         shared = Phase('release', (sys.executable,'-V'), str(self.root), artifacts=(str(self.report),))
-        def snapshot(*args, **kwargs):(project.private / 'snapshots/source/mobile_build').mkdir(parents=True)
+        def snapshot(*args, **kwargs):(project.root / 'tmp/build/snapshots/source/mobile_build').mkdir(parents=True)
         with patch('logistics_build.build_snapshots.materialize', side_effect=snapshot):
             plan = devices.make_plan(project, 'android', self.data['targets'], context, 'HEAD', shared=shared)
         recipe = json.loads(Path(plan.phases[0].argv[plan.phases[0].argv.index('--recipe')+1]).read_text())

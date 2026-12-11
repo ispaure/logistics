@@ -26,6 +26,7 @@ import time
 
 from build_manager.locking import workspace_lock
 from build_manager.registry import config_directory
+from logistics_build.locations import go_bin
 from logistics_build.build_retention import scratch, remove_tree
 from logistics_build.build_snapshots import materialize
 from mobile_build.deployment import manager_settings
@@ -233,7 +234,7 @@ def main():
                 env = dict(os.environ, ANDROID_HOME=options['tools.android_sdk'], ANDROID_SDK_ROOT=options['tools.android_sdk'],
                     JAVA_HOME=options['tools.java'], LOGISTICS_DEPLOY_WORKSPACE=str(workspace),
                     XDG_CACHE_HOME=str(workspace / 'probe-tools'))
-                env['PATH'] = str(root / 'mobile_build/.tools/go/bin') + os.pathsep + env['PATH']
+                env['PATH'] = str(go_bin()) + os.pathsep + env['PATH']
                 os.environ.update(env)
                 runner.SOURCE = source
                 project = workspace / 'build/logisticsmobile/android/gradle'

@@ -19,6 +19,7 @@ from build_manager import Phase, Plan
 from build_manager.credentials import reject_secrets
 from build_manager.journeys import request, validate_plan
 from build_manager.workflows import EXTERNAL, transitive_dependency_ids
+from logistics_build.locations import RUN_WORKSPACES
 
 
 @dataclass(frozen=True)
@@ -289,7 +290,7 @@ class _JourneyBuilder:
     def build_plan(self, source):
         # Preparation-only work is intentionally not an external effect. All deliveries
         # carry explicit effects and retain the existing session/artifact-scoped review.
-        workspace = self.project.private / 'workspaces' / 'journeys' / uuid4().hex
+        workspace = self.project.root / RUN_WORKSPACES / 'journeys' / uuid4().hex
         secrets = tuple(dict.fromkeys(secret for plan in self.plans for secret in plan.secret_environment))
         # The executor chooses ready phases in plan order. Give mobile delivery
         # branches their worker slots before desktop work, including signing and

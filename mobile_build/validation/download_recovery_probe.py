@@ -342,7 +342,8 @@ def exercise(root, size, mode):
             server.socket = tls.wrap_socket(server.socket, server_side=True)
         if native:
             library = root/'bridge.dylib'
-            run(str(ROOT/'mobile_build/.tools/go/bin/go'), 'build', '-buildmode=c-shared', '-o', str(library), '.')
+            from logistics_build.locations import go_executable
+            run(str(go_executable()), 'build', '-buildmode=c-shared', '-o', str(library), '.')
             if mode == 'native-saved':
                 (root/'fixture-device-key').write_bytes(os.urandom(32))
         url = f'{"https" if webdav else "http"}://127.0.0.1:{server.server_port}/'

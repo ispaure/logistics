@@ -20,6 +20,7 @@ from unittest.mock import Mock,patch
 from commonUtils.testing.stages import TestStage
 from logistics_build.browser_tooling import environment as browser_environment
 from logistics_build.build_project import LogisticsProject
+from logistics_build.locations import TOOLS_ENVIRONMENT
 from logistics_build.test_environments import runtime_id
 
 TEST_STAGE=TestStage.REGRESSION
@@ -34,7 +35,8 @@ class NativeNodePathTests(unittest.TestCase):
         (self.snapshot/'test-environments.json').write_text(json.dumps(self.settings))
         self.project=LogisticsProject(ROOT);self.project.mobile=self.root/'owned-mobile';self.project.private=self.root/'private'
         self.node=self.root/'selected-node/bin'/('node.exe' if os.name=='nt' else 'node')
-        self.go=self.project.mobile/'.tools/go/bin'/('go.exe' if os.name=='nt' else 'go')
+        self.tools=self.root/'user-cache/tools';patcher=patch.dict(os.environ,{TOOLS_ENVIRONMENT:str(self.tools)});patcher.start();self.addCleanup(patcher.stop)
+        self.go=self.tools/'go/bin'/('go.exe' if os.name=='nt' else 'go')
         for path in (self.node,self.go):path.parent.mkdir(parents=True,exist_ok=True);path.touch();path.chmod(0o700)
         self.ambient=self.root/'ambient-empty';self.ambient.mkdir()
         java=self.root/'java/bin/java';java.parent.mkdir(parents=True);java.touch()

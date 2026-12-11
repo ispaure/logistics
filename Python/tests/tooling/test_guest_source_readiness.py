@@ -167,8 +167,8 @@ class GuestSourceReadinessTests(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError,'blocked'):
                     project.local_vm_plan('Test',target,dict(source),self.root/'work',options,None)
                 provider.return_value.selected.assert_called_once_with('fixture')
-                snapshot.assert_called_once_with(self.root,project.private/'snapshots/fixture','fixture',expected=source)
-                ensure.assert_called_once_with(self.root,project.private/'snapshots/fixture',str(self.target),source)
+                snapshot.assert_called_once_with(self.root,self.root/'tmp/build/snapshots/fixture','fixture',expected=source)
+                ensure.assert_called_once_with(self.root,self.root/'tmp/build/snapshots/fixture',str(self.target),source)
                 provider.return_value.start.assert_not_called()
                 provider.return_value.execute.assert_not_called()
                 provider.return_value.run_owned.assert_not_called()

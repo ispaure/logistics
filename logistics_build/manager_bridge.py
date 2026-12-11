@@ -28,6 +28,11 @@ def main():
     action = request.get('action')
     if not isinstance(action, str):
         raise ValueError('Unsupported bridge action.')
+    # The Manager names this project's per-user toolchain cache; phases inherit it.
+    # Stay stdlib-only here: bootstrap routing runs before project modules import.
+    tools = request.get('tools_directory')
+    if isinstance(tools, str) and Path(tools).is_absolute():
+        os.environ['LOGISTICS_TOOLS_DIRECTORY'] = tools  # locations.TOOLS_ENVIRONMENT
     # Setup remains available before the external SDK exists in this interpreter.
     if action in {'tooling_status', 'tooling_update'}:
         from logistics_build.tooling_bootstrap import handle

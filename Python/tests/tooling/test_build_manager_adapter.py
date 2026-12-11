@@ -259,7 +259,7 @@ class ManagerAdapterTests(unittest.TestCase):
             self.assertEqual(plan.source['linux_coverage'], 'fedora')
             self.assertEqual(plan.phases[-1].resources, {'host.parallels-vm:fedora-id': 1})
             provider.return_value.selected.assert_called_once_with('Synthetic Fedora')
-            self.assertTrue(all(phase.cwd == str(project.private / 'snapshots/fixture') for phase in plan.phases))
+            self.assertTrue(all(phase.cwd == str(project.root / 'tmp/build/snapshots/fixture') for phase in plan.phases))
             self.assertTrue(all(phase.artifacts for phase in plan.phases if phase.kind == 'test'))
             snapshot.assert_called_once()
         with patch('logistics_build.build_project.sys.platform', 'darwin'), patch('logistics_build.build_project.identity', return_value=source), patch('logistics_build.build_project.materialize') as snapshot, \

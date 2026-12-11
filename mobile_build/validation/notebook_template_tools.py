@@ -20,6 +20,7 @@ import shutil
 import subprocess
 from zipfile import ZipFile
 
+from logistics_build.locations import go_bin
 from logistics_build.build_retention import scratch
 from logistics_build.build_snapshots import materialize
 from mobile_build.deployment import manager_settings
@@ -126,7 +127,7 @@ def main():
     options, _ = manager_settings.settings(root / 'mobile_build')
     env = dict(os.environ, DEVELOPER_DIR=options['tools.xcode'], ANDROID_HOME=options['tools.android_sdk'],
                ANDROID_SDK_ROOT=options['tools.android_sdk'], JAVA_HOME=options['tools.java'])
-    env['PATH'] = str(root / 'mobile_build/.tools/go/bin') + os.pathsep + env['PATH']
+    env['PATH'] = str(go_bin()) + os.pathsep + env['PATH']
     os.environ.update(env)
     with scratch(root) as work:
         env['LOGISTICS_DEPLOY_WORKSPACE'] = os.environ['LOGISTICS_DEPLOY_WORKSPACE'] = str(work)

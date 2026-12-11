@@ -861,7 +861,8 @@ def run_suite(receiver, sender, workspace, output, *, profile='iphone', model, r
     workspace = Path(workspace).absolute()
     if (any(path.is_symlink() for path in (workspace, *workspace.parents))
             or not re.fullmatch(r'simulators-[0-9a-f]{32}', workspace.name)
-            or tuple(workspace.parent.parts[-4:]) != ('.tools', 'build-manager', 'workspaces', 'ios')):
+            or tuple(workspace.parent.parts[-4:]) not in {('.tools', 'build-manager', 'workspaces', 'ios'),
+                                                          ('tmp', 'build', 'workspaces', 'ios')}):
         raise ValueError('Choose a fresh workspace under the manager’s iOS simulator workspace directory.')
     scratch = Path(receiver['workspace']).resolve(strict=True)
     output = _output(output)

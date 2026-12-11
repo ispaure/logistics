@@ -26,11 +26,15 @@ import zipfile
 
 from logistics_build import native_tooling as owner
 from logistics_build import tooling_bootstrap as bootstrap
+from logistics_build.locations import TOOLS_ENVIRONMENT
 
 
 class NativeToolingTests(unittest.TestCase):
     def setUp(self):
         self.root = Path(self.enterContext(TemporaryDirectory())).resolve()
+        # Toolchains live in the per-user cache; isolate it inside the fixture.
+        self.tools = self.root / 'user-cache/tools'
+        self.enterContext(patch.dict(os.environ, {TOOLS_ENVIRONMENT: str(self.tools)}))
         self.mobile = self.root / 'mobile_build/.venv' / ('Scripts/python.exe' if os.name == 'nt' else 'bin/python')
         self.mobile.parent.mkdir(parents=True)
         self.mobile.touch()
@@ -60,7 +64,7 @@ class NativeToolingTests(unittest.TestCase):
         return path
 
     def prepared_wheel(self):
-        folder = self.root / 'mobile_build/.tools/release-wheels'
+        folder = self.tools / 'release-wheels'
         folder.mkdir(parents=True)
         wheel = self.wheel(folder)
         receipt = dict(schema=1, filename=wheel.name, source_sha256=self.spec['langdetect']['sha256'], wheel_sha256=owner.digest(wheel))
@@ -98,7 +102,7 @@ class NativeToolingTests(unittest.TestCase):
         self.assertTrue(result['ready'])
         self.assertEqual(len(self.downloads), 2)
         self.assertFalse(self.work.exists())
-        self.assertTrue((self.root / 'mobile_build/.tools/go' / owner.GO_MARKER).is_file())
+        self.assertTrue((self.tools / 'go' / owner.GO_MARKER).is_file())
         with patch.object(owner, 'download', side_effect=AssertionError('Unnecessary download')), \
                 patch.object(owner.subprocess, 'run', side_effect=self.command), \
                 patch('logistics_build.build_retention.scratch', side_effect=AssertionError('Ready state needs no scratch')):
@@ -110,7 +114,7 @@ class NativeToolingTests(unittest.TestCase):
         with patch.object(owner.urllib.request, 'urlopen', return_value=io.BytesIO(source)):
             with self.assertRaises(ValueError):
                 owner.download(record, self.work / 'download')
-        self.assertFalse((self.root / 'mobile_build/.tools/go').exists())
+        self.assertFalse((self.tools / 'go').exists())
 
     def test_archive_traversal_and_links_cannot_escape_scratch(self):
         for name, kind in [('../escape', tarfile.REGTYPE), ('go/bin/go', tarfile.SYMTYPE)]:
@@ -140,7 +144,7 @@ class NativeToolingTests(unittest.TestCase):
     def test_exact_external_go_selector_is_preserved_without_download(self):
         external = self.root / 'external'; (external / 'bin').mkdir(parents=True)
         (external / 'bin' / ('go.exe' if os.name == 'nt' else 'go')).touch()
-        selector = self.root / 'mobile_build/.tools/go'; selector.parent.mkdir(parents=True)
+        selector = self.tools / 'go'; selector.parent.mkdir(parents=True)
         selector.symlink_to(external, target_is_directory=True)
         self.prepared_wheel()
         with patch.object(owner.subprocess, 'run', side_effect=self.command), \
@@ -150,7 +154,7 @@ class NativeToolingTests(unittest.TestCase):
         self.assertFalse((external / owner.GO_MARKER).exists())
 
     def test_wrong_existing_go_and_unowned_wheel_paths_are_never_replaced(self):
-        selector = self.root / 'mobile_build/.tools/go'; selector.mkdir(parents=True)
+        selector = self.tools / 'go'; selector.mkdir(parents=True)
         keep = selector / 'personal'; keep.write_text('preserve')
         with patch.object(owner.subprocess, 'run', side_effect=OSError('wrong SDK')), \
                 patch.object(owner, 'download', side_effect=AssertionError('No download on conflict')):
@@ -213,12 +217,12 @@ class NativeToolingTests(unittest.TestCase):
                 patch.object(owner.subprocess, 'run', side_effect=failing):
             with self.assertRaises(subprocess.CalledProcessError):
                 owner.provision(self.root)
-        self.assertTrue((self.root / 'mobile_build/.tools/go' / owner.GO_MARKER).is_file())
-        self.assertFalse((self.root / 'mobile_build/.tools/release-wheels').exists())
+        self.assertTrue((self.tools / 'go' / owner.GO_MARKER).is_file())
+        self.assertFalse((self.tools / 'release-wheels').exists())
         self.assertFalse(self.work.exists())
 
     def test_unowned_wheel_directory_is_preserved_and_blocks_download(self):
-        folder = self.root / 'mobile_build/.tools/release-wheels'
+        folder = self.tools / 'release-wheels'
         folder.mkdir(parents=True); (folder / 'personal.whl').write_text('preserve')
         with patch.object(owner, 'go_status', return_value=dict(ready=True)), \
                 patch.object(owner, 'download', side_effect=AssertionError('No mutation')):
@@ -260,7 +264,7 @@ class NativeToolingTests(unittest.TestCase):
         self.assertEqual(set(self.spec['go']),{'darwin-arm64','darwin-amd64','linux-arm64','linux-amd64','windows-arm64','windows-amd64'})
 
     def test_project_selector_wins_over_an_unrelated_path_go(self):
-        selector=self.root/'mobile_build/.tools/go';selector.mkdir(parents=True)
+        selector=self.tools/'go';selector.mkdir(parents=True)
         with patch.object(owner.shutil,'which',side_effect=AssertionError('Do not fall back from explicit selector')), \
                 patch.object(owner.subprocess,'run',side_effect=OSError('Missing selected binary')):
             result=owner.go_status(self.root)
