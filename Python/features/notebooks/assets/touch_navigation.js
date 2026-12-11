@@ -47,8 +47,8 @@ function finishPageSwipe(gesture, event) {
   const dx = event.clientX-gesture.x, dy = event.clientY-gesture.y;
   // Keep this page change behind a stroke that is already being saved.
   const savingInk = state.pressure_stylus_only && queue.length && queue.every(action => action.op === 'stroke');
-  if ((busy && !savingInk) || gesture.index !== state.index || gesture.vertical || performance.now()-gesture.time >= 900 ||
-      Math.abs(dx) < 48 || Math.abs(dx) <= Math.abs(dy)*1.5) return false;
+  if ((busy && !savingInk) || gesture.index !== state.index || gesture.vertical || performance.now()-gesture.time >= 1000 ||
+      Math.abs(dx) < 40 || Math.abs(dx) <= Math.abs(dy)*1.2) return false;
   const index = state.index+(dx < 0 ? 1 : -1);
   if (index >= 0 && index < state.count) {
     hideSwipePage();
@@ -73,13 +73,15 @@ function pageTouchTarget(event) {
 document.addEventListener('pointerdown', event => {
   if (offeredPage !== null && !swipeAddPage.contains(event.target)) hideSwipePage();
   if (pageTouch && event.pointerId !== pageTouch.id) cancelPageTouch();
+  // A stale finger would otherwise block every later one-finger swipe.
+  if (pageTouchTarget(event)) clearStaleTouches(event);
   if (event.pointerType !== 'touch' || !pageTouchTarget(event) || penTouchBlocked() ||
       touchZoomBlocked || touchContacts.size || active !== null) return;
   // Finger drawing and explicit lasso/capture tools keep their editing gesture.
   if (event.target === canvas && (mode === 'select' || mode === 'capture' ||
       ($('finger').checked && !notebookLinkAt(event)))) return;
   pageTouch = {id: event.pointerId, x: event.clientX, y: event.clientY,
-    index: state.index, time: performance.now(), moved: false, vertical: false}
+    index: state.index, time: performance.now(), moved: false, vertical: false, horizontal: false}
 }, true);
 document.addEventListener('pointermove', event => {
   if (pageTouch?.id !== event.pointerId) return;
@@ -87,7 +89,11 @@ document.addEventListener('pointermove', event => {
   for (const sample of [...(event.getCoalescedEvents?.() || []), event]) {
     const dx = sample.clientX-gesture.x, dy = sample.clientY-gesture.y;
     if (Math.hypot(dx, dy) > 8) gesture.moved = true;
-    if (Math.abs(dy) > 12 && Math.abs(dy) > Math.abs(dx)*1.5) gesture.vertical = true
+    // Decide once: an early horizontal intent survives later vertical drift.
+    if (!gesture.horizontal && !gesture.vertical) {
+      if (Math.abs(dy) > 12 && Math.abs(dy) > Math.abs(dx)*1.5) gesture.vertical = true;
+      else if (Math.abs(dx) > 16 && Math.abs(dx) > Math.abs(dy)) gesture.horizontal = true
+    }
   }
   // Keep the first contact's actual position for a subsequent two-finger pan.
   if (touchContacts.has(event.pointerId)) touchContacts.set(event.pointerId, {x: event.clientX, y: event.clientY});

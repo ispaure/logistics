@@ -29,7 +29,7 @@ func localCryptRead(action string) bool {
 }
 
 func scopedOperation(action string) (context.Context, func()) {
-	if action == "remarkable_probe" || action == "remarkable_list" {
+	if action == "remarkable_probe" || action == "remarkable_list" || action == "remarkable_send_status" {
 		return context.WithTimeout(context.Background(), 30*time.Second)
 	}
 	if action == "protect_package" || action == "unprotect_package" || action == "file_archive" || action == "file_thumbnail" || action == "image_thumbnail" || action == "sd_publish" {
@@ -48,7 +48,7 @@ func scopedOperation(action string) (context.Context, func()) {
 	}
 	serial.Lock()
 	switch action {
-	case "import", "clear", "vault_open", "add_smb", "forget_package":
+	case "import", "clear", "vault_open", "add_smb", "remove_smb", "forget_package":
 		credentialScope.Lock()
 		ctx, stop := operation(action)
 		return ctx, func() { stop(); credentialScope.Unlock(); serial.Unlock() }

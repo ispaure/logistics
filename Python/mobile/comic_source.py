@@ -9,7 +9,9 @@ __maintainer__ = "Marc-André Voyer"
 __email__ = "marcandre.voyer@gmail.com"
 __status__ = "Production"
 
+from contextlib import contextmanager
 from commonUtils.runtime.resources.archives import LocalArchiveSource
+from commonUtils.runtime.resources.content import ProviderContent
 from services.documents.archive_access import NativeArchiveAccess
 
 
@@ -26,4 +28,32 @@ class LocalComicSource(NativeArchiveAccess, LocalArchiveSource):
             raise ValueError('Unsupported local archive operation.')
         with self.open(self.path) as stream:
             return self.client.request(action, fd=stream.fileno(), password=password or '', **values)
+
+
+class LocalPasswordContent(ProviderContent):
+    """Use the mobile native ZIP decoder for a protected ordinary file."""
+
+    def __init__(self, provider, path, *, password, cancelled):
+        self.local_archive = None
+        super().__init__(provider, path, password=password, cancelled=cancelled)
+        try:
+            from .browser_preview import local_image_bridge
+            self.local_archive = LocalComicSource(
+                self.provider.transfer_location(self.path), local_image_bridge(), password)
+            self.check()
+        except BaseException:
+            self.close()
+            raise
+
+    @contextmanager
+    def open_archive(self, path, password=None):
+        self.version(path)
+        archive = self.local_archive
+        with self.operation(), archive.open_archive(archive.path, password=password) as opened:
+            yield opened
+
+    def close(self):
+        if self.local_archive is not None:
+            self.local_archive.close()
+        super().close()
 

@@ -353,10 +353,12 @@ class LibraryPanels(LibraryConnections):
         else:
             self.open_note(path)
 
-    def reveal_folder(self, path):
-        self.reveal_path = path
-        self.split.widget(0).show()
-        self.panel_tabs.setCurrentWidget(self.files_panel)
+    def reveal_folder(self, path, *, frame=False):
+        """Expand to ``path``; ``frame`` centers it unselected without switching panels."""
+        self.reveal_path, self.reveal_frame = path, frame
+        if not frame:
+            self.split.widget(0).show()
+            self.panel_tabs.setCurrentWidget(self.files_panel)
         parts = PurePosixPath(path).relative_to(self.library.root or '.').parts
         parent = self.library.root
         for part in parts:
@@ -365,15 +367,28 @@ class LibraryPanels(LibraryConnections):
                 return
             parent = posixpath.join(parent, part)
             item = self.items.get(parent)
-            if item is not None:
+            if item is not None and (not frame or parent != path):
                 item.setExpanded(True)
             if self.progress.busy:
                 return
         item = self.items.get(path)
-        if item is not None:
+        if item is not None and frame:
+            self.tree.clearSelection()
+            self.tree.scrollToItem(item, qt.QAbstractItemView.ScrollHint.PositionAtCenter)
+        elif item is not None:
             self.tree.setCurrentItem(item)
             self.tree.scrollToItem(item)
-        self.reveal_path = None
+        self.reveal_path, self.reveal_frame = None, False
+
+    def frame_note(self, path):
+        """After a note closes, show it in Files even if it was opened from Recent."""
+        if (path and self.library is not None and not self.locked and not self.closing
+                and self.panel_tabs.currentWidget() is self.files_panel):
+            try:
+                path = self.library.contained(path)
+            except ValueError:
+                return
+            self.reveal_folder(path, frame=True)
 
     def panel_changed(self):
         self.cancel_aux()

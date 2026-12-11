@@ -29,7 +29,7 @@ To work with a `.base` file, open it in **Files**. Swipe the table horizontally 
 
 Open the graph icon at the bottom of **Files** to explore the library. Drag or pinch the plot, or use **Nodes** to search the accessible list. **Open file** follows the selected item. [Library graph controls and search](../user/graph.md)
 
-Open **Files** or swipe right across a note. Open **Links** or swipe left. Tap outside a floating panel to dismiss it. Wide layouts show Files beside the document.
+Open **Files** or swipe right across a note. Open **Links** or swipe left. Opening **Files** from a note, or going Back from it, expands the folders leading to the note and scrolls it near the middle of the list without selecting it, even when the note came from Recent. Tap outside a floating panel to dismiss it. Wide layouts show Files beside the document.
 
 - **Search** offers **File names** and **In documents**, including unopened folders. Use **Show more notes** for additional results. Unlocked LocalCrypt filenames use the [protected search cache](../../rclone/user_mobile/localcrypt.md).
 - Local filename results can appear with **Cached results · Checking…** while the library updates them. Tapping a cached result checks it immediately; a missing or changed item shows a message instead of opening stale information.

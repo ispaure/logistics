@@ -26,6 +26,7 @@ from commonUtils.runtime.resources.paths import resource_path
 from commonUtils.runtime.resources.provider import ResourceCapabilities
 from . import session
 
+UPLOAD_TIMEOUT = 24 * 60 * 60  # rclone's own --timeout ends stalled transfers.
 _providers = weakref.WeakSet()
 _providers_lock = threading.RLock()
 
@@ -174,16 +175,21 @@ class RemoteResources:
         session.forget(self.context)
 
     def command(self, operation, path='', *flags, limit=8 * 1024 * 1024, cancelled=lambda: False):
+        return self._run(operation, (self.remote + ':' + self.relative(path),), flags, limit=limit, cancelled=cancelled)
+
+    def _run(self, operation, locations, flags=(), *, limit=8 * 1024 * 1024, cancelled=lambda: False, timeout=60):
+        """Run one rclone operation on one or two locations; remote ones are already ``remote:path``."""
         self._check_active()
-        launched = session.launch(self.context, self.remote + ':' + self.relative(path), '')
+        launched = session.launch(self.context, *locations, *(('',) if len(locations) == 1 else ()))
         if launched is None:
             raise ValueError('The remote credential session has ended.')
-        environment, source, _ = launched
+        environment, *translated = launched
+        translated = translated[:len(locations)]
         try:
             result = run_bytes([str(self.binary), '--config', session.NULL_CONFIG,
                 '--log-level', 'ERROR', '--retries', '1', '--low-level-retries', '1',
-                '--contimeout', '15s', '--timeout', '30s', operation, *flags, '--', source],
-                environment=environment, max_output=limit, max_stderr=64 * 1024,
+                '--contimeout', '15s', '--timeout', '30s', operation, *flags, '--', *translated],
+                environment=environment, max_output=limit, max_stderr=64 * 1024, timeout=timeout,
                 cancelled=lambda: cancelled() or self.closed or session.credentials(self.context) is None
                 or self._cancellation.current())
         except BinaryCommandError as error:
@@ -231,6 +237,45 @@ class RemoteResources:
         row = self.stat(key)
         return dict(name=Path(key).name, path=key, directory=row['IsDir'],
                     size=row['Size'], modified=row.get('ModTime', ''), revision=self._revision(row))
+
+    def existing(self, path):
+        """The remote entry at path, or None. Other failures still raise."""
+        try:
+            return self.stat(path)
+        except FileNotFoundError:
+            return None
+
+    def upload(self, local, folder='', *, replace=False, cancelled=lambda: False):
+        """Publish a local file or folder as folder/name with rclone's own semantics.
+
+        A file uses ``copyto``: the remote object is overwritten only by a
+        completed upload. A folder uses ``sync``: the destination becomes an
+        exact copy, and extra old entries are deleted only after every transfer
+        succeeded (rclone skips deletions after errors), so it is never merged.
+        """
+        local = Path(local)
+        if local.is_symlink() or not (local.is_file() or local.is_dir()):
+            raise ValueError('Only ordinary local files and folders can be uploaded.')
+        folder = self.relative(folder)
+        name = resource_path(local.name)
+        if not name or '/' in name:
+            raise ValueError('The dropped item has an invalid name.')
+        target = '/'.join(part for part in (folder, name) if part)
+        directory = local.is_dir()
+        current = self.existing(target)
+        if current is not None:
+            if not replace:
+                raise FileExistsError('An item with this name already exists.')
+            if current['IsDir'] != directory:
+                raise IsADirectoryError('A folder with this name already exists. Rename or remove it first.'
+                                        if current['IsDir'] else
+                                        'A file with this name already exists. Rename or remove it first.')
+        check_cancelled(cancelled)
+        operation = ('sync' if replace else 'copy') if directory else 'copyto'
+        self._run(operation, (str(local), self.remote + ':' + target),
+                  ('--create-empty-src-dirs',) if directory else (), limit=1024 * 1024,
+                  cancelled=cancelled, timeout=UPLOAD_TIMEOUT)
+        return target
 
     def version(self, path):
         return self._revision(self.stat(path))

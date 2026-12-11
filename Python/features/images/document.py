@@ -22,7 +22,7 @@ class ImageReader:
 
     def __init__(self, name, data, source):
         from .validation import image_dimensions
-        image_dimensions(data)
+        image_dimensions(data, bounded=False)
         self.name, self.data, self.source = name, data, source
         self.kind = PurePosixPath(name).suffix.lower()
         self.labels = [PurePosixPath(name).name]

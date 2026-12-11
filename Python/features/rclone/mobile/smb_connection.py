@@ -152,6 +152,9 @@ class SMBConnection:
             cloud.remember_loaded_packages(cloud.cloud_client.package_name, names, session_only=not remember)
             cloud.cloud_package.text = cloud.loaded_package_label()
             form.smb_status.text = 'Connection added. Browse a share and choose Pull… for an offline folder.'
+            settings = getattr(cloud, 'smb_settings', None)
+            if settings is not None:
+                settings.refresh()
         except Exception as error:
             form.smb_status.text = import_hint('Could not add connection: ' + str(error)[:180])
             return
@@ -161,3 +164,200 @@ class SMBConnection:
         cloud.show_cloud()
         await cloud.browse_cloud()
 
+
+
+SMB_PACKAGES = ('Network shares', 'Session network shares')
+
+
+def smb_share_rows(cloud):
+    """Return (name, status) for loaded, session-only and saved-but-locked SMB shares."""
+    import json
+    rows = {}
+    for item in getattr(getattr(cloud, 'cloud_client', None), 'package_records', ()):
+        if item['package_name'] in SMB_PACKAGES:
+            for remote in item['remotes']:
+                rows[remote] = 'Persistent save' if item.get('saved') else 'Session-Only'
+    saved = json.loads(cloud.preferences.reload()['remote_packages'])
+    loaded = set(cloud.loaded_remote_names())
+    for item in [*saved, *getattr(cloud, 'session_credential_packages', ())]:
+        if item['zip'] in SMB_PACKAGES:
+            for remote in item['remotes']:
+                rows.setdefault(remote, 'Session-Only' if item['zip'] != 'Network shares'
+                                else 'Persistent save' if remote in loaded else 'Locked')
+    return sorted(rows.items(), key=lambda row: row[0].casefold())
+
+
+class SMBSettings:
+    """Settings → SMB shares: list, browse, remove and troubleshoot connections."""
+
+    def __init__(self, cloud):
+        self.cloud = cloud
+        self.list_view = self.list_box = self.status = None
+
+    def show_connections(self, widget=None, **kwargs):
+        cloud = self.cloud
+        cloud.show_cloud(present=False)
+        ui = cloud.rclone_ui
+        if self.list_view is None:
+            self.list_box = toga.Box(style=Pack(direction=COLUMN))
+            self.status = ui.settings.note('')
+            add = toga.Button('Add SMB connection…', on_press=cloud.show_smb_connection, style=Pack(height=48))
+            lock = toga.Button('Lock credential session', on_press=self._lock, style=Pack(height=44))
+            reload = toga.Button('Reload saved connections', on_press=self._reload, style=Pack(height=44))
+            probe = toga.Button('Check rclone engine', on_press=self._probe, style=Pack(height=44))
+            forget = toga.Button('Forget all SMB connections', on_press=self.forget_all, style=Pack(height=44))
+            troubleshooting, _ = ui.settings.disclosure('Advanced & troubleshooting', [
+                ui.settings.group([reload, probe]),
+                ui.settings.note('Reload re-reads connections saved on this device. Check confirms the '
+                                 'embedded engine works without contacting a server.'),
+                ui.settings.heading('Connection removal'), ui.settings.group([forget]),
+                ui.settings.note('Removes every SMB connection and its saved password from this device. '
+                                 'Files on servers and local folders are kept.')])
+            self.list_view = ui.settings.page('SMB connections', '', [
+                self.list_box, add,
+                ui.settings.note('Connect to a Mac, PC or NAS on your network.'),
+                ui.settings.heading('SESSION'), ui.settings.group([lock]),
+                ui.settings.note('Lock to stop access until you unlock again. This also locks rclone connections.'),
+                troubleshooting, self.status])
+        self.refresh()
+        cloud.show_view(self.list_view, destination='settings', route='smb-connections', title='SMB connections')
+
+    def refresh(self):
+        if self.list_box is None:
+            return
+        cloud, ui = self.cloud, self.cloud.rclone_ui
+        for child in list(self.list_box.children):
+            self.list_box.remove(child)
+        try:
+            rows = smb_share_rows(cloud)
+        except (OSError, ValueError):
+            self.list_box.add(ui.settings.note('SMB connections are unavailable. Unlock the device and try again.'))
+            return
+        buttons = []
+        for name, status in rows:
+            def open_share(widget=None, selected=name, **kwargs):
+                if not cloud.cloud_busy:
+                    self.show_share(selected)
+            button = ui.settings.package_row(name, status, open_share)
+            button.enabled = not cloud.cloud_busy
+            buttons.append(button)
+        self.list_box.add(ui.settings.group(buttons) if buttons else
+                          ui.settings.note('No SMB connections yet. Add one to browse a shared folder.'))
+        if hasattr(self.list_view, 'reflow'):
+            self.list_view.reflow()
+
+    def show_share(self, name):
+        cloud, ui = self.cloud, self.cloud.rclone_ui
+        status = dict(smb_share_rows(cloud)).get(name)
+        if status is None:
+            self.show_connections()
+            return
+        feedback = ui.settings.note('')
+
+        async def browse(widget=None, **kwargs):
+            if cloud.cloud_busy:
+                return
+            if name not in cloud.loaded_remote_names():
+                await cloud.restore_cloud()
+            if name not in cloud.loaded_remote_names():
+                feedback.text = 'This connection is locked. Unlock saved credentials, then try again.'
+                return
+            cloud.cloud_remote.value = name
+            cloud.cloud_location.value = ''
+            if await cloud.browse_cloud():
+                cloud.show_cloud()
+
+        async def remove(widget=None, **kwargs):
+            if await self.remove([name]):
+                cloud.routes.back()
+                self.refresh()
+            else:
+                feedback.text = self.status.text
+
+        view = ui.settings.page(name, '', [
+            ui.settings.note(status), ui.settings.group([toga.Button('Browse shares', on_press=browse, style=Pack(height=44))]),
+            ui.settings.heading('Connection removal'),
+            ui.settings.group([toga.Button('Remove this connection', on_press=remove, style=Pack(height=44))]),
+            ui.settings.note('Removes this connection and its saved password from this device. '
+                             'To change the address or password, remove it and add it again.'),
+            feedback])
+        cloud.show_view(view, destination='settings', route='smb-share', title=name)
+
+    async def forget_all(self, widget=None, **kwargs):
+        names = [name for name, _ in smb_share_rows(self.cloud)]
+        if not names:
+            self.status.text = 'There are no SMB connections to forget.'
+            return
+        await self.remove(names, everything=True)
+        self.refresh()
+
+    async def remove(self, names, *, everything=False):
+        from services.mobile_prompts import confirm
+        cloud = self.cloud
+        if cloud.cloud_busy or cloud.cloud_client is None:
+            return False
+        title = 'Forget all SMB connections?' if everything else f'Remove {names[0]}?'
+        warning = ('Remove ' + ('every SMB connection' if everything else 'this SMB connection') +
+                   ' and its saved password from this device? Files on the server and local folders are kept.')
+        if not await confirm(cloud.main_window, title, warning):
+            return False
+        client = cloud.cloud_client
+        if not cloud.clear_private_reader():
+            return False
+        cloud.set_cloud_busy(True)
+        try:
+            for name in names:
+                await asyncio.to_thread(client.remove_smb, name)
+            self._forget_associations(set(names))
+            cloud.set_loaded_remote_names(cloud.loaded_remote_names())
+            if cloud.selected_cloud_remote() in names:
+                cloud.cloud_rows = {}
+                cloud.cloud_entries.items = []
+                cloud.cloud_open_remote = None
+                cloud.cloud_location.value = cloud.cloud_path = ''
+            cloud.app.folder_controller().discovery.invalidate()
+            if hasattr(cloud.app, 'folder_list'):
+                cloud.app.update_folder_list(cloud.app.folder_choices())
+            self.status.text = ('All SMB connections were forgotten.' if everything
+                                else names[0] + ' was removed.')
+            return True
+        except Exception as error:
+            from features.rclone.diagnostics import report_failure
+            report_failure('remove SMB connection', error)
+            self.status.text = import_hint('Could not remove the connection: ' + str(error)[:180])
+            return False
+        finally:
+            cloud.set_cloud_busy(False)
+
+    def _forget_associations(self, names):
+        import json
+        cloud = self.cloud
+
+        def prune(items):
+            result = []
+            for item in items:
+                if item['zip'] in SMB_PACKAGES:
+                    item = dict(item, remotes=[name for name in item['remotes'] if name not in names])
+                    if not item['remotes']:
+                        continue
+                result.append(item)
+            return result
+        saved = json.loads(cloud.preferences.reload()['remote_packages'])
+        pruned = prune(saved)
+        if pruned != saved:
+            cloud.preferences.save(remote_packages=json.dumps(pruned))
+        cloud.session_credential_packages = prune(getattr(cloud, 'session_credential_packages', ()))
+
+    async def _lock(self, widget=None, **kwargs):
+        await self.cloud.lock_cloud()
+        self.status.text = self.cloud.cloud_status.value
+        self.refresh()
+
+    async def _reload(self, widget=None, **kwargs):
+        await self.cloud.restore_cloud()
+        self.status.text = self.cloud.cloud_status.value
+        self.refresh()
+
+    async def _probe(self, widget=None, **kwargs):
+        await self.cloud.probe_cloud()
+        self.status.text = self.cloud.cloud_status.value

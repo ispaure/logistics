@@ -11,6 +11,7 @@
     "documents/__init__.py",
     "documents/access.py",
     "documents/archive_access.py",
+    "documents/local_transfer.py",
     "documents/authoring/__init__.py",
     "documents/authoring/document_dialogs.py",
     "documents/authoring/markdown_editor.py",

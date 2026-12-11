@@ -908,6 +908,39 @@ class NotesLibraryTests(unittest.TestCase):
             owner.close()
         self.run_async(exercise())
 
+    def test_back_to_files_frames_note_opened_without_expanded_folders(self):
+        from mobile.obsidian import open_vault
+        from features.notes_library.mobile import library_tree
+        inner = self.vault / 'Deep' / 'Inner'
+        inner.mkdir(parents=True)
+        for index in range(60):
+            (inner / f'{index:02}.md').write_text('# Note')
+
+        async def exercise():
+            owner = await open_vault(self.app, self.provider, 'Vault', 'documents')
+            # Like a Recent open: the sidebar never expanded the note's folders.
+            owner.sidebar.show_sidebar()
+            self.assertTrue(await owner.open_note('Vault/Deep/Inner/30.md'))
+            path = owner.path
+            folder = path.rpartition('/')[0]
+            self.assertNotIn(folder, owner.expanded)
+            self.assertEqual(owner.selected_path, path)
+            with patch.object(library_tree, '_center_row', wraps=library_tree._center_row) as center:
+                owner.back_action()()
+                await owner._frame_task
+            self.assertEqual(owner.sidebar.side, 'files')
+            self.assertIn(folder, owner.expanded)
+            self.assertIn(folder.rpartition('/')[0], owner.expanded)
+            projection = library_tree.TreeProjection(owner.root, owner.folders, owner.expanded,
+                                                     owner.host.folder_visible)
+            index = projection.index_of(path)
+            self.assertIsNotNone(index)
+            self.assertEqual(center.call_args_list[0].args, (owner, index))
+            self.assertGreaterEqual(center.call_count, 2)  # Re-centered after the drawer settles.
+            self.assertIsNone(owner.selected_path)
+            owner.close()
+        self.run_async(exercise())
+
     def test_notebook_saves_before_navigation_and_keeps_failed_draft(self):
         from unittest.mock import AsyncMock, patch
         from mobile.obsidian import open_vault
@@ -985,7 +1018,7 @@ class NotesLibraryTests(unittest.TestCase):
             buttons = [object(), object(), object(), object()]
             editor.panel.view._native_reader_buttons = lambda: buttons
             owner.host = replace(owner.host, apple=True)
-            self.assertEqual(owner.native_note_buttons(), buttons)
+            self.assertEqual(owner.native_note_buttons(), [])
             owner.host = replace(owner.host, apple=False)
             self.assertEqual(owner.native_note_buttons(), [owner.links_button])
             with patch.object(owner, 'browse_parent', new_callable=AsyncMock) as reveal:

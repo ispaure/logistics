@@ -8,6 +8,8 @@
 | Understand capture and clipboard controls | [Screen privacy](#screen-privacy-and-platform-limits), [clipboard](#clipboard-in-protected-sessions) |
 | Change storage or remove data | [File storage](#file-storage), [reset and cleanup](#reset-and-cleanup) |
 | Read Help offline | [Mobile documentation](#mobile-documentation) |
+| Add, browse or remove network shares | [SMB shares](#smb-shares) |
+| Save tablet addresses and root passwords | [reMarkable](#remarkable) |
 
 ## Categories and adaptive layout
 
@@ -154,6 +156,21 @@ and folders Android hides can contribute to a difference across idle scans.
 Open **SD card repair help** for a shortcut to Android storage settings to
 safely eject the card. On a Mac, select the card’s volume in Disk Utility and
 run First Aid.
+
+## SMB shares
+
+**Settings → SMB shares** appears while rclone is on. **SMB connections…**
+lists direct shares and lets you browse or remove each one, lock the session
+and troubleshoot. **Add SMB connection…** opens the connection form. See
+[managing SMB connections](../../features/rclone/user_mobile/connections.md#manage-and-remove-smb-connections).
+
+## reMarkable
+
+**Settings → reMarkable** appears while Notebooks is on. **Tablets &
+passwords…** holds the tablet address, SSH port and one saved root password per
+verified tablet. Workspaces uses these settings to connect without asking.
+The tablet needs only Notebooks turned on, not rclone. See
+[setting up your tablets](../../features/notebooks/user_mobile/user_mobile.md#set-up-your-tablets).
 
 ## Erase all app data
 

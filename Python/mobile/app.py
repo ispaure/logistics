@@ -1118,15 +1118,19 @@ class LogisticsMobile(ManagedDocumentWorkflows, ReaderLifecycle, ReaderWorkspace
         from .clipboard import controller
         return controller(self)
 
-    async def open_crypt(self, widget=None, *, copies=None, key=None, prepared=None, destination=None, privacy_gate=None, edit=False, **kwargs):
+    async def open_crypt(self, widget=None, *, copies=None, key=None, prepared=None, destination=None,
+                         privacy_gate=None, edit=False, password=None, **kwargs):
         copies = copies or self.cloud_controller().crypt_copies
         if key is None:
             cloud = self.cloud_controller()
             key = cloud.crypt_labels.get(cloud.crypt_selector.value)
         if key is None:
             return False
+        from commonUtils.archives.zip_access import ArchivePasswordError
         from .document_sources import opening_status, opening_ready
         from .window_owners import hold_document
+        origin_destination = destination or self.native_host.state.destination
+        generation = self.navigation_generation
         release = None
         sessions = self.provider_sessions()
         try:
@@ -1138,8 +1142,15 @@ class LogisticsMobile(ManagedDocumentWorkflows, ReaderLifecycle, ReaderWorkspace
             with opening_status(self, dict(key=key), destination=destination):
                 if not await opening_ready(self):
                     return False
+                supplied_password = {} if password is None else {'password': password}
                 return await sessions.open(copies, key, prepared=prepared, destination=destination,
-                                           privacy_gate=privacy_gate, edit=edit)
+                                           privacy_gate=privacy_gate, edit=edit, **supplied_password)
+        except ArchivePasswordError as error:
+            if self.active_host and self.navigation_generation == generation:
+                from .reader_host import show_archive_unlock
+                show_archive_unlock(self, copies, key, error, destination=origin_destination,
+                                    privacy_gate=privacy_gate, edit=edit)
+            return False
         finally:
             if release:
                 release()

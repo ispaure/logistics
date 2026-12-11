@@ -28,6 +28,7 @@ type bridgeRequest struct {
 	Path                string            `json:"path"`
 	FD                  int               `json:"fd"`
 	OutputFD            int               `json:"output_fd"`
+	InputFD             int               `json:"input_fd"`
 	Member              string            `json:"member"`
 	Expected            string            `json:"expected"`
 	Identity            string            `json:"identity"`
@@ -150,7 +151,7 @@ func encodeReply(action string, result any, err error) string {
 	} else {
 		reply["result"] = result
 		switch action {
-		case "import", "vault_open", "add_smb", "clear", "forget_package":
+		case "import", "vault_open", "add_smb", "remove_smb", "clear", "forget_package":
 			credentialEpoch++
 			info := vaultInfo()
 			info["epoch"] = credentialEpoch

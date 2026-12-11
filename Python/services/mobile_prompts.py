@@ -118,6 +118,21 @@ async def confirm(window, title, body, *, yes_no=False, destructive_label=None, 
     return result == 'approve' or result is True
 
 
+async def retry(window, title, body, *, valid=_always_valid):
+    """Return True only when the user asks to try again.
+
+    iOS and Android show Retry and Cancel. Desktop Toga dialogs have no custom
+    labels, so they ask the same question with OK and Cancel.
+    """
+    if not _backend(window).startswith(('toga_iOS.', 'toga_android.')):
+        return await _scope(window).run(
+            lambda: window.dialog(toga.ConfirmDialog(title, body + '\n\nChoose OK to try again.')), valid) is True
+    result = await choose(window, ChoicePrompt(
+        title, body, [Action('retry', 'Retry'), Action('cancel', 'Cancel', Role.CANCEL)],
+        kind='confirm', valid=valid, animated=False))
+    return result == 'retry' or result is True
+
+
 async def ios_presenter(window, valid=_always_valid):
     """Find a settled presenter in this UIWindow, including full-screen video."""
     from rubicon.objc import ObjCClass

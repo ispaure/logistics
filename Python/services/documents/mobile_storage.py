@@ -84,6 +84,16 @@ def refresh_video_completion(app):
 class TextDocumentCopies(ProviderDocuments):
     """Compatibility name for storage-neutral provider document sessions."""
 
+    def archive_content(self, provider, key, *, password, cancelled):
+        from pathlib import PurePosixPath
+        from commonUtils.runtime.resources.local import LocalFiles
+        if (password and isinstance(self.provider, LocalFiles) and not provider.private
+                and not getattr(provider, 'remote_storage', False)
+                and PurePosixPath(key).suffix.lower() in {'.cbz', '.zip', '.epub'}):
+            from mobile.comic_source import LocalPasswordContent
+            return LocalPasswordContent(provider, key, password=password, cancelled=cancelled)
+        return super().archive_content(provider, key, password=password, cancelled=cancelled)
+
 
 async def confirm_export(app, resource):
     """An OS export or ordinary recovery target publishes outside private storage."""

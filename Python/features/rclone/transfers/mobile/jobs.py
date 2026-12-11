@@ -11,7 +11,6 @@ __status__ = "Production"
 
 from services.documents.locations import collection_path
 import shutil
-import stat
 from pathlib import Path
 from threading import RLock
 
@@ -225,47 +224,37 @@ class MirrorJobs:
         return cleanup_candidates(self.guard(self.target(job)), None, cancelled, decode_many=decode_many)
 
     def execute_push(self, key, client, *, options=None, cancelled=lambda: False, progress=lambda **kw: None):
-        """Execution after shared review; crypt integrity remains mandatory."""
+        """Execution after shared review; LocalCrypt ciphertext is uploaded as-is, without decryption."""
         with self.lock:
             self.check_records()
             job = resolved_job(client, self.jobs[key])
             self.check(client, job, cancelled)
-            cleanup = self.cleanup_plan(job, client, cancelled)
+            progress(phase='Inspecting local transfer storage', files=0, done=0, total=0)
+            # Remove generated junk (.DS_Store and similar) before rclone sees it.
+            # Plaintext junk goes at once; encrypted junk must authenticate first
+            # so a deletion only ever removes files made with this key.
             encrypted_junk = {}
-            for name, (label, version) in cleanup.items():
+            for name, (label, version) in self.cleanup_plan(job, client, cancelled).items():
                 with (self.target(job) / name).open('rb') as stream:
                     encrypted = stream.read(8) == b'RCLONE\x00\x00'
                 if Path(name).name.casefold() in CLEANUP_NAMES and not encrypted:
                     remove_generated(self.target(job), name, version)
                 else:
-                    encrypted_junk[name] = (label, version)
-            state = self.inspect(self.target(job), cancelled, copy_links=not job['crypt'])
-            if state is None:
+                    encrypted_junk[name] = version
+            for name, version in encrypted_junk.items():
+                self.check(client, job, cancelled)
+                with (self.target(job) / name).open('rb') as stream:
+                    digest = self.request(client, job, 'mirror_validate', remote=job['remote'],
+                        path='/'.join(part for part in (job['prefix'], name) if part), identity=job['identity'], fd=stream.fileno())
+                if not valid_digest(digest):
+                    raise ValueError('Generated encrypted file failed authentication. Review again.')
+                remove_generated(self.target(job), name, version)
+            # Metadata only: rejects links and hard links, never reads file contents.
+            if self.inspect(self.target(job), cancelled, copy_links=not job['crypt']) is None:
                 raise ValueError('Pull this folder before pushing it.')
-            if job['crypt']:
-                directories = [('/'.join(part for part in (job['prefix'], path) if part), True)
-                               for path, expected in state.items() if stat.S_ISDIR(expected[0][2])]
-                native_path_entries(client, job['remote'], job['cipher_identity'], directories,
-                                    check=lambda: self.check(client, job, cancelled))
-                for path, expected in state.items():
-                    if stat.S_ISDIR(expected[0][2]):
-                        continue
-                    self.check(client, job, cancelled)
-                    progress(phase='Validating encrypted files', files=0, done=0, total=0)
-                    with (self.target(job) / path).open('rb') as stream:
-                        digest = self.request(client, job, 'mirror_validate', remote=job['remote'],
-                            path='/'.join(part for part in (job['prefix'], path) if part), identity=job['identity'], fd=stream.fileno())
-                    if not valid_digest(digest) or self.inspect_file(self.target(job) / path) != expected:
-                        raise ValueError('An encrypted file changed during validation. Review again.')
-                if self.inspect(self.target(job), cancelled, copy_links=not job['crypt']) != state:
-                    raise ValueError('LocalCrypt changed during validation. Review again.')
-                for name, (_, version) in encrypted_junk.items():
-                    self.check(client, job, cancelled)
-                    remove_generated(self.target(job), name, version)
             self.save()
             result = self.sync(job, client, push=True, options=options, cancelled=cancelled, progress=progress)
             self.check(client, job, cancelled)
-            self.inspect(self.target(job), cancelled, copy_links=not job['crypt'])
             self.save()
             return result
 
@@ -289,10 +278,9 @@ class MirrorJobs:
             self.save()
             self.sync(job, client, push=False, options=options, cancelled=cancelled, progress=progress)
             self.check(client, job, cancelled)
-            destination = self.guard(target)
-            available = (self.inspect(destination, cancelled, allow_missing=True) is not None
-                         if job['crypt'] else destination.is_dir())
-            if not available:
+            # The pre-pull inventory and the bridge's link walk guard LocalCrypt
+            # storage; a post-pull full inventory only re-proved it still exists.
+            if not self.guard(target).is_dir():
                 raise FileNotFoundError('Pull destination became unavailable. Check collection storage and retry.')
             self.save()
             return PullResult('updated')

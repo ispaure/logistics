@@ -11,8 +11,6 @@ __status__ = "Production"
 
 from services.mobile_prompts import confirm as prompt_confirm, message as prompt_message
 
-from commonUtils.ui.native.password_input import PasswordInput
-
 from services.documents.locations import CollectionFiles, collection_path
 import asyncio
 from pathlib import Path
@@ -186,6 +184,73 @@ class FileSelectionUI:
         self._show_file_selection_bar(False)
 
 
+class ScopedFileActions(FileSelectionUI):
+    """File commands for browsers with their own retained location and selection."""
+
+    def item_actions(self, row):
+        from .file_items import browser_item_commands
+        from .file_operations import FileSelectionMove
+
+        app, provider = self.app, self.file_provider
+        opener = self.open_folder if row['directory'] else self.open_file
+
+        def move():
+            action = FileSelectionMove(provider, ((row['path'], row['revision']),),
+                                       on_complete=self.selection_destination_finished)
+            return app.editor_picker().show_move_destination(action, start_folder=self.file_path)
+
+        return browser_item_commands(app, provider, row,
+            open_item=lambda: opener(row), details=lambda: self.browser.show_details_panel(self.page),
+            rename=lambda: self.name_form('rename', row), move=move,
+            duplicate=lambda: self.mutate('copy', row),
+            delete=lambda: self.delete_item(row))
+
+    async def delete_item(self, row):
+        provider, generation = self.file_provider, self.app.navigation_generation
+        if not await prompt_confirm(self.app.main_window, 'Delete ' + row['name'],
+                                    'This permanently deletes the selected item and its contents.'):
+            return False
+        if self.file_provider is not provider or self.app.navigation_generation != generation:
+            return False
+        return await self.mutate('delete', row)
+
+    async def mutate(self, kind, row=None, name='', *, reload=True):
+        from .file_operations import FileOperationRequest
+        row = row or {}
+        request = FileOperationRequest(kind, self.file_provider, row.get('path', self.file_path),
+                                       name, expected_revision=row.get('revision'))
+        if self.browser.closed or not await self.file_operations().run(lambda: request):
+            return False
+        if reload:
+            await self.selection_destination_finished(self.file_status.value)
+        return True
+
+    def name_form(self, kind, row=None):
+        from .filename_input import FilenameInput
+        from .routes import dismiss_scoped_form
+        app, provider = self.app, self.file_provider
+        title = 'New folder' if kind == 'new' else 'Rename'
+        field = FilenameInput(placeholder='Folder name' if kind == 'new' else 'New name', style=Pack(height=48))
+        if row is not None:
+            field.set_filename(row['name'], directory=row['directory'])
+        status = toga.Label('', style=Pack(margin_top=8))
+
+        async def save(widget=None, **kwargs):
+            if self.file_provider is not provider:
+                return
+            if await self.mutate(kind, row, field.value, reload=False):
+                message = self.file_status.value
+                if dismiss_scoped_form(app, view):
+                    await self.selection_destination_finished(message)
+            else:
+                status.text = self.file_status.value
+
+        view = toga.Box(children=[field, toga.Button(title, on_press=save, style=Pack(height=48)),
+                                 toga.Button('Cancel', on_press=lambda widget: dismiss_scoped_form(app, view),
+                                             style=Pack(height=48)), status],
+                        style=Pack(direction=COLUMN, flex=1, margin=12))
+        return app.show_view(view, destination=self.destination, route=f'folder-item-name:{id(view)}', title=title)
+
 class FilesUI(FileSelectionUI):
     @staticmethod
     def file_browser_rows(rows, provider=None):
@@ -281,7 +346,7 @@ class FilesUI(FileSelectionUI):
                 if preserve:
                     browser.refresh_entries(rows)
                 else:
-                    self.populate_file_browser(rows, self.file_password.value, location=location)
+                    self.populate_file_browser(rows, location=location)
                 self.refresh_file_source_tabs()
                 self.file_status.value = ''
                 return True
@@ -430,7 +495,6 @@ class FilesUI(FileSelectionUI):
 
         install(self.file_browser, file_key)
         self.file_browser.navigation_controls.remove(self.file_browser.back_button)
-        self.file_password = PasswordInput(placeholder='Inner archive password, when needed', style=Pack(height=48))
         from .filename_input import FilenameInput
         self.file_name = FilenameInput(placeholder='New name / folder name', style=Pack(height=48))
         self.file_destination = toga.Selection(items=list(self.file_roots), style=Pack(height=48))
@@ -450,7 +514,7 @@ class FilesUI(FileSelectionUI):
             toga.Button('Workspaces', on_press=self.show_locations, style=Pack(height=48)),
             toga.Label('Local files and folders'), self.file_storage, self.file_location, buttons[0],
             icon_button('up', 'Parent folder', on_press=self.parent_file_folder),
-            self.file_password, self.file_browser.widget, buttons[1], buttons[2], self.file_name, *buttons[3:6],
+            self.file_browser.widget, buttons[1], buttons[2], self.file_name, *buttons[3:6],
             toga.Label('Move destination'), self.file_destination, self.file_target, *buttons[6:],
             toga.Button('Use selected private download', on_press=self.use_local_download, style=Pack(height=48)),
             toga.Label('Moving to Local creates decrypted files.\nCloud originals are unchanged.'), self.file_status],
@@ -545,7 +609,7 @@ class FilesUI(FileSelectionUI):
         for child in list(box.children):
             box.remove(child)
         selected = self.file_rows.get(self.file_selection.value)
-        item_action = operation in ('rename', 'password')
+        item_action = operation == 'rename'
         title = selected['name'] if item_action and selected else Path(self.file_path).name or 'Folder actions'
         box.add(toga.Label(title, style=Pack(font_size=20, margin_bottom=12)))
         if operation in ('new', 'rename'):
@@ -556,9 +620,6 @@ class FilesUI(FileSelectionUI):
             self.file_name.placeholder = 'Folder name' if operation == 'new' else 'New name'
             box.add(self.file_name)
             box.add(self.file_commands[3 if operation == 'new' else 4])
-        elif operation == 'password':
-            box.add(self.file_password,
-                    toga.Button('Open with password', on_press=self.read_managed_file, style=Pack(height=48)))
         else:
             for label, callback in self.current_folder_commands():
                 async def run(widget=None, target=callback, **kw):
@@ -588,31 +649,14 @@ class FilesUI(FileSelectionUI):
         else:
             provider, _, selected = context
 
-        if provider is None or not selected or not selected.get('path'):
-            return []
-        from .local_sources import SharedFiles
-        if isinstance(provider, SharedFiles) and provider.is_managed_collection(selected['path']):
-            return [('Open', self.enter_file_folder)]
-
-        access = capabilities(provider)
-        writable = not getattr(provider, 'read_only', False)
-        commands = [('Open', self.enter_file_folder if selected['directory'] else self.read_managed_file),
-                    ('Details', self.show_file_details)]
-        if writable and access.rename:
-            commands.append(('Rename…', lambda: self.show_file_actions(operation='rename')))
-        if writable and access.delete:
-            commands.append(('Move…', lambda: self.show_file_actions(operation='move')))
-        if self.can_copy_file(provider):
-            commands.append(('Duplicate', lambda: self.duplicate_file(provider, selected)))
-        if context is None:
-            commands.extend(self.app.file_item_actions(provider, selected))
-        if not selected['directory'] and Path(selected['path']).suffix.lower() in {'.cbz', '.zip', '.epub'}:
-            commands.append(('Archive password…', lambda: self.show_file_actions(operation='password')))
-        from .archive_ui import archive_commands
-        commands.extend(archive_commands(self.app, provider, selected))
-        if writable and access.delete:
-            commands.append(('Delete…', self.delete_file))
-        return commands
+        from .file_items import browser_item_commands
+        opener = self.enter_file_folder if selected and selected['directory'] else self.read_managed_file
+        return browser_item_commands(self.app, provider, selected,
+            open_item=opener, details=self.show_file_details,
+            rename=lambda: self.show_file_actions(operation='rename'),
+            move=lambda: self.show_file_actions(operation='move'),
+            duplicate=lambda: self.duplicate_file(provider, selected),
+            delete=self.delete_file, document_actions=context is None)
 
     def update_file_selection_controls(self, visible):
         browser = self.file_browser
@@ -732,11 +776,6 @@ class FilesUI(FileSelectionUI):
             await self.browse_files()
             self.file_status.value = ('Move stopped. Inspect both locations.' if cancelled else
                                       '\n'.join(failures) if failures else notice or 'Move finished.')
-
-    def can_copy_file(self, provider=None):
-        from services.documents.storage import document_writable
-        provider = self.file_provider if provider is None else provider
-        return provider is not None and document_writable(provider)
 
     def show_file_details(self, widget=None, **kwargs):
         self.file_browser.show_details_panel(self.files_view)
@@ -1002,7 +1041,6 @@ class FilesUI(FileSelectionUI):
                 from .archive_ui import controller
                 return await controller(self.app).open(ArchiveItem(provider, path))
             from services.documents.mobile_storage import open_provider_document
-            self.crypt_password.value = self.file_password.value
             if self.file_browser.search_open and self.file_browser.search.value.strip():
                 from .obsidian import open_search_note
                 return await open_search_note(self.app, provider, path,

@@ -28,6 +28,50 @@ from mobile_build.tests.support.pdf import PDF, native_pdf
 
 
 class StorageReaderOpeningTests(unittest.TestCase):
+    def test_ordinary_archive_reader_prompts_after_open_and_retries_wrong_password(self):
+        import base64
+        from zipfile import ZipFile
+        from commonUtils.archives.zip_access import ArchivePasswordError
+        from commonUtils.runtime.resources.content import ProviderContent
+        from mobile_build.tests.support.app import mobile_app
+        from services.documents.mobile_storage import open_provider_document
+
+        class Decoder:
+            def request(self, action, *, fd, password, member=None):
+                if action != 'file_archive' or fd < 0:
+                    raise AssertionError('The retry must read through the native descriptor decoder.')
+                with ZipFile(comic) as archive:
+                    if member is None:
+                        return [dict(name=info.filename, size=info.file_size, crc=info.CRC,
+                                     flags=1, directory=info.is_dir()) for info in archive.infolist()]
+                    if password != 'correct':
+                        raise ArchivePasswordError('Wrong archive password.')
+                    return {'data': base64.b64encode(archive.read(member)).decode()}
+
+        with TemporaryDirectory() as directory, mobile_app() as app:
+            root = Path(directory).resolve()
+            _, comic = make_books(root)
+            provider = LocalFiles(root)
+
+            async def exercise():
+                await app.show_files()
+                with patch.object(ProviderContent, 'open_archive', side_effect=ArchivePasswordError('Password required.')), \
+                        patch('mobile.browser_preview.local_image_bridge', return_value=Decoder()):
+                    self.assertFalse(await open_provider_document(app, provider, comic.name, destination='files'))
+                    form = app.routes.body().children[0]
+                    self.assertEqual(form.children[1].text, 'Password required.')
+                    form.children[2].value = 'wrong'
+                    await form.children[3].on_press()
+                    self.assertEqual(form.children[2].value, '')
+                    retry = app.routes.body().children[0]
+                    self.assertIsNot(form, retry, app.document_status.value)
+                    self.assertEqual(retry.children[1].text, 'Wrong archive password.')
+                    retry.children[2].value = 'correct'
+                    await retry.children[3].on_press()
+                    self.assertEqual(retry.children[2].value, '')
+                    self.assertEqual(len(app.private_sessions.active.crypt_reader.labels), 2)
+            app.loop.run_until_complete(exercise())
+
     def test_formats_open_cold_from_local_shared_local_and_localcrypt(self):
         for storage in ('local', 'shared-local', 'localcrypt'):
             for suffix in ('.epub', '.pdf', '.cbz', '.zip'):

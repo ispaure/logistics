@@ -57,6 +57,7 @@ class NotesDrawers:
         self.open_links = self.show_links
         self.on_close = lambda: None
         self.on_change = lambda: None
+        self.on_files_shown = lambda: None
         for panel in (files, links):
             panel.hide = self.show_detail
             panel.overlay = None
@@ -137,7 +138,10 @@ class NotesDrawers:
             self.show_sidebar()
 
     def show_sidebar(self):
+        """User-requested Files; restoring a drawer after a dialog uses show()."""
         self.show('files')
+        if self.side == 'files' or self.expanded:
+            self.on_files_shown()
 
     def show_links(self):
         self.show('links')

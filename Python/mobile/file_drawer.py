@@ -26,7 +26,7 @@ from commonUtils.runtime.resources.selection import ResourceSelection
 from .ui_metrics import TOUCH_TARGET
 from .appearance import list_button
 from .browser_location import browser_command
-from .files_ui import FileSelectionUI, local_read_available
+from .files_ui import ScopedFileActions, local_read_available
 
 
 def detach(widget):
@@ -35,7 +35,7 @@ def detach(widget):
 
 
 
-class FileDrawer(FileSelectionUI):
+class FileDrawer(ScopedFileActions):
     """Independent browser state; opening never rewrites the Workspaces tab's selection."""
     def __init__(self, navigation, destination):
         from .browser_ui import FileBrowser
@@ -106,6 +106,10 @@ class FileDrawer(FileSelectionUI):
             self.library_title = title
             self._library_split = False
             self._library_release = provider.acquire() if hasattr(provider, 'acquire') else None
+            self.browser.install_item_commands(self.item_actions)
+            if self.browser.native_list.factory.DetailedList.__module__.startswith('toga_iOS.'):
+                from .native.file_drag_ios import install
+                install(self.app, self.browser, allow_moves=False)
             detach(self.storage)
             self.breadcrumb.value = title
             self.parent_button.enabled = True
@@ -462,8 +466,10 @@ class FileDrawer(FileSelectionUI):
                 self.end_file_selection()
         if self.destination == 'documents':
             from .browser_preview import LocalThumbnails, dark_notebook_thumbnails
-            self.browser.configure_previews(LocalThumbnails(
-                provider, self.provider_client, '', dark_notebooks=dark_notebook_thumbnails(self.app)))
+            previews = LocalThumbnails(provider, self.provider_client, '',
+                                       dark_notebooks=dark_notebook_thumbnails(self.app))
+            self.browser.configure_previews(previews)
+            self.browser.details = previews.details
         if preserve:
             self.browser.refresh_entries(rows)
         else:

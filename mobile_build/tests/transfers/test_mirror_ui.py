@@ -218,8 +218,8 @@ class MirrorUITests(unittest.TestCase):
         with TemporaryDirectory() as directory:
             jobs = [dict(crypt=True, remote='Secret', identity=letter * 64,
                          cipher_identity='c' * 64, target=name)
-                    for letter, name in [('a', 'Notes'), ('b', 'Comics')]]
-            providers = [Mock(), Mock()]
+                    for letter, name in [('a', 'Notes'), ('b', 'Comics'), ('d', 'Secret')]]
+            providers = [Mock(), Mock(), Mock()]
             def target(job):
                 return Path(directory) / job['target']
 
@@ -234,7 +234,8 @@ class MirrorUITests(unittest.TestCase):
                     patch('features.rclone.mobile.service.native_service', return_value=service):
                 locations = MirrorUI.linked_crypt_locations(owner)
             self.assertEqual(list(locations.values()), providers)
-            self.assertEqual(list(locations), ['Secret · Notes - Encrypted Copy', 'Secret · Comics - Encrypted Copy'])
+            self.assertEqual(list(locations), ['Secret · Notes - Encrypted Copy', 'Secret · Comics - Encrypted Copy',
+                                               'Secret - Encrypted Copy'])
 
     def test_pull_replaces_an_open_document_without_losing_its_unsaved_draft(self):
         from commonUtils.runtime.resources.local import LocalFiles

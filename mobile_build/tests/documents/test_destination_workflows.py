@@ -61,6 +61,62 @@ class DestinationWorkflowTests(unittest.TestCase):
         LogisticsMobile.storage_root = None
         self.temp.cleanup()
 
+    def open_move(self, provider, path, folder):
+        request = FileOperationRequest('move', provider, path, expected_revision=provider.entry(path)['revision'])
+        self.run_async(self.picker.show_move_destination(request, start_folder=folder))
+        return self.picker
+
+    def test_move_opens_listed_source_location_at_source_folder(self):
+        (self.root / 'Projects/2026').mkdir(parents=True)
+        (self.root / 'Projects/2026/plan.txt').write_text('plan')
+        # A separate provider object over the same folder still matches Local.
+        picker = self.open_move(LocalFiles(self.root), 'Projects/2026/plan.txt', 'Projects/2026')
+        self.assertNotIn('Source location', picker.editor_storage_roots)
+        self.assertEqual(picker.editor_picker_location, ('Local', 'Projects/2026'))
+        self.assertEqual((picker.save_as_storage.value, picker.picker_folder.value), ('Local', 'Projects/2026'))
+
+    def test_unlisted_move_source_defaults_to_first_usable_location(self):
+        elsewhere = Path(self.temp.name) / 'elsewhere'
+        elsewhere.mkdir()
+        (elsewhere / 'loose.txt').write_text('loose')
+        picker = self.open_move(LocalFiles(elsewhere), 'loose.txt', '')
+        first = next(iter(picker.editor_storage_roots))
+        self.assertNotIn('Source location', picker.editor_storage_roots)
+        self.assertEqual(picker.editor_picker_location, (first, picker.editor_storage_folders.get(first, '')))
+
+    def test_move_without_any_location_refuses_to_open(self):
+        (self.root / 'plan.txt').write_text('plan')
+        self.picker.cancel_text_destination()
+
+        def nothing(action, **kwargs):
+            self.picker.editor_storage_roots = {}
+            self.picker.editor_storage_folders = {}
+
+        with (patch.object(self.picker, 'destination_storage', side_effect=nothing),
+              patch('mobile.editor_picker.prompt_message', new=AsyncMock()) as message):
+            picker = self.open_move(LocalFiles(self.root), 'plan.txt', '')
+        message.assert_awaited_once()
+        self.assertEqual(message.await_args.args[1], 'No location available')
+        self.assertIsNone(picker.panel)
+        self.assertIsNone(picker.destination_action)
+
+    def test_move_form_has_no_location_footer_and_yields_space_to_browser(self):
+        (self.root / 'plan.txt').write_text('plan')
+        picker = self.open_move(LocalFiles(self.root), 'plan.txt', '')
+        self.assertNotIn(picker.picker_destination, picker.save_as_view.children)
+        self.assertEqual(picker.picker_destination.text, '')
+        # With nothing to say, the form leaves the panel so the browser
+        # reaches the action buttons; a message brings it back.
+        self.assertIsNone(picker.picker_form.parent)
+        picker.save_as_status.value = 'Synthetic notice'
+        self.assertIs(picker.picker_form.parent, picker.panel)
+        picker.save_as_status.value = ''
+        self.assertIsNone(picker.picker_form.parent)
+        picker.show_new_folder()
+        self.assertIs(picker.picker_form.parent, picker.panel)
+        picker.hide_new_folder()
+        self.assertIsNone(picker.picker_form.parent)
+
     def test_create_nested_folders_then_save_bare_name_and_reopen_exact_bytes(self):
         picker = self.picker
         for name in ('First', 'Nested'):
@@ -306,9 +362,11 @@ class DestinationWorkflowTests(unittest.TestCase):
             source.write_text('Keep bytes')
         destination = Path(self.temp.name) / 'destination'
         destination.mkdir()
-        self.app.file_roots['Destination'] = LocalFiles(destination)
+        roots = self.app.ordinary_file_roots()
+        roots['Destination'] = LocalFiles(destination)
         request = FileOperationRequest('move', provider, source.name)
-        self.run_async(self.picker.show_destination(source.name, request))
+        with patch.object(self.app, 'ordinary_file_roots', return_value=roots):
+            self.run_async(self.picker.show_destination(source.name, request))
         self.assertEqual({row.value for row in self.picker.save_as_storage.items},
                          {'Local', 'Received Files', 'Shared Files', 'Destination'})
         self.picker.save_as_storage.value = 'Destination'
@@ -343,8 +401,11 @@ class DestinationWorkflowTests(unittest.TestCase):
                 self.assertEqual(self.picker.operation.mode, 'destination')
                 self.assertEqual(self.picker.operation.destination_action.path, path)
                 self.assertEqual(self.picker.save_as_name.value, path.rpartition('/')[2])
-                self.assertEqual(self.picker.editor_picker_location, ('Source location', folder))
-                self.assertIs(self.picker._listed_provider, provider)
+                # An unlisted encrypted source is not added as its own
+                # location; the picker opens at the first usable location.
+                self.assertNotIn('Source location', self.picker.editor_storage_roots)
+                self.assertEqual(self.picker.editor_picker_location,
+                                 self.picker.initial_location(None))
                 if folder:
                     with (patch.object(self.app, 'cloud_client', provider.client),
                           patch.object(provider.client, 'resolve_remote', return_value='Secret alias', create=True) as resolve):
@@ -396,11 +457,12 @@ class DestinationWorkflowTests(unittest.TestCase):
             stream.truncate(40 * 1024 ** 3)
         before = source.stat()
         provider = MobileLocalFiles(received)
-        self.app.file_roots['Received Files'] = provider
-        self.app.file_roots['Shared files'] = SharedFiles(shared)
-        self.run_async(self.picker.show_destination(source.name,
-            FileOperationRequest('move', provider, source.name)))
-        self.run_async(self.picker.browser_editor_location(('Shared Files', 'Movies')))
+        roots = self.app.ordinary_file_roots()
+        roots.update({'Received Files': provider, 'Shared files': SharedFiles(shared)})
+        with patch.object(self.app, 'ordinary_file_roots', return_value=roots):
+            self.run_async(self.picker.show_destination(source.name,
+                FileOperationRequest('move', provider, source.name)))
+        self.assertTrue(self.run_async(self.picker.browser_editor_location(('Shared Files', 'Movies'))))
         local_move_path = MobileLocalFiles.local_move_path
         local_open = LocalFiles.open
         def iphone_move_path(provider, path):

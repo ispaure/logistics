@@ -17,6 +17,9 @@ from commonUtils.ui.native.inline_html import set_inline_html
 from services.documents.file_preview import FilePreview
 from ..preparation import PreparedDocument
 from .preparation import read_prepared
+from features.images.validation import VIEWER_READ_LIMIT
+
+PREVIEW_HTML_LIMIT = 48 * 1024 * 1024
 
 
 class LibraryFilePreview:
@@ -26,7 +29,9 @@ class LibraryFilePreview:
     def __init__(self, library, preview, html):
         self.library, self.preview, self.index = library, preview, 0
         self.path, self.closed, self.busy = preview.path, False, False
-        self.web = library.access.webview(style=Pack(flex=1), max_bytes=48 * 1024 * 1024)
+        # Standalone images have no viewing size limit; other previews keep 48 MiB.
+        self.max_html = VIEWER_READ_LIMIT if preview.image else PREVIEW_HTML_LIMIT
+        self.web = library.access.webview(style=Pack(flex=1), max_bytes=self.max_html)
         self.pdf = None
         self.previous = toga.Button('Previous page', on_press=lambda widget: self.turn(-1))
         self.following = toga.Button('Next page', on_press=lambda widget: self.turn(1))
@@ -56,7 +61,7 @@ class LibraryFilePreview:
         def read():
             result = PreparedDocument(path, None)
             try:
-                result.preview = FilePreview.open(library.provider, path, cancelled=cancelled)
+                result.preview = FilePreview.open(library.provider, path, cancelled=cancelled, bounded_images=False)
                 if result.preview.document is None:
                     result.rendered = result.preview.page()
                 else:
@@ -81,7 +86,7 @@ class LibraryFilePreview:
                 and self.view.parent is not None)
 
     def publish(self, html):
-        self.library.access.validate_preview(html, 48 * 1024 * 1024)
+        self.library.access.validate_preview(html, self.max_html)
         set_inline_html(self.web, 'https://library-file.invalid/', html)
 
     def position(self, index, location):

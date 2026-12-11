@@ -45,6 +45,8 @@
     "remarkable_get",
     "remarkable_list",
     "remarkable_probe",
+    "remarkable_send",
+    "remarkable_send_status",
     "remote_archive",
     "remote_cache_archive",
     "remote_cache_close",
@@ -53,6 +55,7 @@
     "remote_range",
     "remote_stat",
     "remote_thumbnail",
+    "remove_smb",
     "sd_publish",
     "unprotect_package",
     "vault_info",
@@ -308,6 +311,14 @@
       "request": {},
       "reply": "remote_file_not_found",
       "setup": "encode_error"
+    },
+    {
+      "name": "remove_missing_smb",
+      "action": "remove_smb",
+      "request": {
+        "remote": "ContractShare"
+      },
+      "reply": "operation_failed"
     }
   ],
   "request_limits": {

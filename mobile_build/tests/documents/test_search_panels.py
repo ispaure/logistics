@@ -589,6 +589,62 @@ class SearchPanelTests(TestCase):
 
         app.loop.run_until_complete(exercise())
 
+    def test_books_and_comics_library_menus_match_regular_files_and_folders(self):
+        from zipfile import ZipFile
+
+        app = self.app
+        app.set_feature_enabled('archives', True, refresh=False)
+        provider = LocalFiles(self.root)
+        for name in ('Volume.cbz', 'Novel.epub'):
+            with ZipFile(self.root / name, 'w') as archive:
+                archive.writestr('01.png', b'test page')
+
+        async def exercise():
+            app.show_documents_hub()
+            for category, filename in (('books', 'Novel.epub'), ('comics', 'Volume.cbz')):
+                with self.subTest(category=category):
+                    self.assertTrue(await app.hub_controller().browse_document_library(
+                        'Local files', provider=provider, folder='', title=category, category=category))
+                    drawer = app.adaptive.browsers['documents']
+                    browser = drawer.browser
+                    row = next(row for row in browser.native_list.data if row.title == filename)
+                    await browser._select_row(row)
+                    menu = browser._item_menu
+                    self.assertEqual(menu.filename, filename)
+                    selected = row.entry.payload
+                    expected = [label for label, _ in app.file_item_commands(context=(provider, '', selected))]
+                    expected.extend(label for label, _ in app.file_item_actions(provider, selected))
+                    self.assertCountEqual([label for label, _ in menu.actions], expected)
+                    self.assertIs(app.routes.body().children[0], drawer.page)
+                    self.assertNotIn('Archive password…', dict(menu.actions))
+
+                    browser.show_tiles()
+                    folder = next(entry for entry in browser.entries if entry.container)
+                    await browser._tile_actions(folder)
+                    menu = browser._item_menu
+                    self.assertEqual(menu.filename, 'Needle folder')
+                    expected = app.file_item_commands(context=(provider, '', folder.payload))
+                    self.assertEqual([label for label, _ in menu.actions], [label for label, _ in expected])
+                    await dict(menu.actions)['Open']()
+                    self.assertEqual(drawer.folder, 'Needle folder')
+                    self.assertEqual(browser.mode, 'Tiles')
+
+                    entry = next(entry for entry in browser.entries if entry.label == 'Child')
+                    await browser._tile_actions(entry)
+                    rename = dict(browser._item_menu.actions)['Rename…']
+                    rename()
+                    form = app.routes.body().children[0]
+                    form.children[0].value = 'Renamed'
+                    await form.children[1].on_press()
+                    self.assertTrue((self.root / 'Needle folder/Renamed').is_dir())
+                    self.assertIs(app.routes.body().children[0], drawer.page)
+                    self.assertEqual(drawer.folder, 'Needle folder')
+                    (self.root / 'Needle folder/Renamed').rename(self.root / 'Needle folder/Child')
+                    await drawer.up()
+                    await drawer.up()
+
+        app.loop.run_until_complete(exercise())
+
     def test_library_bulk_actions_return_to_the_current_folder(self):
         app = self.app
         app.set_feature_enabled('archives', True, refresh=False)
@@ -619,7 +675,9 @@ class SearchPanelTests(TestCase):
 
             await select_file()
             await drawer.move_checked_files()
-            await picker.browser_editor_location((picker.save_as_storage.value, 'Needle folder'))
+            # The picker opens in the listed location holding the source.
+            self.assertEqual(picker.editor_picker_location, ('Local', self.root.name))
+            await picker.browser_editor_location(('Local', self.root.name + '/Needle folder'))
             await picker.confirm_editor_file()
             self.assertIs(app.routes.body().children[0], drawer.page)
             self.assertEqual(drawer.status.value, 'Move finished.')

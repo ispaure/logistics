@@ -54,6 +54,22 @@ def contains(root, widget):
     return any(contains(child, widget) for child in root.children)
 
 
+def dismiss_scoped_form(app, view):
+    """Return from an active form to the retained screen below it."""
+    adaptive = app.adaptive
+    if adaptive.detail_routes and contains(adaptive.detail_routes[-1][1], view):
+        adaptive.trim_details(len(adaptive.detail_routes) - 1)
+        if adaptive.detail_routes:
+            app.body = adaptive.detail_routes[-1][1]
+            app.route_changed(app.body)
+        else:
+            adaptive.show_list()
+        return True
+    if contains(app.routes.body(), view):
+        return app.routes.back()
+    return False
+
+
 class MobileRoutes(Routes):
     def __init__(self, app, *args, **kwargs):
         self.app = app

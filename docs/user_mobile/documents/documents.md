@@ -26,7 +26,8 @@ credential is locked.
 Open **Documents → Search documents** to find names in device folders or
 unlocked LocalCrypt copies. Search verifies cached matches and adds new results
 as it scans. The status names the current location and flags inaccessible
-folders. Opening a result and then closing it returns to the results.
+folders. Each result has the same **⋯** menu as a file row in Workspaces, and
+books, comics, PDFs and videos show their reading percentage above it. Opening a result and then closing it returns to the results.
 Tap **×** to leave search. Tap a matching folder to browse it, then use
 Back to return to the result list. For a Markdown note in a library,
 choose **Open in Notes Library** or **Open in Regular Viewer**. To change
@@ -91,3 +92,10 @@ contents. Save any edits you want to include before sharing. If the file is
 in protected storage, approve the readable copy before choosing the destination.
 You can dismiss the share sheet to cancel. On Android, open the file in the
 destination within 15 minutes. A destination can keep its own copy.
+
+## Move a notebook to a reMarkable tablet
+
+For an on-device `.rmdoc` file, choose **Move… → reMarkable** and browse to the
+tablet folder. The same destination is available from unlocked LocalCrypt.
+Logistics verifies the tablet copy before removing the source file.
+See [sending to the tablet](../../features/notebooks/user_mobile/user_mobile.md#send-a-notebook-to-the-tablet).

@@ -447,6 +447,7 @@ class SessionTransitions:
 
 
     def reader_closed(self, key, *, refresh_roots=False):
+        from ..browser_ui import frame_returned_files
         host = self.host
         returns = host.__dict__.setdefault('_reader_returns', {})
         target = returns.pop(key, None)
@@ -467,6 +468,7 @@ class SessionTransitions:
                 if refresh_roots and not host.routes.screens[current]:
                     host.refresh_hub(current)
                 host.routes.render(current)
+                frame_returned_files(host, current)
         details = host.adaptive.detail_routes
         index = next((i for i, (name, panel, _) in enumerate(details)
                       if name == 'notebook:' + key or any(getattr(child, '_reader_session_id', None) == key for child in panel.children)), None)
@@ -497,6 +499,7 @@ class SessionTransitions:
         host.native_host.activate(destination)
         host.routes.render(destination)
         host.routes.folders.restore(destination)
+        frame_returned_files(host, destination)
         if drawer:
             host.adaptive.menu_open[destination] = True
             host.adaptive.render(preserve_drawer=True)

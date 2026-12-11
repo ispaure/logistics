@@ -371,9 +371,9 @@ def attach_accessibility_action(browser, view, entry):
     return target
 
 
-def install(owner, browser):
+def install(owner, browser, *, allow_moves=True):
     from ..file_drag import FileDrag
-    browser.file_drag = model = FileDrag(owner, browser)
+    browser.file_drag = model = FileDrag(owner, browser, allow_moves=allow_moves)
     delegate = BrowserFileDrag.alloc().init()
     delegate.owner = ref(model)
     delegate.token = delegate.preview = delegate.tile_press = delegate.menu_timer = None
@@ -385,15 +385,14 @@ def install(owner, browser):
     tap.delegate = delegate
     tap.cancelsTouchesInView = False
     tap.requireGestureRecognizerToFail(gesture)
-    # An empty folder replaces the list or tiles. The gesture stays on their
-    # shared parent so it can continue across that replacement.
-    # The native list's controller mounts its table separately from the Box.
-    # The window is their common ancestor. The touch delegate scopes the
-    # recognizer to the active listing and ignores other controls and screens.
-    native = owner.main_window._impl.native
+    # Drag moves span the list and tiles, whose common ancestor is the window.
+    # Library item menus only need the currently mounted tile viewport.
+    tiles = browser._tile_scroll._impl.native
+    native = owner.main_window._impl.native if allow_moves else tiles
     native.addGestureRecognizer(gesture)
-    browser._tile_scroll._impl.native.addGestureRecognizer(tap)
-    browser.native_list._impl.native.dragInteractionEnabled = False
+    tiles.addGestureRecognizer(tap)
+    if allow_moves:
+        browser.native_list._impl.native.dragInteractionEnabled = False
     browser._file_drag_delegate = native, delegate, tap, gesture
 
 

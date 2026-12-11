@@ -268,7 +268,10 @@ class FolderNavigation:
         if entry is None or entry.view not in screens[-1][1].children:
             return
         scroll = getattr(entry.browser, '_scroll', None)
-        if scroll is not None:
+        # A file just closed from this folder is framed instead of restoring
+        # the scroll offset captured when it opened.
+        framed = getattr(entry.browser, 'apply_return_frame', lambda: False)()
+        if scroll is not None and not framed:
             scroll.vertical_position = min(entry.restored_scroll, scroll.max_vertical_position)
 
     def capture(self):

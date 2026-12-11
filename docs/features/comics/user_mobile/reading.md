@@ -10,7 +10,11 @@ iOS and Android read CBZ/ZIP with PNG, JPEG or static WebP pages. Each page is l
 
 ## Native mobile library
 
-Browse configured Local or unlocked LocalCrypt libraries under **Documents → Libraries → Comics**. Local comics open from their source. For a protected ZIP or CBZ in Workspaces, choose **Archive password…** in the file's **…** menu. See [opening individual files and password retries](../../books/user_mobile/library.md#browse-comics-and-import-individual-files).
+Browse configured Local or unlocked LocalCrypt libraries under **Documents → Libraries → Comics**. Local comics open from their source. The reader asks for the archive password when it needs one. See [opening individual files and password retries](../../books/user_mobile/library.md#browse-comics-and-import-individual-files).
+
+In Workspaces, CBZ thumbnails in Local and unlocked LocalCrypt use `archive_password` from the nearest `remoteConfig.ini` with a `[LogisticsZIP]` section. The lookup starts in the comic's folder and goes up to the storage root. An empty or missing password in that section stops inheritance.
+
+In Books and Comics library folders, tap **⋯** beside a list entry or touch and hold a tile to open the same file or folder menu as in Workspaces.
 
 Tap the page for controls. Use **Comic pages…** or the footer slider to jump to a page. Use the separate buttons above the image for neighboring comics. Manga reverses reading order. **Close comic** keeps the file. **Show in folder** reveals its location when available, and **… → Info…** shows the current path.
 

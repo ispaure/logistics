@@ -191,6 +191,90 @@ class LocalCryptBrowserTests(LocalCryptCase):
                 self.wait(page.prepare_close)
                 page.close()
 
+    def test_session_only_private_tab_drags_to_and_from_regular_tabs_and_ignores_its_own_folder(self):
+        from desktop.browser_drop import BrowserDropTargets, MIME, SESSION
+        from desktop.browser_moves import MoveSource, PrivateMoveMime
+        from desktop.file_browser import FileBrowserPage, _PrivateBrowserLocation
+        from features.rclone.localcrypt.ui.views import CryptBrowserView
+        with TemporaryDirectory() as directory, crypt_fixture(directory, self.binary, pull=False) as f, \
+             patch('features.application.registry.get_browser_extensions', return_value=[]), \
+             patch('features.rclone.localcrypt.ui.views.executable.get_rclone_path', return_value=self.binary):
+            self.assertEqual(f.item.context.suffix, '.session')
+            plain = f.root / 'Regular tab'
+            plain.mkdir()
+            outgoing = plain / 'outgoing.txt'
+            outgoing.write_bytes(b'regular tab to private tab')
+            page = FileBrowserPage(root_path=plain)
+            page.resize(900, 600)
+            page.show()
+            regular = page.workspace.active_view
+            private = page.workspace.add_view(_PrivateBrowserLocation(f.item, f.item.data))
+            controller = BrowserDropTargets.instance()
+            self.addCleanup(controller.clear)
+            try:
+                self.assertIsInstance(private, CryptBrowserView)
+                self.wait(lambda: not private.file_browser.busy and not regular.file_browser.busy)
+                left, none = qt.Qt.MouseButton.LeftButton, qt.Qt.KeyboardModifier.NoModifier
+                move = qt.Qt.DropAction.MoveAction
+
+                def tab(host):
+                    dock = next(dock for dock in page.workspace.docks if dock.widget() is host)
+                    for bar in page.workspace.findChildren(qt.QTabBar):
+                        for index in range(bar.count()):
+                            if bar.isVisible() and page.workspace._tab_dock(bar, index) is dock:
+                                return bar, bar.tabRect(index).center()
+                    return dock, dock.rect().center()
+
+                def drop(widget, point, mime, actions=move):
+                    event = qt.QDropEvent(qt.QPointF(point), actions, mime, left, none)
+                    self.assertTrue(controller.eventFilter(widget, event))
+                    return event
+
+                # Regular → private tab: the local file is encrypted in place of the original.
+                mime = qt.QMimeData()
+                mime.setUrls([qt.QUrl.fromLocalFile(str(outgoing))])
+                mime.setData(MIME, SESSION)
+                self.assertTrue(drop(*tab(private), mime).isAccepted())
+                self.wait(lambda: not outgoing.exists() and not private.move_actions.busy)
+                with private.provider.open('outgoing.txt') as stream:
+                    self.assertEqual(stream.read(), b'regular tab to private tab')
+
+                # Private → regular tab, after confirming decrypted output.
+                self.wait(lambda: not private.file_browser.busy)
+                mime = PrivateMoveMime((MoveSource(private.provider, 'note.md',
+                                                   private.provider.entry('note.md')['revision']),))
+                with patch.object(qt.QMessageBox, 'question', return_value=qt.QMessageBox.StandardButton.Yes):
+                    self.assertTrue(drop(*tab(regular), mime).isAccepted())
+                    self.wait(lambda: (plain / 'note.md').exists() and not regular.move_actions.busy)
+                self.assertFalse(private.provider.encrypted_path('note.md').exists())
+
+                # Dropping back into the items' own folder neither moves nor shows progress.
+                self.wait(lambda: not private.file_browser.busy and not regular.file_browser.busy)
+                for host in (private, regular):
+                    host.move_actions.operation.hide()
+                with patch('desktop.browser_moves.BrowserMoves.start') as start:
+                    viewport = private.file_browser.views.navigation_views[0].viewport()
+                    corner = viewport.rect().bottomRight() - qt.QPoint(2, 2)
+                    mime = PrivateMoveMime((MoveSource(private.provider, 'outgoing.txt'),))
+                    self.assertTrue(drop(viewport, corner, mime).isAccepted())
+                    self.assertTrue(drop(*tab(private), mime).isAccepted())
+                    viewport = regular.file_browser.views.navigation_views[0].viewport()
+                    corner = viewport.rect().bottomRight() - qt.QPoint(2, 2)
+                    mime = qt.QMimeData()
+                    mime.setUrls([qt.QUrl.fromLocalFile(str(plain / 'note.md'))])
+                    mime.setData(MIME, SESSION)
+                    event = drop(viewport, corner, mime, move | qt.Qt.DropAction.CopyAction)
+                    self.assertTrue(event.isAccepted())
+                    self.assertEqual(event.dropAction(), qt.Qt.DropAction.CopyAction)
+                    self.app.processEvents()
+                    start.assert_not_called()
+                self.assertFalse(private.move_actions.operation.isVisible())
+                self.assertFalse(regular.move_actions.operation.isVisible())
+                self.assertTrue((plain / 'note.md').is_file())
+            finally:
+                self.wait(page.prepare_close)
+                page.close()
+
     def test_hub_refresh_reads_local_and_crypt_folders_once_for_many_accounts(self):
         from features.rclone.ui_contributions import _get_remote_sources
         with TemporaryDirectory() as directory, crypt_fixture(directory, self.binary, pull=False) as f, \
@@ -227,6 +311,8 @@ class LocalCryptBrowserTests(LocalCryptCase):
         with TemporaryDirectory() as directory, crypt_fixture(directory, self.binary, pull=False) as f, \
              patch('features.rclone.localcrypt.ui.views.executable.get_rclone_path', return_value=self.binary), \
              patch.object(RecentFiles, 'add', side_effect=AssertionError('Private thumbnails wrote recents')):
+            with (f.plain / 'encrypted.cbz').open('rb') as comic:
+                f.provider.create_file('sibling.cbz', comic)
             view = CryptBrowserView(f.item)
             view.resize(1100, 750)
             view.show()
@@ -249,9 +335,14 @@ class LocalCryptBrowserTests(LocalCryptCase):
                 self.wait(lambda: browser.tabs.count() == 2 and browser.tabs.tabText(1) == 'Image Information' and not browser.busy)
                 self.assertIn('Width: 24', browser.tabs.widget(1).toPlainText())
                 self.assertIn('Height: 32', browser.tabs.widget(1).toPlainText())
-                browser.view_selector.setCurrentIndex(1)
-                paths = [f.item.data / name for name in ('plain.cbz', 'encrypted.cbz', 'page.png')]
-                self.wait(lambda: all(path in browser.views.covers.icons for path in paths) and not browser.busy)
+                with patch.object(view.provider, 'archive_password', wraps=view.provider.archive_password) as lookup:
+                    browser.view_selector.setCurrentIndex(1)
+                    paths = [f.item.data / name for name in ('plain.cbz', 'encrypted.cbz', 'page.png', 'sibling.cbz')]
+                    self.wait(lambda: all(path in browser.views.covers.icons for path in paths) and not browser.busy)
+                    lookup.assert_called_once()
+                    self.assertEqual(
+                        browser.views.covers.icons[paths[1]].pixmap(24, 32).toImage(),
+                        browser.views.covers.icons[paths[3]].pixmap(24, 32).toImage())
                 self.assertTrue(all(not browser.views.covers.icons[path].isNull() for path in paths))
                 self.assertFalse(browser.persistent_index)
                 f.provider.mkdir('Readable folder')

@@ -214,6 +214,9 @@ def transfer_progress(values):
     phase, files = values['phase'], values['files']
     done, total = values['done'], values['total']
     total_files = values.get('total_files', 0)
+    # Local checks before rclone starts copy nothing; copy counters would mislead.
+    if phase == 'Inspecting local transfer storage':
+        return TransferProgress('Checking local files before syncing…', None, 0, 0, phase, 0, 0)
     # Rclone discovers work while syncing. Prefer bytes; zero-byte files
     # can still supply a useful file-based total. Completion is verified
     # separately, so keep live progress below 100%.

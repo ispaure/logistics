@@ -9,7 +9,22 @@ __maintainer__ = "Marc-André Voyer"
 __email__ = "marcandre.voyer@gmail.com"
 __status__ = "Production"
 
-from math import ceil
+from math import ceil, sqrt
+
+# Android's hardware canvas refuses bitmaps above 100 MB (ARGB_8888: 4 bytes per
+# pixel). Viewing has no image size limit; only Android's decoded copy is sampled.
+ANDROID_DRAW_PIXELS = 100 * 1024 * 1024 // 4
+
+
+def viewer_target(size, backend):
+    """Full-resolution target, reduced on Android only to fit its draw ceiling."""
+    width, height = size
+    if not backend.startswith('toga_android.') or width * height <= ANDROID_DRAW_PIXELS:
+        return width, height
+    # sample_size keeps each side below twice the target, so halve the side
+    # that would exactly fill the ceiling.
+    scale = sqrt(ANDROID_DRAW_PIXELS / (width * height)) / 2
+    return max(1, int(width * scale)), max(1, int(height * scale))
 
 
 def sample_size(source, target):

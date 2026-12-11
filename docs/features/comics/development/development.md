@@ -35,6 +35,8 @@ python3 dev.py test desktop --exact-file Python/tests/comics/test_comics.py
 
 Readers prompt when needed and cache unlocks in memory. Batch compression uses the configured password. Rewrites require uniform encryption with one valid password and upgrade ZipCrypto to AES-256. Member names remain visible. **Encrypt unencrypted comics…** checks ancestor configuration before processing and skips encrypted inputs. See the [Archives password policy](../../archives/development/development.md#password-policy-and-the-two-creation-flows).
 
+File Browser thumbnails reuse the inherited `remoteConfig.ini` result for CBZ files in the same folder on desktop and mobile, in Local and LocalCrypt. The thumbnail loaders open each archive separately. A folder refresh renews the lookup, and LocalCrypt resolves the INI through the unlocked provider. Ordinary mobile files use the local provider for the INI and the native ZIP bridge for protected cover pages.
+
 ## Mobile navigation and output
 
 `pages.py` sorts decimal runs naturally. `reading_state.py` restores by member name then clamped index. `mobile/navigation.py:ComicNavigation` prepares page, spread and half before commit. Failed composition or sibling opening preserves the current view. Follow the [publication contract](../../../development/architecture/mobile-runtime.md#reader-publication-boundary).

@@ -51,6 +51,20 @@ origin and destination after dialogs. `DestinationRequest` distinguishes
 unchanged storage from a saved file that failed to reopen. Keep the source draft
 until a successful handoff. Check `test_editor_picker.py`.
 
+The picker's location selector lists only configured locations; it never adds
+the source provider as an extra "Source location". `EditorPicker.initial_location`
+opens the listed location that contains the source (`source_location` matches
+the same provider or location, or a plaintext local folder by path, preferring
+the deepest match) at the source folder. Otherwise it selects the first listed
+location other than the reMarkable tablet. If nothing is listed, the picker does
+not open and explains why. Selecting an unreachable **reMarkable** location shows
+the connection check's reason with Retry and Cancel; Cancel restores the
+previously listed location. iOS and Android show those labels; the macOS build
+uses its native OK/Cancel confirmation. Non-creation pickers have no location
+line below the browser. In move pickers, the empty status form is removed so
+the browser reaches the action buttons. Check `test_destination_workflows.py`
+and `test_remarkable_workspace.py`.
+
 `DocumentReadCapabilities` declares privacy, write access, credential lifetime,
 offline availability and remote access independently. `required_feature` is a
 separate admission check. Ordinary Local remains available with rclone disabled.

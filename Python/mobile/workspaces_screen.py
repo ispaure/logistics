@@ -133,9 +133,11 @@ class WorkspacesScreen:
         source_tab(remotes_tab, True, quiet=True)
         accessible_name(remotes_tab, f'{RCLONE_REMOTES} selected')
         self.folder_cloud_tabs = toga.Box(children=[remotes_tab], style=Pack(direction=ROW, margin_bottom=4))
-        self.folder_server_group = getattr(self, 'folder_server_group', 'Computer')
+        groups = self.server_groups()
+        if getattr(self, 'folder_server_group', None) not in groups:
+            self.folder_server_group = groups[0] if groups else 'Computer'
         self.folder_server_tabs = toga.Box(style=Pack(direction=ROW, margin_bottom=4))
-        for group in ('Computer', 'reMarkable'):
+        for group in groups:
             def select_server(widget=None, selected=group, **kwargs):
                 if self.folder_server_group != selected:
                     self.folder_server_group = selected
@@ -330,8 +332,16 @@ class WorkspacesScreen:
             from .folder_hub_ui import reflow_folder_notice
             reflow_folder_notice(self.app)
 
+    def server_groups(self):
+        """Computer shares need rclone; the tablet needs only Notebooks."""
+        return tuple(group for group, feature in (('Computer', 'rclone'), ('reMarkable', 'notebooks'))
+                     if self.app.feature_enabled(feature))
+
     def _mount_tablet_source(self, panel):
         from .remarkable_panel import TabletPanel
+        if self.app.cloud_client is None:
+            # The tablet SSH client lives in the native engine; rclone need not be on.
+            self.app.prepare_cloud()
         if panel is None:
             panel = self.tablet_panel = TabletPanel(self.app)
         elif panel.view.parent is not self.folder_list:
@@ -340,6 +350,8 @@ class WorkspacesScreen:
             panel.view.parent.remove(panel.view)
         self.folder_buttons, self.folder_tree_buttons = {}, {}
         self.mount_folder_tab(panel.view)
+        if self.app.feature_enabled('notebooks') and self.app.cloud_client is not None:
+            panel.connect_automatically()
 
     def _build_folder_source_tabs(self):
         """Build source selectors with each callback bound to its own source."""
@@ -347,7 +359,9 @@ class WorkspacesScreen:
         self.folder_source_buttons = {}
         self.folder_source_tabs = toga.Box(style=Pack(direction=ROW, flex=1))
         remote = not self.ordinary_window and self.app.feature_enabled('rclone')
-        for source in (('Local', 'rclone', 'Network shares') if remote else ('Local',)):
+        tablet = not self.ordinary_window and self.app.feature_enabled('notebooks')
+        sources = ('Local', *(('rclone',) if remote else ()), *(('Network shares',) if remote or tablet else ()))
+        for source in sources:
             def select_source(widget=None, selected=source, **kwargs):
                 if self.folder_source != selected:
                     from .haptics import feedback

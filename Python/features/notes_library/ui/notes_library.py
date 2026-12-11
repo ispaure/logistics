@@ -264,7 +264,7 @@ class NotesLibraryWindow(LibraryPanels, DocumentPresentation, qt.QMainWindow):
                     self.filter()
                 self.refresh_connections()
             elif kind == 'folder':
-                self.reveal_path = None
+                self.reveal_path, self.reveal_frame = None, False
             self.idle.emit()
             return
         if kind == 'mutation':
@@ -341,7 +341,7 @@ class NotesLibraryWindow(LibraryPanels, DocumentPresentation, qt.QMainWindow):
             rows, pages = result
             self.populate(values[0], rows, pages)
             if getattr(self, 'reveal_path', None) is not None:
-                self.reveal_folder(self.reveal_path)
+                self.reveal_folder(self.reveal_path, frame=getattr(self, 'reveal_frame', False))
         else:
             self.publish_note(values, result)
         self.idle.emit()

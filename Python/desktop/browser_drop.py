@@ -341,25 +341,61 @@ class BrowserDropTargets(qt.QObject):
         opener = (lambda: browser.navigate(directory)) if on_folder else None
         return _DropTarget(moves, directory, rect, directory, opener)
 
+    @staticmethod
+    def unchanged(moves, directory, paths, sources):
+        """A drop back into the items' own folder, or onto an item itself, is a no-op."""
+        if moves is None or directory is None or not (paths or sources):
+            return False
+        provider = getattr(moves.host, 'provider', None)
+        try:
+            if provider is not None:
+                if paths:
+                    return False
+                folder = provider.relative(directory)
+                return all(item.provider.storage_namespace == provider.storage_namespace
+                           and item.provider.storage_id == provider.storage_id
+                           and folder in (item.path, item.path.rpartition('/')[0]) for item in sources)
+            if sources:
+                return False
+            target = directory.resolve()
+            return all(target in (path.parent.resolve(), path.resolve()) for path in paths)
+        except (OSError, ValueError, AttributeError):
+            return False
+
     def _drop_action(self, event, target, sources, paths, internal):
         moves, directory = target.moves, target.directory
         modifiers = qt.Qt.KeyboardModifier.ControlModifier | qt.Qt.KeyboardModifier.AltModifier
         actions = qt.Qt.DropAction
         protected = moves is not None and getattr(moves.host, 'provider', None) is not None
-        if not (paths or sources) or not self.available(moves, directory, paths, sources):
+        upload = getattr(moves, 'upload_only', False)
+        if not (paths or sources) or upload and sources or not self.available(moves, directory, paths, sources):
             return None
-        if internal:
+        if upload:
+            # Uploads always copy: the dropped originals stay where they are.
+            action = actions.CopyAction
+        elif internal:
             action = actions.CopyAction if event.modifiers() & modifiers else actions.MoveAction
         else:
             action = native_drop_action(event, paths, directory, protected=protected)
         if (action == actions.IgnoreAction or not event.possibleActions() & action
-                or internal and action == actions.CopyAction and (sources or protected)
+                or internal and action == actions.CopyAction and (sources or protected) and not upload
                 or not internal and not event.possibleActions() & actions.CopyAction):
             return None
         return action
 
     def drop_event(self, event, widget, target, sources, paths, internal):
         actions = qt.Qt.DropAction
+        if self.unchanged(target.moves, target.directory, paths, sources):
+            # Accept quietly so neither side reports a handoff, transfer or failure.
+            self.clear()
+            # Prefer Copy so no source treats the acceptance as a completed move.
+            event.setDropAction(actions.CopyAction if event.possibleActions() & actions.CopyAction
+                                else actions.MoveAction)
+            event.accept()
+            mime = event.mimeData()
+            if event.type() == qt.QEvent.Type.Drop and isinstance(mime, LocalFileDrag):
+                mime.handled = True
+            return True
         action = self._drop_action(event, target, sources, paths, internal)
         if action is None:
             self.clear(widget)
@@ -376,7 +412,7 @@ class BrowserDropTargets(qt.QObject):
             mime = event.mimeData()
             if isinstance(mime, LocalFileDrag):
                 mime.handled = True
-            if copy and internal:
+            if copy and internal and not getattr(moves, 'upload_only', False):
                 moves.browser.file_actions.transfer(paths, directory)
             else:
                 # Return from the native drag before asking about decrypted output.

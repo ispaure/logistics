@@ -15,6 +15,57 @@ from services.mobile_prompts import message as prompt_message
 from services.workflow_host import HostService
 
 
+def show_archive_unlock(app, copies, key, error, *, destination, privacy_gate, edit):
+    """Ask for the inner password after the reader encounters a protected archive."""
+    import asyncio
+    from pathlib import PurePosixPath
+    import toga
+    from toga.style import Pack
+    from toga.style.pack import COLUMN
+    from commonUtils.ui.native.password_input import PasswordInput
+    from services.documents.storage import FileItem
+    from .routes import contains, dismiss_scoped_form
+
+    field = PasswordInput(placeholder='Inner archive password', style=Pack(height=48))
+    status = toga.Label(str(error), style=Pack(margin_bottom=8))
+    provider = getattr(copies, 'provider', None)
+    item = FileItem(provider, key, getattr(error, 'document_revision', None)) if provider is not None else None
+    retrying = False
+
+    async def unlock(widget=None, **kwargs):
+        nonlocal retrying
+        if retrying or not app.active_host or not field.value:
+            return
+        generation = app.navigation_generation
+        password, field.value = field.value, ''
+        retrying = True
+        try:
+            if item is not None:
+                await asyncio.to_thread(item.validate)
+            if (not app.active_host or app.navigation_generation != generation
+                    or not dismiss_scoped_form(app, view)):
+                return
+            await app.open_crypt(copies=copies, key=key, destination=destination,
+                                 privacy_gate=privacy_gate, edit=edit, password=password)
+        except (OSError, ValueError) as failure:
+            if contains(app.body, view):
+                status.text = str(failure)
+        finally:
+            retrying = False
+
+    def cancel(widget=None, **kwargs):
+        field.value = ''
+        dismiss_scoped_form(app, view)
+
+    field.on_confirm = unlock
+    view = toga.Box(children=[toga.Label(PurePosixPath(key).name), status, field,
+                             toga.Button('Unlock', on_press=unlock, style=Pack(height=48)),
+                             toga.Button('Cancel', on_press=cancel, style=Pack(height=48))],
+                    style=Pack(direction=COLUMN, flex=1, margin=12))
+    if app.show_view(view, destination=destination, route='provider-archive-unlock', title='Unlock archive'):
+        field.focus()
+
+
 class ReaderHost:
     async def document_open_failed(self, error, *, remote, key):
         """Translate source-specific failures at the host presentation boundary."""

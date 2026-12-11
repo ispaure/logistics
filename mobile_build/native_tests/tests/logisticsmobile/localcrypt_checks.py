@@ -18,75 +18,58 @@ import base64
 import json
 import os
 from pathlib import Path
-from time import monotonic
 from .settings import READER_READY_TIMEOUT
 
 
 async def _check_wrong_archive_password(app, name):
-    """Reject the fixture password and acknowledge the actual native alert."""
+    """Reject an incorrect password on open and again through the unlock form."""
     from unittest.mock import patch
     from commonUtils.archives.zip_access import ArchivePasswordError
-    from commonUtils.runtime.platform import get_os, OS
+    from commonUtils.ui.native.password_input import PasswordInput
+    from mobile.routes import contains
     from .timings import section
 
-    app.crypt_password.value = 'wrong'
-    original_dialog = app.main_window.dialog
     original_open = app.crypt_copies.open
-    acknowledged = []
-    phases = {}
-    started = monotonic()
-
-    def mark(phase):
-        phases[phase] = round(monotonic() - started, 6)
+    rejected = []
 
     def observe_acquisition(*args, **kwargs):
-        mark('acquisition_started')
         try:
             return original_open(*args, **kwargs)
-        except ArchivePasswordError:
-            mark('archive_password_rejected')
+        except ArchivePasswordError as error:
+            rejected.append(str(error))
             raise
 
-    async def acknowledge_password_error(dialog):
-        mark('dialog_entered')
-        assert dialog.kind == 'info', 'Unexpected native password-error dialog'
-        task = asyncio.create_task(original_dialog(dialog))
-        try:
-            if get_os() is OS.IOS:
-                from .dialog_driver import presented_ios_dialog, respond_ios_dialog
-                native = await presented_ios_dialog(dialog)
-                mark('dialog_presented')
-                assert str(native.title) == 'Could not open document'
-                message = str(native.message)
-                assert native.presentingViewController is not None
-                await respond_ios_dialog(dialog, None)
-            else:
-                await asyncio.sleep(.2)
-                from java import jclass
-                native = dialog.native
-                assert native.isShowing()
-                mark('dialog_presented')
-                message = str(native.findViewById(jclass('android.R$id').message).getText())
-                native.getButton(-1).performClick()
-            mark('dialog_answered')
-            assert 'password' in message.lower(), message
-            acknowledged.append(message)
-            result = await asyncio.wait_for(task, 5)
-            mark('dialog_task_returned')
-            return result
-        finally:
-            if not task.done():
-                task.cancel()
+    def unlock_form():
+        route = 'provider-archive-unlock'
+        if app.native_host.state.destination == 'documents' and app.adaptive.split is not None:
+            active_route, panel, _ = app.adaptive.detail_routes[-1]
+            assert active_route == route
+        else:
+            screens = app.routes.screens[app.native_host.state.destination]
+            assert screens and screens[-1][0] == route, 'The archive unlock form did not appear'
+            panel = app.routes.body()
+        form = panel.children[0]
+        _, status, field, unlock, cancel = form.children
+        assert status.text == rejected[-1] and 'password' in status.text.lower(), status.text
+        assert isinstance(field, PasswordInput) and not field.value
+        assert unlock.text == 'Unlock' and cancel.text == 'Cancel'
+        return form, field, unlock, cancel
 
-    with section(app, 'localcrypt-wrong-password', format=Path(name).suffix[1:], phases_s=phases):
-        with patch.object(app.main_window, 'dialog', side_effect=acknowledge_password_error), \
-                patch.object(app.crypt_copies, 'open', side_effect=observe_acquisition):
-            mark('open_requested')
-            await asyncio.wait_for(app.open_crypt(), 30)
-            mark('open_returned')
-        assert len(acknowledged) == 1, 'Wrong password did not show its native error'
-        assert (app.provider_sessions().active.crypt_reader if app.provider_sessions().active else None) is None, 'Metadata save removed inner ZIP password'
-        assert 'password' in app.cloud_status.value.lower()
+    app.crypt_password.value = 'wrong'
+    with section(app, 'localcrypt-wrong-password', format=Path(name).suffix[1:]):
+        with patch.object(app.crypt_copies, 'open', side_effect=observe_acquisition):
+            assert not await asyncio.wait_for(app.open_crypt(), 30)
+            assert len(rejected) == 1, 'The archive accepted the initial wrong password'
+            form, field, unlock, _ = unlock_form()
+            field.value = 'still-wrong'
+            await asyncio.wait_for(unlock.on_press(), 30)
+            assert len(rejected) == 2, 'The unlock form did not reject a second wrong password'
+            retry, _, _, cancel = unlock_form()
+            assert retry is not form and not field.value
+            owner = app.provider_sessions().active
+            assert owner is None or owner.crypt_reader is None, 'Wrong password opened the archive'
+            cancel.on_press()
+            assert not contains(app.body, retry), 'Cancel left the archive unlock form visible'
 
 
 async def exercise_localcrypt(app, passed, *, notebook_images=None):
@@ -759,7 +742,12 @@ async def exercise_localcrypt(app, passed, *, notebook_images=None):
         await notebook_images()
         assert any(record.get('document_cache_id') for record in app.cloud_client.package_records)
         from .browser_thumbnail_checks import exercise_locked_thumbnails
-        await exercise_locked_thumbnails(app, app.file_provider_for(crypt_label), crypt_label, fixture)
+        # The browser retires its own view when the reader and search change routes.
+        writer = app.file_provider_for(crypt_label).reopen()
+        try:
+            await exercise_locked_thumbnails(app, writer, crypt_label, fixture)
+        finally:
+            writer.close()
     await app.clear_cloud()
     assert not browser.icons and not browser.info.children and not browser.entries
     passed.append('native_localcrypt_file_management')

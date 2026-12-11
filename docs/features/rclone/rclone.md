@@ -13,4 +13,4 @@ does not create an offline copy, and locking credentials does not delete one.
 | Mobile: connections, encrypted copies and transfers | [Mobile user guide](user_mobile/user_mobile.md) |
 | Developers: code ownership, contracts and validation | [rclone development](development/development.md) |
 | Developers: ciphertext mapping, resource lifetime and verified saves | [LocalCrypt data flow](development/localcrypt.md) |
-| Developers: online browsing, identity and cancellation | [Read-only remote browsing](development/remote-browsing.md) |
+| Developers: online browsing, identity and cancellation | [Remote browsing and uploads](development/remote-browsing.md) |

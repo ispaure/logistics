@@ -45,16 +45,19 @@ class ProviderDocuments:
     def offline(self):
         return not getattr(self.provider, 'remote_storage', False)
 
+    def archive_content(self, provider, key, *, password, cancelled):
+        return ProviderContent(provider, key, password=password, cancelled=cancelled)
+
     def open(self, key, *, password='', cancelled=lambda: False, read_provider=None):
         from commonUtils.archives.zip_access import ArchivePasswordError
         read_provider = self.provider if read_provider is None else read_provider
-        content = ProviderContent(read_provider, key, password=password, cancelled=cancelled)
+        content = self.archive_content(read_provider, key, password=password, cancelled=cancelled)
         try:
             from features.images.document import IMAGE_EXTENSIONS, ImageReader
             if Path(key).suffix.lower() in IMAGE_EXTENSIONS:
-                from features.images.validation import MAX_IMAGE
+                from features.images.validation import VIEWER_READ_LIMIT
                 with content.open(key) as stream:
-                    data = read_up_to(stream, MAX_IMAGE + 1, cancelled=cancelled)
+                    data = read_up_to(stream, VIEWER_READ_LIMIT, cancelled=cancelled)
                 reader = ImageReader(Path(key).name, data, content)
             elif Path(key).suffix.lower() not in {'.pdf', '.epub', '.cbz', '.zip'}:
                 with content.open(key) as stream:
@@ -75,7 +78,7 @@ class ProviderDocuments:
                     if not password:
                         raise
                     content.close()
-                    content = ProviderContent(read_provider, key, password=password, cancelled=cancelled)
+                    content = self.archive_content(read_provider, key, password=password, cancelled=cancelled)
                     reader = PrivateReader(Path(key).name, source=content, path=key)
             reader.source = content
             reader.key, reader.revision, reader.document_revision = key, content.expected, content.expected
@@ -83,7 +86,9 @@ class ProviderDocuments:
             reader.read_only = not document_writable(self.provider, reader)
             content.check()
             return reader
-        except BaseException:
+        except BaseException as error:
+            if isinstance(error, ArchivePasswordError):
+                error.document_revision = content.expected
             content.close()
             raise
 

@@ -140,6 +140,7 @@ class NativeBrowserTests(unittest.TestCase):
         app = create_app(self)
         cover = png(24, (22, 88, 110))
         attempts = []
+        lookups = []
 
         class ProtectedCopy(LocalFiles):
             private = True
@@ -155,6 +156,7 @@ class NativeBrowserTests(unittest.TestCase):
                     yield archive
 
             def archive_password(self, path, *, cancelled):
+                lookups.append(path)
                 return password_from_ini((self.root / 'remoteConfig.ini').read_bytes())[0]
 
             def thumbnail(self, path, size, *, member, password, cancelled):
@@ -164,14 +166,81 @@ class NativeBrowserTests(unittest.TestCase):
         provider = ProtectedCopy(app.private_root)
         (provider.root / 'remoteConfig.ini').write_text('[LogisticsZIP]\narchive_password=fixture-password\n')
         (provider.root / 'Nested').mkdir()
-        with ZipFile(provider.root / 'Nested/Book.cbz', 'w') as archive:
-            archive.writestr('001.png', cover)
+        for name in ('Book.cbz', 'Sibling.cbz'):
+            with ZipFile(provider.root / 'Nested' / name, 'w') as archive:
+                archive.writestr('001.png', cover)
         row = provider.entry('Nested/Book.cbz')
-        self.assertEqual(LocalThumbnails(provider, None, '').load(row, (120, 120), lambda: False), cover)
+        source = LocalThumbnails(provider, None, '')
+        self.assertEqual(source.load(row, (120, 120), lambda: False), cover)
         self.assertEqual(attempts, ['', 'fixture-password', 'fixture-password'])
+        attempts.clear()
+        sibling = provider.entry('Nested/Sibling.cbz')
+        self.assertEqual(source.load(sibling, (120, 120), lambda: False), cover)
+        self.assertEqual(attempts, ['', 'fixture-password', 'fixture-password'])
+        self.assertEqual(lookups, ['Nested/Book.cbz'])
         attempts.clear()
         self.assertEqual(LocalThumbnails(provider, None, 'wrong').load(row, (120, 120), lambda: False), b'')
         self.assertEqual(attempts, ['wrong'])
+        self.assertEqual(lookups, ['Nested/Book.cbz'])
+
+    def test_local_comic_thumbnails_inherit_folder_password_through_native_archive(self):
+        from base64 import b64decode
+        from json import loads
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+        from commonUtils.archives.zip_access import ArchivePasswordError
+        from commonUtils.runtime.resources.local import LocalFiles
+        from mobile.browser_preview import LocalThumbnails
+
+        fixture_path = Path(__file__).parents[2] / 'native_tests/tests/logisticsmobile/comic_fixture.json'
+        fixture = loads(fixture_path.read_text())
+        lookups = []
+        passwords = []
+
+        class Files(LocalFiles):
+            def open(self, path):
+                if path.endswith('remoteConfig.ini'):
+                    lookups.append(path)
+                return super().open(path)
+
+        class Bridge:
+            supports_streaming = True
+
+            def request(self, action, **values):
+                if action == 'file_archive':
+                    passwords.append(values['password'])
+                    if values['password'] != fixture['password']:
+                        raise ArchivePasswordError('Wrong fixture password.')
+                    return {'data': fixture['page']}
+                if action == 'image_thumbnail':
+                    return {'data': values['data']}
+                raise AssertionError(action)
+
+        with TemporaryDirectory() as directory:
+            provider = Files(directory)
+            folder = provider.root / 'Nested'
+            folder.mkdir()
+            config = '[LogisticsZIP]\narchive_password=' + fixture['password'] + '\n'
+            (provider.root / 'remoteConfig.ini').write_text(config)
+            for kind in ('aes', 'legacy'):
+                (folder / (kind + '.cbz')).write_bytes(b64decode(fixture[kind]))
+            source = LocalThumbnails(provider, Bridge(), '')
+
+            def load(kind):
+                return source.load(provider.entry('Nested/' + kind + '.cbz'), (120, 120), lambda: False)
+
+            self.assertEqual(load('aes'), b64decode(fixture['page']))
+            self.assertEqual(load('legacy'), b64decode(fixture['page']))
+            self.assertEqual(lookups, ['Nested/remoteConfig.ini', 'remoteConfig.ini'])
+            self.assertEqual(passwords, [fixture['password']] * 2)
+
+            lookups.clear()
+            (folder / 'remoteConfig.ini').write_text('[LogisticsZIP]\narchive_password=\n')
+            source.clear_passwords()
+            self.assertEqual(load('aes'), b'')
+            self.assertEqual(load('legacy'), b'')
+            self.assertEqual(lookups, ['Nested/remoteConfig.ini'])
+            self.assertEqual(len(passwords), 2)
 
     def test_automatic_image_previews_exclude_private_local_subclasses(self):
         from base64 import b64decode
@@ -305,6 +374,63 @@ class NativeBrowserTests(unittest.TestCase):
                 browser.show_tiles()
             self.assertEqual(browser._tile_range[0], 0)
             self.assertEqual(browser.vertical_position, 0)
+            await browser.close()
+
+        app.loop.run_until_complete(exercise())
+
+    def test_closed_file_is_centered_unselected_in_list_and_tiles(self):
+        from commonUtils.runtime.resources.local import LocalFiles
+        from mobile_build.tests.support.app import create_app
+        from mobile.browser_ui import frame_returned_files
+
+        app = create_app(self)
+        root = app.private_root / 'frame-return'
+        root.mkdir()
+        for index in range(80):
+            (root / f'{index:02}.txt').write_text('File')
+
+        async def exercise():
+            await app.show_files(location=('Local files', ''))
+            browser = app.file_browser
+            app.file_provider, app.file_path = LocalFiles(root), ''
+            app.populate_file_browser(app.file_provider.list(), location=('Ordinary fixture', ''))
+            opened = []
+            browser.on_open_file = opened.append
+            entry = browser._list_entries[40]
+            await browser._select_pressed(entry, browser.native_list)
+            self.assertEqual(opened, [entry.payload])
+            self.assertEqual(browser.selected, entry.identity)
+
+            with patch.object(browser.native_list, 'center_row') as center:
+                # Reader close reveals the destination that mounts this browser.
+                frame_returned_files(app, app.native_host.state.destination)
+                center.assert_called_with(40)
+                self.assertIsNone(browser.selected)
+                center.reset_mock()
+                browser.refresh_entries(app.file_provider.list())
+                center.assert_called_with(40)  # A Back refresh keeps the frame.
+                center.reset_mock()
+                frame_returned_files(app, app.native_host.state.destination)
+                center.assert_not_called()  # Framing is once per opened file.
+
+            browser._framing = None
+            browser.show_tiles()
+            columns, height = browser.tile_columns, browser.TILE_ROW_HEIGHT
+            viewport = browser._tile_scroll.layout.content_height or app.main_window.size.height or 640
+            extent = height * ((len(browser._tile_entries) + columns - 1) // columns)
+            with patch.object(browser._tile_scroll._impl, 'get_max_vertical_position',
+                              return_value=extent - viewport):
+                tile = browser._tile_entries[50]
+                browser._return_frame = tile.identity
+                self.assertTrue(browser.frame_return())
+                self.assertEqual(browser.vertical_position,
+                                 int((50 // columns + .5) * height - viewport / 2))
+                self.assertIn(tile.identity, browser._tile_cards)
+                self.assertIsNone(browser.selected)
+                # The last rows cannot be centered; they stop at the scroll end.
+                browser._return_frame = browser._tile_entries[-1].identity
+                self.assertTrue(browser.frame_return())
+                self.assertEqual(browser.vertical_position, extent - viewport)
             await browser.close()
 
         app.loop.run_until_complete(exercise())

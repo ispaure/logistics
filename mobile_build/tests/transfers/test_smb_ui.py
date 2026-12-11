@@ -16,7 +16,7 @@ TEST_STAGE = TestStage.REGRESSION
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
-from unittest.mock import patch
+from unittest.mock import AsyncMock, patch
 
 from mobile.app import LogisticsMobile
 from features.rclone.mobile.cloud import CloudClient
@@ -28,6 +28,9 @@ class SMBConnectionTests(unittest.TestCase):
             package_name = 'Network shares'
             generation = 0
             def __init__(self): self.servers = {}; self.visits = []
+            def remove_smb(self, name):
+                self.servers.pop(name)
+                return list(self.servers)
             def add_smb(self, name, host, user, password, domain, port, *, remember):
                 if name in self.servers: raise ValueError('Connection name already exists')
                 self.servers[name] = (host, user, password, domain, port, remember)
@@ -65,6 +68,20 @@ class SMBConnectionTests(unittest.TestCase):
                 self.assertEqual(client.servers['NAS'][2], 'nas password')
                 self.assertFalse(app.cloud_busy)
                 self.assertTrue(app.smb_connect.enabled)
+                from features.rclone.mobile.smb_connection import smb_share_rows
+                app.show_smb_connections()
+                self.assertEqual(app.routes.screens['settings'][-1][0], 'smb-connections')
+                self.assertEqual(smb_share_rows(app.cloud_controller()),
+                                 [('Home Mac', 'Persistent save'), ('NAS', 'Persistent save')])
+                owner = app.cloud_controller().smb_settings
+                with patch('services.mobile_prompts.confirm', new=AsyncMock(return_value=True)):
+                    self.assertTrue(app.loop.run_until_complete(owner.remove(['NAS'])))
+                self.assertEqual(list(client.servers), ['Home Mac'])
+                self.assertEqual([name for name, _ in smb_share_rows(app.cloud_controller())], ['Home Mac'])
+                self.assertIn('NAS was removed', owner.status.text)
+                with patch('services.mobile_prompts.confirm', new=AsyncMock(return_value=False)):
+                    self.assertFalse(app.loop.run_until_complete(owner.remove(['Home Mac'])))
+                self.assertEqual(list(client.servers), ['Home Mac'])
             finally:
                 app.main_window.close()
                 close_loop(app.loop)

@@ -486,7 +486,7 @@ class PrivateSessions:
         sync_external(self.app)
 
     async def open(self, copies, key, *, prepared=None, destination=None, privacy_gate=None, edit=False,
-                   image_immersive=None):
+                   image_immersive=None, password=None):
         admission = await self._admit_open(copies, key, destination=destination)
         if admission is None:
             return False
@@ -499,7 +499,8 @@ class PrivateSessions:
                 privacy_gate=privacy_gate, edit=edit, image_immersive=image_immersive)
         return await self._open_new_session(
             copies, key, identity=identity, prepared=prepared, destination=destination,
-            privacy_gate=privacy_gate, edit=edit, image_immersive=image_immersive, independent=independent)
+            privacy_gate=privacy_gate, edit=edit, image_immersive=image_immersive, independent=independent,
+            password=password)
 
     async def _admit_open(self, copies, key, *, destination):
         if self.terminal or not self.app.active_host:
@@ -573,7 +574,7 @@ class PrivateSessions:
         return True
 
     async def _open_new_session(self, copies, key, *, identity, prepared, destination, privacy_gate,
-                                edit, image_immersive, independent):
+                                edit, image_immersive, independent, password):
         import asyncio
         if len(self.controllers) >= MAX_PRIVATE_SESSIONS:
             return await self.opening_rejected(
@@ -596,7 +597,9 @@ class PrivateSessions:
         selection = self.app.workspace.active
         origin = self.app.native_host.state.destination, self.app.navigation_generation, selection
         capabilities = reading_capabilities(copies)
-        password = self.app.document_password.value
+        if password is None:
+            password = self.app.document_password.value
+            self.app.document_password.value = ''
         gate_for = getattr(copies, 'privacy_gate_for', None)
         source_gate = gate_for(key) if gate_for is not None else getattr(copies, 'privacy_gate', None)
         protected = (capabilities.private or capabilities.credential_bound or bool(password)
@@ -640,8 +643,6 @@ class PrivateSessions:
             self.app.remote_read_busy = True
             self.app.set_cloud_busy(True)
         try:
-            password = self.app.document_password.value
-            self.app.document_password.value = ''
             if password:
                 from services.session_auth import ResumePassword
                 owner.privacy_gate = ResumePassword(password)
@@ -650,7 +651,7 @@ class PrivateSessions:
             gate = owner.privacy_gate
             revision = getattr(gate, 'revision', None)
             opened = await owner.provider_document().opening.open(
-                copies=copies, key=key, password=password, prepared=prepared, edit=edit)
+                copies=copies, key=key, password=password, prepared=prepared, edit=edit, prompt_archive=True)
             if (not opened or not self.app.active_host or not self.app.workspace.accepts(token)
                     or owner.privacy_gate is not gate
                     or (gate is not None and (gate.locked or gate.revision != revision))):

@@ -114,3 +114,77 @@ class ImageDocumentTests(unittest.TestCase):
                 app.main_window.close()
                 close_loop(app.loop)
                 LogisticsMobile.storage_root = None
+
+
+class UnboundedImageViewingTests(unittest.TestCase):
+    """Mobile image viewing has no byte or megapixel cap; comic pages keep theirs."""
+
+    @staticmethod
+    def large_images():
+        from io import BytesIO
+        from PIL import Image
+        wide = BytesIO()
+        Image.new('RGB', (5000, 4000), 'navy').save(wide, format='PNG')  # 20 megapixels.
+        heavy = BytesIO()
+        Image.new('RGB', (64, 48), 'teal').save(heavy, format='PNG')
+        # Bytes after IEND make a valid PNG larger than the former 8 MiB cap.
+        return wide.getvalue(), heavy.getvalue() + bytes(9 * 1024 * 1024)
+
+    def test_large_local_images_open_in_the_mobile_viewer(self):
+        wide, heavy = self.large_images()
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            folder = root / 'images'
+            folder.mkdir()
+            (folder / 'wide.png').write_bytes(wide)
+            (folder / 'heavy.png').write_bytes(heavy)
+            LogisticsMobile.storage_root = root / 'app'
+            app = LogisticsMobile('Logistics', 'io.github.ispaure.logisticsmobile')
+            try:
+                provider = LocalFiles(folder)
+                for name, size in (('wide.png', (5000, 4000)), ('heavy.png', (64, 48))):
+                    with self.subTest(name=name):
+                        self.assertTrue(app.loop.run_until_complete(open_provider_document(app, provider, name)))
+                        owner = app.private_sessions.active
+                        self.assertTrue(owner.crypt_reader.image_document)
+                        self.assertEqual(owner.crypt_reader.key, name)
+                        self.assertEqual(tuple(owner.crypt_image.image.size), size)
+            finally:
+                app.main_window.close()
+                close_loop(app.loop)
+                LogisticsMobile.storage_root = None
+
+    def test_viewer_paths_accept_any_size_and_bounded_callers_keep_limits(self):
+        from features.images.document import ImageReader
+        from features.images.mobile.decoding import ANDROID_DRAW_PIXELS, sample_size, viewer_target
+        from features.images.validation import image_dimensions
+        from features.rclone.remote_policy import LocalCopyRequired, direct_kind
+        from services.documents.file_preview import FilePreview
+        wide, heavy = self.large_images()
+        for data in (wide, heavy):
+            with self.assertRaises(ValueError):
+                image_dimensions(data)  # Comic, PDF and EPUB pages stay bounded.
+        self.assertEqual(image_dimensions(wide, bounded=False), (5000, 4000))
+        self.assertEqual(ImageReader('heavy.png', heavy, None).page(0), ('image', heavy))
+        with self.assertRaises(LocalCopyRequired):
+            direct_kind('photo.png', 64 * 1024 * 1024)  # Desktop streaming preview.
+        self.assertEqual(direct_kind('photo.png', 64 * 1024 * 1024, image_limit=None), 'image')
+        with TemporaryDirectory() as directory:
+            Path(directory, 'wide.png').write_bytes(wide)
+            provider = LocalFiles(Path(directory))
+            with self.assertRaises(ValueError):
+                FilePreview.open(provider, 'wide.png')
+            preview = FilePreview.open(provider, 'wide.png', bounded_images=False)
+            try:
+                self.assertEqual((preview.image, preview.mime), (wide, 'image/png'))
+            finally:
+                preview.close()
+        # Only Android's decoded copy is sampled to its 100 MB draw ceiling.
+        self.assertEqual(viewer_target((20000, 15000), 'toga_iOS.images'), (20000, 15000))
+        self.assertEqual(viewer_target((4000, 3000), 'toga_android.images'), (4000, 3000))
+        for size in ((20000, 15000), (9000, 9000), (100000, 300)):
+            with self.subTest(size=size):
+                factor = sample_size(size, viewer_target(size, 'toga_android.images'))
+                width, height = (-(-value // factor) for value in size)
+                self.assertLessEqual(width * height, ANDROID_DRAW_PIXELS)
+                self.assertGreater(width * height * 4, ANDROID_DRAW_PIXELS / 4)

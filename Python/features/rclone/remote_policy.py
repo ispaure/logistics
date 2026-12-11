@@ -26,7 +26,8 @@ class LocalCopyRequired(ValueError):
         super().__init__(LOCAL_COPY_MESSAGE)
 
 
-def direct_kind(path, size):
+def direct_kind(path, size, *, image_limit=IMAGE_LIMIT):
+    """Classify a streamable remote file; mobile image viewing passes ``image_limit=None``."""
     suffix = PurePosixPath(str(path)).suffix.lower()
     if size < 0:
         raise LocalCopyRequired()
@@ -34,7 +35,7 @@ def direct_kind(path, size):
         return 'video'
     if suffix in TEXT and size <= TEXT_LIMIT:
         return 'text'
-    if suffix in IMAGES and size <= IMAGE_LIMIT:
+    if suffix in IMAGES and (image_limit is None or size <= image_limit):
         return 'image'
     if suffix == '.pdf' and size <= 32 * 1024 * 1024:
         return 'pdf'

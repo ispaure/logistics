@@ -54,8 +54,11 @@ async def exercise_archives(app):
         picker = app.editor_picker()
         assert picker.visible(), (app.native_host.state.destination, app.cloud_busy,
                                   picker.operation.mode, app.native_host.state.routes['files'])
-        assert picker.save_as_storage.value == 'Source location'
-        assert picker.picker_folder.value == folder
+        # The source's own listed location opens at its folder; no extra
+        # "Source location" entry is added.
+        assert 'Source location' not in picker.editor_storage_roots
+        assert (picker.save_as_storage.value, picker.picker_folder.value) == ('Local', folder), (
+            picker.save_as_storage.value, picker.picker_folder.value, list(picker.editor_storage_roots))
         picker.save_as_name.value = 'Bundle'
         await picker.confirm_editor_file()
         path = root / 'Bundle.zip'

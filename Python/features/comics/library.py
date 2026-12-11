@@ -41,17 +41,17 @@ def read_comic_info(archive):
 
 
 class ComicDocument:
-    def __init__(self, path, *, password=None, source=None):
+    def __init__(self, path, *, password=None, source=None, password_lookup=None):
         self.path = Path(path)
         self.source = source
         self.private = not DocumentPolicy.for_provider(source).persistent
         if source is None:
             self.snapshot = self.path.stat()
             validate_archive_members(self.path)
-            self.password = resolve_password(self.path, password=password)
+            self.password = resolve_password(self.path, password=password, password_lookup=password_lookup)
         elif hasattr(source, 'open_archive'):
             self.snapshot = source.version(self.path)
-            self.password = password if password is not None else source.archive_password(self.path)
+            self.password = password if password is not None else (password_lookup or source.archive_password)(self.path)
         else:
             from commonUtils.archives.zip_access import validate_members, ArchivePasswordError
             self.snapshot = source.version(self.path)
@@ -62,7 +62,9 @@ class ComicDocument:
                 protected = [entry for entry in archive.infolist() if entry.flag_bits & 1 and not entry.is_dir()]
                 if protected and protected[0].file_size > 128 * 1024 * 1024:
                     raise ValueError('Encrypted comic page exceeds its memory limit.')
-            self.password = password if password is not None else source.archive_password(self.path) if protected else None
+            self.password = password
+            if protected and self.password is None:
+                self.password = (password_lookup or source.archive_password)(self.path)
             if protected and self.password is None:
                 raise ArchivePasswordError('Archive password required: ' + self.path.name)
             if protected:

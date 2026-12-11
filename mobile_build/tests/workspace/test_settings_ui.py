@@ -86,7 +86,7 @@ class SettingsUITests(unittest.TestCase):
         with patch('features.images.mobile.burst_camera.available', return_value=True):
             sections = settings_sections(app)
             self.assertEqual(list(sections), ['App', 'Appearance', 'Features', 'Read aloud',
-                'Workspaces', 'rclone', 'Privacy & Security', 'Reset', 'Help', 'About'])
+                'Workspaces', 'rclone', 'SMB shares', 'reMarkable', 'Privacy & Security', 'Reset', 'Help', 'About'])
             # Notes Library still reads text even if the standalone editor is off.
             app.preferences.save(disabled_features=json.dumps([
                 'text_editor', 'books', 'comics', 'pdf', 'lm']))
@@ -438,9 +438,10 @@ class SettingsUITests(unittest.TestCase):
             },
             'Workspaces': {
                 'Migrate protected reader history…': False,
-                'SMB shares…': True,
             },
             'rclone': {'rclone connections…': True},
+            'SMB shares': {'SMB connections…': True, 'Add SMB connection…': True},
+            'reMarkable': {'Tablets & passwords…': True},
             'Reset': {
                 'Clear all saved positions…': False, 'Clear all recent files…': False,
                 'Erase all app data…': True,
@@ -455,6 +456,7 @@ class SettingsUITests(unittest.TestCase):
         self.assertNotIn('Migrate protected reader history…', buttons('App'))
         self.assertNotIn('Trusted Wi-Fi networks…', buttons('Workspaces'))
         self.assertNotIn('rclone connections…', buttons('Workspaces'))
+        self.assertNotIn('SMB shares…', buttons('Workspaces'))
         self.assertIn(app.show_legacy_choice, list(descendants(sections['Workspaces'])))
         self.assertIn(app.session_speech_choice, list(descendants(sections['Privacy & Security'])))
         self.assertNotIn(app.session_speech_choice, list(descendants(sections['Read aloud'])))

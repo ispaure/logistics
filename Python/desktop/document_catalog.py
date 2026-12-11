@@ -149,6 +149,9 @@ def install_favourite_menu(window):
     menu = next((action.menu() for action in bar.actions()
                  if action.menu() is not None and action.text().replace('&', '') == 'File'), None)
     if menu is None:
+        from .location_context import document_location
+        if not getattr(window, 'document_editor_id', None) and not document_location(window)[0]:
+            return None
         menu = qt.QMenu('File', bar)
         first = next(iter(bar.actions()), None)
         bar.insertMenu(first, menu) if first is not None else bar.addMenu(menu)

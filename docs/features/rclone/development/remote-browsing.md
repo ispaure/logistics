@@ -1,4 +1,4 @@
-# Read-only remote browsing
+# Remote browsing and uploads
 
 Enter through **Workspaces → Cloud**, **Workspaces → Server** or desktop
 **File Browser → File → Open Remote…**. See [Transfers](transfers.md) for Push/Pull
@@ -12,8 +12,20 @@ Use isolated child credentials, process-private aliases and null config. Check s
 
 For **Download locally…**, see [selected-item transfers](transfers.md#download-selected-items).
 
-Direct SMB connections open the same `RemoteLocation` and read-only provider as
-other rclone remotes. The connection row lists the shares and keeps browse scope
+## Desktop drop uploads
+
+`ui/remote_uploads.py:RemoteUploads` is the remote tab's `move_actions` drop
+destination (`upload_only`), so `desktop/browser_drop.py` always copies and
+rejects private or remote sources. It lists the destination on a worker, asks
+once through `replace_choice` (Replace, Skip Existing, Cancel), then uploads.
+`RemoteResources.upload` relies on rclone: files use `copyto`, which overwrites
+only with a completed upload. Replaced folders use `sync` (new ones `copy`), with
+`--create-empty-src-dirs`. Sync makes the folder an exact copy and deletes extra
+old entries only after successful transfers; rclone skips deletions after errors.
+A file/folder type clash is refused, and nothing is removed.
+
+Direct SMB connections open the same `RemoteLocation` and provider as other
+rclone remotes, including drop uploads. The connection row lists the shares and keeps browse scope
 independent of local folders with the same name. SMB diagnostics distinguish
 unreachable servers, rejected sign-in and missing shares without exposing raw
 rclone output. Validate with loopback-only generated shares and a disposable

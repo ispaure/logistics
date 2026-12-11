@@ -12,7 +12,7 @@ __status__ = "Production"
 from dataclasses import dataclass
 from typing import Any
 from services.workflow_host import HostAttribute, HostService, StateAttribute
-from .smb_connection import SMBConnection, SMBFormState
+from .smb_connection import SMBConnection, SMBFormState, SMBSettings
 from .downloads import DownloadWorkflow, DownloadState
 from .credentials_ui import CredentialWorkflow
 from features.rclone.mobile.cloud_ui import CloudUI, CloudBrowserPresentation, CloudActivityPresentation
@@ -42,6 +42,7 @@ class CloudController(CloudUI):
         "set_loaded_remote_names",
         "lock_cloud",
         "show_smb_connection",
+        "show_smb_connections",
         "change_smb_guest",
         "connect_smb",
         "selected_cloud_remote",
@@ -179,6 +180,7 @@ class CloudController(CloudUI):
         )
         self.smb_form = SMBFormState()
         self.smb_connection = SMBConnection(self, self.smb_form)
+        self.smb_settings = SMBSettings(self)
 
     def cancel_cloud(self, widget=None, **kwargs):
         if self.credential_workflow.import_in_progress:

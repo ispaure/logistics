@@ -12,6 +12,7 @@ __status__ = "Production"
 import asyncio
 import threading
 from pathlib import Path
+from commonUtils.archives.zip_access import ArchivePasswordError
 from commonUtils.runtime.operations import check_cancelled
 from services.documents.mobile_reading import reading_capabilities, close_document_reader
 from .provider_ui import private_label
@@ -35,7 +36,7 @@ class ProviderDocumentOpening:
         self.owner, self.session = owner, session
         self.view = ProviderDocumentView(owner)
 
-    async def open(self, *, copies, key, password='', prepared=None, edit=False):
+    async def open(self, *, copies, key, password='', prepared=None, edit=False, prompt_archive=False):
         owner = self.owner
         session = self.session
         capabilities = reading_capabilities(copies)
@@ -112,6 +113,8 @@ class ProviderDocumentOpening:
             if cancelled.is_set():
                 owner.document_open_cancelled(remote=capabilities.remote)
                 return False
+            if prompt_archive and not capabilities.remote and isinstance(error, ArchivePasswordError):
+                raise
             await owner.document_open_failed(error, remote=capabilities.remote, key=key)
         finally:
             try:

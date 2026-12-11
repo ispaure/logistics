@@ -129,7 +129,7 @@ def _tree_message(owner, projection):
     return '' if projection.entries else 'No documents in this folder.'
 
 
-def update_tree_rows(owner, *, reveal, preserve_viewport):
+def update_tree_rows(owner, *, reveal, preserve_viewport, center=False):
     old_rows = dict(getattr(owner, '_row_cache', {}))
     owner._row_cache = dict(old_rows)
     searching = getattr(owner, 'panel_tab', 'Files') == 'Search'
@@ -138,27 +138,51 @@ def update_tree_rows(owner, *, reveal, preserve_viewport):
     reveal_index = projection.index_of(reveal)
     message = _tree_message(owner, projection)
     if getattr(owner.rows, 'recycled', False):
-        _publish_native_rows(owner, projection, message, reveal_index, preserve_viewport)
+        _publish_native_rows(owner, projection, message, reveal_index, preserve_viewport, center)
         yield
     else:
-        yield from _widget_tree_updates(owner, projection, old_rows, message, reveal_index, preserve_viewport)
+        yield from _widget_tree_updates(owner, projection, old_rows, message, reveal_index, preserve_viewport,
+                                        center)
 
 
-def _publish_native_rows(owner, projection, message, reveal_index, preserve_viewport):
+def center_tree_path(owner, path):
+    """Re-center an already published row once the panel has its final height."""
+    searching = getattr(owner, 'panel_tab', 'Files') == 'Search'
+    projection = TreeProjection(owner.root, owner.folders, owner.expanded, owner.host.folder_visible,
+                                search_rows=owner.search_rows if searching else None)
+    index = projection.index_of(path)
+    if index is not None and (getattr(owner.rows, 'recycled', False) or index < len(owner.rows.children)):
+        _center_row(owner, index)
+    return index is not None
+
+
+def _center_row(owner, index):
+    if getattr(owner.rows, 'recycled', False):
+        owner.rows.native_list.center_row(index)
+        return
+    scroll = owner.rows_scroll
+    viewport = scroll.layout.content_height or 0
+    position = max(0, int((index + .5) * 48 - viewport / 2))
+    scroll.vertical_position = min(position, scroll.max_vertical_position)
+
+
+def _publish_native_rows(owner, projection, message, reveal_index, preserve_viewport, center=False):
     records = [projection.row(entry, depth, expanded=owner.expanded,
                                folder_pages=owner.folder_pages).native_record()
                for entry, depth in projection.entries]
     owner.rows.message(message)
     position = owner.search_position() if preserve_viewport else None
     owner.rows.add(*records)
-    if reveal_index is not None:
+    if reveal_index is not None and center:
+        _center_row(owner, reveal_index)
+    elif reveal_index is not None:
         owner.rows.native_list.scroll_to_row(reveal_index)
     elif position is not None:
         owner.restore_search_position(position)
     owner.sidebar.refresh_gestures()
 
 
-def _widget_tree_updates(owner, projection, old_rows, message, reveal_index, preserve_viewport):
+def _widget_tree_updates(owner, projection, old_rows, message, reveal_index, preserve_viewport, center=False):
     new_rows, desired = {}, []
     if reveal_index is not None:
         owner.shown = max(owner.shown, reveal_index + 1)
@@ -179,7 +203,7 @@ def _widget_tree_updates(owner, projection, old_rows, message, reveal_index, pre
         yield
 
     desired.extend(_widget_row_footer(owner, len(projection.entries), message))
-    changed = _publish_widget_rows(owner, desired, reveal_index, preserve_viewport)
+    changed = _publish_widget_rows(owner, desired, reveal_index, preserve_viewport, center)
     for key, widget in list(owner._row_cache.items()):
         if key not in new_rows:
             # Put the cache in a reusable state before yielding cleanup work.
@@ -214,7 +238,7 @@ def _widget_row_footer(owner, total, message):
         yield owner._rows_message
 
 
-def _publish_widget_rows(owner, desired, reveal_index, preserve_viewport):
+def _publish_widget_rows(owner, desired, reveal_index, preserve_viewport, center=False):
     changed = list(owner.rows.children) != desired
     if changed:
         # Mount the complete batch once the offscreen row work has finished.
@@ -223,7 +247,9 @@ def _publish_widget_rows(owner, desired, reveal_index, preserve_viewport):
         owner.rows.add(*desired)
         if position is not None:
             owner.restore_search_position(position)
-    if reveal_index is not None:
+    if reveal_index is not None and center:
+        _center_row(owner, reveal_index)
+    elif reveal_index is not None:
         owner.rows_scroll.vertical_position = min(
             reveal_index * 48, owner.rows_scroll.max_vertical_position)
     return changed

@@ -9,7 +9,7 @@ __maintainer__ = "Marc-André Voyer"
 __email__ = "marcandre.voyer@gmail.com"
 __status__ = "Production"
 
-from services.mobile_prompts import confirm as prompt_confirm, message as prompt_message
+from services.mobile_prompts import confirm as prompt_confirm, message as prompt_message, retry as prompt_retry
 
 from commonUtils.formats.code_syntax import SOURCE_EXTENSIONS
 
@@ -30,6 +30,11 @@ from services.documents.storage import DocumentPolicy
 from services.workflow_host import HostService, StateAttribute
 
 MOVE_ACTIONS = ('move', 'move-selection')
+TABLET_LOCATION = 'reMarkable'
+
+
+class TabletUnavailable(ValueError):
+    """The reMarkable location could not be listed; the message is the reason."""
 
 
 @dataclass(frozen=True)
@@ -361,24 +366,25 @@ class EditorPicker(DestinationForm):
         source_reader = getattr(getattr(self.operation.origin, 'owner', None), 'crypt_reader', None)
         if self.operation.binary_owner is not None and self.operation.binary_owner.document is not None:
             source_provider = getattr(self.operation.binary_owner.document.resource, 'provider', None)
-        source_folder = ''
-        source_label = None
+        source = None
         if action in ACTION_KINDS:
             item = destination_action.item
-            source_label = 'Source location'
-            self.editor_storage_roots[source_label] = item.provider
-            source_folder = item.path.rpartition('/')[0]
+            source = item.provider, item.path.rpartition('/')[0]
         elif action in MOVE_ACTIONS:
-            provider = destination_action.provider
-            source_label = self.move_source_label(provider)
             if start_folder is None:
                 start_folder = destination_action.path.rpartition('/')[0] if action == 'move' else ''
-            source_folder = start_folder
+            source = destination_action.provider, start_folder
         if mode == 'save' and creation is None and source_provider is not None and not getattr(source_provider, 'remote_storage', False):
-            source_label = 'Source location'
-            self.editor_storage_roots[source_label] = source_provider
-            source_folder = (self.operation.binary_owner.document.resource.path if self.operation.binary_owner is not None
-                             else getattr(source_reader, 'key', '') or '').rpartition('/')[0]
+            source = source_provider, (self.operation.binary_owner.document.resource.path if self.operation.binary_owner is not None
+                                       else getattr(source_reader, 'key', '') or '').rpartition('/')[0]
+        source_label, source_folder = self.initial_location(source)
+        if source_label is None:
+            # Every action needs at least one listed, usable destination.
+            # Opening an empty picker would leave only a disabled button.
+            self.clear()
+            await prompt_message(self.app.main_window, 'No location available',
+                'No location can receive this item. Unlock or connect a storage location, then try again.')
+            return
         self.editor_picker_rows = {}
         roots = [*self.editor_storage_roots, *self.editor_locked_roots]
         panel, title = self.build_destination_form(roots, source_label=source_label, source_folder=source_folder)
@@ -393,10 +399,7 @@ class EditorPicker(DestinationForm):
 
     def destination_storage(self, destination_action, *, include_encrypted=True):
         action = getattr(destination_action, 'kind', '')
-        roots = (getattr(self.app, 'file_roots', None)
-                 if destination_action is not None and action != 'download' else None)
-        if roots is None:
-            roots = self.app.ordinary_file_roots(include_collections=action != 'download')
+        roots = self.app.ordinary_file_roots(include_collections=action != 'download')
         if not include_encrypted:
             from commonUtils.runtime.resources.local import LocalFiles
             roots = {label: provider for label, provider in roots.items()
@@ -405,6 +408,8 @@ class EditorPicker(DestinationForm):
         self.editor_storage_folders = {}
         self.editor_locked_roots = {}
         self.editor_linked_roots = {}
+        if self.tablet_move_item(destination_action) is not None:
+            self.editor_storage_roots[TABLET_LOCATION] = None
         if not self.app.feature_enabled('rclone'):
             return
         from services.documents.mobile_locations import enabled
@@ -412,14 +417,7 @@ class EditorPicker(DestinationForm):
             self.add_local_copy_destinations(roots)
         if not include_encrypted:
             return
-        if action == 'download':
-            unlocked = {}
-            existing = self.existing_crypt_locations(roots=unlocked)
-            # Downloads can initialize unlocked LocalCrypt storage.
-            self.editor_storage_roots.update({label: location[0] for label, location in unlocked.items()})
-        else:
-            existing = self.existing_crypt_locations()
-        self.editor_storage_roots.update(existing)
+        self.editor_storage_roots.update(self.existing_crypt_locations())
         if action in MOVE_ACTIONS:
             self.editor_linked_roots = self.linked_crypt_locations(
                 folders=self.editor_storage_folders, locked=self.editor_locked_roots, include_missing_credentials=True)
@@ -427,22 +425,83 @@ class EditorPicker(DestinationForm):
             self.editor_linked_roots = self.linked_crypt_locations()
         self.editor_storage_roots.update(self.editor_linked_roots)
 
-    def move_source_label(self, provider):
-        from services.documents.locations import CollectionFiles
+    def tablet_move_item(self, action):
+        if not self.app.feature_enabled('notebooks') or getattr(self.app, 'ordinary_window', False):
+            return None
+        kind = getattr(action, 'kind', '')
+        if kind == 'move':
+            path, revision = action.path, action.expected_revision
+        elif kind == 'move-selection' and len(action.entries) == 1:
+            path, revision = action.entries[0]
+        else:
+            return None
+        if (path and path.lower().endswith('.rmdoc') and action.provider is not None
+                and capabilities(action.provider).delete and not getattr(action.provider, 'remote_storage', False)):
+            from services.documents.storage import FileItem
+            return FileItem(action.provider, path, revision)
+
+    def initial_location(self, source):
+        """Open in the listed location holding the source, else the first usable one.
+
+        The source itself is never added as an extra location. A source outside
+        every listed location cannot take the action, so the first location the
+        action can use is selected instead. Returns ``(None, '')`` when none is.
+        """
+        if source is not None:
+            found = self.source_location(*source)
+            if found is not None:
+                return found
+        # The tablet must connect first, so it is never an automatic default.
+        label = next((label for label in self.editor_storage_roots if label != TABLET_LOCATION), None)
+        return label, self.editor_storage_folders.get(label, '')
+
+    def source_location(self, provider, folder):
+        """Return the listed ``(label, folder)`` that contains a source folder."""
+        from commonUtils.runtime.resources.local import LocalFiles
+        from services.documents.locations import collection_path
+        from .local_sources import DeviceFiles
+
+        if provider is None:
+            return None
+
+        def physical(root):
+            if root is None:
+                # Unbound "Local" resolves to the on-device collection.
+                return collection_path(self.app.private_root).resolve()
+            if isinstance(root, LocalFiles) and not root.private:
+                return Path(getattr(root, 'storage_id', None) or root.root.resolve())
+            return None
 
         location = getattr(provider, 'location', None)
+        source_path = physical(provider) if isinstance(provider, LocalFiles) else None
+        if source_path is not None and folder:
+            source_path = source_path / folder
+        best = None
         for label, root in self.editor_storage_roots.items():
+            if label == TABLET_LOCATION:
+                continue
             if root is provider or (location is not None and root == location):
-                return label
-        if (isinstance(provider, CollectionFiles) and provider.private_root == self.app.private_root
-                and 'Local' in self.editor_storage_roots and self.editor_storage_roots['Local'] is None):
-            return 'Local'
-        label, suffix = 'Source location', 1
-        while label in self.editor_storage_roots or label in self.editor_locked_roots:
-            suffix += 1
-            label = f'Source location ({suffix})'
-        self.editor_storage_roots[label] = provider
-        return label
+                relative, rank = folder, (1, 0)
+            elif source_path is not None and (root_path := physical(root)) is not None:
+                try:
+                    relative = source_path.relative_to(root_path).as_posix()
+                except ValueError:
+                    continue
+                relative = '' if relative == '.' else relative
+                if isinstance(root, DeviceFiles) and relative.partition('/')[0] not in root.folders:
+                    # The device root admits only its collection folders.
+                    continue
+                rank = (0, len(root_path.parts))
+            else:
+                continue
+            base = self.editor_storage_folders.get(label, '')
+            if base and relative != base and not relative.startswith(base + '/'):
+                continue
+            # The deepest matching location wins, e.g. Local over Shared Files.
+            rank = (*rank, len(base))
+            if best is None or rank > best[0]:
+                best = rank, (label, relative)
+        return best[1] if best is not None else None
 
     def creation_storage(self, *, include_encrypted=True):
         """Use the same on-device destination inventory for both creation forms."""
@@ -640,7 +699,9 @@ class EditorPicker(DestinationForm):
         mode = self.operation.mode
         can_create_folder = mode != 'open' and writable and capabilities(provider).create
         action = getattr(self.operation.destination_action, 'kind', '')
-        if action in ACTION_KINDS:
+        if ready and self.save_as_storage.value == TABLET_LOCATION and self.tablet_move_item(self.operation.destination_action):
+            can_submit = True
+        elif action in ACTION_KINDS:
             can_submit = ready and ordinary(provider) and (action == 'archive-add' or can_create_folder)
             can_create_folder = can_create_folder and action != 'archive-add'
         elif mode == 'open':
@@ -684,10 +745,52 @@ class EditorPicker(DestinationForm):
         if action == 'download':
             return await self.complete_download()
         self.close_destination_search()
+        if self.tablet_move_item(self.operation.destination_action) is not None:
+            from features.notebooks.mobile.tablet import TabletMoveFolders
+            if isinstance(self._listed_provider, TabletMoveFolders):
+                return await self.complete_tablet_move(self._listed_provider)
         if action == 'move-selection':
             return await self.complete_selected_move()
         if action == 'move':
             return await self.complete_move()
+
+    async def complete_tablet_move(self, folders):
+        from .remarkable_panel import tablet_panel
+        action = self.operation.destination_action
+        item = self.tablet_move_item(action)
+        work = self._begin_work()
+        work.mutation = True
+        self.save_as_status.value = 'Checking the notebook…'
+
+        def valid():
+            return (not work.cancel.is_set() and self.active_host
+                    and self.app.navigation_generation == work.navigation)
+
+        try:
+            work.awake = self.app.acquire_awake_lease()
+            moved, notice = await tablet_panel(self.app).move_notebook(folders, work.location[1], item,
+                cancel=work.cancel, valid=valid, report=lambda value: setattr(self.save_as_status, 'value', value))
+            work.committed = moved
+            if not self._accepts(work):
+                return
+            if not moved:
+                self.save_as_status.value = notice
+                return
+            self._finish_work(work)
+            self.clear()
+            on_complete = getattr(action, 'on_complete', None)
+            if on_complete is not None:
+                self.return_from_destination_picker()
+                await on_complete(notice)
+            else:
+                await self.app.show_files()
+                await self.app.browse_files()
+                self.app.file_status.value = notice
+        except Exception as error:
+            if self._accepts(work):
+                self.save_as_status.value = f'{error}\nCheck both locations before retrying.'
+        finally:
+            self._finish_work(work)
 
     async def complete_move(self):
         work = self._begin_work()
@@ -1062,13 +1165,28 @@ class EditorPicker(DestinationForm):
         label, folder = self.save_as_storage.value, self.picker_folder.value
         if label in self.editor_locked_roots:
             return await self.unlock_picker_storage(label)
+        tablet = None
+        if label == TABLET_LOCATION and self.tablet_move_item(self.operation.destination_action) is not None:
+            from .remarkable_panel import tablet_panel
+            tablet = tablet_panel(self.app)
         work = self._begin_work()
         previous_destination = self.picker_destination.text
         if self.creation is not None:
             self.picker_destination.text = ''
         self.save_as_status.value = 'Loading folder…'
         try:
-            model = ResourceSelection(self.editor_provider(label), mode=self.operation.mode,
+            if tablet is not None:
+                from features.notebooks.mobile.tablet import TabletMoveFolders
+                if tablet.session is None:
+                    await tablet.connect()
+                if not self._accepts(work):
+                    return False
+                if tablet.session is None or tablet.snapshot is None:
+                    raise TabletUnavailable(self.tablet_unavailable_reason(tablet))
+                provider = self.editor_storage_roots[label] = TabletMoveFolders(tablet.session, tablet.snapshot)
+            else:
+                provider = self.editor_provider(label)
+            model = ResourceSelection(provider, mode=self.operation.mode,
                                       extensions=self.picker_extensions())
             rows = await asyncio.to_thread(model.list, folder, cancelled=work.cancel.is_set)
             if self.operation.mode == 'folder':
@@ -1086,11 +1204,17 @@ class EditorPicker(DestinationForm):
             if self.editor_picker_rows:
                 self.picker_entries.value = next(iter(self.editor_picker_rows))
             self.editor_browser.set_entries(model, folder, rows, location=(label, folder))
-            self.picker_header.update_provider(folder, model.provider)
+            destination = provider.destination(folder) if tablet is not None else None
+            self.picker_header.update_provider(folder, model.provider,
+                                               name=destination.folders[-1][1] if destination else None)
             self.present_picker_location(label, folder, has_parent=self.has_parent_folder(),
                                          private=model.provider.private, suggest_creation=(
                                              self.creation is not None and not rows and capabilities(model.provider).create))
             return True
+        except TabletUnavailable as error:
+            if not self._accepts(work):
+                return False
+            unavailable = str(error)
         except Exception as error:
             if not self._accepts(work):
                 return False
@@ -1109,6 +1233,42 @@ class EditorPicker(DestinationForm):
             return False
         finally:
             self._finish_work(work)
+        return await self.tablet_access_failed(unavailable, folder)
+
+    def tablet_unavailable_reason(self, tablet):
+        if self.app.cloud_client is None:
+            return 'Tablet SSH is unavailable in this build.'
+        if tablet.pending is not None:
+            return 'The tablet is still connecting. Retry in a moment.'
+        text = tablet.status.text
+        return text if text and text != 'Disconnected' else 'The tablet could not be reached.'
+
+    async def tablet_access_failed(self, reason, folder):
+        """Explain an unreachable tablet; Retry re-checks, Cancel restores the last location."""
+        operation = self.operation
+        self.save_as_status.value = ''
+
+        def current():
+            return (self.operation is operation and self.active_host and self.visible()
+                    and self.save_as_storage.value == TABLET_LOCATION)
+
+        again = await prompt_retry(self.app.main_window, 'reMarkable unavailable', reason, valid=current)
+        if not current():
+            return False
+        if again:
+            return await self.browser_editor_location((TABLET_LOCATION, folder))
+        previous = self.editor_picker_location
+        if previous is None or previous[0] == TABLET_LOCATION:
+            label, start = self.initial_location(None)
+            return label is not None and await self.browser_editor_location((label, start))
+        self._changing_location = True
+        try:
+            # The previous listing is still displayed; only the selector moved.
+            self.save_as_storage.value, self.picker_folder.value = previous
+        finally:
+            self._changing_location = False
+        self.update_picker_actions()
+        return False
 
     async def parent_editor_folder(self, widget=None, **kwargs):
         if not self.cloud_busy and not self.entering_creation_folder() and self.has_parent_folder():

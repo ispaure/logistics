@@ -65,6 +65,24 @@ An empty section stops inheritance. Enter the archive password when prompted.
 For an ordinary local copy, right-click a file or folder and choose **Download
 locally…**. Select the destination folder and a new item name. An encrypted
 remote asks you to confirm that the new copy will be readable after locking.
+
+### Upload by dropping
+
+Drag local files or folders from another File Browser tab, Finder, Explorer or
+Dolphin onto a remote tab, its tab label or one of its folders. Uploads copy:
+the dropped originals stay where they are. An encrypted remote stores the
+upload encrypted. LocalCrypt items cannot be dropped on a remote; use **Push**.
+
+If an item with the same name already exists, Logistics asks once for the
+whole drop:
+
+- **Replace** makes the remote item match the dropped one. A file is
+  overwritten only once its upload completes. A folder is synced, not merged:
+  anything only in the old folder is removed, but only after every file
+  uploaded successfully. If an upload fails, the old files are kept. A file
+  and a folder with the same name cannot replace each other.
+- **Skip Existing** uploads only the items without a clash.
+- **Cancel** changes nothing.
 Use **Pull** for a managed copy. Opening a preview alone saves no local copy.
 
 For a selected file of 8 MiB or more, Logistics keeps verified progress when

@@ -159,6 +159,16 @@ def mounted_file_browsers(widget):
             yield from mounted_file_browsers(child)
 
 
+def frame_returned_files(app, destination):
+    """Frame the file each revealed browser opened, after its reader closed."""
+    routes = getattr(app, 'routes', None)
+    if routes is None:
+        return
+    for browser in mounted_file_browsers(routes.body(destination)):
+        if not browser.closed and hasattr(browser, 'frame_return'):
+            browser.frame_return()
+
+
 def pause_file_browser_searches(app):
     """Fence workers of mounted browsers and retained source/picker views."""
     body = getattr(app, 'body', None)
@@ -407,6 +417,60 @@ class FileBrowser(RecycledBrowser):
         impl.native.setContentOffset(CGPoint(0, position), animated=False)
         return True
 
+    RETURN_FRAME_SECONDS = 1.5
+
+    def frame_entry(self, entry):
+        """Center an entry in List or Tiles as far as the scroll range allows."""
+        if self.mode == 'List':
+            index = self._list_indices.get(entry.identity)
+            if index is None:
+                return False
+            self.native_list.center_row(index)
+            return True
+        index = next((i for i, item in enumerate(self._tile_entries) if item.identity == entry.identity), None)
+        if index is None:
+            return False
+        viewport = self._tile_scroll.layout.content_height or self._app.main_window.size.height or 640
+        position = max(0, int((index // self.tile_columns + .5) * self.TILE_ROW_HEIGHT - viewport / 2))
+        maximum = self._tile_scroll.max_vertical_position
+        if maximum > 0:
+            position = min(position, maximum)
+        self._update_tile_window(position)
+        if not self._restore_apple_tile_position(position):
+            self.vertical_position = position
+        return True
+
+    def frame_return(self):
+        """After a document closes, frame the file it opened without selecting it."""
+        identity, self._return_frame = getattr(self, '_return_frame', None), None
+        if identity is None or self.closed:
+            return False
+        if self.selected == identity:
+            self.clear_selection()
+        self._framing = identity
+        self._framing_until = self._loop.time() + self.RETURN_FRAME_SECONDS
+        framed = self.apply_return_frame()
+        # Route restoration, native layout and the visible-folder refresh may
+        # each settle the viewport after this call; frame again afterwards.
+        self._loop.call_soon(self.apply_return_frame)
+        self._loop.call_later(.3, self.apply_return_frame)
+        return framed
+
+    def apply_return_frame(self):
+        identity = getattr(self, '_framing', None)
+        if identity is None or self.closed or self.tree is None:
+            return False
+        if self._loop.time() > self._framing_until:
+            self._framing = None
+            return False
+        entry = self.tree.entries.get(identity)
+        return entry is not None and self.frame_entry(entry)
+
+    def set_tree(self, tree, *, preserve=False):
+        result = super().set_tree(tree, preserve=preserve)
+        self.apply_return_frame()
+        return result
+
     def scroll_to_entry(self, entry):
         if self.mode == 'List':
             index = self._list_indices.get(entry.identity)
@@ -553,6 +617,9 @@ class FileBrowser(RecycledBrowser):
 
     async def _select_pressed(self, entry, widget, **kwargs):
         if self.on_check_entry is None:
+            # Both List rows and Tiles cards open files here; remember which
+            # one to frame when its document closes.
+            self._return_frame = None if entry.container else entry.identity
             return await super()._select_pressed(entry, widget, **kwargs)
         if self.closed or self.navigation_busy or not self._entry_current(entry):
             return

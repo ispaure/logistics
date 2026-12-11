@@ -16,11 +16,38 @@ The top navigation bar shows the filename and storage location between the docum
 
 **Notebook actions → Delete document…** requests confirmation before removing the source and recovery draft. Reopen an externally changed source before deletion. See [desktop compatibility limits](../user/user.md#current-compatibility-limits) and [brush settings](../user/user.md#paper-pro-and-move-brush-settings). Physical Boox, iPad Pencil and reMarkable behavior remain under validation.
 
-## Retrieve a notebook from a tablet
+## Retrieve and send tablet notebooks
 
-Open **Workspaces → Server → reMarkable**. Enter the tablet address, SSH port and root password, then tap **Connect**. Compare the displayed SHA256 fingerprint with a trusted copy of the tablet’s SSH fingerprint before choosing **Trust once**. A changed key stops login. **Disconnect** ends the session and clears its credentials. Leaving the app also ends the session.
+### Set up your tablets
 
-Open folders under **My files**. Tap a notebook or choose **⋯ → Retrieve…**, select a writable device folder or unlocked LocalCrypt folder, then tap **Retrieve here**. Ordinary storage asks for confirmation. **Transfers** reports the result after the saved copy has been read back and checked. If the filename already exists, choose a new name and retry. The mobile reader accepts tablet responses and resulting RMDOC files up to 16 MiB per request. The tablet browser supports individual copies. Upload, folder transfer, Move and Trash are unavailable.
+Open **Settings → reMarkable → Tablets & passwords…**. The tablet address defaults to `10.11.99.1` and the SSH port to `22`, which match a tablet connected by USB. For Wi-Fi, enter the address the tablet shows, then tap **Save address and port**. **Use USB defaults** restores both values.
+
+Tap **Add tablet…**, enter a name and the tablet’s root password. The password is on the tablet under **Settings → Help → Copyrights and licenses** (**General → About** on newer tablets). With the tablet connected, tap **Verify & save**. Compare the displayed SHA256 fingerprint with a trusted copy before choosing **Trust**. Logistics checks the password and saves both. **Save without verifying** stores the password for later; verify it while the tablet is connected before Workspaces can use it.
+
+Save one entry for each tablet you use. Each password is tied to the identity of the tablet you verified, so a password is only sent to its own tablet. Open a saved tablet to change its name or password, verify it again or **Remove this tablet**. Leave the password blank to keep the saved one. Changing the password requires verifying again.
+
+Saved settings stay on this device in an encrypted file. Its key is held by the iOS Keychain or the Android Keystore and is not backed up. **Advanced & troubleshooting → Test connection** uses the saved address and port, reaches the tablet and shows its fingerprint and the matching saved tablet without sending a password. **Forget all saved tablets** deletes the address, port and every saved password.
+
+### Browse the tablet
+
+Open **Workspaces → Server → reMarkable**. The tab needs only **Notebooks** turned on under **Settings → Features**; rclone can stay off, in which case **Server** shows only the tablet. Logistics connects automatically with the saved settings: it reads the tablet’s SSH fingerprint and tries the passwords saved for that tablet. No address, port or password is requested there. **Reconnect** refreshes the list. If the tablet cannot be reached, is not verified or rejects its saved password, the message explains why. Tap **Open reMarkable settings** to fix the address, port or passwords. A changed key stops login until you verify the tablet again. **Disconnect** ends the session. Leaving the app also ends the session.
+
+Open folders under **My files**. Tap a notebook or choose **⋯ → Retrieve…**, select a writable device folder or unlocked LocalCrypt folder, then tap **Retrieve here**. Ordinary storage asks for confirmation. **Transfers** reports the result after the saved copy has been read back and checked. If the filename already exists, choose a new name and retry. Notebooks up to 128 MiB (the same limit as desktop sends) can be retrieved. The tablet browser supports individual copies. Folder transfer, Move and Trash are unavailable.
+
+### Send a notebook to the tablet
+
+1. Close any open notebook on the tablet and keep it awake.
+2. Choose how to send it.
+   - In **Workspaces → Server → reMarkable**, open the destination folder, tap **Send notebook here…** and choose an `.rmdoc` with the system file picker (files on the device and in apps such as iCloud Drive or Google Drive).
+   - For an on-device `.rmdoc`, choose **⋯ → Move… → reMarkable**. Browse **My files** and its subfolders, then tap **Move here**. The picker connects using your saved settings. If the tablet can't be reached, a message explains why: tap **Retry** to check again, or **Cancel** to return to the previous location. On Mac, choose **OK** to retry. LocalCrypt notebooks are decrypted in memory and require an unlocked connection.
+3. Logistics checks the notebook the same way the desktop does: unsupported page objects, missing templates and encrypted PDFs stop the send before anything reaches the tablet. Notebooks up to 128 MiB can be sent, the same limit as desktop.
+4. Confirm the title and folder. If an item in the folder already has that name, the button reads **Keep both** and the copy is added beside it.
+
+The tablet receives a notebook with a new ID. To show it, the tablet’s interface closes and reopens for a few seconds. **Move** removes the local file after Logistics verifies the tablet copy. **Send notebook here…** keeps the local file.
+
+If the tablet’s interface restarted less than two minutes ago, the send is refused; wait, then send again. Any refusal sends nothing. If the connection drops mid-send, the button becomes **Check Send Status…**: it checks the original copy without sending again and allows a new send only once that copy is found or confirmed absent. An unresolved send is remembered until the app closes.
+
+Sending changes files on the tablet, unlike retrieval. Try it first with a notebook you also keep elsewhere.
 
 ## Page templates
 

@@ -12,12 +12,13 @@ __status__ = "Production"
 import base64
 from functools import lru_cache
 from pathlib import Path
-from zipfile import BadZipFile
+from zipfile import BadZipFile, ZipFile
 from commonUtils.archives.zip_access import ArchivePasswordError
 from commonUtils.runtime.operations import check_cancelled
 from contextlib import closing
 from commonUtils.runtime.resources.content import ProviderContent
 from commonUtils.runtime.resources.local import LocalFiles
+from services.documents.zip_passwords import FolderArchivePasswords, inherited_remote_password
 
 
 DIRECT_IMAGE_SUFFIXES = frozenset({'.png', '.jpg', '.jpeg', '.webp', '.gif'})
@@ -66,12 +67,16 @@ class LocalThumbnails:
         self.dark_notebooks = dark_notebooks
         capabilities = getattr(provider, 'document_capabilities', None)
         self.private = getattr(provider, 'private', False)
+        self._archive_passwords = FolderArchivePasswords()
         self.enabled = (isinstance(provider, LocalFiles)
                         and not getattr(provider, 'remote_storage', False)
                         and (not self.private or (getattr(capabilities, 'offline', False)
                              and not getattr(capabilities, 'remote', False)
                              and callable(getattr(provider, 'thumbnail', None)))))
-        self.thumbnail, self.details = callbacks(provider, client, password)
+        self.thumbnail, self.details = callbacks(provider, client, password, archive_passwords=self._archive_passwords)
+
+    def clear_passwords(self):
+        self._archive_passwords.clear()
 
     def supports(self, entry):
         return (self.enabled and not entry.container and entry.revision is not None
@@ -82,6 +87,7 @@ class LocalThumbnails:
             try:
                 self.provider.check()
             except (OSError, ValueError):
+                self.clear_passwords()
                 return False
         return self.enabled
 
@@ -134,9 +140,27 @@ def reference_thumbnail(app, reference, client, size, cancelled, *, dark_noteboo
         release()
 
 
-def callbacks(provider, client, password=''):
+def callbacks(provider, client, password='', *, archive_passwords=None):
+    if archive_passwords is None:
+        archive_passwords = FolderArchivePasswords()
+
     def source(row, cancelled, password=password):
         return ProviderContent(provider, row['path'], password=password, cancelled=cancelled)
+
+    def configured_password(path, cancelled):
+        if getattr(provider, 'private', False):
+            configured = getattr(provider, 'archive_password', None)
+            capabilities = getattr(provider, 'document_capabilities', None)
+            if configured is not None and getattr(capabilities, 'credential_bound', False):
+                return configured(path, cancelled=cancelled)
+            return None
+
+        def read_config(candidate, *, limit):
+            check_cancelled(cancelled)
+            with provider.open(candidate) as stream:
+                return stream.read(limit + 1)
+
+        return inherited_remote_password(path, read_config)
 
     def render_thumbnail(row, size, cancelled, password):
         check_cancelled(cancelled)
@@ -181,12 +205,18 @@ def callbacks(provider, client, password=''):
             # Ordinary ZIP/EPUB cover bytes also stay in memory.
             member_data = None
             if suffix in {'.zip', '.cbz'}:
-                from commonUtils.archives.zip_access import open_archive
                 from features.comics.collection.pages import page_names
-                with provider.open(row['path']) as stream:
-                    with open_archive(stream, password=password) as archive:
-                        pages = page_names(archive)
-                        if pages and archive.getinfo(pages[0]).file_size <= 8 * 1024 * 1024:
+                with provider.open(row['path']) as stream, ZipFile(stream) as archive:
+                    protected = any(info.flag_bits & 1 for info in archive.infolist())
+                    if protected and not password:
+                        raise ArchivePasswordError('Archive password required.')
+                    pages = page_names(archive)
+                    if pages and archive.getinfo(pages[0]).file_size <= 8 * 1024 * 1024:
+                        if protected:
+                            reply = bridge.request('file_archive', fd=stream.fileno(),
+                                                   member=pages[0], password=password)
+                            member_data = base64.b64decode(reply['data'], validate=True)
+                        else:
                             member_data = archive.read(pages[0])
             elif suffix == '.epub':
                 from features.books.epub import EPUBBook
@@ -209,14 +239,12 @@ def callbacks(provider, client, password=''):
         try:
             return render_thumbnail(row, size, cancelled, password)
         except ArchivePasswordError:
-            # A protected offline comic inherits its password through the
-            # same credential-bound provider that already owns the file.
-            configured = getattr(provider, 'archive_password', None)
-            capabilities = getattr(provider, 'document_capabilities', None)
-            if (password or not getattr(capabilities, 'credential_bound', False) or configured is None
-                    or Path(row['path']).suffix.lower() not in {'.cbz', '.zip'}):
+            path = provider.relative(row['path'])
+            suffix = Path(path).suffix.lower()
+            if password or (suffix != '.cbz' and (suffix != '.zip' or not getattr(provider, 'private', False))):
                 raise
-            resolved = configured(row['path'], cancelled=cancelled)
+            resolved = archive_passwords.resolve(path, lambda key: configured_password(key, cancelled),
+                                                 cancelled=cancelled)
             if not resolved:
                 raise
             return render_thumbnail(row, size, cancelled, resolved)

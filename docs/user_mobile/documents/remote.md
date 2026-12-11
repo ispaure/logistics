@@ -18,8 +18,8 @@ it. The preview uses the connection and leaves the online file in place.
 Reopen the reader to refresh the snapshot. Locking or replacing credentials
 closes associated private readers.
 
-Text, Markdown and INI previews accept up to 1 MiB. PNG, JPEG and WebP accept
-up to 16 MiB. The remote EPUB and CBZ/ZIP preview cache allows 128 MiB per
+Text, Markdown and INI previews accept up to 1 MiB. PNG, JPEG and WebP have no
+size limit; the whole image is read into memory. The remote EPUB and CBZ/ZIP preview cache allows 128 MiB per
 archive and 128 MiB total. Close a reader to free its cache. Separate limits
 apply to [PDF](../../features/pdf/user_mobile/user_mobile.md) and
 [video](../../features/video/user_mobile/user_mobile.md).

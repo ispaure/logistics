@@ -14,7 +14,7 @@ with Back or resume the file later from **Documents → Recent**.
 | **Local → Rclone Copies** | Managed offline copies, including readable copies and encrypted LocalCrypt copies. |
 | **Cloud → Rclone Remotes** | Online folders from loaded credential packages. |
 | **Server → Computer** | [SMB or Mac shares](../../features/rclone/user_mobile/connections.md#smb-and-mac-shared-folders) added through **Add share…** and their offline copies. SMB remotes from credential ZIPs appear in Cloud. |
-| **Server → reMarkable** | Browse tablet folders over SSH and retrieve an individual notebook. See [connecting to a tablet](../../features/notebooks/user_mobile/user_mobile.md#retrieve-a-notebook-from-a-tablet). |
+| **Server → reMarkable** | Browse tablet folders over SSH with the tablets saved in **Settings → reMarkable**, retrieve an individual notebook or send an `.rmdoc` into the open folder. Available with Notebooks on, even when rclone is off. See [tablet notebooks](../../features/notebooks/user_mobile/user_mobile.md#retrieve-and-send-tablet-notebooks). |
 
 Read [remote and offline files](../documents/remote.md) to see where you can
 edit and when an encrypted folder needs a password. Use **Credential** to
@@ -39,6 +39,9 @@ To search before opening a folder, use Search in the **On My Phone**,
 **On My Tablet** or **Rclone Copies** list. **Checking…** marks results
 the app is still verifying. Tapping one checks that file immediately.
 Private names stay out of the saved local index.
+
+When you close a file, the folder scrolls so that file is near the middle of
+the list or tiles, as far as the folder allows. It is not left selected.
 
 Use **List** or **Tiles** to change the view. Tap a tile to open it, or
 tap it in **Select items** mode to change the selection. Previews from

@@ -13,14 +13,56 @@ from collections import OrderedDict
 from configparser import ConfigParser, Error as ConfigError
 from hashlib import sha256
 from pathlib import Path, PurePosixPath
-from threading import RLock
+from threading import Lock, RLock
 
 from commonUtils.archives.zip_access import ArchivePasswordError, authenticate, is_encrypted, password_bytes
+from commonUtils.runtime.operations import check_cancelled
 
 MAX_CONFIG_BYTES = 64 * 1024
 
 _cache = OrderedDict()
 _lock = RLock()
+
+
+class _FolderPassword:
+    def __init__(self):
+        self.lock = Lock()
+        self.resolved = False
+        self.password = None
+
+
+class FolderArchivePasswords:
+    """Reuse the result of a folder lookup across concurrent thumbnail jobs."""
+
+    def __init__(self):
+        self._folders = OrderedDict()
+        self._lock = Lock()
+
+    def resolve(self, path, lookup, *, cancelled=lambda: False):
+        folder = Path(path).parent
+        with self._lock:
+            entry = self._folders.get(folder)
+            if entry is None:
+                entry = self._folders[folder] = _FolderPassword()
+            self._folders.move_to_end(folder)
+            if len(self._folders) > 128:
+                self._folders.popitem(last=False)
+        with entry.lock:
+            check_cancelled(cancelled)
+            if not entry.resolved:
+                password = lookup(path)
+                check_cancelled(cancelled)
+                entry.password = password
+                entry.resolved = True
+            return entry.password
+
+    def discard(self, folder):
+        with self._lock:
+            self._folders.pop(Path(folder), None)
+
+    def clear(self):
+        with self._lock:
+            self._folders.clear()
 
 
 def _configured_section(path):
@@ -85,7 +127,8 @@ def remember_verified_password(path, password):
             _cache.popitem(last=False)
 
 
-def resolve_password(path, *, password=None, configured_only=False, cancelled=lambda: False):
+def resolve_password(path, *, password=None, configured_only=False, cancelled=lambda: False,
+                     password_lookup=None):
     """No prompts. Return a tested password, or raise a sanitized password error.
 
     Compression uses configured_only so an invalid/missing INI is a per-file
@@ -93,7 +136,7 @@ def resolve_password(path, *, password=None, configured_only=False, cancelled=la
     """
     if not is_encrypted(path):
         return None
-    configured = configured_password(path)
+    configured = (password_lookup or configured_password)(path)
     key = _key(path, configured)
     if password is not None:
         candidates = [password_bytes(password)]
@@ -141,7 +184,7 @@ def password_from_ini(data):
 
 
 def inherited_remote_password(path, read_bytes):
-    """Read the nearest LogisticsZIP section within the remote's own root."""
+    """Read the nearest LogisticsZIP section within the storage provider's root."""
     parent = PurePosixPath(path).parent
     for folder in (parent, *parent.parents):
         try:

@@ -271,7 +271,8 @@ class MobileFeatureTests(unittest.TestCase):
         self.assertIsNone(app.start_cloud_restore())
         self.assertEqual(app.existing_crypt_locations(), {})
         app.show_folder_picker(initialize=False)
-        self.assertEqual(set(app.folder_source_buttons), {'Local'})
+        # Server stays for the reMarkable tablet, which needs only Notebooks.
+        self.assertEqual(set(app.folder_source_buttons), {'Local', 'Network shares'})
         app.show_home()
         with patch.object(app.main_window, 'dialog', new=AsyncMock(return_value='txt')):
             self.run_async(app.choose_document_type())
@@ -284,7 +285,8 @@ class MobileFeatureTests(unittest.TestCase):
         self.assertIsNotNone(app.private_sessions.active)
         app.set_feature_enabled('rclone', False, refresh=False)
         self.run_async(picker.show_crypt_save_as(owner=app.private_sessions.active))
-        self.assertEqual(picker.save_as_storage.value, 'Source location')
+        # The source folder is inside Local, so Save As opens there.
+        self.assertEqual((picker.save_as_storage.value, picker.picker_folder.value), ('Local', ''))
         picker.save_as_name.value = 'Offline copy.txt'
         self.run_async(picker.confirm_editor_file())
         self.assertTrue((self.root / 'LocalFiles/Offline copy.txt').is_file())
@@ -307,6 +309,10 @@ class MobileFeatureTests(unittest.TestCase):
         app.set_feature_enabled('rclone', False)
         self.run_async(asyncio.sleep(0))
         self.assertFalse(app.routes.screens['files'])
+        app.select_destination('files')
+        self.assertEqual(set(app.folder_source_buttons), {'Local', 'Network shares'})
+        app.set_feature_enabled('notebooks', False)
+        self.run_async(asyncio.sleep(0))
         app.select_destination('files')
         self.assertEqual(set(app.folder_source_buttons), {'Local'})
 

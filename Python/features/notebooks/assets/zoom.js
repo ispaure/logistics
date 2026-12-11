@@ -283,7 +283,8 @@ zoomViewport.addEventListener('gesturestart', event => {
 }, {passive: false});
 zoomViewport.addEventListener('gesturechange', event => {
   event.preventDefault();
-  if (trackpadGesture) setZoom(trackpadGesture.scale * event.scale,
+  // iOS also reports finger pinches as GestureEvents; the pointer pinch owns those.
+  if (trackpadGesture && !touchContacts.size) setZoom(trackpadGesture.scale * event.scale,
     {x: event.clientX, y: event.clientY}, trackpadGesture.point)
 }, {passive: false});
 zoomViewport.addEventListener('gestureend', event => {
@@ -325,6 +326,13 @@ function cancelTouchZoom() {
   touchZoomBlocked = false;
   trackpadGesture = null
 }
+function clearStaleTouches(event) {
+  // A primary touch starts a new sequence, so any remembered finger is a
+  // contact whose release never reached the viewport. Pairing with it would
+  // measure the pinch against a fixed ghost point and can invert the zoom.
+  if (event.pointerType === 'touch' && event.isPrimary && touchContacts.size &&
+      !touchContacts.has(event.pointerId)) cancelTouchZoom()
+}
 function touchPair() {
   const pair = touchPinch.ids.map(id => touchContacts.get(id));
   if (pair.some(point => !point)) return null;
@@ -361,6 +369,7 @@ function applyTouchPinch() {
 }
 zoomViewport.addEventListener('pointerdown', event => {
   if (event.pointerType !== 'touch') return;
+  clearStaleTouches(event);
   // Ignore palms while a pen or mouse stroke owns the page.
   if (active !== null && !touchContacts.has(active)) return;
   event.preventDefault();

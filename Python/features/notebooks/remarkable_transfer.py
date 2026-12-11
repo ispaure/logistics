@@ -23,7 +23,7 @@ from commonUtils.runtime.operations import check_cancelled
 from .images import image_data, validate_png
 from .notebook import Notebook, TABLET_MAX_ARCHIVE
 from .remarkable_export import export_rmdoc, needs_background_pdf
-from .remarkable_ssh import UUID
+from .remarkable_archive import UUID
 from .templates import page_artwork, settings
 
 

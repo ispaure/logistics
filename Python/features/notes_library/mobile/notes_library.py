@@ -95,7 +95,7 @@ from .library_file_forms import LibraryFileForms
 from .library_panels import FILENAME_SIZE, PATH_SIZE, TAB_SIZE, LibraryPanels
 from .library_opening import LibraryDocuments
 from .library_tree import (
-    batched_tree_updates, run_tree_updates, underline_folder_link, update_tree_rows,
+    batched_tree_updates, center_tree_path, run_tree_updates, underline_folder_link, update_tree_rows,
 )
 
 
@@ -180,6 +180,7 @@ class VaultBrowser(LibraryFileForms, LibraryPanels):
         )
         self.sidebar.open_links = lambda: host.loop.create_task(self.show_links(toggle=False))
         self.sidebar.on_close = self.cancel_links
+        self.sidebar.on_files_shown = self.frame_open_note
         self.links_button = self.host.presentation.icon_button(
             'notes_links', 'Backlinks and outgoing links', on_press=self.show_links
         )
@@ -435,9 +436,13 @@ class VaultBrowser(LibraryFileForms, LibraryPanels):
         refresh_library_chrome(self)
 
     def native_note_buttons(self):
-        """Keep panel controls in the title bar and document actions below it."""
-        notebook = getattr(self.embedded, 'native_buttons', None)
-        return notebook() if self.host.apple and notebook is not None else ([] if self.host.apple else [self.links_button])
+        """Keep panel controls in the title bar and document actions below it.
+
+        Every format shares the same title row. Embedded notebooks expose their
+        commands through the Note actions menu and the canvas tool dock, so
+        extra title buttons never push the row out of the Duo top band.
+        """
+        return [] if self.host.apple else [self.links_button]
 
     async def breadcrumb_pages(self, path, cancelled):
         folders = breadcrumb_folders(self.root, path)
@@ -816,8 +821,49 @@ class VaultBrowser(LibraryFileForms, LibraryPanels):
         self.selected_path = path
         if not self.sidebar.expanded and self.sidebar.side != 'files':
             self.sidebar.show_sidebar()
+        self.cancel_note_frame()
         self.render_tree(reveal=path)
         self.refresh_reader_actions()
+
+    def frame_open_note(self):
+        """Showing Files frames the open note: parents expanded, row centered, not selected."""
+        path = self.path
+        if path is None or not self.valid() or getattr(self, 'panel_tab', 'Files') != 'Files':
+            return
+        self.cancel_note_frame()
+        self._frame_task = self.host.loop.create_task(self._frame_note(path))
+
+    def cancel_note_frame(self):
+        task = getattr(self, '_frame_task', None)
+        if task is not None and not task.done():
+            task.cancel()
+
+    async def _frame_note(self, path):
+        # Notes opened from Recent may have no loaded or expanded ancestors.
+        folder = self.root
+        for part in PurePosixPath(path).relative_to(self.root or ".").parts[:-1]:
+            self.expanded.add(folder)
+            if folder not in self.folders and not await self.load_folder(folder):
+                return
+            folder = posixpath.join(folder, part)
+        self.expanded.add(folder)
+        if folder not in self.folders and not await self.load_folder(folder):
+            return
+        if not self.valid() or self.path != path or self.panel_tab != 'Files':
+            return
+        if self.selected_path == path:
+            self.selected_path = None
+            self.update_tree_selection()
+            self.refresh_reader_actions()
+        self.render_tree(reveal=path, center=True)
+        # A drawer that just slid in may not have its final height yet.
+        await asyncio.sleep(.3)
+        if self.valid() and self.path == path and self.panel_tab == 'Files' and self.tree_task_idle():
+            center_tree_path(self, path)
+
+    def tree_task_idle(self):
+        task = getattr(self, 'tree_task', None)
+        return task is None or task.done()
 
     def new_panel_rows(self):
         rows = self.host.tree_rows(self)
@@ -829,14 +875,14 @@ class VaultBrowser(LibraryFileForms, LibraryPanels):
             return rows.widget
         return toga.ScrollContainer(content=rows, horizontal=False, style=Pack(flex=1))
 
-    def render_tree(self, *, reveal=None, preserve_viewport=False):
+    def render_tree(self, *, reveal=None, preserve_viewport=False, center=False):
         if not self.valid():
             return
         self.cancel_tree_render()
         if getattr(self, 'panel_tab', 'Files') not in ('Files', 'Search'):
             return
         from commonUtils.ui.native.text_size import native_backend
-        row_updates = self.tree_updates(reveal=reveal, preserve_viewport=preserve_viewport)
+        row_updates = self.tree_updates(reveal=reveal, preserve_viewport=preserve_viewport, center=center)
         updates = batched_tree_updates(row_updates, self.host.batch_rows)
         if getattr(self.rows, 'recycled', False) or native_backend(self.rows).startswith('toga_dummy.'):
             for _ in updates:
@@ -851,9 +897,9 @@ class VaultBrowser(LibraryFileForms, LibraryPanels):
         if task is not None and not task.done():
             task.cancel()
 
-    def tree_updates(self, *, reveal=None, preserve_viewport=False):
+    def tree_updates(self, *, reveal=None, preserve_viewport=False, center=False):
         if self.valid():
-            yield from update_tree_rows(self, reveal=reveal, preserve_viewport=preserve_viewport)
+            yield from update_tree_rows(self, reveal=reveal, preserve_viewport=preserve_viewport, center=center)
 
     def back_action(self):
         """Close floating panels before retracing note links."""
@@ -874,6 +920,8 @@ class VaultBrowser(LibraryFileForms, LibraryPanels):
     def return_to_browsing(self):
         side, self._document_return_side = self._document_return_side, None
         self.sidebar.show(side)
+        if side == 'files':
+            self.frame_open_note()
         if side == 'links':
             self.link_rows.clear()
             self.backlink_rows.clear()
@@ -1214,6 +1262,7 @@ class VaultBrowser(LibraryFileForms, LibraryPanels):
         if self.cancelled.is_set():
             return
         self.cancelled.set()
+        self.cancel_note_frame()
         self.library_title = 'Notes Library'
         self._search_return = self._document_return_side = None
         if hasattr(self, 'file_drag'):

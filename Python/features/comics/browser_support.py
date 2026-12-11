@@ -12,6 +12,10 @@ __status__ = "Production"
 from commonUtils.filesystem import BrowserPanel, BrowserDetails
 from commonUtils.archives.zip_access import ArchivePasswordError
 from features.comics.locked_preview import locked_preview
+from services.documents.zip_passwords import FolderArchivePasswords, configured_password
+
+
+local_thumbnail_passwords = FolderArchivePasswords()
 
 
 def folder_fields(item, stats):
@@ -44,9 +48,14 @@ class ComicBrowserMixin:
         return BrowserDetails(tuple(values), cover, error, document)
 
     def browser_thumbnail(self, size):
+        from .library import ComicDocument
         from .pages import ComicPages
+
+        def lookup(path):
+            return local_thumbnail_passwords.resolve(path.absolute(), configured_password)
+
         try:
-            pages = ComicPages(self.path)
+            pages = ComicPages(self.path, ComicDocument(self.path, password_lookup=lookup))
             self._reading_pages = tuple(pages.pages)
             self._reading_revisions = pages.progress_pages
             return pages.cover(size)

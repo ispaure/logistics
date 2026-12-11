@@ -114,6 +114,19 @@ class _PrivateBrowserLocation:
 
 class _LogisticsFileBrowser(FileBrowser):
     move_actions = None
+    _comic_thumbnail_folder = None
+
+    def _directory_changed(self, path):
+        if path != self._comic_thumbnail_folder:
+            from features.comics.browser_support import local_thumbnail_passwords
+            local_thumbnail_passwords.discard(path)
+            self._comic_thumbnail_folder = path
+        super()._directory_changed(path)
+
+    def refresh(self):
+        from features.comics.browser_support import local_thumbnail_passwords
+        local_thumbnail_passwords.discard(self.navigation.directory)
+        return super().refresh()
 
     def context_menu_for(self, index, *, directory=None):
         menu = super().context_menu_for(index, directory=directory)

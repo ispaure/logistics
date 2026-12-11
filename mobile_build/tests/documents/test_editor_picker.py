@@ -483,7 +483,10 @@ class EditorPickerTests(unittest.TestCase):
         app.loop.run_until_complete(picker.browser_editor_folder(dict(path='Notes')))
         self.assertEqual(picker.save_as_name.value, 'existing.md')
         self.assertEqual(picker.picker_folder.value, 'Notes')
-        self.assertIn('Notes', picker.picker_destination.text)
+        self.assertEqual(picker.editor_picker_location, ('Local', 'Notes'))
+        # The location footer is gone; the header names the folder instead.
+        self.assertEqual(picker.picker_destination.text, '')
+        self.assertNotIn(picker.picker_destination, picker.save_as_view.children)
 
     def test_picker_system_back_ascends_before_leaving_and_search_is_local(self):
         app, picker = self.app, self.app.editor_picker()
@@ -569,7 +572,7 @@ class EditorPickerTests(unittest.TestCase):
 
     async def choose_ordinary_save_destination(self, picker):
         self.assertTrue(await picker.browser_editor_location(('Local', '')))
-        self.assertIn('Plaintext', picker.picker_destination.text)
+        self.assertFalse(picker._listed_provider.private)
         return picker.editor_provider('Local').root
 
     def test_private_provider_text_save_as_decline_preserves_draft(self):
@@ -610,13 +613,13 @@ class EditorPickerTests(unittest.TestCase):
         from services.session_auth import ResumePassword
 
         async def exercise():
-            for private in (True, False):
+            # An unlisted private source is no longer offered as an extra
+            # location, so only ordinary destinations can share its policy here.
+            for private in (False,):
                 with self.subTest(private=private):
                     gate = ResumePassword('synthetic gate')
                     picker, source = await self.open_provider_save_as(private=private, gate=gate)
-                    destination = source.parent if private else await self.choose_ordinary_save_destination(picker)
-                    if private:
-                        self.assertEqual(picker.save_as_storage.value, 'Source location')
+                    destination = await self.choose_ordinary_save_destination(picker)
                     picker.save_as_name.value = 'copy.txt'
                     with patch.object(self.app.main_window, 'dialog', new_callable=AsyncMock) as dialog:
                         await picker.save_text_destination()

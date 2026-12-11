@@ -102,7 +102,7 @@ class FileOperationTests(unittest.TestCase):
                 row = self.source.entry(name)
                 titles = dict(self.app.file_item_commands(row=row))
                 self.assertTrue({'Open', 'Details', 'Rename…', 'Move…', 'Duplicate', 'Delete…'} <= titles.keys())
-                self.assertEqual('Archive password…' in titles, name == 'chapter.CBZ')
+                self.assertNotIn('Archive password…', titles)
                 self.assertFalse({'New folder…', 'Edit comics in this folder…', 'Add to Favourites',
                                   'Pin this folder', 'Cut', 'Copy'} & titles.keys())
                 self.assertEqual(list(titles)[-1], 'Delete…')

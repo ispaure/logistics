@@ -27,7 +27,7 @@ Use **Connect**, then choose the destination card. **Edit line** changes the lab
 
 Workspaces offers **Open as Notes Library** for folders marked with `.noteslibrary` or `.obsidian`. Notes Library uses filenames and supports file organization. Documentation Library uses page titles and its sidebar is for browsing.
 
-- **Files** shows the tree. Click a folder name to open its `Folder/Folder.md` landing note, or expand its arrow. A breadcrumb click opens the landing note or reveals the folder in Files. **Alt+Left/Right** follows the active tab's history.
+- **Files** shows the tree. Click a folder name to open its `Folder/Folder.md` landing note, or expand its arrow. A breadcrumb click opens the landing note or reveals the folder in Files. When you close a tab, Files expands the folders leading to its file and scrolls it near the middle, without selecting it, including for files opened from Recent. **Alt+Left/Right** follows the active tab's history.
 - **Search** offers **Search in File Names** or **Search within Documents** for supported text files. Separate keywords must all match. Quote a phrase to match its word order. **Show more notes** loads more results.
 - **Calendar** opens `YYYY-MM-DD.md` notes wherever they are stored. A missing day offers to create one at the root. Use **Refresh daily notes** after outside changes.
 - **Links** lists outgoing links, backlinks, unresolved links and counts. A link such as `[[Tech]]` checks the current folder and root before looking for a unique match within 10,000 entries. Use explicit paths for duplicates.
@@ -48,7 +48,7 @@ For external vault launching, see [Obsidian desktop integration](../../obsidian/
 
 ## Embedded source files in Notes Library
 
-Open Markdown, notebook, image, PDF, video and source files in Files. Videos open the full Video Player. In Markdown, `![[clip.mp4]]` plays inline from the start when you press Play. Attachment resolution checks beside the note, the root, then a unique match. Specify a path to resolve ambiguity. Images use an 8 MiB and 16-megapixel limit. PDFs use 32 MiB.
+Open Markdown, notebook, image, PDF, video and source files in Files. Videos open the full Video Player. In Markdown, `![[clip.mp4]]` plays inline from the start when you press Play. Attachment resolution checks beside the note, the root, then a unique match. Specify a path to resolve ambiguity. On desktop, images use an 8 MiB and 16-megapixel limit; on mobile, opening an image file has no size limit. PDFs use 32 MiB.
 
 Image embeds can use standard attachment folders. Use an explicit relative
 path to limit lookup to that path within the library. See

@@ -48,7 +48,7 @@ class RemoteReaders:
                               progress=self.progress, resource=resource, owns_resource=True)
         reader = None
         try:
-            kind = direct_kind(key, source.size)
+            kind = direct_kind(key, source.size, image_limit=None)
             if kind == 'text':
                 with source.open(key) as stream:
                     reader = PrivateReader(key, stream.read(TEXT_LIMIT + 1))

@@ -25,7 +25,7 @@ from mobile_build.tests.support.mirror import MirrorClient
 
 
 class MirrorJobTests(unittest.TestCase):
-    def test_push_batches_cleanup_names_and_directory_validation(self):
+    def test_push_batches_cleanup_names_without_directory_validation(self):
         with TemporaryDirectory() as directory:
             store, client = MirrorJobs(directory), MirrorClient()
             job, _ = store.create(client, 'Secret', 'private')
@@ -40,9 +40,8 @@ class MirrorJobTests(unittest.TestCase):
                 return original(action, **values)
             with patch.object(client, 'request', side_effect=request):
                 store.execute_push(job['id'], client)
-            directories = [batch for batch in batches if all(entry['directory'] for entry in batch)]
-            self.assertEqual(len(directories), 2)
-            self.assertEqual(sum(map(len, directories)), 300)
+            # Push uploads ciphertext as-is; directory names are not decoded.
+            self.assertFalse(any(entry['directory'] for batch in batches for entry in batch))
             self.assertTrue(all(len(batch) <= 256 for batch in batches))
 
     def test_missing_final_progress_does_not_turn_successful_pull_into_failure(self):
@@ -131,6 +130,8 @@ class MirrorJobTests(unittest.TestCase):
                 store.save()
 
     def test_encrypted_pull_downloads_entries_removed_during_local_preflight(self):
+        import os
+
         remote, folder, filename = 'Secret', 'private', 'opaque-name'
         for removed in ('file', 'directory'):
             with self.subTest(removed=removed), TemporaryDirectory() as directory:
@@ -142,15 +143,17 @@ class MirrorJobTests(unittest.TestCase):
                 entry = target / filename if removed == 'file' else target / 'vanishing'
                 if removed == 'directory':
                     entry.mkdir()
-                original = Path.stat if removed == 'file' else Path.iterdir
+                else:
+                    entry.write_bytes(b'outdated local content')
+                method = 'lstat' if removed == 'file' else 'scandir'
+                original = getattr(os, method)
                 vanished = []
                 def disappear(path, *args, **kwargs):
-                    if path == entry and not vanished:
-                        vanished.append(path)
-                        path.unlink() if removed == 'file' else path.rmdir()
+                    if Path(path) == entry and not vanished:
+                        vanished.append(entry)
+                        entry.unlink() if removed == 'file' else entry.rmdir()
                     return original(path, *args, **kwargs)
-                method = 'stat' if removed == 'file' else 'iterdir'
-                with patch.object(Path, method, disappear):
+                with patch.object(os, method, disappear):
                     store.pull(job['id'], client)
                 self.assertTrue(vanished)
                 expected = client.data[job['prefix'] + '/' + filename]
@@ -166,22 +169,26 @@ class MirrorJobTests(unittest.TestCase):
                 with self.subTest(copy_links=copy_links), self.assertRaisesRegex(ValueError, 'links cannot'):
                     transfer_inventory(root, copy_links=copy_links, allow_missing=True)
             link.unlink()
-            with patch.object(Path, 'iterdir', side_effect=PermissionError('storage access denied')):
+            policy = 'features.rclone.transfers.local_policy.os'
+            with patch(policy + '.scandir', side_effect=PermissionError('storage access denied')):
                 with self.assertRaises(PermissionError):
                     transfer_inventory(root, allow_missing=True)
-            with patch.object(Path, 'iterdir', side_effect=FileNotFoundError('root unavailable')):
+            with patch(policy + '.scandir', side_effect=FileNotFoundError('root unavailable')):
                 with self.assertRaises(FileNotFoundError):
                     transfer_inventory(root, allow_missing=True)
             entry = root / 'file'
             entry.touch()
-            original = Path.stat
-            # Strict snapshots (used for Push) must still fail on removal.
+            original = os.lstat
+            # Strict snapshots (used for Push) must still fail on removal,
+            # while Pull may skip an entry removed during its scan.
             def missing(path, *args, **kwargs):
-                if path == entry:
+                if Path(path) == entry:
                     raise FileNotFoundError('source disappeared')
                 return original(path, *args, **kwargs)
-            with patch.object(Path, 'stat', missing), self.assertRaises(FileNotFoundError):
-                transfer_inventory(root)
+            with patch(policy + '.lstat', missing):
+                with self.assertRaises(FileNotFoundError):
+                    transfer_inventory(root)
+                self.assertEqual(transfer_inventory(root, allow_missing=True), {})
 
     def test_pull_does_not_report_success_when_destination_root_disappears(self):
         import shutil
@@ -322,21 +329,20 @@ class MirrorJobTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, 'unsupported entry'):
                 store.execute_push(secret['id'], client)
 
-    def test_crypt_mutation_during_native_authentication_blocks_sync(self):
+    def test_crypt_push_uploads_ciphertext_without_reading_file_contents(self):
         with TemporaryDirectory() as directory:
             store, client = MirrorJobs(directory), MirrorClient()
             job, _ = store.create(client, 'Secret', 'private')
-            original = client.request
-            def changed(action, **values):
-                result = original(action, **values)
-                if action == 'mirror_validate':
-                    (store.target(job) / 'opaque-name').write_bytes(b'changed during authentication')
-                if action == 'mirror_sync':
-                    raise AssertionError('Changed ciphertext was uploaded')
-                return result
-            with patch.object(client, 'request', side_effect=changed):
-                with self.assertRaisesRegex(ValueError, 'changed during validation'):
-                    store.execute_push(job['id'], client)
+            (store.target(job) / 'opaque-name').write_bytes(b'local ciphertext edits')
+            original, actions = client.request, []
+            def record(action, **values):
+                actions.append(action)
+                return original(action, **values)
+            with patch.object(client, 'request', side_effect=record):
+                store.execute_push(job['id'], client)
+            self.assertNotIn('mirror_validate', actions)
+            self.assertIn('mirror_sync', actions)
+            self.assertEqual(client.data[job['prefix'] + '/opaque-name'], b'local ciphertext edits')
 
     def test_crypto_accounts_cannot_claim_the_same_local_remote_name(self):
         with TemporaryDirectory() as directory:

@@ -62,6 +62,8 @@ class SettingsAndStorageUITests(unittest.TestCase):
             build.mkdir(parents=True)
 
             class Project:
+                descriptor = {}
+
                 def __init__(self, root):
                     self.root = root
 
@@ -74,6 +76,8 @@ class SettingsAndStorageUITests(unittest.TestCase):
             with patch('commonUtils.filesystem.index.DirectoryCache',
                        partial(DirectoryCache, database=root / 'storage.sqlite')):
                 dialog = StorageDialog(Project(root))
+                self.wait(dialog)
+                dialog.more.click()
                 self.wait(dialog)
                 self.assertEqual(dialog.table.topLevelItemCount(), 3)
                 dialog.group.setCurrentText(CACHES)

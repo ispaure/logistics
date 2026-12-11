@@ -53,6 +53,8 @@ function checkTouchNavigation(sources) {
   check(run('pageFeedback.hidden'),'page count disappears after timeout');
   reset();swipe(0,-150);check(!commands.length&&viewport.scrollTop===600,'single-finger vertical drag never pans');
   reset();swipe(-100,0,viewport);check(commands[0]?.index===1&&viewport.scrollLeft===500,'margin swipe pages without panning');
+  reset();run('touchContacts.set(77,{x:10,y:10})');{const primary=type=>Object.assign(event(type,type==='pointerdown'?200:100),{isPrimary:true});dispatch(primary('pointerdown'));dispatch(primary('pointermove'));dispatch(primary('pointerup'))}
+  check(commands[0]?.index===1&&!run('touchContacts.has(77)'),'stale finger contact never blocks a new swipe');
   reset();context.state.links=[{rect:[0,0,1,1],index:2}];swipe(-100);check(commands.length===1&&commands[0].index===1,'swipe over link pages rather than follows link');
   reset();context.state.links=[{rect:[0,0,1,1],index:2}];dispatch(event('pointerdown'));dispatch(event('pointerup'));check(commands[0]?.index===2,'stationary link tap retained');
   reset();$('finger').checked=true;context.state.links=[{rect:[0,0,1,1],index:2}];swipe(-100);check(commands[0]?.index===1&&viewport.scrollLeft===500,'link swipe never pans with finger drawing enabled');

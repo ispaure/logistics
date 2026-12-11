@@ -56,6 +56,12 @@ Choose **••• → Move…**, pick a writable folder, and tap **Move here**.
 Moving a file out of an encrypted copy into ordinary storage requires
 confirmation because the destination will be readable as an ordinary file.
 
+The location menu lists your storage locations only. When the file is in one of
+them, the picker opens there, in the file's current folder. Otherwise it opens
+at the first location that can receive it. If no location can, Logistics says
+so instead of opening the picker. The browser uses the full height above the
+buttons.
+
 In File Browser, choose an item's **Move…** to pick a folder and keep the
 original name. Use **Search** to find a destination or the new-folder button
 beside the storage picker to create one. Choose **Duplicate** to copy a file or

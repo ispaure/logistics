@@ -70,9 +70,11 @@ def refresh_features(app):
     retired = set()
     if not enabled(app.preferences, 'rclone'):
         retired.update(('remote-browser', 'remote-actions', 'remote-item', 'connections',
-            'import-credentials', 'import-credentials-password', 'smb-connection', 'choose-credential', 'credential-package',
+            'import-credentials', 'import-credentials-password', 'smb-connection', 'smb-connections', 'smb-share', 'choose-credential', 'credential-package',
             'unlock-credential', 'transfers', 'transfer-detail', 'transfer-copy', 'transfer-settings',
             'transfer-review', 'local-push'))
+    if not enabled(app.preferences, 'notebooks'):
+        retired.update(('remarkable-settings', 'remarkable-tablet'))
     if not enabled(app.preferences, 'lm'):
         retired.add('chat-settings')
     if not enabled(app.preferences, 'books') and not enabled(app.preferences, 'comics'):
@@ -84,11 +86,17 @@ def refresh_features(app):
     folder = app.__dict__.get('_folder_controller')
     if folder is not None:
         tablet = getattr(folder, 'tablet_panel', None)
-        if tablet is not None and not all(enabled(app.preferences, key) for key in ('notebooks', 'rclone')):
+        if tablet is not None and not enabled(app.preferences, 'notebooks'):
             tablet.disconnect()
         folder.folder_picker_view = None
         if not enabled(app.preferences, 'rclone'):
-            folder.folder_source = 'Local'
+            # Server stays available for the tablet, which needs only Notebooks.
+            if folder.folder_source == 'Network shares' and enabled(app.preferences, 'notebooks'):
+                folder.folder_server_group = 'reMarkable'
+            else:
+                folder.folder_source = 'Local'
+        elif folder.folder_source == 'Network shares' and not enabled(app.preferences, 'notebooks'):
+            folder.folder_server_group = 'Computer'
         folder.invalidate_folder_discovery()
     chat = app.__dict__.get('_chat_controller')
     readers = app.__dict__.get('readers')

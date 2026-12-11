@@ -56,11 +56,12 @@ def finish_pending_reset(private_root, roots, *, erase_keys):
 
 
 def erase_ios_keys():
-    # Restrict deletion to the two Logistics services, including orphaned keys
+    # Restrict deletion to the Logistics services, including orphaned keys
     # whose metadata was damaged. Never issue an unscoped Keychain deletion.
     from commonUtils.runtime.protected_keys import IOSKeys, KeyStoreUnavailable
     for service in ('io.github.ispaure.logisticsmobile.credentials',
-                    'io.github.ispaure.logisticsmobile.packages'):
+                    'io.github.ispaure.logisticsmobile.packages',
+                    'io.github.ispaure.logisticsmobile.tablets'):
         keys = IOSKeys(service=service, label='', label_prefix='')
         cf = keys.cf
         name = cf.CFStringCreateWithCString(None, service.encode(), 0x08000100)

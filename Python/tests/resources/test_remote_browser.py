@@ -229,6 +229,119 @@ class RemoteBrowserTests(QtTestCase):
                 self.assertNotEqual(duplicate.provider.context, view.provider.context)
                 self.wait_until(lambda: not duplicate.file_browser.busy, timeout=15)
 
+    def test_drops_upload_to_remote_tabs_and_replace_whole_items_only_when_confirmed(self):
+        from desktop.browser_drop import BrowserDropTargets, MIME, SESSION
+        from desktop.file_browser import FileBrowserWindow
+        from features.rclone.ui.remote_browser import RemoteLocation
+        with self.temporary_directory() as folder:
+            root = Path(folder)
+            store, local = root / 'store', root / 'local'
+            (store / 'Album').mkdir(parents=True)
+            (store / 'Album/old.txt').write_text('old album file')
+            (store / 'same.txt').write_text('old same')
+            (local / 'Album/empty').mkdir(parents=True)
+            (local / 'Album/new.txt').write_text('new album file')
+            (local / 'same.txt').write_text('new same')
+            (local / 'fresh.txt').write_text('fresh upload')
+            context = root / 'account.session'
+            session.remember(context, {'Files': {'type': 'alias', 'remote': str(store)}})
+            self.addCleanup(session.forget, context)
+            with patch.object(executable, 'ensure_rclone', return_value=self.binary):
+                window = FileBrowserWindow(RemoteLocation(context, 'Files'))
+            from shiboken6 import isValid
+            self.addCleanup(lambda: isValid(window) and window.close())
+            window.resize(900, 600)
+            window.show()
+            view = window.workspace.active_view
+            self.wait_until(lambda: not view.file_browser.busy, timeout=15)
+            controller = BrowserDropTargets.instance()
+            self.addCleanup(controller.clear)
+            viewport = view.file_browser.views.navigation_views[0].viewport()
+            corner = viewport.rect().bottomRight() - qt.QPoint(2, 2)
+            actions = qt.Qt.DropAction.CopyAction | qt.Qt.DropAction.MoveAction
+
+            def drop(*names, choice=None):
+                mime = qt.QMimeData()
+                mime.setUrls([qt.QUrl.fromLocalFile(str(local / name)) for name in names])
+                mime.setData(MIME, SESSION)
+                event = qt.QDropEvent(qt.QPointF(corner), actions, mime, qt.Qt.MouseButton.LeftButton,
+                                      qt.Qt.KeyboardModifier.NoModifier)
+                with patch('features.rclone.ui.remote_uploads.replace_choice', return_value=choice) as asked:
+                    self.assertTrue(controller.eventFilter(viewport, event))
+                    self.assertTrue(event.isAccepted())
+                    self.assertEqual(event.dropAction(), qt.Qt.DropAction.CopyAction)
+                    self.wait_until(lambda: not view.move_actions.busy and not view.file_browser.busy, timeout=30)
+                return asked
+
+            asked = drop('fresh.txt')
+            asked.assert_not_called()
+            self.assertEqual((store / 'fresh.txt').read_text(), 'fresh upload')
+            self.assertTrue((local / 'fresh.txt').is_file())
+            names = [view.file_browser.tree.topLevelItem(i).text(0) for i in range(view.file_browser.tree.topLevelItemCount())]
+            self.assertIn('fresh.txt', names)
+
+            asked = drop('Album', 'same.txt', choice=None)
+            self.assertEqual(asked.call_args.args[2], (('Album', True), ('same.txt', False)))
+            self.assertEqual((store / 'Album/old.txt').read_text(), 'old album file')
+            self.assertEqual((store / 'same.txt').read_text(), 'old same')
+
+            drop('Album', 'same.txt', 'fresh.txt', choice='skip')
+            self.assertEqual((store / 'same.txt').read_text(), 'old same')
+            self.assertFalse((store / 'Album/new.txt').exists())
+
+            drop('Album', 'same.txt', choice='replace')
+            self.assertEqual(sorted(path.relative_to(store / 'Album').as_posix() for path in (store / 'Album').rglob('*')),
+                             ['empty', 'new.txt'])
+            self.assertEqual((store / 'same.txt').read_text(), 'new same')
+            self.assertTrue((local / 'Album/new.txt').is_file())
+            self.assertEqual([path.name for path in store.iterdir() if path.name.startswith('.logistics-upload-')], [])
+
+    def test_replace_prompt_says_folders_are_replaced_not_merged(self):
+        from features.rclone.ui.remote_uploads import replace_choice
+        seen = {}
+        def respond(label):
+            def click():
+                box = next(widget for widget in qt.QApplication.topLevelWidgets()
+                           if isinstance(widget, qt.QMessageBox) and widget.isVisible())
+                seen['text'] = box.text() + '\n' + box.informativeText()
+                seen['buttons'] = [button.text() for button in box.buttons()]
+                next(button for button in box.buttons() if button.text() == label).click()
+            qt.QTimer.singleShot(0, click)
+        respond('Replace')
+        self.assertEqual(replace_choice(None, 'Photos', (('Album', True), ('a.txt', False)), 3), 'replace')
+        self.assertIn('not merged', seen['text'])
+        self.assertIn('deletes the existing folder and everything inside it', seen['text'])
+        self.assertIn('Skip Existing', seen['buttons'])
+        respond('Cancel')
+        self.assertIsNone(replace_choice(None, 'Photos', (('a.txt', False),), 1))
+        self.assertNotIn('Skip Existing', seen['buttons'])
+        self.assertNotIn('merged', seen['text'])
+
+    def test_crypt_remote_upload_is_readable_and_encrypted_at_rest(self):
+        with TemporaryDirectory() as folder, crypt_fixture(folder, self.binary) as fixture:
+            provider = RemoteResources(fixture.context, 'Secret', binary=self.binary)
+            self.addCleanup(provider.close)
+            local = Path(folder) / 'upload-source'
+            (local / 'Pack').mkdir(parents=True)
+            (local / 'Pack/inside.txt').write_bytes(b'crypt upload plaintext sentinel')
+            provider.upload(local / 'Pack', '')
+            self.assertEqual(provider.read_bytes('Pack/inside.txt'), b'crypt upload plaintext sentinel')
+            with self.assertRaises(FileExistsError):
+                provider.upload(local / 'Pack', '')
+            (local / 'Pack/inside.txt').unlink()
+            (local / 'Pack/replacement.txt').write_bytes(b'replacement')
+            provider.upload(local / 'Pack', '', replace=True)
+            self.assertEqual([row['name'] for row in provider.list('Pack')], ['replacement.txt'])
+            clash = Path(folder) / 'clash-source'
+            clash.mkdir()
+            (clash / 'Pack').write_bytes(b'a file where a folder exists')
+            with self.assertRaises(IsADirectoryError):
+                provider.upload(clash / 'Pack', '', replace=True)
+            self.assertEqual([row['name'] for row in provider.list('Pack')], ['replacement.txt'])
+            for path in Path(folder).rglob('*'):
+                if path.is_file() and local not in path.parents:
+                    self.assertNotIn(b'crypt upload plaintext sentinel', path.read_bytes())
+
     def test_unsupported_and_oversize_files_require_manual_copy(self):
         for name, size in [('opaque.bin', 30), ('large.txt', 2*1024*1024), ('photo.png', 20*1024*1024)]:
             with self.subTest(name=name), self.assertRaises(LocalCopyRequired):

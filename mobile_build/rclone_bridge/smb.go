@@ -77,3 +77,36 @@ func addSMB(name, host, user, password, domain, port string, sessionOnly bool) (
 	pending.Remotes[name] = values
 	return installCredentialPackage(pending, sessionOnly, nil)
 }
+
+// Remove one SMB connection from the network-share package which owns it.
+// Other SMB connections keep their saved or session-only mode; an emptied
+// package is forgotten with its saved vault entry. Called under the bridge
+// serial lock with saved credentials attached by the caller when present.
+func removeSMB(name string) ([]string, error) {
+	if len(name) < 1 || len(name) > 80 || fspath.CheckConfigName(name) != nil {
+		return nil, errors.New("choose an SMB connection to remove")
+	}
+	ensureCredentialSets()
+	for _, label := range []string{"Session network shares", "Network shares"} {
+		previous := credentialSets[packageID(label)]
+		if previous == nil || previous.storage.values.Remotes[name] == nil {
+			continue
+		}
+		sessionOnly := label == "Session network shares"
+		if !sessionOnly && savedCredentials == nil {
+			return nil, errors.New("unlock saved credentials before removing this SMB connection")
+		}
+		pending := copySnapshot(previous.storage.values)
+		delete(pending.Remotes, name)
+		delete(pending.Pins, name)
+		delete(pending.Aliases, name)
+		if len(pending.Remotes) == 0 {
+			if err := forgetCredentialPackage(label, nil); err != nil {
+				return nil, err
+			}
+			return store.GetSectionList(), nil
+		}
+		return installCredentialPackage(pending, sessionOnly, nil)
+	}
+	return nil, errors.New("that SMB connection is not loaded; unlock saved credentials and try again")
+}

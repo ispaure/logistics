@@ -3,17 +3,21 @@ import asyncio
 import base64
 from io import BytesIO
 import json
+import os
 from pathlib import Path
 import tarfile
 from tempfile import TemporaryDirectory
 import unittest
+
+import toga
 from unittest.mock import AsyncMock, patch
 from zipfile import ZipFile
 
 from commonUtils.testing.stages import TestStage
 from commonUtils.runtime.operations import OperationCancelled
 from commonUtils.runtime.resources.local import LocalFiles
-from features.notebooks.mobile.tablet import TabletSession
+from features.notebooks.mobile.tablet import TabletSession, TabletSetupError, connect_saved
+from features.notebooks.mobile.tablet_credentials import SavedTablet, TabletSettings, open_sealed, seal, decode, encode
 from mobile.remarkable_panel import RetrieveNotebook
 from features.rclone.localcrypt.mobile.resources import CryptFiles
 from mobile_build.tests.support.app import mobile_app
@@ -66,7 +70,26 @@ class Fixture(CreationClient):
         if action == 'remarkable_list':
             return archive(self.inventory)
         assert action == 'remarkable_get' and args['id'] == BOOK
-        return archive(self.members)
+        data = base64.b64decode(archive(self.members))
+        written = os.write(args['output_fd'], data)
+        assert written == len(data)
+        return written
+
+
+class Store:
+    def __init__(self, settings):
+        self.settings = settings
+
+    def load(self):
+        return self.settings
+
+
+def saved_tablets(*tablets):
+    store = Store(TabletSettings('10.11.99.1', '22', tuple(tablets)))
+    return patch('mobile.tablet_store.TabletCredentialStore.for_app', return_value=store)
+
+
+VERIFIED = SavedTablet('Paper', 'fixture', PIN)
 
 
 class RemarkableWorkspaceTests(unittest.TestCase):
@@ -80,27 +103,31 @@ class RemarkableWorkspaceTests(unittest.TestCase):
             computer, tablet = owner.folder_server_tabs.children
             self.assertEqual([computer.text, tablet.text], ['Computer', 'reMarkable'])
             self.assertIn(app.folder_add_share_button, app.folder_source_actions.children)
-            tablet.on_press()
-            self.assertNotIn(app.folder_add_share_button, app.folder_source_actions.children)
-            panel = owner.tablet_panel
             run = app.loop.run_until_complete
-            with patch('mobile.remarkable_panel.choose', new=AsyncMock(return_value='cancel')):
-                run(panel.connect())
+            with saved_tablets(SavedTablet('Paper', 'fixture')):
+                tablet.on_press()
+                panel = owner.tablet_panel
+                run(panel.auto_task)
+            self.assertNotIn(app.folder_add_share_button, app.folder_source_actions.children)
+            # An unverified password is never offered to the host.
             self.assertEqual(client.calls, ['remarkable_probe'])
             self.assertIsNone(panel.session)
-            with patch('mobile.remarkable_panel.choose', new=AsyncMock(return_value='trust')):
-                run(panel.connect())
-                self.assertIn('login failed', panel.status.text)
-                panel.password.value = 'fixture'
+            self.assertIn('Settings → reMarkable', panel.status.text)
+            self.assertIn('Open reMarkable settings', [getattr(c, 'text', '') for c in panel.view.children])
+            self.assertFalse(any(isinstance(c, toga.TextInput) for c in panel.view.children))
+            with saved_tablets(SavedTablet('Old', 'wrong', PIN), SavedTablet('Paper', 'fixture', PIN)):
                 run(panel.connect())
             self.assertEqual(client.calls.count('remarkable_probe'), 2)
+            self.assertEqual(client.calls.count('remarkable_list'), 2)
+            self.assertEqual(panel.status.text, 'Connected to Paper')
             self.assertNotIn(HIDDEN, panel.snapshot.entries)
             panel.navigate(FOLDER)
             panel.navigate(CHILD)
             app.build_folder_picker(choices={})
             self.assertEqual(panel.folder, CHILD)
             self.assertIs(panel.view.parent, app.folder_list)
-            run(panel.connect())
+            with saved_tablets(VERIFIED):
+                run(panel.connect())
             self.assertEqual(panel.folder, CHILD)
             actions = panel.menus[0].load_actions()
             self.assertEqual([a[0] for a in actions], ['Retrieve…'])
@@ -122,12 +149,13 @@ class RemarkableWorkspaceTests(unittest.TestCase):
             with ZipFile(copies[0]) as saved:
                 self.assertEqual({n:saved.read(n) for n in saved.namelist()}, client.members)
             client.pin = 'SHA256:' + 'B' * 43
-            run(panel.connect())
-            self.assertIn('key changed', panel.status.text)
+            with saved_tablets(VERIFIED):
+                run(panel.connect())
+            self.assertIn('does not match any verified tablet', panel.status.text)
             self.assertIsNone(panel.snapshot)
+            self.assertNotIn('remarkable_list', client.calls[-1:])
             panel.disconnect()
             self.assertIsNone(panel.pin)
-            self.assertEqual(panel.password.value, '')
             app.change_folder_source('Network shares')
             self.assertEqual(app.folder_server_group, 'Computer')
             self.assertIn(app.folder_add_share_button, app.folder_source_actions.children)
@@ -140,8 +168,7 @@ class RemarkableWorkspaceTests(unittest.TestCase):
             self.assertIn('unavailable', panel.view.children[0].text)
             client = app.cloud_client = Fixture()
             client.inventory.clear()
-            panel.password.value = 'fixture'
-            with patch('mobile.remarkable_panel.choose', new=AsyncMock(return_value='trust')):
+            with saved_tablets(VERIFIED):
                 app.loop.run_until_complete(panel.connect())
             self.assertEqual(panel.view.children[-1].text, 'This folder is empty.')
 
@@ -194,7 +221,6 @@ class RemarkableWorkspaceTests(unittest.TestCase):
 
             app.cloud_client = PausedFixture()
             panel = TabletPanel(app)
-            panel.password.value = 'fixture'
 
             async def interrupt():
                 task = asyncio.create_task(panel.connect())
@@ -202,7 +228,7 @@ class RemarkableWorkspaceTests(unittest.TestCase):
                 panel.disconnect()
                 await asyncio.wait_for(task, 4)
 
-            with patch('mobile.remarkable_panel.choose', new=AsyncMock(return_value='trust')):
+            with saved_tablets(VERIFIED):
                 app.loop.run_until_complete(interrupt())
             self.assertTrue(ended.is_set())
             self.assertIsNone(panel.snapshot)
@@ -229,3 +255,373 @@ class RemarkableWorkspaceTests(unittest.TestCase):
                 perform()
             with provider.open(target) as stream:
                 self.assertEqual(stream.read(), original)
+
+
+class TabletCredentialTests(unittest.TestCase):
+    def test_sealed_settings_round_trip_and_fail_closed(self):
+        key = bytes(range(32))
+        settings = TabletSettings('192.168.1.20', '2222', (VERIFIED, SavedTablet('Move', 'other')))
+        sealed = seal(key, encode(settings))
+        self.assertNotIn(b'fixture', sealed)
+        self.assertEqual(decode(open_sealed(key, sealed)), settings)
+        record = json.loads(sealed)
+        data = bytearray(base64.b64decode(record['data']))
+        data[0] ^= 1
+        record['data'] = base64.b64encode(bytes(data)).decode()
+        with self.assertRaisesRegex(ValueError, 'integrity'):
+            open_sealed(key, json.dumps(record).encode())
+        with self.assertRaisesRegex(ValueError, 'integrity'):
+            open_sealed(bytes(32), sealed)
+        with self.assertRaisesRegex(ValueError, 'different name'):
+            settings.with_tablet(SavedTablet('paper', 'x'))
+        self.assertNotIn('fixture', repr(settings))
+
+    def test_connect_saved_uses_only_verified_passwords_in_order(self):
+        client = Fixture()
+        with self.assertRaisesRegex(TabletSetupError, 'No tablet root passwords'):
+            connect_saved(client, TabletSettings())
+        with self.assertRaisesRegex(TabletSetupError, 'port'):
+            connect_saved(client, TabletSettings('10.11.99.1', '0', (VERIFIED,)))
+        settings = TabletSettings('10.11.99.1', '22', (SavedTablet('A', 'wrong', PIN), SavedTablet('B', 'bad', PIN)))
+        with self.assertRaisesRegex(TabletSetupError, 'rejected the saved root passwords'):
+            connect_saved(client, settings)
+        self.assertEqual(client.calls, ['remarkable_probe', 'remarkable_list', 'remarkable_list'])
+        session, snapshot, tablet = connect_saved(client, settings.with_tablet(VERIFIED))
+        self.assertEqual((tablet.label, session.fingerprint), ('Paper', PIN))
+        self.assertIn(BOOK, snapshot.entries)
+        session.close()
+
+
+class TabletSettingsPageTests(unittest.TestCase):
+    def test_verify_saves_fingerprint_and_wrong_password_saves_nothing(self):
+        from mobile.settings.remarkable import TabletPage, TabletSettingsPage
+
+        class MemoryStore(Store):
+            def save(self, settings):
+                self.settings = settings
+                return settings
+
+        with mobile_app() as app:
+            app.cloud_client = client = Fixture()
+            store = MemoryStore(TabletSettings())
+            run = app.loop.run_until_complete
+            with patch('mobile.settings.remarkable._store', return_value=store):
+                owner = TabletSettingsPage(app)
+                run(owner.load())
+                self.assertEqual((owner.host.value, owner.port.value), ('10.11.99.1', '22'))
+                page = TabletPage(owner, None)
+                page.name.value, page.password.value = 'Paper', 'wrong'
+                with patch('services.mobile_prompts.choose', new=AsyncMock(return_value='trust')):
+                    run(page.verify())
+                self.assertIn('rejected', page.status.text)
+                self.assertEqual(store.settings.tablets, ())
+                page.password.value = 'fixture'
+                with patch('services.mobile_prompts.choose', new=AsyncMock(return_value='trust')):
+                    run(page.verify())
+                self.assertEqual(store.settings.tablets, (VERIFIED,))
+                self.assertEqual(page.password.value, '')
+                owner.port.value = '2222'
+                run(owner.save_endpoint())
+                self.assertEqual(store.settings.port, '2222')
+                self.assertEqual(store.settings.tablets, (VERIFIED,))
+                self.assertNotIn('remarkable_list', client.calls[:1])
+
+
+class SendFixture(Fixture):
+    """Applies remarkable_send like the tablet job: create-only, guarded folder."""
+
+    def __init__(self):
+        super().__init__()
+        self.sent, self.send_error, self.status_value = [], None, None
+
+    def request(self, action, **args):
+        if action == 'remarkable_send':
+            self.calls.append(action)
+            assert args['expected'] == self.pin and args['password'] == 'fixture'
+            if self.send_error is not None:
+                raise self.send_error
+            with os.fdopen(os.dup(args['input_fd']), 'rb') as source:
+                raw = source.read()
+            with tarfile.open(fileobj=BytesIO(raw)) as payload:
+                members = {m.name: payload.extractfile(m).read() for m in payload.getmembers()}
+            identity = args['id']
+            assert all(name.split('/', 1)[0].split('.', 1)[0] == identity for name in members)
+            assert identity + '.metadata' not in self.inventory
+            self.sent.append(members)
+            self.inventory[identity + '.metadata'] = members[identity + '.metadata']
+            return 'published'
+        if action == 'remarkable_send_status':
+            self.calls.append(action)
+            if self.status_value is not None:
+                return self.status_value
+            return 'present' if args['id'] + '.metadata' in self.inventory else 'absent'
+        if action == 'remarkable_get' and args['id'] != BOOK:
+            self.calls.append(action)
+            identity = args['id']
+            sent = next(members for members in self.sent if identity + '.metadata' in members)
+            members = {name: data for name, data in sent.items() if name != identity + '.sendcomplete'}
+            with os.fdopen(os.dup(args['output_fd']), 'wb') as output:
+                return output.write(base64.b64decode(archive(members)))
+        return super().request(action, **args)
+
+
+class PickedDocument:
+    def __init__(self, name, data):
+        self.name, self.data = name, data
+
+    def open(self, reference):
+        from contextlib import contextmanager
+
+        @contextmanager
+        def opened():
+            yield self.name, BytesIO(self.data)
+        return opened()
+
+
+class TabletSendTests(unittest.TestCase):
+    def connected(self, app, client):
+        from mobile.remarkable_panel import TabletPanel, _pending_sends
+        _pending_sends.clear()
+        self.addCleanup(_pending_sends.clear)
+        app.cloud_client = client
+        panel = TabletPanel(app)
+        with saved_tablets(VERIFIED):
+            app.loop.run_until_complete(panel.connect())
+        panel.navigate(FOLDER)
+        return panel
+
+    def send(self, app, panel, data, *, approve=True, name='Synthetic.rmdoc'):
+        picked = (PickedDocument(name, data), object())
+        with patch('commonUtils.ui.native.documents.pick_document', new=AsyncMock(return_value=picked)), \
+                patch('services.mobile_prompts.confirm', new=AsyncMock(return_value=approve)) as confirm:
+            app.loop.run_until_complete(panel.choose_send())
+        return confirm
+
+    def buttons(self, panel):
+        return [getattr(child, 'text', '') for child in panel.view.children]
+
+    def test_send_publishes_fresh_copy_and_keeps_both_on_name_collision(self):
+        from Python.tests.notebooks.test_remarkable_transfer import fixture as upload_fixture
+        book = upload_fixture()
+        source = book.to_bytes()
+        with mobile_app() as app:
+            client = SendFixture()
+            panel = self.connected(app, client)
+            self.assertIn('Send notebook here…', self.buttons(panel))
+            confirm = self.send(app, panel, source)
+            self.assertIsNone(confirm.await_args.kwargs['destructive_label'])
+            self.assertEqual(len(client.sent), 1)
+            sent = client.sent[0]
+            identity = next(name for name in sent if name.endswith('.metadata'))[:-len('.metadata')]
+            self.assertNotEqual(identity, book.id)
+            self.assertFalse(any(book.id in name for name in sent))
+            self.assertEqual(list(sent)[-1], identity + '.sendcomplete')
+            record = json.loads(sent[identity + '.metadata'])
+            self.assertEqual((record['visibleName'], record['parent']), ('Synthetic upload', FOLDER))
+            self.assertEqual(panel.status.text, 'Sent “Synthetic upload” to My files / Folder.')
+            self.assertIn(identity, panel.snapshot.children[FOLDER])
+            # Same name in this folder: confirmation offers Keep both, and a second ID.
+            confirm = self.send(app, panel, source)
+            self.assertEqual(confirm.await_args.kwargs['destructive_label'], 'Keep both')
+            self.assertEqual(len(client.sent), 2)
+            self.assertEqual(len([k for k in panel.snapshot.children[FOLDER]
+                                  if panel.snapshot.entries[k].title == 'Synthetic upload']), 2)
+            # Declining and non-RMDOC files send nothing.
+            self.send(app, panel, source, approve=False)
+            self.assertEqual(panel.status.text, 'Send cancelled.')
+            self.send(app, panel, source, name='notes.pdf')
+            self.assertEqual(panel.status.text, 'Choose one .rmdoc file.')
+            self.assertEqual(len(client.sent), 2)
+
+    def test_move_to_nested_tablet_folder_verifies_localcrypt_notebook_before_removing_it(self):
+        from mobile.file_items import row_actions
+        from mobile.file_operations import FileOperationRequest
+        from Python.tests.notebooks.test_remarkable_transfer import fixture as upload_fixture
+        source = upload_fixture().to_bytes()
+        with TemporaryDirectory() as root, mobile_app() as app:
+            client = SendFixture()
+            app.cloud_client = client
+            provider = CryptFiles(Path(root) / 'encrypted', client, 'Secret')
+            provider.create_file('Synthetic.rmdoc', BytesIO(source))
+            stored = [p.read_bytes() for p in provider.root.rglob('*') if p.is_file()]
+            self.assertTrue(all(data.startswith(b'cipher:') for data in stored))
+            row = dict(provider.entry('Synthetic.rmdoc'), path='Synthetic.rmdoc', name='Synthetic.rmdoc')
+            actions = dict(row_actions(app, provider, row))
+            self.assertNotIn('Send to reMarkable…', actions)
+            request = FileOperationRequest('move', provider, row['path'], expected_revision=row['revision'])
+            picker = app.editor_picker()
+            run = app.loop.run_until_complete
+            with saved_tablets(VERIFIED), patch('services.mobile_prompts.confirm', new=AsyncMock()) as confirm:
+                run(picker.show_move_destination(request, start_folder=''))
+                self.assertIn('reMarkable', picker.editor_storage_roots)
+                self.assertTrue(run(picker.browser_editor_location(('reMarkable', ''))))
+                self.assertEqual(next(iter(picker.editor_picker_rows.values()))['path'], FOLDER)
+                self.assertTrue(run(picker.browser_editor_location(('reMarkable', FOLDER))))
+                self.assertEqual(next(iter(picker.editor_picker_rows.values()))['path'], FOLDER + '/' + CHILD)
+                self.assertTrue(run(picker.browser_editor_location(('reMarkable', FOLDER + '/' + CHILD))))
+                self.assertTrue(picker.picker_primary.enabled)
+                self.assertFalse(picker.picker_new_folder.enabled)
+                confirm.return_value = False
+                run(picker.complete_destination())
+                self.assertFalse(client.sent)
+                self.assertEqual(provider.entry(row['path'])['revision'], row['revision'])
+                confirm.return_value = True
+                run(picker.complete_destination())
+                self.assertIn('My files / Folder / Folder?', confirm.await_args.args[2])
+            self.assertEqual(len(client.sent), 1)
+            self.assertIn('remarkable_get', client.calls)
+            with self.assertRaises(FileNotFoundError):
+                provider.entry(row['path'])
+
+    def test_unreachable_tablet_location_explains_then_retries_or_reverts(self):
+        from mobile.file_operations import FileOperationRequest
+        from Python.tests.notebooks.test_remarkable_transfer import fixture as upload_fixture
+        source = upload_fixture().to_bytes()
+
+        class Sequence:
+            def __init__(self, *tablets):
+                self.settings = [TabletSettings('10.11.99.1', '22', (tablet,)) for tablet in tablets]
+
+            def load(self):
+                return self.settings.pop(0) if len(self.settings) > 1 else self.settings[0]
+
+        unverified = SavedTablet('Paper', 'fixture')
+        with TemporaryDirectory() as root, mobile_app() as app:
+            client = SendFixture()
+            app.cloud_client = client
+            provider = CryptFiles(Path(root) / 'encrypted', client, 'Secret')
+            provider.create_file('Synthetic.rmdoc', BytesIO(source))
+            row = provider.entry('Synthetic.rmdoc')
+            request = FileOperationRequest('move', provider, 'Synthetic.rmdoc', expected_revision=row['revision'])
+            picker = app.editor_picker()
+            run = app.loop.run_until_complete
+            run(picker.show_move_destination(request, start_folder=''))
+            previous = picker.editor_picker_location
+            self.assertIsNotNone(previous)
+            self.assertNotEqual(previous[0], 'reMarkable')
+            # Cancel: the popup carries the access check's reason, then the
+            # selector returns to the location that is still listed.
+            with (saved_tablets(unverified),
+                  patch('mobile.editor_picker.prompt_retry', new=AsyncMock(return_value=False)) as prompt):
+                picker.save_as_storage.value = 'reMarkable'
+                run(picker._storage_refresh)
+            prompt.assert_awaited_once()
+            title, reason = prompt.await_args.args[1:3]
+            self.assertEqual(title, 'reMarkable unavailable')
+            self.assertIn('Settings → reMarkable', reason)
+            self.assertEqual((picker.save_as_storage.value, picker.picker_folder.value), previous)
+            self.assertEqual(picker.editor_picker_location, previous)
+            self.assertFalse(picker.cloud_busy)
+            # Retry: the access check runs again and lists the tablet.
+            store = Sequence(unverified, VERIFIED)
+            with (patch('mobile.tablet_store.TabletCredentialStore.for_app', return_value=store),
+                  patch('mobile.editor_picker.prompt_retry', new=AsyncMock(return_value=True)) as prompt):
+                picker.save_as_storage.value = 'reMarkable'
+                run(picker._storage_refresh)
+            prompt.assert_awaited_once()
+            self.assertEqual(picker.editor_picker_location, ('reMarkable', ''))
+            self.assertEqual(next(iter(picker.editor_picker_rows.values()))['path'], FOLDER)
+
+    def test_picker_pause_reconnects_to_same_tablet_and_folder(self):
+        from Python.tests.notebooks.test_remarkable_transfer import fixture as upload_fixture
+        source = upload_fixture().to_bytes()
+        with mobile_app() as app:
+            client = SendFixture()
+            panel = self.connected(app, client)
+            picked = (PickedDocument('Synthetic.rmdoc', source), object())
+
+            async def pick_and_pause(*args, **kwargs):
+                panel.disconnect()  # Android onPause → privacy conceal ends the session.
+                return picked
+            with saved_tablets(VERIFIED), \
+                    patch('commonUtils.ui.native.documents.pick_document', new=pick_and_pause), \
+                    patch('services.mobile_prompts.confirm', new=AsyncMock(return_value=True)):
+                app.loop.run_until_complete(panel.choose_send())
+            self.assertEqual(len(client.sent), 1)
+            self.assertEqual(panel.folder, FOLDER)
+            self.assertEqual(panel.status.text, 'Sent “Synthetic upload” to My files / Folder.')
+            # A different tablet after resuming never receives the notebook.
+            client.pin = 'SHA256:' + 'B' * 43
+            with saved_tablets(VERIFIED, SavedTablet('Other', 'fixture', client.pin)), \
+                    patch('commonUtils.ui.native.documents.pick_document', new=pick_and_pause), \
+                    patch('services.mobile_prompts.confirm', new=AsyncMock(return_value=True)):
+                app.loop.run_until_complete(panel.choose_send())
+            self.assertEqual(len(client.sent), 1)
+            self.assertIn('same tablet', panel.status.text)
+
+    def test_send_streams_notebooks_beyond_the_old_16_mib_limit(self):
+        from Python.tests.notebooks.test_remarkable_transfer import fixture as upload_fixture
+        book = upload_fixture()
+        book.members[book.id + '/opaque/large.bin'] = os.urandom(20 * 1024 * 1024)
+        source = book.to_bytes()
+        self.assertGreater(len(source), 16 * 1024 * 1024)
+        with mobile_app() as app:
+            client = SendFixture()
+            panel = self.connected(app, client)
+            self.send(app, panel, source)
+            self.assertEqual(len(client.sent), 1)
+            large = next(data for name, data in client.sent[0].items() if name.endswith('/opaque/large.bin'))
+            self.assertEqual(large, book.members[book.id + '/opaque/large.bin'])
+
+    def test_refusal_is_settled_and_interruption_requires_status_check(self):
+        from mobile.remarkable_panel import _pending_sends
+        from Python.tests.notebooks.test_remarkable_transfer import fixture as upload_fixture
+        source = upload_fixture().to_bytes()
+        with mobile_app() as app:
+            client = SendFixture()
+            panel = self.connected(app, client)
+            client.send_error = ValueError('The tablet interface restarted less than two minutes ago.')
+            self.send(app, panel, source)
+            self.assertIn('Send stopped.', panel.status.text)
+            self.assertIn('two minutes', panel.status.text)
+            self.assertFalse(_pending_sends)
+            # A lost reply while the tablet job runs stays pending; Send is replaced.
+            client.send_error, client.status_value = OSError('connection dropped'), 'busy'
+            self.send(app, panel, source)
+            self.assertIn('Check Send Status', panel.status.text)
+            self.assertEqual(len(_pending_sends), 1)
+            self.assertIn('Check Send Status…', self.buttons(panel))
+            self.assertNotIn('Send notebook here…', self.buttons(panel))
+            sends = client.calls.count('remarkable_send')
+            client.status_value = 'absent'
+            app.loop.run_until_complete(panel.check_send())
+            self.assertEqual(client.calls.count('remarkable_send'), sends)  # never resubmitted
+            self.assertEqual(panel.status.text, 'No notebook was published. You can send again.')
+            self.assertFalse(_pending_sends)
+            self.assertIn('Send notebook here…', self.buttons(panel))
+
+    def test_send_payload_rejects_reused_id_and_oversize(self):
+        from features.notebooks.mobile import tablet
+        from features.notebooks.remarkable_send import SendDestination, SendTarget
+        from features.notebooks.remarkable_store import TabletSnapshot
+        from features.notebooks.remarkable_transfer import prepare_upload
+        from Python.tests.notebooks.test_remarkable_transfer import fixture as upload_fixture
+        candidate = prepare_upload(upload_fixture().to_bytes())
+        destination = SendDestination.from_snapshot(TabletSnapshot.from_metadata({}), '')
+        with self.assertRaises(ValueError):
+            tablet.send_payload(candidate, SendTarget(candidate.receipt.document_id, destination, 'x'), BytesIO())
+        with patch.object(tablet, 'STREAM_LIMIT', 64), self.assertRaises(ValueError):
+            tablet.send_payload(candidate, SendTarget(FOLDER, destination, 'x'), BytesIO())
+        # Member paths that escape the tablet stage are refused before sending.
+        from dataclasses import replace
+        unsafe = BytesIO()
+        with ZipFile(BytesIO(candidate.archive)) as source, ZipFile(unsafe, 'w') as output:
+            for info in source.infolist():
+                output.writestr(info, source.read(info))
+            output.writestr(candidate.receipt.document_id + '/../../escape', b'x')
+        with self.assertRaisesRegex(ValueError, 'unsafe'):
+            tablet.send_payload(replace(candidate, archive=unsafe.getvalue()), SendTarget(FOLDER, destination, 'x'), BytesIO())
+
+    def test_server_tab_offers_only_the_tablet_without_rclone(self):
+        with mobile_app() as app:
+            app.set_feature_enabled('notebooks', True, refresh=False)
+            app.set_feature_enabled('rclone', False)
+            app.loop.run_until_complete(asyncio.sleep(0))
+            app.show_folder_picker(initialize=False)
+            owner = app.folder_controller()
+            self.assertIn('Network shares', owner.folder_source_buttons)
+            self.assertNotIn('rclone', owner.folder_source_buttons)
+            app.change_folder_source('Network shares')
+            self.assertEqual(owner.folder_source, 'Network shares')
+            self.assertEqual([c.text for c in owner.folder_server_tabs.children], ['reMarkable'])
+            self.assertEqual(owner.folder_server_group, 'reMarkable')

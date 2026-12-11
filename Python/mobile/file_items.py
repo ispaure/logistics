@@ -59,6 +59,35 @@ def row_actions(app, provider, row, *, anchor=None, opener=None, favourite=False
     return actions
 
 
+def browser_item_commands(app, provider, row, *, open_item, details, rename, move,
+                          duplicate, delete, document_actions=True):
+    """Apply the same file and folder command policy to every browsing route."""
+    from commonUtils.runtime.resources.provider import capabilities
+    from services.documents.storage import document_writable
+    from .archive_ui import archive_commands
+    from .local_sources import SharedFiles
+
+    if provider is None or not row or not row.get('path'):
+        return []
+    if isinstance(provider, SharedFiles) and provider.is_managed_collection(row['path']):
+        return [('Open', open_item)]
+    access = capabilities(provider)
+    writable = not getattr(provider, 'read_only', False)
+    actions = [('Open', open_item), ('Details', details)]
+    if writable and access.rename:
+        actions.append(('Rename…', rename))
+    if writable and access.delete:
+        actions.append(('Move…', move))
+    if document_writable(provider):
+        actions.append(('Duplicate', duplicate))
+    if document_actions:
+        actions.extend(app.file_item_actions(provider, row))
+    actions.extend(archive_commands(app, provider, row))
+    if writable and access.delete:
+        actions.append(('Delete…', delete))
+    return actions
+
+
 def _resolve_reference(app, source):
     kind = source['type']
     if kind == 'local':

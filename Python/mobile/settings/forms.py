@@ -178,14 +178,14 @@ def connection_note(text):
                    radius=0, background='transparent', foreground='muted', outlined=False, eink_outlined=False)
 
 
-def credential_package_row(name, status, on_press):
+def credential_package_row(name, status, on_press, *, icon='archive'):
     from ..control_icons import button_icons
     from ..appearance import list_button, surface
     button = toga.Button(name, on_press=on_press, style=Pack(height=68))
     # Toga's public Button setter drops newlines; retain both lines for fitting.
     button._impl.set_text(name + '\n' + status)
     surface(list_button(button), radius=0, background='transparent', foreground='text', outlined=False)
-    button_icons(button, [('archive', '')])
+    button_icons(button, [(icon, '')])
     disclosure(button)
     return button
 

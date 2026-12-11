@@ -42,7 +42,7 @@ Save through stdin to ciphertext staging. Verify as required, recheck original r
 
 ## Push preflight
 
-`transfers/push_policy.py` and native `MirrorJobs` refuse missing mappings, mismatched identities, changed ciphertext and unsafe storage. Desktop explicit incomplete approval skips full authentication and generated-file cleanup while keeping structural checks. Normal and mobile reviews retain full preflight. [Transfer workflow](transfers.md)
+`transfers/push_policy.py` refuses missing mappings, mismatched identities, changed ciphertext and unsafe storage. Desktop explicit incomplete approval skips full authentication and generated-file cleanup while keeping structural checks; normal desktop reviews retain full preflight. Mobile `MirrorJobs.execute_push` keeps the identity check, generated-file cleanup (encrypted generated files authenticate before deletion) and a metadata-only link/hard-link inventory. It then uploads other ciphertext as-is without decrypting or authenticating file contents, so a corrupted local file can replace its remote copy. [Transfer workflow](transfers.md)
 
 ## Offline folder snapshots
 

@@ -22,12 +22,15 @@ Archives.
 Select one or more files or folders and drag them onto a folder, another tab,
 or a detached File Browser window. Hover over a folder or tab during the drag
 to open it. Move away to stop the timer or press **Escape** to cancel the drag.
+Dropping items back into the folder they already belong to does nothing.
+Dropping onto a subfolder moves them into it, as usual.
 
 Use **Cut** and **Paste** from the context or Edit menu, or press **Ctrl/⌘+X**
 and **Ctrl/⌘+V**. A move leaves both items in place when the destination already
 has that name. A batch can finish some items before a conflict or cancellation.
 Unlocked LocalCrypt folders accept moves. Moving out to ordinary storage asks
-before creating decrypted files. Browsed rclone remotes are read-only.
+before creating decrypted files. Drops on an rclone remote tab upload a copy;
+see [uploading by dropping](../features/rclone/user/user.md#upload-by-dropping).
 
 Use the context menu to copy, rename or remove items. Use [Bulk
 Rename](../features/bulk_rename/user/user.md) to preview a rename across many
@@ -60,8 +63,8 @@ To export from a remote or LocalCrypt tab, select items and choose
 **File → Prepare Selected Items to Drag…**. Choose a local folder and approve
 creating readable copies there. Drag the prepared selection from its transfer
 view. The files in your chosen folder remain there if you cancel that second
-drag or lock the source. Remote tabs accept browsing and export, and remain
-read-only.
+drag or lock the source. Remote tabs also accept dropped local files and
+folders as uploads.
 
 ## Clipboard in protected sessions
 
@@ -120,7 +123,11 @@ one tab may hide its header. The last main File Browser tab stays in place.
 Open Markdown from File Browser to read it. Hold **Alt/Option** while
 opening, or use the **Markdown Editor** launcher, when you want to edit. Use
 **Source** when you need to preserve syntax that Formatted mode may
-normalize. Save when you are ready to write the file. If the file changed
+normalize. Callouts such as `> [!note] Title` stay editable in Formatted mode.
+When a callout contains a nested callout, list, table, heading, rule or code,
+Formatted is unavailable for that document: the lines involved are tinted red in
+Source, and Formatted returns once they no longer need exact editing. Save when
+you are ready to write the file. If the file changed
 outside Logistics, use **Save As** to keep both versions. See [Text
 Editor](../features/text_editor/user/user.md) for plain-text editing or
 [Obsidian](../features/obsidian/user/user.md) for opening an external vault.
@@ -182,8 +189,8 @@ before moving or syncing either kind of copy.
 ## Remote tabs
 
 Use **File → Open Remote…** or open a loaded remote in Workspaces. Remote
-tabs search the current folder and open supported previews read-only. To
-download a file or work offline, see [browsing remote
+tabs search the current folder, open supported previews read-only and
+accept dropped local items as uploads. To download a file or work offline, see [browsing remote
 files](../features/rclone/user/user.md#browse-remote-files-directly).
 
 ## Notes Library

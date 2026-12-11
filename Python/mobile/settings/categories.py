@@ -154,6 +154,14 @@ class SettingsCategories:
         return box
 
 
+    def smb(self):
+        from .smb import smb
+        return smb(self.app)
+
+    def remarkable(self):
+        from .remarkable import remarkable
+        return remarkable(self.app)
+
     def help(self):
         from .help import help
         return help(self.app)
@@ -195,6 +203,8 @@ CATEGORIES = (
     Category('LM Chat', 'chat', icon='chat', required_features=('lm',)),
     Category('Workspaces', 'workspaces', icon='folder'),
     Category('rclone', 'rclone', icon='cloud', required_features=('rclone',)),
+    Category('SMB shares', 'smb', icon='storage_local', required_features=('rclone',)),
+    Category('reMarkable', 'remarkable', icon='compose', required_features=('notebooks',)),
     Category('Privacy & Security', 'privacy', icon='storage_crypt'),
     Category('Reset', 'reset'),
     Category('Help', 'help', icon='help'),

@@ -230,6 +230,29 @@ class EncryptedComicTests(unittest.TestCase):
             details = cbz._comic_details()
             self.assertIn(('Archive', 'Locked'), details.fields)
 
+    def test_sibling_thumbnails_share_one_config_lookup_and_open_each_comic(self):
+        from concurrent.futures import ThreadPoolExecutor
+        from features.comics.browser_support import local_thumbnail_passwords
+        from features.comics.locked_preview import locked_preview
+
+        path = self.archive()
+        sibling = self.archive(path.with_name('second.cbz'))
+        different_password = self.archive(path.with_name('other.cbz'), password='other-test-password')
+        self.addCleanup(local_thumbnail_passwords.discard, path.parent)
+        size = (120, 165)
+        with patch('features.comics.browser_support.configured_password', wraps=configured_password) as lookup:
+            with ThreadPoolExecutor(max_workers=2) as pool:
+                covers = list(pool.map(lambda item: CBZFile(item).browser_thumbnail(size), (path, sibling)))
+            self.assertTrue(all(cover != locked_preview(size) for cover in covers))
+            self.assertEqual(CBZFile(different_password).browser_thumbnail(size), locked_preview(size))
+            lookup.assert_called_once()
+
+            sibling_config = path.parent / 'remoteConfig.ini'
+            sibling_config.write_text('[LogisticsZIP]\narchive_password = other-test-password\n')
+            local_thumbnail_passwords.discard(path.parent)
+            self.assertNotEqual(CBZFile(different_password).browser_thumbnail(size), locked_preview(size))
+            self.assertEqual(lookup.call_count, 2)
+
     def test_default_password_does_not_bypass_missing_nearest_section_key(self):
         (self.path.parent / 'remoteConfig.ini').write_text('[DEFAULT]\narchive_password = unrelated\n[LogisticsZIP]\n')
         self.assertIsNone(configured_password(self.path))

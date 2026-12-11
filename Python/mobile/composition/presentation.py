@@ -478,7 +478,6 @@ def file_operations(owner, *, drawer=None):
                 owner.file_name,
                 owner.file_destination,
                 owner.file_target,
-                owner.file_password,
                 owner.file_actions_button,
             )
         else:

@@ -58,7 +58,7 @@ class LibraryTabs(qt.QStackedWidget):
         group.setMinimumWidth(240)
         group.setTabBar(ScopedTabBar(group, self.splitter, lambda: self.groups, self.move, self.can_move))
         group.setTabsClosable(True)
-        group.tabCloseRequested.connect(lambda index: self.close_tab(group.widget(index)))
+        group.tabCloseRequested.connect(lambda index: self.close_tab(group.widget(index), frame=True))
         group.currentChanged.connect(lambda index: self.activate(group))
         group.tabBar().setContextMenuPolicy(qt.Qt.ContextMenuPolicy.CustomContextMenu)
         group.tabBar().customContextMenuRequested.connect(lambda point: self.menu(group, point))
@@ -184,15 +184,19 @@ class LibraryTabs(qt.QStackedWidget):
                 group.setParent(None)
                 group.deleteLater()
 
-    def close_tab(self, child, *, approved=False):
+    def close_tab(self, child, *, approved=False, frame=False):
+        """``frame`` is a user close: show the closed note in Files afterwards."""
         if child not in self.documents or not isValid(child):
             return True
+        path = self.path(child)
         if approved:
             child.closing = True
         if not child.prepare_close():
             return False
         child.close()
         self.detach(child)
+        if frame and isValid(self.owner) and not self.owner.closing:
+            self.owner.frame_note(path)
         return True
 
     def close_all(self, *, approved=False):
@@ -240,7 +244,7 @@ class LibraryTabs(qt.QStackedWidget):
         for number, target in enumerate(self.groups, 1):
             if target is not group:
                 menu.addAction('Move to group ' + str(number), lambda checked=False, target=target: self.move(child, target))
-        menu.addAction('Close tab', lambda: self.close_tab(child))
+        menu.addAction('Close tab', lambda: self.close_tab(child, frame=True))
         menu.exec(group.tabBar().mapToGlobal(point))
 
     def remap(self, change):

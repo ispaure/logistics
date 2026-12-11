@@ -32,9 +32,10 @@ SPRING_FLASH = .12
 
 
 class FileDrag:
-    def __init__(self, owner, browser):
+    def __init__(self, owner, browser, *, allow_moves=True):
         self.owner = ref(owner)
         self.browser = ref(browser)
+        self.allow_moves = allow_moves
         self.source = None
         self.task = None
         self.hover_task = None
@@ -47,7 +48,7 @@ class FileDrag:
 
     def context(self):
         owner, browser = self.owner(), self.browser()
-        if (owner is None or browser is None or browser.closed or not owner.active_host
+        if (not self.allow_moves or owner is None or browser is None or browser.closed or not owner.active_host
                 or owner.file_browser is not browser or owner.cloud_busy or browser.navigation_busy
                 or browser.search_open or browser.on_check_entry is not None):
             return None

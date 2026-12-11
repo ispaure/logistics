@@ -208,13 +208,14 @@ class FolderHubUI(WorkspacesScreen):
     def change_folder_source(self, source):
         if self.ordinary_window and source != 'Local':
             return
-        if source != 'Local' and not self.app.require_feature('rclone'):
+        tablet_only = source == 'Network shares' and self.app.feature_enabled('notebooks')
+        if source != 'Local' and not tablet_only and not self.app.require_feature('rclone'):
             return
         # Source names and lock states need credentials, not a remote browser.
         if source in ('rclone', 'Network shares'):
             self.start_cloud_restore()
         if source == 'Network shares':
-            self.folder_server_group = 'Computer'
+            self.folder_server_group = (self.server_groups() or ('Computer',))[0]
         self.folder_source = source
         self.folder_credential_name = 'All'
         # Resetting a native Selection can emit on_change synchronously. The

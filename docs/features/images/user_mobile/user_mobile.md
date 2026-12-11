@@ -2,7 +2,7 @@
 
 ## Image viewer
 
-Open a PNG, JPEG or static WebP from Files or a folder drawer. At fit zoom, swipe left or right for the next or previous image in filename order. Tap to restore controls and use **Fit image** to reset. Images are read-only, up to 8 MiB, 8192 pixels per axis and 16 megapixels. Batch compression and EXIF editing are desktop tools.
+Open a PNG, JPEG or static WebP from Files or a folder drawer. At fit zoom, swipe left or right for the next or previous image in filename order. Tap to restore controls and use **Fit image** to reset. Images are read-only and have no file size or megapixel limit. On Android, an image above about 26 megapixels is shown at a reduced resolution that fits the display's drawing limit; iOS keeps full resolution. Large images need enough free memory to open. When you close the image, the folder scrolls so the file is near the middle of the list or tiles. Batch compression and EXIF editing are desktop tools.
 
 ## Burst camera on iOS
 

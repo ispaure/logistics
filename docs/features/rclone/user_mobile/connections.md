@@ -70,7 +70,7 @@ packages keep encrypted open/recent paths under the ZIP password.
 On a Mac, enable **File Sharing** using SMB and grant the account access to the
 folders. Connect from the same network or a reachable VPN.
 
-1. Open **Settings → Workspaces → SMB shares…** or **Server → Add share…**.
+1. Open **Settings → SMB shares → Add SMB connection…** or **Server → Add share…**.
 2. Enter a unique name and the server hostname or IP address, without
    `smb://` or a share path. Enter the account credentials or select
    **Connect as guest**. The default port is 445. Set a different port or
@@ -83,6 +83,20 @@ Turn it off for a temporary connection. Previously saved credentials remain.
 Direct shares appear in **Server**. SMB remotes imported in a ZIP appear
 under their package in **Cloud**. To keep a share offline, open it and
 [pull a managed copy](workflows.md#pull-and-push-managed-folders).
+
+### Manage and remove SMB connections
+
+Open **Settings → SMB shares → SMB connections…** to see each direct share with
+its state: **Persistent save**, **Session-Only** or **Locked**. Tap one to
+**Browse shares** or **Remove this connection**. Removing deletes the
+connection and its saved password from this device; files on the server and
+local copies are kept. To change an address or password, remove the connection
+and add it again.
+
+**Session → Lock credential session** unloads SMB and rclone connections until
+you unlock again. **Advanced & troubleshooting** offers **Reload saved
+connections**, **Check rclone engine** and **Forget all SMB connections**.
+Removing a locked saved share first reloads saved credentials on this device.
 
 ## Resuming a locked session
 

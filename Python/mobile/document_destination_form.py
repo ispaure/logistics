@@ -127,7 +127,10 @@ class DestinationForm:
             from .archive_operations import FORMATS
             self.archive_format = toga.Selection(items=list(FORMATS), style=Pack(height=48))
             name_fields += [self.archive_format]
-        location_fields = [self.picker_destination, self.save_as_status]
+        # The selector and folder header already name the location. Only the
+        # creation summary keeps a destination line below the browser.
+        location_fields = [self.picker_destination, self.save_as_status] if creation is not None else [self.save_as_status]
+        self.save_as_status.on_change = self._picker_status_changed
         if action == 'move-selection':
             count = len(destination_action.entries)
             summary = self.editor_browser.status_label(f'{count} selected item' + ('s' if count != 1 else ''))
@@ -296,7 +299,7 @@ class DestinationForm:
             # The search field is mounted inside the browser header or list.
             # Keep both attached while typing, with the list using the space
             # normally reserved for the destination details.
-            _tuck_control(self.picker_form, searching)
+            _tuck_control(self.picker_form, searching or (not naming and self._empty_move_form()))
             if not hide_browser:
                 controls = reversed(controls)
             for control in controls:
@@ -384,6 +387,18 @@ class DestinationForm:
                     reveal_picker_input(self)
             self._keyboard_reveal = self.app.loop.call_soon(reveal)
 
+    def _empty_move_form(self):
+        """A move form with no message, summary or new-folder field takes no space.
+
+        The browser then extends down to the action buttons.
+        """
+        return (self._folder_move and not self.save_as_status.value
+                and all(child is self.save_as_status for child in self.save_as_view.children))
+
+    def _picker_status_changed(self):
+        if self.panel is not None and self._folder_move:
+            self.fit_keyboard(getattr(self, '_compact_keyboard', False))
+
     def _update_keyboard_focus(self, compact, apple):
         def focused(control):
             native = getattr(control._impl, 'native', None)
@@ -461,8 +476,6 @@ class DestinationForm:
             self.creation_location.update(label, folder)
             self.listed_path = ' › '.join([label, *filter(None, folder.split('/'))]) + f' · {privacy}'
             self.update_creation_summary()
-        else:
-            self.picker_destination.text = f'{label} / {folder or "Root"} · {privacy}'
         self.save_as_status.value = 'Create a folder, or save here.' if suggest_creation else ''
 
     def disable_picker_actions(self):
@@ -514,7 +527,8 @@ class DestinationForm:
             self.creation_layout.reflow()
         self.new_folder_name.value = ''
         if self.new_folder_form not in self.save_as_view.children:
-            self.save_as_view.insert(1, self.new_folder_form)
+            index = 1 if self.creation is not None else self.save_as_view.children.index(self.save_as_status)
+            self.save_as_view.insert(index, self.new_folder_form)
         if self.entering_creation_folder():
             self.update_picker_actions()
         elif self._folder_move:

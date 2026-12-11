@@ -34,21 +34,29 @@ class ProtectedVault:
         self.record = self.root / 'protected-key.json'
         self.ciphertext = self.root / 'credentials.bin'
 
+    # folder, Android no-backup folder, service/alias suffix, Keychain label
+    NAMESPACES = {
+        'credentials': ('Credentials', 'LogisticsCredentials', 'credentials', 'encrypted remote credentials'),
+        'packages': ('CredentialPackages', 'LogisticsCredentialPackages', 'packages', 'encrypted remote credentials'),
+        'tablets': ('TabletCredentials', 'LogisticsTabletCredentials', 'tablets', 'encrypted tablet passwords'),
+    }
+
     @classmethod
-    def for_app(cls, app, *, packages=False):
+    def for_app(cls, app, *, packages=False, kind=None):
         from commonUtils.runtime.platform import get_os, OS
+        kind = kind or ('packages' if packages else 'credentials')
+        folder, android_folder, suffix, label = cls.NAMESPACES[kind]
         current = get_os()
-        folder = 'CredentialPackages' if packages else 'Credentials'
-        service = 'io.github.ispaure.logisticsmobile.' + ('packages' if packages else 'credentials')
+        service = 'io.github.ispaure.logisticsmobile.' + suffix
         if current is OS.ANDROID:
             # noBackupFilesDir is explicitly excluded from Android backup/restore.
-            root = Path(str(app._impl.native.getNoBackupFilesDir().getAbsolutePath())) / ('LogisticsCredentialPackages' if packages else 'LogisticsCredentials')
+            root = Path(str(app._impl.native.getNoBackupFilesDir().getAbsolutePath())) / android_folder
             if app.storage_root is not None:  # Native test fixtures get separate keys/data.
                 root = app.private_root / folder
-            return cls(root, AndroidKeys(alias_prefix='Logistics.packages.' if packages else 'Logistics.credentials.', aad_prefix='Logistics packages v1:' if packages else 'Logistics credentials v1:'), 'android')
+            return cls(root, AndroidKeys(alias_prefix=f'Logistics.{suffix}.', aad_prefix=f'Logistics {suffix} v1:'), 'android')
         if current is OS.IOS:
             vault = cls(app.private_root / folder, IOSKeys(service=service,
-                label='Logistics — encrypted remote credentials', label_prefix='Logistics — '), 'ios')
+                label='Logistics — ' + label, label_prefix='Logistics — '), 'ios')
             from rubicon.objc import ObjCClass
             url = ObjCClass('NSURL').fileURLWithPath(str(vault.root))
             if not url.setResourceValue(True, forKey='NSURLIsExcludedFromBackupKey', error=None):

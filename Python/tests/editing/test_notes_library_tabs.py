@@ -68,6 +68,31 @@ class NotesLibraryTabTests(QtTestCase):
                 reveal.assert_called_once_with('')
             owner.close()
 
+    def test_closing_tab_frames_unexpanded_note_in_files_without_selecting_it(self):
+        with self.temporary_directory() as directory:
+            root = Path(directory)
+            nested = root / 'Deep' / 'Inner'
+            nested.mkdir(parents=True)
+            for index in range(60):
+                (nested / f'{index:02}.md').write_text('# Note')
+            owner = self.opened(root)
+            owner.resize(900, 400)
+            # A Recent open records no expanded folders in the sidebar.
+            self.assertNotIn('Deep', owner.loaded)
+            child = self.note(owner, 'Deep/Inner/30.md')
+            owner.tree.clearSelection()
+            with patch.object(owner.tree, 'scrollToItem', wraps=owner.tree.scrollToItem) as scroll:
+                self.assertTrue(owner.document_tabs.close_tab(child, frame=True))
+                self.wait_until(lambda: owner.items.get('Deep/Inner/30.md') is not None
+                                and not owner.progress.busy and scroll.called)
+            item = owner.items['Deep/Inner/30.md']
+            self.assertTrue(owner.items['Deep'].isExpanded())
+            self.assertTrue(owner.items['Deep/Inner'].isExpanded())
+            scroll.assert_called_with(item, qt.QAbstractItemView.ScrollHint.PositionAtCenter)
+            self.assertFalse(item.isSelected())
+            self.assertEqual(owner.tree.selectedItems(), [])
+            self.assertIsNone(owner.reveal_path)
+
     def test_direct_video_uses_full_player_without_replacing_library_tab(self):
         with self.temporary_directory() as directory:
             root = Path(directory)

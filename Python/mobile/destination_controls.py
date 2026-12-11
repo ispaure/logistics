@@ -105,6 +105,7 @@ class DestinationMessage(toga.Box):
         self.label = destination_label(status=True)
         self.label.style.margin_top = DESTINATION_GAP
         super().__init__(style=Pack(direction=COLUMN))
+        self.on_change = None
         self.fit(width)
 
     def fit(self, width):
@@ -121,6 +122,11 @@ class DestinationMessage(toga.Box):
             self.add(self.label)
         elif not message and self.children:
             self.remove(self.label)
+        else:
+            return
+        if self.on_change is not None:
+            # Owners may collapse the surrounding form while it is empty.
+            self.on_change()
 
 
 class FolderDestinationPanel(toga.Box):

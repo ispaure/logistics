@@ -180,6 +180,7 @@ class FolderController(FolderHubUI):
     show_local_push = HostAttribute("show_local_push")
     show_locations = HostService("show_locations")
     show_smb_connection = HostService("show_smb_connection")
+    show_smb_connections = HostService("show_smb_connections")
     show_transfers = HostAttribute("show_transfers")
     show_view = HostService("show_view")
     show_window_boundary = HostAttribute("show_window_boundary")

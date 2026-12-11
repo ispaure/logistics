@@ -280,7 +280,7 @@ class RemoteDownloadPickerTests(unittest.TestCase):
         self.assertIs(app.routes.body('files'), retained)
         self.assertIn(source, retained.children)
 
-    def test_destination_picker_offers_local_received_and_unlocked_crypt(self):
+    def test_destination_picker_offers_only_on_device_locations(self):
         app=create_app(self)
         app.show_cloud(present=False)
         source=NS(private=True)
@@ -301,7 +301,7 @@ class RemoteDownloadPickerTests(unittest.TestCase):
         self.assertIn('Received Files',picker.editor_storage_roots)
         self.assertIn('Shared Files',picker.editor_storage_roots)
         self.assertIn('unlocked - Encrypted Copy',picker.editor_storage_roots)
-        self.assertEqual(picker.editor_storage_roots['empty unlocked - Encrypted Copy'],'Empty')
+        self.assertNotIn('empty unlocked - Encrypted Copy',picker.editor_storage_roots)
         self.assertEqual(picker.picker_primary.text,'Download here')
         self.assertIs(picker.operation.destination_action,request)
         shared = picker.editor_storage_roots['Shared Files']
@@ -333,7 +333,7 @@ class RemoteDownloadPickerTests(unittest.TestCase):
     def test_remote_menu_offers_download_and_checks_preview_eligibility(self):
         for path, directory, extra in (
                 ('selected', False, set()), ('selected', True, {'Open folder'}),
-                ('note.txt', False, {'Open preview'}), ('comic.cbz', False, {'Open preview', 'Archive password…'})):
+                ('note.txt', False, {'Open preview'}), ('comic.cbz', False, {'Open preview'})):
             row=dict(path=path,directory=directory,size=256)
             owner=NS(rclone_ui=NS(private_label=lambda text:text),cloud_open_remote='Cloud',
                      cloud_client=NS(generation=1,supports_streaming=True),

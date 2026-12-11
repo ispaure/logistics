@@ -181,15 +181,13 @@ class CloudUI(LocalCryptUI):
         preview = None
         if not row['directory'] and getattr(self.cloud_client, 'supports_streaming', False):
             try:
-                preview = direct_kind(row['path'], row.get('size', -1))
+                preview = direct_kind(row['path'], row.get('size', -1), image_limit=None)
             except LocalCopyRequired:
                 pass
         actions = []
         if row['directory'] or preview:
             actions.append(('Open folder' if row['directory'] else 'Open preview', open_item))
         actions.append(('Download locally…', lambda: self.download_remote_item(row)))
-        if preview == 'archive':
-            actions.append(('Archive password…', lambda: self.show_remote_item_password(row)))
         provider = getattr(getattr(self, 'browser_state', None), 'resource', None)
         if provider is not None:
             actions.extend(self.app.file_item_actions(provider, row))
@@ -345,6 +343,11 @@ class CloudUI(LocalCryptUI):
         if not self.app.require_feature('rclone'):
             return
         return self.smb_connection.show_smb_connection(widget, **kwargs)
+
+    def show_smb_connections(self, widget=None, **kwargs):
+        if not self.app.require_feature('rclone'):
+            return
+        return self.smb_settings.show_connections(widget, **kwargs)
 
     def change_smb_guest(self, widget=None, **kwargs):
         return self.smb_connection.change_smb_guest(widget, **kwargs)
@@ -576,7 +579,7 @@ class CloudUI(LocalCryptUI):
             return False
         from features.rclone.remote_policy import direct_kind, LocalCopyRequired, LOCAL_COPY_MESSAGE
         try:
-            direct_kind(row['path'], row.get('size', -1))
+            direct_kind(row['path'], row.get('size', -1), image_limit=None)
             if not getattr(self.cloud_client, 'supports_streaming', False):
                 raise LocalCopyRequired()
         except LocalCopyRequired:
@@ -592,7 +595,7 @@ class CloudUI(LocalCryptUI):
             if resource is None:
                 resource = native_service(self.cloud_client).remotes.open(NativeRemoteLocation(self.cloud_open_remote))
             async with self.remote_activity(opening) as progress:
-                if direct_kind(row['path'], row.get('size', -1)) == 'video':
+                if direct_kind(row['path'], row.get('size', -1), image_limit=None) == 'video':
                     from services.documents.mobile_storage import open_provider_document
                     opened = await open_provider_document(self.app, resource, row['path'])
                 else:

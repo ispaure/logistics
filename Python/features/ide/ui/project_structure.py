@@ -14,6 +14,7 @@ from pathlib import Path
 from commonUtils.ui import pyside as qt
 from commonUtils.ui.appearance.colors import readable_accent
 from features.ide.projects import ProjectFolderRoles, is_excluded
+from services.documents.ui.entry_artwork import EntryArtwork
 
 
 COLORS = {'Source': '#2878df', 'Excluded': '#cf681d', 'Missing': '#d82741'}
@@ -37,10 +38,9 @@ def excluded_row_color(palette):
 
 
 class FolderArtwork:
-    """The Notes Library folder artwork, tinted with a folder-role color."""
+    """The shared folder artwork, tinted with a folder-role color."""
 
     def __init__(self, color):
-        from features.notes_library.ui.library_icons import EntryArtwork
         self.artwork = EntryArtwork('files')
         self.color = qt.QColor(color)
 
@@ -60,7 +60,7 @@ class FolderArtwork:
 
 
 def folder_icon(status, palette, background=None):
-    """Notes Library folder artwork: role-tinted when marked, text-colored otherwise."""
+    """Shared folder artwork with a role or text color."""
     from commonUtils.ui.appearance.icons import painted_icon
     color = (path_color(status, palette, background).color() if status
              else palette.color(qt.QPalette.ColorRole.Text))

@@ -109,7 +109,8 @@ class MirrorUI(TransferReviewUI):
                         if folders is not None:
                             folders[label] = provider.mapping(job['prefix'], directory=True, decode=True)
                         else:
-                            label = encrypted_copy_label(remote + ' · ' + job['target'])
+                            if remote != job['target']:
+                                label = encrypted_copy_label(remote + ' · ' + job['target'])
                         result[label] = provider
                         continue
             except (OSError, ValueError):

@@ -80,33 +80,41 @@ def transfer_inventory(root, cancelled=lambda: False, *, copy_links=False, allow
     root = Path(root)
     if root.is_symlink() or not root.is_dir():
         raise ValueError('Transfer root must be an unlinked directory.')
+    # One lstat per entry: for unlinked entries stat() and lstat() are the same
+    # record, and DirEntry supplies names without extra Path probes.
     result, pending = {}, [root]
     while pending:
         directory = pending.pop()
         check_cancelled(cancelled)
         try:
-            children = sorted(directory.iterdir())
+            with os.scandir(directory) as entries:
+                children = sorted(entries, key=lambda entry: entry.name)
         except FileNotFoundError:
             if not allow_missing or directory == root:
                 raise
             continue
-        for path in children:
+        for entry in children:
             check_cancelled(cancelled)
-            linked = path.is_symlink() or getattr(path, 'is_junction', lambda: False)()
-            if linked and (not copy_links or not path.is_file()):
-                raise ValueError('Linked directories and LocalCrypt links cannot be transferred.')
-            key = path.relative_to(root).as_posix()
+            key = Path(entry.path).relative_to(root).as_posix()
             try:
-                if path.is_dir():
-                    result[key] = stamp(path.stat()), stamp(path.lstat())
-                    pending.append(path)
-                else:
-                    before = stamp(path.stat())
-                    link_before = stamp(path.lstat())
-                    if not stat.S_ISREG(before[2]) or (not copy_links and path.stat().st_nlink != 1):
-                        raise ValueError('Choose regular transfer files.')
-                    result[key] = before, link_before
+                link = os.lstat(entry.path)
             except FileNotFoundError:
-                if not allow_missing or linked or path.is_symlink():
+                if not allow_missing:
                     raise
+                continue
+            if stat.S_ISLNK(link.st_mode) or getattr(entry, 'is_junction', lambda: False)():
+                try:
+                    target = os.stat(entry.path)
+                except FileNotFoundError:
+                    target = None
+                if not copy_links or target is None or not stat.S_ISREG(target.st_mode):
+                    raise ValueError('Linked directories and LocalCrypt links cannot be transferred.')
+                result[key] = stamp(target), stamp(link)
+            elif stat.S_ISDIR(link.st_mode):
+                result[key] = stamp(link), stamp(link)
+                pending.append(Path(entry.path))
+            elif stat.S_ISREG(link.st_mode) and (copy_links or link.st_nlink == 1):
+                result[key] = stamp(link), stamp(link)
+            else:
+                raise ValueError('Choose regular transfer files.')
     return result

@@ -82,10 +82,10 @@ class CloudClient:
         self.free.restype = None
 
     def request(self, action, **values):
-        if action in {'import', 'clear', 'vault_open', 'add_smb', 'forget_package'}:
+        if action in {'import', 'clear', 'vault_open', 'add_smb', 'remove_smb', 'forget_package'}:
             # Serialize publication with the native commit across iPad scenes;
             # local reads and transfers keep their independent native scopes.
-            with self.credential_state.publication(blocking=action in {'clear', 'forget_package'}):
+            with self.credential_state.publication(blocking=action in {'clear', 'forget_package', 'remove_smb'}):
                 return self._request(action, **values)
         return self._request(action, **values)
 
@@ -118,7 +118,7 @@ class CloudClient:
                 from commonUtils.archives.zip_access import ArchivePasswordError
                 raise ArchivePasswordError(reply.get('error', 'Inner ZIP password required.'))
             raise ValueError(reply.get('error', 'Remote operation failed.'))
-        if action in {'import', 'clear', 'vault_open', 'add_smb', 'forget_package'}:
+        if action in {'import', 'clear', 'vault_open', 'add_smb', 'remove_smb', 'forget_package'}:
             info = reply.get('credential_state')
             if not isinstance(info, dict):
                 info = self.request('vault_info') if action != 'clear' else {}
@@ -165,6 +165,16 @@ class CloudClient:
         self.package_name = info['package_name']
         if remember and self.vault is not None:
             self.vault.set_label(self.package_name)
+        return names
+
+    def remove_smb(self, name):
+        """Remove one SMB connection; saved shares need the device vault attached."""
+        # Attach only an existing vault; restore() without one may clear session state.
+        if self.vault is not None and not self.vault_attached and self.vault.metadata() is not None:
+            self.restore()
+        names = self.request('remove_smb', remote=name)
+        info = self.request('vault_info')
+        self.package_name = info['package_name']
         return names
 
     def restore(self, *, create=False):

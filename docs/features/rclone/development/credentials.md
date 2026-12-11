@@ -24,6 +24,17 @@ python3 dev.py test desktop --exact-file Python/tests/resources/test_credential_
 
 `desktop_catalog` stores schema, ZIP path and remote names in `<account>.session.json`. Lock retains it; Forget removes it. Saved configs suppress duplicate inactive placeholders. Legacy visibility still applies. `WorkspaceUnlockView` resumes the selected route. Check `test_credential_catalog_desktop.py` and `test_folder_sources_ui.py`.
 
+## Mobile SMB connections
+
+Direct SMB shares live in the native `Network shares` and `Session network
+shares` packages. `add_smb` appends one remote and `remove_smb` removes one,
+reinstalling the package or forgetting it when it becomes empty. Both publish
+under the credential lock and advance the credential epoch. `CloudClient.remove_smb`
+attaches the device vault first so a saved share can be removed while locked.
+`SMBSettings` in `features/rclone/mobile/smb_connection.py` owns **Settings → SMB shares**
+and prunes the matching `remote_packages` associations. Desktop removal uses
+**Forget connection…** from the server menu (below).
+
 ## Desktop SMB connections
 
 `desktop_smb.py` validates SMB host and NTLM account settings, obscures the

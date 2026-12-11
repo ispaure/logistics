@@ -20,7 +20,7 @@ def rclone(app):
     switch = toga.Switch(title, value=app.preferences.values[key] == 'true', style=Pack(height=48))
     status = SettingsLabel('')
 
-    def changed(widget, **kwargs):
+    def changed(widget, *args, **kwargs):
         if save_boolean_switch(app.preferences, widget, key, changed, status):
             status.text = ''
 

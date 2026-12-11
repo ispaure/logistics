@@ -366,11 +366,14 @@ class ProviderUI(FilesUI):
                 surface = view.crypt_image
             elif kind == 'image':
                 view.crypt_image._external_comic_page = view.crypt_reader.kind in {'.cbz', '.zip'}
-                from features.images.mobile.decoding import decode_page
+                from features.images.mobile.decoding import decode_page, viewer_target
                 from features.images.validation import image_dimensions
                 from toga.platform import get_factory
-                size = image_dimensions(content)
-                view.crypt_image.image = decode_page(content, size, size, get_factory().Image.__module__)
+                standalone = getattr(view.crypt_reader, 'image_document', False)
+                size = image_dimensions(content, bounded=not standalone)
+                backend = get_factory().Image.__module__
+                target = viewer_target(size, backend) if standalone else size
+                view.crypt_image.image = decode_page(content, size, target, backend)
                 surface = view.crypt_image
             else:
                 view.crypt_text.value = content

@@ -119,6 +119,14 @@
       "desktop.browser_export"
     ],
     [
+      "Python/features/rclone/ui/remote_browser.py",
+      "desktop.browser_drop"
+    ],
+    [
+      "Python/features/rclone/ui/remote_uploads.py",
+      "desktop.browser_transfer_view"
+    ],
+    [
       "Python/features/rclone/ui/workspace_unlock.py",
       "desktop.file_browser"
     ],
@@ -746,6 +754,12 @@
       "scope": "attach_diagnostics",
       "operation": "raw-call:commonUtils.persistence.atomic_write_json",
       "reason": "Write only a fixed content-free observer-unavailable marker to the host-supplied app-private diagnostic destination; no exception text, document bytes or provider I/O."
+    },
+    {
+      "module": "features.notebooks.mobile.tablet",
+      "scope": "_PipeWriter.write",
+      "operation": "raw-call:os.write",
+      "reason": "Writes the tablet send stream to an in-process pipe read by the native SSH bridge; never touches storage, so LocalCrypt plaintext stays in memory."
     }
   ]
 }

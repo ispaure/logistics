@@ -894,8 +894,8 @@ class NotesDocumentPane(LibraryConnections, DocumentPresentation, qt.QWidget):
         if self.index >= 0:
             self.workspace.document_tabs.parent_folder(self)
 
-    def reveal_folder(self, path):
-        return self.workspace.reveal_folder(path)
+    def reveal_folder(self, path, *, frame=False):
+        return self.workspace.reveal_folder(path, frame=frame)
 
     def showEvent(self, event):
         super().showEvent(event)

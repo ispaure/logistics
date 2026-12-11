@@ -35,8 +35,8 @@ locations can serve as sources. Creation and extraction require an ordinary
 writable on-device destination. LocalCrypt and remote storage continue to use
 their existing copy and reader actions. The manager can show encrypted ZIP
 member names. Opening protected contents still requires the appropriate
-password and runtime support. For a protected EPUB, CBZ or ZIP, choose
-**Archive password…** in the file's **…** menu to open it in the reader.
+password and runtime support. Open a protected EPUB, CBZ or ZIP in its reader
+and enter the archive password when prompted.
 
 ## Return to an archive
 

@@ -92,6 +92,8 @@ class CryptBrowserView(qt.QMainWindow):
 
     def _install_browser(self, directory):
         from services.documents.ui.private_views import protect_private_view
+        from services.documents.zip_passwords import FolderArchivePasswords
+        self._thumbnail_passwords = FolderArchivePasswords()
         protect_private_view(self, self.provider)
         self._release_provider = self.provider.acquire()
         self.destroyed.connect(self._release_provider)
@@ -105,6 +107,7 @@ class CryptBrowserView(qt.QMainWindow):
         self.centralWidget().layout().addWidget(self.open_operation)
         from desktop.browser_moves import install_private_browser_moves
         self.move_actions = install_private_browser_moves(self, self.centralWidget().layout())
+        self._private_view_guard.revoked.connect(self._thumbnail_passwords.clear)
         self._private_view_guard.revoked.connect(self.move_actions.clear_private_cut)
         self._private_view_guard.revoked.connect(self.move_actions.stop)
         self._move_shortcuts = []
@@ -115,7 +118,7 @@ class CryptBrowserView(qt.QMainWindow):
             shortcut.activated.connect(callback)
             self._move_shortcuts.append(shortcut)
         self.file_browser.activated.connect(self.open_document)
-        self.file_browser.directory_changed.connect(lambda path: self.title_changed.emit(self.view_title))
+        self.file_browser.directory_changed.connect(self._folder_loaded)
         self.file_browser.idle.connect(self.idle)
         from desktop.location_context import install_browser_location
         install_browser_location(self.file_browser, self.provider)
@@ -143,6 +146,14 @@ class CryptBrowserView(qt.QMainWindow):
         edit.addAction('Paste into Current Folder', lambda: self.move_actions.paste())
         qt.QApplication.instance().aboutToQuit.connect(self.provider.close)
 
+    def _folder_loaded(self, path):
+        self._thumbnail_passwords.discard(path)
+        covers = self.file_browser.views.covers
+        for item in tuple(covers.requested | covers.icons.keys()):
+            if item.parent == path and item.suffix.lower() in {'.cbz', '.zip'}:
+                covers.invalidate(item)
+        self.title_changed.emit(self.view_title)
+
     def _thumbnail(self, relative, size, cancelled):
         """Domain previews read through the active provider and stay in RAM."""
         from commonUtils.runtime.operations import check_cancelled
@@ -152,7 +163,11 @@ class CryptBrowserView(qt.QMainWindow):
         if suffix in {'.cbz', '.zip'}:
             from features.comics.library import ComicDocument
             from features.comics.pages import ComicPages
-            return ComicPages(path, ComicDocument(path, source=self.provider)).cover(size)
+
+            def lookup(path):
+                return self._thumbnail_passwords.resolve(path, self.provider.archive_password, cancelled=cancelled)
+
+            return ComicPages(path, ComicDocument(path, source=self.provider, password_lookup=lookup)).cover(size)
         if suffix == '.epub':
             from features.books.epub import EPUBBook
             from features.books.ui.preview import cover_thumbnail
@@ -418,6 +433,7 @@ class CryptBrowserView(qt.QMainWindow):
         export_busy = browser_export is not None and browser_export.stop()
         ready = not (browser_busy or self.open_operation.busy or move_busy or export_busy) and notes_ready
         if ready and self.provider is not None:
+            self._thumbnail_passwords.clear()
             self._release_provider()
         return ready
 

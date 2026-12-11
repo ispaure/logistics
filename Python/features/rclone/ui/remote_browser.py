@@ -1,4 +1,4 @@
-"""Read-only remote tabs hosted alongside Local and LocalCrypt browser tabs."""
+"""Remote tabs hosted alongside Local and LocalCrypt tabs: browse, download and drop to upload."""
 
 # AUTHORSHIP INFORMATION
 
@@ -68,7 +68,7 @@ class RemoteBrowserView(qt.QMainWindow):
             actions=(('Download locally…', self._can_download, self.download_locally),),
             thumbnail=self._thumbnail, details=self._details)
         self.file_browser.filter.setPlaceholderText('Search this folder')
-        self.file_browser.notice.setText('Remote · Read-only · Previews stay in memory')
+        self.file_browser.notice.setText('Remote · Drop files or folders to upload · Previews stay in memory')
         self.workspace_controls = self.file_browser.workspace_controls
         self.folder_sizes = qt.QCheckBox('Background indexing')
         self.folder_sizes.setEnabled(False)
@@ -93,6 +93,11 @@ class RemoteBrowserView(qt.QMainWindow):
         self._private_view_guard.revoked.connect(self.file_browser.storage_location.refresh)
         from desktop.browser_export import BrowserExport
         self.browser_export = BrowserExport(self, layout, menu)
+        from desktop.browser_drop import BrowserDropTargets
+        from .remote_uploads import RemoteUploads
+        BrowserDropTargets.instance()
+        self.move_actions = RemoteUploads(self, layout)
+        self._private_view_guard.revoked.connect(self.move_actions.stop)
 
     @property
     def view_title(self):
@@ -108,7 +113,8 @@ class RemoteBrowserView(qt.QMainWindow):
         return CryptBrowserView._details(self, row, cancelled)
 
     def _can_download(self, _row=None):
-        return not self.closing and not self.operation.busy and not self.browser_export.operation.busy and self.isEnabled()
+        return (not self.closing and not self.operation.busy and not self.browser_export.operation.busy
+                and not self.move_actions.busy and self.isEnabled())
 
     def download_locally(self, path):
         if not self._can_download():
@@ -248,9 +254,10 @@ class RemoteBrowserView(qt.QMainWindow):
         self.closing = True
         self.operation.request_cancel()
         export_busy = self.browser_export.stop()
+        upload_busy = self.move_actions.stop()
         browser_busy = self.file_browser.stop()
         notes_ready = self.notes_offer is None or self.notes_offer.prepare_close()
-        ready = not browser_busy and not self.operation.busy and not export_busy and notes_ready
+        ready = not browser_busy and not self.operation.busy and not export_busy and not upload_busy and notes_ready
         if ready:
             self._release()
         return ready

@@ -228,7 +228,15 @@ class LocalFileBrowser(FileBrowser):
             self._tile_preview_sizes.clear()
             self.work.decoded.clear()
         self._reset_previews()
+        if previous is not None and previous.private:
+            previous.clear_passwords()
         self.thumbnails = source
+
+    def refresh_entries(self, rows):
+        if self.thumbnails is not None:
+            self._reset_previews()
+            self.thumbnails.clear_passwords()
+        return super().refresh_entries(rows)
 
     def refresh_notebook_thumbnails(self, dark):
         if self.thumbnails is None or self.thumbnails.dark_notebooks == dark:
@@ -295,6 +303,7 @@ class LocalFileBrowser(FileBrowser):
             else:
                 self._reset_previews()
                 if self.thumbnails is not None and self.thumbnails.private:
+                    self.thumbnails.clear_passwords()
                     self._clear_previews()
 
     def pause_search_work(self):

@@ -15,7 +15,7 @@ from toga.style import Pack
 from toga.style.pack import CENTER, COLUMN, ROW
 
 from .control_icons import icon_button
-from .files_ui import FileSelectionUI
+from .files_ui import ScopedFileActions
 
 
 class SearchRoute:
@@ -107,7 +107,7 @@ class FileSearchRoute(SearchRoute):
         browser.vertical_position = self.scroll
 
 
-class SearchFolder(FileSelectionUI):
+class SearchFolder(ScopedFileActions):
     """A file-browser visit above a retained search or parent folder."""
     def __init__(self, app, provider, path, open_file, destination, release):
         from .browser_preview import LocalThumbnails, dark_notebook_thumbnails
@@ -198,61 +198,6 @@ class SearchFolder(FileSelectionUI):
         if capabilities(self.file_provider).create and not getattr(self.file_provider, 'read_only', False):
             actions.append(('New folder…', lambda: self.name_form('new')))
         return actions
-
-    def item_actions(self, row):
-        from .archive_ui import archive_commands
-        from .file_operations import FileSelectionMove
-        from commonUtils.runtime.resources.provider import capabilities
-        app, provider = self.app, self.file_provider
-        access = capabilities(provider)
-        writable = not getattr(provider, 'read_only', False)
-        opener = self.open_folder if row['directory'] else self.open_file
-        actions = [('Open', lambda: opener(row)), ('Details', lambda: self.browser.show_details_panel(self.page))]
-        if writable and access.rename:
-            actions.append(('Rename…', lambda: self.name_form('rename', row)))
-        if writable and access.delete:
-            action = FileSelectionMove(provider, ((row['path'], row['revision']),),
-                                       on_complete=self.selection_destination_finished)
-            actions.append(('Move…', lambda: app.editor_picker().show_destination('', action, start_folder=self.file_path)))
-            actions.append(('Delete…', lambda: self.delete_item(row)))
-        if not row['directory'] and writable and access.create and access.rename:
-            actions.append(('Duplicate', lambda: self.mutate('copy', row)))
-        return [*actions, *app.file_item_actions(provider, row), *archive_commands(app, provider, row)]
-
-    async def delete_item(self, row):
-        if await prompt_confirm(self.app.main_window, 'Delete ' + row['name'], 'Delete this item permanently?'):
-            return await self.mutate('delete', row)
-        return False
-
-    async def mutate(self, kind, row=None, name='', *, reload=True):
-        from .file_operations import FileOperationRequest
-        row = row or {}
-        request = FileOperationRequest(kind, self.file_provider, row.get('path', self.file_path),
-                                       name, expected_revision=row.get('revision'))
-        if self.browser.closed or not await self.file_operations().run(lambda: request):
-            return False
-        return await self.reload() if reload else True
-
-    def name_form(self, kind, row=None):
-        from .filename_input import FilenameInput
-        app = self.app
-        title = 'New folder' if kind == 'new' else 'Rename'
-        field = FilenameInput(placeholder='Folder name' if kind == 'new' else 'New name', style=Pack(height=48))
-        if row is not None:
-            field.set_filename(row['name'], directory=row['directory'])
-        status = toga.Label('', style=Pack(margin_top=8))
-
-        async def save(widget=None, **kwargs):
-            if await self.mutate(kind, row, field.value, reload=False):
-                app.routes.back()
-                await self.reload()
-            else:
-                status.text = self.file_status.value
-
-        view = toga.Box(children=[field, toga.Button(title, on_press=save, style=Pack(height=48)),
-                                 toga.Button('Cancel', on_press=lambda widget: app.routes.back(), style=Pack(height=48)),
-                                 status], style=Pack(direction=COLUMN, flex=1, margin=12))
-        return app.show_view(view, destination=self.destination, route=f'search-folder-name:{id(view)}', title=title)
 
     def retire(self):
         if self.retired:
@@ -400,6 +345,7 @@ class DocumentSearchView:
     def publish(self, hits, failures, *, finished=True, checked_localcrypt_cache=False):
         from .appearance import list_button
         from .browser_ui import entry_icon, wrapped_filename
+        from .document_completion import reference_target
         from .file_items import native_menu, reference_actions
         from .hub_controls import append_document_group_rows, bind_document_card, document_group, empty_document_row
         from .ui_metrics import WRAPPED_FILENAME_ROW_HEIGHT
@@ -431,7 +377,7 @@ class DocumentSearchView:
             wrapped_filename(button)
             artwork = toga.Box(children=[entry_icon(hit.get('directory', False))],
                                style=Pack(width=48, direction=ROW, align_items=CENTER, justify_content=CENTER))
-            more = icon_button('overflow', 'File actions for ' + hit['name'])
+            more = row_actions_button('File actions for ' + hit['name'])
 
             def actions(hit=hit, open_result=open_result, more=more):
                 commands = [('Open', open_result)]
@@ -446,7 +392,9 @@ class DocumentSearchView:
 
             native_menu(self.app, more, actions)
             self._menus.append(more.document_actions)
-            row = toga.Box(children=[artwork, button, more],
+            progress = None if hit.get('directory') else reference_target(self.app, hit['source'])
+            badge = self._media.progress.completion_badge(progress)
+            row = toga.Box(children=[artwork, button, row_trailing(badge, more)],
                            style=Pack(direction=ROW, align_items=CENTER))
             bind_document_card(row, button)
             self._media.add(hit, row, artwork)
@@ -473,6 +421,25 @@ class DocumentSearchView:
             target.add(empty_document_row('Some local locations could not be searched.'))
 
 
+def row_actions_button(label):
+    """The file list's accent ⋯ row accessory, rather than a circled overflow icon."""
+    from .appearance import accessible_name, surface
+    from .ui_metrics import TOUCH_TARGET
+    button = toga.Button('⋯', style=Pack(width=TOUCH_TARGET, height=TOUCH_TARGET, font_size=24))
+    accessible_name(button, label)
+    return surface(button, radius=0, background='transparent', foreground='accent',
+                   outlined=False, eink_outlined=False)
+
+
+def row_trailing(badge, menu):
+    """Stack the reading percentage above ⋯, as file list rows do."""
+    if badge is None:
+        return menu
+    badge.style.update(width=menu.style.width, text_align='center', margin_right=0, margin_bottom=-16,
+                       display='none')
+    return toga.Box(children=[badge, menu], style=Pack(direction=COLUMN, align_items=CENTER))
+
+
 class SearchThumbnails:
     """One cancellable loader for a retained Documents result list."""
     def __init__(self, app, scroll):
@@ -484,6 +451,8 @@ class SearchThumbnails:
         self.visible = self.closed = False
         self.cancelled = Event()
         self.task = None
+        from .hub_controls import DocumentCardMedia
+        self.progress = DocumentCardMedia(app)
 
     def add(self, hit, row, artwork):
         from .browser_preview import PREVIEW_SUFFIXES
@@ -515,11 +484,14 @@ class SearchThumbnails:
 
     def close(self):
         self.set_visible(False)
+        self.progress.cancel()
         self.closed = True
         self.rows.clear()
         self.pending.clear()
 
     def start(self):
+        if not self.closed:
+            self.progress.start()
         if self.visible and self.task is None and self.pending:
             self.task = self.app.loop.create_task(self.load(self.cancelled))
 
