@@ -8,7 +8,9 @@
 | Build Deployment Manager | **Project History**, then the matching result and artifact list |
 | GitHub Actions | The workflow's exact attempt and uploaded artifacts |
 
-Write new local evidence under `tmp/test-results/<run-id>/`. Use the path
+Write new local evidence under `tmp/evidence/<run-id>/` and throwaway files under
+`tmp/scratch/`. Build Deployment Manager owns `tmp/build-manager/` and describes
+it in `tmp/build-manager/README.md`. Use the path
 recorded by the original run for older results. When changing an evidence
 writer, verify that failed-run output remains available through the
 runner, Project History, CI artifacts and retention.
@@ -20,21 +22,20 @@ runner, Project History, CI artifacts and retention.
 | Disposable scratch | `tmp/runs/scratch/` |
 | Rebuildable probe compiler cache | `tmp/cache/compiler/` |
 | Managed mobile device build workspaces | `tmp/build/mobile/` |
-| Standalone widget and video API reports | `tmp/test-results/widgets/` and `tmp/test-results/media/` |
-| Standalone mobile navigation reports | `tmp/test-results/navigation/`, one directory per run unless `--output` is supplied |
-| Standalone host timing | `tmp/test-results/test-timings/` |
-| Desktop platform checks | `tmp/test-results/desktop-<run-id>/` or the supplied `--results-dir`. Hosted desktop jobs use the GitHub run ID and attempt. |
-| Hosted native mobile test evidence | `tmp/test-results/native-<run-id>-<attempt>/`. The device job artifact also carries Briefcase diagnostics. |
-| Local Manager mobile test evidence | `tmp/test-results/emulator-<run-id>/` and `tmp/test-results/simulators-<run-id>/` |
-| Manager history | `test-results/build-manager/` by default. With the Manager checkout-local layout selected, fresh runs use `tmp/test-results/build-manager/` and history includes both roots. |
+| Standalone widget and video API reports | `tmp/evidence/widgets/` and `tmp/evidence/media/` |
+| Standalone mobile navigation reports | `tmp/evidence/navigation/`, one directory per run unless `--output` is supplied |
+| Standalone host timing | `tmp/evidence/test-timings/` |
+| Desktop platform checks | `tmp/evidence/desktop-<run-id>/` or the supplied `--results-dir`. Hosted desktop jobs use the GitHub run ID and attempt. |
+| Hosted native mobile test evidence | `tmp/evidence/native-<run-id>-<attempt>/`. The device job artifact also carries Briefcase diagnostics. |
+| Local Manager mobile test evidence | `tmp/evidence/emulator-<run-id>/` and `tmp/evidence/simulators-<run-id>/` |
+| Manager history | Fresh runs use `tmp/build-manager/runs/`. History also lists the earlier `test-results/build-manager/` and `tmp/test-results/build-manager/` roots. |
 | Mobile deployment diagnostics | `mobile_build/logs/` |
 
-Use the path recorded by the producer for overrides and older runs. On Manager
-versions that support checkout-local results, select the registered project
-with `build-manager set-results-layout REGISTRATION_ID tmp` and reopen its
-project tab. The setting preserves the trusted project descriptor and original
-saved-run locations. New incoming mobile acceptance plans use the selected
-results location. The Manager resumes older runs at their recorded paths.
+Use the path recorded by the producer for overrides and older runs. Before this
+layout, producers wrote to `tmp/test-results/` and `test-results/`; those
+folders stay readable for history, standalone evidence and cleanup. The
+descriptor declares `tmp/build-manager/runs` as the results location, so new
+incoming mobile acceptance plans use it without a registration change. The Manager resumes older runs at their recorded paths.
 Retention recognizes owned scratch, compiler caches and device workspaces at
 both generations of paths. See [automatic storage retention](../build-release/build-manager.md#automatic-storage-retention).
 
@@ -91,12 +92,12 @@ and credentials to fixtures and save needed evidence before cleanup.
 Registered standalone raw logs, screenshots and recordings expire after 14
 days during Build Manager maintenance. The report stays at its recorded path.
 Successful disposable mobile storage probes and iOS file-drag tests register
-their named raw files under `tmp/test-results/` when they finish. Failed
+their named raw files under `tmp/evidence/` when they finish. Failed
 probes keep their diagnostics for investigation.
 
 For a completed local probe, register a retained JSON or XML report followed by
 the exact raw files you reviewed. This also works for eligible historical
-standalone runs beneath `test-results/`.
+standalone runs beneath `tmp/test-results/` and `test-results/`.
 
 ```sh
 python -m logistics_build.build_retention --register-standalone-evidence REPORT RAW_FILE

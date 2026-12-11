@@ -39,7 +39,7 @@ def default_report(directory):
     stamp = datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%S%fZ')
     root = Path(__file__).resolve().parents[2]
     destination = Path(os.environ.get('LOGISTICS_TEST_TIMING_DIRECTORY') or
-                       root / 'tmp/test-results/test-timings')
+                       root / 'tmp/evidence/test-timings')
     return destination / f'{directory.name}-{stamp}-{os.getpid()}.json'
 
 

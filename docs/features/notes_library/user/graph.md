@@ -19,7 +19,7 @@ destination share a line. Enable **Link arrows** to see the direction.
 
 ## Filter files and connections
 
-Use **Filter graph** to narrow the files. These examples use the search syntax documented by Obsidian. [Official search syntax](https://obsidian.md/help/plugins/search)
+Use **Filter graph** to narrow the files with search expressions such as these.
 
 | Filter | What it shows |
 | --- | --- |
@@ -36,7 +36,7 @@ Under **Settings → Filters**, enable **Tags** for tag nodes and **Attachments*
 
 The graph respects the vault’s excluded-file patterns. Add temporary
 exclusions under **Excluded paths**, one vault-relative path, wildcard or
-`/regular expression/` per line. Use **Refresh library** to pick up outside edits. [Obsidian graph settings](https://obsidian.md/help/plugins/graph)
+`/regular expression/` per line. Use **Refresh library** to pick up outside edits.
 
 While the graph opens or refreshes, the status below **Filter graph** shows the current step and the number of files, links and tags found so far. The counts at the bottom show the nodes and links visible with your current filters.
 

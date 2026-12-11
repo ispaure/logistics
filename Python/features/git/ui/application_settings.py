@@ -270,7 +270,12 @@ class GitPreferencesForm(qt.QWidget):
         self.font_button.clicked.connect(choose_font)
         form.addRow('Code font', self.font_button)
         self.number(form, 'diff_limit_kb', 'Text preview limit (KiB)', 16, 16384)
-        self.text(form, 'diff_ignore_patterns', 'Skip preview patterns (comma separated)')
+        # One pattern per row; the option keeps its stored comma-joined form.
+        from commonUtils.ui.settings.list_editor import ListEditor
+        patterns = ListEditor('Add a pattern, e.g. *.lock')
+        patterns.setText(self.options['diff_ignore_patterns'])
+        self.fields['diff_ignore_patterns'] = patterns
+        form.addRow('Skip preview for', patterns)
         self.check(box, 'wrap_diff', 'Wrap diff lines by default')
         color_row = qt.QHBoxLayout()
         for kind, label in [('add', 'Added'), ('remove', 'Removed')]:

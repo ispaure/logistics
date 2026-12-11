@@ -164,6 +164,7 @@ class SettingsPageTests(QtTestCase):
                         patch.object(registry, 'get_feature_states', return_value=[]):
                     page = SettingsPage(); self.addCleanup(page.deleteLater)
                     self.assertEqual(page.scope_selector.currentData(), 'personal')
+                    page.show_category('features')
                     self.assertEqual(page.panels['features'].scope, 'personal')
                     self.assertEqual(page.panels['features'].sections.tabs.tabText(0), 'Personal')
                     if name == 'marca':
@@ -258,7 +259,7 @@ class SettingsPageTests(QtTestCase):
         with patch.object(registry, 'get_feature_states', return_value=[state]), patch.object(registry, 'get_settings', return_value=[contribution]) as settings:
             page = SettingsPage(); self.addCleanup(page.deleteLater)
             factory.assert_not_called()
-            item = next(page.sidebar.topLevelItem(i) for i in range(page.sidebar.topLevelItemCount()) if page.sidebar.topLevelItem(i).text(0) == 'Feature settings').child(0)
+            item = page._category_items['feature:test']
             page.sidebar.setCurrentItem(item)
             factory.assert_called_once()
             panel = page.panels['feature:test']
@@ -282,12 +283,12 @@ class SettingsPageTests(QtTestCase):
                     patch('desktop.settings.configuration.settings_store', return_value=store), \
                     patch('pathlib.Path.home', return_value=Path(temporary) / 'marca'):
                 page = SettingsPage(); self.addCleanup(page.deleteLater)
-                item = next(page.sidebar.topLevelItem(i) for i in range(page.sidebar.topLevelItemCount()) if page.sidebar.topLevelItem(i).data(0, qt.Qt.ItemDataRole.UserRole) == 'commonutils')
-                self.assertEqual(item.text(0), 'Appearance & shared controls')
+                item = page._category_items['commonutils']
+                self.assertEqual(item.text(0), 'Appearance')
                 page.show_category('commonutils')
                 editor = page.panels['commonutils'].editors[path]
                 editor.fields['WheelNavigation', 'sensitivity'].setText('10')
-                page.sidebar.setCurrentItem(page.sidebar.topLevelItem(0))
+                page.sidebar.setCurrentItem(page._category_items['workspaces'])
                 page.sidebar.setCurrentItem(item)
                 self.assertIs(page.stack.currentWidget().stack.currentWidget(), editor)
                 self.assertTrue(editor.save())
@@ -325,14 +326,13 @@ class SettingsPageTests(QtTestCase):
         from features.rclone.ui_contributions import get_contributions
         contributions = get_contributions()
         self.assertEqual(contributions.pages, [])
-        self.assertEqual(contributions.settings[0].name, 'Credential packages')
+        # Credential packages moved to Settings › Accounts & connections.
         from features.contributions import RemoteFolderSourceContribution
         self.assertEqual([entry.settings_id for entry in contributions.settings],
-                         ['credentials', 'push_exclusions', 'software_downloads'])
+                         ['push_exclusions', 'software_downloads'])
         self.assertTrue(all(isinstance(entry, RemoteFolderSourceContribution)
                             for entry in contributions.remote_folder_sources))
         self.assertEqual(len(contributions.remote_folder_sources), 1)
-        self.assertTrue(contributions.settings[0].separate_tab)
         self.assertEqual(contributions.settings[0].scope, 'personal')
 
     def test_feature_guide_is_in_header_and_available_when_disabled(self):
@@ -451,13 +451,13 @@ class SettingsPageTests(QtTestCase):
             self.assertTrue(editor.is_modified)
             editor.text.document().setModified(False)
 
-    def test_feature_status_directs_enablement_to_features_and_reports_missing_dependencies(self):
+    def test_feature_status_directs_enablement_to_sidebar_checkbox_and_reports_missing_dependencies(self):
         state = self.state()
         state.enabled = False
         with patch.object(registry, 'get_settings', return_value=[]):
             panel = FeatureSettingsPanel(state); self.addCleanup(panel.deleteLater)
             self.assertEqual(panel.findChildren(qt.QCheckBox), [])
-            self.assertIn('under Features', panel.status.text())
+            self.assertIn('checkbox in the sidebar', panel.status.text())
             state.available = False
             panel.refresh(state)
             self.assertIn('dependencies are unavailable', panel.status.text())
@@ -519,19 +519,45 @@ class SettingsPageTests(QtTestCase):
             self.assertEqual(item.toolTip(0), 'A feature description.')
             page.close()
 
-    def test_disabled_features_are_absent_and_selected_category_falls_back(self):
+    def test_disabled_features_stay_listed_unchecked_with_their_settings(self):
         state = self.state()
-        with patch.object(registry, 'get_feature_states', return_value=[state]),                 patch.object(registry, 'get_settings', return_value=[]):
+        with patch.object(registry, 'get_feature_states', return_value=[state]), \
+                patch.object(registry, 'get_settings', return_value=[]):
             page = SettingsPage(); self.addCleanup(page.deleteLater)
             page.show_feature('test')
             retained = page.panels['feature:test']
+            item = page._category_items['feature:test']
+            self.assertEqual(item.checkState(0), qt.Qt.CheckState.Checked)
             state.enabled = False
             page.refresh()
-            self.assertNotIn('feature:test', page._category_items)
-            self.assertEqual(page.sidebar.currentItem().data(0, qt.Qt.ItemDataRole.UserRole), 'features')
-            self.assertIs(page.panels['feature:test'], retained)
-            state.enabled = True
-            page.refresh()
-            self.assertIn('feature:test', page._category_items)
-            page.show_feature('test')
+            self.assertIs(page._category_items['feature:test'], item)
+            self.assertEqual(item.checkState(0), qt.Qt.CheckState.Unchecked)
+            self.assertIs(page.sidebar.currentItem(), item)
             self.assertIs(page.stack.currentWidget(), retained)
+
+    def test_sidebar_checkbox_toggles_the_feature(self):
+        state = self.state()
+        with patch.object(registry, 'get_feature_states', return_value=[state]), \
+                patch.object(registry, 'get_settings', return_value=[]), \
+                patch.object(registry, 'set_feature_enabled') as toggle:
+            page = SettingsPage(); self.addCleanup(page.deleteLater)
+            page._category_items['feature:test'].setCheckState(0, qt.Qt.CheckState.Unchecked)
+            toggle.assert_called_once_with('test', False)
+
+    def test_sidebar_groups_and_accounts_follow_features(self):
+        rclone, notebooks = self.state(), self.state()
+        rclone.name, rclone.label = 'rclone', 'rclone'
+        notebooks.name, notebooks.label = 'notebooks', 'Notebooks'
+        with patch.object(registry, 'get_feature_states', return_value=[rclone, notebooks]), \
+                patch.object(registry, 'get_settings', return_value=[]):
+            page = SettingsPage(); self.addCleanup(page.deleteLater)
+            headings = [page.sidebar.topLevelItem(i).data(0, qt.Qt.ItemDataRole.AccessibleTextRole)
+                        for i in range(page.sidebar.topLevelItemCount())]
+            self.assertEqual(headings, ['General', 'Accounts & connections', 'Features', 'Advanced'])
+            self.assertEqual(page.sidebar.currentItem().data(0, qt.Qt.ItemDataRole.UserRole), 'commonutils')
+            for key in ('accounts:cloud', 'accounts:servers', 'accounts:remarkable'):
+                self.assertIn(key, page._category_items)
+            rclone.enabled = False
+            page.refresh()
+            self.assertNotIn('accounts:cloud', page._category_items)
+            self.assertIn('accounts:remarkable', page._category_items)

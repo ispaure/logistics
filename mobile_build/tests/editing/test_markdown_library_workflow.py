@@ -340,7 +340,7 @@ class MarkdownLibraryWorkflowTests(unittest.TestCase):
                 rows.children[0].value = 'count'  # Even a stale/programmatic rename cannot overwrite it.
                 rows.children[2].value = 'Updated'
                 await rows.children[4].on_press()
-            self.assertIn('title: "Updated"', editor.text)
+            self.assertIn('title: Updated\n', editor.text)
             self.assertIn('count: 2', editor.text)
         self.run_async(exercise())
 
@@ -421,7 +421,7 @@ class MarkdownLibraryWorkflowTests(unittest.TestCase):
                 rows = show.call_args.args[1]
                 rows.children[2].value = 'Changed'
                 await rows.children[4].on_press()
-            self.assertIn('title: "Changed" # keep comment', editor.text)
+            self.assertIn('title: Changed # keep comment', editor.text)
             self.assertTrue(editor.text.endswith(body))
             with patch.object(editor, 'show_tool') as show:
                 await editor.edit_yaml()

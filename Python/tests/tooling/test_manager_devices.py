@@ -124,7 +124,7 @@ class ManagerDeviceTests(unittest.TestCase):
                     self.assertEqual([p.argv for p in restored.phases], [p.argv for p in plan.phases])
                     for recipe in recipes.values():
                         self.assertEqual(Path(recipe['workspace']).parent,
-                                         project.private / 'workspaces/devices/android')
+                                         project.root / 'tmp/build/mobile/android')
                     self.assertNotIn('shared_report', recipes['debug'])
                     self.assertEqual('shared_report' in recipes['beta'], release is not None)
                     names = {phase.id for phase in plan.phases}
@@ -399,7 +399,7 @@ class ManagerDeviceTests(unittest.TestCase):
             plan = devices.make_plan(project, 'android', self.data['targets'], context, 'HEAD', shared=shared)
         recipe = json.loads(Path(plan.phases[0].argv[plan.phases[0].argv.index('--recipe')+1]).read_text())
         self.assertEqual(recipe['shared_report'], str(self.report))
-        self.assertEqual(Path(recipe['workspace']).parent, project.private / 'workspaces/devices/android')
+        self.assertEqual(Path(recipe['workspace']).parent, project.root / 'tmp/build/mobile/android')
         self.assertIn('shared Android Release', plan.phases[0].label)
         self.assertEqual(plan.phases[1].effect, 'inspect')
         self.assertEqual(plan.phases[2].effect, 'deploy')

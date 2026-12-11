@@ -109,7 +109,7 @@ continues. Press **Enter** to open the selected result.
 
 Pygments provides shared highlighting for Python, web and shell languages and
 common config formats. Unknown text remains editable. Shared code styling lives
-under **Settings → Appearance & shared controls → Styling**. Git operations
+under **Settings → Appearance → Styling**. Git operations
 and conflict review live in Git.
 
 ## Change markers and automatic saving

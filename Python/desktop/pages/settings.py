@@ -89,12 +89,19 @@ class SettingsPage(qt.QWidget):
         self.sidebar.installEventFilter(self)
         self.stack = splitter.stack
         self.sidebar.currentItemChanged.connect(self._selected)
+        self.sidebar.itemChanged.connect(self._check_changed)
+        self.sidebar.setRootIsDecorated(False)
+        self.sidebar.setIndentation(10)
+        self.sidebar.setItemsExpandable(False)
+        self._feature_states = {}
         self._unsubscribe = registry.subscribe(self._changed)
         self.destroyed.connect(self._unsubscribe)
         self.refresh()
 
     def _scope_changed(self):
         scope = self.scope_selector.currentData()
+        # Sidebar checkboxes edit software defaults in that scope.
+        qt.QTimer.singleShot(0, self.refresh)
         self.reset_personal_button.setVisible(scope == 'personal')
         for panel in self.panels.values():
             setter = getattr(panel, 'set_scope', None)
@@ -155,51 +162,121 @@ class SettingsPage(qt.QWidget):
             qt.QTimer.singleShot(0, self._fit_sidebar)
         return super().eventFilter(watched, event)
 
+    GROUPS = (
+        ('General', (('commonutils', 'Appearance'), ('workspaces', 'Workspaces'),
+                     ('reader-history', 'Reader history'), ('indexing', 'File indexing'),
+                     ('privacy', 'Privacy & Security'))),
+        ('Accounts & connections', (('accounts:cloud', 'Cloud credentials', ('rclone',)),
+                                    ('accounts:servers', 'Servers', ('rclone',)),
+                                    ('accounts:remarkable', 'reMarkable', ('notebooks',)))),
+        ('Features', ()),
+        ('Advanced', (('features', 'Feature overrides'), ('configuration', 'Configuration'),
+                      ('licenses', 'Open-source licenses'))),
+    )
+
+    def _structure(self, states):
+        """Group headings and their (key, title) rows; accounts follow their features."""
+        enabled = {state.name for state in states if state.enabled}
+        groups = []
+        for heading, rows in self.GROUPS:
+            if heading == 'Features':
+                rows = tuple((f'feature:{state.name}', state.label) for state in states)
+            else:
+                rows = tuple(row[:2] for row in rows if len(row) < 3 or enabled & set(row[2]))
+            if rows:
+                groups.append((heading, rows))
+        return groups
+
+    def _feature_checked(self, state):
+        if self.scope_selector.currentData() == 'application':
+            members = getattr(state, 'members', ()) or (state.name,)
+            defaults = registry.default_disabled_features()
+            return all(member not in defaults for member in members)
+        return state.enabled
+
+    def _decorate_feature(self, item, state):
+        item.setText(0, state.label)
+        item.setToolTip(0, getattr(state, 'error', '') or getattr(state, 'description', '')
+                        if state.available else
+                        (getattr(state, 'error', '') or 'Required feature packages are missing.'))
+        flags = item.flags() | qt.Qt.ItemFlag.ItemIsUserCheckable
+        if not state.available:
+            flags &= ~qt.Qt.ItemFlag.ItemIsUserCheckable
+        item.setFlags(flags)
+        item.setCheckState(0, qt.Qt.CheckState.Checked if self._feature_checked(state)
+                           else qt.Qt.CheckState.Unchecked)
+        item.setData(0, qt.Qt.ItemDataRole.AccessibleDescriptionRole,
+                     'Enabled' if self._feature_checked(state) else 'Disabled')
+
     def refresh(self):
-        states = sorted((state for state in registry.get_feature_states() if state.enabled),
-                        key=lambda state: state.label.casefold())
-        feature_keys = {f'feature:{state.name}' for state in states}
-        if self._category_items and feature_keys == {key for key in self._category_items if key.startswith('feature:')}:
-            # Runtime toggles change labels, not the category structure. Retain the
-            # tree items so selection, expansion and sidebar scrolling stay put.
-            for state in states:
-                key = f'feature:{state.name}'
-                self._category_items[key].setText(0, state.label)
-                self._category_items[key].setToolTip(0, getattr(state, 'description', ''))
-                if key in self.panels:
-                    self.panels[key].refresh(state)
-            self._fit_sidebar()
-            return
-        scroll_position = self.sidebar.verticalScrollBar().value()
-        current = self.sidebar.currentItem()
-        selected = current.data(0, qt.Qt.ItemDataRole.UserRole) if current else 'features'
+        states = sorted(registry.get_feature_states(), key=lambda state: state.label.casefold())
+        self._feature_states = {state.name: state for state in states}
+        groups = self._structure(states)
+        keys = [key for _, rows in groups for key, _ in rows]
         with qt.QSignalBlocker(self.sidebar):
+            if self._category_items and keys == list(self._category_items):
+                # Runtime toggles change labels and checks, not the structure. Retain
+                # the items so selection, expansion and sidebar scrolling stay put.
+                for state in states:
+                    self._decorate_feature(self._category_items[f'feature:{state.name}'], state)
+                    if f'feature:{state.name}' in self.panels:
+                        self.panels[f'feature:{state.name}'].refresh(state)
+                self._fit_sidebar()
+                return
+            scroll_position = self.sidebar.verticalScrollBar().value()
+            current = self.sidebar.currentItem()
+            selected = current.data(0, qt.Qt.ItemDataRole.UserRole) if current else 'commonutils'
             self.sidebar.clear()
             items = {}
-            for key, title in (('features', 'Features'), ('reader-history', 'Reader history'), ('workspaces', 'Workspaces'), ('indexing', 'File indexing'), ('configuration', 'Configuration'),
-                               ('commonutils', 'Appearance & shared controls'), ('privacy', 'Privacy & Security'), ('licenses', 'Open-source licenses')):
-                item = qt.QTreeWidgetItem([title])
-                item.setData(0, qt.Qt.ItemDataRole.UserRole, key)
-                self.sidebar.addTopLevelItem(item)
-                items[key] = item
-            heading = qt.QTreeWidgetItem(['Feature settings'])
-            heading.setFlags(heading.flags() & ~qt.Qt.ItemFlag.ItemIsSelectable)
-            self.sidebar.addTopLevelItem(heading)
-            for state in states:
-                key = f'feature:{state.name}'
-                item = qt.QTreeWidgetItem([state.label])
-                item.setData(0, qt.Qt.ItemDataRole.UserRole, key)
-                item.setToolTip(0, getattr(state, 'description', ''))
-                heading.addChild(item)
-                items[key] = item
-                if key in self.panels:
-                    self.panels[key].refresh(state)
-            heading.setExpanded(True)
-            self.sidebar.setCurrentItem(items.get(selected, items['features']))
+            for heading_text, rows in groups:
+                heading = qt.QTreeWidgetItem([heading_text.upper()])
+                heading.setFlags(qt.Qt.ItemFlag.ItemIsEnabled)
+                font = heading.font(0)
+                font.setBold(True)
+                font.setPointSizeF(font.pointSizeF() * 0.85)
+                heading.setFont(0, font)
+                heading.setForeground(0, self.palette().brush(qt.QPalette.ColorRole.PlaceholderText))
+                heading.setData(0, qt.Qt.ItemDataRole.AccessibleTextRole, heading_text)
+                self.sidebar.addTopLevelItem(heading)
+                for key, title in rows:
+                    item = qt.QTreeWidgetItem([title])
+                    item.setData(0, qt.Qt.ItemDataRole.UserRole, key)
+                    heading.addChild(item)
+                    items[key] = item
+                    if key.startswith('feature:'):
+                        state = self._feature_states[key.removeprefix('feature:')]
+                        self._decorate_feature(item, state)
+                        if key in self.panels:
+                            self.panels[key].refresh(state)
+                heading.setExpanded(True)
+            self.sidebar.setCurrentItem(items.get(selected) or items['commonutils'])
             self._category_items = items
         self.sidebar.verticalScrollBar().setValue(scroll_position)
         self._fit_sidebar()
         self._selected(self.sidebar.currentItem(), None)
+
+    def _check_changed(self, item, column):
+        key = item.data(0, qt.Qt.ItemDataRole.UserRole) or ''
+        if not key.startswith('feature:'):
+            return
+        state = self._feature_states.get(key.removeprefix('feature:'))
+        enabled = item.checkState(0) == qt.Qt.CheckState.Checked
+        if state is None or enabled == self._feature_checked(state):
+            return
+        try:
+            if self.scope_selector.currentData() == 'application':
+                registry.set_feature_default(state.name, enabled)
+            else:
+                registry.set_feature_enabled(state.name, enabled)
+        except Exception as error:
+            self.reset_status.setText(f'Could not {"enable" if enabled else "disable"} {state.label}: {error}')
+            self.reset_status.show()
+            # Restore the checkbox after Qt finishes delivering this change.
+            qt.QTimer.singleShot(0, self.refresh)
+        else:
+            self.reset_status.hide()
+            if self.scope_selector.currentData() == 'application':
+                qt.QTimer.singleShot(0, self.refresh)
 
     def _selected(self, item, previous):
         if item is None:
@@ -208,7 +285,11 @@ class SettingsPage(qt.QWidget):
         if key is None:
             return
         if key not in self.panels:
-            if key == 'features':
+            if key.startswith('accounts:'):
+                from desktop.settings import accounts
+                panel = {'accounts:cloud': accounts.CloudCredentialsPanel, 'accounts:servers': accounts.ServersPanel,
+                         'accounts:remarkable': accounts.RemarkablePanel}[key](self)
+            elif key == 'features':
                 panel = FeaturesPage(self, scope=self.scope_selector.currentData())
             elif key == 'reader-history':
                 from desktop.settings.reader_history import ReaderHistoryPanel

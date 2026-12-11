@@ -5,7 +5,7 @@ See the [implementation status](development.md#current-implementation-and-accept
 Use a fresh run identifier for `RUN_ID`.
 
 ```sh
-PYTHONPATH=Python:. .venv/bin/python Python/tests/notebooks/notebook_acceptance_probe.py --output tmp/test-results/RUN_ID/rmdoc-handoff
+PYTHONPATH=Python:. .venv/bin/python Python/tests/notebooks/notebook_acceptance_probe.py --output tmp/evidence/RUN_ID/rmdoc-handoff
 ```
 
 Use `acceptance.rmdoc` for legacy page order and `modern.rmdoc` for reordered/copied pages and tombstones. Record hashes, source and payload identity, model, firmware and refresh settings.

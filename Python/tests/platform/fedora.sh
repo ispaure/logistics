@@ -8,8 +8,8 @@ set -euo pipefail
 # Run in fedora.Containerfile's prepared, disposable CI container at /workspace.
 # Local rootless validation uses the same image without disabling its sandbox.
 export QTWEBENGINE_DISABLE_SANDBOX=1
-mkdir -p tmp/test-results
-results=${LOGISTICS_PLATFORM_RESULTS:-$(mktemp -d tmp/test-results/fedora.XXXXXX)}
+mkdir -p tmp/evidence
+results=${LOGISTICS_PLATFORM_RESULTS:-$(mktemp -d tmp/evidence/fedora.XXXXXX)}
 mkdir -p "$results"
 export LOGISTICS_TEST_TIMING_DIRECTORY="$results/test-timings"
 run_step() {

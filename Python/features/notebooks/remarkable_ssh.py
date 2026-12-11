@@ -27,10 +27,9 @@ from zipfile import ZipFile
 from commonUtils.runtime.operations import check_cancelled
 from commonUtils.runtime.streams import iter_chunks
 from services.documents.storage import stage_local_document_export
+from .preferences import DEFAULT_HOST, DEFAULT_PORT  # noqa: F401 - shared connection defaults
 from .remarkable_archive import MAX_SIDECAR, UUID, metadata_inventory, verify_notebook_archive, write_notebook_members
 
-DEFAULT_HOST = '10.11.99.1'
-DEFAULT_PORT = 22
 TABLET_USER = 'root'
 STORE = 'cd /home/root/.local/share/remarkable/xochitl || exit 1\n'
 MAX_SCOPED_SIDECARS = 64 * 1024 * 1024

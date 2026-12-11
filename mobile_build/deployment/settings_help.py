@@ -32,8 +32,8 @@ HELP = {
     'android.avd': 'Legacy existing AVD selector is unsupported. Leave empty; the manager creates and removes its own emulator.',
     'android.image': 'Derived from Test environments → Android API and local ABI. Install that SDK image before running; saving settings does not install it.',
     'android.model': 'Derived from Test environments → Android model; shared by local and hosted native tests.',
-    'vm.fedora': 'Dedicated Fedora test machine. With an empty selector, the manager detects its owned Linux machine. Create or recover it in Setup → Test machines if unavailable.',
-    'vm.windows': 'Dedicated Windows test machine. With an empty selector, the manager detects its owned Windows machine. Create or recover it in Setup → Test machines if unavailable.',
+    'vm.fedora': 'Dedicated Fedora test machine. With an empty selector, the manager detects its owned Linux machine. Add or recover it in Manager settings → Test machines if unavailable.',
+    'vm.windows': 'Dedicated Windows test machine. With an empty selector, the manager detects its owned Windows machine. Add or recover it in Manager settings → Test machines if unavailable.',
     'vm.fedora_mode': 'Use guest for the dedicated Fedora machine (recommended). container-on-ubuntu is an advanced alternative requiring a separately configured Ubuntu test host with rootless Podman.',
     'vm.fedora_container_host': 'Only for container-on-ubuntu mode: the explicitly authorized Ubuntu test VM name or UUID. Direct Fedora guest testing does not use this field.',
     'vm.windows_python_architecture': 'Select Python for the dedicated Windows VM. Full ARM64 validation needs a compatible WebEngine wheel in that VM. GitHub uses x64.',
@@ -46,7 +46,7 @@ HELP = {
     'vm.shutdown_after_run': 'Shut down the configured test VM after its operation. Enable only for a dedicated VM.',
     'auth.testflight_reference': 'Local App Store Connect authentication JSON file. Its contents are never entered here or synced to GitHub.',
     'auth.key_reference': 'Path to the existing App Store Connect private key. Store only its path here, never paste the key.',
-    'auth.github_reference': 'Selected GitHub account reference: an environment variable name or an existing credential-helper label, never a token value.',
+    'auth.github_reference': 'GitHub account from Manager settings → Accounts; its login method comes with it. Not set tries GH_TOKEN, then the Git credential helper. Hosted workflows use repository secrets; local credentials are never copied to them.',
     'auth.github_kind': 'Choose the selected account reference mechanism. An explicit missing environment reference never falls back to another account.',
     'auth.reference_status': 'Whether the configured authentication reference file exists. This does not verify server access.',
     'signing.app_profile': 'Existing provisioning profile file for the main Apple app; must match the pinned identity.',
@@ -84,13 +84,124 @@ HELP = {
 }
 
 
+# Product names and acronyms keep their own spelling in generated labels.
+WORDS = {'python': 'Python', 'sdk': 'SDK', 'ios': 'iOS', 'iphone': 'iPhone', 'ipad': 'iPad',
+         'android': 'Android', 'xcode': 'Xcode', 'java': 'Java', 'node': 'Node', 'chrome': 'Chrome'}
+LABEL_OVERRIDES = {
+    'ios.iphone': 'iPhone simulator', 'ios.duo': 'iPhone Duo simulator', 'ios.ipad': 'iPad simulator',
+    'build.next_ios': 'Next iOS build number', 'build.next_android': 'Next Android build number',
+    'build.uniqueness': 'Build number uniqueness', 'auth.reference_status': 'App Store Connect file',
+    'signing.team': 'Apple developer team', 'app.version': 'App version',
+    'github.token_environment': 'Fallback GitHub token variable', 'github.authentication': 'Fallback GitHub login',
+    'github.workflow': 'Workflow file', 'github.credentials': 'Hosted credentials',
+    'android.avd': 'Existing AVD name (unsupported)',
+    'vm.shared_host': 'Shared folder on this Mac', 'vm.shared_guest': 'Shared folder in the VM',
+    'vm.shutdown_after_run': 'Shut down VM after the run',
+}
+# Older fallbacks: used only when no GitHub account is chosen.
+LEGACY = {'android.avd', 'vm.shared_host', 'vm.shared_guest', 'github.token_environment', 'github.authentication'}
+
+
+# Environment settings grouped by platform: each page holds what is changed
+# together (a test machine, the version it must run and its GitHub runner).
+ENVIRONMENTS = 'Environments & tools'
+LAYOUT = (
+    ('Tools and runtimes', 'Python', ('tools.desktop_python', 'tools.mobile_python', 'testing.python_version')),
+    ('Tools and runtimes', 'Apple and Android tools', ('tools.xcode', 'tools.android_sdk', 'tools.java')),
+    ('Tools and runtimes', 'Browser tests', ('tools.chrome', 'tools.node', 'tools.node_modules')),
+    ('Tools and runtimes', 'Test machines', ('vm.shutdown_after_run',)),
+    ('Tools and runtimes', 'Manager', ('tools.manager_checkout',)),
+    ('macOS', 'Status', ('host.local.macos', 'host.hosted.macos')),
+    ('macOS', 'This computer', ('testing.macos_local_major',)),
+    ('macOS', 'GitHub-hosted', ('testing.macos_major', 'testing.macos_runner')),
+    ('Windows', 'Status', ('host.local.windows', 'host.hosted.windows')),
+    ('Windows', 'Test machine', ('vm.windows', 'testing.windows_major', 'vm.windows_python_architecture',
+                                 'vm.windows_python_version', 'vm.windows_webengine_wheel',
+                                 'vm.windows_webengine_sha256', 'vm.windows_prepared_reference')),
+    ('Windows', 'GitHub-hosted', ('testing.windows_runner',)),
+    ('Linux', 'Status', ('host.local.linux', 'host.hosted.linux')),
+    ('Linux', 'Test machine', ('vm.fedora_mode', 'vm.fedora', 'testing.fedora_image', 'vm.fedora_container_host')),
+    ('Linux', 'GitHub-hosted', ('testing.linux_runner',)),
+    ('iOS', 'Status', ('host.local.ios', 'host.hosted.ios')),
+    ('iOS', 'Simulators', ('testing.ios_sdk', 'ios.iphone', 'testing.iphone_runtime', 'ios.duo',
+                           'testing.duo_runtime', 'ios.ipad', 'testing.ipad_runtime')),
+    ('iOS', 'GitHub-hosted', ('testing.ios_runner',)),
+    ('Android', 'Status', ('host.local.android', 'host.hosted.android')),
+    ('Android', 'Emulator', ('testing.android_api', 'testing.android_model', 'testing.android_local_abi',
+                             'android.image', 'android.model')),
+    ('Android', 'GitHub-hosted', ('testing.android_github_abi', 'testing.android_runner')),
+)
+PLACEMENT = {name: (page, group, index) for index, (page, group, name) in
+             enumerate((page, group, name) for page, group, names in LAYOUT for name in names)}
+
+
+# Shorter labels once the page and sub-heading give the context.
+PAGE_LABELS = {
+    'tools.desktop_python': 'Desktop Python', 'tools.mobile_python': 'Mobile build Python',
+    'testing.python_version': 'Required Python version', 'tools.node_modules': 'Node modules (Playwright)',
+    'vm.shutdown_after_run': 'Shut down test VMs after each run', 'tools.manager_checkout': 'Local Manager checkout',
+    'testing.macos_local_major': 'macOS version', 'testing.macos_major': 'macOS version',
+    'testing.macos_runner': 'Runner label',
+    'vm.windows': 'Test machine', 'testing.windows_major': 'Windows version',
+    'vm.windows_python_architecture': 'Python architecture', 'vm.windows_python_version': 'Python version',
+    'vm.windows_webengine_wheel': 'WebEngine wheel (ARM64, path in the VM)',
+    'vm.windows_webengine_sha256': 'WebEngine wheel SHA-256', 'vm.windows_prepared_reference': 'Prepared tools reference',
+    'testing.windows_runner': 'Runner label (x64)',
+    'vm.fedora_mode': 'How Fedora runs', 'vm.fedora': 'Test machine', 'testing.fedora_image': 'Fedora version',
+    'vm.fedora_container_host': 'Ubuntu container host', 'testing.linux_runner': 'Runner label (container host)',
+    'testing.ios_sdk': 'Simulator SDK series', 'ios.iphone': 'iPhone simulator', 'testing.iphone_runtime': 'iPhone runtime',
+    'ios.duo': 'iPhone Duo simulator', 'testing.duo_runtime': 'iPhone Duo runtime', 'ios.ipad': 'iPad simulator',
+    'testing.ipad_runtime': 'iPad runtime', 'testing.ios_runner': 'Runner label',
+    'testing.android_api': 'API level', 'testing.android_model': 'Device profile',
+    'testing.android_local_abi': 'Emulator ABI', 'android.image': 'System image (from API level and ABI)',
+    'android.model': 'Emulator model (from device profile)', 'testing.android_github_abi': 'Emulator ABI',
+    'testing.android_runner': 'Runner label',
+}
+SIMULATORS = {'ios.iphone': 'iPhone', 'ios.duo': 'iPhone Duo', 'ios.ipad': 'iPad'}
+
+
+def place(name, entry):
+    if name in PLACEMENT:
+        page, group, index = PLACEMENT[name]
+        entry.update(page=[ENVIRONMENTS, page], group=group, order=index)
+    if name in PAGE_LABELS:
+        entry['label'] = PAGE_LABELS[name]
+    if name.startswith('host.'):
+        entry['label'] = 'This computer' if name.startswith('host.local.') else 'GitHub-hosted'
+    if name in SIMULATORS:
+        # Blank is the normal case: any available simulator of this kind is copied for each run.
+        entry['placeholder'] = 'Automatic · any available ' + SIMULATORS[name] + ' simulator'
+        entry['description'] = ('Blank uses any available ' + SIMULATORS[name] + ' simulator on the runtime below. '
+                                'Enter a simulator name or UDID to always start from that one. '
+                                'Each run works on a disposable copy.')
+    if name in ('build.next_ios', 'build.next_android'):
+        # A per-run preview: shown next to the build number override in Choose work.
+        entry.update(display='run', label='iOS' if name.endswith('ios') else 'Android',
+                     description='Next ' + ('iOS' if name.endswith('ios') else 'Android') + ' build number. '
+                                 'Reserved only when a build starts; local reservations are locked, '
+                                 'other machines need provider verification.')
+    if name == 'build.uniqueness':
+        entry['display'] = 'hidden'
+
+
+def generated_label(name):
+    words = name.split('.', 1)[1].replace('_', ' ').split()
+    text = ' '.join(WORDS.get(word, word) for word in words)
+    return text[:1].upper() + text[1:]
+
+
 def describe_settings(rows):
     from logistics_build.test_environments import DESCRIPTIONS, LABELS
     for name, entry in rows.items():
         if name.startswith('testing.'):
-            entry['description'] = DESCRIPTIONS[name.removeprefix('testing.')] + ' Save edits tracked test-environments.json locally; it never commits, pushes or dispatches.'
+            # Short: the value source line already names the tracked file and GitHub sharing.
+            entry['description'] = DESCRIPTIONS[name.removeprefix('testing.')] + ' Saved in test-environments.json.'
         entry.setdefault('section', SECTIONS.get(name.split('.')[0], 'Capabilities'))
-        entry.setdefault('label', LABELS.get(name.removeprefix('testing.'), name.split('.', 1)[1].replace('_', ' ').capitalize()))
+        entry.setdefault('label', LABELS.get(name.removeprefix('testing.'), generated_label(name)))
+        if name in LABEL_OVERRIDES:
+            entry['label'] = LABEL_OVERRIDES[name]
+        if name in LEGACY:
+            entry['section'] = 'Legacy'
         if name in {'testing.android_local_abi', 'testing.android_github_abi'}:
             entry['choices'] = ('arm64-v8a', 'x86_64')
         if name.startswith('testing.'):
@@ -112,7 +223,7 @@ def describe_settings(rows):
         if name in {'testflight.what_to_test','testflight.external_group','firebase.release_notes','firebase.group',
                     'google_play.release_notes'}:
             entry['section']='Defaults for new runs'
-            entry['description'] += ' This is a saved default; the run screen can override it without changing this profile.'
+            entry['description'] += ' Project default; a preset or run can change it in Choose work.'
         if name in ('testflight.what_to_test', 'firebase.release_notes', 'google_play.release_notes'):
             entry['kind'] = 'multiline'
         if name == 'google_play.track':
@@ -142,4 +253,5 @@ def describe_settings(rows):
             entry['visible_when'] = {'vm.fedora_mode': 'guest'}
         if entry.get('kind') == 'int':
             entry.update(minimum=1, maximum=60 if name.endswith('poll_interval_seconds') else 3600, suffix=' s')
+        place(name, entry)
     return rows

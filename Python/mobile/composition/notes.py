@@ -229,7 +229,7 @@ async def _confirm_save(app):
 async def _choose_type(app):
     from services.documents.authoring.document_dialogs import DocumentTypeDialog
 
-    choices = [('Ⓜ  Markdown', 'md'), ('Canvas', 'canvas'), ('Base', 'base')]
+    choices = [('Ⓜ  Markdown', 'md'), ('Canvas', 'canvas'), ('Base', 'base'), ('Kanban', 'kanban')]
     if app.feature_enabled('notebooks'):
         choices.append(('▧  Remarkable Document', 'rmdoc'))
     return await prompt_choose(app.main_window, DocumentTypeDialog(choices=choices))

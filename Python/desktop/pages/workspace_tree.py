@@ -21,8 +21,8 @@ class WorkspaceTree(qt.QTreeWidget):
         self.setIndentation(20)
         self.setIconSize(qt.QSize(18, 18))
         self.setStyleSheet('''
-            QTreeWidget::item { min-height: 24px; padding: 1px 2px; }
-            QTreeWidget::item:selected { background: palette(alternate-base); color: palette(text);
+            QTreeWidget::item { min-height: 26px; padding: 1px 4px; }
+            QTreeWidget::item:selected { background: palette(accent); color: palette(text);
                                         border-left: 3px solid palette(highlight); }
         ''')
 

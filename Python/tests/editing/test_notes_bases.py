@@ -132,7 +132,7 @@ class BaseTests(unittest.TestCase):
         edited = self.session.command(
             "property", {"row": 0, "column": "state", "value": "Done", "valueType": "text"}
         )
-        self.assertEqual(path.read_bytes(), before.replace(b"state: Active", b'state: "Done"'))
+        self.assertEqual(path.read_bytes(), before.replace(b"state: Active", b'state: Done'))
         self.catalog.invalidate.assert_called_with("Work/C.md")
         row = next(r for r in edited["rows"] if r["name"] == "C.md")
         path.write_text("External edit")

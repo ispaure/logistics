@@ -1,6 +1,6 @@
 """Notes Library's bounded, provider-backed JSON/custom-view compatibility subset.
 
-This is an independent implementation, not an Obsidian plugin host. Authored
+This is an independent implementation and hosts no third-party plugins. Authored
 JavaScript runs in a disposable browser worker; this module owns its read API.
 """
 

@@ -39,20 +39,12 @@ class NotesLibraryPage(DocumentsPage):
         register_document_host(self, destination='notes_library')
 
     def _make_chooser(self, workspace, window=None):
-        panel = qt.QWidget()
-        layout = qt.QVBoxLayout(panel)
-        layout.addStretch()
-        title = qt.QLabel('Notes Library'); title.setObjectName('sectionTitle')
-        layout.addWidget(title)
-        description = qt.QLabel('Open a local folder or an unlocked encrypted copy to read and edit its notes.')
-        description.setWordWrap(True); layout.addWidget(description)
-        button = qt.QPushButton('Open Library')
+        from .landing import NotesLibraryLanding
         from features.application import registry
-        button.setEnabled(registry.is_feature_enabled('notes_library'))
-        button.clicked.connect(lambda: self.choose_library(workspace))
-        layout.addWidget(button)
-        layout.addStretch()
-        panel.open_button = button
+        panel = NotesLibraryLanding(lambda: self.choose_library(workspace),
+                                    lambda row: self.open_recent_library(workspace, row),
+                                    lambda path: self.open_folder(workspace, path))
+        panel.set_enabled(registry.is_feature_enabled('notes_library'))
         self._choosers.add(panel)
         return panel
 
@@ -60,7 +52,29 @@ class NotesLibraryPage(DocumentsPage):
         from features.application import registry
         for panel in tuple(self._choosers):
             if isValid(panel):
-                panel.open_button.setEnabled(registry.is_feature_enabled('notes_library'))
+                panel.set_enabled(registry.is_feature_enabled('notes_library'))
+
+    def open_recent_library(self, workspace, row):
+        """Reopen a recent library at the note last read in it."""
+        from features.application import registry
+        if not registry.is_feature_enabled('notes_library') or self.closing:
+            return None
+        from desktop.document_catalog import reopen
+        with self.creation_scope(workspace):
+            return reopen(row, self.window())
+
+    def open_folder(self, workspace, path):
+        """Open a local folder dropped on the start view."""
+        from features.application import registry
+        if not registry.is_feature_enabled('notes_library') or self.closing:
+            return None
+        from commonUtils.runtime.resources.local import LocalFiles
+        path = Path(path)
+        try:
+            with self.creation_scope(workspace):
+                return self.open_library(lambda: LocalFiles(path), path.name or 'Notes Library')
+        except (OSError, ValueError, PermissionError) as error:
+            qt.QMessageBox.warning(self, 'Open Library', str(error))
 
     def new_document_chooser(self, workspace):
         return self.choose_library(workspace)

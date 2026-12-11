@@ -89,10 +89,10 @@ Include this disclosure in Beta App Review and App Review notes. Generate and at
 Use a fresh run identifier for `RUN_ID`.
 
 ```sh
-python3 -m mobile_build.validation.dataview_review --output tmp/test-results/RUN_ID/app-review/dataview-review.zip
+python3 -m mobile_build.validation.dataview_review --output tmp/evidence/RUN_ID/app-review/dataview-review.zip
 ```
 
-> Notes Library supports limited Dataview-compatible JavaScript. Complete `dataviewjs` blocks run automatically in reading mode, and `dv.view` can execute a library-local script. There is no separate trust prompt. The disposable WebView worker blocks network access and exposes bounded in-library reads. It has no general native or file-write API. The app offers no script marketplace or native executable downloads. Imported or synced local libraries can contain scripts. The app displays generated output alongside the original editable source.
+> Notes Library supports limited data-view JavaScript. Complete `dataviewjs` blocks run automatically in reading mode, and `dv.view` can execute a library-local script. There is no separate trust prompt. The disposable WebView worker blocks network access and exposes bounded in-library reads. It has no general native or file-write API. The app offers no script marketplace or native executable downloads. Imported or synced local libraries can contain scripts. The app displays generated output alongside the original editable source.
 >
 > Launch once. In Files, extract the sample under **On My iPhone/iPad → Logisticks** and keep its `.obsidian` folder. Enable Notes Library in Settings if needed, then open **Home → Your libraries → Notes** and select **Data view review**. In `Home.md`, expect “Inline script complete”, “Review pencils” quantity 7 and “Reusable view complete”. Inspect `views/inventory.js`, change quantity to 9 in `data/items.json`, and reopen the note. Expect quantity 9 with the original Markdown script intact. `Blocked read.md` shows the rejected out-of-library read. Settings → About → Open-source licenses retains the upstream MIT acknowledgement.
 

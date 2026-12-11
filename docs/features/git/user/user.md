@@ -82,7 +82,7 @@ mainline parent when cherry-picking or reverting.
 
 ## Git preferences
 
-Open **Settings → Feature settings → Git** or **More… → Git preferences…**.
+Open **Settings → Features → Git** or **More… → Git preferences…**.
 **Options** controls refresh, pull strategy, previews and staging. Switch between
 software defaults and personal settings. Use **↶** to clear a personal override.
 

@@ -142,11 +142,11 @@ class Projection:
         if order is not None and (not isinstance(order, list) or len(order) > 256):
             raise ValueError("Unsupported group order.")
         if view.get("summaries"):
-            self.errors.add("Column summaries are available in Obsidian.")
+            self.errors.add("Column summaries are kept in the file but not shown.")
         if view.get("type", "table") not in ("table", "list", "cards"):
             self.errors.add("Showing this layout as a table. Its layout settings are preserved.")
         if view.get("type") == "cards" and view.get("image"):
-            self.errors.add("Cover images are available in Obsidian.")
+            self.errors.add("Cover images are kept in the file but not shown.")
         filters = [filter_tree(scope["filters"]) for scope in (data, view) if "filters" in scope]
         formulas = {}
         if not isinstance(data.get("formulas", {}), Mapping):

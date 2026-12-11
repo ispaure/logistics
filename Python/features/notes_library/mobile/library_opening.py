@@ -25,6 +25,7 @@ from toga.style import Pack
 from toga.style.pack import COLUMN
 from commonUtils.runtime.operations import OperationCancelled, check_cancelled
 from commonUtils.ui.native.inline_html import set_inline_html
+from ..kanban import is_kanban
 from ..notes import MAX_PREVIEW_HTML, MARKDOWN, document_kind
 from ..dataview import ViewPlan, view_plan
 from ..dataview_script import worker_policy
@@ -336,6 +337,10 @@ class LibraryDocuments:
                 if kind != 'markdown':
                     self.page_loading.finish()
                     return await self._open_other_document(path, kind, epoch=epoch, remember=remember)
+            if is_kanban(data):
+                from .library_kanban import LibraryKanban
+                self.page_loading.finish()
+                return await self.open_embedded(path, LibraryKanban.open, remember=remember, epoch=epoch)
 
             base = READER_BASE + uuid4().hex + '/'
             prepared = await asyncio.to_thread(self._prepare_markdown, path, base, data,
@@ -573,7 +578,9 @@ class LibraryDocuments:
             videos[key] = target
             return 'video/mp4', VideoPlaceholder(key)
 
-        html = self.browser.host.preview(text, image_source=media)
+        from ..property_types import load_property_types
+        types = load_property_types(self.browser.library, writable=False, cancelled=cancelled)
+        html = self.browser.host.preview(text, image_source=media, properties=True, property_types=types)
         html = self.data_view_html(html, active=active, base=base)
         def video_button(match):
             key = match[1]

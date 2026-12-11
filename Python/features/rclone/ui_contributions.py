@@ -196,12 +196,6 @@ def _open_push_workflow(data=None, parent=None):
     return dialog.exec()
 
 
-def _create_page(parent=None):
-    from features.rclone.ui.page import RclonePage
-
-    return RclonePage(parent=parent)
-
-
 def _push_settings(parent=None):
     from features.rclone.transfers.ui.push_settings import PushSettings
     return PushSettings(parent)
@@ -245,14 +239,7 @@ def get_contributions() -> Feature:
             )
         ],
         settings=[
-            SettingsContribution(
-                name='Credential packages',
-                settings_id='credentials',
-                create_widget=_create_page,
-                order=10,
-                separate_tab=True,
-                scope="personal",
-            ),
+            # Credential packages live under Settings › Accounts & connections › Cloud credentials.
             SettingsContribution('Push exclusions', 'push_exclusions', _push_settings, order=15, scope='personal'),
             SettingsContribution(
                 'Software downloads', 'software_downloads', _software_settings_note,

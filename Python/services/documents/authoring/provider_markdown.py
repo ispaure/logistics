@@ -362,7 +362,8 @@ class ProviderMarkdown:
                 self.source.value = text
         try:
             formatted = FormattedMarkdownInput(changed, font_size=self.host.font_size(),
-                stylesheet=self.host.stylesheet(), image_source=lambda: self.host.image_source(self.host.reader()), private=self.private, presentation=self.host.presentation)
+                stylesheet=self.host.stylesheet(), image_source=lambda: self.host.image_source(self.host.reader()), private=self.private, presentation=self.host.presentation,
+                properties=True)
         except ValueError as error:
             self.host.error(str(error))
             if self.edit_mode is not None:

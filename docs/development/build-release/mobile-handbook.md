@@ -110,7 +110,7 @@ Use a fresh run identifier for `RUN_ID`.
 
 ```sh
 python -m mobile_build.validation.duo_pose_tools --app '/absolute/path/Logistics Mobile.app' \
-  --device DUO_UDID --output tmp/test-results/RUN_ID/duo-outer-review
+  --device DUO_UDID --output tmp/evidence/RUN_ID/duo-outer-review
 ```
 
 The helper creates and removes `io.github.ispaure.logisticsduofoldqa` and saves diagnostics to a new output directory. Choose flat and partially folded interior poses in Device Hub, tall and wide, and use `--pose-sweep`. Use `--observe-folds --timeout 1800` to verify the retained comic route and logical page across all six observed states. That continuity result covers the comic only. See [platform checks](../testing/platform-checks.md#parallel-native-ios-validation).

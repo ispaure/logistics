@@ -18,7 +18,7 @@ with a Manager scratch path and a separate evidence output path for desktop
 folder opening, navigation and rename.
 
 Run `mobile_build.validation.file_drag_ios` with `--output` under
-`tmp/test-results/` to exercise real hold-and-drag gestures on an owned iPhone
+`tmp/evidence/` to exercise real hold-and-drag gestures on an owned iPhone
 simulator. The probe verifies folder entry and checks that the file and folder
 contents survived the move in List and Tiles.
 

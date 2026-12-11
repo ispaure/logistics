@@ -202,7 +202,8 @@ $version=& $p.python -c 'import json,platform,sysconfig,struct,sys;print(json.du
             result['public_tool_cache_retained'] = reuse_prepared
 
         lifecycle.collect(
-            lambda: guest.collect([reports, source + '/test-results', source + '/tmp/test-results/test-timings'],
+            lambda: guest.collect([reports, source + '/test-results', source + '/tmp/test-results/test-timings',
+                                   source + '/tmp/evidence/test-timings'],
                                   args.results / 'guest'),
             args.results / 'guest' / reports / 'manager/result.json',
             cleanup)

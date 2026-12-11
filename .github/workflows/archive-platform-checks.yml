@@ -42,7 +42,7 @@ permissions:
 
 env:
   LOGISTICS_REUSE_TEST_RESULTS: ${{ inputs.reuse_test_results || 'on' }}
-  LOGISTICS_PLATFORM_RESULTS: tmp/test-results/desktop-${{ github.run_id }}-${{ github.run_attempt }}
+  LOGISTICS_PLATFORM_RESULTS: tmp/evidence/desktop-${{ github.run_id }}-${{ github.run_attempt }}
 
 concurrency:
   group: platform-checks-${{ github.workflow }}-${{ github.event_name == 'workflow_dispatch' && github.run_id || github.event.pull_request.number || github.ref }}

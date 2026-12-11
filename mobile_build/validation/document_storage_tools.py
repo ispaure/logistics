@@ -636,6 +636,14 @@ def _observe_ios_probe(client, device, bundle, cache, output, env, entry_point, 
                 raise RuntimeError(result.stderr.decode(errors='replace')[-2000:])
             request.unlink()
             (cache / 'notes-touch-done').touch()
+        # Any probe may ask for a simulator screenshot: in-app window captures
+        # omit WKWebView content. The request names the PNG, letters and dashes only.
+        screen_request = cache / 'viewer-layout/screen-capture-request'
+        if screen_request.exists():
+            name = re.sub(r'[^a-z0-9-]', '', screen_request.read_text().strip().lower())[:60] or 'screen'
+            client.invoke('io', device, 'screenshot', str(output / (name + '.png')))
+            screen_request.unlink()
+            (cache / 'viewer-layout/screen-capture-done').touch()
         if result_name == 'logistics-native-ui-result.json' and time.monotonic() >= next_progress:
             next_progress = time.monotonic() + 30
             timings = cache / 'logistics-native-ui-timings.json'
@@ -1181,7 +1189,7 @@ def _observe_android_probe(emulator, record, serial, bundle, output, env, entry_
 
 def _collect_android_probe(emulator, serial, bundle, output, env, entry_point, result_name, *,
                            memory_probe, ink_probe):
-    if entry_point.endswith(('.dataview_probe', '.viewer_layout_probe', '.control_center_probe', '.rclone_transfer_probe', '.notes_library_probe', '.notes_workspace_probe', '.notes_audit_probe', '.notes_markdown_feedback_probe', '.documentation_header_probe', '.android_header_probe')):
+    if entry_point.endswith(('.dataview_probe', '.kanban_probe', '.viewer_layout_probe', '.control_center_probe', '.rclone_transfer_probe', '.notes_library_probe', '.notes_workspace_probe', '.notes_audit_probe', '.notes_markdown_feedback_probe', '.documentation_header_probe', '.android_header_probe')):
         import io
         import tarfile
         archive = subprocess.run([str(emulator.adb), '-s', serial, 'exec-out',
@@ -1324,7 +1332,7 @@ def main():
     parser.add_argument('--output', required=True, type=Path)
     parser.add_argument('--source-root', type=Path, default=REPO,
                         help='Validate a manager-owned source snapshot using this checkout’s native templates.')
-    parser.add_argument('--probe', choices=('comic-guidance', 'workspace-edges', 'mobile-feedback', 'documents-search', 'filename-search', 'documents-hub', 'file-transfer', 'notes-dataview', 'notes-audit', 'notes-library', 'notes-workspace', 'rclone-transfer', 'download-recovery', 'file-drag', 'markdown-typography', 'chat-laptop', 'chat-settings', 'notes-search', 'chat-notes-feedback', 'notebook-laptop', 'notebook-geometry', 'editor-keyboard', 'hardware-input', 'storage', 'reader-space', 'reader-appearance', 'viewer-layout', 'reader-title', 'unified-progress', 'unified-progress-video', 'video-chapters', 'recent-deletion', 'notebook', 'documents', 'localcrypt', 'workspace-move', 'notes-folders', 'folder-feedback', 'notes-markdown-feedback', 'links-images-voices', 'speech-playback', 'playlist-speech', 'native-suite', 'rotation-crash', 'first-tap', 'storage-selector', 'notes-fullscreen', 'notes-drawers', 'notes-header', 'documentation-header', 'android-header', 'sync-status', 'control-center', 'creation', 'features', 'pdf-annotation', 'notebook-input', 'notebook-rapid-ink', 'notebook-memory', 'notebook-soak', 'notebook-load', 'boox-raw-ink', 'boox-preview', 'boox-sd-write'), default='storage')
+    parser.add_argument('--probe', choices=('comic-guidance', 'workspace-edges', 'mobile-feedback', 'documents-search', 'filename-search', 'documents-hub', 'file-transfer', 'notes-dataview', 'notes-kanban', 'notes-audit', 'notes-library', 'notes-workspace', 'rclone-transfer', 'download-recovery', 'file-drag', 'markdown-typography', 'chat-laptop', 'chat-settings', 'notes-search', 'chat-notes-feedback', 'notebook-laptop', 'notebook-geometry', 'editor-keyboard', 'hardware-input', 'storage', 'reader-space', 'reader-appearance', 'viewer-layout', 'reader-title', 'unified-progress', 'unified-progress-video', 'video-chapters', 'recent-deletion', 'notebook', 'documents', 'localcrypt', 'workspace-move', 'notes-folders', 'folder-feedback', 'notes-markdown-feedback', 'links-images-voices', 'speech-playback', 'playlist-speech', 'native-suite', 'rotation-crash', 'first-tap', 'storage-selector', 'notes-fullscreen', 'notes-drawers', 'notes-header', 'documentation-header', 'android-header', 'sync-status', 'control-center', 'creation', 'features', 'pdf-annotation', 'notebook-input', 'notebook-rapid-ink', 'notebook-memory', 'notebook-soak', 'notebook-load', 'boox-raw-ink', 'boox-preview', 'boox-sd-write'), default='storage')
     parser.add_argument('--retain-build', action='store_true', help='Pin this managed QA build for reruns; caller must remove the pin and workspace afterward.')
     parser.add_argument('--device', help='Explicit connected Android serial; QA app is removed afterward')
     parser.add_argument('--sd-recovery', action='store_true', help='Verify safe SD replacement and restart recovery.')
@@ -1464,6 +1472,9 @@ def main():
         if args.probe == 'notes-dataview':
             creation_profile = dict(bundle='io.github.ispaure.logisticsnotebookqa',
                 entry_point='tests.logisticsmobile.dataview_probe', result_name='dataview-result.json')
+        if args.probe == 'notes-kanban':
+            creation_profile = dict(bundle='io.github.ispaure.logisticsnotebookqa',
+                entry_point='tests.logisticsmobile.kanban_probe', result_name='kanban-result.json')
         if args.probe == 'rclone-transfer':
             creation_profile = dict(bundle='io.github.ispaure.logisticsnotebookqa',
                 entry_point='tests.logisticsmobile.rclone_transfer_probe', result_name='rclone-transfer-result.json')

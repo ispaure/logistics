@@ -58,7 +58,7 @@ Use a fresh output directory and repeat with `android` for the shared route.
 
 ```sh
 python -m mobile_build.validation.document_storage_tools ios --probe reader-appearance \
-  --output tmp/test-results/RUN_ID/ios
+  --output tmp/evidence/RUN_ID/ios
 ```
 
 The probe covers changed settings, unchanged Apply, Back, page input, and

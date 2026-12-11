@@ -114,6 +114,7 @@ class FoldersPage(pyside.QWidget):
         self.detail_scroll = pyside.resizable_scroll_area(framed=False)
         self.info_scroll = pyside.resizable_scroll_area(framed=False)
         self.details_tabs = pyside.QTabWidget()
+        self.details_tabs.setDocumentMode(True)
         self.details_tabs.setAccessibleName('Workspace details')
         self.details_tabs.addTab(self.info_scroll, 'Info')
         self.details_tabs.addTab(self.detail_scroll, 'Actions')
@@ -129,9 +130,15 @@ class FoldersPage(pyside.QWidget):
         root_layout.setSpacing(0)
 
         left_widget = pyside.QWidget()
+        # The source column is a sidebar: its list sits on the window colour.
+        left_widget.setProperty('sidebar', True)
         left_layout = pyside.QVBoxLayout(left_widget)
-        left_layout.setContentsMargins(0, 0, 0, 0)
+        left_layout.setContentsMargins(8, 0, 8, 8)
         left_layout.setSpacing(6)
+        for tabs in (self.local_source_tabs, self.cloud_source_tabs):
+            # Second-level sources read as a segmented switch, not another tab row.
+            tabs.setProperty('segmented', True)
+            tabs.setDrawBase(False)
 
         source_font = self.credential_label.font()
         source_font.setBold(True)
@@ -151,7 +158,7 @@ class FoldersPage(pyside.QWidget):
         credential_row.addWidget(self.refresh_button)
         left_layout.addLayout(credential_row)
         self.folder_list_panel = pyside.QFrame()
-        self.folder_list_panel.setFrameShape(pyside.QFrame.Shape.StyledPanel)
+        self.folder_list_panel.setFrameShape(pyside.QFrame.Shape.NoFrame)
         self.folder_tree.setFrameShape(pyside.QFrame.Shape.NoFrame)
         folder_list_layout = pyside.QVBoxLayout(self.folder_list_panel)
         folder_list_layout.setContentsMargins(0, 0, 0, 0)
@@ -616,16 +623,11 @@ class FoldersPage(pyside.QWidget):
 
     def _add_rclone(self):
         from desktop.settings.window import open_settings
-        page = open_settings(self.window(), category='feature:rclone')
+        page = open_settings(self.window(), category='accounts:cloud')
         page.scope_selector.setCurrentIndex(page.scope_selector.findData('personal'))
-        feature = page.panels.get('feature:rclone')
-        if feature is not None:
-            widget = feature.custom.get('credentials')
-            if widget is not None:
-                for tabs in feature.findChildren(pyside.QTabWidget):
-                    if tabs.indexOf(widget) >= 0:
-                        tabs.setCurrentWidget(widget)
-                widget.import_button.setFocus()
+        panel = page.panels.get('accounts:cloud')
+        if panel is not None:
+            panel.page.import_button.setFocus()
 
     @staticmethod
     def _server_record(entry):

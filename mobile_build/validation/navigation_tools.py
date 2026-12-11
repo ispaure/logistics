@@ -215,11 +215,11 @@ def main(argv=None):
     parser.add_argument('--ios', action='store_true', help='Exercise an installed Apple test-mode app')
     parser.add_argument('--workspace', action='store_true', help='Exercise the actual two-document workspace instead of the foundation fixture')
     parser.add_argument('--output', type=Path,
-                        help='Report directory (default: a fresh directory under tmp/test-results/navigation)')
+                        help='Report directory (default: a fresh directory under tmp/evidence/navigation)')
     args = parser.parse_args(argv)
     output = args.output
     if output is None:
-        reports = Path(__file__).resolve().parents[2] / 'tmp/test-results/navigation'
+        reports = Path(__file__).resolve().parents[2] / 'tmp/evidence/navigation'
         reports.mkdir(parents=True, exist_ok=True)
         platform = 'ios' if args.ios else 'android'
         probe = 'workspace' if args.workspace else 'lifecycle'

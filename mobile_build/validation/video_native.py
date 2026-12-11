@@ -98,7 +98,7 @@ def main():
     owner = ROOT / 'Python/features/video/mobile'
     source = (owner / 'ios/VideoPlayer.m' if args.platform == 'ios'
               else owner / 'android/io/github/ispaure/logistics/video/VideoPlayer.java')
-    report = ROOT / 'tmp/test-results/media' / f'{args.platform}-api-compile.json'
+    report = ROOT / 'tmp/evidence/media' / f'{args.platform}-api-compile.json'
     report.parent.mkdir(parents=True, exist_ok=True)
     report.write_text(json.dumps(dict(status='passed', scope='native SDK API compile only',
         platform=args.platform, checked_at=datetime.now(timezone.utc).isoformat(),

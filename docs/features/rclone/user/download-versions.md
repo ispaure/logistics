@@ -2,7 +2,7 @@
 
 ## Rclone download versions
 
-**Settings → rclone** exposes `Python/features/rclone/config.ini`, with one section
+**Settings → Features → rclone** exposes `Python/features/rclone/config.ini`, with one section
 per supported operating system and architecture. These values override rclone's
 entries in `Python/software_manifest.json`; missing override fields use the manifest.
 Other software continues to use the manifest directly.

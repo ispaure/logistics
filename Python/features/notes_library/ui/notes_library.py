@@ -91,8 +91,14 @@ class NotesLibraryWindow(LibraryPanels, DocumentPresentation, qt.QMainWindow):
                                       if not self.tree.rename_click else None)
         sidebar = qt.QWidget()
         side = qt.QVBoxLayout(sidebar)
-        side.setContentsMargins(0, 0, 0, 0)
-        side.addWidget(qt.QLabel('Notes Library · File names'))
+        side.setContentsMargins(12, 8, 8, 8)
+        side.setSpacing(8)
+        self.library_title = qt.QLabel(label)
+        self.library_title.setToolTip('Notes Library · File names')
+        title_font = self.library_title.font()
+        title_font.setBold(True)
+        self.library_title.setFont(title_font)
+        side.addWidget(self.library_title)
         self.note_controls = qt.QWidget()
         note_controls = qt.QHBoxLayout(self.note_controls)
         note_controls.setContentsMargins(0, 0, 0, 0)
@@ -109,6 +115,7 @@ class NotesLibraryWindow(LibraryPanels, DocumentPresentation, qt.QMainWindow):
             button.setToolTip(label)
         self.collapse_button.clicked.connect(self.tree.collapseAll)
         self.rename_button = qt.QPushButton('Rename…')
+        self.rename_button.setFlat(True)
         self.file_actions_button = qt.QToolButton()
         self.file_actions_button.setText('…')
         self.file_actions_button.setAccessibleName('Selection actions')
@@ -117,7 +124,6 @@ class NotesLibraryWindow(LibraryPanels, DocumentPresentation, qt.QMainWindow):
         self.new_note_button.clicked.connect(self.new_note)
         self.new_folder_button.clicked.connect(lambda: self.new_entry(folder=True))
         self.rename_button.clicked.connect(self.rename_entry)
-        note_controls.addStretch()
         for button in (self.new_note_button, self.new_folder_button, self.collapse_button, self.rename_button, self.file_actions_button):
             note_controls.addWidget(button)
         note_controls.addStretch()
@@ -372,7 +378,8 @@ class NotesLibraryWindow(LibraryPanels, DocumentPresentation, qt.QMainWindow):
         for title, extension, icon in [('Remarkable Document', 'rmdoc', qt.QStyle.StandardPixmap.SP_FileDialogDetailedView),
                                        ('Markdown', 'md', qt.QStyle.StandardPixmap.SP_FileIcon),
                                        ('Canvas', 'canvas', qt.QStyle.StandardPixmap.SP_FileDialogContentsView),
-                                       ('Base', 'base', qt.QStyle.StandardPixmap.SP_FileDialogListView)]:
+                                       ('Base', 'base', qt.QStyle.StandardPixmap.SP_FileDialogListView),
+                                       ('Kanban', 'kanban', qt.QStyle.StandardPixmap.SP_FileDialogInfoView)]:
             action = menu.addAction(self.style().standardIcon(icon), title)
             from features.application import registry
             action.setEnabled(extension != 'rmdoc' or registry.is_feature_enabled('notebooks'))

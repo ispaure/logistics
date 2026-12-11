@@ -23,7 +23,7 @@ QWidget#gitWorkspace QHeaderView::section { padding: 3px 6px; }
 QWidget#gitWorkspace QWidget#gitSidebar { background: palette(alternate-base); }
 QWidget#gitWorkspace QWidget#gitSidebar QTreeWidget { background: transparent; border: none; }
 QWidget#gitWorkspace QWidget#gitSidebar QTreeWidget::item { padding: 4px 6px; }
-QWidget#gitWorkspace QWidget#gitSidebar QTreeWidget::item:selected { background: palette(highlight); color: palette(highlighted-text); }
+QWidget#gitWorkspace QWidget#gitSidebar QTreeWidget::item:selected { background: palette(accent); color: palette(text); }
 QWidget#gitWorkspace QWidget#gitToolbar QToolButton { padding: 4px; border: none; }
 QWidget#gitWorkspace QTabWidget::pane { border: none; }
 QWidget#gitWorkspace QTabBar::tab { padding: 4px 16px; }

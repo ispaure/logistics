@@ -34,7 +34,7 @@ Ordinary EPUB 2 and 3 text books support nested contents, internal links and ima
 
 ## Reading defaults
 
-**Appearance & shared controls → Styling** sets the reading font and size shared with Markdown. **Feature settings → Books & Comics → Options** controls spacing, width, theme and Remember Position. **Aa** saves personal overrides, and **↶** restores inheritance.
+**Appearance → Styling** sets the reading font and size shared with Markdown. **Features → Books & Comics → Options** controls spacing, width, theme and Remember Position. **Aa** saves personal overrides, and **↶** restores inheritance.
 
 ## If a book will not open
 

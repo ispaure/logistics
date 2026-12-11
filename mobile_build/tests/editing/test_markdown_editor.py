@@ -139,6 +139,45 @@ class MarkdownDocumentTests(unittest.TestCase):
         self.assertEqual(len(changes), 2)
         self.assertEqual(editor._blocks, ())
 
+    def test_property_bridge_patches_only_the_yaml_prefix(self):
+        import json
+        from unittest.mock import AsyncMock, patch
+        from commonUtils.formats.markdown.property_editing import PropertyTypes
+        from services.documents.authoring.markdown_editor import FormattedMarkdownInput
+        changes, opened = [], []
+        types = PropertyTypes()
+        editor = FormattedMarkdownInput(changes.append, properties=True, property_types=types,
+                                        open_link=opened.append)
+        source = '---\ntitle: Old\ntags:\n  - a\n---\n# Body\n\nUntouched\n'
+        async def exercise():
+            with patch.object(editor.view, 'evaluate_javascript', new=AsyncMock()) as script:
+                editor.load(source)
+                self.assertEqual(editor._blocks[0], '---\ntitle: Old\ntags:\n  - a\n---\n')
+                def send(edits):
+                    editor.navigate(None, editor.bridge + '?property=' + quote(json.dumps(edits), safe=''))
+                send([{'op': 'set', 'name': 'tags', 'kind': 'tags', 'value': ['a', 'b']},
+                      {'op': 'add', 'name': 'due', 'kind': 'date'}])
+                self.assertEqual(changes[-1], '---\ntitle: Old\ntags:\n  - a\n  - b\ndue:\n---\n# Body\n\nUntouched\n')
+                self.assertEqual(types.get('due'), 'date')
+                # Body patches built afterwards keep the edited YAML prefix.
+                editor.navigate(None, editor.bridge + '?patch=' + quote(json.dumps(
+                    dict(revision=1, changes=[[1, '# Edited\n\n']])), safe=''))
+                self.assertTrue(changes[-1].startswith('---\ntitle: Old\ntags:\n  - a\n  - b\ndue:\n---\n# Edited'))
+                count = len(changes)
+                send([{'op': 'rename', 'name': 'title', 'to': 'tags'}])
+                self.assertEqual(len(changes), count)
+                await asyncio.sleep(0)
+                self.assertIn('already exists', script.await_args.args[0])
+                editor.navigate(None, editor.bridge + '?open=' + quote('Aviation.md'))
+                self.assertEqual(opened, ['Aviation.md'])
+        import asyncio
+        loop = asyncio.new_event_loop()
+        try:
+            loop.run_until_complete(exercise())
+        finally:
+            loop.close()
+        editor.dispose()
+
     def test_code_and_unicode_line_separators_keep_correct_source_ranges(self):
         source = '# Heading\r\n\r\nText with \u2028 separator\r\n\r\n```html\r\n<tag>$5 [0]</tag>\r\n```\r\n'
         blocks = editor_blocks(source)

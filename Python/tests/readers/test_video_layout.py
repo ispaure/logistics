@@ -66,7 +66,7 @@ class DockedVideoTests(QtTestCase):
 
     def check_panel_layouts(self, sizes):
         from logistics_build.build_retention import scratch
-        evidence = Path(__file__).resolve().parents[3] / 'test-results/video-docked-layout'
+        evidence = Path(__file__).resolve().parents[3] / 'tmp/evidence/video-docked-layout'
         evidence.mkdir(parents=True, exist_ok=True)
         with scratch() as root:
             window = self.make_player(root)
@@ -125,7 +125,7 @@ class DockedVideoTests(QtTestCase):
     def test_default_vlc_surface_renders_inside_small_docked_windows(self):
         from logistics_build.build_retention import scratch
         from features.video.ui.vlc_backend import VLCPlayback
-        evidence = Path(__file__).resolve().parents[3] / 'test-results/video-docked-layout'
+        evidence = Path(__file__).resolve().parents[3] / 'tmp/evidence/video-docked-layout'
         evidence.mkdir(parents=True, exist_ok=True)
         with scratch() as root:
             window = self.make_player(root, backend_factory=lambda owner: VLCPlayback(owner, interactive=False))

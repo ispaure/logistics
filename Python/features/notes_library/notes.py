@@ -21,7 +21,15 @@ MARKDOWN = {'.md', '.markdown'}
 TEXT = {'.json', '.jsonc', '.js', '.mjs', '.cjs', '.css', '.txt', '.csv',
         '.yaml', '.yml', '.toml', '.ini', '.xml', '.html', '.py', '.ts'}
 DOCUMENTS = MARKDOWN | TEXT | {'.rmdoc', '.canvas', '.base'}
-DOCUMENT_LABELS = {'md': 'Markdown', 'rmdoc': 'Remarkable Document', 'canvas': 'Canvas', 'base': 'Base'}
+DOCUMENT_LABELS = {'md': 'Markdown', 'rmdoc': 'Remarkable Document', 'canvas': 'Canvas', 'base': 'Base',
+                   'kanban': 'Kanban'}
+# Document types stored with another type's filename suffix.
+DOCUMENT_SUFFIXES = {'kanban': 'md'}
+
+
+def document_suffix(kind):
+    """The filename extension a creatable document type is saved with."""
+    return DOCUMENT_SUFFIXES.get(kind, kind)
 MAX_NOTE = 16 * 1024 * 1024
 MAX_NOTE_IMAGES = 48 * 1024 * 1024
 MAX_RENDERED_HTML = 96 * 1024 * 1024
@@ -337,9 +345,10 @@ class NotesLibrary:
         name = document_name(name)
         if extension not in DOCUMENT_LABELS:
             raise ValueError('Choose a supported Notes Library document type.')
-        suffixes = MARKDOWN if extension == 'md' else {'.' + extension}
+        suffix = document_suffix(extension)
+        suffixes = MARKDOWN if suffix == 'md' else {'.' + suffix}
         if PurePosixPath(name).suffix.lower() not in suffixes:
-            name += '.' + extension
+            name += '.' + suffix
         path = self.contained(posixpath.join(self.root if parent is None else parent, name))
         data, limit = b'', MAX_NOTE
         if extension == 'rmdoc':
@@ -352,6 +361,9 @@ class NotesLibrary:
         elif extension == 'base':
             from .bases import NEW_BASE
             data = NEW_BASE
+        elif extension == 'kanban':
+            from .kanban import NEW_KANBAN
+            data = NEW_KANBAN
         DocumentResource.publish(self.provider, path, data, max_bytes=limit, cancelled=cancelled)
         return path
 

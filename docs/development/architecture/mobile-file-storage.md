@@ -99,10 +99,10 @@ cleans cancelled or expired staging, and startup prunes stale copies.
 
 Run `python3 dev.py test mobile test_document_menus.py` for item ownership and
 protected staging. Run `python -m mobile_build.validation.outbound_android
---output tmp/test-results/<run-id>` in the mobile tooling environment for
+--output tmp/evidence/<run-id>` in the mobile tooling environment for
 the Android share sheet, generated receiver, exact bytes and expiration.
 Use `python -m mobile_build.validation.outbound_ios --output
-tmp/test-results/<run-id>` in the same environment for the iPhone share
+tmp/evidence/<run-id>` in the same environment for the iPhone share
 sheet, separate Share extension, exact bytes and staged-copy cleanup.
 
 ## iOS shared Local storage

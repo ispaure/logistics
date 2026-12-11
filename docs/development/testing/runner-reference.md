@@ -120,7 +120,7 @@ successful coverage.
 
 ## Timing reports and fixtures
 
-Standalone Python regression runs save per-environment JSON in `tmp/test-results/test-timings/`.
+Standalone Python regression runs save per-environment JSON in `tmp/evidence/test-timings/`.
 The desktop platform runner puts these reports alongside the other evidence for its run.
 Direct runners accept `--report PATH`. File times include imports and fixture/process
 overhead. Case times include case setup and cleanup. Reports checkpoint completed
@@ -170,7 +170,7 @@ For an isolated order audit:
 Use a fresh run identifier for `RUN_ID`.
 
 ```sh
-PYTHONPATH=Python:. .venv/bin/python Python/tests/run_regressions.py Python/tests --isolate-modules --order random --seed 7 --report tmp/test-results/RUN_ID/order-audit.json
+PYTHONPATH=Python:. .venv/bin/python Python/tests/run_regressions.py Python/tests --isolate-modules --order random --seed 7 --report tmp/evidence/RUN_ID/order-audit.json
 ```
 
 Use `--order reverse` for a reverse audit. Both reorder within stages and preserve

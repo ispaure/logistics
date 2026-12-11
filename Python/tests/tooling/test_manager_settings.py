@@ -197,4 +197,7 @@ class ManagerSettingsTests(unittest.TestCase):
         self.assertTrue(rows['vm.shared_guest']['read_only'])
         self.assertIn('not used',rows['vm.shared_host']['origin'])
         self.assertFalse(rows['android.avd']['read_only'])
-        self.assertIn('leave empty',rows['android.avd']['label'])
+        # Labelled as unsupported and filed under Legacy; its help still says to leave it empty.
+        self.assertIn('unsupported',rows['android.avd']['label'])
+        self.assertIn('Leave empty',rows['android.avd']['description'])
+        self.assertEqual({rows[name]['section'] for name in ('android.avd','vm.shared_host','vm.shared_guest')},{'Legacy'})

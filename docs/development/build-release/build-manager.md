@@ -4,7 +4,7 @@ Use the [operator guide](operator/setup.md) for installation and plan review. Lo
 
 ## Dedicated test-machine settings
 
-The manager uses a private profile per checkout. First Save copies legacy local values into it. CLI tools honor `LOGISTICS_MANAGER_PROFILE`. Explicit machine selectors win. For empty Fedora/Windows selectors the bridge verifies the manager's ownership receipt and Parallels registration without starting the VM. Save records the detected UUID. Resolve missing/conflicting ownership in Setup → Test machines.
+The manager uses a private profile per checkout. First Save copies legacy local values into it. CLI tools honor `LOGISTICS_MANAGER_PROFILE`. Explicit machine selectors win. For empty Fedora/Windows selectors the bridge verifies the manager's ownership receipt and Parallels registration without starting the VM. Save records the detected UUID. Resolve missing/conflicting ownership in Manager settings → Test machines.
 
 ## Implemented operations and extension points
 
@@ -28,7 +28,7 @@ The executor publishes atomic `result.json`, redacted logs and artifact hashes. 
 
 ## Validation and local outputs
 
-Integration contracts live in `Python/tests/tooling/` and `mobile_build/tests/tooling/`. Full scopes retain both owners' complete inventories as applicable. Qualify SDK changes separately with `python -m build_manager.contracts` in the SDK environment. See [platform checks](../testing/platform-checks.md) for native acceptance. Store new repository-local plans and receipts under ignored `tmp/test-results/<run-id>/`. Snapshots and counters use `mobile_build/.tools/build-manager/`. Keep signing material and personal settings private.
+Integration contracts live in `Python/tests/tooling/` and `mobile_build/tests/tooling/`. Full scopes retain both owners' complete inventories as applicable. Qualify SDK changes separately with `python -m build_manager.contracts` in the SDK environment. See [platform checks](../testing/platform-checks.md) for native acceptance. Store new repository-local plans and receipts under ignored `tmp/evidence/<run-id>/`. Snapshots and counters use `mobile_build/.tools/build-manager/`. Keep signing material and personal settings private.
 
 ## Local macOS acceptance
 
@@ -129,7 +129,7 @@ those layouts, preview with `python -m logistics_build.build_retention --coalesc
 Add `--apply` to coalesce the verified copies. Different packages, active runs,
 pinned runs and files on volumes without clone support keep their existing storage.
 
-New independent Android Debug and supported iOS Build recipes use `tmp/build/mobile/<platform>/`. Source snapshots use `tmp/build/snapshots/`, run workspaces `tmp/build/workspaces/` and verification copies `tmp/build/verification/`. Older and mixed-signing recipes can use `mobile_build/.tools/build-manager/workspaces/devices/`; old iOS runners can build in snapshots. Retention still reuses and retires snapshots and runs under the legacy `mobile_build/.tools/build-manager/` roots. Known compiler caches also use `tmp/cache/compiler/` and marked legacy roots. Keep artifact references with their actual workspace. Replan expired inputs.
+New device recipes of every signing mode, including shared-release and mixed-signing groups, use `tmp/build/mobile/<platform>/`. Source snapshots use `tmp/build/snapshots/`, run workspaces `tmp/build/workspaces/` and verification copies `tmp/build/verification/`. Old iOS runners can build in snapshots. Nothing new is written under the legacy `mobile_build/.tools/build-manager/snapshots/` or `workspaces/` roots; retention still reads and retires anything found there. Legacy snapshots and Android emulator runs get no three-newest slot, because nothing new lands there; they expire by age and budget once their pins and workflow holds allow it. Known compiler caches also use `tmp/cache/compiler/` and marked legacy roots. Keep artifact references with their actual workspace. Replan expired inputs.
 
 From the repository root:
 
@@ -144,7 +144,7 @@ Save recovery material first. Explicitly enroll reviewed disposable directories 
 python -m logistics_build.build_retention --scratch /absolute/path/to/python /absolute/path/to/probe.py --output '{workspace}'
 ```
 
-Copy needed evidence to ignored `tmp/test-results/<run-id>/` before exit. New marked scratch runs live in `tmp/runs/scratch/`; marked legacy runs keep their original paths. Use explicit path/token or UUID adoption for legacy probes and simulators.
+Copy needed evidence to ignored `tmp/evidence/<run-id>/` before exit. New marked scratch runs live in `tmp/runs/scratch/`; marked legacy runs keep their original paths. Use explicit path/token or UUID adoption for legacy probes and simulators.
 
 ### Project-owned native prerequisite setup
 

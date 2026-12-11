@@ -26,7 +26,8 @@ for (const [index, block] of blocks.entries()) {
     section.innerHTML = block.html;
     tableBoundaries(section);
     section.contentEditable = block.editable ? 'true' : 'false';
-    if (!block.editable && block.html) {
+    if (block.properties) section.dataset.propertiesPanel = '';
+    else if (!block.editable && block.html) {
         section.title = 'Edit this block in Source mode';
         section.dataset.sourceOnly = 'true';
     }
@@ -133,6 +134,8 @@ function publish(notify=true) {
         let previousEnding = '';
         for (const section of root.children) {
             const index = Number(section.dataset.index), block = blocks[index];
+            // Native code owns the Properties block (YAML prefix) directly.
+            if (block.properties) { if (block.source) previousEnding = block.source.slice(-2); continue; }
             const sourceValue = serialize(section);
             if (sourceValue !== (block.publishedSource ?? block.originalSerialized)) {
                 if (sourceValue === block.originalSerialized) changes.delete(index);

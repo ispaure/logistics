@@ -236,6 +236,29 @@ class PageStorage:
 class DocumentPresentation:
     """Shared document behavior; each host supplies navigation and refresh hooks."""
 
+    def search_library_tag(self, tag):
+        """Search the library for a tag clicked in Properties."""
+        search, tabs = getattr(self, 'search', None), getattr(self, 'panel_tabs', None)
+        if search is None or tabs is None or not hasattr(self, 'search_panel'):
+            self.viewer.status.setText(f'Tag: #{tag}')
+            return
+        if hasattr(self, 'show_sidebar'):
+            self.show_sidebar(True)
+        tabs.setCurrentWidget(self.search_panel)
+        if hasattr(self, 'search_mode'):
+            self.search_mode.setCurrentIndex(0)  # Text search covers YAML tags and inline #tags.
+        search.setText(tag)
+        search.setFocus()
+
+    def refresh_property_types(self):
+        """Use the vault's types.json for property types in the open note."""
+        from commonUtils.formats.markdown.property_editing import PropertyTypes
+        types = PropertyTypes()
+        if self.library is not None:
+            from ..property_types import load_property_types
+            types = load_property_types(self.library, writable=self.viewer.allow_edit)
+        self.viewer.properties.set_types(types)
+
     def init_document(self, *, remote=False):
         self.provider = self.library = None
         self.release = self.unsubscribe = lambda: None
@@ -253,6 +276,9 @@ class DocumentPresentation:
         self.viewer.layout().setContentsMargins(0, 0, 0, 0)
         self.viewer.layout().setSpacing(2)
         self.viewer.set_editing(False)
+        self.viewer.path_changed.connect(lambda path: self.refresh_property_types())
+        self.viewer.properties.tag_activated.disconnect()
+        self.viewer.properties.tag_activated.connect(self.search_library_tag)
         self.viewer.browser.setPlaceholderText('Choose a document from the sidebar.')
         self.canvas = None
         self.text_document = None
@@ -568,6 +594,8 @@ class DocumentPresentation:
         if editor is None:
             if kind == 'canvas':
                 from .library_canvas import LibraryCanvasEditor as Editor
+            elif kind == 'kanban':
+                from .library_kanban import LibraryKanbanEditor as Editor
             else:
                 from .library_base import LibraryBaseEditor as Editor
             editor = self.structured_editors[kind] = Editor(self)
@@ -795,7 +823,7 @@ class DocumentPresentation:
             self.refresh_connections()
             self.idle.emit()
             return
-        if result.kind in ('text', 'base', 'canvas'):
+        if result.kind in ('text', 'base', 'canvas', 'kanban'):
             if result.kind == 'text':
                 self.show_text(result.resource, result.snapshot)
             else:

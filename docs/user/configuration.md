@@ -1,14 +1,30 @@
 # Configuration and resources
 
-Open **Logistics Settings** from the rail or floating Settings button.
+Open **Logistics Settings** from the rail or floating Settings button. On
+desktop its sidebar has four groups: **General**, **Accounts & connections**,
+**Features** (a checkbox per feature turns it on or off) and **Advanced**.
 
 | I want to… | Go to |
 | --- | --- |
-| Enable a tool | **Features** and the [feature catalog](../features/features.md) |
+| Enable a tool | Tick it under **Features** and see the [feature catalog](../features/features.md) |
+| Manage cloud credentials, SMB servers or the reMarkable address | [Accounts and connections](#accounts-and-connections) |
 | Change fonts, colors or the startup layout | [Appearance and workspace layout](#appearance-and-workspace-layout) |
 | Change update channels | [Logistics updates](#logistics-updates) |
 | Set up tools, local folders or credentials | [Configuration files](#configuration-layers), [resource directories](#private-resource-directories) |
 | Clear recent files or saved positions | [Reader history](reader-history.md) |
+
+## Accounts and connections
+
+On desktop, **Accounts & connections** collects sign-in material in one place.
+It appears when rclone or Notebooks is on.
+
+- **Cloud credentials** imports, unlocks, locks and forgets rclone credential
+  packages for cloud remotes and LocalCrypt copies.
+- **Servers** lists saved SMB connections. Add, connect, disconnect or forget
+  them here or from Workspaces.
+- **reMarkable** sets the tablet address and SSH port that new connections
+  start from. Over USB the tablet is `10.11.99.1`. OpenSSH handles keys and
+  password prompts, so no password is stored.
 
 ## Software defaults and personal settings
 
@@ -23,11 +39,17 @@ on the next launch.
 
 ## Appearance and workspace layout
 
-**Appearance & shared controls → Styling** changes theme, accent and
+**Appearance → Styling** changes theme, accent and
 interface, browser, reading and code fonts. Blank families use platform
 defaults. Preview changes and choose **Save Settings** to update open views.
 
-Under **Appearance & shared controls → Menus**, **Launch with sidebar**
+On desktop, scroll bars follow your system setting. With macOS **Show scroll
+bars** set to **Automatically** (with a trackpad) or **When scrolling**, or
+Windows 11 with **Always show scrollbars** off, they float over the content and
+appear while you hover a view or scroll. Otherwise they stay visible. Changes
+apply when you return to Logistics.
+
+Under **Appearance → Menus**, **Launch with sidebar**
 controls the next launch. Choose **Open full hub with sidebar** to restore
 the rail from a focused workspace.
 
@@ -45,7 +67,7 @@ a fresh extraction.
 
 Use **Settings → Configuration** to edit the launcher, application and
 maintenance INIs. Save explicitly. Shared configuration changes may need a
-restart. Manage generated rclone configurations from **Settings → rclone**.
+restart. Manage generated rclone configurations from **Settings → Features → rclone**.
 Use **Open-source licenses** in Settings to read installed notices offline.
 
 ## Configuration layers

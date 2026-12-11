@@ -63,12 +63,14 @@ class RetrievalDialog(qt.QDialog):
         layout.addWidget(hint)
 
         connection = qt.QHBoxLayout()
-        self.host = qt.QLineEdit(DEFAULT_HOST)
+        from ..preferences import remarkable_endpoint
+        saved_host, saved_port = remarkable_endpoint()
+        self.host = qt.QLineEdit(saved_host)
         address_label = qt.QLabel('&Address')
         address_label.setBuddy(self.host)
         self.port = qt.QSpinBox()
         self.port.setRange(1, 65535)
-        self.port.setValue(DEFAULT_PORT)
+        self.port.setValue(saved_port)
         port_label = qt.QLabel('&Port')
         port_label.setBuddy(self.port)
         self.connect_button = qt.QPushButton('Connect')

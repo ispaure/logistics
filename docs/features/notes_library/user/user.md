@@ -2,7 +2,13 @@
 
 [Notes Library guides](../notes_library.md)
 
-Select **Notes Library → Open Library** and choose a Local or unlocked LocalCrypt folder. Download cloud folders first. Each library has its own workspace tab. Choose **Edit Markdown** on an existing note, then **Formatted** or **Source**. **New Document** creates Markdown notes, canvases, bases or, with Notebooks enabled, an `.rmdoc` drawing. Save, discard or cancel when leaving an edited document. A failed save keeps the draft. Notes are limited to 16 MiB.
+With no library open, the Notes Library start view offers **Open Folder…** (Ctrl+O) for a Local or unlocked LocalCrypt folder; you can also drop a local folder onto it. **Recent libraries** lists up to five libraries you read recently. Select one to reopen it at its last note. Encrypted libraries appear only while their session is unlocked. Download cloud folders first. Each library has its own workspace tab. Choose **Edit Markdown** on an existing note, then **Formatted** or **Source**. **New Document** creates Markdown notes, canvases, bases, [Kanban boards](kanban.md) or, with Notebooks enabled, an `.rmdoc` drawing. Save, discard or cancel when leaving an edited document. A failed save keeps the draft. Notes are limited to 16 MiB.
+
+## Note properties
+
+A note's leading YAML block appears as a **Properties** panel above the note. While editing in **Formatted** mode, add a property, change its name, type or value, or remove it. Types are Text, List, Number, Checkbox, Date, Date & time, Tags and Aliases. Links in property values open their notes. Clicking a tag searches the library for it. A note without properties shows only a small **+ Add property** while editing, and nothing while reading. Values too complex for a field stay as YAML; edit them with **Edit YAML…** or in **Source**.
+
+A property's type applies to every note in the library. When the library has a `.obsidian/types.json` file, types come from that file, and choosing a type updates it while keeping other entries. Without that file, type choices last for the session and no file is created. Read-only libraries show the types without saving them.
 
 ## Canvas documents
 
@@ -69,7 +75,7 @@ dv.table(["Name", "Quantity"], rows.map(row => [row.name, row.quantity]));
 
 Call reusable scripts with `await dv.view("views/inventory", {path: "data/items.json"})`. Save the script as `views/inventory.js` or `views/inventory/view.js`. It receives `dv`, `dataview` and `input`. Plain load paths try the library root then the note folder. Explicit relative paths use the note folder and must stay inside the library. Extensionless loads may resolve to JSON. Missing text returns `undefined`. Invalid JSON, missing scripts and unsupported APIs show block errors.
 
-Use `dv.table`, `dv.list`, `dv.header`, `dv.paragraph`, `dv.span` and `dv.fileLink` for display. `dv.current().file` describes the note. `dv.pages('"Folder"').array()` lists Markdown paths in a folder tree. `app.vault.getMarkdownFiles()` includes paths and `stat.size`. `dv.container.createEl` supports detached lists, links, paragraphs and spans. Full Dataview, Obsidian plugins, browser DOM and `view.css` are unsupported.
+Use `dv.table`, `dv.list`, `dv.header`, `dv.paragraph`, `dv.span` and `dv.fileLink` for display. `dv.current().file` describes the note. `dv.pages('"Folder"').array()` lists Markdown paths in a folder tree. `app.vault.getMarkdownFiles()` includes paths and `stat.size`. `dv.container.createEl` supports detached lists, links, paragraphs and spans. Full Dataview, third-party plugins, browser DOM and `view.css` are unsupported.
 
 Runs have no network or host write access. Limits include 64 blocks, 128 file requests, 2 MiB per file, 8 MiB overall and 30 seconds. Closing, locking or switching notes retires the run. LocalCrypt content stays in memory.
 

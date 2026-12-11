@@ -212,6 +212,14 @@ def snapshot_group(parent):
                 protection=snapshot_native_activity, lock_path=lambda p: p.with_suffix('.lock'))
 
 
+def retiring(group):
+    """Legacy roots keep their original group IDs; only the tmp roots receive new runs.
+
+    A legacy root is never refreshed with newer entries, so a per-root newest
+    count would retain its last entries forever. Retire them by age instead."""
+    return not group.endswith(' / tmp')
+
+
 def snapshot_groups(root):
     from logistics_build.locations import snapshot_parents
     new, legacy = snapshot_parents(root)
@@ -449,16 +457,16 @@ def clean(root=ROOT, *, apply=False, snapshots=True, warnings=None):
     removed += prune(mobile / 'build', eligible=reviewed_output, ownership_files=(OUTPUT_MARKER,), age_days=5, apply=apply)
     if snapshots:
         expired_snapshots = []
-        for spec in snapshot_groups(root).values():
-            expired_snapshots += prune(**spec, age_days=1, max_bytes=SNAPSHOT_BUDGET, grace_days=1/24, apply=apply)
+        for group, spec in snapshot_groups(root).items():
+            expired_snapshots += prune(**spec, keep=0 if retiring(group) else 3, age_days=1, max_bytes=SNAPSHOT_BUDGET, grace_days=1/24, apply=apply)
         removed += expired_snapshots
         expired_devices = []
         for platform in ('ios', 'android'):
             expired_devices += prune_device_workspaces(root, platform, apply=apply)
         removed += expired_devices
         removed += prune_legacy_android_payloads(root, apply=apply)
-        for spec in emulator_run_groups(root).values():
-            removed += prune(**spec, keep=3, age_days=1, max_bytes=EMULATOR_RUN_BUDGET,
+        for group, spec in emulator_run_groups(root).items():
+            removed += prune(**spec, keep=0 if retiring(group) else 3, age_days=1, max_bytes=EMULATOR_RUN_BUDGET,
                              grace_days=EMULATOR_RUN_GRACE / 86400, last_used=emulator_run_access, apply=apply)
         expired_devices = set(map(Path, expired_devices))
         device_caches = [(group, spec) for group, spec in device_intermediates(root)

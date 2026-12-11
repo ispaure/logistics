@@ -362,6 +362,29 @@ class BuildRetentionTests(unittest.TestCase):
                 self.assertFalse(paths[0].exists())
                 self.assertTrue(all(path.exists() for path in paths[1:]))
 
+    def test_legacy_snapshot_root_drains_while_tmp_root_keeps_newest(self):
+        from logistics_build.locations import LEGACY_SNAPSHOTS, SNAPSHOTS
+        stamp = time.time() - 2 * 86400
+        with TemporaryDirectory() as directory:
+            root = Path(directory).resolve()
+            paths = {}
+            for base in (LEGACY_SNAPSHOTS, SNAPSHOTS):
+                for index in range(3):
+                    path = root / base / (str(index) * 64)
+                    path.mkdir(parents=True)
+                    (path / '.manager-source.json').write_text('{}')
+                    os.utime(path, (stamp + index, stamp + index))
+                    paths.setdefault(base, []).append(path)
+            pinned = root / LEGACY_SNAPSHOTS / ('f' * 64)
+            (pinned / 'mobile_build/build/testflight/1').mkdir(parents=True)
+            (pinned / '.manager-source.json').write_text('{}')
+            (pinned / 'mobile_build/build/testflight/1/.keep').write_text('pending release')
+            os.utime(pinned, (stamp, stamp))
+            expected = sorted(map(str, paths[LEGACY_SNAPSHOTS]))
+            self.assertEqual(sorted(clean(root, apply=True)), expected)
+            self.assertTrue(pinned.is_dir())
+            self.assertTrue(all(path.is_dir() for path in paths[SNAPSHOTS]))
+
     def test_open_xcode_blocks_ios_cache_cleanup_but_does_not_block_android(self):
         with TemporaryDirectory() as directory:
             root = Path(directory).resolve()
@@ -503,7 +526,7 @@ Path(sys.argv[1]).write_text(json.dumps(dict(storage=os.environ['COMMONUTILS_STO
         from build_manager.locking import workspace_lock
         with TemporaryDirectory() as directory:
             root = Path(directory).resolve()
-            parent = root / 'mobile_build/.tools/build-manager/snapshots'
+            parent = root / 'tmp/build/snapshots'  # The legacy root keeps no newest entries.
             stamp = time.time() - 7200
             for i in range(7):
                 path = parent / (str(i) * 64); path.mkdir(parents=True)

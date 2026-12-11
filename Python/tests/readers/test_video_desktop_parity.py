@@ -369,7 +369,7 @@ class DesktopVideoParityTests(QtTestCase):
                 self.assertEqual(window.panel_name, 'cast')
                 self.assertTrue(window.settings_pane.isVisible())
                 window.close_settings()
-                output = Path(__file__).resolve().parents[3] / 'test-results/video-desktop-vlc'
+                output = Path(__file__).resolve().parents[3] / 'tmp/evidence/video-desktop-vlc'
                 output.mkdir(parents=True, exist_ok=True)
                 frames[-1].save(str(output / 'decoded-frame.png'))
                 window.grab().save(str(output / 'player.png'))
@@ -466,7 +466,7 @@ class DesktopVideoParityTests(QtTestCase):
         with scratch() as root:
             path = bundled_movie('black.mkv', root)
             provider = LocalFiles(root)
-            diagnostics = Path(__file__).resolve().parents[3] / 'test-results/video-desktop-vlc'
+            diagnostics = Path(__file__).resolve().parents[3] / 'tmp/evidence/video-desktop-vlc'
             diagnostics.mkdir(parents=True, exist_ok=True)
             for extension, text in formats.items():
                 with self.subTest(extension=extension):
@@ -491,7 +491,7 @@ class DesktopVideoParityTests(QtTestCase):
                             gray = image.convertToFormat(qt.QImage.Format.Format_Grayscale8)
                             return sum(value > 80 for value in bytes(gray.constBits())) > 5
                         def subtitle_failure():
-                            output = Path(__file__).resolve().parents[3] / 'test-results/video-desktop-vlc'
+                            output = Path(__file__).resolve().parents[3] / 'tmp/evidence/video-desktop-vlc'
                             output.mkdir(parents=True, exist_ok=True)
                             if frames:
                                 frames[-1].save(str(output / f'failed-{extension}.png'))

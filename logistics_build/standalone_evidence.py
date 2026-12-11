@@ -16,7 +16,7 @@ from logistics_build.storage_extras import private, read
 
 AGE_DAYS = 14
 ATTACHMENT_SUFFIXES = {'.log', '.jsonl', '.stderr', '.png', '.jpg', '.jpeg', '.webp', '.mp4', '.mov'}
-RESULT_ROOTS = ('tmp/test-results', 'test-results')
+RESULT_ROOTS = ('tmp/evidence', 'tmp/test-results', 'test-results')
 RELEASE_DIRECTORY = re.compile(r'(^|[-_.])(release|alpha\d*|beta\d*|testflight|firebase|promotion[s]?)([-_.]|$)', re.I)
 PROBE_ATTACHMENTS = {
     'ios': ('ios-create.log', 'ios-build.log', 'ios-console.log', 'ios-restart-console.log', 'ios-final.png'),
@@ -134,7 +134,8 @@ def register_probe(root, report, names):
     """Mark only the producer's named attachments in the checkout-local results layout."""
     root = Path(root).resolve()
     report = Path(report).absolute()
-    if not report.is_relative_to(root / RESULT_ROOTS[0]) or not report.is_file():
+    # Current and previous standalone writers; root test-results/ is historical only.
+    if not any(report.is_relative_to(root / folder) for folder in RESULT_ROOTS[:2]) or not report.is_file():
         return
     attachments = [report.parent / name for name in names if (report.parent / name).is_file()]
     attachments = [path for path in attachments if evidence_paths(root, report, path)]

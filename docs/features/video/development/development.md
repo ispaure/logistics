@@ -298,7 +298,7 @@ driver rejects Opus because it exercises the copy path only.
 Use a fresh run identifier for `RUN_ID`.
 
 ```sh
-PYTHONPATH=Python:. mobile_build/.venv/bin/python -m mobile_build.validation.video_airplay_remux --output tmp/test-results/RUN_ID/mkv-remux.json
+PYTHONPATH=Python:. mobile_build/.venv/bin/python -m mobile_build.validation.video_airplay_remux --output tmp/evidence/RUN_ID/mkv-remux.json
 ```
 
 The driver uses host FFmpeg and ffprobe with synthetic media. Only the JSON
@@ -436,8 +436,8 @@ Run the generated chaptered and chapterless clips through the normal mobile open
 `RUN_ID` with a fresh run identifier.
 
 ```sh
-python -m mobile_build.validation.document_storage_tools ios --probe video-chapters --output tmp/test-results/RUN_ID/ios-chapters
-python -m mobile_build.validation.document_storage_tools android --probe video-chapters --output tmp/test-results/RUN_ID/android-chapters
+python -m mobile_build.validation.document_storage_tools ios --probe video-chapters --output tmp/evidence/RUN_ID/ios-chapters
+python -m mobile_build.validation.document_storage_tools android --probe video-chapters --output tmp/evidence/RUN_ID/android-chapters
 ```
 
 Both probes check marker positions, accessible chapter labels, skips while paused and playing, and clearing markers when the stream changes.

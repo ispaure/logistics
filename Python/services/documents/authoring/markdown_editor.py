@@ -27,11 +27,14 @@ from .markdown_style import EDITOR_CSS
 from services.documents.mobile_views import retire_webview
 
 
-def editor_blocks(text, *, image_source=None):
+def editor_blocks(text, *, image_source=None, properties=None):
     """Map top-level CommonMark blocks to source, including invisible syntax.
 
     Complex syntax remains read-only in formatted mode. Source mode always owns
     the complete original text; merely entering/leaving formatted mode is lossless.
+    ``properties`` is the rendered Properties panel. It replaces the raw
+    frontmatter block, or becomes an empty first block for a note without one,
+    so block 0 always owns the YAML prefix.
     """
     if len(text.encode('utf-8')) > 1024 * 1024:
         raise ValueError('Formatted editing is limited to 1 MiB. Use Source mode.')
@@ -92,11 +95,17 @@ def editor_blocks(text, *, image_source=None):
                         break
             ranges.append((start, end, safe, parsed[token_index:stop]))
     result, cursor = [], 0
+    if properties is not None and not frontmatter:
+        result.append(dict(source='', editable=False, html=properties, properties=True))
     for start, end, editable, block_tokens in ranges:
         if start > cursor:
             result.append(dict(source=''.join(lines[cursor:start]), editable=False, html=''))
         source = ''.join(lines[start:end])
         rendered = parser.renderer.render(block_tokens, parser.options, env) if block_tokens is not None else '<pre>' + escape(source) + '</pre>'
+        if properties is not None and start == 0 and frontmatter:
+            result.append(dict(source=source, editable=False, html=properties, properties=True))
+            cursor = end
+            continue
         tokens = block_tokens if editable else []
         if (len(tokens) == 3 and tokens[0].type in ('paragraph_open', 'heading_open')
                 and all(child.type in ('text', 'strong_open', 'strong_close', 'em_open',
@@ -126,10 +135,16 @@ def snapshot_script(bridge):
 
 
 def editor_html(text, bridge, font_size=16, *, image_source=None, stylesheet='', blocks=None):
+    from commonUtils.ui.native.markdown_properties import PROPERTIES_CSS, PROPERTIES_SCRIPT, property_dialog_html
     nonce = uuid4().hex
     data = json.dumps(blocks if blocks is not None else editor_blocks(text, image_source=image_source), ensure_ascii=True).replace('<', '\\u003c')
     script = (_SCRIPT + LIVE_SCRIPT).replace('LIVE_ACTIVE', web_patterns()['active']).replace('LIVE_PATTERNS', json.dumps(web_patterns())).replace('location.href = BRIDGE', 'location.href = ' + json.dumps(bridge)).replace('const blocks = DATA;', 'const blocks = ' + data + ';')
     script += '\ndocument.documentElement.dataset.editorBridge=' + json.dumps(bridge) + ';'
+    # Property edits and link taps reach native code as discrete bridge requests.
+    script += ('\nwindow.markdownPropertyEdits = edits => { location.href = ' + json.dumps(bridge)
+               + " + '?property=' + encodeURIComponent(JSON.stringify(edits)); };"
+               + '\nwindow.markdownPropertyOpen = target => { location.href = ' + json.dumps(bridge)
+               + " + '?open=' + encodeURIComponent(target); };\n" + PROPERTIES_SCRIPT)
     common = [('Bold', 'bold', ''), ('Italic', 'italic', ''), ('Undo', 'undo', ''), ('Redo', 'redo', '')]
     more = [('Strike', 'strikeThrough', ''), ('Bullets', 'insertUnorderedList', ''),
             ('Numbered', 'insertOrderedList', ''), ('Remove link', 'unlink', '')]
@@ -168,16 +183,20 @@ def editor_html(text, bridge, font_size=16, *, image_source=None, stylesheet='',
             '<meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">'
             f'<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; '
             f'script-src \'nonce-{nonce}\'; style-src \'unsafe-inline\'; img-src data:; media-src http://127.0.0.1:*; base-uri \'none\'; form-action \'none\'">'
-            f'<style>body{{font-size:{int(font_size)}px}}' + EDITOR_CSS + stylesheet +
+            f'<style>body{{font-size:{int(font_size)}px}}' + EDITOR_CSS + PROPERTIES_CSS + stylesheet +
             '</style></head><body><nav aria-label="Markdown formatting">' + toolbar + '</nav>'
-            '<p id="notice" role="status"></p><main id="document" aria-label="Formatted Markdown editor"></main>' + link_dialog +
+            '<p id="notice" role="status"></p><main id="document" aria-label="Formatted Markdown editor"></main>' + link_dialog + property_dialog_html() +
             f'<script nonce="{nonce}">{script}</script></body></html>')
 
 
-def prepare_editor(text, *, font_size=16, image_source=None, stylesheet=''):
+def prepare_editor(text, *, font_size=16, image_source=None, stylesheet='', properties=False, property_types=None):
     """Prepare an immutable document payload without touching native widgets."""
     bridge = 'logistics-editor://' + uuid4().hex + '/'
-    blocks = editor_blocks(text, image_source=image_source)
+    panel = None
+    if properties:
+        from commonUtils.ui.native.markdown_properties import properties_html
+        panel = properties_html(text, property_types, editable=True)
+    blocks = editor_blocks(text, image_source=image_source, properties=panel)
     content = editor_html(text, bridge, font_size, stylesheet=stylesheet, blocks=blocks)
     return bridge, content, tuple(block['source'] for block in blocks)
 
@@ -186,8 +205,14 @@ from services.documents.mobile_views import markdown_webview
 
 
 class FormattedMarkdownInput:
-    def __init__(self, changed, *, font_size=16, image_source=None, stylesheet='', private=False, presentation=None):
+    def __init__(self, changed, *, font_size=16, image_source=None, stylesheet='', private=False, presentation=None,
+                 properties=False, property_types=None, open_link=None):
         self.changed, self.font_size = changed, font_size
+        # Opt-in Properties panel: block 0 then owns the YAML frontmatter prefix.
+        self.properties = bool(properties)
+        self.property_types = property_types
+        self.open_link = open_link
+        self._property_block = False
         self.image_source = image_source
         self.stylesheet = stylesheet
         self.closed = False
@@ -245,7 +270,8 @@ class FormattedMarkdownInput:
     def preparation_inputs(self):
         # Capture native presentation inputs before moving pure parsing to a worker.
         return dict(font_size=self.font_size, stylesheet=self.stylesheet,
-                    image_source=self.image_source() if self.image_source else None)
+                    image_source=self.image_source() if self.image_source else None,
+                    properties=self.properties, property_types=self.property_types)
 
     def load(self, text, *, prepared=None):
         if self.closed or self.text == text:
@@ -253,6 +279,7 @@ class FormattedMarkdownInput:
         bridge, content, sources = prepared if prepared is not None else prepare_editor(text, **self.preparation_inputs())
         self.bridge = bridge
         self._blocks = sources
+        self._property_block = self.properties
         self._revision = 0
         self.text = text
         set_inline_html(self.view, 'https://logistics.invalid/' + uuid4().hex + '/', content)
@@ -290,10 +317,56 @@ class FormattedMarkdownInput:
                     return False
             elif set(values) == {'text'} and len(values['text']) == 1:
                 text = values['text'][0]
+            elif set(values) == {'property'} and len(values['property']) == 1:
+                self.apply_property_edits(values['property'][0])
+                return False
+            elif set(values) == {'open'} and len(values['open']) == 1:
+                if self.open_link is not None:
+                    self.open_link(values['open'][0])
+                return False
             if text is not None and len(text.encode('utf-8')) <= 1024 * 1024 and text != self.text:
                 self.text = text
                 self.changed(text)
         return False
+
+    def apply_property_edits(self, raw):
+        """Apply panel edits to block 0 (the YAML prefix), then redraw the panel."""
+        from commonUtils.formats.markdown.properties import split_frontmatter
+        from commonUtils.formats.markdown.property_editing import apply_edit
+        from commonUtils.ui.native.markdown_properties import properties_html
+        if self.closed or not self._property_block or self.text is None:
+            return False
+        prefix = self._blocks[0]
+        error = None
+        try:
+            edits = json.loads(raw)
+            if not isinstance(edits, list) or len(raw.encode('utf-8')) > 256 * 1024:
+                raise ValueError('Unsupported property edit.')
+            updated = prefix
+            for edit in edits:
+                updated = apply_edit(updated, edit, self.property_types)
+            parts = split_frontmatter(updated)
+            if parts.body:
+                raise ValueError('Unsupported property edit.')
+            updated = parts.prefix
+        except (ValueError, TypeError, OSError) as problem:
+            error, updated = str(problem), prefix
+        if updated != prefix:
+            text = updated + self.text[len(prefix):]
+            if len(text.encode('utf-8')) > 1024 * 1024:
+                error, updated = 'Formatted editing is limited to 1 MiB.', prefix
+            else:
+                self._blocks = (updated,) + tuple(self._blocks[1:])
+                self.text = text
+                self.changed(text)
+        html = properties_html(updated, self.property_types, editable=True)
+        script = 'window.markdownProperties?.(' + json.dumps(html) + ',' + json.dumps(error) + ')'
+        import asyncio
+        try:
+            asyncio.get_running_loop().create_task(self.view.evaluate_javascript(script))
+        except RuntimeError:
+            pass
+        return error is None
 
     async def _attachment_bridge(self, bridge, method, *args):
         from urllib.parse import quote

@@ -58,9 +58,9 @@ def enroll(root, kind, location):
             if linked(requested):
                 raise ValueError('Adoption refuses linked directories.')
             path = requested.resolve()
-            allowed = {Path(tempfile.gettempdir()).resolve(), Path('/private/tmp'), root / 'test-results'}
+            allowed = {Path(tempfile.gettempdir()).resolve(), Path('/private/tmp'), root / 'test-results', root / 'tmp/evidence'}
             if path.parent not in allowed or not path.is_dir() or path == root:
-                raise ValueError('Choose a disposable direct child of the system temporary folder or project test-results.')
+                raise ValueError('Choose a disposable direct child of the system temporary folder, project tmp/evidence or test-results.')
             if any(linked(p) for p in (path, *path.parents)):
                 raise ValueError('Adoption refuses linked ancestors.')
             marker = path / MARKER
@@ -91,7 +91,7 @@ def directory_groups(root):
     data = read(registry(root), dict(directories={}, simulators={}))
     for name, token in data['directories'].items():
         path = Path(name)
-        allowed = {Path(tempfile.gettempdir()).resolve(), Path('/private/tmp'), root / 'test-results'}
+        allowed = {Path(tempfile.gettempdir()).resolve(), Path('/private/tmp'), root / 'test-results', root / 'tmp/evidence'}
         if path.parent not in allowed or not path.is_absolute() or not path.is_dir() or any(linked(p) for p in (path, *path.parents)):
             continue
         def eligible(candidate, path=path, token=token):

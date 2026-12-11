@@ -465,7 +465,7 @@ Use a fresh run identifier for `RUN_ID`.
 
 ```sh
 mobile_build/.venv/bin/python -m mobile_build.validation.toolbar_conventions_tools \
-  --app "/absolute/path/to/Logistics Mobile.app" --output tmp/test-results/RUN_ID/adaptive-shell \
+  --app "/absolute/path/to/Logistics Mobile.app" --output tmp/evidence/RUN_ID/adaptive-shell \
   --family "iPhone Duo" --adaptive-shell
 ```
 

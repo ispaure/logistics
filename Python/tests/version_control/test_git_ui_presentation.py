@@ -55,7 +55,7 @@ class GitUIPresentationTests(GitUIFixture, QtTestCase):
             self.assertEqual(image.devicePixelRatio(), 2.0)
 
     def test_git_actions_badges_and_file_status_follow_live_accent(self):
-        from commonUtils.ui.appearance.theme import apply_theme
+        from commonUtils.ui.appearance.theme import apply_theme, configured_colors, soft_selection
         from commonUtils.ui.appearance.styling import style_values
         self.open()
         button = self.page.action_buttons['Commit']
@@ -65,6 +65,7 @@ class GitUIPresentationTests(GitUIFixture, QtTestCase):
         with patch('commonUtils.ui.appearance.styling.style_values', return_value=values):
             apply_theme(self.app, mode='dark')
             self.app.processEvents()
+            selected_row = soft_selection(configured_colors(True))
         self.assertNotEqual(button.defaultAction().icon().cacheKey(), original)
         self.assertEqual(button.property('badge_count'), 7)
         image = button.defaultAction().icon().pixmap(28, 28).toImage()
@@ -78,7 +79,9 @@ class GitUIPresentationTests(GitUIFixture, QtTestCase):
         image = self.page.refs.viewport().grab().toImage()
         ratio = image.devicePixelRatio()
         color = image.pixelColor(int((rect.right() - 4) * ratio), int(rect.center().y() * ratio))
-        self.assertEqual(color.name(), '#00cc88')
+        # Rows select with the calm accent tint (palette Accent), derived from the live accent.
+        self.assertEqual(color.name(), selected_row)
+        self.assertNotEqual(selected_row, soft_selection(configured_colors(True)))
 
     def test_workspace_navigation_reparents_preview_and_spans_commit_composer(self):
         self.commit_fixture(); self.open()

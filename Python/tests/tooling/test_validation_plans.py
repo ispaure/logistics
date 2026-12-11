@@ -290,10 +290,10 @@ shutil.copyfile(os.environ['FIXTURE_PYTHON'], venv / 'bin/python')
             calls = (root / 'calls').read_text()
             self.assertFalse(list(root.glob('logistics-platform.*')), 'Temporary environment leaked')
             if results is None:
-                [setup_log] = (root / 'tmp/test-results').glob('fedora.*/fedora-setup.log')
+                [setup_log] = (root / 'tmp/evidence').glob('fedora.*/fedora-setup.log')
             else:
                 setup_log = root / results / 'fedora-setup.log'
-                self.assertFalse(list((root / 'tmp/test-results').glob('fedora.*')))
+                self.assertFalse(list((root / 'tmp/evidence').glob('fedora.*')))
             timing = setup_log.read_text()
             self.assertFalse((root / 'test-results').exists())
             if 'platform finished' in timing:

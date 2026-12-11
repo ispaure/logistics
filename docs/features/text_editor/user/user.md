@@ -59,7 +59,7 @@ Choose an unlocked LocalCrypt location in the shared picker. Private text is lim
 
 ## Markdown images
 
-Use Markdown image links or Obsidian embeds such as
+Use Markdown image links or wiki-style embeds such as
 `![[images/photo #1.png|400]]`. Use `|400x200` to set both dimensions.
 Explicit relative paths stay within the provider root.
 

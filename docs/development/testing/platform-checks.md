@@ -45,7 +45,7 @@ UI fixture.
 
 `Python/tests/platform/fedora.Containerfile` defines the shared hosted/local
 rootless-VM image. Run `fedora.sh` inside that image. Inspect
-`fedora-setup.log` in the run's `tmp/test-results/` directory for interpreter, manager and dependency
+`fedora-setup.log` in the run's `tmp/evidence/` directory for interpreter, manager and dependency
 deadlines. The 150-minute job includes preparation, the 90-minute platform
 deadline, release-tooling checks and uploads. Both suites report even after failure.
 
@@ -104,7 +104,7 @@ Use a fresh run identifier for `RUN_ID`.
 
 ```sh
 python -m mobile_build.validation.document_storage_tools ios --probe rotation-crash \
-  --family iPhone --output tmp/test-results/RUN_ID/rotation-crash
+  --family iPhone --output tmp/evidence/RUN_ID/rotation-crash
 ```
 
 The existing manager scratch and simulator cleanup own its temporary resources.

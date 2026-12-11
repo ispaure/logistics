@@ -16,7 +16,7 @@ BUILD_MANAGER_DEPENDENCIES=project PYTHONDONTWRITEBYTECODE=1 \
 PYTHONPATH="$PWD/Python:$PWD" .venv/bin/python \
   -m logistics_build.build_retention --scratch \
   "$PWD/.venv/bin/python" -m tests.notebooks.corpus_prepare --conservative \
-  --output "$PWD/tmp/test-results/RUN_ID/corpus-conservative"
+  --output "$PWD/tmp/evidence/RUN_ID/corpus-conservative"
 ```
 
 Omit `--conservative` for the strict fixture-only pixel and edit/save/reopen

@@ -18,7 +18,7 @@ def plan(project, source, snapshot, workspace, options, environment, *, baseline
     _, _, app = build_paths(snapshot, Path(build.workspace), Path(compile_app.artifacts[0]))
     # Xcode strips headers from the copy embedded inside the app.
     framework = app.parent / 'VLCKit.framework'
-    results = project.root / 'tmp/test-results' / ('ios-subtitle-pip-' + uuid4().hex)
+    results = project.root / 'tmp/evidence' / ('ios-subtitle-pip-' + uuid4().hex)
     env = dict(compile_app.environment, LOGISTICS_STORAGE_OWNER_ROOT=str(project.root))
     runtime = load(snapshot)['ipad_runtime']
     cases = [

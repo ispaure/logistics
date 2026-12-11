@@ -23,8 +23,9 @@ def surface_html(token, *, mobile=False):
     )
 
 
-def script(method, payload=None):
-    return "window.Base && Base." + method + "(" + json.dumps(payload, ensure_ascii=True, allow_nan=False) + ")"
+def script(method, payload=None, *, namespace="Base"):
+    data = json.dumps(payload, ensure_ascii=True, allow_nan=False)
+    return "window." + namespace + " && " + namespace + "." + method + "(" + data + ")"
 
 
 def request(payload):

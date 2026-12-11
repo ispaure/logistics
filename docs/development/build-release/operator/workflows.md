@@ -36,6 +36,14 @@ a simulator app or test APK. Use a delivery flow for installing or submitting it
 The CLI presets **iOS development build only** and **Android development build only**
 prepare these same local build plans.
 
+## GitHub account
+
+Choose the GitHub account in **Project settings** from those listed under
+**Manager settings → Accounts**. The account's login method comes with it.
+With no account chosen, the Manager tries `GH_TOKEN`, then the Git credential
+helper. Hosted workflows use repository secrets; local credentials are never
+copied to them.
+
 ## Publish GitHub without testing
 
 Advanced **Release → GitHub** prepares a source release without local gates.
@@ -85,12 +93,12 @@ Use a fresh run identifier for `RUN_ID`.
   --run-value 'devices.android=["HARDWARE_ID"]' \
   --run-value 'devices.android_connections={"HARDWARE_ID":"ADB_SERIAL"}' \
   --run-value devices.android_signing=beta \
-  --run-value devices.android_variant=debug --output tmp/test-results/RUN_ID/boox-plan.json
-.venv/bin/python -m build_manager.cli show-plan tmp/test-results/RUN_ID/boox-plan.json
-.venv/bin/python -m build_manager.cli run tmp/test-results/RUN_ID/boox-plan.json \
-  --output tmp/test-results/RUN_ID/boox-run --expect-identity PLAN_SHA256 --events --event-format compact
-.venv/bin/python -m build_manager.cli review tmp/test-results/RUN_ID/boox-run
-.venv/bin/python -m build_manager.cli resume tmp/test-results/RUN_ID/boox-run \
+  --run-value devices.android_variant=debug --output tmp/evidence/RUN_ID/boox-plan.json
+.venv/bin/python -m build_manager.cli show-plan tmp/evidence/RUN_ID/boox-plan.json
+.venv/bin/python -m build_manager.cli run tmp/evidence/RUN_ID/boox-plan.json \
+  --output tmp/evidence/RUN_ID/boox-run --expect-identity PLAN_SHA256 --events --event-format compact
+.venv/bin/python -m build_manager.cli review tmp/evidence/RUN_ID/boox-run
+.venv/bin/python -m build_manager.cli resume tmp/evidence/RUN_ID/boox-run \
   --confirm --expect-identity PLAN_SHA256 --approval-identity STEP=REVIEW_SHA256
 ```
 

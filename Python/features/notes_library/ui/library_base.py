@@ -26,8 +26,25 @@ class BasePage(QWebEnginePage):
 
 
 class LibraryBaseEditor(qt.QWidget):
+    """A local web surface over one structured document; subclasses swap the session and page."""
+
     saved = qt.Signal(str)
     idle = qt.Signal()
+    channel, namespace = "bases", "Base"
+    loading, updating, title = "Loading base…", "Updating view…", "Base changes"
+    reads = ("load", "refresh", "view", "page", "inspect", "open")
+
+    def create_session(self, resource, snapshot):
+        return BaseSession(self.owner.library, resource, snapshot, visible=lambda path, **kw: True)
+
+    def surface(self, token):
+        return surface_html(token)
+
+    def run(self, session, action, args, cancelled):
+        return execute(session, action, args, cancelled)
+
+    def call(self, method, payload=None):
+        return script(method, payload, namespace=self.namespace)
 
     def __init__(self, parent):
         super().__init__(parent)
@@ -48,7 +65,7 @@ class LibraryBaseEditor(qt.QWidget):
 
     def load(self, resource, snapshot, *, writable):
         self.clear()
-        self.session = BaseSession(self.owner.library, resource, snapshot, visible=lambda path, **kw: True)
+        self.session = self.create_session(resource, snapshot)
         self.web = QWebEngineView(self)
         profile = QWebEngineProfile(qt.QApplication.instance())
         self.page = page = BasePage(profile, self.web)
@@ -61,11 +78,11 @@ class LibraryBaseEditor(qt.QWidget):
         ):
             page.settings().setAttribute(getattr(QWebEngineSettings.WebAttribute, flag), False)
         token = uuid4().hex
-        page.bridge = "https://logistics.invalid/bases/" + token + "/"
+        page.bridge = "https://logistics.invalid/" + self.channel + "/" + token + "/"
         page.message.connect(lambda event: self.message(page, event))
         page.loadFinished.connect(lambda ok: self.loaded(page, ok))
         self.layout_box.insertWidget(0, self.web, 1)
-        page.setHtml(surface_html(token))
+        page.setHtml(self.surface(token))
 
     def loaded(self, page, ok):
         if self.page is page and ok and not self.busy:
@@ -87,9 +104,9 @@ class LibraryBaseEditor(qt.QWidget):
                     action, args = request(raw)
                     self.start(action, args)
                 except (TypeError, ValueError) as error:
-                    page.runJavaScript(script("failed", str(error)))
+                    page.runJavaScript(self.call("failed", str(error)))
 
-            page.runJavaScript("Base.payload()", 0, receive)
+            page.runJavaScript(self.namespace + ".payload()", 0, receive)
 
     def start(self, action, args):
         session = self.session
@@ -97,8 +114,8 @@ class LibraryBaseEditor(qt.QWidget):
             return
         self.action, self.running = action, session
         self.progress.start(
-            lambda report, cancelled: execute(session, action, args, cancelled),
-            message="Loading base…" if action in ("load", "refresh") else "Updating view…",
+            lambda report, cancelled: self.run(session, action, args, cancelled),
+            message=self.loading if action in ("load", "refresh") else self.updating,
             show_progress=False,
         )
 
@@ -117,17 +134,22 @@ class LibraryBaseEditor(qt.QWidget):
             return
         action = self.action
         if error or result is None:
-            self.page.runJavaScript(script("failed", error or "Operation cancelled."))
+            self.page.runJavaScript(self.call("failed", error or "Operation cancelled."))
         else:
             method, data = result
-            if method == "open":
-                self.page.runJavaScript("Base.released()")
-                self.owner.open_note(data)
+            if method in ("open", "link", "external"):
+                self.page.runJavaScript(self.namespace + ".released()")
+                if method == "external":
+                    qt.QDesktopServices.openUrl(qt.QUrl(data))
+                elif method == "link":
+                    self.owner.open_note(data, resolve_link=True)
+                else:
+                    self.owner.open_note(data)
             else:
-                self.page.runJavaScript(script(method, data))
+                self.page.runJavaScript(self.call(method, data))
                 if method == "draw":
                     self.dirty = False
-        if action not in ("load", "refresh", "view", "page", "inspect", "open"):
+        if action not in self.reads:
             self.saved.emit(error or "")
         self.idle.emit()
 
@@ -135,7 +157,7 @@ class LibraryBaseEditor(qt.QWidget):
         if self.busy or self.page is None:
             return False
         if self.dirty:
-            self.page.runJavaScript("Base.save()")
+            self.page.runJavaScript(self.namespace + ".save()")
         else:
             self.saved.emit("")
         return True
@@ -148,7 +170,7 @@ class LibraryBaseEditor(qt.QWidget):
         options = qt.QMessageBox.StandardButton
         choice = qt.QMessageBox.question(
             self,
-            "Base changes",
+            self.title,
             "Save this edit before leaving?",
             options.Save | options.Discard | options.Cancel,
             options.Cancel,

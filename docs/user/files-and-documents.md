@@ -179,6 +179,12 @@ If the server is unreachable, check its address, port and network connection.
 If it declines sign-in, check the account, domain and guest setting. If a
 share is missing, return to the server root and refresh the listing.
 
+On desktop, hover a document or browser tab to see where it is stored, such as
+**Cloud · Unlocked · Books · 🕵️ Session-Only**. A browser outside a tab, such as
+on the Workspaces page, shows a small storage icon at the start of its path bar
+instead, with 🕵️ for session-only access; hover it for the full status. Tab
+titles still end with the source in brackets, such as `cover.cbz [Local: Comics]`.
+
 **Locked** and **Unlocked** tell you whether the protected source is
 accessible. A **Session-Only** view needs an unlock again after the session
 ends. An ordinary offline copy stays readable after locking. An encrypted
@@ -195,7 +201,7 @@ files](../features/rclone/user/user.md#browse-remote-files-directly).
 
 ## Notes Library
 
-Choose **Notes Library → Open Library** or use **Open as Notes Library** on
+Choose **Notes Library → Open Folder…**, a recent library, or use **Open as Notes Library** on
 a marked workspace. See the [Notes Library
 guide](../features/notes_library/user/user.md) for supported locations and
 editing controls.

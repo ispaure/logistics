@@ -317,7 +317,8 @@ class TextEditorView:
                 if self.formatted is None:
                     self.formatted = FormattedMarkdownInput(self.formatted_changed,
                         font_size=self.app.presentation.font_size('markdown'),
-                        stylesheet=self.app.presentation.css_variables(), presentation=self.app.presentation, private=not DocumentPolicy.for_provider(self.document).persistent)
+                        stylesheet=self.app.presentation.css_variables(), presentation=self.app.presentation, private=not DocumentPolicy.for_provider(self.document).persistent,
+                        properties=True)
                     self.app.presentation.bind_font(self.formatted.view, 'markdown', web=True, formatted=self.formatted)
                 self.formatted.load(self.document.text)
                 surface = self.formatted.view

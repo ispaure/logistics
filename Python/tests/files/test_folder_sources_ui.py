@@ -272,7 +272,7 @@ class FolderSourceTests(QtTestCase):
         settings = SimpleNamespace(scope_selector=scope, panels={})
         with patch('desktop.settings.window.open_settings', return_value=settings) as open_settings:
             page.add_rclone_button.click()
-        self.assertEqual(open_settings.call_args.kwargs, {'category': 'feature:rclone'})
+        self.assertEqual(open_settings.call_args.kwargs, {'category': 'accounts:cloud'})
         self.browser_factory.assert_not_called()
 
     def test_remembered_names_remain_discoverable_while_credentials_are_locked(self):

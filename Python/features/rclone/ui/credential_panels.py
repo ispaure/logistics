@@ -21,17 +21,19 @@ class CredentialPanels:
         root_layout.setContentsMargins(16, 16, 16, 16)
         root_layout.setSpacing(14)
 
-        title = pyside.QLabel('Credential packages')
+        title = pyside.QLabel('Cloud credentials')
         title_font = title.font()
-        title_font.setPointSizeF(point_size(setting_size(title_font) + 2.25))
+        title_font.setPointSizeF(point_size(setting_size(title_font) + 3.75))
         title_font.setBold(True)
         title.setFont(title_font)
 
         description = pyside.QLabel(
-            'Add a credential ZIP, then unlock to connect. '
+            'Password-protected rclone credential packages for cloud remotes and LocalCrypt copies. '
+            'Add a credential ZIP, then unlock it for this session only or keep it on this device. '
             'Session-only remembers remote names for next time, never your password.'
         )
         description.setWordWrap(True)
+        description.setForegroundRole(pyside.QPalette.ColorRole.PlaceholderText)
 
         root_layout.addWidget(title)
         root_layout.addWidget(description)
@@ -55,7 +57,7 @@ class CredentialPanels:
         layout.setContentsMargins(0, 0, 0, 0)
         layout.setSpacing(8)
 
-        label = pyside.QLabel('Credential Packages')
+        label = pyside.QLabel('Packages')
         label_font = label.font()
         label_font.setBold(True)
         label.setFont(label_font)

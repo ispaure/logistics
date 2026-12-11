@@ -40,8 +40,9 @@ class DocumentPane(qt.QWidget):
         self.setMinimumSize(320, 220)
         layout = qt.QVBoxLayout(self); layout.setContentsMargins(0, 0, 0, 0)
         from desktop.location_context import DocumentLocationRow
+        # The storage identity is the tab's tooltip, not a row above the document.
         self.storage_location = DocumentLocationRow(window, self)
-        layout.addWidget(self.storage_location)
+        self._publish_location()
         from .document_catalog import install_favourite_menu
         install_favourite_menu(window)
         self.workspace_controls = getattr(window, 'workspace_controls', None)
@@ -65,12 +66,19 @@ class DocumentPane(qt.QWidget):
         from desktop.location_context import document_title
         self.view_title = document_title(self.document)
         self.storage_location.refresh()
+        self._publish_location()
         try:
             from .document_catalog import remember
             remember(self.document)
         except (OSError, ValueError, PermissionError):
             pass  # Unsaved, locked or unreadable history must not block a reader.
         self.title_changed.emit(self.view_title)
+
+    def _publish_location(self):
+        text = self.storage_location.text
+        # Without a document path, a hosted browser's own location still applies.
+        self.setProperty('workspace_tab_tooltip', text or None)
+        self.setAccessibleDescription(('Storage location: ' + text) if text else '')
 
     def prepare_close(self):
         close_document(self.document)

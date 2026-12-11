@@ -90,19 +90,23 @@ def storage_group(project, *, cache_root=None, processes=None, now=None):
             return temporary_path_aliases(source, temp_root)[0], accessed
 
     def eligible(path):
+        # Ownership and age come from the folder itself. Check them first so the
+        # fresh process inventory runs only for Logistics candidates, not for
+        # every unrelated DerivedData folder on this Mac.
+        info = workspace_info(path)
+        if not info:
+            return False
+        source, accessed = info
+        if not owned_workspace(project, source) or now - accessed < 3600:
+            return False
         current = lines
         if dynamic_processes:
             try:
                 current = subprocess.check_output(['/bin/ps', '-Ao', 'command='], text=True, timeout=15).splitlines()
             except (OSError, subprocess.SubprocessError):
                 return False
-        gui_open = any('/Xcode.app/Contents/MacOS/Xcode' in line or
-                       re.search(r'/Xcode[^/]*\.app/Contents/MacOS/Xcode(?:\s|$)', line) for line in current)
-        info = workspace_info(path)
-        if not info or gui_open:
-            return False
-        source, accessed = info
-        if not owned_workspace(project, source) or now - accessed < 3600:
+        if any('/Xcode.app/Contents/MacOS/Xcode' in line or
+               re.search(r'/Xcode[^/]*\.app/Contents/MacOS/Xcode(?:\s|$)', line) for line in current):
             return False
         snapshot = source_snapshot(project, source)
         # A workflow retains its source and signed packages, not rebuildable

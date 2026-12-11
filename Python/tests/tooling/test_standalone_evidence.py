@@ -19,8 +19,8 @@ class StandaloneEvidenceTests(unittest.TestCase):
         self.addCleanup(temporary.cleanup)
         self.root = Path(temporary.name).resolve()
 
-    def evidence(self, name, *, age=15, log='ios-build.log'):
-        folder = self.root / 'tmp/test-results' / name
+    def evidence(self, name, *, age=15, log='ios-build.log', base='tmp/test-results'):
+        folder = self.root / base / name
         folder.mkdir(parents=True)
         report = folder / 'ios-result.json'
         report.write_text('{"success": true}')
@@ -69,6 +69,13 @@ class StandaloneEvidenceTests(unittest.TestCase):
             policy.register(self.root, report, [alias])
         with self.assertRaises(ValueError):
             policy.register(self.root, report, [report])
+
+    def test_probe_under_tmp_evidence_registers_like_the_previous_location(self):
+        report, attachment = self.evidence('current', base='tmp/evidence')
+        report.with_name('ios-cleanup.json').write_text('{"removed": true}')
+        policy.register_mobile_probe(self.root, report.parent, 'ios')
+        self.assertEqual(policy.prune(self.root, apply=True), [str(attachment)])
+        self.assertTrue(report.exists())
 
     def test_probe_registers_known_files_after_successful_cleanup(self):
         report, attachment = self.evidence('complete')

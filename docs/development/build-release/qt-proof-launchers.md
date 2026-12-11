@@ -28,7 +28,7 @@ xcodebuild -project "${LOGISTICS_QT_SCRATCH}/stage"/deployment/ios_arm64_simulat
   CODE_SIGN_IDENTITY=- CODE_SIGNING_ALLOWED=YES
 xcrun simctl install SIMULATOR_UUID "${LOGISTICS_QT_SCRATCH}/build"/Build/Products/Debug-iphonesimulator/LogisticsQtProof.app
 xcrun simctl launch SIMULATOR_UUID io.github.ispaure.logisticsqtproof
-python mobile_build/qt_proof/collect.py SIMULATOR_UUID tmp/test-results/RUN_ID/qt-proof
+python mobile_build/qt_proof/collect.py SIMULATOR_UUID tmp/evidence/RUN_ID/qt-proof
 ```
 
-Expect a complete fresh report and screenshots in ignored `tmp/test-results/RUN_ID/qt-proof/`. Retire the simulator and scratch after collection.
+Expect a complete fresh report and screenshots in ignored `tmp/evidence/RUN_ID/qt-proof/`. Retire the simulator and scratch after collection.

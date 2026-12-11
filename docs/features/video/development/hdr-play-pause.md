@@ -33,7 +33,7 @@ Use a fresh run identifier for `RUN_ID`.
 
 ```sh
 PYTHONPATH=Python:. mobile_build/.venv/bin/python -m mobile_build.validation.video_chrome_tools \
-  --hdr --pause-transitions --framework FRAMEWORK --output tmp/test-results/RUN_ID/video-hdr
+  --hdr --pause-transitions --framework FRAMEWORK --output tmp/evidence/RUN_ID/video-hdr
 ```
 
 Expect Pause acknowledgement, a stable layer, format and PQ attachments,

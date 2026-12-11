@@ -117,6 +117,10 @@ class LibraryPanels(LibraryConnections):
             setattr(self, name, value)
         self.search_mode.currentIndexChanged.connect(self.select_search_scope)
         self.panel_tabs = qt.QTabWidget()
+        self.panel_tabs.setDocumentMode(True)
+        self.panel_tabs.tabBar().setProperty('segmented', True)
+        # Sidebar views sit on the window colour; the document keeps the page colour.
+        self.panel_tabs.setProperty('sidebar', True)
         self.files_panel = files
         self.panel_tabs.addTab(self.files_panel, 'Files')
         self.search_panel = qt.QWidget()

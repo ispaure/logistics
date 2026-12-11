@@ -72,7 +72,8 @@ class LogisticsProject:
         if results_directory is not None:
             from build_manager.retention import linked
             selected = Path(results_directory)
-            if (selected not in (legacy_results, self.root / 'tmp/test-results/build-manager')
+            if (selected not in (legacy_results, self.root / 'tmp/build-manager/runs',
+                                 self.root / 'tmp/test-results/build-manager', self.root / 'test-results/build-manager')
                     or not selected.is_relative_to(self.root) or selected == self.root
                     or '..' in selected.parts
                     or any(linked(path) or (path.exists() and not path.is_dir())
@@ -105,7 +106,7 @@ class LogisticsProject:
             if name in reserved:
                 rows[name]['origin'] += '; legacy reserved field, not used by isolated local backends'
             if name == 'android.avd':
-                rows[name]['label'] = 'Legacy AVD name — leave empty for disposable emulators'
+                rows[name]['label'] = 'Existing AVD name (unsupported)'
                 rows[name]['origin'] += '; unsupported existing-AVD selection; clear this legacy value'
         rows['config.profile'] = dict(value=str(manager_settings.profile_path(self.mobile)),
             origin='local configuration file', read_only=True, section='Local settings',
@@ -125,16 +126,16 @@ class LogisticsProject:
         from mobile_build.deployment.firebase_deploy import next_build as next_android
         rows['build.next_ios'] = dict(value=next_build(self.mobile), origin='preview only; reserved at build start', read_only=True)
         rows['build.next_android'] = dict(value=next_android(self.mobile, self.mobile / '.android-beta'), origin='preview only; reserved at build start', read_only=True)
-        rows['github.credentials'] = dict(value='Hosted workflows use repository secrets/variables; local file references are not synced.',
-                                           origin='provider boundary', read_only=True)
         from build_manager.providers import settings_rows
         from build_manager.hosts import capabilities
         rows.update(settings_rows(self.platforms))
         for capability in capabilities(self.platforms,hosted=self.platforms):
             rows['host.'+capability['location']+'.'+capability['target']] = dict(
-                value=capability['status']+' — '+capability['reason'],origin='explicit host/target capability policy',
+                value={'unconfigured': 'Not configured'}.get(capability['status'], capability['status'].capitalize()),
+                origin='explicit host/target capability policy',
                 read_only=True,section='Host capabilities',description=capability['reason'],
-                label=capability['target']+' — '+capability['location'])
+                label={'macos': 'macOS', 'ios': 'iOS'}.get(capability['target'], capability['target'].capitalize())
+                      + (' · this computer' if capability['location'] == 'local' else ' · GitHub-hosted'))
         from mobile_build.deployment.settings_help import describe_settings
         return describe_settings(rows)
 
@@ -458,7 +459,7 @@ class LogisticsProject:
             raise ValueError('Choose an explicit supported Fedora backend mode.')
         selector = options['vm.fedora_container_host'] if options['vm.fedora_mode'] == 'container-on-ubuntu' else options['vm.fedora']
         if not selector:
-            raise ValueError('No Fedora test machine is configured. Open Setup → Test machines to create or recover the dedicated Linux machine, then reopen Project settings and Save. Container mode requires its own explicit host.')
+            raise ValueError('No Fedora test machine is configured. Open Manager settings → Test machines to add or recover the dedicated Linux machine, then reopen Project settings and Save. Container mode requires its own explicit host.')
         guest = client.selected(selector)  # Existing read-only inventory; no VM start.
         snapshot = snapshot_path(self.root, source['fingerprint'])
         materialize(self.root, snapshot, source['selection'], expected=source)
@@ -495,7 +496,7 @@ class LogisticsProject:
             raise ValueError('Windows guest supports Test plans; no Build operation is implied.')
         from build_manager.parallels import Parallels
         if not options['vm.windows']:
-            raise ValueError('No Windows test machine is configured. Open Setup → Test machines to create or recover the dedicated Windows machine, then reopen Project settings and Save.')
+            raise ValueError('No Windows test machine is configured. Open Manager settings → Test machines to add or recover the dedicated Windows machine, then reopen Project settings and Save.')
         guest = Parallels().selected(options['vm.windows'])  # Read-only inventory.
         snapshot = snapshot_path(self.root, source['fingerprint'])
         materialize(self.root, snapshot, source['selection'], expected=source)
@@ -557,7 +558,7 @@ class LogisticsProject:
             env['DEVELOPER_DIR'] = options['tools.xcode']
         run_id = 'emulator-' + uuid4().hex
         device = workspace / run_id / 'device'
-        run = self.root / 'tmp/test-results' / run_id if operation == 'Test' else device.parent
+        run = self.root / 'tmp/evidence' / run_id if operation == 'Test' else device.parent
         python = options['tools.mobile_python']
         base = (python,'-m','logistics_build.android_backend')
         common = ('--root',str(snapshot),'--workspace',str(device))
@@ -620,7 +621,7 @@ class LogisticsProject:
             selected.append(dict(kind=kind, model=model, runtime=runtime, template=row['udid']))
         source = dict(source, simulator_toolchain=client.toolchain(), simulator_sequence=selected, device_lifecycle='create owned disposable simulator; delete after evidence')
         run_id = 'simulators-' + uuid4().hex
-        run = self.root / 'tmp/test-results' / run_id
+        run = self.root / 'tmp/evidence' / run_id
         leases = workspace / run_id
         python = options['tools.mobile_python']
         base = (python, '-m', 'logistics_build.ios_backend')

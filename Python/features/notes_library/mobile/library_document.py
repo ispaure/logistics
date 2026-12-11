@@ -21,9 +21,13 @@ class LibraryMarkdown(LibraryText):
 
     @classmethod
     def preparation_inputs(cls, library, path):
+        from ..property_types import load_property_types
+        # The vault's types.json is small and local; the editor reuses this copy.
+        library.property_types = load_property_types(library.library, writable=library.library.writable)
         return dict(font_size=library.host.presentation.font_size('markdown'),
                     stylesheet=library.host.presentation.css_variables(),
-                    image_source=library.library.image_source(path))
+                    image_source=library.library.image_source(path),
+                    properties=True, property_types=library.property_types)
 
     @classmethod
     def prepare(cls, text, **inputs):
@@ -37,7 +41,8 @@ class LibraryMarkdown(LibraryText):
         self.formatted = FormattedMarkdownInput(self.changed,
             font_size=library.host.presentation.font_size('markdown'),
             image_source=lambda: library.library.image_source(path), private=not library.access.policy.persistent,
-            stylesheet=library.host.presentation.css_variables(), presentation=library.host.presentation)
+            stylesheet=library.host.presentation.css_variables(), presentation=library.host.presentation,
+            properties=True, property_types=getattr(library, 'property_types', None), open_link=self.open_link)
         self.formatted.scroll_top = library.positions.get(path, 0)
         library.host.presentation.bind_font(self.formatted.view, 'markdown', web=True, formatted=self.formatted)
         try:
@@ -46,6 +51,16 @@ class LibraryMarkdown(LibraryText):
         except ValueError as error:
             self.open_warning = str(error)
             self.view.add(self.source_input())
+
+    def open_link(self, target):
+        """Open a link tapped in Properties, resolving wiki names across the library."""
+        from urllib.parse import urlsplit
+        if self.closed or not self.library.valid() or urlsplit(target).scheme:
+            return
+        async def follow():
+            if not self.closed and self.library.valid():
+                await self.library.open_note(target, resolve_link=True)
+        self.library.host.loop.create_task(follow())
 
     async def choose_mode(self, formatted=True):
         if self.closed or not self.library.valid():

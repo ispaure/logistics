@@ -29,7 +29,7 @@ Use a fresh run identifier for `RUN_ID`.
 ```sh
 python3 dev.py test desktop --exact-file Python/tests/notebooks/test_touch_navigation.py
 python3 dev.py test desktop --exact-file Python/tests/notebooks/test_native_pen_transport.py
-PYTHONPATH=Python:. .venv/bin/python Python/tests/notebooks/notebook_viewport_probe.py --output tmp/test-results/RUN_ID/notebook-viewport
+PYTHONPATH=Python:. .venv/bin/python Python/tests/notebooks/notebook_viewport_probe.py --output tmp/evidence/RUN_ID/notebook-viewport
 ```
 
 Expect independent swipe, link tap and pinch routes, valid FIFO/nonce handling and stable zoom through relayout. The physical rapid-tap loss report remains open. Use [hardware acceptance](hardware-acceptance.md) for pen delivery, palm, hinge and optical checks.
@@ -37,8 +37,8 @@ Expect independent swipe, link tap and pinch routes, valid FIFO/nonce handling a
 On a configured mobile build host, run the timed rapid-ink probe with the owning disposable targets.
 
 ```sh
-PYTHONPATH=. mobile_build/.venv/bin/python -m mobile_build.validation.document_storage_tools android --probe notebook-rapid-ink --output tmp/test-results/RUN_ID/android
-PYTHONPATH=. mobile_build/.venv/bin/python -m mobile_build.validation.document_storage_tools ios --family iPad --probe notebook-rapid-ink --output tmp/test-results/RUN_ID/ios
+PYTHONPATH=. mobile_build/.venv/bin/python -m mobile_build.validation.document_storage_tools android --probe notebook-rapid-ink --output tmp/evidence/RUN_ID/android
+PYTHONPATH=. mobile_build/.venv/bin/python -m mobile_build.validation.document_storage_tools ios --family iPad --probe notebook-rapid-ink --output tmp/evidence/RUN_ID/ios
 ```
 
 The probe replays short and long pressure strokes on three pages and checks ordered delivery, recovery, layer assignment, undo, redo, and Save/reopen. Android injects stylus MotionEvents into the real WebView listener. iOS replays the same sample sequence at the mounted canvas transport endpoint. The paint timing records a browser frame opportunity. Measure display refresh and physical pen delivery separately on the hardware.

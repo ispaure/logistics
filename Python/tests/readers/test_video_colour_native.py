@@ -38,7 +38,7 @@ class NativeColourTests(QtTestCase):
         if not shutil.which('ffmpeg'):
             self.skipTest('Requires FFmpeg for luminance fixtures')
         self.library = Path(value)
-        self.evidence = Path(__file__).resolve().parents[3] / 'test-results/desktop-hdr/acceptance'
+        self.evidence = Path(__file__).resolve().parents[3] / 'tmp/evidence/desktop-hdr/acceptance'
         self.evidence.mkdir(parents=True, exist_ok=True)
 
     def make_player(self, root, path):
@@ -144,7 +144,7 @@ class NativeColourTests(QtTestCase):
         from features.video.ui.mpv_surface import CocoaGL
         from logistics_build.build_retention import scratch
 
-        evidence = Path(__file__).resolve().parents[3] / 'tmp/test-results' / os.environ.get(
+        evidence = Path(__file__).resolve().parents[3] / 'tmp/evidence' / os.environ.get(
             'LOGISTICS_SUBTITLE_EVIDENCE', 'desktop-subtitle-brightness')
         evidence.mkdir(parents=True, exist_ok=True)
         receipt = {}

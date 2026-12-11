@@ -20,8 +20,27 @@ CONTENT_URL = "https://logistics.invalid/bases/"
 
 
 class LibraryBase:
+    """A local web surface over one structured document; subclasses swap the session and page."""
+
     kind = "base"
     owns_document_swipes = True
+    content_url, namespace, max_bytes = CONTENT_URL, "Base", MAX_BASE
+    unavailable = "The base table could not be displayed."
+
+    @classmethod
+    def create_session(cls, browser, resource, snapshot):
+        return BaseSession(browser.library, resource, snapshot, visible=browser.host.folder_visible)
+
+    @staticmethod
+    def surface(token):
+        return surface_html(token, mobile=True)
+
+    @staticmethod
+    def run(session, action, args, cancelled):
+        return execute(session, action, args, cancelled)
+
+    def call(self, method, payload=None):
+        return script(method, payload, namespace=self.namespace)
 
     @classmethod
     async def open(cls, browser, path):
@@ -33,9 +52,9 @@ class LibraryBase:
         def prepare():
             result = PreparedDocument(path, cls.kind)
             try:
-                resource = result.resource = DocumentResource(browser.provider, path, max_bytes=MAX_BASE)
+                resource = result.resource = DocumentResource(browser.provider, path, max_bytes=cls.max_bytes)
                 snapshot = decode_bytes(resource.read(cancelled=cancelled), path=browser.provider.root / path)
-                session = BaseSession(browser.library, resource, snapshot, visible=browser.host.folder_visible)
+                session = cls.create_session(browser, resource, snapshot)
                 result.rendered = session, session.model(cancelled)
                 return result
             except BaseException:
@@ -57,11 +76,11 @@ class LibraryBase:
         self.closed = self.busy = self.dirty = self.ready = False
         self.worker = None
         token = uuid4().hex
-        self.bridge = CONTENT_URL + token + "/"
+        self.bridge = self.content_url + token + "/"
         self.view = browser.access.webview(
-            max_bytes=MAX_BASE, on_navigation_starting=self.navigate, style=Pack(flex=1)
+            max_bytes=self.max_bytes, on_navigation_starting=self.navigate, style=Pack(flex=1)
         )
-        set_inline_html(self.view, CONTENT_URL, surface_html(token, mobile=True))
+        set_inline_html(self.view, self.content_url, self.surface(token))
         self.startup = browser.host.loop.create_task(self.load(token))
 
     def valid(self):
@@ -72,17 +91,17 @@ class LibraryBase:
         try:
             async with asyncio.timeout(15):
                 while self.valid():
-                    if await self.view.evaluate_javascript("window.Base?.token") == token:
+                    if await self.view.evaluate_javascript("window." + self.namespace + "?.token") == token:
                         if self.valid():
-                            drawn = await self.view.evaluate_javascript(script("draw", self.model))
+                            drawn = await self.view.evaluate_javascript(self.call("draw", self.model))
                             if not drawn:
-                                raise ValueError("The base table could not be displayed.")
+                                raise ValueError(self.unavailable)
                             self.ready = self.valid()
                         return
                     await asyncio.sleep(.05)
         except (OSError, RuntimeError, TimeoutError, ValueError) as error:
             if self.valid():
-                self.library.notice.text = str(error) or "The base table could not be displayed."
+                self.library.notice.text = str(error) or self.unavailable
 
     def changed(self, dirty):
         self.dirty = dirty
@@ -90,7 +109,8 @@ class LibraryBase:
             self.library.session.dirty = dirty
 
     def navigate(self, widget, url, **kwargs):
-        if self.valid() and url in ("about:blank", CONTENT_URL, "app-document://logistics.invalid/bases/"):
+        app_url = "app-document://" + self.content_url.removeprefix("https://")
+        if self.valid() and url in ("about:blank", self.content_url, app_url):
             return True
         if self.valid() and url.startswith(self.bridge):
             event = url[len(self.bridge) :]
@@ -102,7 +122,7 @@ class LibraryBase:
 
     async def flush(self):
         if self.valid() and self.ready:
-            self.changed(bool(await self.view.evaluate_javascript("Base.dirty()")))
+            self.changed(bool(await self.view.evaluate_javascript(self.namespace + ".dirty()")))
 
     async def save(self, widget=None, **kwargs):
         if not self.valid() or self.busy:
@@ -118,7 +138,7 @@ class LibraryBase:
         open_path = None
         task = None
         try:
-            source = "Base.draft()" if draft else "Base.payload()"
+            source = self.namespace + (".draft()" if draft else ".payload()")
             raw = await self.view.evaluate_javascript(source)
             action, args = request(raw)
             if not self.valid():
@@ -126,7 +146,7 @@ class LibraryBase:
             cancel = asyncio.Event()
             task = self.worker = asyncio.create_task(
                 asyncio.to_thread(
-                    execute, self.session, action, args, lambda: cancel.is_set() or not self.valid()
+                    self.run, self.session, action, args, lambda: cancel.is_set() or not self.valid()
                 )
             )
             try:
@@ -137,18 +157,22 @@ class LibraryBase:
                 raise
             if not self.valid():
                 return False
-            if method == "open":
-                await self.view.evaluate_javascript("Base.released()")
-                open_path = data
+            if method in ("open", "link", "external"):
+                await self.view.evaluate_javascript(self.namespace + ".released()")
+                if method == "external":
+                    if self.library.host.open_external:
+                        self.library.host.open_external(data)
+                else:
+                    open_path = data, method == "link"
             else:
-                await self.view.evaluate_javascript(script(method, data))
+                await self.view.evaluate_javascript(self.call(method, data))
                 if method == "draw":
                     self.model = data
                     self.changed(False)
         except (ValueError, OSError, TypeError, OperationCancelled) as error:
             if self.valid():
                 self.library.notice.text = str(error)
-                await self.view.evaluate_javascript(script("failed", str(error)))
+                await self.view.evaluate_javascript(self.call("failed", str(error)))
             return False
         finally:
             self.busy, self.worker = False, None
@@ -156,7 +180,8 @@ class LibraryBase:
                 self.resource.close()
                 self.resource = None
         if open_path is not None and self.valid():
-            return await self.library.open_note(open_path)
+            path, link = open_path
+            return await (self.library.open_note(path, resolve_link=True) if link else self.library.open_note(path))
         return True
 
     def dispose(self):

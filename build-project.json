@@ -9,8 +9,13 @@
     "win32": ".venv/Scripts/python.exe"
   },
   "bridge": "logistics_build/manager_bridge.py",
-  "results": "test-results/build-manager",
+  "results": "tmp/build-manager/runs",
+  "legacy_results": [
+    "test-results/build-manager",
+    "tmp/test-results/build-manager"
+  ],
   "test_evidence": [
+    "tmp/evidence",
     "test-results",
     "tmp/test-results"
   ],

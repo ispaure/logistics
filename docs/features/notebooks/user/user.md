@@ -5,7 +5,7 @@ Choose **Notebook (.rmdoc)** in **New / Open Document**. Use **New** to name a d
 ### Retrieve a notebook from a reMarkable tablet
 
 1. Close the notebook on the tablet and let edits and sync finish. Connect USB and keep the tablet awake.
-2. Open **Debug → Notebooks → Retrieve RMDOC from reMarkable Tablet…**. The defaults are address `10.11.99.1`, port `22` and username `root`. Enter a host or IP without a URL scheme, then click **Connect**.
+2. Open **Debug → Notebooks → Retrieve RMDOC from reMarkable Tablet…**. The address and port start from **Settings → Accounts & connections → reMarkable** (by default `10.11.99.1` and `22`, for a tablet connected by USB); the username is `root`. Enter a host or IP without a URL scheme, then click **Connect**.
 3. Browse to the notebook, click **Retrieve…** and choose a `.rmdoc` filename. The destination is replaced only after successful verification and confirmation. An interrupted transfer preserves an existing destination.
 
 OpenSSH and working SSH access are required. macOS can prompt for the password and host verification. Other desktops can use keys or a configured password prompt. Paper Pro needs Developer Mode already enabled. Enabling it factory-resets the tablet. [reMarkable Developer Mode](https://developer.remarkable.com/documentation/developer-mode)
@@ -84,7 +84,7 @@ Navigating away from a writable persistent notebook saves it. A failed save keep
 
 ## Paper Pro preview
 
-**Settings → Notebooks → Notebook preview** sets muted or vivid display colors. Reopen to apply it. Exported colors retain their original values.
+**Settings → Features → Notebooks → Notebook preview** sets muted or vivid display colors. Reopen to apply it. Exported colors retain their original values.
 
 ## Image cutouts and protected PDFs
 

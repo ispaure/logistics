@@ -78,7 +78,7 @@ Use a fresh run identifier for `RUN_ID`.
 
 ```sh
 mobile_build/.venv/bin/python -m mobile_build.validation.document_storage_tools ios \
-  --probe speech-playback --output tmp/test-results/RUN_ID/speech-playback
+  --probe speech-playback --output tmp/evidence/RUN_ID/speech-playback
 ```
 
 Expect voice fallback and native start, word-progress and completion on the

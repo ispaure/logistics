@@ -11,7 +11,7 @@ for sign-in, reconnecting and local copies.
 
 ## Set up credentials
 
-1. Open **Settings → rclone → Credential packages** or choose **+ rclone** in
+1. Open **Settings → Accounts & connections → Cloud credentials** or choose **+ rclone** in
    Workspaces. Choose **Import credential ZIP…** and select your package.
    Import keeps the original. If a different package already uses the same
    name, rename the incoming ZIP.
@@ -43,7 +43,7 @@ rclone configs.
 
 ## Change a loaded credential ZIP password
 
-In **Settings → Features → rclone**, select the loaded package and choose
+In **Settings → Accounts & connections → Cloud credentials**, select the loaded package and choose
 **Change ZIP password…**. Resolve unsaved private edits, enter the new password
 twice and supply the current password when requested. Logistics verifies the
 new ZIP before replacing the old one and migrates matching protected history.
@@ -152,7 +152,7 @@ directories. The sync does not create a backup.
 
 ## Choose a rclone download version
 
-Use the platform configuration in **Settings → rclone** to choose the required
+Use the platform configuration in **Settings → Features → rclone** to choose the required
 version. Before a command that needs a missing or mismatched executable,
 Logistics offers a verified download for the configured platform. Cancelling
 that download stops the command. See [rclone download versions](download-versions.md)

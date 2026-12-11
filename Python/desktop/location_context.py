@@ -135,20 +135,33 @@ def document_title(window, original=None):
 
 
 class BrowserLocationRow(qt.QWidget):
-    """A source/state row just below the path; no virtual paths or credentials."""
+    """A browser's source/state, shown as its tab tooltip; no virtual paths or credentials.
+
+    Desktop browsers never spend a line on storage. Inside a workspace tab the
+    status is the tab's hover tooltip. Elsewhere (such as the Workspaces page) it
+    is a compact badge at the start of the path row: the storage icon, plus 🕵️ for
+    session-only access, with the full status as the badge tooltip.
+    """
     def __init__(self, browser, provider=None):
         super().__init__(browser)
         self.browser, self.provider = browser, provider
         row = qt.QHBoxLayout(self)
-        row.setContentsMargins(6, 0, 6, 0)
-        row.setSpacing(6)
+        row.setContentsMargins(2, 0, 2, 0)
+        row.setSpacing(2)
         self.icon = qt.QLabel()
         self.label = qt.QLabel()
         self.label.setTextFormat(qt.Qt.TextFormat.PlainText)
-        self.label.setWordWrap(True)
+        self.label.hide()
+        self.session_mark = qt.QLabel('🕵️')
+        self.session_mark.hide()
         row.addWidget(self.icon)
-        row.addWidget(self.label, 1)
-        browser.layout().insertWidget(1, self)
+        row.addWidget(self.session_mark)
+        row.addWidget(self.label)
+        controls = getattr(browser, 'workspace_controls', None)
+        if controls is not None:
+            controls.insertWidget(0, self)
+        self.hide()
+        browser.installEventFilter(self)
         signal = getattr(browser, 'directory_changed', None)
         if signal is None:
             signal = browser.views.directory_changed
@@ -156,11 +169,28 @@ class BrowserLocationRow(qt.QWidget):
         location_catalog().changed.connect(self.refresh)
         self.refresh()
 
+    def _in_tab(self):
+        widget = self.browser
+        while widget is not None:
+            if isinstance(widget, qt.QDockWidget):
+                return True
+            widget = widget.parentWidget()
+        return False
+
+    def eventFilter(self, watched, event):
+        if watched is self.browser and event.type() in (qt.QEvent.Type.Show, qt.QEvent.Type.ParentChange):
+            self._sync_badge()
+        return False
+
+    def _sync_badge(self):
+        self.setVisible(bool(self.property('workspace_tab_tooltip')) and not self._in_tab()
+                        and self.parentWidget() is not None and self.parentWidget().layout() is not None)
+
     def refresh(self, *_):
         if self.browser.navigation.directory is None:
-            self.hide()
+            self.setProperty('workspace_tab_tooltip', None)
+            self._sync_badge()
             return
-        self.show()
         context = location_context(self.browser.navigation.directory, self.provider)
         if self.provider is not None and getattr(self.provider, 'private', False):
             from features.rclone import session
@@ -180,6 +210,9 @@ class BrowserLocationRow(qt.QWidget):
         self.label.setText(context.status)
         self.setAccessibleName('Storage location: ' + context.status)
         self.setToolTip(context.status + (' · Read-only' if context.storage == 'Remote' else ''))
+        self.session_mark.setVisible(context.session_only)
+        self.setProperty('workspace_tab_tooltip', self.toolTip())
+        self._sync_badge()
 
     def changeEvent(self, event):
         super().changeEvent(event)
@@ -202,10 +235,15 @@ def install_browser_location(browser, provider=None):
 
 
 class DocumentLocationRow(qt.QWidget):
-    """Storage identity below the document tab, matching browser location rows."""
+    """Storage identity for a desktop document, shown as its tab tooltip.
+
+    Desktop tabs keep the document's chrome free of storage rows; hovering the tab
+    shows this text instead. Mobile keeps its own visible location row.
+    """
     def __init__(self, window, parent):
         super().__init__(parent)
         self.document = window
+        self.text = ''
         row = qt.QHBoxLayout(self)
         row.setContentsMargins(6, 0, 6, 0)
         row.setSpacing(6)
@@ -214,13 +252,14 @@ class DocumentLocationRow(qt.QWidget):
         self.label.setWordWrap(True)
         row.addWidget(self.icon)
         row.addWidget(self.label, 1)
+        self.hide()
         # Favourites live in the document's File menu (see install_favourite_menu).
         self.refresh()
 
     def refresh(self):
         path, provider = document_location(self.document)
-        self.setVisible(bool(path))
         if not path:
+            self.text = ''
             self.label.clear()
             return
         context = location_context(path, provider)
@@ -234,6 +273,7 @@ class DocumentLocationRow(qt.QWidget):
                            'cloud' if context.storage == 'Remote' else None)
         self.icon.setPixmap(icon.pixmap(20, 20))
         text = context.status + (' · (Read-Only)' if readonly else '')
+        self.text = text
         self.label.setText(text)
         self.setAccessibleName('Storage location: ' + text)
         self.setToolTip(text)

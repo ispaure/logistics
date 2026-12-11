@@ -113,8 +113,8 @@ with the desktop environment, `PYTHONPATH=Python:.` and the checkout's pinned
 Go, desktop rclone and mobile environment installed.
 
 ```sh
-.venv/bin/python -m mobile_build.validation.download_recovery_probe --mode desktop-http --receipt tmp/test-results/recovery/http.json
-.venv/bin/python -m mobile_build.validation.download_recovery_probe --mode native-crypt --receipt tmp/test-results/recovery/crypt.json
+.venv/bin/python -m mobile_build.validation.download_recovery_probe --mode desktop-http --receipt tmp/evidence/recovery/http.json
+.venv/bin/python -m mobile_build.validation.download_recovery_probe --mode native-crypt --receipt tmp/evidence/recovery/crypt.json
 ```
 
 Run the Android acceptance on a Manager-owned disposable emulator from the same
@@ -128,7 +128,7 @@ a checksum. The QA build trusts a generated loopback certificate in its private
 app directory.
 
 ```sh
-mobile_build/.venv/bin/python -m mobile_build.validation.document_storage_tools android --probe download-recovery --output tmp/test-results/android-recovery
+mobile_build/.venv/bin/python -m mobile_build.validation.document_storage_tools android --probe download-recovery --output tmp/evidence/android-recovery
 ```
 
 The probe checks free capacity and removes its managed scratch directory.

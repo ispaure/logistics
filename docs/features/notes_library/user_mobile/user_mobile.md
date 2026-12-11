@@ -10,12 +10,16 @@ Discovery checks the storage root and two levels down for `.noteslibrary` or `.o
 
 ### Open, edit and organize
 
-- Use **New Document** for Markdown, Canvas, Base or Remarkable Document. Pick a name and folder inside the library. Tap the pencil to edit a note. **Contents…** jumps to headings, **Find / replace…** opens Source search, and **Properties…** or **Edit YAML…** edits draft frontmatter. See the [mobile editor](../../text_editor/user_mobile/user_mobile.md).
+- Use **New Document** for Markdown, Canvas, Base, Kanban or Remarkable Document. Pick a name and folder inside the library. Tap the pencil to edit a note. **Contents…** jumps to headings, **Find / replace…** opens Source search, and **Properties…** or **Edit YAML…** edits draft frontmatter. See the [mobile editor](../../text_editor/user_mobile/user_mobile.md).
 - On iOS, use **Note actions → Add image or video…** in an ordinary local note. The attachment is copied beside the note. Save the note to keep its relative link. See [Markdown media limits](../../text_editor/user_mobile/user_mobile.md#media-in-folder-backed-markdown).
 - Save, discard or cancel before leaving an edited note. A failed save keeps the draft. Markdown is limited to 16 MiB. Above 1 MiB, use Source editing. For notebooks, **Note actions → Save a copy…** exports a separate editable copy.
 - In **Files**, tap a folder name to open `Folder/Folder.md` or tap its arrow to expand. The breadcrumb ends with the current filename. Tap a folder in the breadcrumb to open its landing note or reveal the folder. Swipe along the breadcrumb to reach earlier folders.
 - Hold an entry or tap **…** for **Rename…**, **Move…**, **Copy…** and **Delete…**. Existing destinations are protected. Renaming a folder also renames its matching landing note. File links keep their original paths. Confirmed deletion permanently removes the selected entry and its contents.
 - Open supported source files and use **••• → Save** or **Find / replace…**. PDFs scroll and videos open the native player. Markdown video embeds offer inline and fullscreen playback. In a protected session, either control opens the native player. See [source types and limits](../user/user.md#embedded-source-files-in-notes-library) and [data views](../user/user.md#json-data-views-in-notes-library).
+
+### Note properties
+
+A note's YAML properties appear in a **Properties** panel above the note. Tap the pencil to edit them: tap a value to change it, or use a property's menu to rename it, change its type or remove it. **Add property** adds one. A note without properties shows only a small **+ Add property** while editing, and nothing while reading. A type choice applies to the whole library and is saved in `.obsidian/types.json` when the library has that file. [Property types and limits](../user/user.md#note-properties)
 
 ### Canvas on a phone or tablet
 
@@ -26,6 +30,8 @@ Tap a card before dragging it. Its lower-right handle resizes it. Hold another c
 ### Find notes and links
 
 To work with a `.base` file, open it in **Files**. Swipe the table horizontally and tap a column header to sort. The view picker and **View settings** stay above the table. [Tables and properties in a base](../user/bases.md)
+
+Kanban notes open as boards. Swipe to move between lists; while a board is open, swipes stay on the board instead of opening the side panels, so use the toolbar buttons for Files and Links. To move a card, press and hold it until it lifts, then drag it into another list or position. Tap a card to edit, move or archive it. Tap its checkbox to mark it done. **New Document → Kanban** creates a board. [Kanban boards](../user/kanban.md)
 
 Open the graph icon at the bottom of **Files** to explore the library. Drag or pinch the plot, or use **Nodes** to search the accessible list. **Open file** follows the selected item. [Library graph controls and search](../user/graph.md)
 

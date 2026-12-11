@@ -55,6 +55,12 @@ class FeatureSettingsPanel(qt.QWidget):
         self.guide_button.clicked.connect(lambda: open_markdown(self.guide, directory=self.guide_directory, parent=self.window(), detached=True, allow_new_tabs=False))
         header.addWidget(self.guide_button)
         self.layout.addLayout(header)
+        self.summary = qt.QLabel()
+        self.summary.setWordWrap(True)
+        self.summary.setTextFormat(qt.Qt.TextFormat.PlainText)
+        self.summary.setForegroundRole(qt.QPalette.ColorRole.PlaceholderText)
+        self.summary.setSizePolicy(qt.QSizePolicy.Policy.Preferred, qt.QSizePolicy.Policy.Maximum)
+        self.layout.addWidget(self.summary)
         self.status = qt.QLabel()
         self.status.setWordWrap(True)
         self.status.setTextFormat(qt.Qt.TextFormat.PlainText)
@@ -73,6 +79,7 @@ class FeatureSettingsPanel(qt.QWidget):
 
     def refresh(self, state=None):
         state = state or self._state()
+        self._describe(state)
         members = getattr(state, 'members', ()) or (state.name,)
         entries = [entry.contribution for entry in registry.get_settings() if entry.feature_name in members]
         self._refresh_editor_sources(entries, members)
@@ -80,12 +87,22 @@ class FeatureSettingsPanel(qt.QWidget):
         if not state.available:
             self.status.setText('Required feature dependencies are unavailable.')
         elif not state.enabled:
-            self.status.setText('Enable this feature under Features.')
+            self.status.setText(f'{state.label} is off. Turn it on with its checkbox in the sidebar to use it.')
         elif not entries and not self.configs:
             self.status.setText('No additional settings.')
         else:
             self.status.setText('')
         self.status.setVisible(bool(self.status.text()))
+
+    def _describe(self, state):
+        labels = {item.name: item.label for item in registry.get_feature_states()}
+        lines = [getattr(state, 'description', '')]
+        if state.dependencies:
+            lines.append('Requires: ' + ', '.join(labels.get(name, name) for name in state.dependencies))
+        if state.dependents:
+            lines.append('Used by: ' + ', '.join(labels.get(name, name) for name in state.dependents))
+        self.summary.setText('\n'.join(line for line in lines if line))
+        self.summary.setVisible(bool(self.summary.text()))
 
     def _refresh_editor_sources(self, entries, members):
         """Refresh contributed widgets and scoped INI editors without replacing retained buffers."""

@@ -11,6 +11,7 @@ __status__ = "Production"
 
 from dataclasses import dataclass, field
 from pathlib import PurePosixPath
+from .kanban import is_kanban
 from .notes import MAX_NOTE, breadcrumb_folders, document_kind
 
 
@@ -78,6 +79,11 @@ def prepare_document(library, path, *, current='', resolve_link=False,
             from features.notebooks.notebook import DESKTOP_MAX_ARCHIVE
             resource = DocumentResource(provider, path, max_bytes=DESKTOP_MAX_ARCHIVE)
             result.notebook = open_notebook(resource, cancelled=cancelled)
+        elif result.kind == 'markdown' and is_kanban(data):
+            from commonUtils.persistence.text import decode_bytes
+            result.kind = 'kanban'
+            result.resource = DocumentResource(provider, path, max_bytes=MAX_NOTE)
+            result.snapshot = decode_bytes(result.resource.read(cancelled=cancelled), path=provider.root / path)
         else:
             from services.documents.markdown import prepare_markdown
             stage('Preparing embedded images…')

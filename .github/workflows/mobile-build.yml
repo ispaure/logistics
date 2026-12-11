@@ -29,7 +29,7 @@ permissions:
   contents: read
 
 env:
-  LOGISTICS_MOBILE_EVIDENCE: tmp/test-results/native-${{ github.run_id }}-${{ github.run_attempt }}
+  LOGISTICS_MOBILE_EVIDENCE: tmp/evidence/native-${{ github.run_id }}-${{ github.run_attempt }}
 
 concurrency:
   group: mobile-build-${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}

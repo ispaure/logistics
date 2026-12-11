@@ -1,4 +1,4 @@
-/* Obsidian-style graph searches run only inside the graph worker. */
+/* Graph search expressions run only inside the graph worker. */
 function compileSearch(input) {
   if (input.length > 4096)
     throw Error("Search is limited to 4,096 characters.");

@@ -44,8 +44,10 @@ setting also applies to these shortcuts.
 
 Tap **Edit Markdown** to enter the editor. Choose **Format** for headings,
 lists, links, code and tables. Editing a formatted block can normalize its
-Markdown, so use **Source** when working with YAML properties, reference
-links or wiki aliases. **View document** previews the current draft. On
+Markdown, so use **Source** for reference links or wiki aliases. A leading
+YAML block appears as a **Properties** panel: tap a value to change it, or use
+a property's menu to rename, retype or remove it. Complex YAML stays as text;
+edit it in **Source**. **View document** previews the current draft. On
 iOS, look for this action under **•••** while Save is visible. Use
 **Actions → Rename document…** for a managed document. For saving and
 editing limits, see [Text and Markdown](documents.md#text-and-markdown).

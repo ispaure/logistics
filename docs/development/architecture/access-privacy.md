@@ -26,7 +26,9 @@ Duplicate gates share a challenge.
 
 Consume explicit provider `session_only` declarations through wrappers. Unknown
 private providers conservatively refuse external playback. Keep grant validation
-at the I/O boundary. Storage rows label session-only content beneath the title.
+at the I/O boundary. Desktop storage status, including session-only, appears in the document or browser
+tab tooltip (`workspace_tab_tooltip`) or, for untabbed browsers, a path-row badge.
+Mobile keeps its visible storage row.
 
 ## Clipboard commands
 
@@ -124,6 +126,6 @@ navigation. Run from root with the mobile build environment:
 Use a fresh run identifier for `RUN_ID`.
 
 ```sh
-PYTHONPATH=Python:. mobile_build/.venv/bin/python -m mobile_build.validation.lockscreen_tools ios --output tmp/test-results/RUN_ID/lockscreen-ios
-PYTHONPATH=Python:. mobile_build/.venv/bin/python -m mobile_build.validation.lockscreen_tools android --android-image 'system-images;android-35;google_apis;arm64-v8a' --output tmp/test-results/RUN_ID/lockscreen-android
+PYTHONPATH=Python:. mobile_build/.venv/bin/python -m mobile_build.validation.lockscreen_tools ios --output tmp/evidence/RUN_ID/lockscreen-ios
+PYTHONPATH=Python:. mobile_build/.venv/bin/python -m mobile_build.validation.lockscreen_tools android --android-image 'system-images;android-35;google_apis;arm64-v8a' --output tmp/evidence/RUN_ID/lockscreen-android
 ```

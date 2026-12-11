@@ -57,7 +57,7 @@ class VideoDecodeTests(QtTestCase):
                 window.update_play(QMediaPlayer.PlaybackState.PlayingState)
                 self.assertEqual(window.play.accessibleName(), 'Pause')
                 window.update_play(QMediaPlayer.PlaybackState.PausedState)
-                output = Path(__file__).resolve().parents[3] / 'test-results/video-ui-desktop'
+                output = Path(__file__).resolve().parents[3] / 'tmp/evidence/video-ui-desktop'
                 output.mkdir(parents=True, exist_ok=True)
                 for width, height in ((360, 640), (560, 420), (1000, 720)):
                     window.resize(width, height)

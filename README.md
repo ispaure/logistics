@@ -39,7 +39,7 @@ missing shared files.
 - [Mobile guide](docs/user_mobile/user_mobile.md) covers Android and iOS.
   Open **Settings → Help → Mobile documentation** to read it offline.
 - [Feature guides and platform availability](docs/features/features.md)
-  cover readers, editors, Notes Library canvases and graphs, and remote transfers.
+  cover readers, editors, Notes Library canvases, Kanban boards and graphs, and remote transfers.
 
 Additional emulator tools are available on request through ispaure’s **ally-tools**.
 

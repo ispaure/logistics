@@ -17,8 +17,8 @@ from build_manager.retention import has_retention_protection, linked, nested_wor
 from commonUtils.runtime.streams import file_sha256
 from logistics_build.storage_extras import read
 
-MANAGER_RESULTS = ('test-results/build-manager', 'tmp/test-results/build-manager')
-APK_ROOTS = ('tmp/test-results', 'test-results', 'tmp/build/workspaces/android',
+MANAGER_RESULTS = ('tmp/build-manager/runs', 'test-results/build-manager', 'tmp/test-results/build-manager')
+APK_ROOTS = ('tmp/evidence', 'tmp/test-results', 'test-results', 'tmp/build/workspaces/android',
              'mobile_build/.tools/build-manager/workspaces/android')
 
 

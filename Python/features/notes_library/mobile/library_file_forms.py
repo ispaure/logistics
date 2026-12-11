@@ -20,7 +20,7 @@ from toga.style.pack import COLUMN
 from commonUtils.runtime.operations import OperationCancelled
 from services.documents.names import document_name
 from ..library_files import renamed_path
-from ..notes import DOCUMENT_LABELS, MARKDOWN
+from ..notes import DOCUMENT_LABELS, MARKDOWN, document_suffix
 from .library_destination import LibraryDestination
 
 
@@ -40,9 +40,10 @@ class LibraryFileForms:
         return self.host.loop.create_task(choose())
 
     def name_document(self, extension, filename='', *, return_side=None):
-        suffixes = MARKDOWN if extension == 'md' else {'.' + extension}
+        stored = document_suffix(extension)
+        suffixes = MARKDOWN if stored == 'md' else {'.' + stored}
         suffix = PurePosixPath(filename).suffix
-        suffix = suffix if suffix.lower() in suffixes else '.' + extension
+        suffix = suffix if suffix.lower() in suffixes else '.' + stored
         name = self.host.presentation.filename_input(
             value=filename, extension=suffix, placeholder='Untitled', style=Pack(height=48))
         status = toga.Label('')
@@ -51,9 +52,9 @@ class LibraryFileForms:
             if not self.file_action_current(form):
                 return
             try:
-                filename = document_name(name.value or 'Untitled.' + extension)
+                filename = document_name(name.value or 'Untitled.' + stored)
                 if PurePosixPath(filename).suffix.lower() not in suffixes:
-                    filename += '.' + extension
+                    filename += '.' + stored
                 await self.choose_location(filename, extension, self.selected_parent())
             except (OSError, ValueError) as error:
                 status.text = str(error)

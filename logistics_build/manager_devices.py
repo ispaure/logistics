@@ -211,13 +211,12 @@ def make_plan(project, platform, targets, context, revision, *, shared=None, ret
         # Prepare its own development package; never silently replace a key.
         if signing_mode == 'debug':
             shared = None
-    parent = project.private / 'workspaces' / 'devices' / platform
-    if independent and signing_mode == 'debug':
-        from build_manager.retention import linked
-        from logistics_build.device_workspace_paths import DEVICE_WORKSPACES
-        parent = project.root / DEVICE_WORKSPACES / platform
-        if any(linked(part) for part in (parent, *parent.parents)):
-            raise ValueError('Device workspaces require an unlinked build directory.')
+    from build_manager.retention import linked
+    from logistics_build.device_workspace_paths import DEVICE_WORKSPACES
+    # Every new recipe uses tmp/build; the legacy root is only read and retired.
+    parent = project.root / DEVICE_WORKSPACES / platform
+    if any(linked(part) for part in (parent, *parent.parents)):
+        raise ValueError('Device workspaces require an unlinked build directory.')
     snapshot = snapshot_path(project.root, source['fingerprint'])
     if retained_snapshot is None:
         materialize(project.root, snapshot, revision, expected=source)

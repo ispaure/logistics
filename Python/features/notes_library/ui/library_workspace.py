@@ -55,6 +55,7 @@ class LibraryTabs(qt.QStackedWidget):
 
     def add_group(self, position=None):
         group = qt.QTabWidget()
+        group.setDocumentMode(True)
         group.setMinimumWidth(240)
         group.setTabBar(ScopedTabBar(group, self.splitter, lambda: self.groups, self.move, self.can_move))
         group.setTabsClosable(True)

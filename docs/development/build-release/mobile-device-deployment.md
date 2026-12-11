@@ -45,7 +45,7 @@ xcrun devicectl device capture screenshot --device "$DEVICE" \
 ```
 
 Use an absolute `SCREENSHOT` path ending in `.png` under the run's ignored
-`tmp/test-results/<run-id>/` directory. Open the PNG to verify it shows the
+`tmp/evidence/<run-id>/` directory. Open the PNG to verify it shows the
 intended view and orientation. Capture uses the app already running on the Duo.
 
 ## Diagnose startup after installation

@@ -1,4 +1,4 @@
-"""Round-trip Obsidian Bases YAML and targeted view edits."""
+"""Round-trip Bases YAML and targeted view edits."""
 
 from collections.abc import Mapping
 from io import StringIO

@@ -32,7 +32,7 @@ class NativeDrawingToolsJavascriptTests(unittest.TestCase):
 class CanvasHeaderTests(unittest.TestCase):
     def test_canvas_filename_controls_and_library_panels_at_phone_duo_tablet_sizes(self):
         root = Path(__file__).resolve().parents[3]
-        output = root / 'tmp/test-results/notebook-canvas-header'
+        output = root / 'tmp/evidence/notebook-canvas-header'
         args = [sys.executable, '-u', str(Path(__file__).with_name('notebook_mobile_ui_probe.py')),
                 '--header-only', '--output', str(output)]
         env = dict(os.environ, QT_QPA_PLATFORM='offscreen',

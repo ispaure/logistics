@@ -27,6 +27,10 @@
     "graph_view/view.js",
     "graph_view/worker.js",
     "json_canvas.py",
+    "kanban.py",
+    "kanban_surface.py",
+    "kanban_view/board.html",
+    "kanban_view/board.js",
     "library_files.py",
     "link_policy.py",
     "mobile/__init__.py",
@@ -46,6 +50,7 @@
     "mobile/library_editing.py",
     "mobile/library_file_forms.py",
     "mobile/library_graph.py",
+    "mobile/library_kanban.py",
     "mobile/library_opening.py",
     "mobile/library_panels.py",
     "mobile/library_text.py",
@@ -62,6 +67,7 @@
     "notes_links.py",
     "playlist_queue.py",
     "playlists.py",
-    "preparation.py"
+    "preparation.py",
+    "property_types.py"
   ]
 }

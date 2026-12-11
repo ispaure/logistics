@@ -463,6 +463,7 @@ def operation_locks(root):
     # Existing lock files alone are harmless. Probe actual advisory ownership.
     for base in (private(root) / 'workspaces', private(root) / 'snapshots',
                  Path(root) / 'test-results', Path(root) / 'tmp/test-results',
+                 Path(root) / 'tmp/evidence', Path(root) / 'tmp/build-manager/runs',
                  Path(root) / 'tmp/runs/scratch', Path(root) / 'tmp/build',
                  Path(root) / DEVICE_WORKSPACES):
         if owned_path(root, base) and base.is_dir():

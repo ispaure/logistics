@@ -72,7 +72,7 @@ class TailCaptionTests(QtTestCase):
         from logistics_build.build_retention import scratch
         from tests.readers.decoder_fixtures import headless_vlc_playback
 
-        evidence = Path(__file__).resolve().parents[3] / 'test-results/video-tail-captions'
+        evidence = Path(__file__).resolve().parents[3] / 'tmp/evidence/video-tail-captions'
         evidence.mkdir(parents=True, exist_ok=True)
         with scratch() as root:
             captions = root / 'embedded.srt'
