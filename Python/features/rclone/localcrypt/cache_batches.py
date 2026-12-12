@@ -1,4 +1,4 @@
-"""One disposable SQLite store of credential-sealed filename batches per copy."""
+"""One disposable SQLite store of credential-sealed folder listings per LocalCrypt connection."""
 
 import json
 import sqlite3
@@ -19,7 +19,6 @@ class EncryptedNameBatches:
         self.disabled = False
         self.opened = OrderedDict()
         self.pending = {}
-        self.retirements = {}
         self.pending_size = 128
         self.pending_root = None
 
@@ -78,7 +77,7 @@ class EncryptedNameBatches:
         except (OSError, sqlite3.Error, ValueError, TypeError, RuntimeError):
             return None
 
-    def add(self, scope, record, *, root=False, retire=None):
+    def add(self, scope, record, *, root=False):
         if self.disabled:
             return
         packed = json.dumps(record, separators=(',', ':')).encode()
@@ -88,8 +87,6 @@ class EncryptedNameBatches:
         if len(self.pending) >= _MAX_BATCH_ROWS or self.pending_size + size > LIMIT:
             self.flush()
         self.pending[scope] = packed
-        if retire is not None:
-            self.retirements[scope] = retire
         self.pending_size += size
         if root:
             self.pending_root = scope
@@ -98,7 +95,6 @@ class EncryptedNameBatches:
         if not self.pending:
             return
         pending, root = self.pending, self.pending_root
-        retirements, self.retirements = self.retirements, {}
         self.pending, self.pending_size, self.pending_root = {}, 128, None
         database = self._connect(create=True)
         if database is None:
@@ -120,11 +116,6 @@ class EncryptedNameBatches:
                 self.validate()
         except (OSError, sqlite3.Error, ValueError, RuntimeError):
             return  # A missing batch can be rebuilt from a later search.
-        for scope, retire in retirements.items():
-            # The committed row must still exist after retention and decrypt
-            # successfully before removing its old sealed file.
-            if self.read(scope) == json.loads(pending[scope]):
-                retire()
 
     @staticmethod
     def _trim(database):
@@ -147,4 +138,3 @@ class EncryptedNameBatches:
             self.database = None
         self.opened.clear()
         self.pending.clear()
-        self.retirements.clear()

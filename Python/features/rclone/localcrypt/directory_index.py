@@ -1,4 +1,11 @@
-"""Bounded LocalCrypt directory metadata, sealed with the credential ZIP key."""
+"""LocalCrypt folder listings: the encrypted counterpart of the plain folder listings.
+
+Each connection keeps one SQLite file of listings (``copies/<key>.sqlite3``),
+sealed in batches with its credential ZIP key, on desktop and mobile alike.
+Earlier versions also wrote one sealed ZIP per folder (``records/``) and older
+slot files; launch migration deletes those (``location_data.retire_legacy_index_files``),
+and folders are listed again when next browsed.
+"""
 
 # AUTHORSHIP INFORMATION
 
@@ -14,18 +21,11 @@ from contextlib import contextmanager
 from hashlib import sha256
 import json
 import os
-import re
 import stat
 from threading import RLock, local
 
-from commonUtils.persistence import atomic_write_bytes
 from commonUtils.runtime.operations import check_cancelled
 from services.documents.credential_state import LIMIT, credential_authority
-
-
-_CACHE_FILE = re.compile(r'(?:root-)?[0-9a-f]{64}\.zip\Z')
-_BUCKET_ENTRIES = 32
-_BUCKET_BYTES = 256 * 1024
 
 
 def _directory_revision(info):
@@ -69,8 +69,8 @@ class DirectoryIndex:
 
     @contextmanager
     def cache_operation(self, cancelled):
-        """Use one batch session for a mobile traversal and its nested listings."""
-        if self.memory is None or self.folder is None or hasattr(self._batch_work, 'current'):
+        """Use one listings session for a traversal and its nested listings."""
+        if self.folder is None or hasattr(self._batch_work, 'current'):
             yield
             return
         work = self._batch_work.current = {'cancelled': cancelled}
@@ -106,6 +106,12 @@ class DirectoryIndex:
                 pass
         return work['store']
 
+    @contextmanager
+    def _listings(self, cancelled):
+        """This connection's encrypted listings: the current session's, or one for this call."""
+        with self.cache_operation(cancelled):
+            yield self._batch_store()
+
     def _fingerprint(self, folder, cancelled, inventory=None):
         self.provider._note_guard(folder)
         before = folder.stat(follow_symlinks=False)
@@ -138,31 +144,14 @@ class DirectoryIndex:
         revision = sha256(json.dumps([inode, sorted(entries)], ensure_ascii=True).encode()).hexdigest()
         return inode, revision, parent_revision
 
-    def _record_path(self, inode, *, root=False):
+    def _scope(self, inode):
+        """A folder's opaque key in the listings; None when nothing may be saved."""
         if self.folder is None:
-            return None, None
+            return None
         self.cipher.identity
         authority = credential_authority(self.provider)
-        # The full opaque key prevents unrelated folders from replacing each
-        # other. Each of the 256 buckets has its own retention budget.
-        scope = sha256(json.dumps([authority, self.provider.storage_namespace, inode]).encode()).hexdigest()
-        filename = f'root-{scope}.zip' if root else f'{scope}.zip'
-        records = self.folder / 'records'
-        bucket = records / scope[:2]
-        file = bucket / filename
-        if any(item.is_symlink() for item in (file, bucket, records, self.folder, self.folder.parent)):
-            raise ValueError('Linked encrypted directory index is not supported.')
-        return file, scope
-
-    def _load_record(self, file, scope, path, revision=None):
-        if file is None:
-            return None
-        with file.open('rb') as stream:
-            encrypted = stream.read(LIMIT + 2049)
-        if len(encrypted) > LIMIT + 2048:
-            return None
-        record = json.loads(self.cipher.transform(encrypted, decode=True))
-        return self._validated_record(record, scope, path, revision)
+        # The full opaque key prevents unrelated folders from replacing each other.
+        return sha256(json.dumps([authority, self.provider.storage_namespace, inode]).encode()).hexdigest()
 
     def _validated_record(self, record, scope, path, revision):
         binding = record.get('binding') if isinstance(record, dict) else None
@@ -181,92 +170,28 @@ class DirectoryIndex:
             return binding[3], rows, tuple(stamp)
         return None
 
-    def _legacy_candidates(self, file, scope, path):
-        slot = f'root-{scope[0]}.zip' if not path else f'{int(scope[:3], 16) % 1024:03x}.zip'
-        return file, self.folder / slot, self.folder / f'{scope[:2]}.zip'
-
-    def _retire_legacy_records(self, file, scope, path, cancelled):
-        for candidate in self._legacy_candidates(file, scope, path):
-            try:
-                before = candidate.stat(follow_symlinks=False)
-                if not stat.S_ISREG(before.st_mode) or self._load_record(candidate, scope, path) is None:
-                    continue
-                self._check(cancelled)
-                after = candidate.stat(follow_symlinks=False)
-                if (_directory_revision(before), before.st_size) == (_directory_revision(after), after.st_size):
-                    candidate.unlink()
-            except (OSError, TypeError, ValueError, KeyError, RuntimeError):
-                pass
-
-    def _read_record(self, file, scope, path, revision=None):
-        if file is None:
+    def _read_record(self, scope, path, cancelled, revision=None):
+        """(revision, rows, folder stamp) saved for a folder, or None."""
+        if scope is None:
             return None
-        if (store := self._batch_store()) is not None:
+        with self._listings(cancelled) as store:
+            if store is None:
+                return None
             try:
-                record = self._validated_record(store.read(scope), scope, path, revision)
-                if record is not None:
-                    self._retire_legacy_records(file, scope, path, self._batch_work.current['cancelled'])
-                    return (*record, True)
+                return self._validated_record(store.read(scope), scope, path, revision)
             except (ValueError, KeyError, TypeError):
-                pass
-        # Read old slots after checking the exact key, and migrate a verified
-        # old record when the provider next validates its folder.
-        for candidate in self._legacy_candidates(file, scope, path):
-            if candidate.is_symlink():
-                continue
-            try:
-                record = self._load_record(candidate, scope, path, revision)
-                if record is not None:
-                    # Reading attributes files written before locations were tracked.
-                    self._track(candidate)
-                    return (*record, self.memory is None and candidate == file)
-            except (OSError, TypeError, ValueError, KeyError, RuntimeError):
-                continue
-        return None
+                return None
 
-    def _trim_bucket(self, file):
-        entries = []
-        for candidate in file.parent.iterdir():
-            if not _CACHE_FILE.fullmatch(candidate.name):
-                continue
-            try:
-                info = candidate.stat(follow_symlinks=False)
-            except FileNotFoundError:
-                continue
-            if stat.S_ISREG(info.st_mode):
-                entries.append((candidate.name.startswith('root-'), info.st_mtime_ns, candidate, info.st_size))
-        count, size = len(entries), sum(entry[3] for entry in entries)
-        for _, _, candidate, length in sorted(entries):
-            if count <= _BUCKET_ENTRIES and size <= _BUCKET_BYTES:
-                break
-            if candidate != file:
-                candidate.unlink(missing_ok=True)
-                count -= 1
-                size -= length
-
-    def _store_record(self, path, revision, rows, folder_revision, cancelled, *, file, scope):
-        if file is None:
+    def _store_record(self, path, revision, rows, folder_revision, cancelled, *, scope):
+        if scope is None:
             return
         record = dict(binding=[1, scope, path, revision], rows=rows, folder_revision=folder_revision)
-        if self.memory is not None:
-            if (store := self._batch_store()) is not None:
-                retire = None
-                if any(candidate.is_file() for candidate in self._legacy_candidates(file, scope, path)):
-                    retire = lambda: self._retire_legacy_records(file, scope, path, cancelled)
-                store.add(scope, record, root=not path, retire=retire)
+        if len(json.dumps(record).encode()) > LIMIT:
             return
-        raw = json.dumps(record).encode()
-        if len(raw) > LIMIT:
-            return
-        try:
-            sealed = self.cipher.transform(raw)
-            self._check(cancelled)
-            file.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
-            atomic_write_bytes(file, sealed, validate=lambda: self._check(cancelled))
-            self._track(file)
-            self._trim_bucket(file)
-        except (OSError, ValueError, RuntimeError):
-            pass  # A disposable cache can always be rebuilt from the provider.
+        # A disposable cache: a listing that cannot be saved is listed again later.
+        with self._listings(cancelled) as store:
+            if store is not None:
+                store.add(scope, record, root=not path)
 
     def cached_listing(self, path, *, cancelled, locate, on_current=None):
         """Read search hints and optionally confirm a current filename snapshot."""
@@ -284,16 +209,13 @@ class DirectoryIndex:
                 try:
                     folder = locate(path)
                     info = folder.stat(follow_symlinks=False)
-                    file, scope = self._record_path((info.st_dev, info.st_ino), root=not path)
-                    record = self._read_record(file, scope, path)
+                    record = self._read_record(self._scope((info.st_dev, info.st_ino)), path, cancelled)
                 except (OSError, ValueError, TypeError, KeyError, RuntimeError):
                     record = None
                 self._check(cancelled)
                 if record is None:
                     return ()
-                revision, rows, stamp, exact = record
-                if not exact:
-                    stamp = ()  # Validate the old slot before migrating its contents.
+                revision, rows, stamp = record
                 self._remember(path, revision, rows, cancelled, stamp)
             current = False
             if on_current is not None and stamp:
@@ -345,21 +267,21 @@ class DirectoryIndex:
                 if not cached[2]:
                     self._remember(path, revision, rows, cancelled, parent_revision)
                     try:
-                        file, scope = self._record_path(inode, root=not path)
-                        self._store_record(path, revision, rows, parent_revision, cancelled, file=file, scope=scope)
+                        self._store_record(path, revision, rows, parent_revision, cancelled,
+                                           scope=self._scope(inode))
                     except (OSError, ValueError, RuntimeError):
                         pass
                 cache_status('cached')
                 return rows
-            file = scope = None
+            scope = None
             try:
-                file, scope = self._record_path(inode, root=not path)
-                record = self._read_record(file, scope, path, revision)
+                scope = self._scope(inode)
+                record = self._read_record(scope, path, cancelled, revision)
                 if record is not None:
-                    _, rows, stamp, exact = record
+                    _, rows, stamp = record
                     self._remember(path, revision, rows, cancelled, parent_revision)
-                    if not (stamp and exact):
-                        self._store_record(path, revision, rows, parent_revision, cancelled, file=file, scope=scope)
+                    if not stamp:
+                        self._store_record(path, revision, rows, parent_revision, cancelled, scope=scope)
                     cache_status('cached')
                     return rows
             except (OSError, ValueError, TypeError, KeyError, RuntimeError):
@@ -387,7 +309,7 @@ class DirectoryIndex:
             self._check(cancelled)
             if unchanged:
                 self._remember(path, revision, rows, cancelled, parent_revision)
-                self._store_record(path, revision, rows, parent_revision, cancelled, file=file, scope=scope)
+                self._store_record(path, revision, rows, parent_revision, cancelled, scope=scope)
             self._check(cancelled)
             return rows
 

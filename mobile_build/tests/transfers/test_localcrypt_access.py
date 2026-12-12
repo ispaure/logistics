@@ -437,7 +437,7 @@ class LocalCryptAccessTests(unittest.TestCase):
                     self.assertEqual(writer.indexed_list()[0]['name'], 'private-note.md')
                 finally:
                     writer.close()
-                self.assertEqual(len(list(client.directory_index_root.rglob('*.zip'))), 1)
+                self.assertEqual(len(list(client.directory_index_root.rglob('copies/*.sqlite3'))), 1)
                 reader = localcrypt.open(location)
                 try:
                     with self.assertRaisesRegex(ValueError, 'Collection location changed'):
@@ -526,25 +526,11 @@ class LocalCryptAccessTests(unittest.TestCase):
                 path.touch()
                 self.assertEqual(writer.search_listing(names_only=True)[0]['name'], path.name)
                 writer.close()
-                record, = client.directory_index_root.rglob('root-*.zip')
-                self.assertNotIn(path.name.encode(), record.read_bytes())
-                # Put the authenticated snapshot into the old slot layout.
-                saved = json.loads(bridge.payloads[record.read_bytes()])
-                del saved['folder_revision']
-                legacy = client.directory_index_root / (saved['binding'][1][:2] + '.zip')
-                token = bridge.request('document_lists_seal', id=bridge.package_records[0]['document_cache_id'],
-                                       data=base64.b64encode(json.dumps(saved).encode()).decode())
-                legacy.write_bytes(base64.b64decode(token))
-                record.unlink()
-                reader = self.provider(root / 'copy', client)
-                self.addCleanup(reader.close)
+                # One encrypted listings database per connection, never per-folder files.
+                self.assertEqual(list(client.directory_index_root.rglob('*.zip')), [])
+                database, = client.directory_index_root.glob('copies/*.sqlite3')
+                self.assertNotIn(path.name.encode(), database.read_bytes())
                 current = Mock()
-                hints = reader.cached_search_listing('', cancelled=lambda: False, on_current=current)
-                self.assertEqual(hints[0]['name'], path.name)
-                current.assert_not_called()
-                self.assertEqual(reader.search_listing(names_only=True)[0]['name'], path.name)
-                self.assertTrue(record.is_file())
-                reader.close()
                 reader = self.provider(root / 'copy', client)
                 self.addCleanup(reader.close)
                 with patch.object(reader._directory_index, '_fingerprint',
@@ -556,32 +542,6 @@ class LocalCryptAccessTests(unittest.TestCase):
                 updated = path.with_name('new-private-note.md')
                 path.rename(updated)
                 self.assertEqual([row['name'] for row in reader.search_listing(names_only=True)], [updated.name])
-
-    def test_sealed_folder_records_with_same_old_slot_keep_distinct_files(self):
-        from hashlib import sha256
-        import json
-
-        with TemporaryDirectory() as directory:
-            root = Path(directory)
-            provider = self.provider(root / 'copy', Client())
-            self.addCleanup(provider.close)
-            index = provider._directory_index
-            index.folder = root / 'cache'
-            index.cipher = SimpleNamespace(identity='fixture-key')
-            seen = {}
-            with patch('features.rclone.localcrypt.directory_index.credential_authority', return_value='fixture'):
-                for number in range(1025):
-                    inode = (1, number)
-                    scope = sha256(json.dumps(['fixture', provider.storage_namespace, inode]).encode()).hexdigest()
-                    slot = int(scope[:3], 16) % 1024
-                    if slot in seen:
-                        first, _ = index._record_path(seen[slot])
-                        second, _ = index._record_path(inode)
-                        self.assertNotEqual(first, second)
-                        break
-                    seen[slot] = inode
-                else:
-                    self.fail('Fixture did not find a legacy collision')
 
     def test_session_cache_keeps_tree_root_when_large_share_evicts_subfolders(self):
         from features.rclone.mobile.credential_state import DirectoryNameMemory
@@ -646,20 +606,10 @@ class LocalCryptAccessTests(unittest.TestCase):
                 self.addCleanup(reopened.close)
                 info = reopened.root.stat()
                 index = reopened._directory_index
-                old, scope = index._record_path((info.st_dev, info.st_ino), root=True)
+                scope = index._scope((info.st_dev, info.st_ino))
                 with reopened.operation(lambda: False):
-                    sealed_root = index._batch_store().read(scope)
-                self.assertIsNotNone(sealed_root)
-                import json
-                old.parent.mkdir(parents=True)
-                old.write_bytes(index.cipher.transform(json.dumps(sealed_root).encode()))
-                occupied_slot = client.directory_index_root / f'root-{scope[0]}.zip'
-                foreign = dict(sealed_root, binding=[1, 'different-locked-copy', '', 'old'])
-                occupied_slot.write_bytes(index.cipher.transform(json.dumps(foreign).encode()))
-                untouched = occupied_slot.read_bytes()
+                    self.assertIsNotNone(index._batch_store().read(scope))
                 self.assertTrue(reopened.cached_search_listing('', cancelled=lambda: False))
-                self.assertFalse(old.exists())
-                self.assertEqual(occupied_slot.read_bytes(), untouched)
                 calls.reset_mock()
                 with reopened.operation(lambda: False):
                     for number in range(35):
@@ -676,23 +626,21 @@ class LocalCryptAccessTests(unittest.TestCase):
                     self.assertEqual(database.execute('SELECT count(*) FROM batches').fetchone()[0], 1)
                 self.assertEqual(first.read_bytes(), original)
 
-    def test_legacy_retirement_requires_durable_authenticated_batch(self):
+    def test_unsealed_listings_are_not_saved(self):
         from features.rclone.localcrypt.cache_batches import EncryptedNameBatches
 
         with TemporaryDirectory() as directory:
             root = Path(directory)
-            old = root / 'old.zip'
-            old.touch()
             cipher = SimpleNamespace(transform=Mock(side_effect=ValueError('cannot seal')))
             cache = EncryptedNameBatches(root / ('a' * 64 + '.sqlite3'), cipher, lambda: None)
             self.addCleanup(cache.close)
-            cache.add('b' * 64, {'rows': []}, retire=old.unlink)
+            cache.add('b' * 64, {'rows': []})
             cache.flush()
-            self.assertTrue(old.exists())
+            self.assertIsNone(cache.read('b' * 64))
             cipher.transform.side_effect = lambda data, **kwargs: data
-            cache.add('b' * 64, {'rows': []}, retire=old.unlink)
+            cache.add('b' * 64, {'rows': []})
             cache.flush()
-            self.assertFalse(old.exists())
+            self.assertEqual(cache.read('b' * 64), {'rows': []})
 
     def test_native_write_progress_reports_bytes_and_cancels_without_reading_plaintext(self):
         from threading import Event

@@ -146,13 +146,19 @@ lists Other connections in `app.network_share_remotes()` as **Server** and the
 rest as **Rclone Remotes**). `delete_lists` rewrites the plain lists. Session-only
 encrypted lists (`DocumentCatalog/*.zip`, desktop `DocumentRecent/*.zip`, mobile
 `CredentialDocumentLists/*/*.zip`) are listed together and deleted as files.
-LocalCrypt's sealed name index (`LocalCryptNames/records/*/*.zip` and
-`copies/*.sqlite3`) is attributed the same way: `DirectoryIndex._track` calls
-`index_tracker`, which lists written files in the connection folder's `index.json`.
-`delete_index_files` removes them, with SQLite `-wal`/`-shm` siblings, and needs no
-key. Settings counts the index in folders (`index_stats`): each record ZIP is one,
-and each copies database adds its `folders` rows, whose scopes are hashes, so no
-name is read; their sizes join the location's size. `summary` merges graphs, history, lists and index parts into one row per
+LocalCrypt's folder listings are the encrypted counterpart of the plain
+`device-filenames.sqlite3` listings: one database per connection
+(`LocalCryptNames/copies/<key>.sqlite3`, sealed batches under opaque folder keys),
+written the same way on desktop and mobile. They are attributed like the lists:
+`DirectoryIndex._track` calls `index_tracker`, which lists the database in the
+connection folder's `index.json`. `delete_index_files` removes it, with SQLite
+`-wal`/`-shm` siblings, and needs no key. Settings shows them as **Folder listings
+(encrypted)** and counts them in folders (`index_stats`: the database's `folders`
+rows, whose scopes are hashes, so no name is read); their size joins the
+location's size. Earlier versions also wrote one sealed ZIP per folder
+(`records/*/*.zip`) and older slot files; the `indexes` store's migration
+(`retire_legacy_index_files`) deletes them at launch, drops them from manifests,
+and those folders are listed again when next browsed. `summary` merges graphs, history, lists and index parts into one row per
 location for the settings pages, and `delete_saved` deletes the chosen kinds.
 
 A protected connection's root folder has no document key of its own
@@ -202,8 +208,7 @@ not once per location.
 
 `claim(owners)` runs each store's claim with the connections unlocked now.
 `claim_history` sorts older sealed reader files; `claim_index` sorts older
-LocalCrypt name index parts (a record ZIP, or the first sealed batch of a copies
-database) into the existing LocalCrypt location whose key opens them. Mobile runs it
+LocalCrypt folder listings (the first sealed batch of a copies database) into the existing LocalCrypt location whose key opens them. Mobile runs it
 when Saved data opens and whenever credentials change (`saved_data.watch_unlocks`
 observes `CloudClient.credential_state`). Protected stores keep sealing their data
 with the connection's key; nothing is kept inside synced folders, so a push never

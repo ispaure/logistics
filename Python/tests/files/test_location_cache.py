@@ -139,6 +139,28 @@ class LocationCacheTests(unittest.TestCase):
         self.assertEqual(result['counting'], 5)
         self.assertIn('graphs', result)
 
+    def test_migration_deletes_older_encrypted_listing_files(self):
+        index = self.history / 'Cache' / 'LocalCryptNames'
+        old = [index / 'records' / 'ab' / ('a' * 64 + '.zip'), index / 'records' / 'ab' / ('root-' + 'b' * 64 + '.zip'),
+               index / 'root-c.zip', index / '1f3.zip', index / 'ab.zip']
+        for path in old:
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_bytes(b'sealed')
+        current = index / 'copies' / ('d' * 64 + '.sqlite3')
+        current.parent.mkdir(parents=True)
+        current.write_bytes(b'kept')
+        item, = data.entries(self.root)
+        data._write_json(item.folder / data.INDEX, dict(version=1, files=[
+            'Cache/LocalCryptNames/records/ab/' + 'a' * 64 + '.zip',
+            'Cache/LocalCryptNames/copies/' + 'd' * 64 + '.sqlite3']))
+        result = self.cache.migrate(cache_directory=self.base / 'Cache')
+        self.assertEqual(result['indexes'], 5)
+        self.assertFalse(any(path.exists() for path in old) or (index / 'records').exists())
+        self.assertTrue(current.exists(), 'The encrypted listings database stays')
+        self.assertEqual(data._manifest(item.folder, data.INDEX),
+                         ['Cache/LocalCryptNames/copies/' + 'd' * 64 + '.sqlite3'])
+        self.assertNotIn('indexes', self.cache.migrate(cache_directory=self.base / 'Cache'), 'Nothing left to delete')
+
 
 if __name__ == '__main__':
     unittest.main()

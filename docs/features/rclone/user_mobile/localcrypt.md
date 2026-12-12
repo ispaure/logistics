@@ -15,9 +15,10 @@ stays on disk and needs a package with matching crypt settings to reopen.
 
 ## Search, move and save encrypted files
 
-Search includes subfolders and reports unreadable paths. The filename index
-can be cached encrypted under the ZIP password. Without that password, the
-index stays in memory.
+Search includes subfolders and reports unreadable paths. Like other folders,
+LocalCrypt keeps folder listings so it can open and search folders without
+reading them again; they are encrypted under the ZIP password. Without that
+password, listings stay in memory until the connection locks.
 
 To move a file, choose **••• → Move…**, pick the destination folder, then tap
 **Move here**. Moving into LocalCrypt encrypts names and contents according to

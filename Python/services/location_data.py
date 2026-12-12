@@ -1371,6 +1371,62 @@ def index_stats(history_root, folder):
     return folders, size
 
 
+_LEGACY_SLOT = re.compile(r'(root-[0-9a-f]|[0-9a-f]{3}|[0-9a-f]{2})\.zip\Z')
+
+
+def retire_legacy_index_files(history_root, root):
+    """Delete LocalCrypt listing files no version reads any more; returns how many.
+
+    Earlier versions kept a sealed ZIP per folder (``records/``) and, before
+    that, shared slot files beside them. Listings now live only in each
+    connection's encrypted database (``copies/``); folders are listed again
+    when next browsed. Needs no key, and never follows links.
+    """
+    history_root = Path(history_root)
+    removed = []
+    with _history_lock:
+        for base in (history_root / 'LocalCryptNames', history_root / 'Cache' / 'LocalCryptNames'):
+            if base.is_symlink() or not base.is_dir():
+                continue
+            records = base / 'records'
+            candidates = [path for path in base.iterdir() if _LEGACY_SLOT.match(path.name)]
+            if records.is_dir() and not records.is_symlink():
+                for bucket in records.iterdir():
+                    if bucket.is_dir() and not bucket.is_symlink():
+                        candidates += [path for path in bucket.iterdir() if path.suffix == '.zip']
+            for path in candidates:
+                try:
+                    if path.is_file() and not path.is_symlink():
+                        path.unlink()
+                        removed.append(path)
+                except OSError:
+                    continue  # Tried again at the next launch.
+            if records.is_dir() and not records.is_symlink():
+                for bucket in records.iterdir():
+                    try:
+                        bucket.rmdir()
+                    except OSError:
+                        pass
+                try:
+                    records.rmdir()
+                except OSError:
+                    pass
+        if removed:
+            gone = set()
+            for path in removed:
+                try:
+                    gone.add(path.relative_to(history_root).as_posix())
+                except ValueError:
+                    pass
+            for entry in entries(root):
+                files = _manifest(entry.folder, INDEX)
+                kept = [name for name in files if name not in gone]
+                if len(kept) != len(files):
+                    _write_json(entry.folder / INDEX, dict(version=1, files=kept))
+            _registered.difference_update({item for item in _registered if item[1] in gone})
+    return len(removed)
+
+
 def _index_sample(path):
     """One sealed piece of an index file, to test which key opens it."""
     import sqlite3

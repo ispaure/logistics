@@ -54,9 +54,17 @@ class LocalCryptStorageTests(LocalCryptCase):
             cipher = DesktopCredentialCipher(f.provider)
             index = f.provider._directory_index = DirectoryIndex(f.provider, cache, cipher)
             self.assertIn('note.md', {row['name'] for row in f.provider.indexed_list()})
-            file, = cache.rglob('*.zip')
-            self.assertNotIn(b'note.md', file.read_bytes())
-            with pyzipper.AESZipFile(file) as archive:
+            # One encrypted listings database per connection; no per-folder files.
+            self.assertEqual(list(cache.rglob('*.zip')), [])
+            database, = cache.glob('copies/*.sqlite3')
+            self.assertNotIn(b'note.md', database.read_bytes())
+            import sqlite3
+            connection = sqlite3.connect(database)
+            try:
+                sealed, = connection.execute('SELECT sealed FROM batches').fetchone()
+            finally:
+                connection.close()
+            with pyzipper.AESZipFile(BytesIO(sealed)) as archive:
                 archive.setpassword(b'incorrect')
                 with self.assertRaises(RuntimeError):
                     archive.read('state.json')

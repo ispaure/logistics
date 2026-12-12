@@ -93,6 +93,13 @@ class _NameIndex(_BuiltIn):
     def claim(self, cache, owners):
         return location_data.claim_index(cache.root, cache.history_root, owners)
 
+    def migrate(self, cache):
+        # Per-folder and slot files from earlier versions: listings now live
+        # only in each connection's encrypted database.
+        if cache.history_root is None:
+            return 0
+        return location_data.retire_legacy_index_files(cache.history_root, cache.root)
+
 
 BUILT_IN = (
     _Graphs('graphs', 'Saved graphs', 'graph', 'graphs'),
