@@ -272,8 +272,12 @@ class RemoteResources:
                                         'A file with this name already exists. Rename or remove it first.')
         check_cancelled(cancelled)
         operation = ('sync' if replace else 'copy') if directory else 'copyto'
-        self._run(operation, (str(local), self.remote + ':' + target),
-                  ('--create-empty-src-dirs',) if directory else (), limit=1024 * 1024,
+        options = ('--create-empty-src-dirs',) if directory else ()
+        if replace and current is not None:
+            # A confirmed replace always transfers: rclone would otherwise skip
+            # files whose size and modification time happen to match.
+            options += ('--ignore-times',)
+        self._run(operation, (str(local), self.remote + ':' + target), options, limit=1024 * 1024,
                   cancelled=cancelled, timeout=UPLOAD_TIMEOUT)
         return target
 

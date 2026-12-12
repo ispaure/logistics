@@ -112,7 +112,8 @@ class StoragePolicyTests(unittest.TestCase):
             _, spec = next(extras.directory_groups(root))
             with patch.object(extras.subprocess, 'check_output', return_value=''):
                 self.assertEqual(prune(**spec, keep=0, age_days=7), [])
-                self.assertEqual(prune(**spec, keep=0, age_days=0), [str(probe)])
+                # A VM clock adjustment must not make the fresh probe look newer than now.
+                self.assertEqual(prune(**spec, keep=0, age_days=0, now=time.time() + 60), [str(probe)])
             with patch.object(extras.subprocess, 'check_output', return_value='xcodebuild ' + str(probe)):
                 self.assertFalse(spec['eligible'](probe))
             with patch.object(extras.subprocess, 'check_output', side_effect=PermissionError):

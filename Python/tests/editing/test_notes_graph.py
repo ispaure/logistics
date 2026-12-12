@@ -3,6 +3,7 @@
 import json
 import shutil
 import subprocess
+import sys
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from threading import Event
@@ -137,7 +138,9 @@ class GraphTests(unittest.TestCase):
         self.assertIsNotNone(cache.path)
         self.assertTrue(str(cache.path).startswith(str(self.root.parent / "storage")))
         cache.save(positions={"Library/A.md": [12.5, -3.0], "tag:demo": [1, 2]})
-        self.assertEqual(cache.path.stat().st_mode & 0o777, 0o600)
+        if sys.platform != "win32":
+            # Windows has no POSIX owner-only mode bits to check.
+            self.assertEqual(cache.path.stat().st_mode & 0o777, 0o600)
         self.assertFalse(any(p.name.startswith(".") for p in self.root.iterdir()),
                          "the cache never writes into the library")
 

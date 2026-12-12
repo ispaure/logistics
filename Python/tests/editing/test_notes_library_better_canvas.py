@@ -24,7 +24,11 @@ def archive(members):
     output = BytesIO()
     with zipfile.ZipFile(output, "w") as zipped:
         for name, data in members.items():
-            zipped.writestr(name, data)
+            # ZipInfo turns "\" into "/" on Windows; keep the raw name so
+            # unsafe names reach the reader on every platform.
+            info = zipfile.ZipInfo(name)
+            info.filename = name
+            zipped.writestr(info, data)
     return output.getvalue()
 
 
