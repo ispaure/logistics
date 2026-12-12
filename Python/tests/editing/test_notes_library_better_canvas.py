@@ -317,6 +317,10 @@ class BoardHostTests(QtTestCase):
             js("turnPage(board.model.nodes.get('r'), 1); 1")
             self.wait_until(lambda: js("[...board.pictures.keys()].some(k => JSON.parse(k)[4] === 1)"), timeout=10)
             self.assertTrue(editor.slow_lookup.busy)
+            # The page is kept on the card, so the board reopens on it.
+            self.assertEqual(json.loads(js("board.snapshot()"))["data"]["nodes"][1]["page"], 1)
+            js("turnPage(board.model.nodes.get('r'), -1); 1")
+            self.assertNotIn("page", json.loads(js("board.snapshot()"))["data"]["nodes"][1])
             # Closing cancels the running card instead of waiting for it.
             owner.close()
             self.wait_until(lambda: not isValid(owner) or not owner.isVisible(), timeout=5)

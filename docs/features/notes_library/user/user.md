@@ -57,7 +57,7 @@ A Better Canvas board (`.bettercanvas`) is a canvas that keeps its own content i
 - **Heading**, **To-do**, **Table**, **Color** and **Column** organize the board. Tap a to-do item's box to tick it. Cards dropped on a column stack inside it.
 - Videos play on the board. Select a video and choose **Play**.
 - A notebook stored in the board opens in a new tab with **Edit notebook**. Its breadcrumb shows the board it is stored in, and **Save** stores the notebook back in the board. A board opened on its own opens the notebook in its own window.
-- Notebook and PDF cards show one page at a time, with buttons to turn pages. Pages are drawn again at a higher resolution as you zoom in.
+- Notebook and PDF cards show one page at a time, with buttons to turn pages. Pages are drawn again at a higher resolution as you zoom in. A card keeps the page you left it on: the board saves it, so the card reopens there. On a board you cannot edit, the page is kept until you close it.
 - **Open** on a card that points to a library file opens that file in a new tab and keeps the board open.
 
 In **Files**, a board has an arrow like a folder. Expand it to list the notes and files stored inside; choose one to open the board with that card selected.

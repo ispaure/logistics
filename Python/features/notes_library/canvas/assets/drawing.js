@@ -400,7 +400,7 @@ function paint(board) {
                     board.scrolls.get(n.id) || 0));
             // The page number stays while another page loads.
             if (isPaged(n) && board.pageCounts.get(n.file) > 1)
-                pageBadge(c, n, {page: board.pages.get(n.id) || 0, pages: board.pageCounts.get(n.file)}, p, z);
+                pageBadge(c, n, {page: cardPage(n), pages: board.pageCounts.get(n.file)}, p, z);
         }
         c.restore();
         if (model.writable && (detailed || active))

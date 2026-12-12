@@ -153,7 +153,7 @@ const board = window.board = {
         const subpath = n.type === 'group' ? '' : (n.subpath || '');
         // Notebooks and PDFs show their current page, drawn about as large as
         // the card appears, so zooming in sharpens it.
-        const paged = isPaged(n), page = paged ? (this.pages.get(n.id) || 0) : 0;
+        const paged = isPaged(n), page = paged ? cardPage(n) : 0;
         // Phones stop at 1600 pixels to keep memory down.
         const edge = paged ? Math.min(this.mobile ? 1600 : 2400,
             pageEdge(Math.max(n.width, n.height) * this.camera.z * (window.devicePixelRatio || 1))) : 0;

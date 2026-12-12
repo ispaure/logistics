@@ -34,15 +34,28 @@ function isPaged(n) {
 function pageEdge(pixels) {
     return pixels <= 360 ? 320 : pixels <= 900 ? 800 : pixels <= 1600 ? 1600 : 2400;
 }
+// The page a card shows: saved on the card ("page"), so the board reopens on
+// it; a board that cannot be edited remembers it until it closes.
+function cardPage(n) {
+    const page = board.pages.has(n.id) ? board.pages.get(n.id) : Number.isInteger(n?.page) ? n.page : 0;
+    const pages = board.pageCounts.get(n?.file) || 0;
+    // A notebook that lost pages since shows its last one.
+    return pages ? Math.min(page, pages - 1) : page;
+}
 function pageInfo(n) {
-    return {page: board.pages.get(n.id) || 0, pages: board.pageCounts.get(n.file) || 0};
+    return {page: cardPage(n), pages: board.pageCounts.get(n.file) || 0};
 }
 function turnPage(n, step) {
     const {page, pages} = pageInfo(n);
     const next = Math.max(0, Math.min(page + step, (pages || 1) - 1));
     if (next === page)
         return;
-    board.pages.set(n.id, next);
+    if (board.model.writable) {
+        const {page: _, ...card} = n;
+        board.editRows([[n.id, next ? {...card, page: next} : card]]);
+    } else {
+        board.pages.set(n.id, next);
+    }
     board.draw();
     board.controls();
 }

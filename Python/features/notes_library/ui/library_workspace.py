@@ -117,6 +117,10 @@ class LibraryTabs(qt.QStackedWidget):
         child.idle.connect(lambda child=child: self.ready(child))
         child.document_saved.connect(lambda child=child: self.refresh_connections(exclude=child))
         child.document_saved.connect(self.owner.invalidate_search_interfaces)
+        # Board and text saves finish outside the tab's own progress; a window
+        # waiting on them closes once they land.
+        child.document_saved.connect(lambda: qt.QTimer.singleShot(
+            0, self.owner, lambda: self.owner.close() if isValid(self.owner) and self.owner.pending_close else None))
         child.destroyed.connect(lambda obj=None, child=child: self.detach(child))
         group.addTab(child, entry_name(path))
         group.setCurrentWidget(child)

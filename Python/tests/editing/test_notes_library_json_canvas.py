@@ -48,6 +48,16 @@ def large_board(count=2048):
 
 
 class CanvasFormatTests(TestCase):
+    def test_file_cards_keep_the_page_they_were_left_on(self):
+        src = CanvasSource(json.dumps({"nodes": [card("r", "file", file="Sketch.rmdoc")]}))
+        edited = src.projection()
+        edited["nodes"][0]["page"] = 6
+        saved = CanvasSource(src.updated(edited))
+        self.assertEqual(saved.projection()["nodes"][0]["page"], 6)
+        for page in (-1, "6", 1.5, True):
+            with self.subTest(page=page), self.assertRaisesRegex(ValueError, "page|field"):
+                CanvasSource(json.dumps({"nodes": [card("r", "file", file="Sketch.rmdoc", page=page)]}))
+
     def test_edit_preserves_omissions_extensions_order_precision_and_identifiers(self):
         raw = json.dumps(
             {

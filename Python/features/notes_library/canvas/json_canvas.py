@@ -11,7 +11,8 @@ NODE_FIELDS = {"id", "type", "x", "y", "width", "height", "color"}
 CARD_FIELDS = {
     "text": {"text"},
     # "source": "board" marks a Better Canvas card whose file is in the package.
-    "file": {"file", "subpath", "source"},
+    # "page": the page a notebook or PDF card was left on (0-based).
+    "file": {"file", "subpath", "source", "page"},
     "link": {"url"},
     "group": {"label", "background", "backgroundStyle"},
     # Better Canvas freehand ink; see validate_drawing for the stroke layout.
@@ -24,7 +25,7 @@ CARD_FIELDS = {
     "column": {"label"},
 }
 # Card fields whose values are not strings.
-STRUCTURED_FIELDS = {"strokes", "viewBox"}
+STRUCTURED_FIELDS = {"strokes", "viewBox", "page"}
 MAX_STROKES = 4096
 MAX_STROKE_POINTS = 3 * 20000
 EDGE_FIELDS = {
@@ -109,6 +110,8 @@ def _validate(collection, rows):
             raise ValueError(f"Invalid field in canvas {collection}.")
         if collection == "nodes" and row["type"] == "drawing":
             validate_drawing(row)
+        if collection == "nodes" and "page" in row and not _integers([row["page"]], 0, 100000):
+            raise ValueError("Invalid page in canvas card.")
 
 
 def _integers(values, low, high):
