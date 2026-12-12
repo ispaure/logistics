@@ -14,7 +14,7 @@ from services.documents.mobile_views import retire_webview
 from services.documents.storage import DocumentResource
 from services.worker_retirement import drain_worker
 from ..better_canvas.pens import PreferencePens
-from ..canvas.runtime import canvas_snapshot, editor_options, query, save_canvas, serialize
+from ..canvas.runtime import canvas_snapshot, editor_options, query, save_canvas, serialize, slow_request
 from ..canvas.surface import canvas_html, script
 from ..canvas.json_canvas import CanvasSource
 from ..notes import MAX_NOTE, document_limit
@@ -34,6 +34,9 @@ class LibraryCanvas:
         self.token = uuid4().hex
         self.base = "https://canvas.invalid/" + self.token + "/"
         self.serial = asyncio.Lock()
+        # Slow Bases cards answer in their own lane, so pictures never wait.
+        self.slow_serial = asyncio.Lock()
+        self.slow_keys = set()
         self.web = browser.access.webview(
             max_bytes=MAX_NOTE,
             style=Pack(flex=1),
@@ -173,34 +176,55 @@ class LibraryCanvas:
                         self.mark(bool(request["dirty"]))
                     elif op == "save":
                         await self.save()
-                    else:
-                        action, args = await asyncio.to_thread(
-                            query,
-                            self.browser.library,
-                            self.path,
-                            request,
-                            visible=self.browser.host.folder_visible,
-                            cancelled=lambda: not self.active(),
-                            snapshot=self.snapshot,
-                        )
-                        if not self.active() or self.browser.embedded is not self:
-                            return
-                        if action == "open":
-                            await self.browser.open_note(args[0], fragment=args[1])
-                        elif action == "url":
-                            self.browser.host.open_external(args[0])
-                        elif action == "pens":
-                            pens = self.pens()
-                            if pens:
-                                pens.save(args[0])
-                        else:
-                            await self.call(action, *args)
-                            if action in ("promoted", "boardCreated"):
-                                self.browser.refresh_library_indexes(
-                                    posixpath.join(self.browser.library.root, args[1]))
+                    elif slow_request(request):
+                        # The page asks again after 15 seconds; one query is enough.
+                        if request.get("key") not in self.slow_keys:
+                            self.slow_keys.add(request.get("key"))
+                            asyncio.ensure_future(self.answer_slow(request))
+                    elif not await self.answer(request):
+                        return
             except (OSError, ValueError, OperationCancelled) as error:
                 if self.active():
                     self.browser.notice.text = str(error)
+
+    async def answer(self, request):
+        """Run one request and apply its result; False once the board is gone."""
+        action, args = await asyncio.to_thread(
+            query,
+            self.browser.library,
+            self.path,
+            request,
+            visible=self.browser.host.folder_visible,
+            cancelled=lambda: not self.active(),
+            snapshot=self.snapshot,
+        )
+        if not self.active() or self.browser.embedded is not self:
+            return False
+        if action == "open":
+            await self.browser.open_note(args[0], fragment=args[1])
+        elif action == "url":
+            self.browser.host.open_external(args[0])
+        elif action == "pens":
+            pens = self.pens()
+            if pens:
+                pens.save(args[0])
+        else:
+            await self.call(action, *args)
+            if action in ("promoted", "boardCreated"):
+                self.browser.refresh_library_indexes(
+                    posixpath.join(self.browser.library.root, args[1]))
+        return True
+
+    async def answer_slow(self, request):
+        try:
+            async with self.slow_serial:
+                if self.active() and self.browser.embedded is self:
+                    await self.answer(request)
+        except (OSError, ValueError, OperationCancelled) as error:
+            if self.active():
+                self.browser.notice.text = str(error)
+        finally:
+            self.slow_keys.discard(request.get("key"))
 
     async def flush(self):
         if self.active() and self.ready:

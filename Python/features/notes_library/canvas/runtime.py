@@ -101,6 +101,16 @@ def serialize(source, snapshot, raw):
     return snapshot.encode(text), value["version"]
 
 
+def slow_request(request):
+    """Requests that can take minutes (a Bases card queries the whole library).
+
+    Hosts answer them in their own lane, so card pictures and page turns never
+    wait behind one.
+    """
+    return (request.get("op") == "preview"
+            and str(request.get("name", "")).lower().endswith(".base"))
+
+
 def query(library, path, request, *, visible, cancelled, snapshot=None):
     """Return a host action or a call on the originating canvas surface."""
     op = request["op"]

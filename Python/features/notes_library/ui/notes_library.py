@@ -707,6 +707,9 @@ class NotesLibraryWindow(LibraryPanels, DocumentPresentation, qt.QMainWindow):
         self._after_document_save = None
         self.closing = True
         self.viewer.clear_data_views()
+        for editor in self.structured_editors.values():
+            # Card previews and other reads stop now instead of finishing.
+            getattr(editor, 'cancel_reads', lambda: None)()
         if self.text_document is not None:
             self.text_document.operation.request_cancel()
             self.text_document.search.close_panel()

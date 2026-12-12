@@ -24,7 +24,7 @@ def desktop_pens():
     from features.preferences import preferences_path
 
     return FilePens(preferences_path().parent / "Notes Library" / "board-pens.json")
-from ..canvas.runtime import canvas_snapshot, editor_options, query, save_canvas, serialize
+from ..canvas.runtime import canvas_snapshot, editor_options, query, save_canvas, serialize, slow_request
 from ..canvas.surface import canvas_html, script
 
 _WEBENGINE_TYPES = QtQuick, QtQuickWidgets
@@ -98,8 +98,14 @@ class LibraryCanvasEditor(qt.QWidget):
         self.requests = []
         self.operation = OperationProgress(self)
         self.operation.completed.connect(self.saved_result)
+        # Two lanes: card pictures and actions, and slow Bases cards, so a
+        # query over the whole library never holds up a page turn.
         self.lookup = OperationProgress(self)
-        self.lookup.completed.connect(self.queried)
+        self.lookup.completed.connect(lambda result, error: self.queried(result, error, slow=False))
+        self.slow_lookup = OperationProgress(self)
+        self.slow_lookup.completed.connect(lambda result, error: self.queried(result, error, slow=True))
+        self.slow_requests = []
+        self.lane_requests = {False: None, True: None}
         self.retiring = []
         self.status = StatusLine()
         self.status.setWordWrap(True)
@@ -254,7 +260,14 @@ class LibraryCanvasEditor(qt.QWidget):
 
     @property
     def settling(self):
-        return self.lookup.busy or self.operation.busy
+        return self.lookup.busy or self.slow_lookup.busy or self.operation.busy
+
+    def cancel_reads(self):
+        """Drop queued card requests and cancel those running; closing need not wait."""
+        self.requests.clear()
+        self.slow_requests.clear()
+        self.lookup.request_cancel()
+        self.slow_lookup.request_cancel()
 
     def active(self, token):
         return bool(
@@ -443,17 +456,24 @@ class LibraryCanvasEditor(qt.QWidget):
                     self.save()
                 elif request["op"] == "editEmbedded":
                     self.edit_embedded(str(request.get("name", "")))
+                elif slow_request(request):
+                    # The page asks again after 15 seconds; one query is enough.
+                    running = self.lane_requests[True] if self.slow_lookup.busy else None
+                    if all(request.get("key") != other.get("key") for other in [*self.slow_requests, running or {}]):
+                        self.slow_requests.append(request)
                 else:
                     self.requests.append(request)
             self.next_query()
+            self.next_query(slow=True)
 
         self.web.page().runJavaScript(script("drain"), 0, drained)
 
-    def next_query(self):
-        if self.lookup.busy or not self.requests or not self.active(self.token):
+    def next_query(self, slow=False):
+        lookup, requests = (self.slow_lookup, self.slow_requests) if slow else (self.lookup, self.requests)
+        if lookup.busy or not requests or not self.active(self.token):
             return
-        request = self.requests.pop(0)
-        self.current_request = request
+        request = requests.pop(0)
+        self.lane_requests[slow] = request
         library, path, token = self.owner.library, self.resource.path, self.token
         snapshot = self.snapshot
         self.query_token = token
@@ -468,15 +488,15 @@ class LibraryCanvasEditor(qt.QWidget):
                 snapshot=snapshot,
             )
 
-        self.lookup.start(work, show_progress=False)
+        lookup.start(work, show_progress=False)
 
-    def queried(self, result, error):
+    def queried(self, result, error, *, slow=False):
         if self.resource and self.owner.check_provider():
             if error and self.active(self.query_token):
                 self.status.setText(error)
                 # A card picture that failed still answers, so the page does
                 # not keep waiting for it (and stop asking for others).
-                request = getattr(self, "current_request", None) or {}
+                request = self.lane_requests.get(slow) or {}
                 if request.get("op") in ("preview", "embeddedPreview") and "key" in request:
                     self.call("receivePreview", request["key"], {"text": str(error)})
             elif result and self.active(result[0]):
@@ -497,7 +517,7 @@ class LibraryCanvasEditor(qt.QWidget):
                     self.call(action, *args)
                     if action in ("promoted", "boardCreated"):
                         self.library_changed(args[1])
-            self.next_query()
+            self.next_query(slow=slow)
         self.idle.emit()
 
     def open_card(self, path, fragment):
@@ -531,8 +551,7 @@ class LibraryCanvasEditor(qt.QWidget):
         self.embedded_windows = []
         self.token = ""
         self.ready = self.dirty_hint = False
-        self.requests.clear()
-        self.lookup.request_cancel()
+        self.cancel_reads()
         self.operation.request_cancel()
         if self.resource:
             if self.busy:

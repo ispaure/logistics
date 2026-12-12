@@ -420,5 +420,9 @@ class TabbedNotesLibrary(NotesLibraryWindow):
         ready = super().prepare_close()
         if not ready or self.document_tabs is None:
             return ready
-        return self.document_tabs.close_all(approved=True)
+        ready = self.document_tabs.close_all(approved=True)
+        if not ready and self.closing:
+            # Tabs cancel their background reads; close once those stop.
+            qt.QTimer.singleShot(100, self, lambda: self.close() if isValid(self) and self.closing else None)
+        return ready
 

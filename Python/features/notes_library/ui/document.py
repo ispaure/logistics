@@ -1083,6 +1083,9 @@ class NotesDocumentPane(LibraryConnections, DocumentPresentation, qt.QWidget):
         self._after_document_save = None
         self.closing = True
         self.viewer.clear_data_views()
+        for editor in self.structured_editors.values():
+            # Card previews and other reads stop now instead of finishing.
+            getattr(editor, 'cancel_reads', lambda: None)()
         self.progress.request_cancel()
         self.cancel_connections()
         if self.text_document is not None:

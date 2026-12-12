@@ -272,6 +272,56 @@ class BoardHostTests(QtTestCase):
             self.assertEqual(js("board.selected.size"), 0)
             pane.retire()
 
+    def test_slow_base_cards_never_hold_up_pages_or_closing(self):
+        import time
+        import features.notes_library.bases.query as bases
+        from features.notes_library.ui.library_workspace import TabbedNotesLibrary
+        from shiboken6 import isValid
+
+        self.app = qt.QApplication.instance() or qt.QApplication([])
+        started = []
+
+        def slow(*args, cancelled, **kwargs):
+            # A Bases card over a large library: minutes, unless cancelled.
+            started.append(True)
+            deadline = time.monotonic() + 60
+            while time.monotonic() < deadline:
+                if cancelled():
+                    raise ValueError("Cancelled.")
+                time.sleep(.02)
+            return {"text": "Bases card"}
+
+        with self.temporary_directory() as directory:
+            root = Path(directory)
+            from features.notebooks.notebook import Notebook
+            book = Notebook.new("Sketch")
+            book.add_page()
+            (root / "Sketch.rmdoc").write_bytes(book.to_bytes())
+            (root / "Briefs.base").write_text("views:\n  - type: table\n    name: Briefs\n")
+            cards = [dict(id="b", type="file", file="Briefs.base", x=260, y=0, width=200, height=200),
+                     dict(id="r", type="file", file="Sketch.rmdoc", x=0, y=0, width=200, height=260)]
+            (root / "Desk.bettercanvas").write_bytes(archive({BOARD: board(*cards)}))
+            self.enterContext(patch.object(bases, "base_card", side_effect=slow))
+            owner = TabbedNotesLibrary(lambda: LocalFiles(root), "Board tests")
+            owner.resize(980, 720)
+            owner.show()
+            self.addCleanup(lambda: owner.close() if isValid(owner) else None)
+            self.wait_until(lambda: not owner.progress.busy)
+            pane = owner.open_note("Desk.bettercanvas", new_tab=True)
+            self.wait_until(lambda: bool(pane.structured_editors.get("canvas"))
+                            and pane.structured_editors["canvas"].ready, timeout=15)
+            editor = pane.structured_editors["canvas"]
+            js = self.js_runner(editor)
+            self.wait_until(lambda: started and js("board.pageCounts.get('Sketch.rmdoc') || 0") == 2, timeout=15)
+            # A second page arrives while the Bases card is still running.
+            js("turnPage(board.model.nodes.get('r'), 1); 1")
+            self.wait_until(lambda: js("[...board.pictures.keys()].some(k => JSON.parse(k)[4] === 1)"), timeout=10)
+            self.assertTrue(editor.slow_lookup.busy)
+            # Closing cancels the running card instead of waiting for it.
+            owner.close()
+            self.wait_until(lambda: not isValid(owner) or not owner.isVisible(), timeout=5)
+            self.wait_until(lambda: not isValid(editor) or not editor.settling, timeout=5)
+
     def test_open_on_a_card_uses_a_new_tab_and_keeps_the_board(self):
         from features.notes_library.notes import NotesLibrary
         from features.notes_library.ui.library_workspace import TabbedNotesLibrary
