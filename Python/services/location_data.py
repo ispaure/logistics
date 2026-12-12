@@ -159,10 +159,7 @@ def locate(provider, library_root, *, root, app=None):
             label = display_path(provider, library_root or '.')
         except Exception:
             label = str(library_root or '')
-        # Settings shows a library's graph with the location it lives in.
-        place = history_location(identity, None, root)
-        meta = dict(group=place[1].name, group_label=place[2]) if place is not None else {}
-        return Location(LOCAL, root / LOCAL / key_of(identity), label, meta=meta)
+        return Location(LOCAL, root / LOCAL / key_of(identity), label)
     if identity[0] != 'protected' or isinstance(identity[1], tuple):
         return None  # Unknown or session-bound authority: nothing durable.
     from services.documents.credential_state import DesktopCredentialCipher, MobileCredentialCipher
@@ -364,10 +361,8 @@ def history_location(identity, protected, root):
     if not identity:
         return None
     if identity[0] == 'local':
-        folder = local_folder(identity)
-        if folder is None:
-            return LOCAL, root / LOCAL / DEVICE, DEVICE_LABEL
-        return LOCAL, root / LOCAL / key_of(['folder', identity[1], folder]), folder
+        # Everything on this device, subfolders included, is one location.
+        return LOCAL, root / LOCAL / DEVICE, DEVICE_LABEL
     if identity[0] != 'protected' or protected is None:
         return None
     kind = LOCALCRYPT if _is_localcrypt(protected) else OTHER
@@ -378,27 +373,6 @@ def history_location(identity, protected, root):
         # password; group them by connection name for this session's sake.
         authority = 'session'
     return kind, root / kind / key_of([kind, authority, remote]), remote
-
-
-_FOLDER_SCOPES = ('RcloneCopies://', 'Files://')
-
-
-def local_folder(identity):
-    """The top-level app folder a mobile local document lives in, if any.
-
-    Files directly in the app's storage, received files and files elsewhere
-    on the device belong to This device.
-    """
-    try:
-        scope, relative = identity[1], identity[2]
-    except (IndexError, TypeError):
-        return None
-    if not isinstance(scope, str) or not isinstance(relative, str):
-        return None
-    if scope not in _FOLDER_SCOPES and not scope.endswith(':local'):
-        return None
-    parts = [part for part in relative.split('/') if part]
-    return parts[0] if len(parts) > 1 else None
 
 
 def history_root_for(history_root, app=None):
@@ -554,10 +528,7 @@ def _identity_in(folder, root):
     def matches(identity):
         try:
             if identity[0] == 'local':
-                name = local_folder(identity)
-                expected = (Path(root) / LOCAL / DEVICE if name is None
-                            else Path(root) / LOCAL / key_of(['folder', identity[1], name]))
-                return folder == expected
+                return folder == Path(root) / LOCAL / DEVICE
             if identity[0] != 'protected':
                 return False
             authority = 'session' if isinstance(identity[1], tuple) else identity[1]
@@ -581,6 +552,29 @@ def delete_history(root, history_root, folder, *, positions=True, bookmarks=True
         kept = [name for name in files if name not in chosen]
         _write_json(folder / HISTORY, dict(version=1, files=kept))
         _registered.difference_update({(str(folder), name) for name in chosen})
+
+
+def merge_device_folders(root):
+    """Fold per-folder device locations (one alpha build) into This device."""
+    merged = 0
+    with _history_lock:
+        device = Path(root) / LOCAL / DEVICE
+        for entry in entries(root):
+            if entry.kind != LOCAL or entry.folder == device or not _is_location(entry.folder):
+                continue
+            if device.parent.is_symlink() or device.is_symlink():
+                return merged
+            _private_folder(device)
+            _write_json(device / 'location.json', dict(kind=LOCAL, label=DEVICE_LABEL, role='location'))
+            for manifest in (HISTORY, INDEX):
+                files = _manifest(device, manifest)
+                moved = [name for name in _manifest(entry.folder, manifest) if name not in files]
+                if moved:
+                    _write_json(device / manifest, dict(version=1, files=files + moved))
+                    merged += len(moved)
+            delete(root, entry.folder)
+        _registered.clear()
+    return merged
 
 
 def sort_older_history(root, history_root):
@@ -696,17 +690,6 @@ def row_location(source, history_root=None, mobile=False):
         return None
     if kind != LOCAL:
         return kind, source.get('remote') or 'Connection'
-    path = source.get('path')
-    if mobile and history_root is not None and isinstance(path, str):
-        try:
-            from services.documents.mobile_locations import split_alias, storage_reference
-            alias = split_alias(storage_reference(Path(history_root), Path(path)))
-            if alias is not None:
-                name = local_folder(('local', alias[0], alias[1].as_posix()))
-                if name is not None:
-                    return LOCAL, name
-        except (OSError, ValueError, RuntimeError):
-            pass
     return LOCAL, DEVICE_LABEL
 
 
@@ -879,11 +862,11 @@ def summary(root, history_root, *, mobile):
     for entry in entries(root):
         graphs, size = _graph_stats(entry)
         if entry.kind == LOCAL and not _is_location(entry.folder):
-            group = _read_meta(entry.folder / 'location.json')
             if not graphs:
                 continue
-            if mobile and group.get('group') and group.get('group_label'):
-                grouped.setdefault((group['group'], group['group_label']), []).append((entry.folder, size))
+            if mobile:
+                # Mobile lists locations; library graphs belong to This device.
+                grouped.setdefault((DEVICE, DEVICE_LABEL), []).append((entry.folder, size))
             else:
                 found.append(Saved(LOCAL, entry.label, entry.folder, graphs, size, 0, 0, 0, 0,
                                    graph_folders=(entry.folder,)))
@@ -1033,6 +1016,7 @@ def run_migration(*, cache_directory=None, root=None, history_root=None):
             from commonUtils.filesystem.storage import cache_directory as shared
             history_root = shared(create=False)
         result['tidied'] = tidy(root or default_root(), history_root)
+        result['merged'] = merge_device_folders(root or default_root())
         result['sorted'] = sort_older_history(root or default_root(), history_root)
     except (OSError, ValueError, RuntimeError):
         result.setdefault('tidied', 0)

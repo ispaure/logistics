@@ -236,16 +236,25 @@ class ReadingHistoryLocationTests(unittest.TestCase):
             self.assertFalse(copy.exists())
             self.assertFalse(copy.with_name(copy.name + '-wal').exists())
 
-    def test_mobile_folders_are_their_own_locations(self):
+    def test_device_subfolders_belong_to_this_device(self):
         with TemporaryDirectory() as folder:
             root = Path(folder)
-            kind, place, label = data.history_location(('local', 'RcloneCopies://', 'work/a/b.pdf'), None, root)
-            self.assertEqual((kind, label), (data.LOCAL, 'work'))
-            self.assertEqual(place, root / data.LOCAL / data.key_of(['folder', 'RcloneCopies://', 'work']))
-            for identity in (('local', 'RcloneCopies://', 'loose.pdf'), ('local', 'absolute', '/x/y/z.pdf'),
-                             ('local', 'app:received', 'inbox/doc.pdf')):
-                self.assertEqual(data.history_location(identity, None, root)[2], data.DEVICE_LABEL, identity)
-            self.assertEqual(data.local_folder(('local', 'app:local', 'Books/c.epub')), 'Books')
+            for identity in (('local', 'RcloneCopies://', 'work/a/b.pdf'), ('local', 'RcloneCopies://', 'loose.pdf'),
+                             ('local', 'absolute', '/x/y/z.pdf'), ('local', 'app:received', 'inbox/doc.pdf')):
+                self.assertEqual(data.history_location(identity, None, root),
+                                 (data.LOCAL, root / data.LOCAL / data.DEVICE, data.DEVICE_LABEL), identity)
+
+    def test_per_folder_device_locations_merge_into_this_device(self):
+        with TemporaryDirectory() as folder:
+            history, root = Path(folder), Path(folder) / 'Location Data'
+            name = 'ReaderPositions/Local/' + 'a' * 64 + '/' + 'b' * 64 + '.json'
+            (history / name).parent.mkdir(parents=True)
+            (history / name).write_text('{}')
+            work = root / data.LOCAL / data.key_of(['folder', 'RcloneCopies://', 'work'])
+            data.remember_history((data.LOCAL, work, 'work'), history, history / name)
+            self.assertEqual(data.merge_device_folders(root), 1)
+            self.assertFalse(work.exists())
+            self.assertEqual(data.history_counts(root, history, root / data.LOCAL / data.DEVICE), (1, 0))
 
     def setUp(self):
         from types import SimpleNamespace

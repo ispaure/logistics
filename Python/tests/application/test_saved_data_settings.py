@@ -109,7 +109,12 @@ class SavedDataSettingsTests(QtTestCase):
         self.panel.refresh()
         labels = [label for _, children in self.rows() for label in children]
         self.assertIn('Session-only recent and favourites', labels)
-        # No switch: encrypted history from earlier versions is listed while any is left.
+        # Encrypted history from earlier versions is legacy: shown with Show Legacy.
+        self.assertNotIn('From earlier versions', labels)
+        from desktop.settings.workspaces import workspace_visibility
+        workspace_visibility().set_show_legacy(True)
+        self.addCleanup(workspace_visibility().set_show_legacy, False)
+        labels = [label for _, children in self.rows() for label in children]
         self.assertIn('From earlier versions', labels)
         self.select('From earlier versions')
         self.panel.delete_selected_locations()

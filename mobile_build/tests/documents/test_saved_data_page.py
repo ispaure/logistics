@@ -33,11 +33,9 @@ class SavedDataPageTests(unittest.TestCase):
         from mobile_build.tests.support.app import create_app
         self.app = create_app(self)
         self.root = data.mobile_root(self.app.private_root)
-        # Library graphs in the Notes and Work folders (as locate() records them).
-        for name, folder, label in (('a', 'Notes', 'Notes/Library'), ('c', 'Work', 'Work/Library')):
-            group = data.key_of(['folder', 'RcloneCopies://', folder])
-            data.Location(data.LOCAL, self.root / data.LOCAL / (name * 64), label,
-                          meta=dict(group=group, group_label=folder)).write('graph.z', b'1')
+        # Library graphs in two device folders; both belong to This device.
+        for name, label in (('a', 'Notes/Library'), ('c', 'Work/Library')):
+            data.Location(data.LOCAL, self.root / data.LOCAL / (name * 64), label).write('graph.z', b'1')
         self.shown = []
         original = self.app.show_view
 
@@ -80,36 +78,35 @@ class SavedDataPageTests(unittest.TestCase):
         opener.on_press()
         self.assertEqual(self.shown[-1][1]['destination'], 'settings')
         texts = self.texts()
-        self.assertIn('This device', texts, 'Every location is listed, saved data or not')
-        self.assertIn('Notes', texts, 'A library graph is listed with the folder it lives in')
-        self.assertIn('Work', texts)
+        self.assertIn('This device 2 graphs · 2 B', texts, 'Device folders stay within This device')
+        self.assertNotIn('Notes', texts)
         self.assertNotIn('Back to Settings', texts, 'The native back arrow returns')
         self.assertIn('Clear all saved positions…', texts, 'Reader history moved here from Reset')
         self.assertIn('Delete all saved data…', texts)
-        self.press('Notes')
+        self.press('This device')
         self.assertEqual(self.shown[-1][1]['route'], 'saved-data-location')
         self.assertNotIn('Back', self.texts())
         switches = [widget for widget in walk(self.shown[-1][0]) if type(widget).__name__ == 'Switch']
         self.assertEqual(len(switches), 1)
-        self.assertIn('Saved graphs · 1', self.texts())
+        self.assertIn('Saved graphs · 2', self.texts())
         self.press('Delete…', confirm=False)
-        self.assertEqual(len(data.entries(self.root)), 2, 'Declining keeps the graph')
+        self.assertEqual(len(data.entries(self.root)), 2, 'Declining keeps the graphs')
         self.press('Delete…')
-        self.assertEqual([entry.label for entry in data.entries(self.root)], ['Work/Library'])
-        self.assertIn('Saved data deleted.', self.texts())
-        from mobile.settings import saved_data
-        saved_data.show(self.app)
-        self.press('Delete all graphs…')
         self.assertEqual(data.entries(self.root), [])
+        self.assertIn('Saved data deleted.', self.texts())
 
     def test_configured_locations_are_listed_without_saved_data(self):
         from mobile.settings import saved_data
         with patch.object(saved_data, 'configured_locations', return_value=[
-                (data.LOCAL, data.DEVICE_LABEL), (data.LOCALCRYPT, 'Vault'), (data.OTHER, 'Drive')]):
+                (data.LOCAL, data.DEVICE_LABEL), (data.LOCALCRYPT, 'Vault'), (data.OTHER, 'Drive'),
+                (data.LOCALCRYPT, 'Legacy Vault')]), \
+                patch.object(self.app, 'legacy_name_visible',
+                             lambda name, prefix='legacy-': not name.casefold().startswith(prefix), create=True):
             saved_data.show(self.app)
             texts = self.texts()
             self.assertIn('Vault', texts)
             self.assertIn('Drive', texts)
+            self.assertNotIn('Legacy Vault', texts, 'Legacy credentials follow Show Legacy')
             self.press('Vault')
             self.assertIn('Nothing is saved for this location. Reading positions, recent files and graphs appear '
                           'here when you open its documents.', self.texts())
@@ -129,10 +126,14 @@ class SavedDataPageTests(unittest.TestCase):
         data.run_migration(cache_directory=self.app.private_root / 'Cache', root=self.root,
                            history_root=self.app.private_root)
         saved_data.show(self.app)
+        self.assertNotIn('Delete unsorted data…', self.texts(), 'Earlier-version data is legacy')
+        self.app.show_legacy_session = True
+        saved_data.show(self.app)
         texts = self.texts()
         self.assertNotIn('Show older saved data', texts, 'No switch: older data is migrated')
         self.assertIn('This device', texts)
-        self.assertIn('This device 1 reading position', texts, 'Plain older history moved to This device')
+        self.assertIn('This device 2 graphs, 1 reading position · 2 B', texts,
+                      'Plain older history moved to This device')
         self.assertIn('Delete unsorted data…', texts, 'Encrypted history of locked connections stays deletable')
         self.press('Delete unsorted data…')
         self.assertFalse((positions / ('d' * 64 + '.zip')).exists())

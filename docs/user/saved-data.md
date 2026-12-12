@@ -10,10 +10,9 @@ any of it never changes your files.
 Saved data is sorted by location:
 
 - **On this device**: **This device** holds reading history and lists for ordinary
-  files on this computer, phone or tablet. On desktop each Notes Library folder
-  has its own saved graph. On a phone or tablet each folder in the app's storage
-  is its own location, holding its reading history, lists and library graphs;
-  files outside those folders belong to **This device**.
+  files on this computer, phone or tablet, subfolders included. On desktop each
+  Notes Library folder has its own saved graph; on a phone or tablet library
+  graphs are part of **This device**.
 - **LocalCrypt**: one entry per LocalCrypt connection.
 - **Other locations**: remotes and other connections.
 
@@ -37,9 +36,9 @@ On desktop, open **Settings → Saved data & caches**:
   unless you tick them. **Delete all graphs…** removes every saved graph.
 - **Session-only recent and favourites** appears when session-only connections
   have encrypted lists. Deleting them needs no password.
-- **From earlier versions** appears only while encrypted reading history or
-  LocalCrypt file name index parts saved by an earlier version are not sorted
-  yet. Logistics sorts ordinary reading history into This device when it
+- **From earlier versions** appears, with **Settings → Workspaces → Show
+  Legacy** on, while encrypted reading history or LocalCrypt file name index
+  parts saved by an earlier version are not sorted yet. Logistics sorts ordinary reading history into This device when it
   starts; encrypted data is sorted when you next open those documents or browse
   that connection. Select the row to delete what is left.
 - **File index** lists indexed folders. Delete selected folders, or the entire

@@ -90,6 +90,9 @@ class SavedDataPanel(qt.QWidget):
         self.database = database
         self.history_root = history_root
         self.items = {}
+        # Earlier-version data follows Workspaces → Show Legacy.
+        from .workspaces import workspace_visibility
+        workspace_visibility().changed.connect(self.refresh)
         layout = qt.QVBoxLayout(self)
         title = qt.QLabel('Saved data & caches')
         font = title.font()
@@ -182,7 +185,11 @@ class SavedDataPanel(qt.QWidget):
             saved = location_data.summary(self.root, history_root, mobile=False)
         except (OSError, ValueError):
             saved = []
+        from .workspaces import workspace_visibility
+        legacy = workspace_visibility().show_legacy
         for number, item in enumerate(saved):
+            if not legacy and item.label.casefold().startswith('legacy'):
+                continue
             detail = location_data.describe(item)
             if item.graph_bytes:
                 detail += f' ({format_size(item.graph_bytes, binary_units=True)})'
@@ -195,7 +202,7 @@ class SavedDataPanel(qt.QWidget):
         # Plain history from earlier versions is sorted at launch. Encrypted
         # history and index parts stay unsorted until their documents or
         # connections are opened again; they can still be deleted.
-        history, index = location_data.unsorted(self.root, history_root)
+        history, index = location_data.unsorted(self.root, history_root) if legacy else ([], [])
         if history or index:
             self._add(groups, location_data.OTHER, 'From earlier versions',
                       location_data.describe_unsorted(history, index), OLDER)

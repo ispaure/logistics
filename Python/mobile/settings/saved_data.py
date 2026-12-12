@@ -94,6 +94,10 @@ def locations(app):
         items.setdefault((item.kind, item.label), item)
     for kind, label in configured_locations(app):
         items.setdefault((kind, label), _blank(kind, label))
+    # Legacy folders and credentials follow Settings → Workspaces → Show Legacy.
+    visible = getattr(app, 'legacy_name_visible', None)
+    if visible is not None:
+        items = {key: item for key, item in items.items() if visible(item.label, prefix='legacy')}
     order = {kind: index for index, kind in enumerate(location_data.KINDS)}
     return sorted(items.values(), key=lambda item: (order[item.kind], item.label != location_data.DEVICE_LABEL,
                                                     item.label.casefold()))
@@ -184,8 +188,10 @@ def show(app, widget=None, status='', **kwargs):
         if rows:
             children += [connection_heading(location_data.KIND_TITLES[kind]), connection_group(rows)]
 
-    # Data from earlier versions that names no location without its password.
-    history, index = location_data.unsorted(root, history_root)
+    # Data from earlier versions that names no location without its password,
+    # shown only with Settings → Workspaces → Show Legacy.
+    history, index = (location_data.unsorted(root, history_root)
+                      if getattr(app, 'show_legacy_session', False) else ([], []))
     if history or index:
         async def delete_unsorted(widget=None, **kw):
             await _run(app, 'Delete data from earlier versions?',

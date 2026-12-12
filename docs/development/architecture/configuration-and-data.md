@@ -103,14 +103,12 @@ Reading positions and bookmarks stay in their owners' folders (`ReaderPositions`
 `ReaderBookmarks`) so generations, fences and legacy reads keep working.
 `open_progress` gives each store a `history_tracker`. After a successful read or
 write, the tracker records the file's relative path in the location folder's plain
-`history.json`. Ordinary files use `Local/<key_of(['device'])>` (**This device**);
-on mobile a file inside a top-level app folder (`RcloneCopies://`, `Files://` or a
-`*:local` scope with a folder part, see `local_folder`) uses
-`Local/<key_of(['folder', scope, name])>`, marked `role: location`. A file belongs
-to one manifest: recording it removes earlier attributions. `locate` stores each
-library graph's `group`/`group_label`, so mobile `summary` lists library graphs
-under the folder location (`Saved.graph_folders`), while desktop lists each
-library on its own.
+`history.json`. Ordinary files, in any subfolder, use `Local/<key_of(['device'])>`
+(**This device**). A file belongs to one manifest: recording it removes earlier
+attributions. Mobile `summary` lists every library graph under This device
+(`Saved.graph_folders`); desktop lists each library on its own. One alpha build
+kept per-folder device locations (`role: location`); `merge_device_folders`
+folds them into This device at launch.
 Protected ones use the connection folder, the same one that holds their sealed
 graphs. The names are hashes, so the list reveals no document. Recording happens
 only when the history root is the platform's own (desktop `cache_directory()`,
@@ -124,11 +122,12 @@ Files that no list claims are "older" (`older_history`). At launch
 (`*/Local/*`) to This device. Encrypted files name no location without their
 key; they stay unsorted until reading records them. `unsorted` returns those and
 LocalCrypt index parts no `index.json` claims (`older_index`); settings show
-them as **From earlier versions** only while any remain, and `delete_unsorted`
+them as **From earlier versions** only with Show Legacy on and while any remain
+(legacy-named locations follow the same toggle), and `delete_unsorted`
 removes both. `DirectoryIndex` also tracks record files it reads, so indexes
 written by earlier versions are claimed when their connection is browsed.
 Recent files and favourites are matched by their plain `source` (`row_location`:
-`local` is This device or, on mobile, its top-level folder, `crypt` is LocalCrypt by remote name, `remote` and
+`local` is This device, `crypt` is LocalCrypt by remote name, `remote` and
 `download` are Other). `delete_lists` rewrites the plain lists. Session-only
 encrypted lists (`DocumentCatalog/*.zip`, desktop `DocumentRecent/*.zip`, mobile
 `CredentialDocumentLists/*/*.zip`) are listed together and deleted as files.

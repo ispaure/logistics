@@ -175,15 +175,16 @@ The tablet needs only Notebooks turned on, not rclone. See
 ## Saved data and caches
 
 Open **Settings → Reset → Saved data & caches** to see every location, grouped as
-**On this device**, **LocalCrypt** and **Other locations**: This device, each
-folder in the app's storage, and each configured connection, with a line saying
+**On this device**, **LocalCrypt** and **Other locations**: This device (with all
+its folders and library graphs) and each configured connection, with a line saying
 what it keeps. Tap a location to open its page, which lists its saved graphs,
 reading positions, bookmarks, recent files, favourites and file name index, with
 switches and **Delete…**. No password is needed, even for a locked location.
 The main page holds the actions for every location: clearing saved positions and
 recent files, **Delete all graphs…**, session-only lists, the playlist controls
-and **Delete all saved data…**. **From earlier versions** appears only while
-encrypted data saved by an earlier version is not sorted by location yet; it is
+and **Delete all saved data…**. With **Workspaces → Show Legacy** on, legacy
+connections are listed and **From earlier versions** appears while encrypted
+data saved by an earlier version is not sorted by location yet; it is
 sorted when you next open those documents, and **Delete unsorted data…** removes
 it. Use the back arrow to return to the previous page. Files, settings, bookmarks, favourites and
 credentials are kept unless you choose them.
