@@ -168,7 +168,9 @@ class Notebook:
 
     @classmethod
     def read(cls, data, *, max_bytes=MAX_ARCHIVE, restore_templates=True):
-        book = cls._from_members(read_archive(data, max_bytes=max_bytes), max_bytes=max_bytes)
+        from ._vendor import ink_log
+        with ink_log('A notebook'):
+            book = cls._from_members(read_archive(data, max_bytes=max_bytes), max_bytes=max_bytes)
         if restore_templates and book.content.get('fileType') == 'pdf':
             from .remarkable_export import restore_working_templates
             restore_working_templates(book)
@@ -257,7 +259,9 @@ class Notebook:
         page = self.pages[index]
         if page.ink is None:
             raw = self.unloaded_ink(page)
-            page.ink = InkPage.read(raw) if raw is not None else InkPage.blank()
+            from ._vendor import ink_log
+            with ink_log(f'Notebook "{self.name}"'):
+                page.ink = InkPage.read(raw) if raw is not None else InkPage.blank()
         return page.ink
 
     def unloaded_ink(self, page):
