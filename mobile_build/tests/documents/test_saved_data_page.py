@@ -78,12 +78,12 @@ class SavedDataPageTests(unittest.TestCase):
         opener.on_press()
         self.assertEqual(self.shown[-1][1]['destination'], 'settings')
         texts = self.texts()
-        self.assertIn('This device 2 graphs · 2 B', texts, 'Device folders stay within This device')
+        self.assertIn('On My Phone 2 graphs · 2 B', texts, 'Device folders stay within On My Phone')
         self.assertNotIn('Notes', texts)
         self.assertNotIn('Back to Settings', texts, 'The native back arrow returns')
         self.assertIn('Clear all saved positions…', texts, 'Reader history moved here from Reset')
         self.assertIn('Delete all saved data…', texts)
-        self.press('This device')
+        self.press('On My Phone')
         self.assertEqual(self.shown[-1][1]['route'], 'saved-data-location')
         self.assertNotIn('Back', self.texts())
         switches = [widget for widget in walk(self.shown[-1][0]) if type(widget).__name__ == 'Switch']
@@ -111,21 +111,47 @@ class SavedDataPageTests(unittest.TestCase):
             self.assertIn('Nothing is saved for this location. Reading positions, recent files and graphs appear '
                           'here when you open its documents.', self.texts())
 
-    def test_device_folders_are_not_listed_apart_from_this_device(self):
+    def test_copies_join_on_this_device_and_server_shares_are_apart_from_remotes(self):
         from types import SimpleNamespace
         from mobile.settings import saved_data
-        snapshot = SimpleNamespace(private_root=self.app.private_root, jobs={}, remote_names=(), crypt_locations=())
+        jobs = {'j1': dict(target='Server-Lib-Calibre', remote='Server-Lib-Calibre', crypt=False)}
+        snapshot = SimpleNamespace(private_root=self.app.private_root, jobs=jobs, remote_names=(), crypt_locations=())
         controller = SimpleNamespace(discovery_snapshot=lambda: snapshot)
         with patch.object(self.app, 'folder_controller', lambda: controller, create=True), \
+                patch.object(self.app, 'network_share_remotes', lambda: {'Computer'}, create=True), \
                 patch('mobile.folder_hub.hub_entries', return_value=[
-                    ('Server-Lib-Calibre', (), [('Local', ('job', 1))]),
-                    ('Vault', (), [('LocalCrypt', ('crypt', 'Vault'))]), ('Drive', (), [('Remote', ('remote', 'Drive'))])]):
-            self.assertEqual(saved_data.configured_locations(self.app),
-                             [(data.LOCAL, data.DEVICE_LABEL), (data.LOCALCRYPT, 'Vault'), (data.OTHER, 'Drive')])
+                    ('Server-Lib-Calibre', (), [('Local', ('job', 'j1'))]),
+                    ('Vault', (), [('LocalCrypt', ('crypt', 'Vault'))]),
+                    ('Computer', (), [('Remote', ('remote', 'Computer'))]),
+                    ('Drive', (), [('Remote', ('remote', 'Drive'))])]):
+            self.assertEqual(saved_data.configured_locations(self.app), [
+                (data.LOCAL, data.DEVICE_LABEL), (data.LOCAL, 'Server-Lib-Calibre'), (data.LOCALCRYPT, 'Vault'),
+                (data.OTHER, 'Computer'), (data.OTHER, 'Drive')])
             saved_data.show(self.app)
-            self.assertNotIn('Server-Lib-Calibre', self.texts())
-            self.press(data.DEVICE_LABEL)
-            self.assertIn('Includes every folder on this device, synced copies too.', self.texts())
+            texts = self.texts()
+            order = [text for text in texts if text in ('On this device', 'LocalCrypt', 'Server', 'Rclone Remotes',
+                                                         'On My Phone', 'Server-Lib-Calibre', 'Vault', 'Computer',
+                                                         'Drive')]
+            self.assertEqual(list(dict.fromkeys(order)), [
+                'On this device', 'On My Phone', 'Server-Lib-Calibre', 'LocalCrypt', 'Vault',
+                'Server', 'Computer', 'Rclone Remotes', 'Drive'])
+            self.press('On My Phone')
+            self.assertIn('Files in On My Phone, subfolders included. Each rclone copy has its own page.',
+                          self.texts())
+
+    def test_copy_reading_history_is_listed_under_its_copy(self):
+        from mobile.settings import saved_data
+        from services.documents.mobile_locations import COPIES_ALIAS
+        positions = self.app.private_root / 'ReaderPositions' / 'Local' / ('d' * 64)
+        positions.mkdir(parents=True)
+        (positions / ('e' * 64 + '.json')).write_text('{}')
+        location = data.history_location(('local', COPIES_ALIAS, 'Server-Lib-Calibre/Sputnik Sweetheart.epub'),
+                                          None, self.root)
+        data.remember_history(location, self.app.private_root, positions / ('e' * 64 + '.json'))
+        saved_data.show(self.app)
+        texts = self.texts()
+        self.assertIn('Server-Lib-Calibre 1 reading position', texts)
+        self.assertIn('On My Phone 2 graphs · 2 B', texts)
 
     def test_reset_no_longer_duplicates_reader_history(self):
         from mobile.settings.categories import SettingsCategories
@@ -147,9 +173,9 @@ class SavedDataPageTests(unittest.TestCase):
         saved_data.show(self.app)
         texts = self.texts()
         self.assertNotIn('Show older saved data', texts, 'No switch: older data is migrated')
-        self.assertIn('This device', texts)
-        self.assertIn('This device 2 graphs, 1 reading position · 2 B', texts,
-                      'Plain older history moved to This device')
+        self.assertIn('On My Phone', texts)
+        self.assertIn('On My Phone 2 graphs, 1 reading position · 2 B', texts,
+                      'Plain older history moved to On My Phone')
         self.assertIn('Delete unsorted data…', texts, 'Encrypted history of locked connections stays deletable')
         self.press('Delete unsorted data…')
         self.assertFalse((positions / ('d' * 64 + '.zip')).exists())

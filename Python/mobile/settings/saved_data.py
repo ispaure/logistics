@@ -22,6 +22,9 @@ from .forms import (ConnectionSettingsPage, connection_group, connection_heading
                     credential_package_row)
 
 TITLE = 'Saved data & caches'
+SERVER, REMOTES = 'Server', 'Rclone Remotes'
+SECTIONS = {location_data.LOCAL: 'On this device', location_data.LOCALCRYPT: 'LocalCrypt'}
+HEADINGS = ('On this device', 'LocalCrypt', SERVER, REMOTES)
 ROUTE, LOCATION_ROUTE = 'saved-data', 'saved-data-location'
 CHOICES = (('graphs', 'Saved graphs'), ('positions', 'Reading positions'), ('bookmarks', 'Bookmarks'),
            ('recent', 'Recent files'), ('favourites', 'Favourites'), ('indexes', 'File name index'))
@@ -64,8 +67,8 @@ def _refresh_hub(app):
 def configured_locations(app):
     """(kind, label) of every location the Folders hub knows, saved data or not.
 
-    Folders on this device are one location, This device, rather than rows of
-    their own.
+    On My Phone is one location; each rclone copy kept on the device is listed
+    by its folder name, as its reading history is.
     """
     found = [(location_data.LOCAL, location_data.DEVICE_LABEL)]
     try:
@@ -73,12 +76,16 @@ def configured_locations(app):
         snapshot = app.folder_controller().discovery_snapshot()
         for name, _, sources in hub_entries(snapshot.private_root, snapshot.jobs, snapshot.remote_names,
                                             snapshot.crypt_locations):
-            for source, _ in sources:
+            for source, reference in sources:
                 kind = _HUB_KINDS.get(source)
-                # Folders kept on this device (synced copies included) are part
-                # of This device; their saved data is listed there.
-                if kind is not None and kind != location_data.LOCAL and (kind, name) not in found:
-                    found.append((kind, name))
+                label = name
+                if kind == location_data.LOCAL:
+                    if reference[0] == 'job':
+                        label = snapshot.jobs[reference[1]]['target'].split('/', 1)[0]
+                    else:
+                        label = reference[1]
+                if kind is not None and (kind, label) not in found:
+                    found.append((kind, label))
     except Exception:
         pass  # Saved data is still listed when the hub cannot be read.
     return found
@@ -107,6 +114,28 @@ def locations(app):
     order = {kind: index for index, kind in enumerate(location_data.KINDS)}
     return sorted(items.values(), key=lambda item: (order[item.kind], item.label != location_data.DEVICE_LABEL,
                                                     item.label.casefold()))
+
+
+def display_name(app, item):
+    """On My Phone / Tablet for this device's own files; other names as saved."""
+    if item.kind == location_data.LOCAL and item.label == location_data.DEVICE_LABEL:
+        from ..local_sources import device_files_label
+        try:
+            return device_files_label(app)
+        except Exception:
+            return 'On My Phone'
+    return item.label
+
+
+def section(app, item):
+    """Page heading: device files and copies, LocalCrypt, Server or Rclone Remotes."""
+    if item.kind == location_data.OTHER:
+        try:
+            shares = app.network_share_remotes()
+        except Exception:
+            shares = set()
+        return SERVER if item.label in shares else REMOTES
+    return SECTIONS[item.kind]
 
 
 def summary_text(item):
@@ -166,15 +195,16 @@ def show_location(app, item, widget=None, status='', **kwargs):
                 return
             listed = names[0] if len(names) == 1 else ', '.join(names[:-1]) + ' and ' + names[-1]
             await _run(app, 'Delete saved data?',
-                       f'Delete {listed} for {item.label}? Your files are not changed.',
+                       f'Delete {listed} for {display_name(app, item)}? Your files are not changed.',
                        lambda: location_data.delete_saved(root, app.private_root, item, mobile=True, **chosen),
                        'Saved data deleted.', after=lambda done: show_location(app, item, status=done))
         children.append(_destructive_group([('Delete…', delete)]))
         children.append(connection_note('No password is needed, even while this location is locked.'))
     if item.kind == location_data.LOCAL and item.label == location_data.DEVICE_LABEL:
-        children.append(connection_note('Includes every folder on this device, synced copies too.'))
-    _show(app, children, route=LOCATION_ROUTE, title=item.label,
-          subtitle=f'{location_data.KIND_TITLES[item.kind]} · {summary_text(item)}')
+        children.append(connection_note(f'Files in {display_name(app, item)}, subfolders included. '
+                                        'Each rclone copy has its own page.'))
+    _show(app, children, route=LOCATION_ROUTE, title=display_name(app, item),
+          subtitle=f'{section(app, item)} · {summary_text(item)}')
 
 
 def show(app, widget=None, status='', **kwargs):
@@ -188,13 +218,13 @@ def show(app, widget=None, status='', **kwargs):
     if status:
         children.append(connection_note(status))
     found = locations(app)
-    for kind in location_data.KINDS:
-        rows = [credential_package_row(item.label, summary_text(item),
+    for heading in HEADINGS:
+        rows = [credential_package_row(display_name(app, item), summary_text(item),
                                        lambda widget=None, item=item, **kw: show_location(app, item),
-                                       icon=ICONS[kind])
-                for item in found if item.kind == kind]
+                                       icon=ICONS[item.kind])
+                for item in found if section(app, item) == heading]
         if rows:
-            children += [connection_heading(location_data.KIND_TITLES[kind]), connection_group(rows)]
+            children += [connection_heading(heading), connection_group(rows)]
 
     # Data from earlier versions that names no location without its password,
     # shown only with Settings → Workspaces → Show Legacy.

@@ -159,7 +159,9 @@ def locate(provider, library_root, *, root, app=None):
             label = display_path(provider, library_root or '.')
         except Exception:
             label = str(library_root or '')
-        return Location(LOCAL, root / LOCAL / key_of(identity), label)
+        segment = copy_segment_of(identity)
+        return Location(LOCAL, root / LOCAL / key_of(identity), label,
+                        meta=dict(copy=segment) if segment is not None else {})
     if identity[0] != 'protected' or isinstance(identity[1], tuple):
         return None  # Unknown or session-bound authority: nothing durable.
     from services.documents.credential_state import DesktopCredentialCipher, MobileCredentialCipher
@@ -361,7 +363,11 @@ def history_location(identity, protected, root):
     if not identity:
         return None
     if identity[0] == 'local':
-        # Everything on this device, subfolders included, is one location.
+        segment = copy_segment_of(identity)
+        if segment is not None:
+            # Each rclone copy on a phone or tablet is a location of its own.
+            return copy_location(root, segment)
+        # Everything else on this device, subfolders included, is one location.
         return LOCAL, root / LOCAL / DEVICE, DEVICE_LABEL
     if identity[0] != 'protected' or protected is None:
         return None
@@ -373,6 +379,28 @@ def history_location(identity, protected, root):
         # password; group them by connection name for this session's sake.
         authority = 'session'
     return kind, root / kind / key_of([kind, authority, remote]), remote
+
+
+COPY_ROLE = 'copy'
+
+
+def copy_segment_of(identity):
+    """The rclone copy folder a mobile document identity lives in, or None."""
+    from services.documents.mobile_locations import COPIES_ALIAS
+    if (isinstance(identity, (tuple, list)) and len(identity) > 2 and identity[0] == 'local'
+            and identity[1] == COPIES_ALIAS and isinstance(identity[2], str)):
+        segment = identity[2].split('/', 1)[0]
+        return segment or None
+    return None
+
+
+def copy_location(root, segment):
+    """(kind, folder, label) of one rclone copy kept on this device."""
+    return LOCAL, Path(root) / LOCAL / key_of([LOCAL, COPY_ROLE, segment]), segment
+
+
+def is_copy(folder):
+    return folder is not None and _read_meta(Path(folder) / 'location.json').get('role') == COPY_ROLE
 
 
 def history_root_for(history_root, app=None):
@@ -426,7 +454,8 @@ def remember_history(location, history_root, path, manifest=HISTORY):
                                         dict(version=1, files=[item for item in listed if item != name]))
                 _private_folder(folder)
                 if kind == LOCAL:
-                    _write_json(folder / 'location.json', dict(kind=LOCAL, label=label, role='location'))
+                    role = 'location' if Path(folder).name == DEVICE else COPY_ROLE
+                    _write_json(folder / 'location.json', dict(kind=LOCAL, label=label, role=role))
                 else:
                     _write_json(folder / 'connection.json', dict(kind=kind, label=label))
                 files.append(name)
@@ -560,7 +589,8 @@ def merge_device_folders(root):
     with _history_lock:
         device = Path(root) / LOCAL / DEVICE
         for entry in entries(root):
-            if entry.kind != LOCAL or entry.folder == device or not _is_location(entry.folder):
+            if (entry.kind != LOCAL or entry.folder == device
+                    or _read_meta(entry.folder / 'location.json').get('role') != 'location'):
                 continue
             if device.parent.is_symlink() or device.is_symlink():
                 return merged
@@ -600,6 +630,55 @@ def sort_older_history(root, history_root):
         files += [name for name in local if name not in files]
         _write_json(folder / HISTORY, dict(version=1, files=files))
         return len(local)
+
+
+COPIES_SORTED = 'copies-sorted.json'
+
+
+def sort_copy_history(root, history_root, copies_root, *, limit=200000):
+    """Once: move This device history saved for rclone copies to each copy.
+
+    Plain history files are named from the document's identity, so walking the
+    copies is enough to recognise them. Returns how many moved.
+    """
+    from services.documents.mobile_locations import COPIES_ALIAS
+    from services.documents.progress_store import encode
+    root, history_root, copies_root = Path(root), Path(history_root), Path(copies_root)
+    device = root / LOCAL / DEVICE
+    marker = root / COPIES_SORTED
+    if marker.exists() or root.is_symlink() or copies_root.is_symlink() or not copies_root.is_dir():
+        return 0
+    with _history_lock:
+        files = _manifest(device)
+        wanted = {}
+        for name in files:
+            parts = name.split('/')
+            if len(parts) == 4 and parts[1] == 'Local':
+                wanted.setdefault(parts[2], []).append(name)
+        moved = 0
+        if wanted:
+            seen = 0
+            for current, folders, names in os.walk(copies_root):
+                folders[:] = [folder for folder in folders if not os.path.islink(os.path.join(current, folder))]
+                for file_name in names:
+                    seen += 1
+                    if seen > limit:
+                        break
+                    relative = Path(current, file_name).relative_to(copies_root).as_posix()
+                    identity = ['local', COPIES_ALIAS, os.path.normcase(relative)]
+                    digest = sha256(encode(identity)).hexdigest()
+                    names_for = wanted.pop(digest, None)
+                    if names_for:
+                        location = copy_location(root, relative.split('/', 1)[0])
+                        for history in names_for:
+                            _registered.discard((str(location[1]), history))
+                            remember_history(location, history_root, history_root / history)
+                        moved += len(names_for)
+                if seen > limit or not wanted:
+                    break
+        if root.is_dir():
+            _write_json(marker, dict(version=1, moved=moved))
+        return moved
 
 
 def _index_files(history_root):
@@ -690,7 +769,25 @@ def row_location(source, history_root=None, mobile=False):
         return None
     if kind != LOCAL:
         return kind, source.get('remote') or 'Connection'
-    return LOCAL, DEVICE_LABEL
+    segment = _row_copy_segment(history_root, source.get('path')) if mobile and history_root is not None else None
+    return LOCAL, segment or DEVICE_LABEL
+
+
+def _row_copy_segment(history_root, path):
+    """The rclone copy a mobile Recent/Favourites path lives in, or None."""
+    from services.documents.mobile_locations import COPIES_ALIAS, enabled
+    if not isinstance(path, str) or not path:
+        return None
+    if path.startswith(COPIES_ALIAS):
+        return path[len(COPIES_ALIAS):].split('/', 1)[0] or None
+    if not enabled(history_root):
+        return None
+    try:
+        from services.documents.locations import collection_path
+        relative = Path(path).resolve().relative_to(collection_path(history_root).resolve())
+    except (OSError, ValueError, RuntimeError):
+        return None
+    return relative.parts[0] if relative.parts else None
 
 
 def row_matches(source, kind, label, history_root=None, mobile=False):
@@ -836,7 +933,7 @@ def _read_meta(path):
 
 def _is_location(folder):
     """Whether a Local folder is a location (device or app folder), not one library."""
-    return folder.name == DEVICE or _read_meta(folder / 'location.json').get('role') == 'location'
+    return folder.name == DEVICE or _read_meta(folder / 'location.json').get('role') in ('location', COPY_ROLE)
 
 
 def _graph_stats(entry):
@@ -865,8 +962,12 @@ def summary(root, history_root, *, mobile):
             if not graphs:
                 continue
             if mobile:
-                # Mobile lists locations; library graphs belong to This device.
-                grouped.setdefault((DEVICE, DEVICE_LABEL), []).append((entry.folder, size))
+                # Mobile lists locations: a library graph joins its rclone copy,
+                # or This device.
+                segment = _read_meta(entry.folder / 'location.json').get('copy')
+                place = ((copy_location(root, segment)[1].name, segment) if isinstance(segment, str) and segment
+                         else (DEVICE, DEVICE_LABEL))
+                grouped.setdefault(place, []).append((entry.folder, size))
             else:
                 found.append(Saved(LOCAL, entry.label, entry.folder, graphs, size, 0, 0, 0, 0,
                                    graph_folders=(entry.folder,)))

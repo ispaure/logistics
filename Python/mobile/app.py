@@ -230,6 +230,14 @@ class LogisticsMobile(ManagedDocumentWorkflows, ReaderLifecycle, ReaderWorkspace
         def migrate_location_data(private):
             from services.location_data import mobile_root, run_migration
             run_migration(cache_directory=private / 'Cache', root=mobile_root(private), history_root=private)
+            try:
+                from services.documents.locations import collection_path
+                from services.documents.mobile_locations import enabled
+                from services.location_data import sort_copy_history
+                if enabled(private):
+                    sort_copy_history(mobile_root(private), private, collection_path(private))
+            except (OSError, ValueError, RuntimeError):
+                pass  # Unsorted history stays under This device until reopened.
         if backend.startswith('toga_iOS.') and self.storage_root is None:
             from .app_reset import finish_ios_reset
             from services.documents.migrations.ios_storage import prepare_ios

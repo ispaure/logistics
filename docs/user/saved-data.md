@@ -10,11 +10,14 @@ any of it never changes your files.
 Saved data is sorted by location:
 
 - **On this device**: **This device** holds reading history and lists for ordinary
-  files on this computer, phone or tablet, subfolders included. On desktop each
-  Notes Library folder has its own saved graph; on a phone or tablet library
-  graphs are part of **This device**.
+  files on this computer, subfolders included, and each Notes Library folder has
+  its own saved graph. On a phone or tablet this entry is called **On My Phone**
+  (or **On My Tablet**) and covers the files under that Workspaces tab; each
+  rclone copy kept on the device is its own entry, with its library graphs.
 - **LocalCrypt**: one entry per LocalCrypt connection.
-- **Other locations**: remotes and other connections.
+- **Other locations**: remotes and other connections. A phone or tablet lists
+  network shares on your computer under **Server** and other remotes under
+  **Rclone Remotes**.
 
 Graphs for LocalCrypt and other credential locations are encrypted with the same
 credential ZIP password that protects their file index and reading history. They

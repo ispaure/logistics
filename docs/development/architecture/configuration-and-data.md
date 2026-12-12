@@ -104,11 +104,18 @@ Reading positions and bookmarks stay in their owners' folders (`ReaderPositions`
 `open_progress` gives each store a `history_tracker`. After a successful read or
 write, the tracker records the file's relative path in the location folder's plain
 `history.json`. Ordinary files, in any subfolder, use `Local/<key_of(['device'])>`
-(**This device**). A file belongs to one manifest: recording it removes earlier
-attributions. Mobile `summary` lists every library graph under This device
+(**This device**, shown on mobile as On My Phone/Tablet). On mobile, documents
+under an rclone copy (`RcloneCopies://<folder>/…`) instead use
+`copy_location(root, folder)`, a `role: copy` folder labelled by the copy's
+folder name. A file belongs to one manifest: recording it removes earlier
+attributions. Mobile `summary` lists library graphs under their copy (the
+`copy` key `locate` writes into `location.json`) or This device
 (`Saved.graph_folders`); desktop lists each library on its own. One alpha build
 kept per-folder device locations (`role: location`); `merge_device_folders`
-folds them into This device at launch.
+folds them into This device at launch, never copies. Mobile startup then runs
+`sort_copy_history` once (marker `copies-sorted.json`): it hashes each file
+under the copies collection as a progress identity and moves matching This
+device history files to their copy.
 Protected ones use the connection folder, the same one that holds their sealed
 graphs. The names are hashes, so the list reveals no document. Recording happens
 only when the history root is the platform's own (desktop `cache_directory()`,
@@ -127,8 +134,10 @@ them as **From earlier versions** only with Show Legacy on and while any remain
 removes both. `DirectoryIndex` also tracks record files it reads, so indexes
 written by earlier versions are claimed when their connection is browsed.
 Recent files and favourites are matched by their plain `source` (`row_location`:
-`local` is This device, `crypt` is LocalCrypt by remote name, `remote` and
-`download` are Other). `delete_lists` rewrites the plain lists. Session-only
+`local` is This device or, on mobile, the rclone copy its path lies in, `crypt`
+is LocalCrypt by remote name, `remote` and `download` are Other; the mobile page
+lists Other connections in `app.network_share_remotes()` as **Server** and the
+rest as **Rclone Remotes**). `delete_lists` rewrites the plain lists. Session-only
 encrypted lists (`DocumentCatalog/*.zip`, desktop `DocumentRecent/*.zip`, mobile
 `CredentialDocumentLists/*/*.zip`) are listed together and deleted as files.
 LocalCrypt's sealed name index (`LocalCryptNames/records/*/*.zip` and

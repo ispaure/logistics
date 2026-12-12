@@ -54,6 +54,45 @@ class LocationDataTests(unittest.TestCase):
         folder = self.root / kind / connection
         return data.Location(kind, folder / library, 'Vault', cipher=cipher or FakeCipher(), connection=folder)
 
+    def test_rclone_copies_are_locations_of_their_own(self):
+        from services.documents.mobile_locations import COPIES_ALIAS
+        kind, folder, label = data.history_location(('local', COPIES_ALIAS, 'Calibre/Books/a.epub'), None, self.root)
+        self.assertEqual((kind, label), (data.LOCAL, 'Calibre'))
+        self.assertNotEqual(folder.name, data.DEVICE)
+        self.assertEqual(data.history_location(('local', 'Files://', 'Notes/a.md'), None, self.root)[2],
+                         data.DEVICE_LABEL)
+        history = self.base / 'history'
+        position = history / 'ReaderPositions' / 'Local' / ('a' * 64) / ('b' * 64 + '.json')
+        position.parent.mkdir(parents=True)
+        position.write_text('{}')
+        data.remember_history((kind, folder, label), history, position)
+        self.assertEqual(data.merge_device_folders(self.root), 0, 'Copies are never folded into the device')
+        self.assertEqual(data.history_counts(self.root, history, folder), (1, 0))
+        self.assertTrue(data.is_copy(folder))
+
+    def test_launch_sorts_device_history_saved_for_copies_once(self):
+        from hashlib import sha256
+        from services.documents.mobile_locations import COPIES_ALIAS
+        from services.documents.progress_store import encode
+        history, copies = self.base / 'history', self.base / 'Rclone Copies'
+        (copies / 'Calibre' / 'Murakami').mkdir(parents=True)
+        (copies / 'Calibre' / 'Murakami' / 'Sputnik.epub').write_bytes(b'epub')
+        names = []
+        for document in (['local', COPIES_ALIAS, 'Calibre/Murakami/Sputnik.epub'], ['local', 'Files://', 'a.md']):
+            path = (history / 'ReaderPositions' / 'Local' / sha256(encode(document)).hexdigest()
+                    / ('c' * 64 + '.json'))
+            path.parent.mkdir(parents=True)
+            path.write_text('{}')
+            names.append(path.relative_to(history).as_posix())
+        device = self.root / data.LOCAL / data.DEVICE
+        device.mkdir(parents=True)
+        (device / data.HISTORY).write_text(json.dumps(dict(version=1, files=names)))
+        self.assertEqual(data.sort_copy_history(self.root, history, copies), 1)
+        copy = data.copy_location(self.root, 'Calibre')[1]
+        self.assertEqual(data.history_counts(self.root, history, copy), (1, 0))
+        self.assertEqual(data.history_counts(self.root, history, device), (1, 0))
+        self.assertEqual(data.sort_copy_history(self.root, history, copies), 0, 'Runs once')
+
     def test_desktop_roots_follow_each_platform(self):
         with patch.dict(os.environ, {}, clear=False):
             os.environ.pop('COMMONUTILS_STORAGE_ROOT', None)
@@ -236,13 +275,16 @@ class ReadingHistoryLocationTests(unittest.TestCase):
             self.assertFalse(copy.exists())
             self.assertFalse(copy.with_name(copy.name + '-wal').exists())
 
-    def test_device_subfolders_belong_to_this_device(self):
+    def test_device_subfolders_belong_to_this_device_and_copies_to_each_copy(self):
         with TemporaryDirectory() as folder:
             root = Path(folder)
-            for identity in (('local', 'RcloneCopies://', 'work/a/b.pdf'), ('local', 'RcloneCopies://', 'loose.pdf'),
-                             ('local', 'absolute', '/x/y/z.pdf'), ('local', 'app:received', 'inbox/doc.pdf')):
+            for identity in (('local', 'Files://', 'work/a/b.pdf'), ('local', 'absolute', '/x/y/z.pdf'),
+                             ('local', 'app:received', 'inbox/doc.pdf')):
                 self.assertEqual(data.history_location(identity, None, root),
                                  (data.LOCAL, root / data.LOCAL / data.DEVICE, data.DEVICE_LABEL), identity)
+            for identity, label in ((('local', 'RcloneCopies://', 'work/a/b.pdf'), 'work'),
+                                    (('local', 'RcloneCopies://', 'loose.pdf'), 'loose.pdf')):
+                self.assertEqual(data.history_location(identity, None, root), data.copy_location(root, label))
 
     def test_per_folder_device_locations_merge_into_this_device(self):
         with TemporaryDirectory() as folder:
@@ -252,6 +294,8 @@ class ReadingHistoryLocationTests(unittest.TestCase):
             (history / name).write_text('{}')
             work = root / data.LOCAL / data.key_of(['folder', 'RcloneCopies://', 'work'])
             data.remember_history((data.LOCAL, work, 'work'), history, history / name)
+            # One alpha build saved ordinary folders as their own locations.
+            (work / 'location.json').write_text(json.dumps(dict(kind=data.LOCAL, label='work', role='location')))
             self.assertEqual(data.merge_device_folders(root), 1)
             self.assertFalse(work.exists())
             self.assertEqual(data.history_counts(root, history, root / data.LOCAL / data.DEVICE), (1, 0))
