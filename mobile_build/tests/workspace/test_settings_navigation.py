@@ -331,6 +331,34 @@ class SettingsNavigationTests(unittest.TestCase):
         self.assertEqual(list(app.body.children), [nav])
         self.assertEqual(list(nav.detail.children), [nav.options['Books & Comics']])
 
+    def test_wide_back_gives_the_revealed_page_its_sidebar_before_the_slide(self):
+        app, nav = self.app, self.nav
+        self.width.return_value = 900
+        nav.reflow()
+        nav.choose('Books & Comics')
+        nested = toga.Box()
+        app.show_view(nested, destination='settings', route='settings-nested', title='Saved books')
+        panel = app.routes.screens['settings'][-1][1]
+        self.assertIs(nav.sidebar.parent, panel)
+        root = object()
+        adapter = SimpleNamespace(containers=[(None, root) for _ in app.native_host.destinations],
+                                  destination_for_navigation=lambda current: 'settings')
+        navigation = SimpleNamespace(topViewController=None)
+        with patch.object(app.native_host, 'adapter', adapter), patch.object(app.routes, '_uikit', return_value=True):
+            app.routes.prepare_settings_sidebar(navigation, root, False)
+            self.assertIs(nav.sidebar.parent, panel, 'Only animated Back moves it')
+            app.routes.prepare_settings_sidebar(navigation, root, True)
+            self.assertIs(nav.sidebar.parent, nav.panes, 'The revealed page has its sidebar during the slide')
+            holder = panel.children[0]
+            self.assertIsNot(holder, nav.sidebar)
+            self.assertEqual(holder.style.width, int(holder.style.width), 'The outgoing page keeps its layout')
+            self.assertIn(nested, panel.children)
+            # A cancelled Back: the sidebar returns to the page still on top.
+            self.assertTrue(app.routes.finish_settings_sidebar())
+            self.assertNotIn(holder, panel.children)
+            nav.reflow()
+            self.assertIs(nav.sidebar.parent, panel)
+
     def test_wide_child_can_switch_categories_with_one_sidebar(self):
         app, nav = self.app, self.nav
         self.width.return_value = 900

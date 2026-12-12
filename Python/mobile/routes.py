@@ -37,6 +37,7 @@ def settings_route_delegate():
                 owner = self.owner
                 if owner is not None:
                     owner.prepare_settings_return(navigation, controller, animated)
+                    owner.prepare_settings_sidebar(navigation, controller, animated)
                     owner.paint_transition(navigation, controller, animated)
                     owner.folders.prepare_transition(navigation, controller, animated)
                     owner.prepare_workspace_return(navigation, controller, animated)
@@ -451,6 +452,71 @@ class MobileRoutes(Routes):
         if self.on_render is not None:
             self.on_render()
 
+    def prepare_settings_sidebar(self, navigation, controller, animated):
+        """On a wide Settings Back, the revealed page gets the sidebar first.
+
+        The one category sidebar lives in the top page; left there, the page
+        UIKit slides in shows full width and only gains its sidebar once the
+        pop ends. Move it now, and leave a still snapshot in the outgoing page.
+        """
+        if not animated or self._retired or self.changing or not self._uikit():
+            return
+        nav = getattr(self.app, 'settings_navigation', None)
+        adapter = self.host.adapter
+        if (nav is None or not getattr(nav, 'wide', False)
+                or adapter.destination_for_navigation(navigation) != 'settings'):
+            return
+        screens = self.screens['settings']
+        if not screens:
+            return
+        root = adapter.containers[self.host.destinations.index('settings')][1]
+        if controller == root:
+            target = nav.panes
+        else:
+            target = next((panel for _, panel, pane in screens[:-1]
+                           if pane is not None and pane.controller == controller), None)
+        if target is None or nav.sidebar.parent is target:
+            return  # A push, or a page the sidebar already belongs to.
+        self.finish_settings_sidebar()
+        outgoing = navigation.topViewController
+        native = getattr(getattr(nav.sidebar, '_impl', None), 'native', None)
+        if not hasattr(native, 'snapshotViewAfterScreenUpdates'):
+            native = None
+        if native is not None and outgoing is not None:
+            snapshot = native.snapshotViewAfterScreenUpdates(False)
+            if snapshot is not None:
+                snapshot.frame = native.convertRect(native.bounds, toView=outgoing.view)
+                outgoing.view.addSubview(snapshot)
+                self._sidebar_snapshot = snapshot
+        old_panel = nav.sidebar.parent
+        nav.mount_sidebar(target)
+        if old_panel is not None and old_panel is not nav.panes:
+            # Keep the outgoing page's layout while it slides away.
+            import toga
+            from toga.style import Pack
+            geometry, frame = nav._geometry, native.frame.size if native is not None else None
+            if geometry.stacked:  # A partly folded Duo: the sidebar sits above.
+                holder = toga.Box(style=Pack(height=max(1, int(frame.height)) if frame else 1,
+                                             margin_bottom=geometry.gap_y))
+            else:
+                holder = toga.Box(style=Pack(width=max(1, int(frame.width)) if frame else 1,
+                                             margin_right=geometry.gap_x))
+            old_panel.style.direction = nav.panes.style.direction
+            old_panel.insert(0, holder)
+            self._sidebar_holder = holder
+        self._sidebar_moved = True
+
+    def finish_settings_sidebar(self):
+        """Drop the Back snapshot; True when the sidebar was moved for it."""
+        snapshot, self._sidebar_snapshot = getattr(self, '_sidebar_snapshot', None), None
+        if snapshot is not None:
+            snapshot.removeFromSuperview()
+        holder, self._sidebar_holder = getattr(self, '_sidebar_holder', None), None
+        if holder is not None and holder.parent is not None:
+            holder.parent.remove(holder)
+        moved, self._sidebar_moved = getattr(self, '_sidebar_moved', False), False
+        return moved
+
     def _uikit(self):
         return type(getattr(self.app, '_impl', None)).__module__.startswith('toga_iOS.')
 
@@ -503,6 +569,15 @@ class MobileRoutes(Routes):
             navigation.setNavigationBarHidden(True, animated=True)
 
     def native_popped(self, navigation):
+        if self.finish_settings_sidebar():
+            # A finished Back reflows anyway; a cancelled one puts it back.
+            nav = getattr(self.app, 'settings_navigation', None)
+            if nav is not None:
+                import asyncio
+                try:
+                    asyncio.get_running_loop().call_soon(nav.reflow)
+                except RuntimeError:
+                    nav.reflow()
         if self.settings_return_navigation == navigation:
             self.settings_return_navigation = None
             root = self.host.adapter.containers[self.host.destinations.index('settings')][1]

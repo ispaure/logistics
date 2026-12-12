@@ -250,6 +250,33 @@ class SettingsNavigation(toga.Box):
             fit_section(section, self.detail_width)
             section._settings_fit_width = self.detail_width
 
+    def mount_sidebar(self, panel, geometry=None):
+        """Put the one category sidebar in ``panel``: the top page's, or the
+        root panes. Back moves it before UIKit slides the revealed page in."""
+        geometry = geometry or getattr(self, '_geometry', None)
+        if geometry is None:
+            return
+        self._geometry = geometry
+        app = self.owner
+        if self.sidebar.parent is not panel:
+            if not self._sidebar_position:
+                self._sidebar_position = self.sidebar.vertical_position
+            old_panel = self.sidebar.parent
+            self.detach(self.sidebar)
+            if old_panel is not None and old_panel is not self.panes:
+                old_panel.style.direction = COLUMN
+            panel.insert(0, self.sidebar)
+            if panel is not self.panes:
+                panel.style.direction = self.panes.style.direction
+        if self._sidebar_position:
+            def restore():
+                if self.sidebar.parent is panel and self._sidebar_position:
+                    self.sidebar.vertical_position = self._sidebar_position
+                    self._sidebar_position = 0
+            app.loop.call_soon(restore)
+        self.sidebar.style.margin_right = geometry.gap_x if panel is not self.panes else 0
+        self.sidebar.style.margin_bottom = geometry.gap_y if panel is not self.panes else 0
+
     def reflow(self):
         if self._reflowing:
             return
@@ -298,22 +325,7 @@ class SettingsNavigation(toga.Box):
             if active and not screens and self.detail_requested:
                 self.choose(self.selected)
         panel = screens[-1][1] if self.wide and screens else self.panes
-        if self.sidebar.parent is not panel:
-            if not self._sidebar_position:
-                self._sidebar_position = self.sidebar.vertical_position
-            old_panel = self.sidebar.parent
-            self.detach(self.sidebar)
-            if old_panel is not None and old_panel is not self.panes:
-                old_panel.style.direction = COLUMN
-            panel.insert(0, self.sidebar)
-        if self._sidebar_position:
-            def restore():
-                if self.sidebar.parent is panel and self._sidebar_position:
-                    self.sidebar.vertical_position = self._sidebar_position
-                    self._sidebar_position = 0
-            app.loop.call_soon(restore)
-        self.sidebar.style.margin_right = geometry.gap_x if panel is not self.panes else 0
-        self.sidebar.style.margin_bottom = geometry.gap_y if panel is not self.panes else 0
+        self.mount_sidebar(panel, geometry)
         if screens:
             current = screens[-1][1]
             current.style.direction = self.panes.style.direction if self.wide else COLUMN
