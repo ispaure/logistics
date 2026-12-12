@@ -78,6 +78,15 @@ class NotesLibraryDesktopTests(QtTestCase):
             self.wait_until(lambda: window.split.sizes()[0] == row)
             self.assertLessEqual(window.calendar_panel.minimumSizeHint().width(), row,
                                  'The calendar never widens the side panel past its tabs')
+            window.resize(2200, 1200)
+            self.wait_until(lambda: window.split.sizes()[0] == row and window.split.sizes()[1] > 1500)
+            # A width chosen by dragging the divider is kept when the window grows.
+            sizes = window.split.sizes()
+            window.split.setSizes([row + 150, sizes[1] - 150, sizes[2]])
+            window.split.splitterMoved.emit(row + 150, 1)
+            window.resize(2400, 1300)
+            self.wait_until(lambda: window.split.sizes()[1] > 1700)
+            self.assertGreaterEqual(window.split.sizes()[0], row + 150)
 
     def test_move_dialog_browses_library_folders_and_rename_keeps_parent(self):
         from commonUtils.ui.resources.picker import ResourcePicker

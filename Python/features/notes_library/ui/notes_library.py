@@ -150,6 +150,10 @@ class NotesLibraryWindow(LibraryPanels, DocumentPresentation, qt.QMainWindow):
         self.split.setStretchFactor(1, 1)
         self.split.setCollapsible(0, False)
         self.split.setSizes([260, 740])
+        # The side panel keeps its tab row's width as the window grows, until
+        # the divider is dragged (setSizes never reports a move).
+        self.side_user_sized = False
+        self.split.splitterMoved.connect(self.side_moved)
         body = qt.QWidget()
         layout = qt.QVBoxLayout(body)
         layout.setContentsMargins(0, 0, 0, 0)
@@ -210,6 +214,15 @@ class NotesLibraryWindow(LibraryPanels, DocumentPresentation, qt.QMainWindow):
             from ..library_files import focus
             focus(self.library)
         self.refresh_connections()
+
+    def side_moved(self, position, index):
+        if index == 1:
+            self.side_user_sized = True
+
+    def resizeEvent(self, event):
+        super().resizeEvent(event)
+        if getattr(self, 'side_fitted', False) and not getattr(self, 'side_user_sized', True):
+            qt.QTimer.singleShot(0, self, self.fit_side_panel)
 
     def fit_side_panel(self):
         """Open the side panel just wide enough for its Files/Search/Calendar/Playlist row."""
