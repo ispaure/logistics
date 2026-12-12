@@ -157,12 +157,30 @@ def _not_saved(provider, reason):
     if (name, reason[:12]) in _unsaved_noted:
         return
     _unsaved_noted.add((name, reason[:12]))
-    from commonUtils.runtime.diagnostics import Severity, log
     chain = ' > '.join(type(source).__name__ for source in sources(provider))
-    log(Severity.INFO, 'Saved data', f'{name}: not kept: {reason}. Sources: {chain}')
+    note(f'{name}: not kept: {reason}. Sources: {chain}')
 
 
 _unsaved_noted = set()
+# Mobile sets this to a file in its Location Data folder: iOS sends the app's
+# console to the system log, so these notes are also kept where support can read them.
+diagnostic_log = None
+
+
+def note(message):
+    """A Saved data diagnostic: the app log, plus ``diagnostic_log`` (last 200 lines)."""
+    from commonUtils.runtime.diagnostics import Severity, log
+    log(Severity.INFO, 'Saved data', message)
+    path = diagnostic_log
+    if path is None:
+        return
+    try:
+        path = Path(path)
+        lines = path.read_text().splitlines()[-199:] if path.is_file() and not path.is_symlink() else []
+        lines.append(time.strftime('%Y-%m-%d %H:%M:%S ') + message)
+        atomic_write_bytes(path, ('\n'.join(lines) + '\n').encode(), file_mode=0o600)
+    except (OSError, ValueError):
+        pass
 
 
 def locate(provider, library_root, *, root, app=None):

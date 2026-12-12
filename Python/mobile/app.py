@@ -228,7 +228,9 @@ class LogisticsMobile(ManagedDocumentWorkflows, ReaderLifecycle, ReaderWorkspace
         from .device_name_cache import retire_legacy_mobile_index
 
         def migrate_location_data(private):
+            import services.location_data as location_data
             from services.location_data import mobile_root, run_migration
+            location_data.diagnostic_log = mobile_root(private) / 'not-kept.log'
             run_migration(cache_directory=private / 'Cache', root=mobile_root(private), history_root=private)
             try:
                 from services.documents.locations import collection_path

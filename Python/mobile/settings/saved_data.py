@@ -84,13 +84,17 @@ def unlocked_owners(app):
     except Exception:
         return []
     crypt = {remote for _, remote in snapshot.crypt_locations}
+    # LocalCrypt syncs are sync jobs: their remote is the encrypted copy's.
+    crypt |= {job['remote'] for job in snapshot.jobs.values() if job.get('crypt') and job.get('remote')}
+    location_data.note(f'unlocked candidates: remotes {sorted(snapshot.remote_names)}, LocalCrypt {sorted(crypt)}')
     owners = []
     for remote in sorted(set(snapshot.remote_names) | crypt):
         source = SimpleNamespace(client=client, remote=remote, identity=None)
         cipher = MobileCredentialCipher(source, app)
         try:
             cipher.credentials()
-        except (PermissionError, OSError, ValueError, RuntimeError):
+        except (PermissionError, OSError, ValueError, RuntimeError) as error:
+            location_data.note(f'{remote}: cannot sort older history: {type(error).__name__}: {error}')
             continue  # Locked, or its history is not sealed by this app.
         kind = location_data.LOCALCRYPT if remote in crypt else location_data.OTHER
         owners.append((kind, stable_remote_name(source) or remote,
@@ -111,10 +115,12 @@ def _claim_older_history(app):
     async def run():
         try:
             moved = await asyncio.to_thread(location_data.claim_history, root, app.private_root, owners)
-        except (OSError, ValueError, RuntimeError):
+        except (OSError, ValueError, RuntimeError) as error:
+            location_data.note(f'sorting older history failed: {type(error).__name__}: {error}')
             moved = 0
         finally:
             app._saved_data_claiming = False
+        location_data.note(f'sorted {moved} older file(s) with ' + ', '.join(label for _, label, _ in owners))
         state = app.native_host.state
         if moved and state.destination == 'settings' and (state.routes.get('settings') or [''])[-1] == ROUTE:
             show(app)
