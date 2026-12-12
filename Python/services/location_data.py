@@ -187,11 +187,27 @@ def note(message):
         pass
 
 
+# Stands in for a protected connection's root folder, which has no document
+# key of its own (``progress_source`` refuses an empty path there).
+ROOT_FOLDER_KEY = '.logistics-connection-root'
+
+
+def _folder_identity(provider, folder, *, app=None):
+    """(identity, protected) for a library folder, the connection root included."""
+    from services.documents.progress_identity import progress_source
+    try:
+        identity, protected, _ = progress_source(provider, folder or '.', app=app)
+    except ValueError:
+        if folder and folder not in ('.', '/'):
+            raise
+        identity, protected, _ = progress_source(provider, ROOT_FOLDER_KEY, app=app)
+    return identity, protected
+
+
 def locate(provider, library_root, *, root, app=None):
     """Return where a library's data lives, or None when it must not be saved."""
-    from services.documents.progress_identity import progress_source
     from services.documents.storage import display_path
-    identity, protected, _ = progress_source(provider, library_root or '.', app=app)
+    identity, protected = _folder_identity(provider, library_root, app=app)
     if not identity:
         return None
     root = Path(root)
@@ -1230,8 +1246,7 @@ def index_tracker(provider, index_folder):
     """
     try:
         index_folder = Path(index_folder)
-        from services.documents.progress_identity import progress_source
-        identity, protected, _ = progress_source(provider, '.')
+        identity, protected = _folder_identity(provider, '')
         desktop = False
         try:
             from commonUtils.filesystem.storage import cache_directory

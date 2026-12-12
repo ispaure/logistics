@@ -488,6 +488,19 @@ class LocalCryptIndexLocationTests(unittest.TestCase):
             self.assertFalse(record.exists() or copies.exists() or copies.with_name(copies.name + '-wal').exists())
             self.assertEqual(data.entries(root), [], 'The emptied connection folder is removed')
 
+    def test_a_connection_root_folder_has_a_location(self):
+        # A library or name index at a protected connection's root has no
+        # document key; it still needs its connection's location.
+        from types import SimpleNamespace
+        source = SimpleNamespace(client=SimpleNamespace(), remote='Vault', identity='authority-1',
+                                 relative=lambda path: str(path).strip('./'), private=True)
+        with TemporaryDirectory() as directory:
+            identity, protected = data._folder_identity(source, '')
+            self.assertEqual((identity[0], identity[1], identity[3]), ('protected', 'authority-1', 'Vault'))
+            self.assertEqual(data._folder_identity(source, 'Notes')[0][1], 'authority-1')
+            with patch.object(data, '_is_localcrypt', return_value=True):
+                self.assertIsNotNone(data.index_tracker(source, Path(directory) / 'Cache' / 'LocalCryptNames'))
+
     def test_ordinary_folders_are_not_tracked_as_crypt_indexes(self):
         with TemporaryDirectory() as directory:
             with patch('services.documents.progress_identity.progress_source',
