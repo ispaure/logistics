@@ -150,7 +150,9 @@ LocalCrypt's sealed name index (`LocalCryptNames/records/*/*.zip` and
 `copies/*.sqlite3`) is attributed the same way: `DirectoryIndex._track` calls
 `index_tracker`, which lists written files in the connection folder's `index.json`.
 `delete_index_files` removes them, with SQLite `-wal`/`-shm` siblings, and needs no
-key. `summary` merges graphs, history, lists and index parts into one row per
+key. Settings counts the index in folders (`index_stats`): each record ZIP is one,
+and each copies database adds its `folders` rows, whose scopes are hashes, so no
+name is read; their sizes join the location's size. `summary` merges graphs, history, lists and index parts into one row per
 location for the settings pages, and `delete_saved` deletes the chosen kinds.
 
 A protected connection's root folder has no document key of its own

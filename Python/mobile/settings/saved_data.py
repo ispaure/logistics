@@ -279,7 +279,7 @@ def show_location(app, item, widget=None, status='', **kwargs):
         choices = cache.choices([item])
         for key, title, kept in choices:
             # Your own choices stay unless you turn them on.
-            switch = toga.Switch(f'{title} · {item.count(key)}', value=not kept)
+            switch = toga.Switch(f'{title} · {item.count(key):,}', value=not kept)
             switches[key] = switch
             rows.append(switch)
         children.append(connection_group(rows))

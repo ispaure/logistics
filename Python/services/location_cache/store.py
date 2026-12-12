@@ -56,7 +56,7 @@ class Store:
         return 0
 
     def describe(self, count):
-        return f'{count} {self.one if count == 1 else self.many}' if count else ''
+        return f'{count:,} {self.one if count == 1 else self.many}' if count else ''
 
 
 class _BuiltIn(Store):
@@ -100,7 +100,8 @@ BUILT_IN = (
     _HistoryStore('bookmarks', 'Bookmarks', 'bookmark', 'bookmarks', kept_by_default=True),
     _BuiltIn('recent', 'Recent files', 'recent file', 'recent files'),
     _BuiltIn('favourites', 'Favourites', 'favourite', 'favourites', kept_by_default=True),
-    _NameIndex('indexes', 'File name index', 'file name index part', 'file name index parts'),
+    # Counted in folders: a whole connection can sit in one or two index files.
+    _NameIndex('indexes', 'File name index', 'folder in the file name index', 'folders in the file name index'),
 )
 
 _registered = list(BUILT_IN)

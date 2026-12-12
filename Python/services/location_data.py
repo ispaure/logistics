@@ -1085,11 +1085,12 @@ class Saved:
     graph_folders: tuple = ()
     # (store key, count, bytes) from stores plugged into the location cache manager.
     extra: tuple = ()
+    index_bytes: int = 0
 
     @property
     def empty(self):
         return not (self.graphs or self.positions or self.bookmarks or self.recent or self.favourites
-                    or self.indexes or any(count for _, count, _ in self.extra))
+                    or self.indexes or self.index_bytes or any(count for _, count, _ in self.extra))
 
     def count(self, key):
         """How many of one kind of saved data this location keeps."""
@@ -1100,7 +1101,7 @@ class Saved:
 
     @property
     def size(self):
-        return self.graph_bytes + sum(size for _, _, size in self.extra)
+        return self.graph_bytes + self.index_bytes + sum(size for _, _, size in self.extra)
 
 
 _BUILT_IN = ('graphs', 'positions', 'bookmarks', 'recent', 'favourites', 'indexes')
@@ -1164,8 +1165,9 @@ def summary(root, history_root, *, mobile):
         positions, bookmarks = history_counts(root, history_root, entry.folder, present)
         recent, favourites = list_counts(history_root, entry.kind, entry.label, mobile=mobile)
         labels.add((entry.kind, entry.label))
+        indexes, index_bytes = index_stats(history_root, entry.folder) if history_root is not None else (0, 0)
         found.append(Saved(entry.kind, entry.label, entry.folder, graphs, size, positions, bookmarks, recent, favourites,
-                           index_count(entry.folder) if history_root is not None else 0))
+                           indexes, index_bytes=index_bytes))
     # Library graphs join the location they live in (mobile lists locations).
     for (name, label), libraries in grouped.items():
         size = sum(size for _, size in libraries)
@@ -1338,6 +1340,35 @@ def index_tracker(provider, index_folder):
 
 def index_count(folder):
     return len(_manifest(Path(folder), INDEX))
+
+
+def index_stats(history_root, folder):
+    """(folders, bytes) a connection's name index covers, read without its key.
+
+    Each record ZIP is one folder; a copies database lists one row per folder
+    under a hashed scope, so counting rows reveals no name.
+    """
+    import sqlite3
+    folders = size = 0
+    history_root = Path(history_root)
+    for name in _manifest(Path(folder), INDEX):
+        path = history_root / name
+        try:
+            if path.is_symlink() or not path.is_file():
+                continue
+            size += sum(candidate.stat().st_size for candidate in
+                        (path, path.with_name(path.name + '-wal')) if candidate.is_file())
+            if path.suffix == '.zip':
+                folders += 1
+                continue
+            connection = sqlite3.connect(path.as_uri() + '?mode=ro', uri=True, timeout=1)
+            try:
+                folders += connection.execute('SELECT count(*) FROM folders').fetchone()[0]
+            finally:
+                connection.close()
+        except (OSError, sqlite3.Error):
+            continue
+    return folders, size
 
 
 def _index_sample(path):

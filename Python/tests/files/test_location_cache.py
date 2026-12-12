@@ -104,6 +104,8 @@ class LocationCacheTests(unittest.TestCase):
         with sqlite3.connect(copies) as connection:
             connection.execute('CREATE TABLE batches (id INTEGER PRIMARY KEY, sealed BLOB)')
             connection.execute('INSERT INTO batches (sealed) VALUES (?)', (b'vault:batch',))
+            connection.execute('CREATE TABLE folders (scope TEXT PRIMARY KEY, batch INTEGER NOT NULL)')
+            connection.executemany('INSERT INTO folders VALUES (?, 1)', [('1' * 64,), ('2' * 64,)])
         connection.close()
         stranger = index / 'records' / 'cd' / ('e' * 64 + '.zip')
         stranger.parent.mkdir(parents=True)
@@ -118,7 +120,8 @@ class LocationCacheTests(unittest.TestCase):
         owners = [(data.LOCALCRYPT, 'Elsewhere', opener(b'none:')), (data.LOCALCRYPT, 'Vault', opener(b'vault:'))]
         self.assertEqual(self.cache.claim(owners), 2)
         item, = self.cache.summary()
-        self.assertEqual(item.count('indexes'), 2)
+        self.assertEqual(item.count('indexes'), 3, 'A record is one folder; the database lists two')
+        self.assertEqual(self.cache.describe(item), 'graph, 3 folders in the file name index')
         self.assertEqual(self.cache.unsorted()[1], ['Cache/LocalCryptNames/records/cd/' + 'e' * 64 + '.zip'])
         self.assertNotIn('Vault', json.dumps(json.loads((item.folder / data.INDEX).read_text())))
         self.cache.delete(item, {'indexes'})

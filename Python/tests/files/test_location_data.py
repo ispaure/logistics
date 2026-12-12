@@ -468,9 +468,15 @@ class LocalCryptIndexLocationTests(unittest.TestCase):
             index = private / 'Cache' / 'LocalCryptNames'
             record = index / 'records' / 'ab' / ('ab' + 'c' * 62 + '.zip')
             copies = index / 'copies' / ('d' * 64 + '.sqlite3')
-            for path in (record, copies, copies.with_name(copies.name + '-wal')):
+            for path in (record, copies.with_name(copies.name + '-wal')):
                 path.parent.mkdir(parents=True, exist_ok=True)
                 path.write_bytes(b'sealed')
+            import sqlite3
+            with sqlite3.connect(copies) as connection:
+                # One row per folder, under a hashed scope.
+                connection.execute('CREATE TABLE folders (scope TEXT PRIMARY KEY, batch INTEGER NOT NULL)')
+                connection.executemany('INSERT INTO folders VALUES (?, 1)', [('e' * 64,), ('f' * 64,), ('0' * 64,)])
+            connection.close()
             data.forget_history()
             identity = ('protected', 'authority', ('crypt', 'ns'), 'Vault', '.')
             with patch('services.documents.progress_identity.progress_source',
@@ -482,7 +488,9 @@ class LocalCryptIndexLocationTests(unittest.TestCase):
             track(copies)
             track(index / 'unexpected.txt')
             item, = data.summary(root, private, mobile=True)
-            self.assertEqual((item.kind, item.label, item.indexes), (data.LOCALCRYPT, 'Vault', 2))
+            # Counted in folders: one record plus three rows of the copies database.
+            self.assertEqual((item.kind, item.label, item.indexes), (data.LOCALCRYPT, 'Vault', 4))
+            self.assertGreater(item.index_bytes, 0)
             self.assertNotIn('Vault', (item.folder / data.INDEX).read_text())
             data.delete_saved(root, private, item, mobile=True)
             self.assertFalse(record.exists() or copies.exists() or copies.with_name(copies.name + '-wal').exists())
