@@ -20,7 +20,7 @@ from pathlib import Path
 import sqlite3
 
 from services import location_data
-from services.location_cache import MOBILE, Store, register
+from services.location_cache.store import MOBILE, Store, register
 
 from .device_name_cache import FILENAME_DATABASE
 

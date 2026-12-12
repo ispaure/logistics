@@ -16,7 +16,7 @@ from toga.style import Pack
 
 from commonUtils.filesystem import format_size
 from services import location_data
-from services.location_cache import LocationCache
+from services.location_cache.manager import LocationCache
 from services.mobile_prompts import confirm as prompt_confirm, message as prompt_message
 
 from .forms import (ConnectionSettingsPage, connection_group, connection_heading, connection_note,

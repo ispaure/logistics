@@ -121,6 +121,7 @@
     "local_search.py",
     "device_name_cache.py",
     "local_sources.py",
+    "location_stores.py",
     "locations.py",
     "magnifier.py",
     "managed_documents.py",

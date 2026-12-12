@@ -228,7 +228,7 @@ class LogisticsMobile(ManagedDocumentWorkflows, ReaderLifecycle, ReaderWorkspace
         from .device_name_cache import retire_legacy_mobile_index
 
         def migrate_location_data(private):
-            from services.location_cache import LocationCache
+            from services.location_cache.manager import LocationCache
             from services.location_data import mobile_root
             from . import location_stores  # noqa: F401  (registers the mobile stores)
             copies = None
