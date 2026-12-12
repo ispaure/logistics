@@ -128,12 +128,12 @@ class PagePreviewTests(unittest.TestCase):
         book.page(0).add([[605, 2034, .5], [788, 2198, .5]], page_height=2300)
         book.add_page()
         book = Notebook.read(book.to_bytes())
-        before = book.to_bytes()
+        before = members(book)
         editor = Editor(book)
         self.assertGreater(editor.state()['height'], 2198)
         self.assertEqual(page_previews(book, 0)[0]['height'], editor.state()['height'])
         self.assertEqual(page_previews(book, 0)[1]['height'], HEIGHT)
-        self.assertEqual(book.to_bytes(), before)
+        self.assertEqual(members(book), before)
 
         book.page(0).strokes[0].points[0][1] = 1e30
         self.assertEqual(editor.state()['height'], MAX_NOTEBOOK_HEIGHT)
