@@ -42,12 +42,23 @@ class SavedDataPageTests(unittest.TestCase):
         def capture(view, **kwargs):
             if kwargs.get('route') in ('saved-data', 'saved-data-location'):
                 self.shown.append((view, kwargs))
+                state = self.app.native_host.state
+                state.destination = 'settings'
+                state.routes['settings'] = [kwargs['route']]
                 return None
             return original(view, **kwargs)
         self.enterContext(patch.object(self.app, 'show_view', side_effect=capture))
 
+    def settle(self):
+        """Let background counting finish, as a person waiting on the page would."""
+        async def finish():
+            while pending := [task for task in asyncio.all_tasks() if task is not asyncio.current_task()]:
+                await asyncio.gather(*pending)
+        self.app.loop.run_until_complete(finish())
+
     def texts(self):
         # Location rows read "Name\nwhat it keeps"; notes wrap to fit.
+        self.settle()
         found = []
         for widget in walk(self.shown[-1][0]):
             text = getattr(widget, 'text', '')
@@ -56,7 +67,8 @@ class SavedDataPageTests(unittest.TestCase):
         return found
 
     def press(self, title, *, confirm=True, index=0):
-        buttons = [widget for widget in walk(self.shown[-1][0])
+        self.settle()
+        buttons =[widget for widget in walk(self.shown[-1][0])
                    if isinstance(getattr(widget, 'text', None), str) and widget.text.split('\n')[0] == title
                    and hasattr(widget, 'on_press')]
         button = buttons[index]
@@ -94,6 +106,31 @@ class SavedDataPageTests(unittest.TestCase):
         self.press('Delete…')
         self.assertEqual(data.entries(self.root), [])
         self.assertIn('Saved data deleted.', self.texts())
+
+    def test_the_page_opens_before_counting_and_shows_progress(self):
+        import threading
+        from mobile.settings import saved_data
+        release = threading.Event()
+        original = saved_data.locations
+
+        def slow(*args, **kwargs):
+            release.wait(5)
+            return original(*args, **kwargs)
+        with patch.object(saved_data, 'locations', side_effect=slow):
+            saved_data.show(self.app)
+            page = self.shown[-1][0]
+            texts = [' '.join(getattr(widget, 'text', '').split()) for widget in walk(page)]
+            self.assertIn('Counting saved data…', texts, 'Shown at once, before any store is read')
+            self.assertTrue(any(type(widget).__name__ == 'ActivityIndicator' for widget in walk(page)))
+            self.assertIn('Delete all saved data…', texts, 'Actions for every location are ready')
+            release.set()
+            self.assertIn('On My Phone 2 graphs · 2 B', self.texts())
+        self.assertNotIn('Counting saved data…', self.texts())
+        saved_data.show(self.app)
+        page = self.shown[-1][0]
+        texts = [' '.join(getattr(widget, 'text', '').split()) for widget in walk(page)]
+        self.assertIn('Updating counts…', texts, 'Reopening shows the last counts while updating')
+        self.assertTrue(any(text.startswith('On My Phone') for text in texts))
 
     def test_configured_locations_are_listed_without_saved_data(self):
         from mobile.settings import saved_data

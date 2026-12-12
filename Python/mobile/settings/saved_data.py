@@ -64,22 +64,19 @@ def _refresh_hub(app):
             pass
 
 
-def unlocked_owners(app):
+def unlocked_owners(app, snapshot=None):
     """(kind, label, open) for connections whose reader key is available now.
 
     Older encrypted reading history names no connection; the connection whose
-    key opens a file owns it (``location_data.claim_history``).
+    key opens a file owns it (``location_data.claim_history``). Pass a
+    snapshot taken on the UI thread to run this in the background.
     """
     from types import SimpleNamespace
     from services.documents.credential_state import MobileCredentialCipher
     from services.documents.progress_identity import stable_remote_name
     client = getattr(app, 'cloud_client', None)
-    if client is None:
-        return []
-    try:
-        snapshot = app.folder_controller().discovery_snapshot()
-    except Exception as error:
-        location_data.note(f'cannot sort older history: {type(error).__name__}: {error}')
+    snapshot = snapshot or (_snapshot(app) if client is not None else None)
+    if client is None or snapshot is None:
         return []
     crypt = {remote for _, remote in snapshot.crypt_locations}
     # LocalCrypt syncs are sync jobs: their remote is the encrypted copy's.
@@ -98,27 +95,39 @@ def unlocked_owners(app):
     return owners
 
 
+def _on_page(app, route=ROUTE):
+    state = app.native_host.state
+    return state.destination == 'settings' and (state.routes.get('settings') or [''])[-1] == route
+
+
+def _snapshot(app):
+    """The Folders hub's state, copied on the UI thread for background work."""
+    try:
+        return app.folder_controller().discovery_snapshot()
+    except Exception as error:
+        location_data.note(f'Folders hub unavailable: {type(error).__name__}: {error}')
+        return None
+
+
 def _claim_older_history(app):
     """Sort older encrypted history to unlocked connections, then refresh."""
-    if getattr(app, '_saved_data_claiming', False):
+    if getattr(app, '_saved_data_claiming', False) or getattr(app, 'cloud_client', None) is None:
         return
-    owners = unlocked_owners(app)
-    if not owners:
+    snapshot = _snapshot(app)
+    if snapshot is None:
         return
     cache = manager(app)
     app._saved_data_claiming = True
 
     async def run():
         try:
-            moved = await asyncio.to_thread(cache.claim, owners)
+            # Checking each connection's key asks the bridge; keep it off the UI thread.
+            moved = await asyncio.to_thread(lambda: cache.claim(unlocked_owners(app, snapshot)))
         finally:
             app._saved_data_claiming = False
-        state = app.native_host.state
-        if moved and state.destination == 'settings' and (state.routes.get('settings') or [''])[-1] == ROUTE:
+        if moved and _on_page(app):
             show(app)
-    try:
-        asyncio.get_running_loop().create_task(run())
-    except RuntimeError:
+    if not _start(app, run()):
         app._saved_data_claiming = False
 
 
@@ -150,7 +159,7 @@ def watch_unlocks(app):
     return watcher
 
 
-def configured_locations(app):
+def configured_locations(app, snapshot=None):
     """(kind, label) of every location the Folders hub knows, saved data or not.
 
     On My Phone is one location; each rclone copy kept on the device is listed
@@ -159,7 +168,7 @@ def configured_locations(app):
     found = [(location_data.LOCAL, location_data.DEVICE_LABEL)]
     try:
         from ..folder_hub import hub_entries
-        snapshot = app.folder_controller().discovery_snapshot()
+        snapshot = snapshot or app.folder_controller().discovery_snapshot()
         for name, _, sources in hub_entries(snapshot.private_root, snapshot.jobs, snapshot.remote_names,
                                             snapshot.crypt_locations):
             for source, reference in sources:
@@ -181,13 +190,17 @@ def _blank(kind, label):
     return location_data.Saved(kind, label, None, 0, 0, 0, 0, 0, 0)
 
 
-def locations(app):
-    """Every location, merging configured ones with those that keep data."""
-    saved = manager(app).summary()
+def locations(app, configured=None, cache=None):
+    """Every location, merging configured ones with those that keep data.
+
+    Reads every store: call it from a background thread, with ``configured``
+    taken on the UI thread (``configured_locations``).
+    """
+    saved = (cache or manager(app)).summary()
     items = {}
     for item in saved:
         items.setdefault((item.kind, item.label), item)
-    for kind, label in configured_locations(app):
+    for kind, label in configured if configured is not None else configured_locations(app):
         items.setdefault((kind, label), _blank(kind, label))
     # Legacy folders and credentials follow Settings → Workspaces → Show Legacy.
     visible = getattr(app, 'legacy_name_visible', None)
@@ -242,12 +255,14 @@ async def _run(app, title, detail, work, done, *, after):
     return True
 
 
+def _find(found, item):
+    return next((current for current in found if (current.kind, current.label) == (item.kind, item.label)),
+                _blank(item.kind, item.label))
+
+
 def show_location(app, item, widget=None, status='', **kwargs):
     """One location's page: what it keeps, and what to delete."""
     cache = manager(app)
-    # Reread, so the page is current after a delete.
-    item = next((current for current in locations(app) if (current.kind, current.label) == (item.kind, item.label)),
-                _blank(item.kind, item.label))
     children = []
     if status:
         children.append(connection_note(status))
@@ -276,10 +291,16 @@ def show_location(app, item, widget=None, status='', **kwargs):
                 await prompt_message(app.main_window, 'Nothing chosen', 'Turn on what you want to delete.')
                 return
             listed = names[0] if len(names) == 1 else ', '.join(names[:-1]) + ' and ' + names[-1]
+            configured, refreshed = configured_locations(app), []
+
+            def work():
+                cache.delete(item, chosen)
+                # Reread in the background, so the page is current after the delete.
+                refreshed.append(_find(locations(app, configured, manager(app)), item))
             await _run(app, 'Delete saved data?',
-                       f'Delete {listed} for {display_name(app, item)}? Your files are not changed.',
-                       lambda: cache.delete(item, chosen),
-                       'Saved data deleted.', after=lambda done: show_location(app, item, status=done))
+                       f'Delete {listed} for {display_name(app, item)}? Your files are not changed.', work,
+                       'Saved data deleted.',
+                       after=lambda done: show_location(app, refreshed[0] if refreshed else item, status=done))
         children.append(_destructive_group([('Delete…', delete)]))
         children.append(connection_note('No password is needed, even while this location is locked.'))
     if item.kind == location_data.LOCAL and item.label == location_data.DEVICE_LABEL:
@@ -290,6 +311,56 @@ def show_location(app, item, widget=None, status='', **kwargs):
 
 
 def show(app, widget=None, status='', **kwargs):
+    """Open the page at once, with the last counts, and count again in the background."""
+    _render(app, status, getattr(app, '_saved_data_counts', None), counting=True)
+    _count(app, status)
+
+
+def _count(app, status):
+    """Read every store off the UI thread, then redraw the page if it is still shown."""
+    generation = app._saved_data_generation = getattr(app, '_saved_data_generation', 0) + 1
+    configured = configured_locations(app, _snapshot(app))
+    legacy = getattr(app, 'show_legacy_session', False)
+    cache = manager(app)
+
+    def gather():
+        return dict(found=locations(app, configured, cache),
+                    unsorted=cache.unsorted() if legacy else ([], []),
+                    sealed=location_data.session_list_files(app.private_root, mobile=True))
+
+    async def run():
+        try:
+            counts = await asyncio.to_thread(gather)
+        except Exception as error:
+            location_data.note(f'Saved data could not be counted: {type(error).__name__}: {error}')
+            counts = dict(found=[], unsorted=([], []), sealed=[], error=str(error))
+        if generation != app._saved_data_generation:
+            return  # A newer count is on its way.
+        app._saved_data_counts = counts
+        if _on_page(app):
+            _render(app, status, counts, counting=False)
+        _claim_older_history(app)
+    _start(app, run())
+
+
+def _start(app, coroutine):
+    """Run on the app's loop, also when called before it starts running."""
+    try:
+        loop = getattr(app, 'loop', None) or asyncio.get_running_loop()
+        loop.create_task(coroutine)
+    except RuntimeError:
+        coroutine.close()
+        return False
+    return True
+
+
+def _counting_row(text):
+    spinner = toga.ActivityIndicator(style=Pack(margin_right=8))
+    spinner.start()
+    return toga.Box(children=[spinner, connection_note(text)], style=Pack(align_items='center'))
+
+
+def _render(app, status, counts, *, counting):
     cache = manager(app)
     history_root = app.private_root
 
@@ -299,8 +370,12 @@ def show(app, widget=None, status='', **kwargs):
     children = []
     if status:
         children.append(connection_note(status))
-    found = locations(app)
-    _claim_older_history(app)
+    if counting:
+        children.append(_counting_row('Updating counts…' if counts else 'Counting saved data…'))
+    elif counts.get('error'):
+        children.append(connection_note(f'Saved data could not be counted: {counts["error"]}'))
+    counts = counts or dict(found=[], unsorted=([], []), sealed=[])
+    found = counts['found']
     for heading in HEADINGS:
         rows = [credential_package_row(display_name(app, item), summary_text(item, cache),
                                        lambda widget=None, item=item, **kw: show_location(app, item),
@@ -311,8 +386,7 @@ def show(app, widget=None, status='', **kwargs):
 
     # Data from earlier versions that names no location without its password,
     # shown only with Settings → Workspaces → Show Legacy.
-    history, index = (cache.unsorted()
-                      if getattr(app, 'show_legacy_session', False) else ([], []))
+    history, index = counts['unsorted']
     if history or index:
         async def delete_unsorted(widget=None, **kw):
             await _run(app, 'Delete data from earlier versions?',
@@ -340,7 +414,7 @@ def show(app, widget=None, status='', **kwargs):
             await _run(app, 'Delete all saved graphs?', 'Every library graph is rebuilt the next time you open it.',
                        lambda: cache.delete_all({'graphs'}), 'All saved graphs deleted.', after=after)
         actions.append(('Delete all graphs…', delete_graphs))
-    sealed = location_data.session_list_files(history_root, mobile=True)
+    sealed = counts['sealed']
     if sealed:
         async def delete_sealed(widget=None, **kw):
             await _run(app, 'Delete session-only lists?',
