@@ -282,10 +282,17 @@ class SavedDataPageTests(unittest.TestCase):
                                    [('phone:/var/Documents', 's', '[]'), ('/var/Documents/Notes', 's', '[1]'),
                                     ('/var/Collection/Server-Lib-Calibre', 's', '[2]')])
         connection.close()
+        # Without a known collection path, the reserved folder name still places a copy.
+        self.assertEqual(FolderListings.place('/private/var/x/Documents/Rclone Copies/Server-Lib-ComicRack/Mangas'),
+                         (data.LOCAL, 'Server-Lib-ComicRack'))
+        self.assertEqual(FolderListings.place('/var/x/Documents/PersonalVault/Rclone Copies/Notes'),
+                         (data.LOCAL, data.DEVICE_LABEL), 'A library folder of that name is not a copy')
         with patch.object(FolderListings, '_copies', return_value={copies}):
             saved_data.show(self.app)
-            self.assertIn('On My Phone 2 graphs, 2 saved folder listings · 7 B', self.texts())
-            self.assertIn('Server-Lib-Calibre 1 saved folder listing · 3 B', self.texts())
+            texts = self.texts()
+            # Sizes are each location's share of the database file, by listings.
+            self.assertTrue(any(text.startswith('On My Phone 2 graphs, 2 saved folder listings · ') for text in texts))
+            self.assertTrue(any(text.startswith('Server-Lib-Calibre 1 saved folder listing · ') for text in texts))
             self.press('Server-Lib-Calibre')
             self.assertIn('Folder listings · 1', self.texts())
             self.press('Delete…')

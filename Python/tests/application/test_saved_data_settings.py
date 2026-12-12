@@ -44,12 +44,14 @@ class SavedDataSettingsTests(QtTestCase):
                                                      return_value=qt.QMessageBox.StandardButton.Yes))
 
     def rows(self):
+        self.panel.wait_for_counts()
         tree = self.panel.locations
         return [(tree.topLevelItem(i).text(0), [tree.topLevelItem(i).child(j).text(0)
                                                 for j in range(tree.topLevelItem(i).childCount())])
                 for i in range(tree.topLevelItemCount())]
 
     def select(self, label):
+        self.panel.wait_for_counts()
         tree = self.panel.locations
         tree.clearSelection()
         for i in range(tree.topLevelItemCount()):

@@ -12,6 +12,8 @@ __status__ = "Production"
 from pathlib import Path
 import sqlite3
 
+from shiboken6 import isValid
+
 from commonUtils.filesystem import format_size
 from commonUtils.ui import pyside as qt
 from services import location_data
@@ -21,6 +23,7 @@ INTRO = ('Logistics saves library graphs, a file index and reading history so lo
          'Deleting them never changes your files. Locked locations can be cleared without their password.')
 
 SESSION, OLDER = 'session-lists', 'older'
+_workers = set()
 
 
 def indexed_folders(database=None):
@@ -192,14 +195,54 @@ class SavedDataPanel(qt.QWidget):
         return item
 
     def refresh(self):
+        """Count every store on a worker thread; the list fills in when it is done."""
+        from commonUtils.ui.tasks.operations import ResultWorker
+        from .workspaces import workspace_visibility
+        legacy = workspace_visibility().show_legacy
+        cache, history_root = self.cache(), self._history_root()
+
+        def gather():
+            return dict(saved=cache.summary(),
+                        sealed=location_data.session_list_files(history_root, mobile=False),
+                        unsorted=cache.unsorted() if legacy else ([], []))
+        self._generation = getattr(self, '_generation', 0) + 1
+        generation = self._generation
+        if not self.items:
+            self.locations.clear()
+            counting = qt.QTreeWidgetItem(['Counting saved data…', ''])
+            counting.setFlags(qt.Qt.ItemFlag.NoItemFlags)
+            self.locations.addTopLevelItem(counting)
+        self.delete_selected.setEnabled(False)
+        worker = ResultWorker(gather)
+        _workers.add(worker)  # Kept until done, even if this page closes first.
+
+        def done():
+            worker.wait()  # Fully stopped before it may be collected.
+            _workers.discard(worker)
+            if not isValid(self) or generation != self._generation:
+                return
+            counts = worker.result or dict(saved=[], sealed=[], unsorted=([], []))
+            if worker.error:
+                self.status.setText(f'Saved data could not be counted: {worker.error}')
+            self._show_counts(cache, counts, legacy)
+        # Queued: done runs on the UI thread, where the worker object lives.
+        worker.finished.connect(done, qt.Qt.ConnectionType.QueuedConnection)
+        worker.start()
+        self._worker = worker
+
+    def wait_for_counts(self, timeout=10000):
+        """Block until the latest count is shown (tests and closing)."""
+        worker = getattr(self, '_worker', None)
+        if worker is not None:
+            worker.wait(timeout)
+            qt.QCoreApplication.sendPostedEvents()
+            qt.QCoreApplication.processEvents()
+
+    def _show_counts(self, cache, counts, legacy):
         self.locations.clear()
         self.items = {}
         groups = {}
-        history_root = self._history_root()
-        cache = self.cache()
-        saved = cache.summary()
-        from .workspaces import workspace_visibility
-        legacy = workspace_visibility().show_legacy
+        saved = counts['saved']
         for number, item in enumerate(saved):
             if not legacy and item.label.casefold().startswith('legacy'):
                 continue
@@ -208,14 +251,14 @@ class SavedDataPanel(qt.QWidget):
                 detail += f' ({format_size(item.size, binary_units=True)})'
             self.items[number] = item
             self._add(groups, item.kind, item.label, detail, number)
-        sealed = location_data.session_list_files(history_root, mobile=False)
+        sealed = counts['sealed']
         if sealed:
             self._add(groups, location_data.OTHER, 'Session-only recent and favourites',
                       f'{len(sealed)} encrypted list(s)', SESSION)
         # Plain history from earlier versions is sorted at launch. Encrypted
         # history and index parts stay unsorted until their documents or
         # connections are opened again; they can still be deleted.
-        history, index = cache.unsorted() if legacy else ([], [])
+        history, index = counts['unsorted']
         if history or index:
             self._add(groups, location_data.OTHER, 'From earlier versions',
                       location_data.describe_unsorted(history, index), OLDER)
@@ -303,3 +346,8 @@ class SavedDataPanel(qt.QWidget):
 
     def can_close(self):
         return True
+
+    def closeEvent(self, event):
+        # Let a running count finish, so its thread is never torn down mid-read.
+        self.wait_for_counts()
+        super().closeEvent(event)

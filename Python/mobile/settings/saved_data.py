@@ -222,14 +222,17 @@ def display_name(app, item):
     return item.label
 
 
-def section(app, item):
+def _shares(app):
+    try:
+        return app.network_share_remotes()
+    except Exception:
+        return set()
+
+
+def section(app, item, shares=None):
     """Page heading: device files and copies, LocalCrypt, Server or Rclone Remotes."""
     if item.kind == location_data.OTHER:
-        try:
-            shares = app.network_share_remotes()
-        except Exception:
-            shares = set()
-        return SERVER if item.label in shares else REMOTES
+        return SERVER if item.label in (_shares(app) if shares is None else shares) else REMOTES
     return SECTIONS[item.kind]
 
 
@@ -376,11 +379,12 @@ def _render(app, status, counts, *, counting):
         children.append(connection_note(f'Saved data could not be counted: {counts["error"]}'))
     counts = counts or dict(found=[], unsorted=([], []), sealed=[])
     found = counts['found']
+    shares = _shares(app)
     for heading in HEADINGS:
         rows = [credential_package_row(display_name(app, item), summary_text(item, cache),
                                        lambda widget=None, item=item, **kw: show_location(app, item),
                                        icon=ICONS[item.kind])
-                for item in found if section(app, item) == heading]
+                for item in found if section(app, item, shares) == heading]
         if rows:
             children += [connection_heading(heading), connection_group(rows)]
 
@@ -444,12 +448,13 @@ def _render(app, status, counts, *, counting):
 
     async def delete_everything(widget=None, **kw):
         await _run(app, 'Delete all saved data?',
-                   'Delete every saved graph, saved reading positions and recent files? '
+                   'Delete every saved graph, folder listing, saved reading positions and recent files? '
                    'Your files, settings, bookmarks, favourites and credentials are kept.',
                    everything, 'All saved data deleted.', after=after)
     children += [connection_heading('Everything'),
                  _destructive_group([('Delete all saved data…', delete_everything)]),
-                 connection_note('Graphs, reading positions and recent files for every location. Your files, '
+                 connection_note('Graphs, folder listings, reading positions and recent files for every location. '
+                                 'Your files, '
                                  'settings, bookmarks, favourites and credentials are kept.')]
     _show(app, children, route=ROUTE, title=TITLE, revealed=lambda: show(app),
           subtitle='Tap a location to see what Logistics keeps for it and delete it. Deleting saved data never '

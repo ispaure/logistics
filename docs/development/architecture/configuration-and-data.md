@@ -181,10 +181,22 @@ once, so a new cache appears on both pages with no page changes:
 
 - `mobile/location_stores.FolderListings` (`listings`) splits
   `Cache/device-filenames.sqlite3` by the folder each listing names: an rclone copy
-  by its first folder under the collection, everything else On My Phone. It deletes
-  only that location's rows.
+  by its first folder under the collection, or under the reserved `Rclone Copies`
+  folder in `Documents`; everything else is On My Phone. It reads only the paths
+  (not the listings) and gives each location its share of the database's size by
+  listing count. It deletes only that location's rows. Encrypted storage never
+  has listings (`supports_device_name_cache`).
 - `desktop/settings/saved_data.FileIndex` (`file_index`) lists each indexed folder
   as an On this device location and clears it through `DirectoryCache.clear(root)`.
+
+Counting reads every store, so neither page does it on the UI thread. Mobile
+`saved_data.show` draws the page at once (with a spinner and the last counts, if
+any), counts on a worker thread from a Folders hub snapshot taken on the UI thread,
+and redraws if the page is still shown; checking connection keys for `claim` also
+runs there. Desktop `SavedDataPanel.refresh` counts on a `ResultWorker`
+(`wait_for_counts` blocks until shown, for tests and closing). `location_data.summary`
+reads the history folders and the plain lists once per summary (`all_list_counts`),
+not once per location.
 
 `claim(owners)` runs each store's claim with the connections unlocked now.
 `claim_history` sorts older sealed reader files; `claim_index` sorts older

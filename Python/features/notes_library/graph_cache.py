@@ -89,9 +89,6 @@ class GraphCache:
         except Exception as error:
             note(f'graph cache unavailable: {type(error).__name__}: {error}')
             self.location = None
-        else:
-            note(f'graph cache for {type(library.provider).__name__}: '
-                 + (f'{self.location.kind} location' if self.location is not None else 'not kept'))
 
     def load(self):
         """Seed the connection index; return saved positions (id -> [x, y])."""

@@ -558,9 +558,10 @@ def _history_files(history_root):
     return names
 
 
-def history_counts(root, history_root, folder):
-    """(positions, bookmarks) saved for a location."""
-    present = set(_history_files(history_root)) if history_root is not None else set()
+def history_counts(root, history_root, folder, present=None):
+    """(positions, bookmarks) saved for a location; ``present`` saves a rescan per location."""
+    if present is None:
+        present = set(_history_files(history_root)) if history_root is not None else set()
     files = [name for name in _manifest(Path(folder)) if name in present]
     return (sum(name.startswith('ReaderPositions/') for name in files),
             sum(name.startswith('ReaderBookmarks/') for name in files))
@@ -872,32 +873,53 @@ def _row_kind(source):
     return None
 
 
-def row_location(source, history_root=None, mobile=False):
+def row_location(source, history_root=None, mobile=False, *, segments=None):
     """(kind, label) a plain Recent/Favourites row belongs to, or None."""
     kind = _row_kind(source)
     if kind is None:
         return None
     if kind != LOCAL:
         return kind, source.get('remote') or 'Connection'
-    segment = _row_copy_segment(history_root, source.get('path')) if mobile and history_root is not None else None
+    segment = None
+    if mobile and history_root is not None:
+        segment = (segments or _CopySegments(history_root))(source.get('path'))
     return LOCAL, segment or DEVICE_LABEL
 
 
+class _CopySegments:
+    """The rclone copy a mobile Recent/Favourites path lives in, or None.
+
+    Finds the copies folder once, so counting many rows does not resolve it
+    again for each.
+    """
+
+    def __init__(self, history_root):
+        from services.documents.mobile_locations import enabled
+        self.base = None
+        if enabled(history_root):
+            try:
+                from services.documents.locations import collection_path
+                self.base = collection_path(history_root).resolve()
+            except (OSError, ValueError, RuntimeError):
+                self.base = None
+
+    def __call__(self, path):
+        from services.documents.mobile_locations import COPIES_ALIAS
+        if not isinstance(path, str) or not path:
+            return None
+        if path.startswith(COPIES_ALIAS):
+            return path[len(COPIES_ALIAS):].split('/', 1)[0] or None
+        if self.base is None:
+            return None
+        try:
+            relative = Path(path).resolve().relative_to(self.base)
+        except (OSError, ValueError, RuntimeError):
+            return None
+        return relative.parts[0] if relative.parts else None
+
+
 def _row_copy_segment(history_root, path):
-    """The rclone copy a mobile Recent/Favourites path lives in, or None."""
-    from services.documents.mobile_locations import COPIES_ALIAS, enabled
-    if not isinstance(path, str) or not path:
-        return None
-    if path.startswith(COPIES_ALIAS):
-        return path[len(COPIES_ALIAS):].split('/', 1)[0] or None
-    if not enabled(history_root):
-        return None
-    try:
-        from services.documents.locations import collection_path
-        relative = Path(path).resolve().relative_to(collection_path(history_root).resolve())
-    except (OSError, ValueError, RuntimeError):
-        return None
-    return relative.parts[0] if relative.parts else None
+    return _CopySegments(history_root)(path)
 
 
 def row_matches(source, kind, label, history_root=None, mobile=False):
@@ -924,6 +946,41 @@ def _mobile_recent_kind(item):
     if isinstance(source, dict):
         return source
     return dict(type='local')  # Documents kept inside the app live on this device.
+
+
+def all_list_counts(history_root, *, mobile):
+    """{(kind, label): (recent, favourites)} for every location, reading each list once."""
+    from collections import Counter
+    recent, favourites = Counter(), Counter()
+    if history_root is None:
+        return {}
+    segments = _CopySegments(history_root) if mobile else None
+    for catalog in _catalog_files(history_root, mobile=mobile):
+        try:
+            value = catalog.read(normalize=False)
+        except (OSError, ValueError):
+            continue
+        for field, counter in (('recent', recent), ('favourites', favourites)):
+            for row in value[field]:
+                place = row_location(row['source'], history_root, mobile, segments=segments)
+                if place is not None:
+                    counter[place] += 1
+    if mobile:
+        seen = set()
+        for path in _recent_files(history_root):
+            try:
+                items = json.loads(path.read_text()) if not path.is_symlink() else []
+            except (OSError, ValueError):
+                continue
+            for item in items if isinstance(items, list) else ():
+                key = json.dumps(item, sort_keys=True, default=str)
+                if key in seen:
+                    continue
+                seen.add(key)
+                place = row_location(_mobile_recent_kind(item), history_root, mobile, segments=segments)
+                if place is not None:
+                    recent[place] += 1
+    return {place: (recent[place], favourites[place]) for place in set(recent) | set(favourites)}
 
 
 def list_counts(history_root, kind, label, *, mobile):
@@ -1082,6 +1139,12 @@ def summary(root, history_root, *, mobile):
     found = []
     labels = set()
     grouped = {}
+    # Read the history folders and lists once, not once per location.
+    present = set(_history_files(history_root)) if history_root is not None else set()
+    lists = all_list_counts(history_root, mobile=mobile)
+
+    def list_counts(history_root, kind, label, *, mobile):
+        return lists.get((kind, label), (0, 0))
     for entry in entries(root):
         graphs, size = _graph_stats(entry)
         if entry.kind == LOCAL and not _is_location(entry.folder):
@@ -1098,7 +1161,7 @@ def summary(root, history_root, *, mobile):
                 found.append(Saved(LOCAL, entry.label, entry.folder, graphs, size, 0, 0, 0, 0,
                                    graph_folders=(entry.folder,)))
             continue
-        positions, bookmarks = history_counts(root, history_root, entry.folder)
+        positions, bookmarks = history_counts(root, history_root, entry.folder, present)
         recent, favourites = list_counts(history_root, entry.kind, entry.label, mobile=mobile)
         labels.add((entry.kind, entry.label))
         found.append(Saved(entry.kind, entry.label, entry.folder, graphs, size, positions, bookmarks, recent, favourites,
@@ -1119,28 +1182,7 @@ def summary(root, history_root, *, mobile):
             found[match] = replace(item, graphs=item.graphs + len(folders), graph_bytes=item.graph_bytes + size,
                                    graph_folders=item.graph_folders + folders)
     # Lists name locations that have no folder yet (opened before this version).
-    extra = set()
-    if history_root is not None:
-        for catalog in _catalog_files(history_root, mobile=mobile):
-            try:
-                value = catalog.read(normalize=False)
-            except (OSError, ValueError):
-                continue
-            for row in value['recent'] + value['favourites']:
-                place = row_location(row['source'], history_root, mobile)
-                if place is not None:
-                    extra.add(place)
-        if mobile:
-            for path in _recent_files(history_root):
-                try:
-                    items = json.loads(path.read_text())
-                except (OSError, ValueError):
-                    continue
-                for item in items if isinstance(items, list) else ():
-                    source = _mobile_recent_kind(item)
-                    place = row_location(source, history_root, mobile)
-                    if place is not None:
-                        extra.add(place)
+    extra = set(lists)
     for kind, label in sorted(extra - labels):
         recent, favourites = list_counts(history_root, kind, label, mobile=mobile)
         if recent or favourites:

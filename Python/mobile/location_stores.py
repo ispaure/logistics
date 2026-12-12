@@ -48,8 +48,14 @@ class FolderListings(Store):
         return set()
 
     @staticmethod
-    def place(path, copies):
-        """(kind, label) of a saved listing: the rclone copy it lists, or On My Phone."""
+    def place(path, copies=()):
+        """(kind, label) of a saved listing: the rclone copy it lists, or On My Phone.
+
+        Copies live in a reserved ``Rclone Copies`` folder, a name On My Phone
+        cannot use, so its position in the path is enough; the collection
+        paths in ``copies`` cover layouts that put copies elsewhere.
+        """
+        from services.documents.mobile_locations import COPIES
         folder = path[len('phone:'):] if path.startswith('phone:') else path
         for base in copies:
             try:
@@ -58,15 +64,22 @@ class FolderListings(Store):
                 continue
             if relative.parts:
                 return location_data.LOCAL, relative.parts[0]
+        parts = Path(folder).parts
+        # Only the app's own copies folder, beside On My Phone in Documents; a
+        # folder of that name deeper inside a library is just a folder.
+        for index in range(1, len(parts) - 1):
+            if parts[index] == COPIES and parts[index - 1] == 'Documents':
+                return location_data.LOCAL, parts[index + 1]
         return location_data.LOCAL, location_data.DEVICE_LABEL
 
     def _rows(self, cache):
         database = self._database(cache)
         if database.is_symlink() or not database.is_file():
             return []
+        # Only the paths: reading every listing's rows would read the whole database.
         connection = sqlite3.connect(database.as_uri() + '?mode=ro', uri=True, timeout=2)
         try:
-            return connection.execute('SELECT path, length(rows) FROM folders').fetchall()
+            return [row[0] for row in connection.execute('SELECT path FROM folders')]
         except sqlite3.OperationalError:
             return []  # Created but not yet written.
         finally:
@@ -74,19 +87,25 @@ class FolderListings(Store):
 
     def counts(self, cache):
         copies = self._copies(cache)
-        found = {}
-        for path, size in self._rows(cache):
+        places = {}
+        paths = self._rows(cache)
+        for path in paths:
             place = self.place(path, copies)
-            count, total = found.get(place, (0, 0))
-            found[place] = (count + 1, total + (size or 0))
-        return found
+            places[place] = places.get(place, 0) + 1
+        try:
+            total = sum(path.stat().st_size for path in self._database(cache).parent.glob(FILENAME_DATABASE + '*')
+                        if not path.is_symlink())
+        except OSError:
+            total = 0
+        # Each location's share of the database's size on disk, by listings.
+        return {place: (count, total * count // len(paths)) for place, count in places.items()}
 
     def _delete(self, cache, chosen):
         database = self._database(cache)
         if database.is_symlink() or not database.is_file():
             return
         copies = self._copies(cache)
-        paths = [(path,) for path, _ in self._rows(cache) if chosen(self.place(path, copies))]
+        paths = [(path,) for path in self._rows(cache) if chosen(self.place(path, copies))]
         if not paths:
             return
         connection = sqlite3.connect(database, timeout=5, isolation_level=None)
