@@ -143,3 +143,9 @@ class NativeRemoteResources:
 
     def document_readers(self):
         return self.readers()
+
+
+def remote_readers(client, remote):
+    """Readers for a remote location, built in this platform adapter."""
+    from .remote_readers import RemoteReaders
+    return RemoteReaders(client, remote)

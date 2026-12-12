@@ -532,8 +532,8 @@ async def show_folder_location(app, location, *, on_selected=None, document_orig
                     if app.native_host.state.destination != document_origin:
                         return False
                 if remote:
-                    from features.rclone.mobile.remote_readers import RemoteReaders
-                    return await app.open_crypt(copies=RemoteReaders(app.cloud_client, remote), key=key)
+                    from features.rclone.mobile.remote_resources import remote_readers
+                    return await app.open_crypt(copies=remote_readers(app.cloud_client, remote), key=key)
                 return await open_provider_document(app, local_provider, key)
             except (OSError, ValueError) as error:
                 await message(app.main_window, 'Could not reopen file', str(error))
