@@ -8,12 +8,15 @@ navigation rail. See [mobile availability](../user_mobile/user_mobile.md).
 Install Git 2.40 or newer. Logistics uses `git` on PATH, or the binary selected
 in **Settings → Advanced → Git executable…**.
 
-- **Open…** selects a working repository or linked worktree.
-- **Clone…** accepts an HTTPS/SSH URL or local path and a new or empty destination.
-  Choose a branch or recursive submodule initialization if needed.
-- **Init…** creates a repository in an existing folder and keeps its files.
+- **Open Repository…** selects a working repository or linked worktree.
+- **Init Repository…** creates a repository in an existing folder and keeps its files.
+- **Clone Repository…** accepts an HTTPS/SSH URL or local path and a new or empty
+  destination. Choose a branch or recursive submodule initialization if needed.
 
-Use a tab’s **+** menu for these commands and **Bookmarks**. Drag a tab outside
+Use a tab’s **+** menu for these commands. Below them, **Recent** lists remembered
+repositories, pinned ones first (★); missing folders are greyed out. **Manage
+bookmarks…** and **Git preferences…** close the menu. The IDE and Notes Library
+**+** menus use the same layout. The **Repository** menu keeps its **Bookmarks** submenu. Drag a tab outside
 the tab bar to detach it. Menus follow the active repository. Use Cmd/Ctrl+O to
 open, Cmd/Ctrl+F to search, or Cmd/Ctrl+1/2/3 to switch views.
 

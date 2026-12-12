@@ -1336,7 +1336,7 @@ class FolderSourceTests(QtTestCase):
             page.folder_tree.setCurrentItem(page._entry_items[page._entry_key(entry)])
             self.wait(page)
             self.assertIn(str(entry.local.path), [label.text() for label in
-                          page.info_scroll.widget().findChildren(qt.QLabel)])
+                          page.info_scroll.widget().findChildren(qt.QLabel)] + [field.text() for field in page.info_scroll.widget().findChildren(qt.QLineEdit)])
             self.assertFalse(page.info_scroll.widget().findChildren(qt.QPushButton))
             self.assertNotIn('General', [group.title() for group in
                              page.detail_scroll.widget().findChildren(qt.QGroupBox)])
@@ -1387,7 +1387,7 @@ class FolderSourceTests(QtTestCase):
         self.until(lambda: browser.navigation.directory == child)
         self.assertEqual(page.selected_entry_name, 'Workspace')
         self.assertEqual(page._selected_entry_key[-1], str(root.path))
-        self.assertIn(str(root.path), [label.text() for label in page.info_scroll.widget().findChildren(qt.QLabel)])
+        self.assertIn(str(root.path), [label.text() for label in page.info_scroll.widget().findChildren(qt.QLabel)] + [field.text() for field in page.info_scroll.widget().findChildren(qt.QLineEdit)])
         self.assertIs(page.browser_stack.currentWidget(), page._browser_view)
         self.assertTrue(all(dock.width() >= dock.minimumWidth() for dock in page.panes.docks))
         # Refresh keeps the browsed child and retained view for the same workspace.

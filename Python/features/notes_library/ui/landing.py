@@ -26,6 +26,7 @@ QPushButton#notesOpenLibrary { background: palette(highlight); color: palette(hi
     border: none; border-radius: 8px; padding: 8px 20px; font-weight: 600; }
 QPushButton#notesOpenLibrary:hover { background: palette(link); }
 QPushButton#notesOpenLibrary:disabled { background: palette(midlight); color: palette(placeholder-text); }
+QPushButton#notesNewLibrary { border-radius: 8px; padding: 8px 20px; }
 QPushButton#notesRecentRow { background: palette(base); border: 1px solid palette(mid); border-radius: 8px;
     text-align: left; padding: 0px; }
 QPushButton#notesRecentRow:hover { background: palette(midlight); border-color: palette(highlight); }
@@ -73,6 +74,14 @@ def recent_libraries(limit=RECENT_LIMIT):
     return libraries
 
 
+def library_name(row):
+    """The label a recent library row shows: its folder, or its remote for encrypted copies."""
+    root = row['opener']['root']
+    if row['source'].get('type') == 'local':
+        return Path(root).name
+    return row['source'].get('remote') or Path(root).name or 'Library'
+
+
 class RecentLibraryRow(qt.QPushButton):
     """One recent library; activating it reopens the library at its last note."""
 
@@ -83,7 +92,7 @@ class RecentLibraryRow(qt.QPushButton):
         self.setCursor(qt.Qt.CursorShape.PointingHandCursor)
         local = row['source'].get('type') == 'local'
         root = row['opener']['root']
-        name = Path(root).name if local else (row['source'].get('remote') or Path(root).name or 'Library')
+        name = library_name(row)
         layout = qt.QHBoxLayout(self)
         layout.setContentsMargins(14, 10, 14, 10)
         layout.setSpacing(12)
@@ -117,7 +126,7 @@ class RecentLibraryRow(qt.QPushButton):
 class NotesLibraryLanding(qt.QWidget):
     """Calm start view: what the Library does, one primary action, then recents."""
 
-    def __init__(self, open_folder, open_recent, open_path=None, parent=None):
+    def __init__(self, open_folder, open_recent, open_path=None, parent=None, *, new_library=None):
         super().__init__(parent)
         self.setObjectName('notesLanding')
         self.setAttribute(qt.Qt.WidgetAttribute.WA_StyledBackground, True)
@@ -166,7 +175,21 @@ class NotesLibraryLanding(qt.QWidget):
         shortcut = qt.QShortcut(qt.QKeySequence(qt.QKeySequence.StandardKey.Open), self)
         shortcut.setContext(qt.Qt.ShortcutContext.WidgetWithChildrenShortcut)
         shortcut.activated.connect(lambda: self.open_button.click() if self.open_button.isEnabled() else None)
-        body.addWidget(self.open_button, alignment=qt.Qt.AlignmentFlag.AlignHCenter)
+        buttons = qt.QHBoxLayout()
+        buttons.setSpacing(10)
+        buttons.addStretch()
+        buttons.addWidget(self.open_button)
+        self.new_button = None
+        if new_library is not None:
+            self.new_button = qt.QPushButton('New Library…')
+            self.new_button.setObjectName('notesNewLibrary')
+            self.new_button.setCursor(qt.Qt.CursorShape.PointingHandCursor)
+            self.new_button.setToolTip('Create a folder for a new library, marked so Logistics on desktop '
+                                       'and mobile recognizes it')
+            self.new_button.clicked.connect(new_library)
+            buttons.addWidget(self.new_button)
+        buttons.addStretch()
+        body.addLayout(buttons)
         body.addSpacing(10)
         self.hint = qt.QLabel('Local folders and unlocked LocalCrypt copies. You can also drop a folder here.'
                               if open_path is not None else 'Local folders and unlocked LocalCrypt copies.')
@@ -197,6 +220,8 @@ class NotesLibraryLanding(qt.QWidget):
 
     def set_enabled(self, enabled):
         self.open_button.setEnabled(enabled)
+        if self.new_button is not None:
+            self.new_button.setEnabled(enabled)
         self.recent_section.setEnabled(enabled)
         self.setAcceptDrops(enabled and self.open_path is not None)
         self.hint.setText('Turn on Notes Library in Settings › Features to open a library.' if not enabled else

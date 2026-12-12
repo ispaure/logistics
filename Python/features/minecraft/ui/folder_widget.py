@@ -49,10 +49,7 @@ class MinecraftFolderWidget(SelectionDetails):
         title.setFont(title_font)
         self.details_layout.addWidget(title)
 
-        path_label = pyside.QLabel(str(minecraft_server.path))
-        path_label.setWordWrap(True)
-        path_label.setTextInteractionFlags(pyside.Qt.TextInteractionFlag.TextSelectableByMouse)
-        self.details_layout.addWidget(path_label)
+        self.details_layout.addWidget(pyside.selectable_path(minecraft_server.path))
 
         self.add_detail_action(
             'Launch Server',

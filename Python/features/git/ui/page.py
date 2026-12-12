@@ -11,6 +11,7 @@ __status__ = "Production"
 
 from pathlib import Path
 from commonUtils.ui import pyside as qt
+from commonUtils.ui.workspaces.launch_menu import popup_launch_menu
 from commonUtils.ui.workspaces.workspace import Workspace
 from commonUtils.ui.workspaces.workspace_policy import WorkspacePolicy
 from ..preferences import Preferences
@@ -41,8 +42,22 @@ class GitPage(qt.QWidget):
         if view is None:
             view = workspace.add_view()
         if not view.busy and not view.closing:
-            view._repositories()
-            view.repository_menu.popup(qt.QCursor.pos())
+            return popup_launch_menu(self.launch_menu(view), self)
+
+    def launch_menu(self, view):
+        """The shared "+" layout: Open, Init, Clone, then remembered repositories."""
+        from commonUtils.ui.workspaces.launch_menu import LaunchItem, LaunchMenuSpec
+        def recent():
+            for entry in view.preferences.repositories:
+                path = Path(entry['path']).expanduser()
+                yield LaunchItem(path.name or str(path), lambda path=path: view.open_repository(path),
+                                 detail=str(path), pinned=bool(entry['pinned']), available=path.is_dir())
+        actions = [('Manage bookmarks…', view.manage_repositories)]
+        if hasattr(view, 'application_settings_dialog'):
+            actions.append(('Git preferences…', view.application_settings_dialog))
+        return LaunchMenuSpec('Repository', open=view.open_dialog, create=view.init_dialog,
+                              create_title='Init Repository…', clone=view.clone_dialog, recent=recent,
+                              more=view.manage_repositories, actions=actions)
 
     def _create_view(self, path):
         view = RepositoryView(preferences=self.preferences, restore_last=False)

@@ -95,9 +95,9 @@ class GitRepositoryTabsTests(QtTestCase):
         dock = self.page.workspace.active_dock
         window = self.page.workspace.detach_dock(dock)
         self.wait()
-        window.workspace.request_new_view()
-        self.assertTrue(first.repository_menu.isVisible())
-        first.repository_menu.close()
+        menu = window.workspace.request_new_view()
+        self.assertTrue(menu.isVisible())
+        menu.close()
         first.repository_opener(self.second_path)
         self.wait()
         self.assertEqual(len(window.workspace.docks), 2)
@@ -105,14 +105,19 @@ class GitRepositoryTabsTests(QtTestCase):
         self.assertEqual(window.workspace.active_view.path, self.second_path)
         self.assertIs(first, dock.widget())
 
-    def test_new_tab_shows_repository_menu_without_toolbar_dropdown(self):
+    def test_new_tab_shows_shared_launch_menu_without_toolbar_dropdown(self):
         self.wait()
         view = self.page.workspace.active_view
-        self.page.workspace.request_new_view()
-        self.assertTrue(view.repository_menu.isVisible())
-        view.repository_menu.close()
-        self.assertEqual([action.text() for action in view.repository_menu.actions()],
-                         ['Open…', 'Clone…', 'Init…', 'Manage bookmarks…', 'Bookmarks', '', 'Git preferences…'])
+        with patch.object(view, 'init_dialog') as init:
+            menu = self.page.workspace.request_new_view()
+            self.assertTrue(menu.isVisible())
+            menu.close()
+            texts = [action.text() for action in menu.actions()]
+            # Same order as the IDE and Notes Library "+": Open, create, Clone, Recent, management.
+            self.assertEqual(texts[:4], ['Open Repository…', 'Init Repository…', 'Clone Repository…', 'Recent'])
+            self.assertEqual(texts[-3:], ['', 'Manage bookmarks…', 'Git preferences…'])
+            menu.actions()[1].trigger()
+            init.assert_called_once_with()
         self.assertFalse(any(button.text() == '+ Repositories' for button in view.toolbar.findChildren(qt.QToolButton)))
 
     def test_detached_window_publishes_active_repository_menus(self):

@@ -1592,6 +1592,35 @@ class NotesLibraryDesktopTests(QtTestCase):
                 host.close()
                 host.deleteLater()
 
+    def test_plus_menu_and_new_library_creates_marked_folder_and_opens_it(self):
+        from features.notes_library.ui.page import NotesLibraryPage
+        from features.notes_library.notes import LIBRARY_MARKER
+        with self.temporary_directory() as directory:
+            host = NotesLibraryPage(); host.show()
+            try:
+                with patch('features.notes_library.ui.landing.recent_libraries', return_value=[]):
+                    menu = host.new_document_chooser(host.workspace)
+                    texts = [action.text() for action in menu.actions()]
+                    menu.close()
+                # Same order as the Git and IDE "+": Open, New, then Recent; no Clone.
+                self.assertEqual(texts, ['Open Library…', 'New Library…', 'Recent', 'No recent library yet'])
+                with patch.object(qt.QFileDialog, 'getExistingDirectory', return_value=directory), \
+                        patch.object(qt.QInputDialog, 'getText', return_value=('Journal', True)):
+                    window = host.new_library(host.workspace)
+                self.assertTrue((Path(directory) / 'Journal' / LIBRARY_MARKER).is_file())
+                self.wait_until(lambda: not window.progress.busy)
+                self.assertIn(window, host.records)
+                with patch.object(qt.QFileDialog, 'getExistingDirectory', return_value=directory), \
+                        patch.object(qt.QInputDialog, 'getText', return_value=('Journal', True)), \
+                        patch.object(qt.QMessageBox, 'warning') as warning:
+                    self.assertIsNone(host.new_library(host.workspace))
+                warning.assert_called_once()
+            finally:
+                self.app._commonutils_document_hosts.pop('notes_library', None)
+                host.prepare_close()
+                host.close()
+                host.deleteLater()
+
     def test_remote_no_search_no_recursive_index_and_revoked_text_clears(self):
         with self.temporary_directory() as directory:
             root=Path(directory);self.fixture(root)

@@ -10,7 +10,6 @@ __email__ = "marcandre.voyer@gmail.com"
 __status__ = "Production"
 
 from commonUtils.filesystem.native_paths import native_path
-from commonUtils.ui.appearance.typography import point_size, setting_size
 from dataclasses import dataclass, replace
 from pathlib import Path
 from functools import lru_cache
@@ -23,22 +22,6 @@ from commonUtils.ui.workspaces.workspace import Workspace
 from commonUtils.ui.workspaces.workspace_policy import WorkspacePolicy
 from commonUtils.ui.file_browser.status import WorkspaceIndexStatus
 
-
-class BrowserIndexStatus(WorkspaceIndexStatus):
-    """Logistics' compact footer, retaining the shared indexing controller."""
-    def __init__(self, workspace):
-        super().__init__(workspace)
-        content = self.label.parentWidget()
-        content.layout().setContentsMargins(0, 0, 0, 0)
-        content.layout().setSpacing(6)
-        font = self.label.font()
-        font.setItalic(False)
-        font.setPointSizeF(point_size(max(7.0, setting_size(font) - .75)))
-        self.label.setFont(font)
-        self.activity.setFixedSize(100, 6)
-        for button in (self.refresh_button, self.details_button):
-            button.setFont(font)
-            button.setStyleSheet('QPushButton { min-height: 0px; padding: 2px 6px; }')
 
 BROWSER_POLICY = WorkspacePolicy(allow_last_tab_detach=False,
                                  show_single_tab_in_main=True,
@@ -207,7 +190,7 @@ def _new_browser_tab(workspace):
 
 
 def _browser_container(workspace):
-    workspace.index_status = BrowserIndexStatus(workspace)
+    workspace.index_status = WorkspaceIndexStatus(workspace)
     from .browser_drop import BrowserDropTargets
     BrowserDropTargets.register(workspace)
 

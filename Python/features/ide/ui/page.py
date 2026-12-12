@@ -62,12 +62,16 @@ class IDEPage(qt.QWidget):
         return next((dock for dock in self.workspace.all_docks if dock.widget() is view), None)
 
     def project_menu(self, workspace):
-        menu = qt.QMenu(workspace)
-        menu.addAction('Register / Open existing project…', lambda: self.register_project(workspace))
-        menu.addAction('Reopen project…', lambda: self.reopen(workspace)).setEnabled(bool(self.store.projects))
-        menu.aboutToHide.connect(menu.deleteLater)
-        menu.popup(qt.QCursor.pos())
-        return menu
+        """The shared "+" layout: Open, New, then registered projects."""
+        from commonUtils.ui.workspaces.launch_menu import LaunchItem, LaunchMenuSpec, popup_launch_menu
+        def recent():
+            for project in reversed(list(self.store.projects.values())):  # Newest registration first.
+                yield LaunchItem(project.name, lambda project=project: self.open_project(project, workspace),
+                                 detail=str(project.root), available=project.root.is_dir())
+        spec = LaunchMenuSpec('Project', open=lambda: self.register_project(workspace),
+                              create=lambda: self.new_project(workspace), recent=recent,
+                              recent_title='Projects', more=lambda: self.reopen(workspace))
+        return popup_launch_menu(spec, workspace)
 
     def changed(self, *args):
         self._closing_approved = False
@@ -150,6 +154,36 @@ class IDEPage(qt.QWidget):
         if self.edit_project(project, destination.window() if destination else self):
             self.store.projects[project.id] = project
             self.open_project(project, destination)
+
+    def new_project(self, destination=None):
+        """Create an empty project folder, then register it like an existing one."""
+        from pathlib import Path
+        parent = destination.window() if destination else self
+        location = qt.QFileDialog.getExistingDirectory(parent, 'Choose where to create the project')
+        if not location:
+            return None
+        name, ok = qt.QInputDialog.getText(parent, 'New project', 'Project folder name:')
+        name = name.strip()
+        if not ok or not name:
+            return None
+        root = Path(location) / name
+        if name.startswith('.') or Path(name).name != name:
+            qt.QMessageBox.warning(parent, 'New project', 'Choose a folder name without slashes or a leading dot.')
+            return None
+        try:
+            root.mkdir()
+        except OSError as error:
+            qt.QMessageBox.warning(parent, 'New project', f'Could not create {root}: {error}')
+            return None
+        project = Project(name, str(root))
+        if not self.edit_project(project, parent):
+            try:
+                root.rmdir()  # Only the empty folder this call created.
+            except OSError:
+                pass
+            return None
+        self.store.projects[project.id] = project
+        return self.open_project(project, destination)
 
     def reopen(self, destination=None):
         projects = list(self.store.projects.values())

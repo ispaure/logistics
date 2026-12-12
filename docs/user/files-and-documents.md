@@ -152,6 +152,10 @@ Select a workspace to fill **Files**, then open any subfolders you need.
 **Info** shows the workspace locations and their availability. **Actions**
 contains commands for the selected workspace. Push and Pull use the
 workspace named in **Actions**, even if **Files** is showing a subfolder.
+**Info** and **Actions** fit the column's width; long paths scroll inside their
+field instead of widening it. The status bar across the bottom of the window
+shows the file index for the workspace in **Files**, as in File Browser, and
+reports progress while folders are being found.
 Right-click a local folder to reveal it in your system file manager.
 
 ### Browse an SMB server
@@ -201,7 +205,7 @@ files](../features/rclone/user/user.md#browse-remote-files-directly).
 
 ## Notes Library
 
-Choose **Notes Library → Open Folder…**, a recent library, or use **Open as Notes Library** on
+Choose **Notes Library → Open Folder…**, **New Library…**, a recent library, or use **Open as Notes Library** on
 a marked workspace. See the [Notes Library
 guide](../features/notes_library/user/user.md) for supported locations and
 editing controls.

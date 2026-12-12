@@ -111,10 +111,14 @@ class FoldersPage(pyside.QWidget):
         self._folder_icons = {}
         self._folder_icon_palette = None
 
-        self.detail_scroll = pyside.resizable_scroll_area(framed=False)
-        self.info_scroll = pyside.resizable_scroll_area(framed=False)
+        # Details fit the column width; sections wrap or stack rather than scroll sideways.
+        no_sideways = pyside.Qt.ScrollBarPolicy.ScrollBarAlwaysOff
+        self.detail_scroll = pyside.resizable_scroll_area(framed=False, horizontal_policy=no_sideways)
+        self.info_scroll = pyside.resizable_scroll_area(framed=False, horizontal_policy=no_sideways)
         self.details_tabs = pyside.QTabWidget()
         self.details_tabs.setDocumentMode(True)
+        # The pane separator above already draws the edge; avoid a second line.
+        self.details_tabs.tabBar().setDrawBase(False)
         self.details_tabs.setAccessibleName('Workspace details')
         self.details_tabs.addTab(self.info_scroll, 'Info')
         self.details_tabs.addTab(self.detail_scroll, 'Actions')
@@ -132,9 +136,15 @@ class FoldersPage(pyside.QWidget):
         left_widget = pyside.QWidget()
         # The source column is a sidebar: its list sits on the window colour.
         left_widget.setProperty('sidebar', True)
-        left_layout = pyside.QVBoxLayout(left_widget)
-        left_layout.setContentsMargins(8, 0, 8, 8)
+        outer_left = pyside.QVBoxLayout(left_widget)
+        # The folder list runs to the pane edge so its scroll bar lines up with
+        # the Info/Actions scroll bar below; only the controls keep side padding.
+        outer_left.setContentsMargins(0, 0, 0, 0)
+        outer_left.setSpacing(6)
+        left_layout = pyside.QVBoxLayout()
+        left_layout.setContentsMargins(8, 0, 8, 0)
         left_layout.setSpacing(6)
+        outer_left.addLayout(left_layout)
         for tabs in (self.local_source_tabs, self.cloud_source_tabs):
             # Second-level sources read as a segmented switch, not another tab row.
             tabs.setProperty('segmented', True)
@@ -161,10 +171,10 @@ class FoldersPage(pyside.QWidget):
         self.folder_list_panel.setFrameShape(pyside.QFrame.Shape.NoFrame)
         self.folder_tree.setFrameShape(pyside.QFrame.Shape.NoFrame)
         folder_list_layout = pyside.QVBoxLayout(self.folder_list_panel)
-        folder_list_layout.setContentsMargins(0, 0, 0, 0)
         folder_list_layout.setSpacing(0)
         folder_list_layout.addWidget(self.folder_tree, 1)
-        left_layout.addWidget(self.folder_list_panel, 1)
+        folder_list_layout.setContentsMargins(8, 0, 0, 0)
+        outer_left.addWidget(self.folder_list_panel, 1)
 
         self.browser_stack = pyside.QStackedWidget()
         self.browser_notice = pyside.QLabel('Select a folder to browse its files.')
@@ -202,19 +212,14 @@ class FoldersPage(pyside.QWidget):
         self.panes = WorkspacePanes(self.browser_stack, self.details_tabs, self,
                                     sources=left_widget, locked=self.panes_locked)
         root_layout.addWidget(self.panes, 1)
-        # Match the workspace notice row: progress belongs below both panes,
-        # rather than taking three rows out of the folder list.
-        self.discovery.layout().setDirection(pyside.QBoxLayout.Direction.LeftToRight)
-        self.discovery.layout().setSpacing(6)
-        self.discovery.layout().setStretch(0, 1)
-        self.discovery.bar.setFixedSize(100, 6)
-        self.discovery.bar.setTextVisible(False)
-        self.discovery.bar.setStyleSheet('QProgressBar { min-height: 0px; }')
-        self.discovery.cancel_button.setStyleSheet('QPushButton { min-height: 0px; padding: 2px 6px; }')
-        policy = self.discovery.sizePolicy()
-        policy.setRetainSizeWhenHidden(True)
-        self.discovery.setSizePolicy(policy)
-        root_layout.addWidget(self.discovery)
+        # One full-width status bar below the source column and the files,
+        # shared with the File Browser. Source discovery reports in the same row.
+        from commonUtils.ui.file_browser.status import ViewIndexStatus
+        from commonUtils.ui.appearance.status_line import compact_operation_footer
+        self.index_status = ViewIndexStatus(self.panes, empty_message='No folder open.')
+        self.index_status.refresh()
+        compact_operation_footer(self.discovery, self.index_status.row)
+        self.index_status.row.add_widget(self.discovery, 1)
 
     def _connect_signals(self):
         self.source_tabs.currentChanged.connect(self._source_changed)
@@ -521,6 +526,7 @@ class FoldersPage(pyside.QWidget):
         self.browser_stack.addWidget(view)
         self.browser_stack.setCurrentWidget(view)
         view.idle.connect(self._browser_idle)
+        self.index_status.set_view(view)
         return view
 
     def _create_browser(self, location, *, package=None):
@@ -608,6 +614,7 @@ class FoldersPage(pyside.QWidget):
         view, self._browser_view = self._browser_view, None
         self.browser_notice.setText(message)
         self.browser_stack.setCurrentWidget(self.browser_notice)
+        self.index_status.set_view(None)
         if view is not None:
             self._retired_browsers.append(view)
         self._browser_idle()
@@ -883,13 +890,7 @@ class FoldersPage(pyside.QWidget):
         if entry.local is not None:
             status_layout.addWidget(pyside.QLabel('Local path:'), next_row, 0)
 
-            path_label = pyside.QLabel(str(entry.local.path))
-            path_label.setTextFormat(pyside.Qt.TextFormat.PlainText)
-            path_label.setTextInteractionFlags(
-                pyside.Qt.TextInteractionFlag.TextSelectableByMouse
-            )
-            path_label.setWordWrap(True)
-            status_layout.addWidget(path_label, next_row, 1)
+            status_layout.addWidget(pyside.selectable_path(entry.local.path), next_row, 1)
 
             next_row += 1
 

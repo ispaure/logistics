@@ -5,7 +5,9 @@ See [mobile support](../user_mobile/user_mobile.md) for Android and iOS.
 
 ## Projects
 
-Choose **+ → Register / Open existing project**, select a folder and name it.
+Choose **+ → Open Project…**, select a folder and name it. **+ → New Project…**
+creates an empty folder in a location you choose, then asks for the same settings;
+cancelling removes that empty folder.
 Open **Project → Project Settings…** to edit an existing project.
 
 - In **Project Structure**, select a folder and choose **Mark as Source** (blue)
@@ -33,7 +35,9 @@ Open **Project → Project Settings…** to edit an existing project.
 
 Click **OK** to save both tabs or **Cancel** to discard edits.
 
-Use **+ → Reopen project** to restore a project’s layout and cursor positions.
+Choose a project under **+ → Projects** to restore its layout and cursor positions,
+newest registration first. **More…** lists every registered project. Git and Notes
+Library use the same **+** layout.
 Drag project tabs out to detach them. **Remove registration** deletes only IDE
 metadata. Reopen missing roots or documents when their storage returns.
 Changing the root leaves existing absolute document paths in place.

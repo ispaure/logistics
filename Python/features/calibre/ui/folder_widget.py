@@ -37,11 +37,7 @@ class CalibreFolderWidget(SelectionDetails):
         title.setFont(title_font)
         self.details_layout.addWidget(title)
 
-        path_label = pyside.QLabel(str(library.path))
-        path_label.setTextFormat(pyside.Qt.TextFormat.PlainText)
-        path_label.setWordWrap(True)
-        path_label.setTextInteractionFlags(pyside.Qt.TextInteractionFlag.TextSelectableByMouse)
-        self.details_layout.addWidget(path_label)
+        self.details_layout.addWidget(pyside.selectable_path(library.path))
 
         self.add_detail_action(
             'Open Library Folder',

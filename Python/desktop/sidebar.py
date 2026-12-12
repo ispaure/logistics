@@ -241,12 +241,12 @@ class DestinationRail(qt.QWidget):
         self.setFixedWidth(46)
         self.setAccessibleName('Main destinations')
         outer = qt.QVBoxLayout(self)
-        outer.setContentsMargins(0, 0, 0, 0)
+        outer.setContentsMargins(0, 0, 1, 0)  # Leave the edge hairline uncovered.
         outer.setSpacing(0)
         icon_scroll = qt.resizable_scroll_area(
             self, framed=False, horizontal_policy=qt.Qt.ScrollBarPolicy.ScrollBarAlwaysOff,
         )
-        icon_scroll.setFixedWidth(46)
+        icon_scroll.setFixedWidth(45)
         icons = qt.QWidget()
         icon_scroll.setWidget(icons)
         outer.addWidget(icon_scroll, 1)
@@ -340,6 +340,14 @@ class DestinationRail(qt.QWidget):
         self.buttons['documents'].show()
         self.buttons['actions'].hide()
         self.buttons['debug'].hide()
+
+    def paintEvent(self, event):
+        # The rail draws the app's one region edge: a hairline beside every
+        # page, so pages and panels never add their own left border.
+        super().paintEvent(event)
+        painter = qt.QPainter(self)
+        painter.fillRect(self.width() - 1, 0, 1, self.height(), self.palette().color(qt.QPalette.ColorRole.Mid))
+        painter.end()
 
     def _button(self, key, title, icon=None):
         button = ActivityButton(self) if key == 'actions' else qt.QToolButton(self)

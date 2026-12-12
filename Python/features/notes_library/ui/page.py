@@ -43,7 +43,8 @@ class NotesLibraryPage(DocumentsPage):
         from features.application import registry
         panel = NotesLibraryLanding(lambda: self.choose_library(workspace),
                                     lambda row: self.open_recent_library(workspace, row),
-                                    lambda path: self.open_folder(workspace, path))
+                                    lambda path: self.open_folder(workspace, path),
+                                    new_library=lambda: self.new_library(workspace))
         panel.set_enabled(registry.is_feature_enabled('notes_library'))
         self._choosers.add(panel)
         return panel
@@ -77,7 +78,45 @@ class NotesLibraryPage(DocumentsPage):
             qt.QMessageBox.warning(self, 'Open Library', str(error))
 
     def new_document_chooser(self, workspace):
-        return self.choose_library(workspace)
+        """The shared "+" layout: Open, New, then recent libraries."""
+        from features.application import registry
+        if not registry.is_feature_enabled('notes_library') or self.closing:
+            return None
+        from commonUtils.ui.workspaces.launch_menu import popup_launch_menu
+        return popup_launch_menu(self.launch_menu(workspace), workspace)
+
+    def launch_menu(self, workspace):
+        from commonUtils.ui.workspaces.launch_menu import LaunchItem, LaunchMenuSpec
+        from .landing import recent_libraries, library_name
+        def recent():
+            for row in recent_libraries():
+                root = row['opener']['root']
+                local = row['source'].get('type') == 'local'
+                yield LaunchItem(library_name(row), lambda row=row: self.open_recent_library(workspace, row),
+                                 detail=root if local else f'{row["source"].get("remote", "Encrypted copy")} · {root}')
+        return LaunchMenuSpec('Library', open=lambda: self.choose_library(workspace),
+                              create=lambda: self.new_library(workspace), recent=recent)
+
+    def new_library(self, workspace):
+        """Create a library folder marked with .noteslibrary, as the mobile app does, then open it."""
+        from features.application import registry
+        if not registry.is_feature_enabled('notes_library') or self.closing:
+            return None
+        window = self.window()
+        location = qt.QFileDialog.getExistingDirectory(window, 'Choose where to create the library')
+        if not location:
+            return None
+        name, ok = qt.QInputDialog.getText(window, 'New Notes Library', 'Library folder name:')
+        if not ok or not name.strip():
+            return None
+        from commonUtils.runtime.resources.local import LocalFiles
+        from features.notes_library.notes import create_library
+        try:
+            folder = create_library(LocalFiles(Path(location)), '', name)
+        except (OSError, ValueError, PermissionError) as error:
+            qt.QMessageBox.warning(window, 'New Notes Library', str(error))
+            return None
+        return self.open_folder(workspace, Path(location) / folder)
 
     def choose_library(self, workspace):
         from features.application import registry
