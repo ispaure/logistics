@@ -246,10 +246,9 @@ class ConnectionSettingsPage(toga.ScrollContainer):
         from ..appearance import surface
         from .titles import page_title
         self.owner = app
-        content = toga.Box(children=[
-            *([page_title(title)] if title else []),
-            *([connection_note(subtitle)] if subtitle else []), *children],
-                           style=Pack(direction=COLUMN, margin=20))
+        header = [*([page_title(title)] if title else []), *([connection_note(subtitle)] if subtitle else [])]
+        self._header_count = len(header)
+        content = toga.Box(children=[*header, *children], style=Pack(direction=COLUMN, margin=20))
         surface(content, radius=0, background='settings_background', outlined=False, eink_outlined=False)
         super().__init__(horizontal=False, content=content, style=Pack(flex=1))
         self.reflow()
@@ -259,6 +258,14 @@ class ConnectionSettingsPage(toga.ScrollContainer):
 
     def reflow(self):
         fit_section(self.content, self.owner.adaptive.content_width('settings', margin=0))
+
+    def replace(self, children):
+        """Show new rows below the title without navigating (background refreshes)."""
+        content = self.content
+        for child in tuple(content.children[self._header_count:]):
+            content.remove(child)
+        content.add(*children)
+        self.reflow()
 
 
 def switch_row(app, title, switch, explanation):

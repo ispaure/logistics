@@ -54,6 +54,24 @@ def _show(app, children, *, route, title, subtitle, revealed=None):
         # Back to this page rereads its counts (deletes, new reading).
         page._on_revealed = revealed
     app.show_view(page, destination='settings', route=route, title=title)
+    return page
+
+
+def _shown_page(app):
+    """The main Saved data page if it is the Settings page on screen, else None.
+
+    Background counts finish at any time, also while UIKit pops Settings to its
+    first page (a second tap on Settings). They update this page in place and
+    never navigate, so they cannot push a page into a running transition.
+    """
+    page = getattr(app, '_saved_data_page', None)
+    if page is None or not _on_page(app):
+        return None
+    try:
+        from ..routes import contains
+        return page if contains(app.routes.body('settings'), page) else None
+    except Exception:
+        return None
 
 
 def _refresh_hub(app):
@@ -125,8 +143,8 @@ def _claim_older_history(app):
             moved = await asyncio.to_thread(lambda: cache.claim(unlocked_owners(app, snapshot)))
         finally:
             app._saved_data_claiming = False
-        if moved and _on_page(app):
-            show(app)
+        if moved and _shown_page(app) is not None:
+            _count(app, '')
     if not _start(app, run()):
         app._saved_data_claiming = False
 
@@ -340,8 +358,7 @@ def _count(app, status):
         if generation != app._saved_data_generation:
             return  # A newer count is on its way.
         app._saved_data_counts = counts
-        if _on_page(app):
-            _render(app, status, counts, counting=False)
+        _render(app, status, counts, counting=False, refresh=True)
         _claim_older_history(app)
     _start(app, run())
 
@@ -363,7 +380,10 @@ def _counting_row(text):
     return toga.Box(children=[spinner, connection_note(text)], style=Pack(align_items='center'))
 
 
-def _render(app, status, counts, *, counting):
+def _render(app, status, counts, *, counting, refresh=False):
+    """Draw the main page; ``refresh`` updates the page on screen, or nothing."""
+    if refresh and _shown_page(app) is None:
+        return
     cache = manager(app)
     history_root = app.private_root
 
@@ -456,6 +476,10 @@ def _render(app, status, counts, *, counting):
                  connection_note('Graphs, folder listings, reading positions and recent files for every location. '
                                  'Your files, '
                                  'settings, bookmarks, favourites and credentials are kept.')]
-    _show(app, children, route=ROUTE, title=TITLE, revealed=lambda: show(app),
-          subtitle='Tap a location to see what Logistics keeps for it and delete it. Deleting saved data never '
-                   'changes your files and needs no password.')
+    if refresh:
+        _shown_page(app).replace(children)
+        return
+    app._saved_data_page = _show(
+        app, children, route=ROUTE, title=TITLE, revealed=lambda: _count(app, ''),
+        subtitle='Tap a location to see what Logistics keeps for it and delete it. Deleting saved data never '
+                 'changes your files and needs no password.')

@@ -48,6 +48,10 @@ class SavedDataPageTests(unittest.TestCase):
                 return None
             return original(view, **kwargs)
         self.enterContext(patch.object(self.app, 'show_view', side_effect=capture))
+        # Settings shows the last captured page, as its route stack would.
+        body = self.app.routes.body
+        self.enterContext(patch.object(self.app.routes, 'body', side_effect=lambda destination=None: (
+            self.shown[-1][0] if destination == 'settings' and self.shown else body(destination))))
 
     def settle(self):
         """Let background counting finish, as a person waiting on the page would."""
@@ -131,6 +135,31 @@ class SavedDataPageTests(unittest.TestCase):
         texts = [' '.join(getattr(widget, 'text', '').split()) for widget in walk(page)]
         self.assertIn('Updating counts…', texts, 'Reopening shows the last counts while updating')
         self.assertTrue(any(text.startswith('On My Phone') for text in texts))
+        shown = len(self.shown)
+        self.assertNotIn('Updating counts…', self.texts(), 'Counts fill in the page on screen')
+        self.assertEqual(len(self.shown), shown, 'Counting never opens another page')
+
+    def test_counts_that_finish_after_leaving_the_page_do_not_navigate(self):
+        """A second tap on Settings pops to its first page while counts are still running."""
+        import threading
+        from mobile.settings import saved_data
+        release = threading.Event()
+        original = saved_data.locations
+
+        def slow(*args, **kwargs):
+            release.wait(5)
+            return original(*args, **kwargs)
+        with patch.object(saved_data, 'locations', side_effect=slow):
+            saved_data.show(self.app)
+            page = self.shown[-1][0]
+            # UIKit is popping to Settings' first page; the route list has not caught up yet.
+            first_page = object()
+            with patch.object(self.app.routes, 'body', return_value=first_page):
+                release.set()
+                self.settle()
+        self.assertEqual([view for view, _ in self.shown], [page], 'No page is pushed into the pop')
+        texts = [' '.join(getattr(widget, 'text', '').split()) for widget in walk(page)]
+        self.assertIn('Counting saved data…', texts, 'The page that left is not redrawn')
 
     def test_configured_locations_are_listed_without_saved_data(self):
         from mobile.settings import saved_data
@@ -197,7 +226,7 @@ class SavedDataPageTests(unittest.TestCase):
         self.assertIn('On My Phone 2 graphs · 2 B', self.texts())
         data.delete_all_graphs(self.root)
         page._on_revealed()
-        self.assertIsNot(self.shown[-1][0], page)
+        self.assertIs(self.shown[-1][0], page, 'Back updates the revealed page; it opens no other')
         self.assertNotIn('On My Phone 2 graphs · 2 B', self.texts())
         self.assertIn('On My Phone Nothing saved', self.texts())
 
