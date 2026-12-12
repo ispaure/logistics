@@ -617,6 +617,51 @@ class PublicationRecoveryTests(unittest.TestCase):
         self.assertEqual(record['failed_attempt'], 2)
         self.assertEqual(len(record['reruns']), 1)
 
+    RATE_LIMITED = (
+        "2026-12-12T17:33:01.0Z FAILURE: Build failed with an exception.\n"
+        "2026-12-12T17:33:01.1Z > Could not resolve all artifacts for configuration 'classpath'.\n"
+        "2026-12-12T17:33:01.2Z    > Could not GET 'https://repo.maven.apache.org/maven2/com/chaquo/python/gradle/17.0.0/"
+        "gradle-17.0.0.pom'. Received status code 429 from server: Too Many Requests\n"
+        "2026-12-12T17:33:01.3Z BUILD FAILED in 12s\n")
+
+    def android_rate_limited(self, log=RATE_LIMITED):
+        jobs = self.client.jobs
+        jobs[-2]['conclusion'] = jobs[-1]['conclusion'] = 'skipped'
+        build = dict(id=90, name='mobile-build / Build shared Android test app', status='completed', conclusion='failure',
+                     steps=[dict(number=1, name='Prepare a clean, curated mobile payload', conclusion='success'),
+                            dict(number=2, name='Generate and build the Android application', conclusion='failure')])
+        gate = dict(id=91, name='mobile-build / Require every selected native check', status='completed', conclusion='failure',
+                    steps=[dict(number=1, name='Reject failed, cancelled or required skipped checks', conclusion='failure')])
+        jobs[2:3] = [build, gate]
+        self.client.job_log = lambda *args, **kwargs: log
+
+    def test_android_dependency_rate_limit_permits_one_failed_jobs_rerun(self):
+        self.android_rate_limited()
+        self.assertEqual(self.run_owned(), 0)
+        self.assertEqual(self.client.posts, [(77, 1)])
+        self.assertEqual(json.loads(self.receipt.read_text())['attempt'], 2)
+
+    def test_android_failures_other_than_dependency_rate_limits_are_not_retried(self):
+        cases = {
+            'compile error': self.RATE_LIMITED.replace('status code 429', 'status code 404'),
+            'tests ran': self.RATE_LIMITED + '2026-12-12T17:34:00.0Z > Task :app:compileDebugKotlin\n',
+            'no gradle report': 'Received status code 429 from server\n',
+        }
+        for label, log in cases.items():
+            with self.subTest(label):
+                self.setUp()
+                self.android_rate_limited(log)
+                with self.assertRaisesRegex(RuntimeError, 'Required release jobs failed'):
+                    self.run_owned()
+                self.assertFalse(self.client.posts)
+
+    def test_dependency_rate_limit_never_hides_another_failed_job(self):
+        self.android_rate_limited()
+        self.client.jobs[1].update(conclusion='failure', steps=[dict(number=1, name='Run application tests', conclusion='failure')])
+        with self.assertRaisesRegex(RuntimeError, 'Required release jobs failed'):
+            self.run_owned()
+        self.assertFalse(self.client.posts)
+
     def test_cancelled_observation_resumes_without_republishing(self):
         cancelled = Event()
         asset = owner._publication_asset

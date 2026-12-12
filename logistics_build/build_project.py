@@ -1049,11 +1049,53 @@ def _publication_terminal(root, commit, jobs):
     return True
 
 
+_ANDROID_BUILD = ('mobile-build / Build shared Android test app', 'Generate and build the Android application')
+_NATIVE_GATE = ('mobile-build / Require every selected native check', 'Reject failed, cancelled or required skipped checks')
+_DEPENDENCY_429 = re.compile(
+    r"Could not resolve all (?:artifacts|files|dependencies) for configuration .{0,2000}?"
+    r"Could not GET 'https://[^'\s]+'\. Received status code 429", re.S)
+
+
 def _publication_transient(client, jobs):
-    """Only proven artifact-service failure, never failed app/test/setup code."""
+    """Only proven provider rate limits or artifact-service failure, never failed app/test/setup code."""
     failed = [row for row in jobs if row.get('conclusion') not in {'success', 'skipped'}]
     if not failed or any(row.get('status') != 'completed' for row in jobs):
         return False
+    return _artifact_transient(client, failed) or _dependency_rate_limited(client, failed)
+
+
+def _failed_step(job):
+    """The single failed step after only successful steps, or None."""
+    steps = [step for step in job.get('steps', []) if not step.get('name', '').startswith(('Post ', 'Complete job'))]
+    bad = [step for step in steps if step.get('conclusion') not in {'success', 'skipped'}]
+    if len(bad) != 1:
+        return None
+    number = bad[0].get('number', 0)
+    if any(step.get('conclusion') != 'success' for step in steps if step.get('number', 0) < number):
+        return None
+    return bad[0].get('name')
+
+
+def _dependency_rate_limited(client, failed):
+    """Maven Central refused the Android build's dependency downloads (HTTP 429).
+
+    The build step must fail before compiling or testing anything, with
+    Gradle's own resolution report naming a 429; the native gate may only
+    reject that missing build.
+    """
+    builds = [job for job in failed if job.get('name') == _ANDROID_BUILD[0]]
+    if len(builds) != 1:
+        return False
+    for job in failed:
+        expected = _ANDROID_BUILD if job is builds[0] else _NATIVE_GATE
+        if job.get('name') != expected[0] or job.get('conclusion') != 'failure' or _failed_step(job) != expected[1]:
+            return False
+    text = client.job_log(builds[0]['id'], max_bytes=4 * 1024 * 1024, timeout=30)
+    return (isinstance(text, str) and _DEPENDENCY_429.search(text) is not None and 'BUILD FAILED' in text
+            and re.search(r'(?:^|Z )Ran \d+ tests? in |Tests? run: \d+|> Task :app:(?:compile|test)', text, re.M) is None)
+
+
+def _artifact_transient(client, failed):
     for job in failed:
         if job.get('name') not in {'evidence', 'package', 'publish'} or job.get('conclusion') not in {'failure', 'timed_out', 'cancelled'}:
             return False
