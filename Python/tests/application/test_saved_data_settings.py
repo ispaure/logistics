@@ -60,14 +60,16 @@ class SavedDataSettingsTests(QtTestCase):
 
     def choose(self, **chosen):
         from desktop.settings import saved_data
-        values = {key: chosen.get(key, False) for key, _ in saved_data.CHOICES}
+        values = {key for key, value in chosen.items() if value}
         return patch.object(saved_data.SavedDataPanel, '_choose', return_value=values)
 
     def test_groups_locations_and_lists_indexed_folders(self):
-        self.assertEqual(self.rows(), [('On this device', ['/Users/me/Notes']), ('LocalCrypt', ['Vault'])])
-        self.assertEqual(self.panel.locations.topLevelItem(0).child(0).text(1), 'graph (2.0 KiB)')
-        self.assertEqual([self.panel.index.item(i).text() for i in range(self.panel.index.count())],
-                         ['/Users/me', '/Volumes/Photos'])
+        # Indexed folders are locations too: one manager lists every store.
+        self.assertEqual(self.rows(), [('On this device', ['/Users/me', '/Users/me/Notes', '/Volumes/Photos']),
+                                       ('LocalCrypt', ['Vault'])])
+        self.assertEqual(self.panel.locations.topLevelItem(0).child(0).text(1), 'file index')
+        self.assertEqual(self.panel.locations.topLevelItem(0).child(1).text(1), 'graph (2.0 KiB)')
+        self.assertTrue(self.panel.delete_all_index.isEnabled())
         self.assertFalse(self.panel.delete_selected.isEnabled(), 'Nothing selected')
         self.assertFalse(self.panel.locations.topLevelItem(0).flags() & qt.Qt.ItemFlag.ItemIsSelectable)
 
@@ -84,7 +86,7 @@ class SavedDataSettingsTests(QtTestCase):
         self.assertEqual([entry.kind for entry in data.entries(self.root)], [data.LOCAL])
         self.panel.delete_every_graph()
         self.assertEqual(data.entries(self.root), [])
-        self.assertEqual(self.rows(), [('No saved data', [])])
+        self.assertEqual(self.rows(), [('On this device', ['/Users/me', '/Volumes/Photos'])], 'The file index stays')
         self.assertFalse(self.panel.delete_all_graphs.isEnabled())
 
     def test_choices_dialog_lists_only_what_a_location_keeps(self):
@@ -98,8 +100,7 @@ class SavedDataSettingsTests(QtTestCase):
             box.setChecked(False)
         self.assertFalse(dialog.delete.isEnabled())
         dialog.boxes['recent'].setChecked(True)
-        self.assertEqual(dialog.chosen(), dict(graphs=False, positions=False, bookmarks=False,
-                                               recent=True, favourites=False, indexes=False))
+        self.assertEqual(dialog.chosen(), {'recent'})
 
     def test_older_and_session_lists_show_only_when_present(self):
         (self.history / 'ReaderPositions').mkdir()
@@ -132,8 +133,9 @@ class SavedDataSettingsTests(QtTestCase):
 
     def test_index_deletes_go_through_the_index_writer(self):
         with patch('desktop.settings.saved_data.delete_index') as delete:
-            self.panel.index.item(1).setSelected(True)
-            self.panel.delete_selected_index()
+            self.select('/Volumes/Photos')
+            with self.choose(file_index=True):
+                self.panel.delete_selected_locations()
             delete.assert_called_once_with('/Volumes/Photos', self.database)
             delete.reset_mock()
             self.panel.delete_every_index()

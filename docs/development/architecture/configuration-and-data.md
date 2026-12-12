@@ -153,10 +153,53 @@ LocalCrypt's sealed name index (`LocalCryptNames/records/*/*.zip` and
 key. `summary` merges graphs, history, lists and index parts into one row per
 location for the settings pages, and `delete_saved` deletes the chosen kinds.
 
-`entries`, `delete`, `delete_all_graphs` and `summary` back **Settings → Saved data
-& caches**, which also holds the former Reader history controls.
-`delete` refuses links and paths outside the root. `run_migration` runs at desktop launch
-(on a background thread) and in the mobile startup storage job on iOS and Android.
+A protected connection's root folder has no document key of its own
+(`progress_source` refuses an empty path). `locate` and `index_tracker` use
+`_folder_identity`, which falls back to the stand-in key `ROOT_FOLDER_KEY`, so a
+Notes Library or name index at a connection's root gets that connection's location.
+`note()` reports why data is not kept to the app log; mobile also keeps the last
+200 lines in `Location Data/not-kept.log` (connection names and reasons only).
+
+### Location cache manager
+
+`services/location_cache/` is the one owner of everything kept per location.
+`LocationCache(root, history_root, mobile=, app=, **options)`, made with
+`for_mobile(app)` or `for_desktop()`, offers `summary()`, `describe(item)`,
+`choices(items)`, `delete(item, keys)`, `delete_all(keys)`, `unsorted()`,
+`delete_unsorted()`, `claim(owners)` and `migrate()`. Both Saved data pages, desktop
+launch and the mobile startup storage job use it rather than calling
+`location_data` directly.
+
+Each kind of data is a `Store` (`store.py`) with a `key`, a `title`, counted words,
+`kept_by_default`, `platforms`, and `counts(cache)` → `{(kind, label): (count,
+bytes)}`, `delete`, `delete_all`, `claim` and `migrate`. Built-in stores (graphs,
+positions, bookmarks, recent, favourites, the LocalCrypt name index) are counted
+by `location_data.summary` in one pass. Plugged stores add `(key, count, bytes)` to
+`Saved.extra`; `Saved.count(key)` and `Saved.size` read both. A store whose
+counting fails is skipped with a note. `register(store)` plugs a store in, a key
+once, so a new cache appears on both pages with no page changes:
+
+- `mobile/location_stores.FolderListings` (`listings`) splits
+  `Cache/device-filenames.sqlite3` by the folder each listing names: an rclone copy
+  by its first folder under the collection, everything else On My Phone. It deletes
+  only that location's rows.
+- `desktop/settings/saved_data.FileIndex` (`file_index`) lists each indexed folder
+  as an On this device location and clears it through `DirectoryCache.clear(root)`.
+
+`claim(owners)` runs each store's claim with the connections unlocked now.
+`claim_history` sorts older sealed reader files; `claim_index` sorts older
+LocalCrypt name index parts (a record ZIP, or the first sealed batch of a copies
+database) into the existing LocalCrypt location whose key opens them. Mobile runs it
+when Saved data opens and whenever credentials change (`saved_data.watch_unlocks`
+observes `CloudClient.credential_state`). Protected stores keep sealing their data
+with the connection's key; nothing is kept inside synced folders, so a push never
+carries it.
+
+`entries`, `delete`, `delete_all_graphs` and `summary` remain the built-in stores'
+implementation. **Settings → Saved data & caches** also holds the former Reader
+history controls. `delete` refuses links and paths outside the root. `run_migration`
+runs from `LocationCache.migrate` at desktop launch (on a background thread) and in
+the mobile startup storage job on iOS and Android.
 It calls `migrate` and then `tidy`, which drops list entries whose files are gone
 and removes empty location folders. It moves
 `Cache/NotesGraph/<hash>.json.z` files, which already use the same location key,

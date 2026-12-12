@@ -1026,11 +1026,27 @@ class Saved:
     favourites: int
     indexes: int = 0
     graph_folders: tuple = ()
+    # (store key, count, bytes) from stores plugged into the location cache manager.
+    extra: tuple = ()
 
     @property
     def empty(self):
         return not (self.graphs or self.positions or self.bookmarks or self.recent or self.favourites
-                    or self.indexes)
+                    or self.indexes or any(count for _, count, _ in self.extra))
+
+    def count(self, key):
+        """How many of one kind of saved data this location keeps."""
+        for name, count, _ in self.extra:
+            if name == key:
+                return count
+        return getattr(self, key, 0) if key in _BUILT_IN else 0
+
+    @property
+    def size(self):
+        return self.graph_bytes + sum(size for _, _, size in self.extra)
+
+
+_BUILT_IN = ('graphs', 'positions', 'bookmarks', 'recent', 'favourites', 'indexes')
 
 
 def _read_meta(path):
@@ -1280,6 +1296,64 @@ def index_tracker(provider, index_folder):
 
 def index_count(folder):
     return len(_manifest(Path(folder), INDEX))
+
+
+def _index_sample(path):
+    """One sealed piece of an index file, to test which key opens it."""
+    import sqlite3
+    from services.documents.credential_state import LIMIT
+    try:
+        if path.is_symlink() or not path.is_file():
+            return None
+        if path.suffix == '.zip':
+            with path.open('rb') as stream:
+                data = stream.read(LIMIT + 2049)
+            return data if len(data) <= LIMIT + 2048 else None
+        connection = sqlite3.connect(path.as_uri() + '?mode=ro', uri=True, timeout=1)
+        try:
+            row = connection.execute('SELECT sealed FROM batches LIMIT 1').fetchone()
+        finally:
+            connection.close()
+        return bytes(row[0]) if row and len(row[0]) <= LIMIT + 2048 else None
+    except (OSError, ValueError, sqlite3.Error):
+        return None
+
+
+def claim_index(root, history_root, owners, *, limit=4000, cancelled=lambda: False):
+    """Give older name index parts to the unlocked LocalCrypt connection whose key opens them.
+
+    ``owners`` are as for ``claim_history``. A part joins the connection's
+    existing location; one without a location yet waits until the connection
+    keeps other data. Returns how many moved.
+    """
+    if history_root is None or not owners:
+        return 0
+    history_root = Path(history_root)
+    folders = {(entry.kind, entry.label): entry.folder for entry in entries(root) if entry.kind == LOCALCRYPT}
+    owners = [(kind, label, open_sealed, folders[(kind, label)])
+              for kind, label, open_sealed in owners if (kind, label) in folders]
+    moved = tried = 0
+    for name in older_index(root, history_root) if owners else ():
+        path = history_root / name
+        sealed = _index_sample(path)
+        if sealed is None:
+            continue
+        for kind, label, open_sealed, folder in owners:
+            if cancelled() or tried >= limit:
+                return moved
+            attempt = (str(history_root), name, kind, label)
+            if attempt in _claim_tried:
+                continue
+            _claim_tried.add(attempt)
+            tried += 1
+            try:
+                open_sealed(sealed)
+            except Exception:
+                continue
+            remember_history((kind, folder, label), history_root, path, INDEX)
+            moved += 1
+            break
+    return moved
 
 
 def delete_index_files(root, history_root, folder):

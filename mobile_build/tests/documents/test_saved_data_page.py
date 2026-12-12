@@ -229,6 +229,34 @@ class SavedDataPageTests(unittest.TestCase):
         self.assertTrue((positions / 'Local' / ('e' * 64) / ('f' * 64 + '.json')).exists())
         self.assertNotIn('Delete unsorted data…', self.texts())
 
+    def test_folder_listings_are_counted_and_deleted_per_location(self):
+        import sqlite3
+        from mobile.location_stores import FolderListings
+        from mobile.settings import saved_data
+        copies = '/var/Collection'
+        self.assertEqual(FolderListings.place('/var/Collection/Server-Lib-Calibre/Books', {copies}),
+                         (data.LOCAL, 'Server-Lib-Calibre'))
+        self.assertEqual(FolderListings.place('phone:/var/Documents', {copies}), (data.LOCAL, data.DEVICE_LABEL))
+        database = self.app.private_root / 'Cache' / 'device-filenames.sqlite3'
+        database.parent.mkdir(parents=True, exist_ok=True)
+        with sqlite3.connect(database) as connection:
+            connection.execute('CREATE TABLE folders (path TEXT PRIMARY KEY, stamp TEXT NOT NULL, rows TEXT NOT NULL)')
+            connection.executemany('INSERT INTO folders VALUES (?, ?, ?)',
+                                   [('phone:/var/Documents', 's', '[]'), ('/var/Documents/Notes', 's', '[1]'),
+                                    ('/var/Collection/Server-Lib-Calibre', 's', '[2]')])
+        connection.close()
+        with patch.object(FolderListings, '_copies', return_value={copies}):
+            saved_data.show(self.app)
+            self.assertIn('On My Phone 2 graphs, 2 saved folder listings · 7 B', self.texts())
+            self.assertIn('Server-Lib-Calibre 1 saved folder listing · 3 B', self.texts())
+            self.press('Server-Lib-Calibre')
+            self.assertIn('Folder listings · 1', self.texts())
+            self.press('Delete…')
+        with sqlite3.connect(database) as connection:
+            left = [row[0] for row in connection.execute('SELECT path FROM folders ORDER BY path')]
+        connection.close()
+        self.assertEqual(left, ['/var/Documents/Notes', 'phone:/var/Documents'], 'Only that copy is forgotten')
+
     def test_delete_everything_clears_graphs_and_reading_history(self):
         from mobile.settings import saved_data
         saved_data.show(self.app)

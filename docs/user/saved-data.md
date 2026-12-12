@@ -32,11 +32,12 @@ locked.
 
 On desktop, open **Settings → Saved data & caches**:
 
-- **By location** lists each location and what it keeps. Select one or more and
-  choose **Delete selected…**, then tick what to delete: saved graph, reading
-  positions, bookmarks, recent files, favourites or, for LocalCrypt, its encrypted
-  file name index. Bookmarks and favourites stay
-  unless you tick them. **Delete all graphs…** removes every saved graph.
+- **By location** lists each location and what it keeps, including each folder
+  in the file index. Select one or more and choose **Delete selected…**, then tick
+  what to delete: saved graph, reading positions, bookmarks, recent files,
+  favourites, file index or, for LocalCrypt, its encrypted file name index.
+  Bookmarks and favourites stay unless you tick them. **Delete all graphs…**
+  removes every saved graph, and **Delete entire file index…** the whole index.
 - **Session-only recent and favourites** appears when session-only connections
   have encrypted lists. Deleting them needs no password.
 - **From earlier versions** appears, with **Settings → Workspaces → Show
@@ -44,8 +45,6 @@ On desktop, open **Settings → Saved data & caches**:
   parts saved by an earlier version are not sorted yet. Logistics sorts ordinary reading history into This device when it
   starts; encrypted data is sorted when you next open those documents or browse
   that connection. Select the row to delete what is left.
-- **File index** lists indexed folders. Delete selected folders, or the entire
-  index.
 - **Reading history for every location** clears all saved positions or all recent
   files at once, migrates protected history after a password change, and manages
   Notes Library playlists. See [reader history and saved positions](reader-history.md).
@@ -53,7 +52,11 @@ On desktop, open **Settings → Saved data & caches**:
   recent files. Settings, bookmarks, favourites, playlists and credentials are kept.
 
 On mobile, open **Settings → Reset → Saved data & caches** and tap a location to
-open its page of switches and **Delete…**. The main page holds the actions for
+open its page of switches and **Delete…**. Besides graphs, history, lists and the
+LocalCrypt file name index, a location counts its **folder listings**: saved
+listings of On My Phone or an rclone copy that let its folders open without
+reading them again. Unlocking a connection sorts its data from earlier versions
+to it straight away. The main page holds the actions for
 every location: clearing saved positions and recent files, **Delete all
 graphs…**, session-only lists, data from earlier versions, the playlist
 controls and **Delete all saved data…**.

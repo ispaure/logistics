@@ -16,6 +16,7 @@ from toga.style import Pack
 
 from commonUtils.filesystem import format_size
 from services import location_data
+from services.location_cache import LocationCache
 from services.mobile_prompts import confirm as prompt_confirm, message as prompt_message
 
 from .forms import (ConnectionSettingsPage, connection_group, connection_heading, connection_note,
@@ -26,10 +27,6 @@ SERVER, REMOTES = 'Server', 'Rclone Remotes'
 SECTIONS = {location_data.LOCAL: 'On this device', location_data.LOCALCRYPT: 'LocalCrypt'}
 HEADINGS = ('On this device', 'LocalCrypt', SERVER, REMOTES)
 ROUTE, LOCATION_ROUTE = 'saved-data', 'saved-data-location'
-CHOICES = (('graphs', 'Saved graphs'), ('positions', 'Reading positions'), ('bookmarks', 'Bookmarks'),
-           ('recent', 'Recent files'), ('favourites', 'Favourites'), ('indexes', 'File name index'))
-# Your own choices stay unless you turn them on.
-KEPT_BY_DEFAULT = ('bookmarks', 'favourites')
 ICONS = {location_data.LOCAL: 'storage_local', location_data.LOCALCRYPT: 'storage_crypt',
          location_data.OTHER: 'storage_remote'}
 _HUB_KINDS = {'Local': location_data.LOCAL, 'LocalCrypt': location_data.LOCALCRYPT, 'Remote': location_data.OTHER}
@@ -78,7 +75,6 @@ def unlocked_owners(app):
     from services.documents.progress_identity import stable_remote_name
     client = getattr(app, 'cloud_client', None)
     if client is None:
-        location_data.note('cannot sort older history: no connections are loaded')
         return []
     try:
         snapshot = app.folder_controller().discovery_snapshot()
@@ -88,15 +84,13 @@ def unlocked_owners(app):
     crypt = {remote for _, remote in snapshot.crypt_locations}
     # LocalCrypt syncs are sync jobs: their remote is the encrypted copy's.
     crypt |= {job['remote'] for job in snapshot.jobs.values() if job.get('crypt') and job.get('remote')}
-    location_data.note(f'unlocked candidates: remotes {sorted(snapshot.remote_names)}, LocalCrypt {sorted(crypt)}')
     owners = []
     for remote in sorted(set(snapshot.remote_names) | crypt):
         source = SimpleNamespace(client=client, remote=remote, identity=None)
         cipher = MobileCredentialCipher(source, app)
         try:
             cipher.credentials()
-        except (PermissionError, OSError, ValueError, RuntimeError) as error:
-            location_data.note(f'{remote}: cannot sort older history: {type(error).__name__}: {error}')
+        except (PermissionError, OSError, ValueError, RuntimeError):
             continue  # Locked, or its history is not sealed by this app.
         kind = location_data.LOCALCRYPT if remote in crypt else location_data.OTHER
         owners.append((kind, stable_remote_name(source) or remote,
@@ -111,18 +105,14 @@ def _claim_older_history(app):
     owners = unlocked_owners(app)
     if not owners:
         return
-    root = location_data.mobile_root(app.private_root)
+    cache = manager(app)
     app._saved_data_claiming = True
 
     async def run():
         try:
-            moved = await asyncio.to_thread(location_data.claim_history, root, app.private_root, owners)
-        except (OSError, ValueError, RuntimeError) as error:
-            location_data.note(f'sorting older history failed: {type(error).__name__}: {error}')
-            moved = 0
+            moved = await asyncio.to_thread(cache.claim, owners)
         finally:
             app._saved_data_claiming = False
-        location_data.note(f'sorted {moved} older file(s) with ' + ', '.join(label for _, label, _ in owners))
         state = app.native_host.state
         if moved and state.destination == 'settings' and (state.routes.get('settings') or [''])[-1] == ROUTE:
             show(app)
@@ -130,6 +120,34 @@ def _claim_older_history(app):
         asyncio.get_running_loop().create_task(run())
     except RuntimeError:
         app._saved_data_claiming = False
+
+
+def manager(app):
+    """The location cache manager for this app's private folder, mobile stores included."""
+    from .. import location_stores  # noqa: F401  (registers the mobile stores)
+    return LocationCache.for_mobile(app)
+
+
+class _UnlockWatcher:
+    """Sorts older sealed data as soon as a connection is unlocked."""
+
+    def __init__(self, app):
+        self.app = app
+
+    def credentials_changed(self):
+        loop = getattr(self.app, 'loop', None)
+        if loop is not None and not loop.is_closed():
+            loop.call_soon_threadsafe(_claim_older_history, self.app)
+
+
+def watch_unlocks(app):
+    """Register once per app; credential changes then sort older data in the background."""
+    from features.rclone.mobile.cloud import CloudClient
+    watcher = getattr(app, '_saved_data_unlocks', None)
+    if watcher is None:
+        watcher = app._saved_data_unlocks = _UnlockWatcher(app)
+        CloudClient.credential_state.document_observers.add(watcher)
+    return watcher
 
 
 def configured_locations(app):
@@ -165,11 +183,7 @@ def _blank(kind, label):
 
 def locations(app):
     """Every location, merging configured ones with those that keep data."""
-    root = location_data.mobile_root(app.private_root)
-    try:
-        saved = location_data.summary(root, app.private_root, mobile=True)
-    except (OSError, ValueError):
-        saved = []
+    saved = manager(app).summary()
     items = {}
     for item in saved:
         items.setdefault((item.kind, item.label), item)
@@ -206,12 +220,12 @@ def section(app, item):
     return SECTIONS[item.kind]
 
 
-def summary_text(item):
-    detail = location_data.describe(item)
+def summary_text(item, cache=None):
+    detail = (cache or LocationCache('.', None, mobile=True)).describe(item)
     if not detail:
         return 'Nothing saved'
-    if item.graph_bytes:
-        detail += f' · {format_size(item.graph_bytes, binary_units=True)}'
+    if item.size:
+        detail += f' · {format_size(item.size, binary_units=True)}'
     return _sentence(detail)
 
 
@@ -230,7 +244,7 @@ async def _run(app, title, detail, work, done, *, after):
 
 def show_location(app, item, widget=None, status='', **kwargs):
     """One location's page: what it keeps, and what to delete."""
-    root = location_data.mobile_root(app.private_root)
+    cache = manager(app)
     # Reread, so the page is current after a delete.
     item = next((current for current in locations(app) if (current.kind, current.label) == (item.kind, item.label)),
                 _blank(item.kind, item.label))
@@ -244,27 +258,27 @@ def show_location(app, item, widget=None, status='', **kwargs):
     else:
         children.append(connection_heading('Choose what to delete'))
         rows = []
-        for key, title in CHOICES:
-            count = getattr(item, key)
-            if count:
-                switch = toga.Switch(f'{title} · {count}', value=key not in KEPT_BY_DEFAULT)
-                switches[key] = switch
-                rows.append(switch)
+        choices = cache.choices([item])
+        for key, title, kept in choices:
+            # Your own choices stay unless you turn them on.
+            switch = toga.Switch(f'{title} · {item.count(key)}', value=not kept)
+            switches[key] = switch
+            rows.append(switch)
         children.append(connection_group(rows))
-        if any(key in switches for key in KEPT_BY_DEFAULT):
+        if any(kept for _, _, kept in choices):
             children.append(connection_note('Bookmarks and favourites are your own choices, so they are kept '
                                             'unless you turn them on.'))
 
         async def delete(widget=None, **kw):
-            chosen = {key: key in switches and switches[key].value for key, _ in CHOICES}
-            names = [title.lower() for key, title in CHOICES if chosen[key]]
+            chosen = {key for key, switch in switches.items() if switch.value}
+            names = [title.lower() for key, title, _ in choices if key in chosen]
             if not names:
                 await prompt_message(app.main_window, 'Nothing chosen', 'Turn on what you want to delete.')
                 return
             listed = names[0] if len(names) == 1 else ', '.join(names[:-1]) + ' and ' + names[-1]
             await _run(app, 'Delete saved data?',
                        f'Delete {listed} for {display_name(app, item)}? Your files are not changed.',
-                       lambda: location_data.delete_saved(root, app.private_root, item, mobile=True, **chosen),
+                       lambda: cache.delete(item, chosen),
                        'Saved data deleted.', after=lambda done: show_location(app, item, status=done))
         children.append(_destructive_group([('Delete…', delete)]))
         children.append(connection_note('No password is needed, even while this location is locked.'))
@@ -272,11 +286,11 @@ def show_location(app, item, widget=None, status='', **kwargs):
         children.append(connection_note(f'Files in {display_name(app, item)}, subfolders included. '
                                         'Each rclone copy has its own page.'))
     _show(app, children, route=LOCATION_ROUTE, title=display_name(app, item),
-          subtitle=f'{section(app, item)} · {summary_text(item)}')
+          subtitle=f'{section(app, item)} · {summary_text(item, cache)}')
 
 
 def show(app, widget=None, status='', **kwargs):
-    root = location_data.mobile_root(app.private_root)
+    cache = manager(app)
     history_root = app.private_root
 
     def after(done):
@@ -288,7 +302,7 @@ def show(app, widget=None, status='', **kwargs):
     found = locations(app)
     _claim_older_history(app)
     for heading in HEADINGS:
-        rows = [credential_package_row(display_name(app, item), summary_text(item),
+        rows = [credential_package_row(display_name(app, item), summary_text(item, cache),
                                        lambda widget=None, item=item, **kw: show_location(app, item),
                                        icon=ICONS[item.kind])
                 for item in found if section(app, item) == heading]
@@ -297,14 +311,14 @@ def show(app, widget=None, status='', **kwargs):
 
     # Data from earlier versions that names no location without its password,
     # shown only with Settings → Workspaces → Show Legacy.
-    history, index = (location_data.unsorted(root, history_root)
+    history, index = (cache.unsorted()
                       if getattr(app, 'show_legacy_session', False) else ([], []))
     if history or index:
         async def delete_unsorted(widget=None, **kw):
             await _run(app, 'Delete data from earlier versions?',
                        'Delete reading history and file name index parts that are not sorted by location yet? '
                        'Open readers will not save their old position again until reopened.',
-                       lambda: location_data.delete_unsorted(root, history_root),
+                       cache.delete_unsorted,
                        'Data from earlier versions deleted.', after=after)
         children += [connection_heading('From earlier versions'),
                      _destructive_group([('Delete unsorted data…', delete_unsorted)]),
@@ -324,7 +338,7 @@ def show(app, widget=None, status='', **kwargs):
     if any(item.graphs for item in found):
         async def delete_graphs(widget=None, **kw):
             await _run(app, 'Delete all saved graphs?', 'Every library graph is rebuilt the next time you open it.',
-                       lambda: location_data.delete_all_graphs(root), 'All saved graphs deleted.', after=after)
+                       lambda: cache.delete_all({'graphs'}), 'All saved graphs deleted.', after=after)
         actions.append(('Delete all graphs…', delete_graphs))
     sealed = location_data.session_list_files(history_root, mobile=True)
     if sealed:
@@ -350,7 +364,7 @@ def show(app, widget=None, status='', **kwargs):
 
     def everything():
         from services.documents.history_controls import clear_recent_files, clear_saved_positions
-        location_data.delete_all_graphs(root)
+        cache.delete_all({'graphs', 'listings'})
         clear_saved_positions(app.private_root, mobile=True)
         clear_recent_files(app.private_root, mobile=True)
 

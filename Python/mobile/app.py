@@ -228,18 +228,18 @@ class LogisticsMobile(ManagedDocumentWorkflows, ReaderLifecycle, ReaderWorkspace
         from .device_name_cache import retire_legacy_mobile_index
 
         def migrate_location_data(private):
-            import services.location_data as location_data
-            from services.location_data import mobile_root, run_migration
-            location_data.diagnostic_log = mobile_root(private) / 'not-kept.log'
-            run_migration(cache_directory=private / 'Cache', root=mobile_root(private), history_root=private)
+            from services.location_cache import LocationCache
+            from services.location_data import mobile_root
+            from . import location_stores  # noqa: F401  (registers the mobile stores)
+            copies = None
             try:
                 from services.documents.locations import collection_path
                 from services.documents.mobile_locations import enabled
-                from services.location_data import sort_copy_history
-                if enabled(private):
-                    sort_copy_history(mobile_root(private), private, collection_path(private))
+                copies = collection_path(private) if enabled(private) else None
             except (OSError, ValueError, RuntimeError):
                 pass  # Unsorted history stays under This device until reopened.
+            LocationCache(mobile_root(private), private, mobile=True).migrate(
+                cache_directory=private / 'Cache', copies_root=copies)
         if backend.startswith('toga_iOS.') and self.storage_root is None:
             from .app_reset import finish_ios_reset
             from services.documents.migrations.ios_storage import prepare_ios
@@ -311,7 +311,11 @@ class LogisticsMobile(ManagedDocumentWorkflows, ReaderLifecycle, ReaderWorkspace
             return await reopen_file(self, source)
         self.credential_document_lists = CredentialDocumentLists(self,
             references=self.recent_documents, max_recent=MAX_RECENT, reopen=reopen_reference)
-        restart = self.preferences.values['document_restart']
+        if primary is self and models is None:
+            # Unlocking a connection sorts its older saved data to it.
+            from .settings.saved_data import watch_unlocks
+            watch_unlocks(self)
+        restart =self.preferences.values['document_restart']
         if models is None and restart != 'keep_open':
             self.clear_restored_documents()
         if restart != 'resume':

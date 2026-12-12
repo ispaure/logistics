@@ -36,7 +36,13 @@ def main() -> int:
     initialize_settings()
     # Move per-location data left by older versions into Location Data.
     from threading import Thread
-    from services.location_data import run_migration as migrate_location_data
+    from services.location_cache import LocationCache
+
+    def migrate_location_data():
+        try:
+            LocationCache.for_desktop().migrate()
+        except (OSError, ValueError, RuntimeError):
+            pass  # Retried at the next launch.
     Thread(target=migrate_location_data, name='Location data migration', daemon=True).start()
     from services.documents.ui.clipboard import install as install_clipboard
     install_clipboard(app)
