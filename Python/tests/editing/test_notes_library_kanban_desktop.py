@@ -149,15 +149,27 @@ class DesktopKanbanTests(QtTestCase):
                                 message=lambda: saved())
                 idle()
 
+                def move_to(point):
+                    qt.QApplication.sendEvent(widget, qt.QMouseEvent(
+                        qt.QEvent.Type.MouseMove, qt.QPointF(point), qt.QPointF(widget.mapToGlobal(point)),
+                        qt.Qt.MouseButton.NoButton, qt.Qt.MouseButton.LeftButton, qt.Qt.KeyboardModifier.NoModifier))
+
                 def drag(start, end):
                     start, end = qt.QPoint(*map(int, start)), qt.QPoint(*map(int, end))
                     QTest.mousePress(widget, qt.Qt.MouseButton.LeftButton, qt.Qt.KeyboardModifier.NoModifier, start)
                     for step in range(1, 13):
-                        point = start + (end - start) * step / 12
-                        qt.QApplication.sendEvent(widget, qt.QMouseEvent(
-                            qt.QEvent.Type.MouseMove, qt.QPointF(point), qt.QPointF(widget.mapToGlobal(point)),
-                            qt.Qt.MouseButton.NoButton, qt.Qt.MouseButton.LeftButton, qt.Qt.KeyboardModifier.NoModifier))
+                        move_to(start + (end - start) * step / 12)
                         QTest.qWait(25)
+                    # A slow page may handle the press after these moves: keep
+                    # nudging at the target until the drag has started, as a
+                    # person's hand would, and release only then.
+                    nudge = [0]
+
+                    def started():
+                        nudge[0] += 1
+                        move_to(end + qt.QPoint(nudge[0] % 2, 0))
+                        return bool(js("!!(document.querySelector('.ghost') && document.querySelector('.placeholder'))"))
+                    self.wait_until(started, timeout=12, message="The drag did not start")
                     QTest.mouseRelease(widget, qt.Qt.MouseButton.LeftButton, qt.Qt.KeyboardModifier.NoModifier, end)
                     eventually("!document.querySelector('.ghost')")
 
