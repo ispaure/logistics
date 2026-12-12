@@ -25,35 +25,44 @@ def is_ios(app):
 
 class ResetUI:
     def show_app_reset(self, widget=None, **kwargs):
-        from .settings.titles import page_title
+        from .settings.forms import (ConnectionSettingsPage, connection_field, connection_group,
+                                     connection_heading, connection_note)
+        from .appearance import surface
         app = self.app
         ios = is_ios(app)
-        box = toga.Box(style=Pack(direction=COLUMN, margin=16))
-        self.reset_page = box
-        from .layout_participants import participants, reflow_settings_section
-        participants(self.app).register('reset_page', box, reflow_settings_section)
-        box.add(page_title('Erase all app data'))
-        box.add(SettingsLabel('Deletes private documents and unsaved drafts, imported books, chat, saved credentials and device keys, settings, transfer mappings, reading progress, metadata and caches.'))
-        box.add(SettingsLabel('Also deletes every file in On My iPhone / iPad → Logisticks, including Local and files you added in Files.' if ios
-            else 'Also deletes internal Local and LocalCrypt files and app-owned storage folders on SD cards. Android closes the app and resets its permissions.'))
-        box.add(SettingsLabel(('Cloud files and SMB server files are kept. ' if ios else
-            'Public shared-storage Logistics folders outside app-owned storage, cloud files and SMB server files are kept. ')
-            + 'You will need the original credential ZIPs and passwords to unlock retained LocalCrypt files.'))
-        box.add(SettingsLabel('On iOS, erasure runs before startup after you fully close Logistics in the app switcher and reopen it. Until then the app is locked on a reset notice.' if ios
-            else 'Android erases this app’s data immediately. Reopen Logistics to start fresh.'))
-        box.add(SettingsLabel('This cannot be undone. Export anything you need first. Type ERASE to continue.'))
         self.reset_phrase = toga.TextInput(placeholder='ERASE', on_change=self.reset_phrase_changed, style=Pack(height=48))
-        from .appearance import action_button
-        self.reset_button = action_button(toga.Button('Erase on next launch…' if ios else 'Erase all app data…',
-            enabled=False, on_press=self.confirm_app_reset, style=Pack(height=48)), destructive=True)
-        self.reset_status = SettingsLabel('')
-        box.add(self.reset_phrase, self.reset_button, self.reset_status)
-        for child in box.children:
-            if isinstance(child, toga.Label):
-                child.style.margin_bottom = 12
-        fit_section(box, max(280, app.adaptive.content_width('settings')))
-        app.show_view(toga.ScrollContainer(horizontal=False, content=box, style=Pack(flex=1)),
-                      destination='settings', route='app-reset', title='Erase all app data')
+        self.reset_button = toga.Button('Erase on next launch…' if ios else 'Erase all app data…',
+            enabled=False, on_press=self.confirm_app_reset, style=Pack(height=48))
+        self.reset_status = connection_note('')
+        children = [
+            connection_heading('Deleted'),
+            connection_note('Private documents and unsaved drafts, imported books, chat, saved credentials and '
+                            'device keys, settings, transfer mappings, reading progress, metadata and caches.'),
+            connection_note('Also every file in On My iPhone / iPad → Logisticks, including Local and files you '
+                            'added in Files.' if ios else
+                            'Also internal Local and LocalCrypt files and app-owned storage folders on SD cards. '
+                            'Android closes the app and resets its permissions.'),
+            connection_heading('Kept'),
+            connection_note(('Cloud files and SMB server files. ' if ios else
+                             'Public shared-storage Logistics folders outside app-owned storage, cloud files and SMB '
+                             'server files. ')
+                            + 'You will need the original credential ZIPs and passwords to unlock retained LocalCrypt '
+                            'files.'),
+            connection_heading('When'),
+            connection_note('Erasure runs before startup after you fully close Logistics in the app switcher and '
+                            'reopen it. Until then the app is locked on a reset notice.' if ios else
+                            'Android erases this app’s data immediately. Reopen Logistics to start fresh.'),
+            connection_heading('Confirm'),
+            connection_field('This cannot be undone. Export anything you need first, then type ERASE.',
+                             self.reset_phrase),
+            connection_group([self.reset_button]),
+            self.reset_status,
+        ]
+        surface(self.reset_button, radius=0, background='transparent', foreground='destructive',
+                outlined=False, eink_outlined=False)
+        page = ConnectionSettingsPage(app, 'Erase all app data', '', children)
+        self.reset_page = page.content
+        app.show_view(page, destination='settings', route='app-reset', title='Erase all app data')
 
     def reset_phrase_changed(self, widget=None, **kwargs):
         if hasattr(self, 'reset_button'):

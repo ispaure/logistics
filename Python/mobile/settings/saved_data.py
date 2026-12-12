@@ -13,34 +13,43 @@ import asyncio
 
 import toga
 from toga.style import Pack
-from toga.style.pack import COLUMN
 
 from commonUtils.filesystem import format_size
 from services import location_data
 from services.mobile_prompts import confirm as prompt_confirm, message as prompt_message
 
-from .forms import SettingsLabel, page_button
+from .forms import (ConnectionSettingsPage, connection_group, connection_heading, connection_note,
+                    credential_package_row)
 
 TITLE = 'Saved data & caches'
 ROUTE, LOCATION_ROUTE = 'saved-data', 'saved-data-location'
 CHOICES = (('graphs', 'Saved graphs'), ('positions', 'Reading positions'), ('bookmarks', 'Bookmarks'),
            ('recent', 'Recent files'), ('favourites', 'Favourites'), ('indexes', 'File name index'))
+# Your own choices stay unless you turn them on.
+KEPT_BY_DEFAULT = ('bookmarks', 'favourites')
+ICONS = {location_data.LOCAL: 'storage_local', location_data.LOCALCRYPT: 'storage_crypt',
+         location_data.OTHER: 'storage_remote'}
 _HUB_KINDS = {'Local': location_data.LOCAL, 'LocalCrypt': location_data.LOCALCRYPT, 'Remote': location_data.OTHER}
-_show_older = {}
 
 
-def _heading(text):
-    return SettingsLabel(text, style=Pack(font_weight='bold', margin_top=16))
+def _sentence(text):
+    return text[:1].upper() + text[1:] if text else text
 
 
-def _button(text, handler, *, destructive=True):
-    button = toga.Button(text, on_press=handler, style=Pack(height=48, margin_top=4))
-    button._settings_destructive = destructive
-    return button
+def _destructive_group(actions):
+    """Grouped red rows; each action is (title, handler)."""
+    from ..appearance import surface
+    buttons = [toga.Button(title, on_press=handler, style=Pack(height=48)) for title, handler in actions]
+    group = connection_group(buttons)
+    for button in buttons:
+        button._settings_destructive = True
+        surface(button, radius=0, background='transparent', foreground='destructive',
+                outlined=False, eink_outlined=False)
+    return group
 
 
-def _page(app, box, route, title):
-    app.show_view(toga.ScrollContainer(horizontal=False, content=box, style=Pack(flex=1)),
+def _show(app, children, *, route, title, subtitle):
+    app.show_view(ConnectionSettingsPage(app, title, subtitle, children),
                   destination='settings', route=route, title=title)
 
 
@@ -69,6 +78,10 @@ def configured_locations(app):
     return found
 
 
+def _blank(kind, label):
+    return location_data.Saved(kind, label, None, 0, 0, 0, 0, 0, 0)
+
+
 def locations(app):
     """Every location, merging configured ones with those that keep data."""
     root = location_data.mobile_root(app.private_root)
@@ -78,13 +91,21 @@ def locations(app):
         saved = []
     items = {}
     for item in saved:
-        key = item.kind, item.label
-        items.setdefault(key, item)
+        items.setdefault((item.kind, item.label), item)
     for kind, label in configured_locations(app):
-        items.setdefault((kind, label), location_data.Saved(kind, label, None, 0, 0, 0, 0, 0, 0))
+        items.setdefault((kind, label), _blank(kind, label))
     order = {kind: index for index, kind in enumerate(location_data.KINDS)}
     return sorted(items.values(), key=lambda item: (order[item.kind], item.label != location_data.DEVICE_LABEL,
                                                     item.label.casefold()))
+
+
+def summary_text(item):
+    detail = location_data.describe(item)
+    if not detail:
+        return 'Nothing saved'
+    if item.graph_bytes:
+        detail += f' · {format_size(item.graph_bytes, binary_units=True)}'
+    return _sentence(detail)
 
 
 async def _run(app, title, detail, work, done, *, after):
@@ -102,88 +123,117 @@ async def _run(app, title, detail, work, done, *, after):
 
 def show_location(app, item, widget=None, status='', **kwargs):
     """One location's page: what it keeps, and what to delete."""
-    from .titles import page_title
     root = location_data.mobile_root(app.private_root)
     # Reread, so the page is current after a delete.
     item = next((current for current in locations(app) if (current.kind, current.label) == (item.kind, item.label)),
-                location_data.Saved(item.kind, item.label, None, 0, 0, 0, 0, 0, 0))
-    box = toga.Box(style=Pack(direction=COLUMN, margin=16))
-    box.add(page_title(item.label))
-    box.add(SettingsLabel(location_data.KIND_TITLES[item.kind]))
+                _blank(item.kind, item.label))
+    children = []
+    if status:
+        children.append(connection_note(status))
     switches = {}
     if item.empty:
-        box.add(SettingsLabel('Nothing is saved for this location yet. Reading positions, recent files and graphs '
-                              'appear here once you open documents from it.', style=Pack(margin_top=12)))
+        children.append(connection_note('Nothing is saved for this location. Reading positions, recent files and '
+                                        'graphs appear here when you open its documents.'))
     else:
-        detail = location_data.describe(item)
-        if item.graph_bytes:
-            detail += f' ({format_size(item.graph_bytes, binary_units=True)})'
-        box.add(SettingsLabel(detail[:1].upper() + detail[1:] + '.', style=Pack(margin_top=12)))
-        box.add(_heading('Delete'))
+        children.append(connection_heading('Choose what to delete'))
+        rows = []
         for key, title in CHOICES:
-            if getattr(item, key):
-                # Bookmarks and favourites are your own choices: kept unless turned on.
-                switch = toga.Switch(title, value=key not in ('bookmarks', 'favourites'), style=Pack(margin_top=8))
+            count = getattr(item, key)
+            if count:
+                switch = toga.Switch(f'{title} · {count}', value=key not in KEPT_BY_DEFAULT)
                 switches[key] = switch
-                box.add(switch)
+                rows.append(switch)
+        children.append(connection_group(rows))
+        if any(key in switches for key in KEPT_BY_DEFAULT):
+            children.append(connection_note('Bookmarks and favourites are your own choices, so they are kept '
+                                            'unless you turn them on.'))
 
         async def delete(widget=None, **kw):
             chosen = {key: key in switches and switches[key].value for key, _ in CHOICES}
-            if not any(chosen.values()):
+            names = [title.lower() for key, title in CHOICES if chosen[key]]
+            if not names:
+                await prompt_message(app.main_window, 'Nothing chosen', 'Turn on what you want to delete.')
                 return
+            listed = names[0] if len(names) == 1 else ', '.join(names[:-1]) + ' and ' + names[-1]
             await _run(app, 'Delete saved data?',
-                       f'Delete the chosen data for {item.label}? Your files are not changed, '
-                       'and no password is needed.',
+                       f'Delete {listed} for {item.label}? Your files are not changed.',
                        lambda: location_data.delete_saved(root, app.private_root, item, mobile=True, **chosen),
                        'Saved data deleted.', after=lambda done: show_location(app, item, status=done))
-        box.add(_button('Delete…', delete))
-    if status:
-        box.add(SettingsLabel(status, style=Pack(margin_top=12)))
-    _page(app, box, LOCATION_ROUTE, item.label)
+        children.append(_destructive_group([('Delete…', delete)]))
+        children.append(connection_note('No password is needed, even while this location is locked.'))
+    _show(app, children, route=LOCATION_ROUTE, title=item.label,
+          subtitle=f'{location_data.KIND_TITLES[item.kind]} · {summary_text(item)}')
 
 
 def show(app, widget=None, status='', **kwargs):
-    from .titles import page_title
     root = location_data.mobile_root(app.private_root)
     history_root = app.private_root
-    box = toga.Box(style=Pack(direction=COLUMN, margin=16))
-    box.add(page_title(TITLE))
-    box.add(SettingsLabel('Choose a location to see what Logistics keeps for it and delete it, even while it is '
-                          'locked. Deleting saved data never changes your files.'))
 
     def after(done):
         show(app, status=done)
 
+    children = []
+    if status:
+        children.append(connection_note(status))
     found = locations(app)
-    kind = None
-    for item in found:
-        if item.kind != kind:
-            kind = item.kind
-            box.add(_heading(location_data.KIND_TITLES[kind]))
-        detail = location_data.describe(item) or 'Nothing saved'
-        box.add(page_button(item.label, on_press=lambda widget, item=item, **kw: show_location(app, item),
-                            style=Pack(height=48, margin_top=4)))
-        box.add(SettingsLabel(detail[:1].upper() + detail[1:], style=Pack(font_size=12)))
+    for kind in location_data.KINDS:
+        rows = [credential_package_row(item.label, summary_text(item),
+                                       lambda widget=None, item=item, **kw: show_location(app, item),
+                                       icon=ICONS[kind])
+                for item in found if item.kind == kind]
+        if rows:
+            children += [connection_heading(location_data.KIND_TITLES[kind]), connection_group(rows)]
 
-    box.add(_heading('All locations'))
-    from .reader_history import controls as history_controls
-    history_controls(app, box)
+    # Data from earlier versions that names no location without its password.
+    history, index = location_data.unsorted(root, history_root)
+    if history or index:
+        async def delete_unsorted(widget=None, **kw):
+            await _run(app, 'Delete data from earlier versions?',
+                       'Delete reading history and file name index parts that are not sorted by location yet? '
+                       'Open readers will not save their old position again until reopened.',
+                       lambda: location_data.delete_unsorted(root, history_root),
+                       'Data from earlier versions deleted.', after=after)
+        children += [connection_heading('From earlier versions'),
+                     _destructive_group([('Delete unsorted data…', delete_unsorted)]),
+                     connection_note(f'{_sentence(location_data.describe_unsorted(history, index))} for connections '
+                                     'not opened since this version. They are sorted by location when you open '
+                                     'those documents again.')]
+
+    from .reader_history import actions as history_actions
+    def refreshing(handler):
+        # Clearing history changes every location's counts.
+        async def run(widget=None, **kw):
+            await handler(widget)
+            if app.native_host.state.destination == 'settings':
+                show(app)
+        return run
+    actions = [(title, refreshing(handler)) for title, handler, _ in history_actions(app)]
     if any(item.graphs for item in found):
         async def delete_graphs(widget=None, **kw):
             await _run(app, 'Delete all saved graphs?', 'Every library graph is rebuilt the next time you open it.',
                        lambda: location_data.delete_all_graphs(root), 'All saved graphs deleted.', after=after)
-        box.add(_button('Delete all graphs…', delete_graphs))
+        actions.append(('Delete all graphs…', delete_graphs))
     sealed = location_data.session_list_files(history_root, mobile=True)
     if sealed:
         async def delete_sealed(widget=None, **kw):
-            await _run(app, 'Delete encrypted lists?',
+            await _run(app, 'Delete session-only lists?',
                        'Delete recent files and favourites saved for session-only connections? '
                        'No password is needed and your files are kept.',
                        lambda: location_data.delete_session_lists(history_root, mobile=True),
-                       'Encrypted lists deleted.', after=after)
-        box.add(_button('Delete session-only lists…', delete_sealed))
-        box.add(SettingsLabel(f'{len(sealed)} encrypted recent and favourites list(s) for session-only connections.',
-                              style=Pack(font_size=12)))
+                       'Session-only lists deleted.', after=after)
+        actions.append(('Delete session-only lists…', delete_sealed))
+    note = ('Saved positions and recent files are cleared for every source and window, including locked ones. '
+            'Graphs are rebuilt when a library next opens.')
+    if sealed:
+        note += f' {len(sealed)} encrypted list(s) belong to session-only connections.'
+    children += [connection_heading('All locations'), _destructive_group(actions),
+                 connection_note(note + ' Bookmarks, favourites and your files are kept.')]
+
+    from .playlists import actions as playlist_actions
+    children += [connection_heading('Notes Library playlists'),
+                 _destructive_group([(title, handler) for title, handler, _ in playlist_actions(app)]),
+                 connection_note('Deleting a playlist also removes its playback position. Unlock protected storage '
+                                 'to list its playlists. Source notes are kept.')]
 
     def everything():
         from services.documents.history_controls import clear_recent_files, clear_saved_positions
@@ -196,30 +246,10 @@ def show(app, widget=None, status='', **kwargs):
                    'Delete every saved graph, saved reading positions and recent files? '
                    'Your files, settings, bookmarks, favourites and credentials are kept.',
                    everything, 'All saved data deleted.', after=after)
-    box.add(_button('Delete all saved data…', delete_everything))
-
-    key = str(app.private_root)
-
-    def toggle(widget, **kw):
-        _show_older[key] = widget.value
-        show(app)
-    box.add(toga.Switch('Show older saved data', value=_show_older.get(key, False), on_change=toggle,
-                        style=Pack(margin_top=16)))
-    if _show_older.get(key, False):
-        older = location_data.older_history(root, history_root)
-        box.add(SettingsLabel(f'{len(older)} reading history file(s) saved before Logistics sorted them by location. '
-                              'Opening a document sorts its history.' if older else 'No older saved data.'))
-        if older:
-            async def delete_older(widget=None, **kw):
-                await _run(app, 'Delete older reading history?',
-                           'Delete saved positions and bookmarks not yet sorted by location? Open readers will '
-                           'not save their old position again until reopened.',
-                           lambda: location_data.delete_older_history(root, history_root),
-                           'Older history deleted.', after=after)
-            box.add(_button('Delete older saved data…', delete_older))
-
-    from .playlists import controls as playlist_controls
-    playlist_controls(app, box)
-    if status:
-        box.add(SettingsLabel(status, style=Pack(margin_top=12)))
-    _page(app, box, ROUTE, TITLE)
+    children += [connection_heading('Everything'),
+                 _destructive_group([('Delete all saved data…', delete_everything)]),
+                 connection_note('Graphs, reading positions and recent files for every location. Your files, '
+                                 'settings, bookmarks, favourites and credentials are kept.')]
+    _show(app, children, route=ROUTE, title=TITLE,
+          subtitle='Tap a location to see what Logistics keeps for it and delete it. Deleting saved data never '
+                   'changes your files and needs no password.')

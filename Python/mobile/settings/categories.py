@@ -139,19 +139,17 @@ class SettingsCategories:
     def reset(self):
         app = self.app
         box = self.category('Reset')
-        box.add(SettingsLabel('Saved data', style=Pack(font_weight='bold', margin_top=16)))
         from .saved_data import TITLE as saved_data_title, show as show_saved_data
         box.add(page_button(saved_data_title, on_press=lambda widget, **kw: show_saved_data(app),
                             style=Pack(height=48)))
-        box.add(SettingsLabel('Reading positions, bookmarks, recent files, favourites, playlists and library graphs. '
-                              'Delete them per location or all at once.'))
-        box.add(SettingsLabel('Cached documents', style=Pack(font_weight='bold', margin_top=16)))
-        box.add(page_button('Clear cached documents', on_press=app.show_saved_files,
-                            style=Pack(height=48)))
-        box.add(SettingsLabel('Review local copies of imported documents and remove unneeded copies. Original source files are kept.'))
-        box.add(SettingsLabel('All app data', style=Pack(font_weight='bold', margin_top=16)))
+        box.add(SettingsLabel('Graphs, reading positions, bookmarks, recent files, favourites and playlists for each '
+                              'location. Delete them for one location or all of them, without a password.'))
+        box.add(page_button('Cached documents', on_press=app.show_saved_files, style=Pack(height=48)))
+        box.add(SettingsLabel('Copies of imported books, comics and text documents. Clear the ones identical to '
+                              'their original to free space.'))
         box.add(page_button('Erase all app data…', destructive=True, on_press=app.show_app_reset, style=Pack(height=48)))
-        box.add(SettingsLabel('Permanently delete local app files, drafts, settings, history and saved credentials. Review the full scope before confirming.'))
+        box.add(SettingsLabel('Start over: deletes every app file, draft, setting, history and saved credential on '
+                              'this device. You review everything it covers before confirming.'))
         return box
 
 

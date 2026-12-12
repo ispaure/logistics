@@ -34,6 +34,15 @@ def dismiss_playlist_dialog(app):
 
 
 def controls(app, box):
+    box.add(SettingsLabel('Notes Library playlists', style=Pack(font_weight='bold', margin_top=16)))
+    for label, handler, description in actions(app):
+        button = toga.Button(label, on_press=handler, style=Pack(height=48))
+        button._settings_destructive = True
+        box.add(button, SettingsLabel(description))
+
+
+def actions(app):
+    """(title, handler, description) for deleting Notes Library playlists."""
     def current():
         privacy = getattr(app, 'screen_privacy', None)
         return (app.active_host and app.native_host.state.destination == 'settings'
@@ -109,13 +118,9 @@ def controls(app, box):
         finally:
             widget.enabled = True
 
-    box.add(SettingsLabel('Notes Library playlists', style=Pack(font_weight='bold', margin_top=16)))
-    for label, handler, description in (
+    return (
         ('Delete a playlist…', delete,
          'Choose a playlist to delete along with its saved playback position. Source notes are kept. Unlock protected storage to list its playlists.'),
         ('Clear locked playlists…', clear,
          'Delete playlist records whose credentials are locked or unreadable. Source notes and currently readable playlists are kept.'),
-    ):
-        button = toga.Button(label, on_press=handler, style=Pack(height=48))
-        button._settings_destructive = True
-        box.add(button, SettingsLabel(description))
+    )

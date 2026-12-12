@@ -134,3 +134,26 @@ class ScrollEdgesTests(TestCase):
         view = NS(style=Pack(margin=12))
         self.assertFalse(sync_bottom(view, inset=34, overlap=49))
         self.assertEqual(view.style.margin_bottom, 12)
+
+
+class EmbeddedCanvasHomeStripTests(TestCase):
+    """A library showing its graph or a board reaches the display's bottom edge."""
+
+    def reserve(self, *, embedded):
+        impl = type('AppleBox', (), {'__module__': 'toga_iOS.widgets.box'})()
+        impl.container = NS(native=NS(bounds=rect(0, 669), convertRect=lambda *a, **kw: rect(0, 669)),
+                            top_inset=0, bottom_inset=0)
+        canvas = toga.Box(children=[toga.Box()])
+        canvas._graph_canvas = canvas._graph_embedded = embedded
+        view = NS(_impl=impl, style=Pack(), children=[canvas])
+        bar = NS(isHidden=lambda: True, bounds=rect(0, 0), convertRect=lambda *a, **kw: bar.bounds)
+        app = NS(native_host=NS(adapter=NS(navigation=[], controller=NS(tabBar=bar), tabs_hidden=lambda: True)),
+                 main_window=NS(_impl=NS(native=NS(bounds=rect(0, 669), safeAreaInsets=insets(bottom=34)))))
+        reserve_navigation(app, view=view)
+        return view.style.margin_bottom
+
+    def test_embedded_canvas_ignores_the_home_strip(self):
+        self.assertEqual(self.reserve(embedded=True), 0)
+
+    def test_other_library_pages_keep_the_home_strip(self):
+        self.assertEqual(self.reserve(embedded=False), 34)

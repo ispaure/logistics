@@ -19,6 +19,14 @@ from .forms import SettingsLabel
 
 
 def controls(app, box):
+    for title, handler, description in actions(app):
+        button = toga.Button(title, on_press=handler, style=Pack(height=48))
+        button._settings_destructive = True
+        box.add(button, SettingsLabel(description))
+
+
+def actions(app):
+    """(title, handler, description) for clearing history across every location."""
     async def clear(positions):
         title = "Clear all saved positions?" if positions else "Clear all recent files?"
         detail = (
@@ -52,15 +60,12 @@ def controls(app, box):
     async def recent(widget, **kwargs):
         await clear(False)
 
-    for title, handler, description in (
+    return (
         ("Clear all saved positions…", positions,
          "Reset saved reading and video positions across all sources. Files, bookmarks and recent-file lists are kept."),
         ("Clear all recent files…", recent,
          "Clear recent-file lists and old reopen references, including locked sources. Files and saved positions are kept."),
-    ):
-        button = toga.Button(title, on_press=handler, style=Pack(height=48))
-        button._settings_destructive = True
-        box.add(button, SettingsLabel(description))
+    )
 
 
 def migration_controls(app, box):

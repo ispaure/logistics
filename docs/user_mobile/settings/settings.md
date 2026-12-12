@@ -181,10 +181,11 @@ what it keeps. Tap a location to open its page, which lists its saved graphs,
 reading positions, bookmarks, recent files, favourites and file name index, with
 switches and **Delete…**. No password is needed, even for a locked location.
 The main page holds the actions for every location: clearing saved positions and
-recent files, **Delete all graphs…**, session-only lists, **Delete all saved
-data…**, **Show older saved data** (reading history from an earlier version that
-is not sorted by location yet) and the playlist controls. Use the back arrow to
-return to the previous page. Files, settings, bookmarks, favourites and
+recent files, **Delete all graphs…**, session-only lists, the playlist controls
+and **Delete all saved data…**. **From earlier versions** appears only while
+encrypted data saved by an earlier version is not sorted by location yet; it is
+sorted when you next open those documents, and **Delete unsorted data…** removes
+it. Use the back arrow to return to the previous page. Files, settings, bookmarks, favourites and
 credentials are kept unless you choose them.
 See [saved data and caches](../../user/saved-data.md).
 
@@ -240,7 +241,8 @@ Open **Settings → Reset** and choose the scope to clear.
   and its saved playback position. Unlock protected storage to list its playlists.
   **Clear locked playlists…** removes records whose credentials are locked or
   unreadable. Both keep source notes; clearing locked records keeps readable playlists.
-- **Cached documents** opens a review of legacy imports. **Clear redundant
+- **Cached documents** opens a review of legacy imports. Tap a copy to clear it
+  on its own. **Clear redundant
   copies…** removes verified duplicates and their import reading records. It
   keeps originals, unsaved drafts, changed copies and copies whose originals
   cannot be verified.

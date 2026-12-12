@@ -216,6 +216,26 @@ if __name__ == '__main__':
 class ReadingHistoryLocationTests(unittest.TestCase):
     """Reading history is sorted by location and cleared without a password."""
 
+    def test_untracked_index_parts_are_unsorted_until_claimed_and_deletable(self):
+        with TemporaryDirectory() as folder:
+            history, root = Path(folder), Path(folder) / 'Location Data'
+            record = history / 'LocalCryptNames' / 'records' / 'ab' / ('a' * 64 + '.zip')
+            record.parent.mkdir(parents=True)
+            record.write_bytes(b'sealed')
+            copy = history / 'LocalCryptNames' / 'copies' / ('b' * 64 + '.sqlite3')
+            copy.parent.mkdir(parents=True)
+            copy.write_bytes(b'db')
+            copy.with_name(copy.name + '-wal').write_bytes(b'wal')
+            self.assertEqual(sorted(data.unsorted(root, history)[1]), sorted([
+                'LocalCryptNames/copies/' + 'b' * 64 + '.sqlite3', 'LocalCryptNames/records/ab/' + 'a' * 64 + '.zip']))
+            place = (data.LOCALCRYPT, root / data.LOCALCRYPT / data.key_of(['x']), 'Vault')
+            data.remember_history(place, history, record, data.INDEX)
+            self.assertEqual(data.unsorted(root, history)[1], ['LocalCryptNames/copies/' + 'b' * 64 + '.sqlite3'])
+            data.delete_unsorted(root, history)
+            self.assertTrue(record.exists(), 'Claimed parts belong to their connection')
+            self.assertFalse(copy.exists())
+            self.assertFalse(copy.with_name(copy.name + '-wal').exists())
+
     def test_mobile_folders_are_their_own_locations(self):
         with TemporaryDirectory() as folder:
             root = Path(folder)

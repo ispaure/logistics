@@ -217,6 +217,8 @@ class DirectoryIndex:
             try:
                 record = self._load_record(candidate, scope, path, revision)
                 if record is not None:
+                    # Reading attributes files written before locations were tracked.
+                    self._track(candidate)
                     return (*record, self.memory is None and candidate == file)
             except (OSError, TypeError, ValueError, KeyError, RuntimeError):
                 continue

@@ -14,7 +14,6 @@ from services.mobile_prompts import confirm as prompt_confirm
 import asyncio
 import toga
 from toga.style import Pack
-from toga.style.pack import COLUMN
 from commonUtils.filesystem import format_size
 from services.workflow_host import HostService
 
@@ -32,7 +31,6 @@ class SavedFilesController:
     refresh_library = HostService('refresh_library')
     save_workspace = HostService('save_workspace')
     scene_manager = HostService('scene_manager')
-    show_settings = HostService('show_settings')
     show_view = HostService('show_view')
     workspace = HostService('workspace')
     resource_imports = HostService('resource_imports')
@@ -42,39 +40,37 @@ class SavedFilesController:
         self.saved_files_message = ''
 
     def show_saved_files(self, widget=None, **kwargs):
-        from .settings.titles import page_title
         from .cached_documents import inventory
+        from .settings.forms import (ConnectionSettingsPage, connection_group, connection_heading,
+                                     connection_note, credential_package_row)
+        from .appearance import surface
         items, failures = inventory(self.app)
         total = sum(item['size'] for item in items)
-        box = toga.Box(style=Pack(direction=COLUMN, margin=16))
-        box.add(page_title('Clear cached documents'))
-        self.saved_files_summary = toga.Label(f'{len(items)} saved file(s) · {stored_size(total)}',
-                                             style=Pack(font_size=18, margin_bottom=8))
-        box.add(self.saved_files_summary)
-        box.add(toga.Label('Older imported books, comics and text documents.\n'
-                          'Only copies identical to an available original are cleared.\n'
-                          'Editing drafts, changed copies and originals are kept.\n'
-                          'Clearing a book/comic copy also removes its progress and bookmarks.',
-                          style=Pack(font_size=12, margin_bottom=12)))
-        box.add(toga.Button('Refresh', on_press=self.show_saved_files, style=Pack(height=48)))
-        box.add(toga.Button('Clear redundant copies…', on_press=self.delete_all_saved_files,
-                            enabled=bool(items), style=Pack(height=48)))
-        for item in items:
-            row = toga.Box(style=Pack(direction=COLUMN, margin_top=12))
-            row.add(toga.Label(item['name']))
-            row.add(toga.Label(f"{item['kind']} · {stored_size(item['size'])}", style=Pack(font_size=12)))
-            async def delete(widget=None, key=item['id'], provider=item['provider'], **kw):
-                await self._delete_saved_files(key, provider=provider)
-            row.add(toga.Button('Clear cached copy…', on_press=delete, style=Pack(height=48)))
-            box.add(row)
-        if not items:
-            box.add(toga.Label('No saved imports.'))
+        self.saved_files_summary = connection_note(
+            f'{len(items)} saved file(s) · {stored_size(total)}' if items else 'No cached documents.')
+        self.saved_files_status = connection_note(getattr(self, 'saved_files_message', ''))
+        children = [self.saved_files_status, self.saved_files_summary]
+        if items:
+            clear = toga.Button('Clear redundant copies…', on_press=self.delete_all_saved_files, style=Pack(height=48))
+            group = connection_group([clear])
+            surface(clear, radius=0, background='transparent', foreground='destructive',
+                    outlined=False, eink_outlined=False)
+            children += [group, connection_note(
+                'Only copies identical to an available original are cleared. Editing drafts, changed copies and '
+                'originals are kept. Clearing a book or comic copy also removes its progress and bookmarks.')]
+            rows = []
+            for item in items:
+                async def delete(widget=None, key=item['id'], provider=item['provider'], **kw):
+                    await self._delete_saved_files(key, provider=provider)
+                rows.append(credential_package_row(item['name'], f"{item['kind']} · {stored_size(item['size'])}",
+                                                   delete, icon='archive', opens_page=False))
+            children += [connection_heading('Copies'), connection_group(rows),
+                         connection_note('Tap a copy to clear it on its own.')]
         if failures:
-            box.add(toga.Label(f'{len(failures)} item(s) could not be measured; they were preserved.'))
-        self.saved_files_status = toga.Label(getattr(self, 'saved_files_message', ''), style=Pack(margin_top=12))
-        box.add(self.saved_files_status)
-        self.show_view(toga.ScrollContainer(horizontal=False, content=box, style=Pack(flex=1)),
-                       destination='settings', route='saved-files', title='Clear cached documents')
+            children.append(connection_note(f'{len(failures)} item(s) could not be measured; they were kept.'))
+        self.show_view(ConnectionSettingsPage(self.app, 'Cached documents',
+                                              'Copies of imported books, comics and text documents.', children),
+                       destination='settings', route='saved-files', title='Cached documents')
 
     async def delete_saved_file(self, key):
         await self._delete_saved_files(key)

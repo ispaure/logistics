@@ -119,8 +119,14 @@ mobile `app.private_root`), and it never raises into a reader.
 Deletion needs no key. `delete_history` fences open readers of that location with
 `progress.fence_where` and unlinks the listed files. It leaves the shared position
 generation alone, because rotating it would discard every location's positions.
-Files that no list claims are "older" (`older_history`); they are shown only behind
-**Show older saved data**. Reading a document records its file, which sorts it.
+Files that no list claims are "older" (`older_history`). At launch
+`run_migration` calls `sort_older_history`, which gives older plain files
+(`*/Local/*`) to This device. Encrypted files name no location without their
+key; they stay unsorted until reading records them. `unsorted` returns those and
+LocalCrypt index parts no `index.json` claims (`older_index`); settings show
+them as **From earlier versions** only while any remain, and `delete_unsorted`
+removes both. `DirectoryIndex` also tracks record files it reads, so indexes
+written by earlier versions are claimed when their connection is browsed.
 Recent files and favourites are matched by their plain `source` (`row_location`:
 `local` is This device or, on mobile, its top-level folder, `crypt` is LocalCrypt by remote name, `remote` and
 `download` are Other). `delete_lists` rewrites the plain lists. Session-only

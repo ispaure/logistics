@@ -37,9 +37,11 @@ On desktop, open **Settings → Saved data & caches**:
   unless you tick them. **Delete all graphs…** removes every saved graph.
 - **Session-only recent and favourites** appears when session-only connections
   have encrypted lists. Deleting them needs no password.
-- **Show older saved data** reveals reading history saved by an earlier version
-  that has not been sorted by location yet. A document's history is sorted the
-  next time you open it.
+- **From earlier versions** appears only while encrypted reading history or
+  LocalCrypt file name index parts saved by an earlier version are not sorted
+  yet. Logistics sorts ordinary reading history into This device when it
+  starts; encrypted data is sorted when you next open those documents or browse
+  that connection. Select the row to delete what is left.
 - **File index** lists indexed folders. Delete selected folders, or the entire
   index.
 - **Reading history for every location** clears all saved positions or all recent
@@ -48,10 +50,11 @@ On desktop, open **Settings → Saved data & caches**:
 - **Delete all saved data…** removes graphs, the file index, saved positions and
   recent files. Settings, bookmarks, favourites, playlists and credentials are kept.
 
-On mobile, open **Settings → Reset → Saved data & caches**. Each location has
-**Delete…**, which opens a page of switches for what to delete. The page also has
-**Delete all graphs…**, **Show older saved data**, the reading history and
-playlist controls, and **Delete all saved data…**.
+On mobile, open **Settings → Reset → Saved data & caches** and tap a location to
+open its page of switches and **Delete…**. The main page holds the actions for
+every location: clearing saved positions and recent files, **Delete all
+graphs…**, session-only lists, data from earlier versions, the playlist
+controls and **Delete all saved data…**.
 
 Open readers of a location you clear stop saving their old position; reopen them
 to start again.

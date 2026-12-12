@@ -109,9 +109,9 @@ class SavedDataSettingsTests(QtTestCase):
         self.panel.refresh()
         labels = [label for _, children in self.rows() for label in children]
         self.assertIn('Session-only recent and favourites', labels)
-        self.assertNotIn('Reading history not yet sorted by location', labels, 'Hidden until asked for')
-        self.panel.show_older.setChecked(True)
-        self.select('Reading history not yet sorted by location')
+        # No switch: encrypted history from earlier versions is listed while any is left.
+        self.assertIn('From earlier versions', labels)
+        self.select('From earlier versions')
         self.panel.delete_selected_locations()
         self.assertFalse((self.history / 'ReaderPositions' / ('d' * 64 + '.zip')).exists())
         self.select('Session-only recent and favourites')

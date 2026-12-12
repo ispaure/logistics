@@ -25,7 +25,7 @@ Logistics to save the current page and bookmarks across restarts. Reading
 progress follows the unchanged comic if its LocalCrypt file is replaced with
 another copy of the same content.
 
-To inspect retained imports, open **Settings → Reset → Clear cached documents**. **Clear redundant copies…** removes verified duplicate copies and their reading records after confirmation. Changed copies, drafts and originals are kept.
+To inspect retained imports, open **Settings → Reset → Cached documents**. **Clear redundant copies…** removes verified duplicate copies and their reading records after confirmation. Changed copies, drafts and originals are kept.
 
 ### Edit comic metadata
 

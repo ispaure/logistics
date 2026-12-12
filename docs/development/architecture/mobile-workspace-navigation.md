@@ -159,7 +159,7 @@ for recovery and migrate old plaintext references only after encrypted publicati
 See [document privacy](document-storage.md#privacy-and-lifetime).
 
 Ordinary local files open with their source provider through `document_imports`;
-explicit legacy imports remain readable. Reset → Clear cached documents uses
+explicit legacy imports remain readable. Reset → Cached documents uses
 `cached_documents` and verifies duplicate source bytes before deleting, rechecking
 live and durable edits after confirmation. Keep missing originals, unique saved
 changes and drafts. Saved imports are separate from managed folders and ordinary

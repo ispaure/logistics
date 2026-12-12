@@ -49,11 +49,17 @@ class SavedDataPageTests(unittest.TestCase):
         self.enterContext(patch.object(self.app, 'show_view', side_effect=capture))
 
     def texts(self):
-        return [getattr(widget, 'text', '') for widget in walk(self.shown[-1][0])]
+        # Location rows read "Name\nwhat it keeps"; notes wrap to fit.
+        found = []
+        for widget in walk(self.shown[-1][0]):
+            text = getattr(widget, 'text', '')
+            if isinstance(text, str) and text:
+                found += [text.split('\n')[0], ' '.join(text.split())]
+        return found
 
     def press(self, title, *, confirm=True, index=0):
         buttons = [widget for widget in walk(self.shown[-1][0])
-                   if isinstance(getattr(widget, 'text', None), str) and widget.text == title
+                   if isinstance(getattr(widget, 'text', None), str) and widget.text.split('\n')[0] == title
                    and hasattr(widget, 'on_press')]
         button = buttons[index]
         with patch.object(self.app.main_window, 'dialog', AsyncMock(return_value=confirm)):
@@ -84,7 +90,8 @@ class SavedDataPageTests(unittest.TestCase):
         self.assertEqual(self.shown[-1][1]['route'], 'saved-data-location')
         self.assertNotIn('Back', self.texts())
         switches = [widget for widget in walk(self.shown[-1][0]) if type(widget).__name__ == 'Switch']
-        self.assertEqual([switch.text for switch in switches], ['Saved graphs'])
+        self.assertEqual(len(switches), 1)
+        self.assertIn('Saved graphs · 1', self.texts())
         self.press('Delete…', confirm=False)
         self.assertEqual(len(data.entries(self.root)), 2, 'Declining keeps the graph')
         self.press('Delete…')
@@ -104,8 +111,8 @@ class SavedDataPageTests(unittest.TestCase):
             self.assertIn('Vault', texts)
             self.assertIn('Drive', texts)
             self.press('Vault')
-            self.assertIn('Nothing is saved for this location yet. Reading positions, recent files and graphs '
-                          'appear here once you open documents from it.', self.texts())
+            self.assertIn('Nothing is saved for this location. Reading positions, recent files and graphs appear '
+                          'here when you open its documents.', self.texts())
 
     def test_reset_no_longer_duplicates_reader_history(self):
         from mobile.settings.categories import SettingsCategories
@@ -113,20 +120,24 @@ class SavedDataPageTests(unittest.TestCase):
         texts = [getattr(widget, 'text', '') for widget in walk(reset)]
         self.assertNotIn('Reader history', texts)
 
-    def test_older_history_appears_only_with_the_switch(self):
+    def test_older_history_is_sorted_at_launch_and_only_locked_leftovers_are_offered(self):
         from mobile.settings import saved_data
         positions = self.app.private_root / 'ReaderPositions'
-        positions.mkdir(exist_ok=True)
+        (positions / 'Local' / ('e' * 64)).mkdir(parents=True)
+        (positions / 'Local' / ('e' * 64) / ('f' * 64 + '.json')).write_text('{}')
         (positions / ('d' * 64 + '.zip')).write_bytes(b'old')
+        data.run_migration(cache_directory=self.app.private_root / 'Cache', root=self.root,
+                           history_root=self.app.private_root)
         saved_data.show(self.app)
-        self.assertNotIn('Delete older saved data…', self.texts())
-        self.assertIn('Delete all saved data…', self.texts())
-        switch = next(widget for widget in walk(self.shown[-1][0])
-                      if type(widget).__name__ == 'Switch' and widget.text == 'Show older saved data')
-        switch.value = True
-        self.assertIn('Delete older saved data…', self.texts())
-        self.press('Delete older saved data…')
+        texts = self.texts()
+        self.assertNotIn('Show older saved data', texts, 'No switch: older data is migrated')
+        self.assertIn('This device', texts)
+        self.assertIn('This device 1 reading position', texts, 'Plain older history moved to This device')
+        self.assertIn('Delete unsorted data…', texts, 'Encrypted history of locked connections stays deletable')
+        self.press('Delete unsorted data…')
         self.assertFalse((positions / ('d' * 64 + '.zip')).exists())
+        self.assertTrue((positions / 'Local' / ('e' * 64) / ('f' * 64 + '.json')).exists())
+        self.assertNotIn('Delete unsorted data…', self.texts())
 
     def test_delete_everything_clears_graphs_and_reading_history(self):
         from mobile.settings import saved_data

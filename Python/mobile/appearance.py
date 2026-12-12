@@ -274,7 +274,10 @@ def reserve_navigation(app, *, view=None):
     from commonUtils.ui.readers.layout import remaining_clearance
     from .reading.reader_edges import footer_bottom_extension
     extension = footer_bottom_extension(view, home_bottom)
-    if getattr(view, '_notebook_canvas', None) is None:
+    # Notebooks and embedded canvases (library graph, boards) draw beneath the
+    # Home indicator and keep their own controls just above the display edge.
+    from .reading.reader_edges import embedded_graph
+    if getattr(view, '_notebook_canvas', None) is None and embedded_graph(view) is None:
         extra = max(extra, remaining_clearance(bottom - extension, safe_bottom))
     from .scroll_edges import sync_bottom
     if sync_bottom(view, inset=container.bottom_inset, overlap=extra):

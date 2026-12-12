@@ -52,9 +52,9 @@ class LibraryCanvas:
 
     def edge_insets(self, insets):
         """Keep the board's bars clear of the rail it now extends beneath."""
-        left, right = insets[0], insets[1]
-        code = ("(r=>{r.setProperty('--edge-left','%dpx');r.setProperty('--edge-right','%dpx')})"
-                "(document.documentElement.style)" % (left, right))
+        left, right, bottom = insets[0], insets[1], insets[3]
+        code = ("(r=>{r.setProperty('--edge-left','%dpx');r.setProperty('--edge-right','%dpx');"
+                "r.setProperty('--edge-bottom','%dpx')})(document.documentElement.style)" % (left, right, bottom))
         if not self.closed:
             self.browser.host.loop.create_task(self.web.evaluate_javascript(code))
 

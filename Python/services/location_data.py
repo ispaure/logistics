@@ -583,6 +583,93 @@ def delete_history(root, history_root, folder, *, positions=True, bookmarks=True
         _registered.difference_update({(str(folder), name) for name in chosen})
 
 
+def sort_older_history(root, history_root):
+    """Give older plain reading history to This device; returns how many moved.
+
+    Files under ``Local`` were saved for ordinary files, which belong to This
+    device. Opening one from an app folder later moves it to that folder.
+    Encrypted files name no location without their password; they are sorted
+    when their documents are next opened.
+    """
+    if history_root is None:
+        return 0
+    with _history_lock:
+        local = [name for name in older_history(root, history_root) if '/Local/' in name]
+        if not local:
+            return 0
+        folder = Path(root) / LOCAL / DEVICE
+        if folder.parent.is_symlink() or folder.is_symlink():
+            return 0
+        _private_folder(folder)
+        _write_json(folder / 'location.json', dict(kind=LOCAL, label=DEVICE_LABEL, role='location'))
+        files = _manifest(folder)
+        files += [name for name in local if name not in files]
+        _write_json(folder / HISTORY, dict(version=1, files=files))
+        return len(local)
+
+
+def _index_files(history_root):
+    history_root = Path(history_root)
+    found = []
+    for base in (history_root / 'LocalCryptNames', history_root / 'Cache' / 'LocalCryptNames'):
+        if base.is_symlink() or not base.is_dir():
+            continue
+        found += list(base.glob('records/*/*.zip')) + list(base.glob('copies/*.sqlite3'))
+    names = []
+    for path in found:
+        try:
+            name = path.relative_to(history_root).as_posix()
+        except ValueError:
+            continue
+        if _INDEX_FILE.match(name) and not path.is_symlink() and path.is_file():
+            names.append(name)
+    return names
+
+
+def older_index(root, history_root):
+    """LocalCrypt index files no connection claims yet (written by an earlier version)."""
+    if history_root is None:
+        return []
+    claimed = set()
+    for entry in entries(root):
+        claimed.update(_manifest(entry.folder, INDEX))
+    return [name for name in _index_files(history_root) if name not in claimed]
+
+
+def unsorted(root, history_root):
+    """(history files, index files) from earlier versions not yet sorted by location."""
+    if history_root is None:
+        return [], []
+    return older_history(root, history_root), older_index(root, history_root)
+
+
+def describe_unsorted(history, index):
+    parts = []
+    if history:
+        parts.append(f'{len(history)} reading history file' + ('' if len(history) == 1 else 's'))
+    if index:
+        parts.append(f'{len(index)} file name index part' + ('' if len(index) == 1 else 's'))
+    return ', '.join(parts)
+
+
+def delete_unsorted(root, history_root):
+    """Delete unsorted data: encrypted reading history and file name index parts."""
+    history_root = Path(history_root)
+    with _history_lock:
+        removed = delete_older_history(root, history_root)
+        for name in older_index(root, history_root):
+            path = history_root / name
+            for candidate in (path, path.with_name(path.name + '-wal'), path.with_name(path.name + '-shm')):
+                if candidate.is_symlink() or any(part.is_symlink() for part in candidate.parents
+                                                 if part.is_relative_to(history_root)):
+                    continue
+                try:
+                    candidate.unlink()
+                except FileNotFoundError:
+                    pass
+        return removed
+
+
 def delete_older_history(root, history_root):
     with _history_lock:
         # Older files name no document, so every open reader is fenced.
@@ -946,8 +1033,10 @@ def run_migration(*, cache_directory=None, root=None, history_root=None):
             from commonUtils.filesystem.storage import cache_directory as shared
             history_root = shared(create=False)
         result['tidied'] = tidy(root or default_root(), history_root)
+        result['sorted'] = sort_older_history(root or default_root(), history_root)
     except (OSError, ValueError, RuntimeError):
-        result['tidied'] = 0
+        result.setdefault('tidied', 0)
+        result.setdefault('sorted', 0)
     return result
 
 

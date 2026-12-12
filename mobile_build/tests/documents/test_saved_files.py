@@ -56,7 +56,7 @@ class SavedFilesTests(unittest.TestCase):
             yield view
             for child in view.children:
                 yield from walk(child)
-        button = next(widget for widget in walk(page) if getattr(widget, 'text', '') == 'Clear cached documents')
+        button = next(widget for widget in walk(page) if getattr(widget, 'text', '') == 'Cached documents')
         button.on_press()
         self.assertIn('5 saved file(s)', app.saved_files_summary.text)
         with patch.object(app.main_window, 'dialog', AsyncMock(return_value=True)):
@@ -251,7 +251,7 @@ class SavedFilesTests(unittest.TestCase):
             app.show_saved_files()
             app.scene_manager.owners.hosts['other'] = object()
             app.loop.run_until_complete(app.delete_saved_file('a' * 32))
-            self.assertIn('Close other app windows', app.saved_files_status.text)
+            self.assertIn('Close other app windows', ' '.join(app.saved_files_status.text.split()))
             app.scene_manager.owners.hosts.pop('other')
             app.reader_manager().catalog.book_busy = True
             app.loop.run_until_complete(app.delete_saved_file('a' * 32))

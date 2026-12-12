@@ -111,13 +111,9 @@ class SavedDataPanel(qt.QWidget):
         self.delete_selected.clicked.connect(self.delete_selected_locations)
         self.delete_all_graphs = qt.QPushButton('Delete all graphs…')
         self.delete_all_graphs.clicked.connect(self.delete_every_graph)
-        self.show_older = qt.QCheckBox('Show older saved data')
-        self.show_older.setToolTip('Reading history saved before Logistics sorted it by location.')
-        self.show_older.toggled.connect(lambda checked: self.refresh())
         row.addWidget(self.delete_selected)
         row.addWidget(self.delete_all_graphs)
         row.addStretch()
-        row.addWidget(self.show_older)
         layout.addLayout(row)
 
         layout.addWidget(self._heading('File index'))
@@ -196,11 +192,13 @@ class SavedDataPanel(qt.QWidget):
         if sealed:
             self._add(groups, location_data.OTHER, 'Session-only recent and favourites',
                       f'{len(sealed)} encrypted list(s)', SESSION)
-        if self.show_older.isChecked():
-            older = location_data.older_history(self.root, history_root)
-            if older:
-                self._add(groups, 'Older', 'Reading history not yet sorted by location',
-                          f'{len(older)} saved file(s)', OLDER)
+        # Plain history from earlier versions is sorted at launch. Encrypted
+        # history and index parts stay unsorted until their documents or
+        # connections are opened again; they can still be deleted.
+        history, index = location_data.unsorted(self.root, history_root)
+        if history or index:
+            self._add(groups, location_data.OTHER, 'From earlier versions',
+                      location_data.describe_unsorted(history, index), OLDER)
         self.locations.expandAll()
         self.locations.resizeColumnToContents(0)
         if not groups:
@@ -265,13 +263,13 @@ class SavedDataPanel(qt.QWidget):
         extra = [key for key in keys if not isinstance(key, int)]
         if extra and not self._confirm(
                 'Delete saved data?',
-                'Delete the selected encrypted lists or older reading history? '
+                'Delete the selected encrypted lists or data from earlier versions? '
                 'No password is needed and your files are kept.'):
             return
         if SESSION in extra:
             work.append(lambda: location_data.delete_session_lists(history_root, mobile=False))
         if OLDER in extra:
-            work.append(lambda: location_data.delete_older_history(self.root, history_root))
+            work.append(lambda: location_data.delete_unsorted(self.root, history_root))
         self._run(lambda: [step() for step in work], 'Saved data deleted.')
 
     def delete_every_graph(self):
