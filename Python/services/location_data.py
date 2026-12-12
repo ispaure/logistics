@@ -146,6 +146,25 @@ class Location:
         return data
 
 
+def _not_saved(provider, reason):
+    """Say once per connection why its saved data is not kept."""
+    from services.documents.credential_state import sources
+    from services.documents.progress_identity import stable_remote_name
+    try:
+        name = stable_remote_name(provider) or type(provider).__name__
+    except Exception:
+        name = type(provider).__name__
+    if (name, reason[:12]) in _unsaved_noted:
+        return
+    _unsaved_noted.add((name, reason[:12]))
+    from commonUtils.runtime.diagnostics import Severity, log
+    chain = ' > '.join(type(source).__name__ for source in sources(provider))
+    log(Severity.INFO, 'Saved data', f'{name}: not kept: {reason}. Sources: {chain}')
+
+
+_unsaved_noted = set()
+
+
 def locate(provider, library_root, *, root, app=None):
     """Return where a library's data lives, or None when it must not be saved."""
     from services.documents.progress_identity import progress_source
@@ -163,12 +182,14 @@ def locate(provider, library_root, *, root, app=None):
         return Location(LOCAL, root / LOCAL / key_of(identity), label,
                         meta=dict(copy=segment) if segment is not None else {})
     if identity[0] != 'protected' or isinstance(identity[1], tuple):
+        _not_saved(provider, f'no lasting authority ({identity[0]})')
         return None  # Unknown or session-bound authority: nothing durable.
     from services.documents.credential_state import DesktopCredentialCipher, MobileCredentialCipher
     cipher = MobileCredentialCipher(protected, app) if app is not None else DesktopCredentialCipher(protected)
     try:
         cipher.identity
-    except (PermissionError, OSError, ValueError, RuntimeError):
+    except (PermissionError, OSError, ValueError, RuntimeError) as error:
+        _not_saved(protected, f'no key ({type(error).__name__}: {error})')
         return None
     kind = LOCALCRYPT if _is_localcrypt(protected) else OTHER
     remote = identity[3] or 'Connection'

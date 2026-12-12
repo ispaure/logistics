@@ -350,9 +350,10 @@ def open_progress(provider, path, root, *, kind, revision=None, app=None, check=
         )
         try:
             encrypted.cipher.identity
-        except PermissionError:
+        except PermissionError as error:
             # Saved mobile connection metadata is not ZIP encryption authority.
-            pass
+            from services.location_data import _not_saved
+            _not_saved(protected, f'reading positions stay in memory ({error})')
         else:
             mode = ProgressMode.ENCRYPTED
             from .mobile_locations import ENCRYPTED_ALIAS
