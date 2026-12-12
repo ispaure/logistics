@@ -115,7 +115,13 @@ kept per-folder device locations (`role: location`); `merge_device_folders`
 folds them into This device at launch, never copies. Mobile startup then runs
 `sort_copy_history` once (marker `copies-sorted.json`): it hashes each file
 under the copies collection as a progress identity and moves matching This
-device history files to their copy.
+device history files to their copy. Older sealed history (`Reader*/<hmac>.zip`)
+names no connection; `claim_history` tries each unsorted file once per run with
+the keys of connections unlocked now (`saved_data.unlocked_owners`, mobile
+`MobileCredentialCipher.transform(..., True)`), and a file that opens joins
+`key_of([kind, record['authority'], label])`, the folder its documents save
+into. Mobile Saved data runs it in the background on open and redraws the list
+when files moved; routes call the revealed page's `_on_revealed` on Back.
 Protected ones use the connection folder, the same one that holds their sealed
 graphs. The names are hashes, so the list reveals no document. Recording happens
 only when the history root is the platform's own (desktop `cache_directory()`,

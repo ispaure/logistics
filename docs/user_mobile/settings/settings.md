@@ -191,9 +191,11 @@ The main page holds the actions for every location: clearing saved positions and
 recent files, **Delete all graphs…**, session-only lists, the playlist controls
 and **Delete all saved data…**. With **Workspaces → Show Legacy** on, legacy
 connections are listed and **From earlier versions** appears while encrypted
-data saved by an earlier version is not sorted by location yet; it is
-sorted when you next open those documents, and **Delete unsorted data…** removes
-it. Use the back arrow to return to the previous page. Files, settings, bookmarks, favourites and
+data saved by an earlier version is not sorted by location yet. Opening Saved
+data sorts it for every connection that is unlocked now, including session-only
+ones, and refreshes the list; the rest is sorted when you next open those
+documents, and **Delete unsorted data…** removes it. Going back to the list
+refreshes its counts. Use the back arrow to return to the previous page. Files, settings, bookmarks, favourites and
 credentials are kept unless you choose them.
 See [saved data and caches](../../user/saved-data.md).
 

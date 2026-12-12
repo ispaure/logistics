@@ -164,6 +164,42 @@ class SavedDataPageTests(unittest.TestCase):
         self.assertNotIn('On My Phone 2 graphs · 2 B', self.texts())
         self.assertIn('On My Phone Nothing saved', self.texts())
 
+    def test_unlocked_session_connections_claim_older_history_on_open(self):
+        import base64
+        import json as jsonlib
+        from types import SimpleNamespace
+        from mobile.settings import saved_data
+        sealed = self.app.private_root / 'ReaderPositions' / ('a' * 64 + '.zip')
+        sealed.parent.mkdir(parents=True)
+        sealed.write_bytes(b'pkg:' + jsonlib.dumps(dict(authority='id-1')).encode())
+
+        class Client:
+            package_records = [dict(remotes=['Vault'], saved=False, document_cache_id='pkg',
+                                    identities={'Vault': 'id-1'})]
+
+            def connection_identity(self, remote):
+                return 'id-1' if remote == 'Vault' else None
+
+            def request(self, name, *, id, data):
+                raw = base64.b64decode(data)
+                if name != 'document_lists_open' or not raw.startswith(id.encode() + b':'):
+                    raise ValueError('Wrong key')
+                return base64.b64encode(raw[len(id) + 1:]).decode()
+        snapshot = SimpleNamespace(private_root=self.app.private_root, jobs={}, remote_names=(),
+                                   crypt_locations=(('Vault', 'Vault'),))
+        self.app.native_host.state.destination = 'settings'
+        with patch.object(self.app, 'cloud_client', Client(), create=True), \
+                patch.object(self.app, 'folder_controller', lambda: SimpleNamespace(discovery_snapshot=lambda: snapshot),
+                             create=True), \
+                patch('mobile.folder_hub.hub_entries', return_value=[('Vault', (), [('LocalCrypt', ('crypt', 'Vault'))])]), \
+                patch.dict(self.app.native_host.state.routes, {'settings': ['saved-data']}):
+            async def open_and_wait():
+                saved_data.show(self.app)
+                while getattr(self.app, '_saved_data_claiming', False):
+                    await asyncio.sleep(.01)
+            self.app.loop.run_until_complete(open_and_wait())
+            self.assertIn('Vault 1 reading position', self.texts(), 'The list refreshes once claimed')
+
     def test_reset_no_longer_duplicates_reader_history(self):
         from mobile.settings.categories import SettingsCategories
         reset = SettingsCategories(self.app).reset()

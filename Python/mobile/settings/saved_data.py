@@ -67,6 +67,63 @@ def _refresh_hub(app):
             pass
 
 
+def unlocked_owners(app):
+    """(kind, label, open) for connections whose reader key is available now.
+
+    Older encrypted reading history names no connection; the connection whose
+    key opens a file owns it (``location_data.claim_history``).
+    """
+    from types import SimpleNamespace
+    from services.documents.credential_state import MobileCredentialCipher
+    from services.documents.progress_identity import stable_remote_name
+    client = getattr(app, 'cloud_client', None)
+    if client is None:
+        return []
+    try:
+        snapshot = app.folder_controller().discovery_snapshot()
+    except Exception:
+        return []
+    crypt = {remote for _, remote in snapshot.crypt_locations}
+    owners = []
+    for remote in sorted(set(snapshot.remote_names) | crypt):
+        source = SimpleNamespace(client=client, remote=remote, identity=None)
+        cipher = MobileCredentialCipher(source, app)
+        try:
+            cipher.credentials()
+        except (PermissionError, OSError, ValueError, RuntimeError):
+            continue  # Locked, or its history is not sealed by this app.
+        kind = location_data.LOCALCRYPT if remote in crypt else location_data.OTHER
+        owners.append((kind, stable_remote_name(source) or remote,
+                       lambda data, cipher=cipher: cipher.transform(data, True)))
+    return owners
+
+
+def _claim_older_history(app):
+    """Sort older encrypted history to unlocked connections, then refresh."""
+    if getattr(app, '_saved_data_claiming', False):
+        return
+    owners = unlocked_owners(app)
+    if not owners:
+        return
+    root = location_data.mobile_root(app.private_root)
+    app._saved_data_claiming = True
+
+    async def run():
+        try:
+            moved = await asyncio.to_thread(location_data.claim_history, root, app.private_root, owners)
+        except (OSError, ValueError, RuntimeError):
+            moved = 0
+        finally:
+            app._saved_data_claiming = False
+        state = app.native_host.state
+        if moved and state.destination == 'settings' and (state.routes.get('settings') or [''])[-1] == ROUTE:
+            show(app)
+    try:
+        asyncio.get_running_loop().create_task(run())
+    except RuntimeError:
+        app._saved_data_claiming = False
+
+
 def configured_locations(app):
     """(kind, label) of every location the Folders hub knows, saved data or not.
 
@@ -221,6 +278,7 @@ def show(app, widget=None, status='', **kwargs):
     if status:
         children.append(connection_note(status))
     found = locations(app)
+    _claim_older_history(app)
     for heading in HEADINGS:
         rows = [credential_package_row(display_name(app, item), summary_text(item),
                                        lambda widget=None, item=item, **kw: show_location(app, item),

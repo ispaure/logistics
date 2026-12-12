@@ -507,6 +507,57 @@ def history_counts(root, history_root, folder):
             sum(name.startswith('ReaderBookmarks/') for name in files))
 
 
+_claim_tried = set()
+
+
+def claim_history(root, history_root, owners, *, limit=4000, cancelled=lambda: False):
+    """Give older encrypted history to the unlocked connections that can open it.
+
+    ``owners`` are ``(kind, label, open)`` for connections whose key is
+    available now, where ``open(data)`` decrypts a sealed reader file or raises.
+    A file that opens with a connection's key belongs to it, so it joins that
+    connection's location (the one ``history_location`` gives its documents).
+    Each (file, connection) pair is tried once per run; returns how many moved.
+    """
+    from services.documents.credential_state import LIMIT
+    if history_root is None or not owners:
+        return 0
+    history_root = Path(history_root)
+    moved = tried = 0
+    for name in older_history(root, history_root):
+        if '/Local/' in name:
+            continue
+        path = history_root / name
+        try:
+            if path.is_symlink():
+                continue
+            with path.open('rb') as stream:
+                sealed = stream.read(LIMIT + 2049)
+        except OSError:
+            continue
+        if len(sealed) > LIMIT + 2048:
+            continue
+        for kind, label, open_sealed in owners:
+            if cancelled() or tried >= limit:
+                return moved
+            attempt = (str(history_root), name, kind, label)
+            if attempt in _claim_tried:
+                continue
+            _claim_tried.add(attempt)
+            tried += 1
+            try:
+                record = json.loads(open_sealed(sealed))
+            except Exception:
+                continue
+            authority = record.get('authority') if isinstance(record, dict) else None
+            if not isinstance(authority, str) or not authority:
+                continue
+            remember_history((kind, Path(root) / kind / key_of([kind, authority, label]), label), history_root, path)
+            moved += 1
+            break
+    return moved
+
+
 def older_history(root, history_root):
     """History files no location claims: saved before locations were tracked."""
     claimed = set()

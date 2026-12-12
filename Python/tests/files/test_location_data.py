@@ -275,6 +275,33 @@ class ReadingHistoryLocationTests(unittest.TestCase):
             self.assertFalse(copy.exists())
             self.assertFalse(copy.with_name(copy.name + '-wal').exists())
 
+    def test_unlocked_connections_claim_the_older_history_their_key_opens(self):
+        with TemporaryDirectory() as folder:
+            history, root = Path(folder), Path(folder) / 'Location Data'
+            positions = history / 'ReaderPositions'
+            positions.mkdir()
+            ours, theirs = positions / ('a' * 64 + '.zip'), positions / ('b' * 64 + '.zip')
+            ours.write_bytes(b'vault:' + json.dumps(dict(authority='vault-key')).encode())
+            theirs.write_bytes(b'other:' + json.dumps(dict(authority='other-key')).encode())
+            calls = []
+
+            def opener(prefix):
+                def open_sealed(sealed):
+                    calls.append(prefix)
+                    if not sealed.startswith(prefix):
+                        raise ValueError('Wrong key')
+                    return sealed[len(prefix):]
+                return open_sealed
+            owners = [(data.LOCALCRYPT, 'Vault', opener(b'vault:'))]
+            self.assertEqual(data.claim_history(root, history, owners), 1)
+            place = root / data.LOCALCRYPT / data.key_of([data.LOCALCRYPT, 'vault-key', 'Vault'])
+            self.assertEqual(data.history_counts(root, history, place), (1, 0))
+            self.assertEqual(data.unsorted(root, history)[0], ['ReaderPositions/' + 'b' * 64 + '.zip'],
+                             'A file no unlocked key opens stays unsorted')
+            calls.clear()
+            self.assertEqual(data.claim_history(root, history, owners), 0)
+            self.assertEqual(calls, [], 'Each file is tried once per connection')
+
     def test_device_subfolders_belong_to_this_device_and_copies_to_each_copy(self):
         with TemporaryDirectory() as folder:
             root = Path(folder)
