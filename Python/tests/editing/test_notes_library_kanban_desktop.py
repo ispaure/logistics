@@ -46,6 +46,15 @@ class DesktopKanbanTests(QtTestCase):
             root = Path(folder)
             board = root / "Board.md"
             board.write_text(BOARD)
+
+            def saved():
+                # Windows briefly refuses reads while the editor replaces the file.
+                for _ in range(100):
+                    try:
+                        return board.read_text()
+                    except PermissionError:
+                        QTest.qWait(20)
+                return board.read_text()
             owner = qt.QWidget()
             owner.library = NotesLibrary(LocalFiles(root))
             owner.open_note = Mock()
@@ -84,7 +93,7 @@ class DesktopKanbanTests(QtTestCase):
                 self.assertTrue(editor.save())
                 eventually("!document.querySelector('dialog').open")
                 idle()
-                self.assertIn("- [ ] Second\n- [ ] Third\n    - note\n\n## Done", board.read_text())
+                self.assertIn("- [ ] Second\n- [ ] Third\n    - note\n\n## Done", saved())
 
                 # A real mouse drag moves "First" into the complete list, which checks it.
                 rects = json.loads(js(
@@ -107,15 +116,15 @@ class DesktopKanbanTests(QtTestCase):
                     self.wait_until(lambda: editor.web.grab().save(output), timeout=5)
                 QTest.mouseRelease(widget, qt.Qt.MouseButton.LeftButton, qt.Qt.KeyboardModifier.NoModifier, end)
                 eventually("!document.querySelector('.ghost')")
-                self.wait_until(lambda: "- [x] First" in board.read_text(), timeout=12)
+                self.wait_until(lambda: "- [x] First" in saved(), timeout=12)
                 idle()
-                text = board.read_text()
+                text = saved()
                 self.assertIn("**Complete**\n- [x] Shipped\n- [x] First [[Spec|the spec]]\n    - detail one\n", text)
                 self.assertIn("## Todo\n\n- [ ] Second\n- [ ] Third", text)
 
                 # Checkboxes save at once; links go to the library resolver.
                 js("document.querySelector('.lane .card input').click()")
-                self.wait_until(lambda: "- [x] Second" in board.read_text(), timeout=12)
+                self.wait_until(lambda: "- [x] Second" in saved(), timeout=12)
                 idle()
                 js("document.querySelectorAll('.lane')[1].querySelector('a[data-target]').click()")
                 self.wait_until(lambda: owner.open_note.called)
@@ -136,8 +145,8 @@ class DesktopKanbanTests(QtTestCase):
                 self.assertTrue(js("!!document.querySelector('.ghost')"))
                 js("""{const [c]=cardAt(); const d=document.querySelectorAll('.lane')[1].querySelector('.add').getBoundingClientRect();
                     touchAt('touchmove',c,d.left+40,d.top-6); touchAt('touchend',c,d.left+40,d.top-6);} 1""")
-                self.wait_until(lambda: "- [x] Second\n\n%%" in board.read_text(), timeout=12,
-                                message=lambda: board.read_text())
+                self.wait_until(lambda: "- [x] Second\n\n%%" in saved(), timeout=12,
+                                message=lambda: saved())
                 idle()
 
                 def drag(start, end):
@@ -158,27 +167,27 @@ class DesktopKanbanTests(QtTestCase):
                     "const t=document.querySelector('.lane .add').getBoundingClientRect();"
                     "return JSON.stringify([a.left+8,a.top+a.height/2,t.left+40,t.top-6])})()"))
                 drag(rects[:2], rects[2:])
-                self.wait_until(lambda: "\n- [ ] First [[Spec" in board.read_text(), timeout=12,
-                                message=lambda: board.read_text())
+                self.wait_until(lambda: "\n- [ ] First [[Spec" in saved(), timeout=12,
+                                message=lambda: saved())
                 idle()
                 self.assertFalse(owner.open_note.called)
                 # Ctrl/⌘+Z undoes it.
                 js("document.dispatchEvent(new KeyboardEvent('keydown',{key:'z',ctrlKey:true,bubbles:true}))")
-                self.wait_until(lambda: "- [x] First [[Spec" in board.read_text(), timeout=12)
+                self.wait_until(lambda: "- [x] First [[Spec" in saved(), timeout=12)
                 idle()
                 # A list drags by its header.
                 rects = json.loads(js(
                     "(()=>{const l=document.querySelectorAll('.lane-head h2');const a=l[1].getBoundingClientRect(),"
                     "b=l[0].getBoundingClientRect();return JSON.stringify([a.left+10,a.top+a.height/2,b.left+5,b.top+a.height/2])})()"))
                 drag(rects[:2], rects[2:])
-                self.wait_until(lambda: board.read_text().index("## Done") < board.read_text().index("## Todo"),
+                self.wait_until(lambda: saved().index("## Done") < saved().index("## Todo"),
                                 timeout=12)
                 idle()
                 # Alt+Right moves the focused card out of the complete list (unchecking it) and keeps focus.
                 js("const c=document.querySelector('.lane .card'); c.focus();"
                    "c.dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowRight',altKey:true,bubbles:true}))")
-                self.wait_until(lambda: "## Todo\n\n- [ ] Shipped" in board.read_text(), timeout=12,
-                                message=lambda: board.read_text())
+                self.wait_until(lambda: "## Todo\n\n- [ ] Shipped" in saved(), timeout=12,
+                                message=lambda: saved())
                 idle()
                 eventually("document.activeElement.classList.contains('card') && document.activeElement.textContent.includes('Shipped')")
             finally:
