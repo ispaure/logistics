@@ -83,10 +83,15 @@ class GraphCache:
         self.location = None
         if root is False:
             return  # The host keeps no graph cache.
+        from services.location_data import note
         try:
             self.location = locate(library.provider, library.root, root=root or default_root(), app=app)
-        except Exception:
+        except Exception as error:
+            note(f'graph cache unavailable: {type(error).__name__}: {error}')
             self.location = None
+        else:
+            note(f'graph cache for {type(library.provider).__name__}: '
+                 + (f'{self.location.kind} location' if self.location is not None else 'not kept'))
 
     def load(self):
         """Seed the connection index; return saved positions (id -> [x, y])."""

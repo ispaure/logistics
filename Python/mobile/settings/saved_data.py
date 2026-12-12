@@ -78,10 +78,12 @@ def unlocked_owners(app):
     from services.documents.progress_identity import stable_remote_name
     client = getattr(app, 'cloud_client', None)
     if client is None:
+        location_data.note('cannot sort older history: no connections are loaded')
         return []
     try:
         snapshot = app.folder_controller().discovery_snapshot()
-    except Exception:
+    except Exception as error:
+        location_data.note(f'cannot sort older history: {type(error).__name__}: {error}')
         return []
     crypt = {remote for _, remote in snapshot.crypt_locations}
     # LocalCrypt syncs are sync jobs: their remote is the encrypted copy's.

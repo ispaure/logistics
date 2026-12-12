@@ -66,7 +66,11 @@ def default_root():
 
 
 def mobile_root(private_root):
-    return Path(private_root) / FOLDER
+    global diagnostic_log
+    root = Path(private_root) / FOLDER
+    if diagnostic_log is None:
+        diagnostic_log = root / 'not-kept.log'
+    return root
 
 
 def key_of(value):
