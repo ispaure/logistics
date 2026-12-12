@@ -65,6 +65,20 @@ class NotesLibraryDesktopTests(QtTestCase):
             finally:
                 faulthandler.cancel_dump_traceback_later()
 
+    def test_side_panel_opens_as_wide_as_its_tab_row(self):
+        with self.temporary_directory() as directory:
+            root = Path(directory)
+            (root / 'Vault').mkdir()
+            window = NotesLibraryWindow(lambda: LocalFiles(root), 'Vault', root='Vault')
+            window.resize(1400, 900)
+            window.show()
+            self.addCleanup(lambda: window.close() if __import__('shiboken6').isValid(window) else None)
+            self.wait_until(lambda: not window.progress.busy)
+            row = window.panel_tabs.tabBar().sizeHint().width()
+            self.wait_until(lambda: window.split.sizes()[0] == row)
+            self.assertLessEqual(window.calendar_panel.minimumSizeHint().width(), row,
+                                 'The calendar never widens the side panel past its tabs')
+
     def test_move_dialog_browses_library_folders_and_rename_keeps_parent(self):
         from commonUtils.ui.resources.picker import ResourcePicker
         from time import monotonic

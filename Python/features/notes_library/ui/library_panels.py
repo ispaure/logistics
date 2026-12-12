@@ -135,8 +135,11 @@ class LibraryPanels(LibraryConnections):
         self.panel_tabs.setTabEnabled(search_tab, searchable)
         self.calendar_panel = qt.QWidget()
         layout = qt.QVBoxLayout(self.calendar_panel)
+        # The sidebar opens as wide as its tab row; week numbers would widen it.
+        layout.setContentsMargins(0, 8, 0, 0)
         self.calendar = qt.QCalendarWidget()
         self.calendar.setGridVisible(True)
+        self.calendar.setVerticalHeaderFormat(qt.QCalendarWidget.VerticalHeaderFormat.NoVerticalHeader)
         self.calendar.clicked.connect(self.open_daily_note)
         self.calendar_notice = qt.QLabel('')
         self.calendar_notice.setWordWrap(True)

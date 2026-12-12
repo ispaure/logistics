@@ -217,8 +217,14 @@ class NotesLibraryWindow(LibraryPanels, DocumentPresentation, qt.QMainWindow):
         if not isValid(self) or not self.panel_tabs.isVisible():
             return
         sizes = self.split.sizes()
-        width = max(self.panel_tabs.minimumSizeHint().width(), self.panel_tabs.tabBar().sizeHint().width())
-        if sizes[0] > width:
+        row = self.panel_tabs.tabBar().sizeHint().width()
+        if self.calendar_panel.minimumSizeHint().width() > row:
+            # Wide system fonts: one-letter day names keep the calendar within the row.
+            self.calendar.setHorizontalHeaderFormat(qt.QCalendarWidget.HorizontalHeaderFormat.SingleLetterDayNames)
+            self.calendar_panel.layout().invalidate()
+            self.calendar.updateGeometry()
+        width = max(self.panel_tabs.minimumSizeHint().width(), row)
+        if sizes[0] != width:
             sizes[1] += sizes[0] - width
             sizes[0] = width
             self.split.setSizes(sizes)
