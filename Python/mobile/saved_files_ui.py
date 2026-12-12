@@ -47,7 +47,6 @@ class SavedFilesController:
         items, failures = inventory(self.app)
         total = sum(item['size'] for item in items)
         box = toga.Box(style=Pack(direction=COLUMN, margin=16))
-        box.add(toga.Button('Back to Settings', on_press=self.show_settings, style=Pack(height=48)))
         box.add(page_title('Clear cached documents'))
         self.saved_files_summary = toga.Label(f'{len(items)} saved file(s) · {stored_size(total)}',
                                              style=Pack(font_size=18, margin_bottom=8))

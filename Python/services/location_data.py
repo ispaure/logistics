@@ -28,7 +28,7 @@ __maintainer__ = "Marc-André Voyer"
 __email__ = "marcandre.voyer@gmail.com"
 __status__ = "Production"
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from hashlib import sha256
 import json
 import os
@@ -95,7 +95,7 @@ class Location:
         """Create the folder and its plain description."""
         _private_folder(self.folder)
         if self.kind == LOCAL:
-            _write_json(self.folder / 'location.json', dict(kind=LOCAL, label=self.label))
+            _write_json(self.folder / 'location.json', dict(kind=LOCAL, label=self.label, **self.meta))
         else:
             _write_json(self.connection / 'connection.json', dict(kind=self.kind, label=self.label))
 
@@ -159,7 +159,10 @@ def locate(provider, library_root, *, root, app=None):
             label = display_path(provider, library_root or '.')
         except Exception:
             label = str(library_root or '')
-        return Location(LOCAL, root / LOCAL / key_of(identity), label)
+        # Settings shows a library's graph with the location it lives in.
+        place = history_location(identity, None, root)
+        meta = dict(group=place[1].name, group_label=place[2]) if place is not None else {}
+        return Location(LOCAL, root / LOCAL / key_of(identity), label, meta=meta)
     if identity[0] != 'protected' or isinstance(identity[1], tuple):
         return None  # Unknown or session-bound authority: nothing durable.
     from services.documents.credential_state import DesktopCredentialCipher, MobileCredentialCipher
@@ -361,7 +364,10 @@ def history_location(identity, protected, root):
     if not identity:
         return None
     if identity[0] == 'local':
-        return LOCAL, root / LOCAL / DEVICE, DEVICE_LABEL
+        folder = local_folder(identity)
+        if folder is None:
+            return LOCAL, root / LOCAL / DEVICE, DEVICE_LABEL
+        return LOCAL, root / LOCAL / key_of(['folder', identity[1], folder]), folder
     if identity[0] != 'protected' or protected is None:
         return None
     kind = LOCALCRYPT if _is_localcrypt(protected) else OTHER
@@ -372,6 +378,27 @@ def history_location(identity, protected, root):
         # password; group them by connection name for this session's sake.
         authority = 'session'
     return kind, root / kind / key_of([kind, authority, remote]), remote
+
+
+_FOLDER_SCOPES = ('RcloneCopies://', 'Files://')
+
+
+def local_folder(identity):
+    """The top-level app folder a mobile local document lives in, if any.
+
+    Files directly in the app's storage, received files and files elsewhere
+    on the device belong to This device.
+    """
+    try:
+        scope, relative = identity[1], identity[2]
+    except (IndexError, TypeError):
+        return None
+    if not isinstance(scope, str) or not isinstance(relative, str):
+        return None
+    if scope not in _FOLDER_SCOPES and not scope.endswith(':local'):
+        return None
+    parts = [part for part in relative.split('/') if part]
+    return parts[0] if len(parts) > 1 else None
 
 
 def history_root_for(history_root, app=None):
@@ -416,9 +443,16 @@ def remember_history(location, history_root, path, manifest=HISTORY):
             if name not in files:
                 if folder.parent.is_symlink() or folder.is_symlink():
                     return
+                # A file belongs to one location: drop an earlier attribution.
+                for other in entries(Path(folder).parent.parent):
+                    if other.folder != folder:
+                        listed = _manifest(other.folder, manifest)
+                        if name in listed:
+                            _write_json(other.folder / manifest,
+                                        dict(version=1, files=[item for item in listed if item != name]))
                 _private_folder(folder)
                 if kind == LOCAL:
-                    _write_json(folder / 'location.json', dict(kind=LOCAL, label=label))
+                    _write_json(folder / 'location.json', dict(kind=LOCAL, label=label, role='location'))
                 else:
                     _write_json(folder / 'connection.json', dict(kind=kind, label=label))
                 files.append(name)
@@ -520,7 +554,10 @@ def _identity_in(folder, root):
     def matches(identity):
         try:
             if identity[0] == 'local':
-                return folder == Path(root) / LOCAL / DEVICE
+                name = local_folder(identity)
+                expected = (Path(root) / LOCAL / DEVICE if name is None
+                            else Path(root) / LOCAL / key_of(['folder', identity[1], name]))
+                return folder == expected
             if identity[0] != 'protected':
                 return False
             authority = 'session' if isinstance(identity[1], tuple) else identity[1]
@@ -565,11 +602,30 @@ def _row_kind(source):
     return None
 
 
-def row_matches(source, kind, label):
+def row_location(source, history_root=None, mobile=False):
+    """(kind, label) a plain Recent/Favourites row belongs to, or None."""
+    kind = _row_kind(source)
+    if kind is None:
+        return None
+    if kind != LOCAL:
+        return kind, source.get('remote') or 'Connection'
+    path = source.get('path')
+    if mobile and history_root is not None and isinstance(path, str):
+        try:
+            from services.documents.mobile_locations import split_alias, storage_reference
+            alias = split_alias(storage_reference(Path(history_root), Path(path)))
+            if alias is not None:
+                name = local_folder(('local', alias[0], alias[1].as_posix()))
+                if name is not None:
+                    return LOCAL, name
+        except (OSError, ValueError, RuntimeError):
+            pass
+    return LOCAL, DEVICE_LABEL
+
+
+def row_matches(source, kind, label, history_root=None, mobile=False):
     """Whether a plain Recent/Favourites row belongs to a location."""
-    if _row_kind(source) != kind:
-        return False
-    return kind == LOCAL or source.get('remote') == label
+    return row_location(source, history_root, mobile) == (kind, label)
 
 
 def _catalog_files(history_root, *, mobile):
@@ -603,8 +659,8 @@ def list_counts(history_root, kind, label, *, mobile):
             value = catalog.read(normalize=False)
         except (OSError, ValueError):
             continue
-        recent += sum(row_matches(row['source'], kind, label) for row in value['recent'])
-        favourites += sum(row_matches(row['source'], kind, label) for row in value['favourites'])
+        recent += sum(row_matches(row['source'], kind, label, history_root, mobile) for row in value['recent'])
+        favourites += sum(row_matches(row['source'], kind, label, history_root, mobile) for row in value['favourites'])
     if mobile:
         seen = set()
         for path in _recent_files(history_root):
@@ -614,7 +670,7 @@ def list_counts(history_root, kind, label, *, mobile):
                 continue
             for item in items if isinstance(items, list) else ():
                 key = json.dumps(item, sort_keys=True, default=str)
-                if key not in seen and row_matches(_mobile_recent_kind(item), kind, label):
+                if key not in seen and row_matches(_mobile_recent_kind(item), kind, label, history_root, mobile):
                     seen.add(key)
                     recent += 1
     return recent, favourites
@@ -635,7 +691,7 @@ def delete_lists(history_root, kind, label, *, mobile, recent=True, favourites=T
                 continue
             changed = False
             for field in fields:
-                kept = [row for row in value[field] if not row_matches(row['source'], kind, label)]
+                kept = [row for row in value[field] if not row_matches(row['source'], kind, label, history_root, mobile)]
                 changed |= len(kept) != len(value[field])
                 value[field] = kept
             if changed:
@@ -650,7 +706,7 @@ def delete_lists(history_root, kind, label, *, mobile, recent=True, favourites=T
                 continue
             if not isinstance(items, list):
                 continue
-            kept = [item for item in items if not row_matches(_mobile_recent_kind(item), kind, label)]
+            kept = [item for item in items if not row_matches(_mobile_recent_kind(item), kind, label, history_root, mobile)]
             if len(kept) != len(items):
                 atomic_write_json(path, kept)
 
@@ -692,6 +748,7 @@ class Saved:
     recent: int
     favourites: int
     indexes: int = 0
+    graph_folders: tuple = ()
 
     @property
     def empty(self):
@@ -699,8 +756,23 @@ class Saved:
                     or self.indexes)
 
 
+def _read_meta(path):
+    try:
+        value = json.loads(path.read_text(encoding='utf-8'))
+    except (OSError, ValueError):
+        return {}
+    return value if isinstance(value, dict) else {}
+
+
+def _is_location(folder):
+    """Whether a Local folder is a location (device or app folder), not one library."""
+    return folder.name == DEVICE or _read_meta(folder / 'location.json').get('role') == 'location'
+
+
 def _graph_stats(entry):
     if entry.kind == LOCAL:
+        if _is_location(entry.folder):
+            return 0, 0
         graph = entry.folder / 'graph.z'
         return (1, graph.stat().st_size) if graph.is_file() and not graph.is_symlink() else (0, 0)
     graphs = [child for child in entry.folder.iterdir() if child.is_dir() and _KEY.match(child.name)]
@@ -716,17 +788,39 @@ def summary(root, history_root, *, mobile):
     """
     found = []
     labels = set()
+    grouped = {}
     for entry in entries(root):
         graphs, size = _graph_stats(entry)
-        if entry.kind == LOCAL and entry.folder.name != DEVICE:
-            if graphs:
-                found.append(Saved(LOCAL, entry.label, entry.folder, graphs, size, 0, 0, 0, 0))
+        if entry.kind == LOCAL and not _is_location(entry.folder):
+            group = _read_meta(entry.folder / 'location.json')
+            if not graphs:
+                continue
+            if mobile and group.get('group') and group.get('group_label'):
+                grouped.setdefault((group['group'], group['group_label']), []).append((entry.folder, size))
+            else:
+                found.append(Saved(LOCAL, entry.label, entry.folder, graphs, size, 0, 0, 0, 0,
+                                   graph_folders=(entry.folder,)))
             continue
         positions, bookmarks = history_counts(root, history_root, entry.folder)
         recent, favourites = list_counts(history_root, entry.kind, entry.label, mobile=mobile)
         labels.add((entry.kind, entry.label))
         found.append(Saved(entry.kind, entry.label, entry.folder, graphs, size, positions, bookmarks, recent, favourites,
                            index_count(entry.folder) if history_root is not None else 0))
+    # Library graphs join the location they live in (mobile lists locations).
+    for (name, label), libraries in grouped.items():
+        size = sum(size for _, size in libraries)
+        folders = tuple(folder for folder, _ in libraries)
+        match = next((index for index, item in enumerate(found)
+                      if item.kind == LOCAL and item.folder is not None and item.folder.name == name), None)
+        if match is None:
+            labels.add((LOCAL, label))
+            recent, favourites = list_counts(history_root, LOCAL, label, mobile=mobile)
+            found.append(Saved(LOCAL, label, Path(root) / LOCAL / name, len(folders), size, 0, 0, recent, favourites,
+                               graph_folders=folders))
+        else:
+            item = found[match]
+            found[match] = replace(item, graphs=item.graphs + len(folders), graph_bytes=item.graph_bytes + size,
+                                   graph_folders=item.graph_folders + folders)
     # Lists name locations that have no folder yet (opened before this version).
     extra = set()
     if history_root is not None:
@@ -736,9 +830,9 @@ def summary(root, history_root, *, mobile):
             except (OSError, ValueError):
                 continue
             for row in value['recent'] + value['favourites']:
-                kind = _row_kind(row['source'])
-                if kind is not None:
-                    extra.add((kind, DEVICE_LABEL if kind == LOCAL else row['source'].get('remote') or 'Connection'))
+                place = row_location(row['source'], history_root, mobile)
+                if place is not None:
+                    extra.add(place)
         if mobile:
             for path in _recent_files(history_root):
                 try:
@@ -747,9 +841,9 @@ def summary(root, history_root, *, mobile):
                     continue
                 for item in items if isinstance(items, list) else ():
                     source = _mobile_recent_kind(item)
-                    kind = _row_kind(source)
-                    if kind is not None:
-                        extra.add((kind, DEVICE_LABEL if kind == LOCAL else source.get('remote') or 'Connection'))
+                    place = row_location(source, history_root, mobile)
+                    if place is not None:
+                        extra.add(place)
     for kind, label in sorted(extra - labels):
         recent, favourites = list_counts(history_root, kind, label, mobile=mobile)
         if recent or favourites:
@@ -768,8 +862,10 @@ def delete_saved(root, history_root, item, *, mobile, graphs=True, positions=Tru
         if (positions or bookmarks) and history_root is not None:
             delete_history(root, history_root, item.folder, positions=positions, bookmarks=bookmarks)
         if graphs:
-            if item.kind == LOCAL and item.folder.name != DEVICE:
-                delete(root, item.folder)
+            if item.kind == LOCAL:
+                for folder in item.graph_folders:
+                    if Path(folder).exists():
+                        delete(root, folder)
             elif item.folder.is_dir():
                 for child in list(item.folder.iterdir()):
                     if child.is_dir() and not child.is_symlink() and _KEY.match(child.name):
@@ -784,7 +880,7 @@ def delete_all_graphs(root):
     """Delete every saved graph; reading history lists stay."""
     for entry in entries(root):
         if entry.kind == LOCAL:
-            if entry.folder.name != DEVICE:
+            if not _is_location(entry.folder):
                 delete(root, entry.folder)
             continue
         for child in list(entry.folder.iterdir()):

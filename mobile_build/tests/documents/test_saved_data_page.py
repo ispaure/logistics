@@ -33,8 +33,11 @@ class SavedDataPageTests(unittest.TestCase):
         from mobile_build.tests.support.app import create_app
         self.app = create_app(self)
         self.root = data.mobile_root(self.app.private_root)
-        data.Location(data.LOCAL, self.root / data.LOCAL / ('a' * 64), 'Phone/Notes').write('graph.z', b'1')
-        data.Location(data.LOCAL, self.root / data.LOCAL / ('c' * 64), 'Phone/Work').write('graph.z', b'2')
+        # Library graphs in the Notes and Work folders (as locate() records them).
+        for name, folder, label in (('a', 'Notes', 'Notes/Library'), ('c', 'Work', 'Work/Library')):
+            group = data.key_of(['folder', 'RcloneCopies://', folder])
+            data.Location(data.LOCAL, self.root / data.LOCAL / (name * 64), label,
+                          meta=dict(group=group, group_label=folder)).write('graph.z', b'1')
         self.shown = []
         original = self.app.show_view
 
@@ -71,22 +74,38 @@ class SavedDataPageTests(unittest.TestCase):
         opener.on_press()
         self.assertEqual(self.shown[-1][1]['destination'], 'settings')
         texts = self.texts()
-        self.assertIn('Phone/Notes', texts)
-        self.assertIn('Phone/Work', texts)
-        self.assertIn('On this device', texts)
-        self.assertIn('Reading history for every location', texts, 'Reader history moved here from Reset')
-        self.press('Delete…', index=0)
+        self.assertIn('This device', texts, 'Every location is listed, saved data or not')
+        self.assertIn('Notes', texts, 'A library graph is listed with the folder it lives in')
+        self.assertIn('Work', texts)
+        self.assertNotIn('Back to Settings', texts, 'The native back arrow returns')
+        self.assertIn('Clear all saved positions…', texts, 'Reader history moved here from Reset')
+        self.assertIn('Delete all saved data…', texts)
+        self.press('Notes')
         self.assertEqual(self.shown[-1][1]['route'], 'saved-data-location')
+        self.assertNotIn('Back', self.texts())
         switches = [widget for widget in walk(self.shown[-1][0]) if type(widget).__name__ == 'Switch']
-        self.assertEqual([switch.text for switch in switches], ['Saved graph'])
+        self.assertEqual([switch.text for switch in switches], ['Saved graphs'])
         self.press('Delete…', confirm=False)
         self.assertEqual(len(data.entries(self.root)), 2, 'Declining keeps the graph')
         self.press('Delete…')
-        self.assertEqual([entry.label for entry in data.entries(self.root)], ['Phone/Work'])
+        self.assertEqual([entry.label for entry in data.entries(self.root)], ['Work/Library'])
         self.assertIn('Saved data deleted.', self.texts())
+        from mobile.settings import saved_data
+        saved_data.show(self.app)
         self.press('Delete all graphs…')
         self.assertEqual(data.entries(self.root), [])
-        self.assertIn('No saved data.', self.texts())
+
+    def test_configured_locations_are_listed_without_saved_data(self):
+        from mobile.settings import saved_data
+        with patch.object(saved_data, 'configured_locations', return_value=[
+                (data.LOCAL, data.DEVICE_LABEL), (data.LOCALCRYPT, 'Vault'), (data.OTHER, 'Drive')]):
+            saved_data.show(self.app)
+            texts = self.texts()
+            self.assertIn('Vault', texts)
+            self.assertIn('Drive', texts)
+            self.press('Vault')
+            self.assertIn('Nothing is saved for this location yet. Reading positions, recent files and graphs '
+                          'appear here once you open documents from it.', self.texts())
 
     def test_reset_no_longer_duplicates_reader_history(self):
         from mobile.settings.categories import SettingsCategories
@@ -101,6 +120,7 @@ class SavedDataPageTests(unittest.TestCase):
         (positions / ('d' * 64 + '.zip')).write_bytes(b'old')
         saved_data.show(self.app)
         self.assertNotIn('Delete older saved data…', self.texts())
+        self.assertIn('Delete all saved data…', self.texts())
         switch = next(widget for widget in walk(self.shown[-1][0])
                       if type(widget).__name__ == 'Switch' and widget.text == 'Show older saved data')
         switch.value = True

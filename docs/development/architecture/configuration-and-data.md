@@ -103,7 +103,14 @@ Reading positions and bookmarks stay in their owners' folders (`ReaderPositions`
 `ReaderBookmarks`) so generations, fences and legacy reads keep working.
 `open_progress` gives each store a `history_tracker`. After a successful read or
 write, the tracker records the file's relative path in the location folder's plain
-`history.json`. Ordinary files use `Local/<key_of(['device'])>` (**This device**).
+`history.json`. Ordinary files use `Local/<key_of(['device'])>` (**This device**);
+on mobile a file inside a top-level app folder (`RcloneCopies://`, `Files://` or a
+`*:local` scope with a folder part, see `local_folder`) uses
+`Local/<key_of(['folder', scope, name])>`, marked `role: location`. A file belongs
+to one manifest: recording it removes earlier attributions. `locate` stores each
+library graph's `group`/`group_label`, so mobile `summary` lists library graphs
+under the folder location (`Saved.graph_folders`), while desktop lists each
+library on its own.
 Protected ones use the connection folder, the same one that holds their sealed
 graphs. The names are hashes, so the list reveals no document. Recording happens
 only when the history root is the platform's own (desktop `cache_directory()`,
@@ -114,8 +121,8 @@ Deletion needs no key. `delete_history` fences open readers of that location wit
 generation alone, because rotating it would discard every location's positions.
 Files that no list claims are "older" (`older_history`); they are shown only behind
 **Show older saved data**. Reading a document records its file, which sorts it.
-Recent files and favourites are matched by their plain `source` (`row_matches`:
-`local` is This device, `crypt` is LocalCrypt by remote name, `remote` and
+Recent files and favourites are matched by their plain `source` (`row_location`:
+`local` is This device or, on mobile, its top-level folder, `crypt` is LocalCrypt by remote name, `remote` and
 `download` are Other). `delete_lists` rewrites the plain lists. Session-only
 encrypted lists (`DocumentCatalog/*.zip`, desktop `DocumentRecent/*.zip`, mobile
 `CredentialDocumentLists/*/*.zip`) are listed together and deleted as files.

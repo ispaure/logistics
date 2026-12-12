@@ -649,7 +649,6 @@ class LogisticsMobile(ManagedDocumentWorkflows, ReaderLifecycle, ReaderWorkspace
                 'transfer-settings': dict(primary='Save settings', cancel='Cancel'),
                 'unlock-credential': dict(primary='Unlock', cancel='Cancel'),
                 'transfers': dict(back='Back'),
-                'saved-files': dict(back='Back to Settings'),
                 'local-push': dict(cancel='Cancel'),
             }
             if route in form_actions:

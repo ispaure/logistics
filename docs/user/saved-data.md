@@ -10,8 +10,10 @@ any of it never changes your files.
 Saved data is sorted by location:
 
 - **On this device**: **This device** holds reading history and lists for ordinary
-  files on this computer, phone or tablet. Each Notes Library folder has its own
-  saved graph.
+  files on this computer, phone or tablet. On desktop each Notes Library folder
+  has its own saved graph. On a phone or tablet each folder in the app's storage
+  is its own location, holding its reading history, lists and library graphs;
+  files outside those folders belong to **This device**.
 - **LocalCrypt**: one entry per LocalCrypt connection.
 - **Other locations**: remotes and other connections.
 

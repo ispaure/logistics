@@ -216,6 +216,17 @@ if __name__ == '__main__':
 class ReadingHistoryLocationTests(unittest.TestCase):
     """Reading history is sorted by location and cleared without a password."""
 
+    def test_mobile_folders_are_their_own_locations(self):
+        with TemporaryDirectory() as folder:
+            root = Path(folder)
+            kind, place, label = data.history_location(('local', 'RcloneCopies://', 'work/a/b.pdf'), None, root)
+            self.assertEqual((kind, label), (data.LOCAL, 'work'))
+            self.assertEqual(place, root / data.LOCAL / data.key_of(['folder', 'RcloneCopies://', 'work']))
+            for identity in (('local', 'RcloneCopies://', 'loose.pdf'), ('local', 'absolute', '/x/y/z.pdf'),
+                             ('local', 'app:received', 'inbox/doc.pdf')):
+                self.assertEqual(data.history_location(identity, None, root)[2], data.DEVICE_LABEL, identity)
+            self.assertEqual(data.local_folder(('local', 'app:local', 'Books/c.epub')), 'Books')
+
     def setUp(self):
         from types import SimpleNamespace
         from features.rclone import session

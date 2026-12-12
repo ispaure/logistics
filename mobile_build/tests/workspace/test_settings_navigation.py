@@ -91,6 +91,23 @@ class SettingsNavigationTests(unittest.TestCase):
         self.app.show_settings()
         self.nav = self.app.settings_navigation
 
+    def test_nested_settings_pages_go_back_one_page_at_a_time(self):
+        from mobile.settings import saved_data
+        from services import location_data as data
+        app, nav = self.app, self.nav
+        nav.buttons['Reset'].on_press()
+        saved_data.show(app)
+        saved_data.show_location(app, data.Saved(data.LOCAL, data.DEVICE_LABEL, None, 0, 0, 0, 0, 0, 0))
+        routes = lambda: [route for route, *_ in app.routes.screens['settings']]
+        self.assertEqual(routes(), ['settings-category', 'saved-data', 'saved-data-location'])
+        app.routes.back()
+        self.assertEqual(routes(), ['settings-category', 'saved-data'])
+        app.routes.back()
+        self.assertEqual(routes(), ['settings-category'])
+        self.assertEqual(list(app.body.children), [nav.options['Reset']])
+        app.routes.back()
+        self.assertEqual(list(app.body.children), [nav])
+
     def test_phone_category_list_pushes_options_and_native_back_returns_to_list(self):
         app, nav = self.app, self.nav
         self.assertEqual(list(nav.panes.children), [nav.sidebar])

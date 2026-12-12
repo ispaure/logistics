@@ -174,14 +174,18 @@ The tablet needs only Notebooks turned on, not rclone. See
 
 ## Saved data and caches
 
-Open **Settings → Reset → Saved data & caches** to see what Logistics keeps for each
-location (**On this device**, **LocalCrypt** and **Other locations**): saved
-graphs, reading positions, bookmarks, recent files and favourites. **Delete…**
-beside a location opens switches for what to delete; no password is needed, even
-for a locked location. **Show older saved data** reveals reading history from an
-earlier version that is not sorted by location yet. The page also holds the
-reading history and playlist controls, and **Delete all saved data…**. Files,
-settings, bookmarks, favourites and credentials are kept unless you choose them.
+Open **Settings → Reset → Saved data & caches** to see every location, grouped as
+**On this device**, **LocalCrypt** and **Other locations**: This device, each
+folder in the app's storage, and each configured connection, with a line saying
+what it keeps. Tap a location to open its page, which lists its saved graphs,
+reading positions, bookmarks, recent files, favourites and file name index, with
+switches and **Delete…**. No password is needed, even for a locked location.
+The main page holds the actions for every location: clearing saved positions and
+recent files, **Delete all graphs…**, session-only lists, **Delete all saved
+data…**, **Show older saved data** (reading history from an earlier version that
+is not sorted by location yet) and the playlist controls. Use the back arrow to
+return to the previous page. Files, settings, bookmarks, favourites and
+credentials are kept unless you choose them.
 See [saved data and caches](../../user/saved-data.md).
 
 ## Erase all app data
