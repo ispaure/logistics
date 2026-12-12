@@ -111,9 +111,14 @@ html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; }
         reconcile();
     }
     const steps = [1, 1.25, 1.5, 2, 3, 4, 6];
-    document.getElementById('zoomOut').onclick = () => zoomTo([...steps].reverse().find(s => s < zoom - .01) || 1);
-    document.getElementById('zoomIn').onclick = () => zoomTo(steps.find(s => s > zoom + .01) || 6);
-    document.getElementById('zoomFitPage').onclick = () => zoomTo(1);
+    // The pill is optional: pages without it keep pinch zoom only.
+    const zoomButtons = {zoomOut: () => zoomTo([...steps].reverse().find(s => s < zoom - .01) || 1),
+                         zoomIn: () => zoomTo(steps.find(s => s > zoom + .01) || 6),
+                         zoomFitPage: () => zoomTo(1)};
+    for (const [id, action] of Object.entries(zoomButtons)) {
+        const button = document.getElementById(id);
+        if (button) button.onclick = action;
+    }
 
     function place(index, node) {
         const row = rows[index];
@@ -305,7 +310,8 @@ html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; }
     window.pdf = {
         seek, put, state,
         zoomControls(shown) {
-            document.getElementById('zoombar').hidden = !shown;
+            const bar = document.getElementById('zoombar');
+            if (bar) bar.hidden = !shown;
             return true;
         },
         magnifier(enabled, percent) {
