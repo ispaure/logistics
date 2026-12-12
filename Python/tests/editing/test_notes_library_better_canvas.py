@@ -1,6 +1,7 @@
 """Better Canvas archive format, library integration and desktop editing."""
 
 import json
+import sys
 import tempfile
 import zipfile
 from io import BytesIO
@@ -73,7 +74,11 @@ class BoardArchiveTests(TestCase):
         self.assertEqual(BoardArchive.from_bytes(snapshot.encode(snapshot.text)).board, board(TEXT_CARD).encode())
 
     def test_unsafe_or_unexpected_members_are_refused(self):
-        for name in ("../escape.md", "/abs.md", "notes/../../x.md", "C:/x.md", "stray.txt", "notes\\x.md"):
+        names = ["../escape.md", "/abs.md", "notes/../../x.md", "C:/x.md", "stray.txt"]
+        if sys.platform != "win32":
+            # Windows zipfile already reads "\" as "/", giving a safe name.
+            names.append("notes\\x.md")
+        for name in names:
             with self.subTest(name=name), self.assertRaises(ValueError):
                 BoardArchive.from_bytes(archive({BOARD: board(), name: "x"}))
 
