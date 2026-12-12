@@ -52,7 +52,7 @@ function turnPage(n, step) {
         return;
     if (board.model.writable) {
         const {page: _, ...card} = n;
-        board.editRows([[n.id, next ? {...card, page: next} : card]]);
+        board.editRows([[n.id, next ? {...card, page: next} : card]], [], {page: true});
     } else {
         board.pages.set(n.id, next);
     }

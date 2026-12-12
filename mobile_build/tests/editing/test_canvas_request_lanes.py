@@ -63,5 +63,20 @@ class CanvasLaneTests(unittest.TestCase):
         asyncio.run(run())
 
 
+    def test_page_turns_alone_save_on_leave_without_a_notice(self):
+        from features.notes_library.mobile import library_canvas as host
+        canvas = object.__new__(host.LibraryCanvas)
+        canvas.browser = SimpleNamespace(embedded=canvas, notice=SimpleNamespace(text=''), session=None)
+        canvas.active = lambda: True
+        canvas.mark(True, True)
+        self.assertTrue(canvas.autosave_on_leave)
+        self.assertEqual(canvas.browser.notice.text, '')
+        canvas.mark(True, False)
+        self.assertFalse(canvas.autosave_on_leave)
+        self.assertEqual(canvas.browser.notice.text, 'Unsaved changes')
+        canvas.mark(False, True)
+        self.assertFalse(canvas.autosave_on_leave)
+
+
 if __name__ == '__main__':
     unittest.main()

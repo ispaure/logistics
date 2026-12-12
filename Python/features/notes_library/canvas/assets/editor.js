@@ -234,11 +234,16 @@ const board = window.board = {
     dirty() {
         return this.model.version !== this.model.saved || !!this.draft?.modified || this.changedNotes.size > 0;
     },
+    // Unsaved changes are only page turns: hosts save these without asking.
+    quiet() {
+        return this.dirty() && !!this.pageOnly && !this.draft?.modified && this.changedNotes.size === 0;
+    },
     state() {
-        return JSON.stringify({dirty: this.dirty(), version: this.model.version});
+        return JSON.stringify({dirty: this.dirty(), quiet: this.quiet(), version: this.model.version});
     },
     didSave(version) {
         this.model.saved = version;
+        this.pageOnly = false;
         this.changedNotes.clear();
         this.changed();
     },
@@ -254,7 +259,7 @@ const board = window.board = {
     // What the host's menus need to enable their items.
     commandState() {
         const one = this.selected.size === 1 ? this.model.nodes.get([...this.selected][0]) : null;
-        return {op: 'state', dirty: this.dirty(), undo: this.model.past.length > 0, redo: this.model.future.length > 0,
+        return {op: 'state', dirty: this.dirty(), quiet: this.quiet(), undo: this.model.past.length > 0, redo: this.model.future.length > 0,
                 selected: this.selected.size + (this.edge ? 1 : 0), embedded: !!one && isEmbedded(one),
                 drawing: ink.active};
     },
@@ -289,13 +294,20 @@ const board = window.board = {
         commands[name]?.();
         this.send(this.commandState());
     },
-    editRows(nodes = [], edges = []) {
-        if (this.model.commit({nodes: new Map(nodes), edges: new Map(edges)}))
+    editRows(nodes = [], edges = [], {page = false} = {}) {
+        const clean = this.model.version === this.model.saved;
+        if (this.model.commit({nodes: new Map(nodes), edges: new Map(edges)})) {
+            // A page turn on a clean board, or after other page turns, stays quiet.
+            this.pageOnly = page && (clean || !!this.pageOnly);
             this.changed();
+        }
     },
     history(redo) {
-        if (this.model.history(redo))
+        if (this.model.history(redo)) {
+            if (this.model.version !== this.model.saved)
+                this.pageOnly = false;
             this.changed();
+        }
     },
     pick(id, edge = false, extend = false) {
         if (this.connection !== null && !edge && id !== null) {

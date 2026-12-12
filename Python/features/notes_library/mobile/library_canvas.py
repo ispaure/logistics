@@ -29,7 +29,7 @@ class LibraryCanvas:
     def __init__(self, browser, result):
         self.browser, self.resource, self.path = browser, result.resource, result.path
         self.snapshot, self.source = result.snapshot, result.rendered
-        self.closed = self.busy = self.ready = self.dirty = False
+        self.closed = self.busy = self.ready = self.dirty = self.quiet = False
         self.worker = None
         self.token = uuid4().hex
         self.base = "https://canvas.invalid/" + self.token + "/"
@@ -155,10 +155,15 @@ class LibraryCanvas:
             self.browser.host.loop.create_task(self.drain())
         return False
 
-    def mark(self, dirty):
-        self.dirty = dirty
+    @property
+    def autosave_on_leave(self):
+        # Page turns alone save without asking, wherever the board is stored.
+        return self.dirty and self.quiet
+
+    def mark(self, dirty, quiet=False):
+        self.dirty, self.quiet = dirty, bool(dirty and quiet)
         if self.active() and self.browser.embedded is self:
-            self.browser.notice.text = "Unsaved changes" if dirty else ""
+            self.browser.notice.text = "Unsaved changes" if dirty and not self.quiet else ""
             if self.browser.session is not None:
                 self.browser.session.dirty = dirty
 
@@ -173,7 +178,7 @@ class LibraryCanvas:
                         return
                     op = request["op"]
                     if op == "state":
-                        self.mark(bool(request["dirty"]))
+                        self.mark(bool(request["dirty"]), request.get("quiet"))
                     elif op == "save":
                         await self.save()
                     elif slow_request(request):
@@ -232,7 +237,8 @@ class LibraryCanvas:
             if self.active():
                 if not state:
                     raise ValueError("Canvas input is unavailable.")
-                self.mark(bool(json.loads(state)["dirty"]))
+                state = json.loads(state)
+                self.mark(bool(state["dirty"]), state.get("quiet"))
 
     async def save(self, widget=None, **kwargs):
         if (
@@ -289,7 +295,7 @@ class LibraryCanvas:
         if self.closed:
             return
         self.closed = True
-        self.dirty = self.ready = False
+        self.dirty = self.ready = self.quiet = False
         retire_webview(self.web)
         self.view.clear()
         self.source = self.snapshot = None

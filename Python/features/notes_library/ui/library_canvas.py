@@ -315,13 +315,15 @@ class LibraryCanvasEditor(qt.QWidget):
         if not self.resource or not self.ready or not self.writable:
             return True
         try:
-            if not json.loads(self.read_js("state"))["dirty"]:
+            state = json.loads(self.read_js("state"))
+            if not state["dirty"]:
                 return True
         except ValueError as error:
             self.status.setText(str(error))
             return False
         from ..canvas.runtime import saves_on_leave
-        if saves_on_leave(self.resource, self.writable):
+        # Page turns alone save without asking, wherever the board is stored.
+        if state.get("quiet") or saves_on_leave(self.resource, self.writable):
             # Leaving continues once the save finishes (``resume_after_save``).
             self.save()
             return False

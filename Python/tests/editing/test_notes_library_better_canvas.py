@@ -321,6 +321,18 @@ class BoardHostTests(QtTestCase):
             self.assertEqual(json.loads(js("board.snapshot()"))["data"]["nodes"][1]["page"], 1)
             js("turnPage(board.model.nodes.get('r'), -1); 1")
             self.assertNotIn("page", json.loads(js("board.snapshot()"))["data"]["nodes"][1])
+            # Page turns alone save without asking, even where boards ask first.
+            self.assertTrue(json.loads(js("board.state()"))["quiet"])
+            import features.notes_library.canvas.runtime as runtime
+            with patch.object(runtime, "saves_on_leave", return_value=False), \
+                    patch.object(qt.QMessageBox, "question", side_effect=AssertionError("asked")):
+                self.assertFalse(editor.can_leave(), "Leaving waits for the quiet save")
+            self.wait_until(lambda: not editor.busy and not json.loads(js("board.state()"))["dirty"], timeout=10)
+            js("turnPage(board.model.nodes.get('r'), 1); 1")
+            js("board.editRows([[ 'b', {...board.model.nodes.get('b'), x: 300} ]]); 1")
+            self.assertFalse(json.loads(js("board.state()"))["quiet"], "A real edit still asks")
+            js("board.history(false); 1")
+            self.assertFalse(json.loads(js("board.state()"))["quiet"])
             # Closing cancels the running card instead of waiting for it.
             owner.close()
             self.wait_until(lambda: not isValid(owner) or not owner.isVisible(), timeout=5)
