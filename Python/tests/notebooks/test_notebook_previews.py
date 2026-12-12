@@ -13,9 +13,17 @@ from commonUtils.testing.stages import TestStage
 
 TEST_STAGE = TestStage.REGRESSION
 import unittest
+from io import BytesIO
+from zipfile import ZipFile
 
 from features.notebooks.notebook import Notebook
 from features.notebooks.previews import BATCH, BATCH_POINTS, POINTS, page_previews
+
+
+def members(book):
+    """Archive contents by name; ZIP entry times follow the wall clock."""
+    with ZipFile(BytesIO(book.to_bytes())) as archive:
+        return {name: archive.read(name) for name in archive.namelist()}
 
 
 class PagePreviewTests(unittest.TestCase):
@@ -141,7 +149,7 @@ class PagePreviewTests(unittest.TestCase):
         for _ in range(BATCH + 2):
             book.add_page()
         book = Notebook.read(book.to_bytes())
-        before = book.to_bytes()
+        before = members(book)
         order = [p.id for p in book.pages]
         rows = page_previews(book, 0)
         self.assertEqual(len(rows), BATCH)
@@ -151,7 +159,7 @@ class PagePreviewTests(unittest.TestCase):
         self.assertEqual([p[3] for p in item['points']], [p[3] for p in first.points])
         self.assertEqual([row['index'] for row in page_previews(book, BATCH)], [BATCH, BATCH + 1, BATCH + 2])
         self.assertEqual([p.id for p in book.pages], order)
-        self.assertEqual(book.to_bytes(), before)
+        self.assertEqual(members(book), before)
         for start in (-1, len(book.pages), True):
             with self.assertRaises(ValueError):
                 page_previews(book, start)
