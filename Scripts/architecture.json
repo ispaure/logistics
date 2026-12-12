@@ -141,6 +141,26 @@
     [
       "Python/features/notes_library/ui/notes_library.py",
       "desktop.document_catalog"
+    ],
+    [
+      "Python/features/notes_library/ui/landing.py",
+      "desktop.document_catalog"
+    ],
+    [
+      "Python/features/notes_library/ui/landing.py",
+      "desktop.pages"
+    ],
+    [
+      "Python/features/notes_library/ui/landing.py",
+      "desktop.sidebar"
+    ],
+    [
+      "Python/features/notes_library/ui/page.py",
+      "desktop.document_catalog"
+    ],
+    [
+      "Python/features/notes_library/ui/standalone_document.py",
+      "desktop.document_catalog"
     ]
   ],
   "feature_dependencies": [
@@ -247,6 +267,10 @@
     [
       "notes_library",
       "pdf"
+    ],
+    [
+      "notes_library",
+      "video"
     ]
   ],
   "portable_modules": [
@@ -760,6 +784,42 @@
       "scope": "_PipeWriter.write",
       "operation": "raw-call:os.write",
       "reason": "Writes the tablet send stream to an in-process pipe read by the native SSH bridge; never touches storage, so LocalCrypt plaintext stays in memory."
+    },
+    {
+      "module": "features.notebooks.paper_appearance",
+      "scope": "load_appearance",
+      "operation": "raw-method:read_text",
+      "reason": "Reads the desktop paper appearance choice. App preference file outside any library; never document content or private storage."
+    },
+    {
+      "module": "features.notebooks.paper_appearance",
+      "scope": "save_appearance",
+      "operation": "raw-call:commonUtils.persistence.atomic_write_json",
+      "reason": "Saves the desktop paper appearance choice. App preference file outside any library; never document content or private storage."
+    },
+    {
+      "module": "features.notes_library.better_canvas.pens",
+      "scope": "FilePens.load",
+      "operation": "raw-method:read_text",
+      "reason": "Reads the saved board pens. App preference file outside any library; never document content or private storage."
+    },
+    {
+      "module": "features.notes_library.better_canvas.pens",
+      "scope": "FilePens.save",
+      "operation": "raw-call:commonUtils.persistence.atomic_write_json",
+      "reason": "Saves the board pens. App preference file outside any library; never document content or private storage."
+    },
+    {
+      "module": "features.notes_library.graph_cache",
+      "scope": "GraphCache.load",
+      "operation": "raw-method:read_bytes",
+      "reason": "Reads the disposable library graph cache from the user cache folder (ordinary local libraries only); rebuilt when missing."
+    },
+    {
+      "module": "features.notes_library.graph_cache",
+      "scope": "GraphCache.save",
+      "operation": "raw-call:commonUtils.persistence.atomic_write_bytes",
+      "reason": "Writes the disposable library graph cache to the user cache folder (ordinary local libraries only); never document content."
     }
   ]
 }

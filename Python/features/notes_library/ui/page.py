@@ -69,11 +69,11 @@ class NotesLibraryPage(DocumentsPage):
         from features.application import registry
         if not registry.is_feature_enabled('notes_library') or self.closing:
             return None
-        from commonUtils.runtime.resources.local import LocalFiles
+        from services.documents.storage import local_document_provider
         path = Path(path)
         try:
             with self.creation_scope(workspace):
-                return self.open_library(lambda: LocalFiles(path), path.name or 'Notes Library')
+                return self.open_library(lambda: local_document_provider(path), path.name or 'Notes Library')
         except (OSError, ValueError, PermissionError) as error:
             qt.QMessageBox.warning(self, 'Open Library', str(error))
 
@@ -109,10 +109,10 @@ class NotesLibraryPage(DocumentsPage):
         name, ok = qt.QInputDialog.getText(window, 'New Notes Library', 'Library folder name:')
         if not ok or not name.strip():
             return None
-        from commonUtils.runtime.resources.local import LocalFiles
+        from services.documents.storage import local_document_provider
         from features.notes_library.notes import create_library
         try:
-            folder = create_library(LocalFiles(Path(location)), '', name)
+            folder = create_library(local_document_provider(Path(location)), '', name)
         except (OSError, ValueError, PermissionError) as error:
             qt.QMessageBox.warning(window, 'New Notes Library', str(error))
             return None
