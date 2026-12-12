@@ -247,6 +247,27 @@ class MobileRoutes(Routes):
             self.folders.forget(destination, route)
         if removed:
             self._selection_returns[destination] = self.body(destination)
+            self.reveal(destination)
+
+    def reveal(self, destination):
+        """Let the page Back returned to refresh itself (``_on_revealed``)."""
+        screens = self.screens[destination]
+        if not screens:
+            return
+        hooks = [child._on_revealed for child in screens[-1][1].children if callable(getattr(child, '_on_revealed', None))]
+        if not hooks:
+            return
+        import asyncio
+
+        def run():
+            if self._retired or not self.screens[destination] or self.screens[destination][-1] is not screens[-1]:
+                return
+            for hook in hooks:
+                hook()
+        try:
+            asyncio.get_running_loop().call_soon(run)
+        except RuntimeError:
+            run()
 
     def retire_notes_routes(self, routes):
         library = getattr(self.app, 'vault_browser', None)

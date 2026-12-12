@@ -153,6 +153,17 @@ class SavedDataPageTests(unittest.TestCase):
         self.assertIn('Server-Lib-Calibre 1 reading position', texts)
         self.assertIn('On My Phone 2 graphs · 2 B', texts)
 
+    def test_back_to_the_list_rereads_its_counts(self):
+        from mobile.settings import saved_data
+        saved_data.show(self.app)
+        page = self.shown[-1][0]
+        self.assertIn('On My Phone 2 graphs · 2 B', self.texts())
+        data.delete_all_graphs(self.root)
+        page._on_revealed()
+        self.assertIsNot(self.shown[-1][0], page)
+        self.assertNotIn('On My Phone 2 graphs · 2 B', self.texts())
+        self.assertIn('On My Phone Nothing saved', self.texts())
+
     def test_reset_no_longer_duplicates_reader_history(self):
         from mobile.settings.categories import SettingsCategories
         reset = SettingsCategories(self.app).reset()

@@ -16,6 +16,7 @@ TEST_STAGE = TestStage.REGRESSION
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from types import SimpleNamespace
+import asyncio
 import unittest
 from unittest.mock import Mock, patch
 import toga
@@ -184,6 +185,22 @@ class SettingsNavigationTests(unittest.TestCase):
             self.assertIs(layer.backgroundColor, color)
         for layer in (root._impl.native, panel._impl.native, pane.native):
             self.assertIs(layer.backgroundColor, color)
+
+    def test_back_lets_the_revealed_page_refresh_itself(self):
+        import toga
+        routes = self.app.routes
+        revealed = []
+        first = toga.Box()
+        first._on_revealed = lambda: revealed.append('first')
+        self.app.show_view(first, destination='settings', route='reveal-first', title='First')
+        self.app.show_view(toga.Box(), destination='settings', route='reveal-second', title='Second')
+        self.app.show_view(first, destination='settings', route='reveal-first', title='First')
+        self.app.loop.run_until_complete(asyncio.sleep(0))
+        self.assertEqual(revealed, ['first'])
+        self.app.show_view(first, destination='settings', route='reveal-first', title='First')
+        self.app.loop.run_until_complete(asyncio.sleep(0))
+        self.assertEqual(revealed, ['first'], 'Showing the top page again is not a return')
+        self.assertTrue(routes.screens['settings'])
 
     def test_matching_route_title_removes_the_heading_row_until_it_is_needed(self):
         from mobile.settings.titles import sync_route_title

@@ -51,9 +51,12 @@ def _destructive_group(actions):
     return group
 
 
-def _show(app, children, *, route, title, subtitle):
-    app.show_view(ConnectionSettingsPage(app, title, subtitle, children),
-                  destination='settings', route=route, title=title)
+def _show(app, children, *, route, title, subtitle, revealed=None):
+    page = ConnectionSettingsPage(app, title, subtitle, children)
+    if revealed is not None:
+        # Back to this page rereads its counts (deletes, new reading).
+        page._on_revealed = revealed
+    app.show_view(page, destination='settings', route=route, title=title)
 
 
 def _refresh_hub(app):
@@ -294,6 +297,6 @@ def show(app, widget=None, status='', **kwargs):
                  _destructive_group([('Delete all saved data…', delete_everything)]),
                  connection_note('Graphs, reading positions and recent files for every location. Your files, '
                                  'settings, bookmarks, favourites and credentials are kept.')]
-    _show(app, children, route=ROUTE, title=TITLE,
+    _show(app, children, route=ROUTE, title=TITLE, revealed=lambda: show(app),
           subtitle='Tap a location to see what Logistics keeps for it and delete it. Deleting saved data never '
                    'changes your files and needs no password.')
