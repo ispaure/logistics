@@ -175,9 +175,10 @@ The tablet needs only Notebooks turned on, not rclone. See
 ## Saved data and caches
 
 Open **Settings → Reset → Saved data & caches** to see every location, grouped as
-**On this device**, **LocalCrypt** and **Other locations**: This device (with all
-its folders and library graphs) and each configured connection, with a line saying
-what it keeps. Tap a location to open its page, which lists its saved graphs,
+**On this device**, **LocalCrypt** and **Other locations**: This device (with every
+folder on the phone or tablet, synced copies included, and library graphs) and each
+configured connection, with a line saying what it keeps. Tap a location to open
+its page, which lists its saved graphs,
 reading positions, bookmarks, recent files, favourites and file name index, with
 switches and **Delete…**. No password is needed, even for a locked location.
 The main page holds the actions for every location: clearing saved positions and

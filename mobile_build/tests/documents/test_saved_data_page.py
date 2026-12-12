@@ -111,6 +111,22 @@ class SavedDataPageTests(unittest.TestCase):
             self.assertIn('Nothing is saved for this location. Reading positions, recent files and graphs appear '
                           'here when you open its documents.', self.texts())
 
+    def test_device_folders_are_not_listed_apart_from_this_device(self):
+        from types import SimpleNamespace
+        from mobile.settings import saved_data
+        snapshot = SimpleNamespace(private_root=self.app.private_root, jobs={}, remote_names=(), crypt_locations=())
+        controller = SimpleNamespace(discovery_snapshot=lambda: snapshot)
+        with patch.object(self.app, 'folder_controller', lambda: controller, create=True), \
+                patch('mobile.folder_hub.hub_entries', return_value=[
+                    ('Server-Lib-Calibre', (), [('Local', ('job', 1))]),
+                    ('Vault', (), [('LocalCrypt', ('crypt', 'Vault'))]), ('Drive', (), [('Remote', ('remote', 'Drive'))])]):
+            self.assertEqual(saved_data.configured_locations(self.app),
+                             [(data.LOCAL, data.DEVICE_LABEL), (data.LOCALCRYPT, 'Vault'), (data.OTHER, 'Drive')])
+            saved_data.show(self.app)
+            self.assertNotIn('Server-Lib-Calibre', self.texts())
+            self.press(data.DEVICE_LABEL)
+            self.assertIn('Includes every folder on this device, synced copies too.', self.texts())
+
     def test_reset_no_longer_duplicates_reader_history(self):
         from mobile.settings.categories import SettingsCategories
         reset = SettingsCategories(self.app).reset()

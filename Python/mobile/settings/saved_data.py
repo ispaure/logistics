@@ -62,7 +62,11 @@ def _refresh_hub(app):
 
 
 def configured_locations(app):
-    """(kind, label) of every location the Folders hub knows, saved data or not."""
+    """(kind, label) of every location the Folders hub knows, saved data or not.
+
+    Folders on this device are one location, This device, rather than rows of
+    their own.
+    """
     found = [(location_data.LOCAL, location_data.DEVICE_LABEL)]
     try:
         from ..folder_hub import hub_entries
@@ -71,7 +75,9 @@ def configured_locations(app):
                                             snapshot.crypt_locations):
             for source, _ in sources:
                 kind = _HUB_KINDS.get(source)
-                if kind is not None and (kind, name) not in found:
+                # Folders kept on this device (synced copies included) are part
+                # of This device; their saved data is listed there.
+                if kind is not None and kind != location_data.LOCAL and (kind, name) not in found:
                     found.append((kind, name))
     except Exception:
         pass  # Saved data is still listed when the hub cannot be read.
@@ -165,6 +171,8 @@ def show_location(app, item, widget=None, status='', **kwargs):
                        'Saved data deleted.', after=lambda done: show_location(app, item, status=done))
         children.append(_destructive_group([('Delete…', delete)]))
         children.append(connection_note('No password is needed, even while this location is locked.'))
+    if item.kind == location_data.LOCAL and item.label == location_data.DEVICE_LABEL:
+        children.append(connection_note('Includes every folder on this device, synced copies too.'))
     _show(app, children, route=LOCATION_ROUTE, title=item.label,
           subtitle=f'{location_data.KIND_TITLES[item.kind]} · {summary_text(item)}')
 
