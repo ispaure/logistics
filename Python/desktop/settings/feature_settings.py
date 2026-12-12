@@ -97,10 +97,12 @@ class FeatureSettingsPanel(qt.QWidget):
     def _describe(self, state):
         labels = {item.name: item.label for item in registry.get_feature_states()}
         lines = [getattr(state, 'description', '')]
-        if state.dependencies:
-            lines.append('Requires: ' + ', '.join(labels.get(name, name) for name in state.dependencies))
-        if state.dependents:
-            lines.append('Used by: ' + ', '.join(labels.get(name, name) for name in state.dependents))
+        # Feature states from older callers may not list their relationships.
+        dependencies, dependents = getattr(state, 'dependencies', ()), getattr(state, 'dependents', ())
+        if dependencies:
+            lines.append('Requires: ' + ', '.join(labels.get(name, name) for name in dependencies))
+        if dependents:
+            lines.append('Used by: ' + ', '.join(labels.get(name, name) for name in dependents))
         self.summary.setText('\n'.join(line for line in lines if line))
         self.summary.setVisible(bool(self.summary.text()))
 

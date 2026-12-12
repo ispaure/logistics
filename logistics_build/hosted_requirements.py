@@ -26,9 +26,9 @@ REQUIRED = {
 # Update deliberately alongside a workflow change; unknown contracts never adopt.
 PUSH_DEFAULTS = {
     'archive-platform-checks.yml': dict(family='validate', targets=('macos', 'linux', 'windows'),
-        sha256='89f8a2d14deb12bd3c77af62122e19a721e1eb09054a5d7d12f08713bc7d6eee'),
+        sha256='8cf04d36bc91c1958f5cfb8ffeeea968367271a0f0764f6f2740d6f1efe7a7bc'),
     'mobile-build.yml': dict(family='mobile-build', targets=('ios', 'android'),
-        sha256='1244b3432f1440814fba0834e15c450ebc37bffd0c18c8c67faa52423ff7d494'),
+        sha256='cd94096c368dc30928b2a71644e4f81a92e42551e1f7ac628389613e0e484062'),
     'mobile-runtime.yml': dict(family='mobile-runtime', targets=('ios', 'android'),
         sha256='bb4f4afb774ae96018b47e6443a3da81806b4b3caa797e6ffda0194e154a3542'),
 }
