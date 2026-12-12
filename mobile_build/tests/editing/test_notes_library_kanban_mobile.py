@@ -6,7 +6,7 @@ from unittest import TestCase
 from unittest.mock import AsyncMock, patch
 
 from commonUtils.testing.stages import TestStage
-from features.notes_library.kanban import NEW_KANBAN
+from features.notes_library.kanban.board import NEW_KANBAN
 from mobile.obsidian import open_vault
 from mobile_build.tests.support import notes as fixtures
 

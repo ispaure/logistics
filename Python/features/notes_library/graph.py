@@ -36,7 +36,7 @@ def template():
 
 
 def graph_html(
-    token, active=None, *, dark=None, reduced=False, mobile=False
+    token, active=None, *, dark=None, reduced=False, mobile=False, host_chrome=False
 ):
     theme = "auto" if dark is None else "dark" if dark else "light"
     return (
@@ -44,6 +44,9 @@ def graph_html(
         .replace("GRAPH_TOKEN", token)
         .replace("GRAPH_THEME", theme)
         .replace("GRAPH_LAYOUT", "mobile" if mobile else "desktop")
+        # True: the host draws the whole header. "filter": the host draws
+        # history, title and panel buttons; the page keeps only its filter.
+        .replace("GRAPH_CHROME", "host" if host_chrome is True else host_chrome or "page")
         .replace("GRAPH_REDUCED", json.dumps(bool(reduced)))
         .replace(
             "GRAPH_ACTIVE",
@@ -88,6 +91,7 @@ class GraphFeed:
         self._restart = self._timeline = False
         self._text = self._scopes = False
         self._admitted = frozenset()
+        self._layout = None  # Settled positions waiting to be saved.
         self._release = getattr(library.provider, "acquire", lambda: lambda: None)()
         library.connection_index.watch(self.wake)
         self.thread = Thread(target=self._run, name="Notes graph index", daemon=True)
@@ -122,6 +126,22 @@ class GraphFeed:
             if kind == "timeline":
                 self._timeline = True
         self.wake.set()
+
+    def remember_layout(self, positions):
+        """Keep the view's settled positions for the next open (saved off the UI thread)."""
+        if not isinstance(positions, dict) or len(positions) > 200000:
+            return
+        positions = {key: [float(value[0]), float(value[1])] for key, value in positions.items()
+                     if isinstance(key, str) and isinstance(value, list) and len(value) == 2
+                     and all(isinstance(v, (int, float)) and v == v and abs(v) < 1e7 for v in value)}
+        with self._lock:
+            self._layout = positions
+        self.wake.set()
+
+    def _save_cache(self, cache):
+        with self._lock:
+            positions, self._layout = self._layout, None
+        cache.save(positions=positions)
 
     def close(self):
         self.stopped.set()
@@ -207,8 +227,16 @@ class GraphFeed:
         self._send("progress", dict(phase=phase, **counts))
 
     def _run(self):
+        from .graph_cache import GraphCache
+
         catalog, generation, text_ready, scopes_ready = None, None, False, False
+        cache = GraphCache(self.library)
         try:
+            # Saved metadata lets unchanged notes skip reading; saved positions
+            # let the graph reopen in its last arrangement.
+            positions = cache.load()
+            if positions:
+                self._send("positions", positions)
             while not self.cancelled():
                 with self._lock:
                     refresh, self._refresh = self._refresh, False
@@ -231,6 +259,8 @@ class GraphFeed:
                     and scopes_requested == scopes_ready
                     and catalog is not None
                 ):
+                    if self._layout is not None:
+                        self._save_cache(cache)
                     self.wake.wait(0.25)
                     self.wake.clear()
                     continue
@@ -292,6 +322,9 @@ class GraphFeed:
                                 "complete",
                                 {"bodies": text_ready, "scopes": scopes_ready},
                             )
+                            if rescan or edits:
+                                # Persist freshly read metadata for the next open.
+                                self._save_cache(cache)
                         if timeline:
                             self._send("timeline", self.chronology(catalog))
                 except OperationCancelled:
@@ -324,6 +357,11 @@ class GraphFeed:
             except OperationCancelled:
                 pass
         finally:
+            if self._layout is not None and catalog is not None:
+                try:
+                    self._save_cache(cache)
+                except Exception:
+                    log.exception("Notes graph cache was not saved")
             with self._lock:
                 self._output.clear()
                 self._admitted = frozenset()

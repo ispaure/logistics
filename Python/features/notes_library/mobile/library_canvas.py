@@ -2,6 +2,7 @@
 
 import asyncio
 import json
+import posixpath
 from threading import Event
 from uuid import uuid4
 
@@ -12,10 +13,11 @@ from commonUtils.ui.native.inline_html import set_inline_html
 from services.documents.mobile_views import retire_webview
 from services.documents.storage import DocumentResource
 from services.worker_retirement import drain_worker
-from ..canvas_runtime import canvas_snapshot, query, serialize, validate_canvas
-from ..canvas_surface import canvas_html, script
-from ..json_canvas import CanvasSource
-from ..notes import MAX_NOTE
+from ..better_canvas.pens import PreferencePens
+from ..canvas.runtime import canvas_snapshot, editor_options, query, save_canvas, serialize
+from ..canvas.surface import canvas_html, script
+from ..canvas.json_canvas import CanvasSource
+from ..notes import MAX_NOTE, document_limit
 from ..preparation import PreparedDocument
 from .preparation import read_prepared
 
@@ -56,7 +58,7 @@ class LibraryCanvas:
             result = PreparedDocument(path, cls.kind)
             try:
                 result.resource = DocumentResource(
-                    browser.provider, path, max_bytes=MAX_NOTE
+                    browser.provider, path, max_bytes=document_limit(path)
                 )
                 data = result.resource.read(cancelled=cancelled)
                 result.snapshot = canvas_snapshot(data, browser.provider.root / path)
@@ -78,9 +80,31 @@ class LibraryCanvas:
     def active(self):
         return not self.closed and self.browser.valid()
 
+    def canvas_commands(self):
+        """Note actions entries: the same board commands as the desktop menus."""
+        def run(name, value=None):
+            async def command(widget=None, **kwargs):
+                if self.active() and self.ready:
+                    await self.call("command", name, value)
+            return command
+        board = getattr(self.snapshot, "container", False)
+        writable = self.browser.library.writable
+        actions = [("Fit canvas", run("fit")), ("Jump to card…", run("jump"))]
+        if writable:
+            actions[:0] = [("Add card…", run("add"))]
+            if board:
+                actions[1:1] = [("Draw", run("draw")), ("Import files into board…", run("import")),
+                                ("Move selected to library…", run("promote"))]
+        return actions
+
     def loaded(self, widget=None, url=None, **kwargs):
         if self.active() and not self.ready and url != "about:blank":
             self.browser.host.loop.create_task(self.start_board())
+
+    def pens(self):
+        """Saved board pens, kept in the app preferences when the host has them."""
+        preferences = self.browser.host.preferences()
+        return PreferencePens(preferences) if preferences is not None else None
 
     async def start_board(self):
         # WebKit can finish the placeholder page while the actual inline
@@ -89,8 +113,11 @@ class LibraryCanvas:
             if not self.active() or self.ready:
                 return
             try:
+                options = editor_options(self.snapshot, self.browser.library, self.path)
+                pens = self.pens()
+                options["pens"] = pens.load() if pens else []
                 ok = await self.call("start", self.source.projection(),
-                                     self.browser.library.writable, self.token, True)
+                                     self.browser.library.writable, self.token, True, options)
             except (OSError, ValueError, RuntimeError):
                 ok = False
             if self.active():
@@ -143,6 +170,7 @@ class LibraryCanvas:
                             request,
                             visible=self.browser.host.folder_visible,
                             cancelled=lambda: not self.active(),
+                            snapshot=self.snapshot,
                         )
                         if not self.active() or self.browser.embedded is not self:
                             return
@@ -150,8 +178,15 @@ class LibraryCanvas:
                             await self.browser.open_note(args[0], fragment=args[1])
                         elif action == "url":
                             self.browser.host.open_external(args[0])
+                        elif action == "pens":
+                            pens = self.pens()
+                            if pens:
+                                pens.save(args[0])
                         else:
                             await self.call(action, *args)
+                            if action in ("promoted", "boardCreated"):
+                                self.browser.refresh_library_indexes(
+                                    posixpath.join(self.browser.library.root, args[1]))
             except (OSError, ValueError, OperationCancelled) as error:
                 if self.active():
                     self.browser.notice.text = str(error)
@@ -182,12 +217,9 @@ class LibraryCanvas:
 
             def write():
                 data, version = serialize(source, snapshot, raw)
-                resource.save(
-                    data,
-                    validate=validate_canvas,
-                    cancelled=lambda: cancel.is_set() or not self.active(),
-                )
-                return canvas_snapshot(data, snapshot.path), version
+                data = save_canvas(resource, snapshot, data,
+                                   cancelled=lambda: cancel.is_set() or not self.active())
+                return canvas_snapshot(data, snapshot.path, previous=snapshot), version
 
             worker = self.worker = asyncio.create_task(asyncio.to_thread(write))
             try:

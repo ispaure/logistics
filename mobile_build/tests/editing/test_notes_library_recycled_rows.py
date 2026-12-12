@@ -129,7 +129,7 @@ class RecycledNotesRowsTests(unittest.TestCase):
             rows = owner.rows
             first, second = 'Vault/Plan.md', 'Vault/Projects/Plan.MD'
             self.assertEqual({row.path: row.title for row in rows.children}, {
-                first: 'Plan.md · Library root', second: 'Plan.MD · Projects',
+                first: 'Plan.md · Top level', second: 'Plan.MD · Projects',
             })
 
             visible = owner.host.folder_visible

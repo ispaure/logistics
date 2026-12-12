@@ -17,11 +17,29 @@ def create_page(parent=None):
     return NotesLibraryPage(parent)
 
 
+def _document_launchers():
+    """Canvas, Better Canvas and base documents in the app-wide New / Open chooser."""
+    from functools import partial
+    from features.contributions import DocumentLauncherContribution
+
+    def launch(action, kind, parent):
+        from .ui import standalone_document
+        return getattr(standalone_document, action)(kind, parent)
+
+    return [DocumentLauncherContribution(kind, name, partial(launch, 'open_format', kind), 'notes_library', order,
+                                         partial(launch, 'new_format', kind), description)
+            for kind, name, order, description in (
+                ('canvas', 'Canvas', 22, 'Arrange cards, files and links on an open board.'),
+                ('bettercanvas', 'Better Canvas', 23, 'A board that keeps its notes and files inside one package.'),
+                ('base', 'Base', 24, 'Table views of notes and their properties.'))]
+
+
 def register():
     from features.contributions import Feature, PageContribution, FolderFeatureContribution
     from .notes_actions import available, actions
     return Feature(id='notes_library', label='Notes Library', optional_requires=('notebooks', 'rclone', 'images', 'pdf'),
         pages=[PageContribution('Notes Library', 'notes_library.workspace', create_page,
             order=17, navigation_icon='notes_library', launch_description=FEATURE_DESCRIPTION)],
+        document_launchers=_document_launchers(),
         folder_features=[FolderFeatureContribution('Notes Library', available, actions,
             order=5, supports_private_folders=True)])

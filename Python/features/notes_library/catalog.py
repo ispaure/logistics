@@ -16,7 +16,7 @@ from services.documents.storage import DocumentResource
 
 from .library_files import search
 from .link_policy import AmbiguousLink, resolve_link
-from .notes import MARKDOWN, MAX_NOTE, operation
+from .notes import CANVAS, MARKDOWN, MAX_NOTE, document_limit, operation
 
 TAG = re.compile(r"(?<![\w#/])#([\w/-]+)", re.UNICODE)
 MAX_ENTRIES = 10000
@@ -139,10 +139,10 @@ def markdown_metadata(text):
 
 
 def canvas_content(library, path, cancelled):
-    from .json_canvas import canvas_index
+    from .canvas.json_canvas import canvas_index
 
     with DocumentResource(
-        library.provider, path, max_bytes=MAX_NOTE, independent=False
+        library.provider, path, max_bytes=document_limit(path), independent=False
     ) as resource:
         data = resource.read(cancelled=cancelled)
     try:
@@ -307,7 +307,7 @@ class Catalog:
         library = self.library
         suffix = PurePosixPath(path).suffix.lower()
         note = {}
-        if suffix in MARKDOWN or (self.include_embeds and suffix == ".canvas"):
+        if suffix in MARKDOWN or (self.include_embeds and suffix in CANVAS):
             note = library.connection_index.note(
                 library, path, entry=entry, cancelled=cancelled
             )
@@ -375,7 +375,7 @@ class Catalog:
             kind="note"
             if suffix in MARKDOWN
             else "canvas"
-            if suffix == ".canvas"
+            if suffix in CANVAS
             else "attachment",
             links=tuple(sorted(outgoing)),
             unresolved=tuple(sorted(unresolved)),

@@ -381,8 +381,21 @@ class NotesLibraryDesktopTests(QtTestCase):
                                      panel.rows.visualItemRect(panel.rows.item(1)).top()), 1)
             panel.rows.drop_slot = None
             panel.rows.viewport().update()
-            menu = panel.entry_buttons[panel.selected].menu()
-            panel.entry_menu(panel.selected, menu)
+            from features.notes_library.ui.playlist_panel import actions_rect
+            self.assertFalse(any(panel.rows.itemWidget(panel.rows.item(row)) for row in range(panel.rows.count())))
+            opened = window.history[window.index]
+            with patch.object(panel, 'show_entry_actions') as show_actions:
+                QTest.mouseClick(panel.rows.viewport(), qt.Qt.MouseButton.LeftButton,
+                                 pos=actions_rect(panel.rows.visualItemRect(panel.rows.item(0))).center())
+                show_actions.assert_called_once()
+                self.assertEqual(show_actions.call_args.args[0], panel.rows.item(0).data(qt.Qt.ItemDataRole.UserRole))
+                panel.rows.setCurrentRow(0)
+                panel.rows.setFocus()
+                QTest.keyClick(panel.rows, qt.Qt.Key.Key_F10, qt.Qt.KeyboardModifier.ShiftModifier)
+                self.wait_until(lambda: show_actions.call_count == 2)
+            self.assertEqual(window.history[window.index], opened)
+            panel.rows.setCurrentRow(1)
+            menu = panel.entry_actions(panel.selected)
             self.assertEqual([action.text() for action in menu.actions()],
                              ['Move up', 'Move down', 'Repair reference…', 'Remove entry'])
             menu.actions()[0].trigger()
@@ -398,12 +411,10 @@ class NotesLibraryDesktopTests(QtTestCase):
             with patch.object(picker, 'choose_resource', return_value=ResourceChoice(
                 window.provider, 'Moved.md', lambda: None
             )):
-                menu = panel.entry_buttons[panel.selected].menu()
-                panel.entry_menu(panel.selected, menu)
+                menu = panel.entry_actions(panel.selected)
                 menu.actions()[2].trigger()
             self.wait_until(lambda: panel.rows.item(1).text() == 'Moved.md')
-            menu = panel.entry_buttons[panel.selected].menu()
-            panel.entry_menu(panel.selected, menu)
+            menu = panel.entry_actions(panel.selected)
             menu.actions()[3].trigger()
             self.wait_until(lambda: panel.rows.count() == 1)
             with patch.object(qt.QInputDialog, 'getText', return_value=('Evening', True)):
@@ -678,7 +689,7 @@ class NotesLibraryDesktopTests(QtTestCase):
             self.assertEqual((root / 'Moved folder/Moved folder.md').read_text(), '# Landing')
             self.assertEqual(window.folder_pages['Moved folder'], 'Moved folder/Moved folder.md')
             self.assertFalse((root / 'Moved folder/Nested.md').exists())
-            self.assertFalse(window.items[window.library.root].flags() & qt.Qt.ItemFlag.ItemIsEditable)
+            self.assertNotIn(window.library.root, window.items)
             window.close()
 
     def test_inline_rename_cancel_invalid_name_and_collision_keep_original(self):
@@ -855,7 +866,7 @@ class NotesLibraryDesktopTests(QtTestCase):
             self.assertEqual(window.file_preview.browser.pixmap.size(), qt.QSize(40, 80))
             window.close()
 
-    def test_tree_drop_moves_nested_file_to_visible_library_root(self):
+    def test_tree_drop_on_empty_space_moves_nested_file_to_top_level(self):
         from types import SimpleNamespace
         with self.temporary_directory() as directory:
             root = Path(directory)
@@ -865,10 +876,12 @@ class NotesLibraryDesktopTests(QtTestCase):
             window.items['Nested'].setExpanded(True)
             self.wait_until(lambda: not window.progress.busy)
             window.tree.setCurrentItem(window.items['Nested/Move.md'])
-            root_item = window.items[window.library.root]
-            self.assertEqual(root_item.text(0), 'Library root')
+            # The library folder itself is never a row; its entries are the top level.
+            self.assertNotIn(window.library.root, window.items)
+            self.assertEqual(window.tree.topLevelItem(0).text(0), 'Nested')
+            self.assertIsNone(window.tree.itemAt(4, window.tree.viewport().height() - 4))
             event = SimpleNamespace(ignore=lambda: None, source=lambda: window.tree,
-                position=lambda: qt.QPointF(window.tree.visualItemRect(root_item).center()))
+                position=lambda: qt.QPointF(4, window.tree.viewport().height() - 4))
             window.tree.dropEvent(event)
             self.wait_until(lambda: not window.progress.busy)
             self.assertEqual((root / 'Move.md').read_text(), '# Preserve me')
@@ -1576,7 +1589,7 @@ class NotesLibraryDesktopTests(QtTestCase):
                 self.wait_until(lambda:not window.progress.busy)
                 self.assertIn(window,host.records)
                 self.assertIsNotNone(window.search)
-                self.assertEqual(window.items[window.library.root].childCount(),3)
+                self.assertEqual(window.tree.topLevelItemCount(),3)
                 child=window.open_note('Home.md');self.wait_until(lambda:not child.progress.busy and child.index >= 0)
                 self.assertIn('Home',child.viewer.browser.toPlainText())
                 child=window.open_note('Nested/Next.md');self.wait_until(lambda:not child.progress.busy and child.index >= 0)

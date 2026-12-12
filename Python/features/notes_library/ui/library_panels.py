@@ -156,6 +156,10 @@ class LibraryPanels(LibraryConnections):
         for tree in (self.tree, *(state['search_results'] for state in self._search_interfaces)):
             tree.setContextMenuPolicy(qt.Qt.ContextMenuPolicy.CustomContextMenu)
             tree.customContextMenuRequested.connect(lambda point, tree=tree: self.file_actions(tree, point))
+            # Shift+F10 opens the same actions menu for the selected entry.
+            shortcut = qt.QShortcut(qt.QKeySequence('Shift+F10'), tree)
+            shortcut.setContext(qt.Qt.ShortcutContext.WidgetWithChildrenShortcut)
+            shortcut.activated.connect(lambda tree=tree: self.selected_file_actions(tree))
 
     def remember_search_interface(self):
         state = self._search_interfaces[self._search_scope]
@@ -394,6 +398,16 @@ class LibraryPanels(LibraryConnections):
                 return
             self.reveal_folder(path, frame=True)
 
+    def show_in_files(self, path):
+        """Select a file in Files, opening the folders above it (Show in Files on a board card)."""
+        if self.library is None or self.locked or self.closing:
+            return
+        try:
+            path = self.library.contained(path)
+        except ValueError:
+            return
+        self.reveal_folder(path)
+
     def panel_changed(self):
         self.cancel_aux()
         if self.panel_tabs.currentWidget() is self.calendar_panel:
@@ -438,17 +452,19 @@ class LibraryPanels(LibraryConnections):
         elif not self.library.supports('create'):
             self.calendar_notice.setText('This library is read-only. Choose a day with an existing note.')
         elif qt.QMessageBox.question(self, 'Create daily note?',
-                'Create ' + key + '.md in the Notes Library root?',
+                'Create ' + key + '.md at the top level of the library?',
                 qt.QMessageBox.StandardButton.Yes | qt.QMessageBox.StandardButton.No,
                 qt.QMessageBox.StandardButton.No) == qt.QMessageBox.StandardButton.Yes:
             self.mutate(lambda cancelled: self.library.create(key, self.library.root, cancelled=cancelled), created=True)
 
-    def selected_file_actions(self):
-        item = self.tree.currentItem()
+    def selected_file_actions(self, tree=None):
+        tree = tree or self.tree
+        item = tree.currentItem()
         if item is None:
             self.viewer.status.setText('Select a file or folder first.')
             return
-        self.file_actions(self.tree, self.tree.visualItemRect(item).center())
+        tree.scrollToItem(item)
+        self.file_actions(tree, tree.visualItemRect(item).center())
 
     def file_actions(self, tree, point):
         if self.library is None or self.progress.busy or self.locked:

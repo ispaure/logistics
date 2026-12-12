@@ -26,7 +26,7 @@ from toga.style import Pack
 from toga.style.pack import COLUMN, ROW, CENTER
 from features.notes_library.notes import NotesLibrary, MARKDOWN, document_kind
 from features.notes_library import library_files
-from ..notes import breadcrumb_folders
+from ..notes import GRAPH_ENTRY, GRAPH_TITLE, breadcrumb_folders
 from ..navigation import MutationResult
 from commonUtils.runtime.operations import OperationCancelled
 from commonUtils.search.names import search_terms
@@ -89,6 +89,8 @@ class NotesHost:
     playlist_speech: Callable = None
     file_actions: Callable = lambda owner, row: ()
     hold_document: Callable = lambda provider, path, **options: lambda: None
+    # The app preferences (values/save), for per-device choices such as saved board pens.
+    preferences: Callable = lambda: None
 
 
 from .library_file_forms import LibraryFileForms
@@ -176,7 +178,7 @@ class VaultBrowser(LibraryFileForms, LibraryPanels):
         self.sidebar.opening_swipes_enabled = lambda: (
             self.web.parent is not self.article
             and not getattr(self.embedded, 'owns_document_swipes', False)
-            and not getattr(getattr(self, 'file_action_view', None), '_graph_canvas', False)
+            and getattr(self, 'graph', None) is None
         )
         self.sidebar.open_links = lambda: host.loop.create_task(self.show_links(toggle=False))
         self.sidebar.on_close = self.cancel_links
@@ -260,7 +262,8 @@ class VaultBrowser(LibraryFileForms, LibraryPanels):
         self.view._workspace_menu_button = self.menu
         self.view._native_reader_toolbar = self.toolbar
         self.view._native_reader_title = (
-            lambda: (PurePosixPath(self.path).name if self.path and
+            lambda: (GRAPH_TITLE if self.graph_showing else
+                     PurePosixPath(self.path).name if self.path and
                      getattr(self.embedded, 'kind', None) != 'notebook' else self.library_title)
         )
         from services.documents.storage import display_path
@@ -399,10 +402,22 @@ class VaultBrowser(LibraryFileForms, LibraryPanels):
     async def _open_note(self, path, *, remember, fragment='', resolve_link=False, search_return=None):
         if not self.valid():
             return False
+        if path == GRAPH_ENTRY:
+            return self.open_graph(remember=remember)
+        leaving_graph = self.graph is not None
+        if leaving_graph:
+            # Restore the replaced page first; a failed open keeps it showing.
+            # The graph stays in history, so Back returns to it.
+            self.graph.close(navigating=True)
         side = self.sidebar.side
         epoch = self.document.cancel_open()
         opened = await self.document.open_note(path, epoch=epoch, remember=remember, fragment=fragment, resolve_link=resolve_link)
         if not opened or not self.document.accepts(epoch):
+            if (leaving_graph and 0 < self.history_index < len(self.history)
+                    and self.history[self.history_index] == GRAPH_ENTRY):
+                # The restored page is current again; the graph is Forward.
+                self.history_index -= 1
+                self.graph_closed()
             return False
         if side is not None and self.path is not None:
             self._document_return_side = None if side == 'files' and self.sidebar.expanded else side
@@ -428,6 +443,36 @@ class VaultBrowser(LibraryFileForms, LibraryPanels):
         self.refresh_chrome()
         self.host.render()
 
+    @property
+    def graph_showing(self):
+        graph = getattr(self, 'graph', None)
+        return graph is not None and graph.showing
+
+    def graph_shown(self):
+        """The graph is the current history entry: show its header."""
+        self.title.text = GRAPH_TITLE
+        self.sync_history_buttons()
+        self.up_button.enabled = False
+        self.notice.text = ''
+        self.refresh_reader_actions()
+        self.refresh_chrome()
+        self.host.render()
+
+    def graph_closed(self):
+        if not self.valid():
+            return
+        self.title.text = (fill(PurePosixPath(self.path).name, width=28) if self.path
+                           else 'Choose a Markdown note')
+        self.sync_history_buttons()
+        self.up_button.enabled = self.path is not None
+        self.refresh_reader_actions()
+        self.refresh_chrome()
+        self.host.render()
+
+    def sync_history_buttons(self):
+        self.back_button.enabled = self.history_index > 0
+        self.forward_button.enabled = self.history_index < len(self.history) - 1
+
     def refresh_chrome(self):
         if not hasattr(self, 'secondary'):
             return
@@ -439,7 +484,7 @@ class VaultBrowser(LibraryFileForms, LibraryPanels):
         """Keep panel controls in the title bar and document actions below it.
 
         Every format shares the same title row. Embedded notebooks expose their
-        commands through the Note actions menu and the canvas tool dock, so
+        commands through the Note actions menu and the canvas toolbar row, so
         extra title buttons never push the row out of the Duo top band.
         """
         return [] if self.host.apple else [self.links_button]
@@ -450,6 +495,17 @@ class VaultBrowser(LibraryFileForms, LibraryPanels):
             [{'path': folder, 'directory': True} for folder in folders], cancelled=cancelled)
 
     def refresh_breadcrumbs(self):
+        if self.graph_showing:
+            # The graph has no folder trail; its title stands alone.
+            key = (GRAPH_ENTRY, self._breadcrumb_width)
+            if key != self._breadcrumb_key:
+                self._breadcrumb_key = key
+                self.breadcrumb_scroll.cancel_pending_end()
+                self.breadcrumbs.clear()
+                label = toga.Label(GRAPH_TITLE, style=Pack(font_size=self.breadcrumb_font, margin_left=6, margin_right=6))
+                self.host.presentation.surface(label, radius=0, background='transparent', foreground='text')
+                self.breadcrumbs.add(label)
+            return
         if not self.path:
             self.breadcrumb_scroll.cancel_pending_end()
             self.breadcrumbs.clear()
@@ -585,6 +641,8 @@ class VaultBrowser(LibraryFileForms, LibraryPanels):
                     ('Edit YAML…', self.embedded.edit_yaml)])
             elif getattr(self.embedded, 'kind', None) == 'text':
                 actions.append(('Find / replace…', self.embedded.show_find))
+            elif getattr(self.embedded, 'kind', None) == 'canvas':
+                actions.extend(self.embedded.canvas_commands())
         if self.path is not None and PurePosixPath(self.path).suffix.lower() in MARKDOWN:
             if self.host.add_attachment is not None:
                 from services.documents.authoring.media_attachments import LABEL
@@ -878,6 +936,7 @@ class VaultBrowser(LibraryFileForms, LibraryPanels):
     def render_tree(self, *, reveal=None, preserve_viewport=False, center=False):
         if not self.valid():
             return
+        self.sync_folder_toggle()
         self.cancel_tree_render()
         if getattr(self, 'panel_tab', 'Files') not in ('Files', 'Search'):
             return
@@ -913,8 +972,10 @@ class VaultBrowser(LibraryFileForms, LibraryPanels):
             return self.return_to_search
         if self._document_return_side is not None:
             return self.return_to_browsing
-        if self.path is not None and self.history_index > 0:
+        if (self.path is not None or self.graph_showing) and self.history_index > 0:
             return self.previous_note
+        if self.graph_showing:
+            return self.graph.back
         return None
 
     def return_to_browsing(self):
@@ -950,6 +1011,8 @@ class VaultBrowser(LibraryFileForms, LibraryPanels):
         return True
 
     def clear_document(self):
+        if getattr(self, 'graph', None) is not None:
+            self.graph.close(restore=False)
         path = self.document.clear()
         self.article.clear()
         self.article.add(self.welcome)
@@ -1049,7 +1112,7 @@ class VaultBrowser(LibraryFileForms, LibraryPanels):
             accessible_name(button, str(relative))
             rows.add(button)
             if names[relative.name.casefold()] > 1:
-                parent = str(relative.parent) if relative.parent != PurePosixPath('.') else 'Library root'
+                parent = str(relative.parent) if relative.parent != PurePosixPath('.') else 'Top level'
                 hint = toga.Label(parent, style=Pack(font_size=self.breadcrumb_font, margin_left=12, margin_bottom=6))
                 self.host.presentation.surface(hint, radius=0, foreground='muted', background='transparent',
                                                outlined=False)

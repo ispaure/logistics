@@ -334,6 +334,11 @@ class MobileRoutes(Routes):
                 if self.guard():
                     chooser.return_to_name()
                 return True
+        graph = getattr(library, 'graph', None)
+        if graph is not None and contains(body, graph.view):
+            # The graph replaces the article's page; Back shows that page again.
+            graph.back()
+            return True
         if library is not None and contains(self.body(), getattr(library, 'file_action_view', None)):
             if not self.guard():
                 return True

@@ -14,7 +14,13 @@ from commonUtils.ui import pyside as qt
 from features.notes_library.notes import NotesLibrary, operation
 from .library_panels import LibraryPanels, FolderPageTree
 from ..navigation import PathChange, MutationResult
+
+# Rows inside a board in Files carry the stored member they show.
+BOARD_MEMBER_ROLE = qt.Qt.ItemDataRole.UserRole + 7
 from .document import DocumentPresentation
+
+# Expand all lists unloaded folders sequentially; bound remote libraries.
+EXPAND_ALL_FOLDER_LOADS = 200
 
 
 class NotesNameDelegate(qt.QStyledItemDelegate):
@@ -108,26 +114,24 @@ class NotesLibraryWindow(LibraryPanels, DocumentPresentation, qt.QMainWindow):
         self.new_folder_button = qt.QToolButton()
         self.collapse_button = qt.QToolButton()
         for button, icon, label in ((self.new_note_button, 'file_add', 'New document'),
-                                    (self.new_folder_button, 'folder_add', 'New folder'),
-                                    (self.collapse_button, 'collapse', 'Collapse all folders')):
+                                    (self.new_folder_button, 'folder_add', 'New folder')):
             set_painted_icon(button, ActionArtwork, icon)
             button.setAccessibleName(label)
             button.setToolTip(label)
-        self.collapse_button.clicked.connect(self.tree.collapseAll)
-        self.rename_button = qt.QPushButton('Rename…')
-        self.rename_button.setFlat(True)
-        self.file_actions_button = qt.QToolButton()
-        self.file_actions_button.setText('…')
-        self.file_actions_button.setAccessibleName('Selection actions')
-        self.file_actions_button.setToolTip('Actions for the selected file or folder')
-        self.file_actions_button.clicked.connect(self.selected_file_actions)
+        self.folder_toggle_mode = None
+        self.expand_queue = []
+        self.collapse_button.clicked.connect(self.toggle_folders)
+        self.tree.itemExpanded.connect(lambda item: self.sync_folder_toggle())
+        self.tree.itemCollapsed.connect(lambda item: self.sync_folder_toggle())
+        self.sync_folder_toggle()
         self.new_note_button.clicked.connect(self.new_note)
         self.new_folder_button.clicked.connect(lambda: self.new_entry(folder=True))
-        self.rename_button.clicked.connect(self.rename_entry)
-        for button in (self.new_note_button, self.new_folder_button, self.collapse_button, self.rename_button, self.file_actions_button):
+        for button in (self.new_note_button, self.new_folder_button, self.collapse_button):
             note_controls.addWidget(button)
         note_controls.addStretch()
-        self.note_controls.setVisible(not remote)
+        # Remote libraries browse without editing; folder and graph views stay.
+        for button in (self.new_note_button, self.new_folder_button):
+            button.setVisible(not remote)
         side.addWidget(self.note_controls)
         self.file_listing_status = qt.QLabel()
         self.file_listing_status.setWordWrap(True)
@@ -178,7 +182,15 @@ class NotesLibraryWindow(LibraryPanels, DocumentPresentation, qt.QMainWindow):
         self.progress.start(initial, message='Opening Notes Library…')
         self.tree.setEnabled(False)
         self.viewer.setEnabled(False)
+        from .library_commands import install_library_menus
+        install_library_menus(self)
 
+    def refresh_commands(self):
+        """Rebuild menus and shortcuts for the library and the document in front."""
+        menus = getattr(self, 'command_menus', None)
+        from shiboken6 import isValid
+        if menus is not None and isValid(self):
+            menus.rebuild()
 
     def refresh_document_entries(self):
         self.refresh_entry_icons()
@@ -189,10 +201,27 @@ class NotesLibraryWindow(LibraryPanels, DocumentPresentation, qt.QMainWindow):
 
     def showEvent(self, event):
         super().showEvent(event)
+        if not getattr(self, 'side_fitted', False):
+            # Sizes set before the window has its real width are scaled up
+            # with it, so size the side panel once the window is laid out.
+            self.side_fitted = True
+            qt.QTimer.singleShot(0, self.fit_side_panel)
         if self.library is not None and not self.locked:
             from ..library_files import focus
             focus(self.library)
         self.refresh_connections()
+
+    def fit_side_panel(self):
+        """Open the side panel just wide enough for its Files/Search/Calendar/Playlist row."""
+        from shiboken6 import isValid
+        if not isValid(self) or not self.panel_tabs.isVisible():
+            return
+        sizes = self.split.sizes()
+        width = max(self.panel_tabs.minimumSizeHint().width(), self.panel_tabs.tabBar().sizeHint().width())
+        if sizes[0] > width:
+            sizes[1] += sizes[0] - width
+            sizes[0] = width
+            self.split.setSizes(sizes)
 
     def hideEvent(self, event):
         if self.library is not None:
@@ -222,10 +251,104 @@ class NotesLibraryWindow(LibraryPanels, DocumentPresentation, qt.QMainWindow):
         path, directory = item.data(0, qt.Qt.ItemDataRole.UserRole)
         if directory and path not in self.loaded:
             self.list_folder(path)
+        elif not directory and path.lower().endswith('.bettercanvas') and not item.childCount():
+            self.list_board(item, path)
+
+    def list_board(self, item, path):
+        """A board opens like a folder in Files, listing its notes and files."""
+        from ..better_canvas.package import board_contents
+        try:
+            rows = board_contents(self.library, path)
+        except (OSError, ValueError) as error:
+            rows, message = [], str(error)
+        else:
+            message = 'Nothing stored in this board yet.'
+        if not rows:
+            empty = qt.QTreeWidgetItem([message])
+            empty.setFlags(qt.Qt.ItemFlag.NoItemFlags)
+            item.addChild(empty)
+            return
+        for member, label in rows:
+            child = qt.QTreeWidgetItem([label])
+            child.setData(0, qt.Qt.ItemDataRole.UserRole, (path, False))
+            child.setData(0, BOARD_MEMBER_ROLE, member)
+            child.setFlags(qt.Qt.ItemFlag.ItemIsSelectable | qt.Qt.ItemFlag.ItemIsEnabled)
+            self.decorate_entry(child, member, False)
+            child.setToolTip(0, PurePosixPath(path).name + ' › ' + label)
+            item.addChild(child)
+
+    def open_board_member(self, board, member):
+        """Show a note or file stored in a board: the board opens (in its own
+        tab, or the tab already showing it) with that card selected."""
+        tabs = getattr(self, 'document_tabs', None)
+        if tabs is None:
+            return self.show_board_member(board, member)
+        child = tabs.open(board)
+        if child is not None:
+            child.show_board_member(board, member, load=False)
+        return child
+
+    def folder_items(self):
+        stack = [self.tree.topLevelItem(i) for i in range(self.tree.topLevelItemCount())]
+        while stack:
+            item = stack.pop()
+            data = item.data(0, qt.Qt.ItemDataRole.UserRole)
+            if data and data[1]:
+                yield item
+                stack.extend(item.child(i) for i in range(item.childCount()))
+
+    def sync_folder_toggle(self):
+        """Offer Collapse all while any folder is open, otherwise Expand all."""
+        folders = list(self.folder_items())
+        mode = 'expand' if folders and not any(item.isExpanded() for item in folders) else 'collapse'
+        if mode == self.folder_toggle_mode:
+            return
+        self.folder_toggle_mode = mode
+        from commonUtils.ui.appearance.icons import set_painted_icon
+        from .library_icons import ActionArtwork
+        label = 'Collapse all folders' if mode == 'collapse' else 'Expand all folders'
+        set_painted_icon(self.collapse_button, ActionArtwork, mode)
+        self.collapse_button.setAccessibleName(label)
+        self.collapse_button.setToolTip(label)
+
+    def toggle_folders(self):
+        if self.folder_toggle_mode == 'collapse':
+            self.expanding_all = 0
+            self.tree.collapseAll()
+        else:
+            self.expanding_all = EXPAND_ALL_FOLDER_LOADS
+            self.continue_expand_all()
+        self.sync_folder_toggle()
+
+    def continue_expand_all(self):
+        """Open loaded folders, then list unloaded ones one at a time."""
+        if not getattr(self, 'expanding_all', 0) or self.library is None or self.locked:
+            self.expanding_all = 0
+            return
+        # Loading is driven here, so bulk expansion must not start listings.
+        blocked = self.tree.blockSignals(True)
+        try:
+            pending = None
+            for item in self.folder_items():
+                item.setExpanded(True)
+                path = item.data(0, qt.Qt.ItemDataRole.UserRole)[0]
+                if pending is None and path not in self.loaded:
+                    pending = path
+        finally:
+            self.tree.blockSignals(blocked)
+        self.sync_folder_toggle()
+        if pending is None or self.progress.busy:
+            self.expanding_all = 0 if pending is None else self.expanding_all
+            return
+        self.expanding_all -= 1
+        self.list_folder(pending)
 
     def choose(self, item, *args):
         path, directory = item.data(0, qt.Qt.ItemDataRole.UserRole)
-        if not directory:
+        member = item.data(0, BOARD_MEMBER_ROLE)
+        if member:
+            self.open_board_member(path, member)
+        elif not directory:
             self.open_note(path)
         elif self.folder_pages.get(path):
             self.open_note(self.folder_pages[path])
@@ -271,6 +394,7 @@ class NotesLibraryWindow(LibraryPanels, DocumentPresentation, qt.QMainWindow):
                 self.refresh_connections()
             elif kind == 'folder':
                 self.reveal_path, self.reveal_frame = None, False
+                self.expanding_all = 0
             self.idle.emit()
             return
         if kind == 'mutation':
@@ -338,7 +462,6 @@ class NotesLibraryWindow(LibraryPanels, DocumentPresentation, qt.QMainWindow):
             self.new_note_button.setEnabled(self.library.supports('create'))
             self.new_card.setEnabled(self.library.supports('create'))
             self.new_folder_button.setEnabled(self.library.supports('create'))
-            self.rename_button.setEnabled(self.library.supports('rename'))
             self.tree.setDragEnabled(self.library.supports('rename'))
             self.tree.setAcceptDrops(self.library.supports('rename'))
         elif kind == 'folder':
@@ -348,6 +471,8 @@ class NotesLibraryWindow(LibraryPanels, DocumentPresentation, qt.QMainWindow):
             self.populate(values[0], rows, pages)
             if getattr(self, 'reveal_path', None) is not None:
                 self.reveal_folder(self.reveal_path, frame=getattr(self, 'reveal_frame', False))
+            elif getattr(self, 'expanding_all', 0):
+                qt.QTimer.singleShot(0, self, self.continue_expand_all)
         else:
             self.publish_note(values, result)
         self.idle.emit()
@@ -378,6 +503,7 @@ class NotesLibraryWindow(LibraryPanels, DocumentPresentation, qt.QMainWindow):
         for title, extension, icon in [('Remarkable Document', 'rmdoc', qt.QStyle.StandardPixmap.SP_FileDialogDetailedView),
                                        ('Markdown', 'md', qt.QStyle.StandardPixmap.SP_FileIcon),
                                        ('Canvas', 'canvas', qt.QStyle.StandardPixmap.SP_FileDialogContentsView),
+                                       ('Better Canvas', 'bettercanvas', qt.QStyle.StandardPixmap.SP_FileDialogContentsView),
                                        ('Base', 'base', qt.QStyle.StandardPixmap.SP_FileDialogListView),
                                        ('Kanban', 'kanban', qt.QStyle.StandardPixmap.SP_FileDialogInfoView)]:
             action = menu.addAction(self.style().standardIcon(icon), title)
@@ -422,15 +548,6 @@ class NotesLibraryWindow(LibraryPanels, DocumentPresentation, qt.QMainWindow):
                                            cancelled=cancelled)
             return self.library.create(name, parent, extension=extension, cancelled=cancelled)
         self.mutate(create, created=not folder)
-
-    def rename_entry(self):
-        if self.library is None or self.progress.busy or self.locked:
-            return
-        item = self.tree.currentItem()
-        if item is None:
-            return
-        path, _ = item.data(0, qt.Qt.ItemDataRole.UserRole)
-        self.rename_path(path)
 
     def move_entry(self, source, destination):
         if self.library is None or not self.library.supports('rename'):
@@ -487,17 +604,15 @@ class NotesLibraryWindow(LibraryPanels, DocumentPresentation, qt.QMainWindow):
 
     def populate(self, path, rows, pages=None):
         self.folder_pages.update(pages or {})
-        parent = self.items.get(path)
-        if path == self.library.root and parent is None:
-            parent = qt.QTreeWidgetItem(['Library root'])
-            parent.setData(0, qt.Qt.ItemDataRole.UserRole, (path, True))
-            parent.setFlags(parent.flags() & ~qt.Qt.ItemFlag.ItemIsDragEnabled)
-            self.decorate_entry(parent, path, True)
-            parent.setToolTip(0, 'Drop a file or folder here to move it to the library root')
-            self.tree.addTopLevelItem(parent)
-            self.items[path] = parent
+        # The library's own folder is never a row: its entries are the top level.
+        # Dropping on empty space moves an entry back to that top level.
+        parent = None if path == self.library.root else self.items.get(path)
         if parent:
             parent.takeChildren()
+        elif path == self.library.root:
+            # Same as takeChildren() for a folder row: replace the top level only.
+            while self.tree.topLevelItemCount():
+                self.tree.takeTopLevelItem(0)
         self.loaded.add(path)
         for row in rows:
             item = qt.QTreeWidgetItem([row['name']])
@@ -506,11 +621,10 @@ class NotesLibraryWindow(LibraryPanels, DocumentPresentation, qt.QMainWindow):
                 item.setFlags(item.flags() | qt.Qt.ItemFlag.ItemIsEditable)
             self.decorate_entry(item, row['path'], row['directory'])
             self.items[row['path']] = item
-            if row['directory']:
+            if row['directory'] or row['path'].lower().endswith('.bettercanvas'):
                 item.setChildIndicatorPolicy(qt.QTreeWidgetItem.ChildIndicatorPolicy.ShowIndicator)
             (parent.addChild if parent else self.tree.addTopLevelItem)(item)
-        if path == self.library.root and parent is not None:
-            parent.setExpanded(True)
+        self.sync_folder_toggle()
         self.invalidate_search_interfaces()
         if self.search and self.search.text():
             self.filter()
@@ -534,7 +648,9 @@ class NotesLibraryWindow(LibraryPanels, DocumentPresentation, qt.QMainWindow):
         self.clear_document()
         self.file_listing_status.clear()
         self.file_listing_status.hide()
+        self.expanding_all = 0
         self.tree.clear()
+        self.sync_folder_toggle()
         self.items.clear()
         self.history.clear()
         self.loaded.clear()

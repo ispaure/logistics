@@ -9,7 +9,7 @@ from commonUtils.testing.stages import TestStage
 from commonUtils.runtime.resources.local import LocalFiles
 from commonUtils.tests.qt_test_case import QtTestCase
 from commonUtils.ui import pyside as qt
-from features.notes_library.json_canvas import CanvasSource, canvas_file, canvas_index
+from features.notes_library.canvas.json_canvas import CanvasSource, canvas_file, canvas_index
 from features.notes_library.notes import NotesLibrary, document_kind
 from features.notes_library.ui.library_workspace import TabbedNotesLibrary
 
@@ -160,7 +160,7 @@ class CanvasHostTests(QtTestCase):
             root = Path(directory)
             pane, editor, js = self.open_board(root, {"nodes": [card("a")]}, ReadOnlyFiles)
             self.assertFalse(js("board.model.writable"))
-            self.assertFalse(editor.save_button.isVisible())
+            self.assertTrue(js("document.getElementById('save').hidden"))
             js("board.pick('a'); board.fit(board.selected); board.move(25,0)")
             self.assertTrue(js("board.selected.has('a') && board.model.nodes.get('a').x===-40"))
             self.assertTrue(js("document.querySelector('#add').hidden"))
@@ -219,16 +219,19 @@ class CanvasHostTests(QtTestCase):
             self.wait_until(lambda: "Quartz" in preview(), timeout=12, message=preview)
             self.assertIn("Cargo", preview())
             self.assertIn("1 file", preview())
-            js("board.pick('base'); document.querySelector('#actions button').click()")
-            self.wait_until(lambda: "base" in pane.structured_editors)
-            base = pane.structured_editors["base"]
+            js("board.pick('base'); board.runAction('open')")
+            # Files open from a card in a new tab; the board keeps its own.
+            owner = pane.workspace
+            self.wait_until(lambda: owner.document_tabs.current is not pane)
+            opened = owner.document_tabs.current
+            self.wait_until(lambda: "base" in opened.structured_editors)
+            base = opened.structured_editors["base"]
             self.wait_until(lambda: base.session is not None and not base.busy)
-            self.assertIs(pane.document_stack.currentWidget(), base)
+            self.assertIs(opened.document_stack.currentWidget(), base)
             self.assertEqual(base.session.resource.path, "Manifest.base")
-            self.assertIsNone(editor.resource)
-            pane.back.click()
-            self.wait_until(lambda: pane.document_stack.currentWidget() is editor and editor.ready)
-            self.assertIsNone(base.session)
+            self.assertIs(pane.document_stack.currentWidget(), editor)
+            self.assertIsNotNone(editor.resource)
+            opened.retire()
             pane.retire()
 
     def test_large_board_keyboard_history_conflict_and_retirement(self):
@@ -281,7 +284,8 @@ class CanvasHostTests(QtTestCase):
                 return qt.QPoint(
                     *json.loads(
                         js(
-                            f"JSON.stringify([Math.round(board.camera.x+{x}*board.camera.z), Math.round(board.camera.y+{y}*board.camera.z)])"
+                            # The toolbar row sits above the canvas element.
+                            f"JSON.stringify([Math.round(canvas.getBoundingClientRect().left+board.camera.x+{x}*board.camera.z), Math.round(canvas.getBoundingClientRect().top+board.camera.y+{y}*board.camera.z)])"
                         )
                     )
                 )
@@ -299,10 +303,13 @@ class CanvasHostTests(QtTestCase):
                 position(moved["x"] + 219, moved["y"] + 124),
             )
             self.wait_until(lambda: js("board.model.nodes.get('a').width") > 210)
-            js("document.querySelector('#actions button:nth-child(2)').click()")
+            js("board.runAction('connect')")
             QTest.mouseClick(
                 target, qt.Qt.MouseButton.LeftButton, pos=position(355, 62)
             )
+            # The new line is selected; its dialog opens from Edit line.
+            self.wait_until(lambda: js("board.model.rows.edges.length") == 1)
+            js("board.runAction('editLine')")
             self.wait_until(lambda: js("!!board.draft?.edge"))
             js("""
                 const label=document.querySelector('#fields input');

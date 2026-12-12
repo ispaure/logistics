@@ -7,7 +7,7 @@ import re
 from commonUtils.persistence.text import decode_bytes
 from services.appearance_palette import css_variables
 
-from .kanban import EDITS, MAX_TEXT, Board, edit, stamp
+from .board import EDITS, MAX_TEXT, Board, edit, stamp
 
 CHANNEL = "kanban"
 NAMESPACE = "Kanban"
@@ -23,7 +23,7 @@ _EXTERNAL = re.compile(r"^(https?|mailto):", re.IGNORECASE)
 
 def surface_html(token, *, mobile=False):
     def asset(name):
-        data = get_data(__package__, "kanban_view/" + name)
+        data = get_data(__package__, "assets/" + name)
         if data is None:
             raise ValueError("The packaged Kanban board could not be loaded.")
         return data.decode("utf-8")

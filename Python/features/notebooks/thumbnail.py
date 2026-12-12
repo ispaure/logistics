@@ -72,7 +72,7 @@ def picture_xobject(writer, data, header):
     return writer._add_object(stream)
 
 
-def notebook_thumbnail(data, edge, *, cancelled, dark=False):
+def notebook_thumbnail(data, edge, *, cancelled, dark=False, page=0, book=None):
     from pypdf import PdfWriter
     from pypdf.generic import DecodedStreamObject, NameObject
     from features.pdf.document import MAX_PDF, PDFDocument
@@ -80,10 +80,15 @@ def notebook_thumbnail(data, edge, *, cancelled, dark=False):
     from .notebook import Notebook
     from .previews import page_previews
 
-    book = Notebook.read(data, max_bytes=MAX_PDF)
+    # ``page`` picks the page to draw (boards page through notebooks); pass an
+    # already-read ``book`` to avoid parsing the notebook twice.
+    if book is None:
+        book = Notebook.read(data, max_bytes=MAX_PDF)
     check_cancelled(cancelled)
+    if not 0 <= page < len(book.pages):
+        raise ValueError('Page does not exist.')
     editor = Editor(book)
-    scene, = page_previews(book, 0, count=1, pdf_bounds=editor.pdf_bounds,
+    scene, = page_previews(book, page, count=1, pdf_bounds=editor.pdf_bounds,
                            include_image_sources=False, include_background=False)
     scale = 320 / max(scene['width'], scene['height'])
     width, height = scene['width'] * scale, scene['height'] * scale
@@ -95,7 +100,7 @@ def notebook_thumbnail(data, edge, *, cancelled, dark=False):
     paper_stream.set_data(f'q 1 g {fill} Q'.encode('ascii'))
     cover[NameObject('/Contents')] = writer._add_object(paper_stream)
     commands = [f'q {scale:g} 0 0 {-scale:g} 0 {height:g} cm', '1 J 1 j']
-    pdf_background = _draw_background(book, scene, cover, scale, height, commands, dark=dark)
+    pdf_background = _draw_background(book, scene, cover, scale, height, commands, dark=dark, index=page)
     draw_picture, xobjects = _placed_art_pass(book, writer, commands)
     draw_ink, blend_modes = _ink_pass(commands, scale, dark=dark)
 
@@ -113,12 +118,12 @@ def notebook_thumbnail(data, edge, *, cancelled, dark=False):
     return PDFDocument.render_page(output.getvalue(), 0, edge=edge)
 
 
-def _draw_background(book, scene, cover, scale, height, commands, *, dark):
+def _draw_background(book, scene, cover, scale, height, commands, *, dark, index=0):
     from pypdf import PdfReader, Transformation
     from .remarkable_export import BackgroundConversionError, merge_pdf_template, pdf_template_line
     from .templates import TemplateLine, TemplatePDF, page_artwork, settings
 
-    page = book.pages[0]
+    page = book.pages[index]
     redirect = page.record.get('redir', {}).get('value', -1)
     pdf = book.members.get(book.id + '.pdf')
     if pdf and redirect >= 0:

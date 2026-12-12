@@ -11,13 +11,18 @@ __status__ = "Production"
 
 from pathlib import PurePosixPath
 
-CHOICES = (('Plain text (.txt)', 'txt'), ('Markdown (.md)', 'md'), ('Remarkable Document (.rmdoc)', 'rmdoc'))
+CHOICES = (('Plain text (.txt)', 'txt'), ('Markdown (.md)', 'md'), ('Remarkable Document (.rmdoc)', 'rmdoc'),
+           ('Canvas (.canvas)', 'canvas'), ('Better Canvas (.bettercanvas)', 'bettercanvas'), ('Base (.base)', 'base'))
+# Feature that must be enabled to create each format.
+REQUIRED_FEATURE = {'rmdoc': 'notebooks', 'canvas': 'notes_library', 'bettercanvas': 'notes_library',
+                    'base': 'notes_library'}
+KNOWN_SUFFIXES = ('.txt', '.md', '.markdown', '.rmdoc', '.canvas', '.bettercanvas', '.base')
 
 
 def available_choices(app):
     from services.mobile_features import enabled
     return tuple((label, extension) for label, extension in CHOICES
-        if enabled(app.preferences, 'notebooks' if extension == 'rmdoc' else 'text_editor'))
+        if enabled(app.preferences, REQUIRED_FEATURE.get(extension, 'text_editor')))
 
 
 def creation_filename(name, extension):
@@ -31,7 +36,7 @@ def creation_filename(name, extension):
 def change_creation_suffix(name, extension):
     """Replace a known document suffix when switching formats; keep base names."""
     suffix = PurePosixPath(name).suffix
-    if suffix.lower() in ('.txt', '.md', '.markdown', '.rmdoc'):
+    if suffix.lower() in KNOWN_SUFFIXES:
         if extension == 'md' and suffix.lower() in ('.md', '.markdown'):
             return name
         return name[:-len(suffix)] + '.' + extension

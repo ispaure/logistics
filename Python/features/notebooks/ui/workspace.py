@@ -215,6 +215,9 @@ class NotebookWorkspace(qt.QWidget):
     def state(self):
         value = document_state(self.editor, self.document)
         value['cutout_clipboard'] = self.cutout_state()
+        # Desktop resolves System itself: the page cannot see the app's appearance.
+        from ..paper_appearance import dark_paper, load_appearance
+        value['paper_appearance'] = 'dark' if dark_paper(load_appearance(), app_dark=self.app_dark()) else 'light'
         menus = getattr(self.document_window, 'notebook_menus', None)
         if menus is not None:
             menus.update(value)
@@ -295,7 +298,26 @@ class NotebookWorkspace(qt.QWidget):
         return ':root{color-scheme:' + scheme + ';' + ';'.join(
             '--' + name + ':' + value for name, value in colors.items()) + '}'
 
+    @staticmethod
+    def app_dark():
+        palette = qt.QApplication.palette()
+        return palette.color(qt.QPalette.ColorRole.Window).lightness() < 128
+
+    def set_paper_appearance(self, value):
+        """System, Light or Dark paper; saved for every notebook window."""
+        from ..paper_appearance import save_appearance
+        save_appearance(value)
+        self.apply_paper_appearance()
+
+    def apply_paper_appearance(self):
+        from ..paper_appearance import dark_paper, load_appearance
+        if self.web is not None:
+            dark = dark_paper(load_appearance(), app_dark=self.app_dark())
+            self.web.page().runJavaScript(
+                "window.notebookDarkPaper && window.notebookDarkPaper(" + json.dumps(dark) + ")")
+
     def refresh_appearance(self, *_):
+        self.apply_paper_appearance()
         if self.web is not None:
             self.web.page().runJavaScript('window.notebookAppearance && window.notebookAppearance('
                                          + json.dumps(self.appearance_stylesheet()) + ')')

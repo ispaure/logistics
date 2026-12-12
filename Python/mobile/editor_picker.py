@@ -678,7 +678,7 @@ class EditorPicker(DestinationForm):
         # Creation keeps all supported document types visible while the user
         # switches format; Save As retains its existing format-specific filter.
         if self.operation.creation is not None:
-            return ('.txt', '.md', '.markdown', '.rmdoc')
+            return ('.txt', '.md', '.markdown', '.rmdoc', '.canvas', '.bettercanvas', '.base')
         return ('.rmdoc',) if self.creating_notebook() else SOURCE_EXTENSIONS
 
     def has_parent_folder(self):
@@ -1530,6 +1530,9 @@ class EditorPicker(DestinationForm):
                 opened = await retarget_notebook(self.app, operation.binary_owner, resource)
             else:
                 opened = await open_notebook(self.app, resource=resource)
+        elif request.structured:
+            from services.documents.mobile_storage import open_provider_document
+            opened = await open_provider_document(self.app, request.provider, destination)
         else:
             opened = await self.open_crypt(copies=copies, key=destination, prepared=prepared,
                                            privacy_gate=operation.privacy_gate, edit=creation is not None)

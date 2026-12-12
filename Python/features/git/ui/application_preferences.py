@@ -9,6 +9,8 @@ __maintainer__ = "Marc-André Voyer"
 __email__ = "marcandre.voyer@gmail.com"
 __status__ = "Production"
 
+import os
+import stat
 from copy import deepcopy
 from fnmatch import fnmatch
 from pathlib import Path
@@ -89,15 +91,24 @@ class ApplicationPreferences:
         metadata = {str(path) for path in self.snapshot.metadata_watch_paths if path.exists()}
         metadata.add(str(self.path))
         paths = set()
+        folders = {}
+        root = str(self.path)
+        def consider(relative):
+            # One lstat per file (a regular, non-symlink file) and one check per
+            # folder: large repositories list thousands of tracked paths here.
+            file = os.path.normpath(os.path.join(root, os.fspath(relative)))
+            try:
+                if stat.S_ISREG(os.lstat(file).st_mode): paths.add(file)
+            except OSError:
+                pass
+            parent = os.path.dirname(file)
+            if parent not in folders: folders[parent] = os.path.isdir(parent)
+            if folders[parent]: paths.add(parent)
         for change in self.snapshot.status.changes:
-            file = self.path / change.path
-            if file.is_file() and not file.is_symlink(): paths.add(str(file))
-            if file.parent.is_dir(): paths.add(str(file.parent))
+            consider(change.path)
         # Watch tracked files too, so the first edit to a clean file refreshes status.
         for file in getattr(self.snapshot, 'tracked_paths', ()):
-            path = self.path / file
-            if path.is_file() and not path.is_symlink(): paths.add(str(path))
-            if path.parent.is_dir(): paths.add(str(path.parent))
+            consider(file)
         paths = metadata | set(sorted(paths - metadata)[:2000 - len(metadata)])
         if watched - paths: self.watch.removePaths(sorted(watched - paths))
         if paths - watched: self.watch.addPaths(sorted(paths - watched))

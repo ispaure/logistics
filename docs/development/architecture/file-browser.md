@@ -148,6 +148,20 @@ mutations. A browser drops its own subscription on close. App exit drains the
 worker, releasing SQLite and locks. A later launch can resume unfinished index
 requests.
 
+`launch.py` starts `IndexService(separate_process=True)`. That service runs
+`services.folders.index_host` as a helper process, which in turn runs
+`IndexCoordinator.run`. Scanning is CPU-bound Python. Run inside the window
+process, it held the interpreter lock that every Qt callback needs, so the
+window stalled every few seconds while a large folder was indexed. The window
+process still submits and follows jobs. A light thread in it publishes the
+window's priority folders and relays job activity, and the helper reads those
+priorities as its scheduling hints. The helper stops when the pipe to its
+standard input closes, so a crashed window does not leave it running. Its
+output goes to `directory-index.host.log` next to the index. The service
+restarts a helper that exits. If the helper fails three times within a minute,
+or cannot be started, the in-process runner takes over. Tests and other hosts
+keep the in-process runner by default.
+
 ## Add a format, panel and context action
 
 1. Keep the File subclass cheap. Return `BrowserPanel` declarations whose worker

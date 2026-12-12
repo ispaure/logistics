@@ -7,7 +7,7 @@ from unittest import TestCase
 from unittest.mock import AsyncMock, patch
 
 from commonUtils.testing.stages import TestStage
-from features.notes_library.base_config import NEW_BASE
+from features.notes_library.bases.config import NEW_BASE
 from mobile.obsidian import open_vault
 from mobile_build.tests.support import notes as fixtures
 

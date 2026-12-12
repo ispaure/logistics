@@ -113,7 +113,21 @@ class RetrievalDialog(qt.QDialog):
         self.send_button.clicked.connect(self.choose_send_file)
         buttons.rejected.connect(self.reject)
         layout.addWidget(buttons)
+        self.close_button = buttons.button(qt.QDialogButtonBox.StandardButton.Close)
         self.update_actions()
+
+    def embed(self):
+        """Show the tablet browser inside a page (Workspaces › Server › reMarkable)."""
+        self.setWindowFlags(qt.Qt.WindowType.Widget)
+        self.close_button.hide()
+        return self
+
+    def stop_embedded(self):
+        """Cancel tablet work before the hosting page closes; True if work had to stop."""
+        if self.progress.busy:
+            self.progress.request_cancel()
+            return True
+        return bool(self.browser.stop())
 
     def update_actions(self, *_):
         idle = not self.progress.busy and not self.prompting

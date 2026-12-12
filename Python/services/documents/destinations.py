@@ -16,6 +16,9 @@ from commonUtils.runtime.operations import MutationIncomplete
 from commonUtils.runtime.resources.selection import ResourceSelection
 from .storage import DocumentResource
 
+# Notes Library documents that open in their structured editor after creation.
+STRUCTURED_SUFFIXES = {'.canvas', '.bettercanvas', '.base'}
+
 
 @dataclass(frozen=True)
 class DestinationPublication:
@@ -59,13 +62,21 @@ class DestinationRequest:
             if session_count >= session_limit:
                 raise ValueError('Close an open document before creating another (limit: 32).')
             document_name(filename)
-            if Path(filename).suffix.lower() not in {'.txt', '.md', '.markdown', '.rmdoc'}:
-                raise ValueError('Choose a TXT, Markdown or notebook filename.')
+            suffix = Path(filename).suffix.lower()
+            if suffix not in {'.txt', '.md', '.markdown', '.rmdoc'} | STRUCTURED_SUFFIXES:
+                raise ValueError('Choose a TXT, Markdown, notebook, canvas or base filename.')
             if getattr(provider, 'remote_storage', False):
                 raise ValueError('Cloud files are read-only. Create locally and use Push.')
+            if suffix in STRUCTURED_SUFFIXES and not data:
+                from features.notes_library.notes import new_document_data
+                data = new_document_data(suffix.lstrip('.'))
         return cls(provider, folder, filename, bytes(data), tuple(extensions), notebook,
                    creating, maximum, store, source_document,
                    (notebook_template, notebook_format) if creating and notebook else None)
+
+    @property
+    def structured(self):
+        return Path(self.filename).suffix.lower() in STRUCTURED_SUFFIXES
 
     def resolve(self, *, cancelled):
         model = ResourceSelection(self.provider, mode='save', extensions=self.extensions)
@@ -93,9 +104,12 @@ class DestinationRequest:
                 data = save_rmdoc(book, cancelled=cancelled)
             if self.provider.private and self.source_document is not None:
                 self.store.privatize(self.source_document)
-            copies = None if self.notebook else document_copies(self.provider)
+            copies = None if self.notebook or self.structured else document_copies(self.provider)
 
             def reopen():
+                if self.structured:
+                    # The structured editor reads the published file itself.
+                    return None
                 if self.notebook:
                     from features.notebooks.notebook import Notebook
                     with self.provider.open(destination) as stream:

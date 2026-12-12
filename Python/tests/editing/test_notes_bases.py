@@ -10,9 +10,9 @@ from commonUtils.formats.markdown import parse_properties, split_frontmatter
 from commonUtils.persistence.text import decode_bytes
 from commonUtils.runtime.resources.local import LocalFiles
 from commonUtils.testing.stages import TestStage
-from features.notes_library.base_config import change, configuration, dump_yaml, load_yaml
-from features.notes_library.base_expression import Evaluation, ExpressionError, compile_expression
-from features.notes_library.bases import BaseSession, NEW_BASE, Projection, base_card
+from features.notes_library.bases.config import change, configuration, dump_yaml, load_yaml
+from features.notes_library.bases.expression import Evaluation, ExpressionError, compile_expression
+from features.notes_library.bases.query import BaseSession, NEW_BASE, Projection, base_card
 from features.notes_library.notes import NotesLibrary
 from services.documents.storage import DocumentResource
 
@@ -196,7 +196,7 @@ class BaseTests(unittest.TestCase):
         )
 
     def test_shared_dispatch_and_canvas_read_the_real_index_and_note_revisions(self):
-        from features.notes_library.canvas_surface import preview_card
+        from features.notes_library.canvas.surface import preview_card
         from features.notes_library.connection_index import ConnectionIndex
         from features.notes_library.preparation import prepare_document
 

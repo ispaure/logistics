@@ -41,6 +41,12 @@ async def open_provider_document(app, provider, path, *, destination=None, fulls
         if fullscreen:
             return await open_video(app, provider, path, fullscreen=True)
         return await open_video(app, provider, path)
+    if _opens_in_notes(app, provider, path):
+        # Canvas, Better Canvas and base files open in their structured editor,
+        # rooted at the nearest Notes Library (or their own folder).
+        from features.notes_library.notes import standalone_root
+        from mobile.obsidian import open_vault_note
+        return await open_vault_note(app, provider, standalone_root(provider, path), path, destination)
     if document.kind == 'notebook':
         from services.documents.mobile_notebooks import open_notebook
         from features.notebooks.notebook import MAX_ARCHIVE
@@ -50,6 +56,13 @@ async def open_provider_document(app, provider, path, *, destination=None, fulls
     # ProviderDocuments owns format validation and bounded text fallback. Keep
     # local sources here too; routing them through imports duplicates the file.
     return await app.open_crypt(copies=copies, key=key, destination=destination, **options)
+
+
+def _opens_in_notes(app, provider, path):
+    from pathlib import PurePosixPath
+    from features.notes_library.notes import STANDALONE, local_library
+    return (PurePosixPath(path).suffix.lower() in STANDALONE and app.feature_enabled('notes_library')
+            and local_library(provider))
 
 
 def remember_video(app, content):

@@ -1,0 +1,998 @@
+'use strict';
+const $ = id => document.getElementById(id);
+const canvas = document.querySelector('canvas'), dialog = $('panel');
+const board = window.board = {
+    surface: canvas,
+    model: null,
+    camera: {x: 0, y: 0, z: 1},
+    selected: new Set(),
+    edge: null,
+    pending: new Map(),
+    pictures: new Map(),
+    lastPictures: new Map(),  // newest picture per page, whatever its size
+    pages: new Map(),         // card id -> page shown (view only, not saved)
+    scrolls: new Map(),       // card id -> text lines scrolled (view only)
+    textEnds: new Map(),      // card id -> whether its text ended inside the card
+    outstanding: new Map(),   // preview key -> when it was asked for
+    pageCounts: new Map(),    // file -> number of pages, once known
+    requests: [],
+    selectionMode: false,
+    palette: {},
+    gesture: null,
+    connection: null,
+    connectionSide: null,
+    hover: null,              // card under the mouse (shows connection dots)
+    link: null,               // connection being dragged from a side dot
+    draft: null,
+    start(data, writable, token, mobile, options = {}) {
+        this.model = new CanvasModel(data, writable);
+        this.token = token;
+        this.mobile = mobile;
+        // Better Canvas boards store notes and uploaded files in their package.
+        this.container = !!options.container;
+        this.reveals = !!options.reveals;
+        ink.presets = Array.isArray(options.pens) ? options.pens.slice(0, INK_PRESETS) : [];
+        this.folder = options.folder || '';
+        this.notes = new Map(Object.entries(options.notes || {}));
+        this.trail = options.trail || [];
+        showTrail(this.trail);
+        this.changedNotes = new Map();
+        this.theme();
+        // Like the notebook editor: undo and redo lead on desktop and follow the tools on phones.
+        if (mobile) {
+            const history = $('history');
+            history.prepend(history.querySelector('.divider'));
+            $('draw').after(history);
+        }
+        $('add').hidden = !writable;
+        document.querySelectorAll('.editTool').forEach(el => el.hidden = !writable);
+        document.querySelectorAll('.boardTool').forEach(el => el.hidden = !writable || !this.container);
+        fitTools();
+        this.fit();
+        this.controls();
+        canvas.focus({preventScroll: true});
+        return true;
+    },
+    dark: false,
+    theme() {
+        const style = getComputedStyle(document.documentElement);
+        for (const key of ['paper', 'surface', 'ink', 'line', 'grid', 'muted', 'accent', 'selection'])
+            this.palette[key] = style.getPropertyValue('--' + key).trim();
+        this.dark = isDark(this.palette.paper);
+        this.draw();
+    },
+    draw() {
+        if (this.frame)
+            return;
+        this.frame = requestAnimationFrame(() => {
+            this.frame = 0;
+            this.previewBudget = 24;
+            paint(this);
+            placePlayers();
+            placeCardBar();
+            placeInPlace();
+        });
+    },
+    geometry(n) {
+        return this.pending.get(n.id) || n;
+    },
+    ends(e) {
+        let a = this.model.nodes.get(e.fromNode), b = this.model.nodes.get(e.toNode);
+        if (!a || !b)
+            return null;
+        a = this.geometry(a);
+        b = this.geometry(b);
+        if (a.id === b.id)
+            return loopRoute(a, e.fromSide, e.toSide);
+        return [anchor(a, b, e.fromSide), anchor(b, a, e.toSide)];
+    },
+    world(p) {
+        const c = this.camera;
+        return {x: (p.x - c.x) / c.z, y: (p.y - c.y) / c.z};
+    },
+    center() {
+        return this.world({x: canvas.clientWidth / 2, y: canvas.clientHeight / 2});
+    },
+    zoom(z, p = {
+        x: canvas.clientWidth / 2,
+        y: canvas.clientHeight / 2
+    }) {
+        const w = this.world(p);
+        this.camera.z = Math.max(1e-14, Math.min(12, z));
+        this.camera.x = p.x - w.x * this.camera.z;
+        this.camera.y = p.y - w.y * this.camera.z;
+        $('zoom').textContent = Math.round(100 * this.camera.z) + '%';
+        this.draw();
+    },
+    fit(ids) {
+        if (!this.model)
+            return;
+        let b = bounds(
+            ids ? [...ids].map(id => this.model.nodes.get(id)).filter(Boolean) : this.model.rows.nodes);
+        b = b || {left: -180, top: -100, width: 360, height: 200};
+        this.zoom(Math.min(
+            ids ? 2 : 1.25, Math.max(32, canvas.clientWidth - 70) / Math.max(1, b.width),
+            Math.max(32, canvas.clientHeight - 70) / Math.max(1, b.height)));
+        this.camera.x = canvas.clientWidth / 2 - (b.left + b.width / 2) * this.camera.z;
+        this.camera.y = canvas.clientHeight / 2 - (b.top + b.height / 2) * this.camera.z;
+        this.draw();
+    },
+    send(action) {
+        if (!this.token)
+            return;
+        // Unchanged state is not sent again: on phones each message costs a
+        // round trip through the app.
+        if (action.op === 'state') {
+            const state = JSON.stringify(action);
+            if (state === this.lastState)
+                return;
+            this.lastState = state;
+        }
+        this.requests.push(action);
+        if (this.waking)
+            return;
+        this.waking = true;
+        setTimeout(() => {
+            if (this.mobile)
+                location.href = 'https://canvas.invalid/' + this.token + '/action';
+            else
+                console.info('canvas:' + this.token);
+        }, 0);
+    },
+    drain() {
+        this.waking = false;
+        return JSON.stringify(this.requests.splice(0));
+    },
+    preview(n) {
+        if (isEmbeddedNote(n))
+            return {text: this.notes.get(n.file) ?? 'This note is missing from the board.'};
+        if (--this.previewBudget < 0)
+            return null;
+        const embedded = isEmbedded(n);
+        const name = n.type === 'group' ? n.background : n.file;
+        const subpath = n.type === 'group' ? '' : (n.subpath || '');
+        // Notebooks and PDFs show their current page, drawn about as large as
+        // the card appears, so zooming in sharpens it.
+        const paged = isPaged(n), page = paged ? (this.pages.get(n.id) || 0) : 0;
+        // Phones stop at 1600 pixels to keep memory down.
+        const edge = paged ? Math.min(this.mobile ? 1600 : 2400,
+            pageEdge(Math.max(n.width, n.height) * this.camera.z * (window.devicePixelRatio || 1))) : 0;
+        const base = JSON.stringify([embedded, name, subpath, this.dark, page]);
+        const key = JSON.stringify([embedded, name, subpath, this.dark, page, edge]);
+        if (this.pictures.has(key))
+            return this.pictures.get(key);
+        // A request the host never answered (cancelled when the board
+        // reloaded, say) must not block every later picture.
+        const now = Date.now();
+        for (const [waiting, since] of this.outstanding)
+            if (now - since > 15000)
+                this.outstanding.delete(waiting);
+        if (!this.outstanding.has(key) && this.outstanding.size < 2) {
+            this.outstanding.set(key, now);
+            const request = embedded ? {op: 'embeddedPreview', name, key, dark: this.dark} :
+                {op: 'preview', name, subpath, key, dark: this.dark};
+            this.send(paged ? {...request, page, edge} : request);
+        }
+        // Until then, the same page at another size.
+        return this.lastPictures.get(base) || (paged && page ? {text: 'Loading page ' + (page + 1) + '…'} : null);
+    },
+    // An embedded file changed outside the board (an edited notebook): drop its pictures.
+    refreshEmbedded(name) {
+        for (const cache of [this.pictures, this.lastPictures])
+            for (const key of [...cache.keys()])
+                if (JSON.parse(key)[1] === name)
+                    cache.delete(key);
+        this.draw();
+    },
+    // A note stored in the board was saved from another editor (a tab or the
+    // in-place editor of another window). Unsaved edits made here win.
+    refreshNote(name, text) {
+        if (this.changedNotes.has(name))
+            return this.tell('This note was also changed elsewhere. Saving this board keeps the version here.');
+        this.notes.set(name, text);
+        this.draw();
+    },
+    receivePreview(key, value) {
+        this.outstanding.delete(key);
+        this.pictures.set(key, value);
+        const parts = JSON.parse(key);
+        if (parts.length > 5)
+            this.lastPictures.set(JSON.stringify(parts.slice(0, 5)), value);
+        if (value.pages)
+            this.pageCounts.set(parts[1], value.pages);
+        if (this.pictures.size > 56)
+            this.pictures.delete(this.pictures.keys().next().value);
+        if (value.image) {
+            const img = new Image();
+            img.onload = () => {
+                value.bitmap = img;
+                this.draw();
+            };
+            img.src = value.image;
+            delete value.image;
+        }
+        this.draw();
+    },
+    tell(message) {
+        this.message = String(message || '');
+        this.showStatus();
+    },
+    showStatus() {
+        // A transient message wins; otherwise the bar reports unsaved edits.
+        $('notice').textContent = this.message || (this.model && this.dirty() ? 'Unsaved changes' : '');
+    },
+    snapshot() {
+        if (this.draft?.modified && !this.applyDraft())
+            throw Error('Finish editing this card before saving.');
+        const value = {version: this.model.version, data: this.model.rows};
+        if (this.changedNotes.size)
+            value.notes = Object.fromEntries(this.changedNotes);
+        if (this.container)
+            value.thumbnail = boardThumbnail();
+        return JSON.stringify(value);
+    },
+    dirty() {
+        return this.model.version !== this.model.saved || !!this.draft?.modified || this.changedNotes.size > 0;
+    },
+    state() {
+        return JSON.stringify({dirty: this.dirty(), version: this.model.version});
+    },
+    didSave(version) {
+        this.model.saved = version;
+        this.changedNotes.clear();
+        this.changed();
+    },
+    changed() {
+        this.selected = new Set([...this.selected].filter(id => this.model.nodes.has(id)));
+        if (!this.model.edges.has(this.edge))
+            this.edge = null;
+        this.controls();
+        this.draw();
+        this.send(this.commandState());
+        this.showStatus();
+    },
+    // What the host's menus need to enable their items.
+    commandState() {
+        const one = this.selected.size === 1 ? this.model.nodes.get([...this.selected][0]) : null;
+        return {op: 'state', dirty: this.dirty(), undo: this.model.past.length > 0, redo: this.model.future.length > 0,
+                selected: this.selected.size + (this.edge ? 1 : 0), embedded: !!one && isEmbedded(one),
+                drawing: ink.active};
+    },
+    // Menu and shortcut commands from the host. Text fields keep their own editing keys.
+    command(name, value) {
+        const typing = ['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName);
+        if (typing && ['undo', 'redo', 'selectAll', 'delete'].includes(name))
+            return document.execCommand(name === 'delete' ? 'delete' : name);
+        if (!this.model)
+            return;
+        const commands = {
+            undo: () => this.history(false), redo: () => this.history(true),
+            selectAll: () => {
+                this.selected = new Set(this.model.nodes.keys());
+                this.edge = null;
+                this.controls();
+                this.draw();
+            },
+            delete: () => this.model.writable && this.remove(),
+            edit: () => this.selected.size === 1 || this.edge ? this.edit() : null,
+            add: () => value ? addCard(value) : add(), draw: () => setDrawing(!ink.active),
+            import: () => addCard('upload'),
+            promote: () => {
+                const n = this.model.nodes.get([...this.selected][0]);
+                if (n && isEmbedded(n))
+                    promoteDialog(n);
+            },
+            fit: () => this.fit(), fitSelection: () => this.fit(this.selected),
+            zoomIn: () => this.zoom(this.camera.z * 1.3), zoomOut: () => this.zoom(this.camera.z / 1.3),
+            actualSize: () => this.zoom(1), jump: () => jump(),
+        };
+        commands[name]?.();
+        this.send(this.commandState());
+    },
+    editRows(nodes = [], edges = []) {
+        if (this.model.commit({nodes: new Map(nodes), edges: new Map(edges)}))
+            this.changed();
+    },
+    history(redo) {
+        if (this.model.history(redo))
+            this.changed();
+    },
+    pick(id, edge = false, extend = false) {
+        if (this.connection !== null && !edge && id !== null) {
+            this.connectTo(id);
+            return;
+        }
+        if (!extend)
+            this.selected.clear();
+        this.edge = edge ? id : null;
+        if (!edge && id !== null) {
+            if (extend && this.selected.has(id))
+                this.selected.delete(id);
+            else
+                this.selected.add(id);
+        }
+        this.controls();
+        this.draw();
+    },
+    containedSelection() {
+        const ids = new Set(this.selected);
+        const groups = [...ids].map(id => this.model.nodes.get(id)).filter(n => n?.type === 'group' || n?.type === 'column');
+        for (const n of this.model.rows.nodes) {
+            if (groups.some(
+                    g => n.x >= g.x && n.y >= g.y && n.x + n.width <= g.x + g.width &&
+                        n.y + n.height <= g.y + g.height))
+                ids.add(n.id);
+        }
+        return ids;
+    },
+    move(dx, dy, resize = false) {
+        const ids = resize ? this.selected : this.containedSelection();
+        this.editRows([...ids].map(id => {
+            const n = this.model.nodes.get(id);
+            return [
+                id,
+                resize ? {...n, width: Math.max(40, n.width + dx), height: Math.max(32, n.height + dy)} :
+                         {...n, x: n.x + dx, y: n.y + dy}
+            ];
+        }));
+    },
+    remove() {
+        const ids = this.selected;
+        const edges = this.model.rows.edges.filter(
+            e => e.id === this.edge || ids.has(e.fromNode) || ids.has(e.toNode));
+        this.editRows([...ids].map(id => [id, null]), edges.map(e => [e.id, null]));
+        this.pick(null);
+    },
+    newNode(type, extra = {}, point = this.center()) {
+        const id = this.model.freshId();
+        const size = RICH_CARDS[type]?.size || (type === 'group' ? [520, 320] : [250, 145]);
+        const n = {
+            id,
+            type,
+            x: Math.round(point.x - size[0] / 2),
+            y: Math.round(point.y - size[1] / 2),
+            width: size[0],
+            height: size[1],
+            ...extra
+        };
+        return n;
+    },
+    addNode(type, extra, point) {
+        const n = this.newNode(type, extra, point);
+        this.editRows([[n.id, n]]);
+        this.pick(n.id);
+        return n.id;
+    },
+    connectTo(id) {
+        const start = this.connection, side = this.connectionSide;
+        this.connection = this.connectionSide = null;
+        this.tell('');
+        this.connectSides(start, side, id, null);
+    },
+    // Files lists a board's stored notes and files; choosing one selects its
+    // card, brings it into view and opens it for editing where it can be.
+    focusMember(name) {
+        const n = this.model?.rows.nodes.find(row => row.type === 'file' && row.file === name);
+        if (!n)
+            return this.tell('No card on this board shows that file.');
+        this.pick(n.id);
+        this.fit(this.selected);
+        if (isEmbeddedNote(n) || editsInPlace(n))
+            setTimeout(() => editInPlace(n), 0);
+        else if (isEmbeddedNotebook(n) && this.model.writable)
+            this.send({op: 'editEmbedded', name: n.file});
+    },
+    // A new line between two cards, then selected so its ends and style can
+    // be chosen from the card toolbar.
+    connectSides(from, fromSide, to, toSide) {
+        if (!this.model.nodes.has(from) || !this.model.nodes.has(to))
+            return;
+        const edge = this.model.freshId(), row = {id: edge, fromNode: from, toNode: to};
+        if (fromSide)
+            row.fromSide = fromSide;
+        if (toSide)
+            row.toSide = toSide;
+        this.editRows([], [[edge, row]]);
+        this.pick(edge, true);
+    },
+    controls() {
+        if (!this.model)
+            return;
+        $('undo').disabled = !this.model.past.length;
+        $('redo').disabled = !this.model.future.length;
+        $('context').hidden = $('inkTools').hidden;
+        renderCardBar();
+    },
+    open(n) {
+        if (isEmbeddedNote(n))
+            return noteEditor(n);
+        if (isVideo(n))
+            return playVideo(n);
+        if (isEmbedded(n))
+            return this.tell('Embedded files open from the library. Use Move to library… first.');
+        if (n.type === 'file')
+            this.send({op: 'open', name: n.file, subpath: n.subpath || ''});
+        if (n.type === 'link')
+            this.send({op: 'url', url: n.url});
+    },
+    edit() {
+        const e = this.model.edges.get(this.edge);
+        if (e)
+            return editFields('Edit connection', e, true);
+        const n = this.model.nodes.get([...this.selected][0]);
+        if (n && editsInPlace(n))
+            return editInPlace(n);
+        if (n && isEmbeddedNotebook(n))
+            return this.send({op: 'editEmbedded', name: n.file});
+        if (n?.type === 'drawing') {
+            // Editing a drawing means adding ink to it.
+            if (this.model.writable && this.container) {
+                setDrawing(true);
+                ink.lastDrawing = n.id;
+            }
+            return;
+        }
+        if (n && this.model.writable)
+            editFields('Edit ' + (n.type === 'link' ? 'web link' : n.type + ' card'), n, false);
+    },
+    applyDraft() {
+        const draft = this.draft;
+        if (!draft)
+            return true;
+        if (!$('form').reportValidity())
+            return false;
+        const value = {...draft.original};
+        for (const [key, control, initial] of draft.inputs) {
+            if (control.value === initial)
+                continue;
+            const v = control.type === 'number' ? control.valueAsNumber : control.value;
+            if (control.type === 'number') {
+                value[key] = v;
+                continue;
+            }
+            if (v !== String(draft.original[key] ?? '') && (v || !draft.optional.has(key)))
+                value[key] = v;
+            else if (!v && draft.optional.has(key) && draft.original[key])
+                delete value[key];
+        }
+        this.draft = null;
+        dialog.close();
+        this.editRows(draft.edge ? [] : [[value.id, value]], draft.edge ? [[value.id, value]] : []);
+        if (!draft.edge)
+            this.pick(value.id);
+        return true;
+    }
+};
+function button(label, action) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.textContent = label;
+    b.onclick = action;
+    return b;
+}
+function menu(title) {
+    if (dialog.open)
+        dialog.close();
+    board.draft = null;
+    $('fields').replaceChildren();
+    $('buttons').replaceChildren();
+    dialog.querySelector('h2').textContent = title;
+    $('buttons').append(button('Close', () => dialog.close()));
+    dialog.showModal();
+}
+function editFields(title, original, edge) {
+    menu(title);
+    const inputs = [], optional = new Set();
+    const field = (key, label, options = null, required = false, names = null) => {
+        const box = document.createElement('label');
+        box.textContent = label;
+        const input = document.createElement(options ? 'select' : ['text', 'items', 'table'].includes(key) ? 'textarea' : 'input');
+        if (options)
+            for (const opt of options) {
+                const o = document.createElement('option');
+                o.value = opt;
+                o.textContent = names?.[opt] ?? (opt || 'Automatic');
+                input.append(o);
+            }
+        if (['width', 'height', 'x', 'y'].includes(key)) {
+            input.type = 'number';
+            input.step = '1';
+            if (key === 'width' || key === 'height')
+                input.min = '1';
+        }
+        input.value = original[key] ?? '';
+        input.required = required;
+        if (key === 'subpath')
+            input.pattern = '#.*';
+        if (!required && !['text', 'items', 'table'].includes(key))
+            optional.add(key);
+        if (key === 'url') {
+            input.type = 'url';
+            input.pattern = 'https?://.+';
+        }
+        input.oninput = () => {
+            board.draft.modified = true;
+            board.send({op: 'state', dirty: true});
+        };
+        box.append(input);
+        $('fields').append(box);
+        inputs.push([key, input, input.value]);
+    };
+    if (edge) {
+        field('label', 'Label');
+        for (const [prefix, label] of [['from', 'Start'], ['to', 'End']]) {
+            field(prefix + 'Side', label + ' side', ['', 'top', 'right', 'bottom', 'left'], false, {'': 'Automatic', top: 'Top', right: 'Right', bottom: 'Bottom', left: 'Left'});
+            field(prefix + 'End', label + ' marker', ['', 'none', 'arrow'], false, {'': 'Automatic', none: 'None', arrow: 'Arrow'});
+        }
+        field('style', 'Line', ['', 'dashed', 'dotted'], false, {'': 'Solid', dashed: 'Dashed', dotted: 'Dotted'});
+    } else if (original.type === 'text')
+        field('text', 'Text');
+    else if (original.type === 'file' && !isEmbedded(original)) {
+        field('file', 'Library file', null, true);
+        field('subpath', 'Open at heading (optional)');
+    } else if (original.type === 'link')
+        field('url', 'Web address', null, true);
+    else if (original.type === 'heading')
+        field('text', 'Heading', null, true);
+    else if (original.type === 'todo') {
+        field('label', 'Title');
+        field('items', 'Tasks, one per line');
+    } else if (original.type === 'table')
+        field('table', 'One row per line; separate columns with |');
+    else if (original.type === 'swatch' || original.type === 'column')
+        field('label', original.type === 'column' ? 'Column name' : 'Name');
+    else if (original.type === 'group') {
+        field('label', 'Group name');
+        field('background', 'Background image (optional)');
+        field('backgroundStyle', 'Background fit', ['', 'cover', 'ratio', 'repeat'], false, {'': 'Automatic', cover: 'Fill', ratio: 'Fit', repeat: 'Tile'});
+    }
+    colorField(original, inputs, optional);
+    board.draft = {original, edge, inputs, optional, modified: false};
+    const apply = button(title.startsWith('Add ') ? 'Add' : 'Apply', () => board.applyDraft());
+    apply.className = 'primary';
+    $('buttons').append(apply);
+    inputs[0]?.[1].focus();
+}
+// Color as swatches: none, the six canvas colors, or any color from the system picker.
+// The value stays a JSON Canvas color ("1"–"6" or "#rrggbb").
+function colorField(original, inputs, optional) {
+    const box = document.createElement('div');
+    box.className = 'colors';
+    box.setAttribute('role', 'radiogroup');
+    box.setAttribute('aria-label', 'Color');
+    const label = document.createElement('span');
+    label.textContent = 'Color';
+    const value = document.createElement('input');
+    value.type = 'hidden';
+    value.value = original.color ?? '';
+    const custom = document.createElement('input');
+    custom.type = 'color';
+    custom.setAttribute('aria-label', 'Custom color');
+    custom.value = /^#[a-f\d]{6}$/i.test(value.value) ? value.value : '#888888';
+    const choices = [['', 'No color'], ...presets.map((hex, i) => [String(i + 1), hex])];
+    const buttons = choices.map(([key, hex]) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'swatch' + (key ? '' : ' none');
+        if (key)
+            b.style.background = hex;
+        b.setAttribute('aria-label', key ? 'Color ' + key : hex);
+        b.onclick = () => choose(key);
+        return [key, b];
+    });
+    const choose = key => {
+        value.value = key;
+        for (const [k, b] of buttons) {
+            b.classList.toggle('chosen', k === key);
+            b.setAttribute('aria-checked', String(k === key));
+        }
+        custom.classList.toggle('chosen', key.startsWith('#'));
+        if (board.draft) {
+            board.draft.modified = true;
+            board.send({op: 'state', dirty: true});
+        }
+    };
+    custom.oninput = () => choose(custom.value);
+    box.append(label, ...buttons.map(([, b]) => b), custom);
+    $('fields').append(box);
+    inputs.push(['color', value, value.value]);
+    optional.add('color');
+    for (const [k, b] of buttons)
+        b.classList.toggle('chosen', k === value.value);
+    custom.classList.toggle('chosen', value.value.startsWith('#'));
+}
+function isEmbedded(n) {
+    return n?.type === 'file' && n.source === 'board';
+}
+// Notebooks stored inside the board open in the notebook editor; Save writes them back.
+// (Desktop opens them in a notebook window; on mobile, Move to library first.)
+function isEmbeddedNotebook(n) {
+    return !board.mobile && isEmbedded(n) && n.file.toLowerCase().endsWith('.rmdoc');
+}
+function isEmbeddedNote(n) {
+    return isEmbedded(n) && n.file.startsWith('notes/');
+}
+function noteHeading(text) {
+    const line = String(text || '').split('\n').map(l => l.replace(/^#+\s*/, '').trim()).find(Boolean);
+    return (line || 'Note').slice(0, 100);
+}
+function fileTitle(n) {
+    if (isEmbeddedNote(n))
+        return noteHeading(board.notes.get(n.file));
+    if (isEmbedded(n))
+        return n.file.split('/').pop().replace(/^[0-9a-f]{8}-/, '') || 'File';
+    return n.file.split('/').pop() || 'File';
+}
+function title(n) {
+    if (n.type === 'file')
+        return fileTitle(n);
+    return String(n.label || n.url || n.text || n.type).split('\n')[0].slice(0, 100) || n.type;
+}
+function jump(connect = false, choose = null) {
+    menu(connect || choose ? 'Choose a card' : 'Jump to card');
+    const field = document.createElement('input');
+    field.placeholder = 'Find a card or group';
+    field.setAttribute('aria-label', field.placeholder);
+    const list = document.createElement('div');
+    list.className = 'items';
+    $('fields').append(field, list);
+    const fill = () => {
+        list.replaceChildren();
+        const q = field.value.toLowerCase();
+        let count = 0;
+        for (const n of board.model.rows.nodes) {
+            const label = title(n);
+            if (!label.toLowerCase().includes(q))
+                continue;
+            list.append(button(label, () => {
+                dialog.close();
+                if (choose)
+                    choose(n);
+                else {
+                    board.pick(n.id);
+                    if (!connect)
+                        board.fit(board.selected);
+                }
+            }));
+            if (++count === 150)
+                break;
+        }
+    };
+    field.oninput = fill;
+    fill();
+    field.focus();
+}
+let folder = '', listing = 0, chooseAt = null;
+function browse(path) {
+    folder = path;
+    const serial = ++listing;
+    menu(path || 'Choose a vault file');
+    if (path)
+        $('fields').append(
+            button('Parent folder', () => browse(path.split('/').slice(0, -1).join('/'))));
+    const list = document.createElement('div');
+    list.id = 'filesList';
+    list.className = 'items';
+    $('fields').append(list);
+    board.send({op: 'list', path, serial});
+}
+board.files = (serial, rows) => {
+    const list = $('filesList');
+    if (!list || serial !== listing)
+        return;
+    const filter = document.createElement('input');
+    filter.placeholder = 'Filter files';
+    filter.setAttribute('aria-label', filter.placeholder);
+    list.before(filter);
+    const fill = () => {
+        list.replaceChildren();
+        const matches = rows.filter(r => r.name.toLowerCase().includes(filter.value.toLowerCase()));
+        for (const r of matches.slice(0, 250))
+            list.append(button((r.directory ? '▸ ' : '') + r.name, () => {
+                if (r.directory)
+                    return browse(r.path);
+                dialog.close();
+                board.addNode('file', {file: r.path}, chooseAt);
+            }));
+        if (matches.length > 250) {
+            const info = document.createElement('small');
+            info.textContent = 'Filter to see more files.';
+            list.append(info);
+        }
+    };
+    filter.oninput = fill;
+    fill();
+};
+function noteEditor(n, created = false) {
+    menu(created ? 'Add note' : 'Edit note');
+    const box = document.createElement('label'), input = document.createElement('textarea');
+    box.textContent = 'Note (Markdown)';
+    input.value = board.notes.get(n.file) ?? '';
+    input.readOnly = !board.model.writable;
+    input.style.minHeight = '220px';
+    box.append(input);
+    $('fields').append(box);
+    if (!board.model.writable)
+        return;
+    const apply = button('Apply', () => {
+        board.notes.set(n.file, input.value);
+        board.changedNotes.set(n.file, input.value);
+        dialog.close();
+        if (created)
+            board.addNode('file', {file: n.file, source: 'board'}, {x: n.x + n.width / 2, y: n.y + n.height / 2});
+        board.changed();
+    });
+    apply.className = 'primary';
+    $('buttons').append(apply);
+    input.focus();
+}
+function newNoteName() {
+    const random = crypto.getRandomValues(new Uint8Array(6));
+    return 'notes/' + [...random].map(b => b.toString(16).padStart(2, '0')).join('') + '.md';
+}
+function promoteDialog(n) {
+    menu('Move to library');
+    const note = isEmbeddedNote(n);
+    const suggested = note ? noteHeading(board.notes.get(n.file)).replace(/[\\/:*?"<>|]+/g, ' ').trim() + '.md'
+                           : fileTitle(n);
+    const box = document.createElement('label'), input = document.createElement('input');
+    box.textContent = 'Library path';
+    input.value = (board.folder ? board.folder + '/' : '') + suggested;
+    input.required = true;
+    box.append(input);
+    const info = document.createElement('small');
+    info.textContent = 'The file is copied to this path and the card links to it. Save the board to remove the embedded copy.';
+    $('fields').append(box, info);
+    const apply = button('Move', () => {
+        if (!$('form').reportValidity())
+            return;
+        const request = {op: 'promote', id: n.id, name: n.file, destination: input.value};
+        if (note)
+            request.text = board.notes.get(n.file) ?? '';
+        board.send(request);
+        dialog.close();
+        board.tell('Copying to the library…');
+    });
+    apply.className = 'primary';
+    $('buttons').append(apply);
+    input.focus();
+}
+board.promoted = (id, path) => {
+    const n = board.model.nodes.get(id);
+    board.tell('');
+    if (!n)
+        return;
+    const linked = {...n, file: path};
+    delete linked.source;
+    board.editRows([[id, linked]]);
+    board.pick(id);
+};
+const MAX_UPLOAD = 64 * 1024 * 1024;
+let uploads = 0;
+function embedFiles(files, point = board.center()) {
+    if (!board.model?.writable)
+        return;
+    if (!board.container) {
+        board.tell('Only Better Canvas boards store files. Add a library file instead.');
+        return;
+    }
+    let offset = 0;
+    for (const file of files) {
+        if (file.size > MAX_UPLOAD) {
+            board.tell(file.name + ' is larger than 64 MiB.');
+            continue;
+        }
+        const at = {x: point.x + offset, y: point.y + offset};
+        offset += 30;
+        const reader = new FileReader();
+        reader.onload = () => {
+            const data = String(reader.result).split(',', 2)[1] || '';
+            board.send({op: 'embed', name: file.name || 'Pasted file', data, point: at, serial: ++uploads});
+        };
+        reader.onerror = () => board.tell(file.name + ' could not be read.');
+        reader.readAsDataURL(file);
+    }
+}
+board.embedded = (member, name, point) => {
+    board.addNode('file', {file: member, source: 'board'}, point || board.center());
+};
+function pasteText(text, point = board.center()) {
+    text = text.trim();
+    if (!text || !board.model?.writable)
+        return;
+    if (/^https?:\/\/\S+$/.test(text))
+        board.addNode('link', {url: text}, point);
+    else
+        board.addNode('text', {text}, point);
+}
+function typing() {
+    const el = document.activeElement;
+    return dialog.open || ['INPUT', 'TEXTAREA', 'SELECT'].includes(el?.tagName) || el?.isContentEditable;
+}
+document.addEventListener('paste', ev => {
+    if (typing() || !board.model?.writable)
+        return;
+    const files = [...(ev.clipboardData?.files || [])];
+    ev.preventDefault();
+    if (files.length)
+        embedFiles(files);
+    else
+        pasteText(ev.clipboardData?.getData('text/plain') || '');
+});
+canvas.addEventListener('dragover', ev => {
+    if (board.model?.writable && ev.dataTransfer?.types.includes('Files'))
+        ev.preventDefault();
+});
+canvas.addEventListener('drop', ev => {
+    if (!board.model?.writable || !ev.dataTransfer?.files.length)
+        return;
+    ev.preventDefault();
+    const r = canvas.getBoundingClientRect();
+    embedFiles([...ev.dataTransfer.files], board.world({x: ev.clientX - r.left, y: ev.clientY - r.top}));
+});
+const CARD_TYPES = {
+    text: ['Text', {text: ''}], file: ['Library file'],
+    link: ['Web link', {url: 'https://'}], group: ['Group', {label: 'Group'}]
+};
+function addCard(type, point = board.center()) {
+    if (!board.model?.writable)
+        return;
+    if (dialog.open)
+        dialog.close();
+    if (type === 'file') {
+        chooseAt = point;
+        return browse('');
+    }
+    if (type === 'note') {
+        const file = newNoteName();
+        board.notes.set(file, '');
+        return noteEditor(board.newNode('file', {file, source: 'board'}, point), true);
+    }
+    if (type === 'upload') {
+        chooseAt = point;
+        return $('uploadInput').click();
+    }
+    if (type === 'board')
+        return addBoard(point);
+    const [label, fields] = CARD_TYPES[type] || [RICH_CARDS[type].label, RICH_CARDS[type].fields];
+    // Cards whose name is enough go straight onto the canvas, ready to drag.
+    // Rename or recolor them later with Edit.
+    if (['group', 'column', 'swatch'].includes(type))
+        return board.addNode(type, {...fields}, point);
+    editFields('Add ' + label.toLowerCase(), board.newNode(type, fields, point), false);
+}
+function add(point = board.center()) {
+    menu('Add to canvas');
+    const types = Object.entries(CARD_TYPES);
+    if (board.container)
+        types.push(['note', ['Note']], ['upload', ['Upload file']], ['board', ['Board']],
+                   ...Object.entries(RICH_CARDS).map(([type, kind]) => [type, [kind.label]]));
+    for (const [type, [label]] of types)
+        $('fields').append(button(label, () => addCard(type, point)));
+}
+$('form').onsubmit = ev => {
+    ev.preventDefault();
+    board.applyDraft();
+};
+dialog.addEventListener('close', () => {
+    if (dialog.open)
+        return;
+    board.draft = null;
+    if (board.model)
+        board.changed();
+    canvas.focus({preventScroll: true});
+});
+$('addText').onclick = () => addCard('text');
+$('addFile').onclick = () => addCard('file');
+$('addLink').onclick = () => addCard('link');
+$('addGroup').onclick = () => addCard('group');
+$('addNote').onclick = () => addCard('note');
+$('addUpload').onclick = () => addCard('upload');
+$('addBoard').onclick = () => addCard('board');
+for (const type of Object.keys(RICH_CARDS))
+    $('add' + type[0].toUpperCase() + type.slice(1)).onclick = () => addCard(type);
+$('uploadInput').onchange = ev => {
+    embedFiles([...ev.target.files], chooseAt || board.center());
+    ev.target.value = '';
+};
+$('save').onclick = () => board.send({op: 'save'});
+$('jump').onclick = () => jump();
+$('fit').onclick = () => board.fit();
+$('less').onclick = () => board.zoom(board.camera.z / 1.3);
+$('more').onclick = () => board.zoom(board.camera.z * 1.3);
+$('zoom').onclick = () => board.zoom(1);
+$('undo').onclick = () => board.history(false);
+$('redo').onclick = () => board.history(true);
+window.addEventListener('resize', () => board.draw());
+// Keep the toolbar on one line: least-used add buttons go into the Add (+) menu first.
+const ADD_PRIORITY = ['addNote', 'addText', 'addUpload', 'addTodo', 'addFile', 'addLink', 'addHeading',
+                      'addTable', 'addBoard', 'addColumn', 'addGroup', 'addSwatch'];
+function fitTools() {
+    const tools = $('tools'), more = $('addMore'), group = $('add');
+    more.hidden = true;
+    group.classList.remove('compact');
+    for (const id of ADD_PRIORITY)
+        $(id).classList.remove('overflowed');
+    if (group.hidden || tools.scrollWidth <= tools.clientWidth)
+        return;
+    more.hidden = false;
+    group.classList.add('compact');
+    for (const id of [...ADD_PRIORITY].reverse()) {
+        if (tools.scrollWidth <= tools.clientWidth)
+            break;
+        $(id).classList.add('overflowed');
+    }
+}
+new ResizeObserver(fitTools).observe($('tools'));
+$('addMore').onclick = () => add();
+// Toolbar buttons show only their icon; the label stays as the accessible name.
+for (const b of document.querySelectorAll('#tools button, #inkPen, #inkSelect, #inkErase')) {
+    const label = b.querySelector('span')?.textContent;
+    if (label && !b.hasAttribute('aria-label'))
+        b.setAttribute('aria-label', label);
+    if (!b.title)
+        b.title = label || '';
+}
+matchMedia('(prefers-color-scheme:dark)').addEventListener('change', () => board.theme());
+
+// Whether a CSS color is dark enough that ink should switch to its dark-paper colors.
+function isDark(color) {
+    const probe = document.createElement('canvas').getContext('2d');
+    probe.fillStyle = color || '#fff';
+    const hex = probe.fillStyle;
+    if (!hex.startsWith('#'))
+        return false;
+    const [r, g, b] = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16));
+    return .2126 * r + .7152 * g + .0722 * b < 128;
+}
+
+// Sub-boards are separate .bettercanvas files linked from a file card.
+function isBoardCard(n) {
+    return n?.type === 'file' && !isEmbedded(n) && /\.bettercanvas$/i.test(n.file || '');
+}
+function boardTitle(n, preview) {
+    const name = fileTitle(n).replace(/\.bettercanvas$/i, '');
+    return preview?.caption ? name + '  ·  ' + preview.caption : name;
+}
+function addBoard(point) {
+    board.tell('Creating a board…');
+    board.send({op: 'newBoard', point: point || board.center()});
+}
+board.boardCreated = (point, path) => {
+    const p = point || board.center(), id = board.model.freshId();
+    board.tell('');
+    board.editRows([[id, {id, type: 'file', file: path, x: Math.round(p.x - 130), y: Math.round(p.y - 90),
+                          width: 260, height: 180}]]);
+    board.pick(id);
+};
+// Breadcrumb: the parent boards above this one. Each opens like a card would.
+function showTrail(trail) {
+    const nav = $('trail');
+    nav.replaceChildren();
+    nav.hidden = trail.length < 2;
+    trail.forEach((step, i) => {
+        if (i)
+            nav.append(Object.assign(document.createElement('span'), {textContent: '›', ariaHidden: 'true'}));
+        if (i === trail.length - 1) {
+            const here = Object.assign(document.createElement('span'), {textContent: step.title});
+            here.setAttribute('aria-current', 'page');
+            nav.append(here);
+        } else
+            nav.append(button(step.title, () => board.send({op: 'open', name: step.path, subpath: ''})));
+    });
+}
+// A small picture of the whole board, stored in the package for parent board cards.
+function boardThumbnail() {
+    const surface = document.createElement('canvas');
+    surface.width = 320;
+    surface.height = 200;
+    const b = bounds(board.model.rows.nodes) || {left: 0, top: 0, width: 320, height: 200};
+    const z = Math.min(2, 296 / Math.max(1, b.width), 176 / Math.max(1, b.height));
+    const camera = {z, x: 160 - (b.left + b.width / 2) * z, y: 100 - (b.top + b.height / 2) * z};
+    const view = Object.create(board, {
+        surface: {value: surface}, camera: {value: camera}, selected: {value: new Set()},
+        marquee: {value: null}, edge: {value: null}, previewBudget: {value: 0, writable: true},
+    });
+    paint(view);
+    return surface.toDataURL('image/png');
+}

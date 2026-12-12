@@ -31,7 +31,8 @@ def refresh_library_chrome(browser):
         left = right = 4
     if (browser.secondary.style.margin_left, browser.secondary.style.margin_right) != (left, right):
         browser.secondary.style.margin_left, browser.secondary.style.margin_right = left, right
-    show = browser.path is not None and not browser.sidebar.sidebar_open
+    graph = getattr(browser, 'graph_showing', False)
+    show = (browser.path is not None or graph) and not browser.sidebar.sidebar_open
     browser.secondary.style.display = PACK if show else NONE
     _mount_article_chrome(browser, show)
     _refresh_actions(browser)
@@ -64,8 +65,51 @@ def _mount_article_chrome(browser, show):
         browser.secondary.parent.remove(browser.secondary)
 
 
+def _graph_actions(browser):
+    """While the graph is the current entry, Nodes and Settings replace the
+    document actions beside the history buttons."""
+    graph = browser.graph if getattr(browser, 'graph_showing', False) else None
+    for pane in {id(p): p for p in (graph, getattr(browser, '_graph_in_header', None)) if p is not None}.values():
+        for button in (pane.nodes_button, pane.settings_button):
+            if pane is not graph and button.parent is browser.secondary:
+                browser.secondary.remove(button)
+    browser._graph_in_header = graph
+    actions = browser.reader_actions_button
+    if graph is not None:
+        if actions.parent is browser.secondary:
+            browser.secondary.remove(actions)
+            browser._graph_took_actions = True
+        for button in (graph.nodes_button, graph.settings_button):
+            if button.parent is not browser.secondary:
+                if button.parent is not None:
+                    button.parent.remove(button)
+                browser.secondary.add(button)
+    elif getattr(browser, '_graph_took_actions', False):
+        browser._graph_took_actions = False
+        if actions.parent is None:
+            browser.secondary.add(actions)
+    return graph is not None
+
+
+def _page_controls(browser):
+    """A paged file (PDF) puts its "‹ [page] of N ›" field after the breadcrumbs."""
+    embedded = getattr(browser, 'embedded', None)
+    pager = getattr(embedded, 'pager', None)
+    shown = getattr(browser, '_pager_in_header', None)
+    if shown is not None and shown is not pager and shown.parent is browser.secondary:
+        browser.secondary.remove(shown)
+    browser._pager_in_header = pager
+    if pager is not None and pager.parent is not browser.secondary:
+        if pager.parent is not None:
+            pager.parent.remove(pager)
+        index = list(browser.secondary.children).index(browser.breadcrumb_scroll) + 1
+        browser.secondary.insert(index, pager)
+
+
 def _refresh_actions(browser):
-    editable = not browser.path or PurePosixPath(browser.path).suffix.lower() in MARKDOWN
+    _page_controls(browser)
+    graph = _graph_actions(browser)
+    editable = not graph and (not browser.path or PurePosixPath(browser.path).suffix.lower() in MARKDOWN)
     if editable and browser.library.writable and browser.edit.parent is None:
         browser.secondary.insert(len(browser.secondary.children) - 1, browser.edit)
     elif (not editable or not browser.library.writable) and browser.edit.parent is browser.secondary:
@@ -89,7 +133,10 @@ def _refresh_actions(browser):
 
 
 def _fit_breadcrumb_row(browser, available):
-    controls = [button for button in (browser.back_button, browser.forward_button, browser.edit, browser.reader_actions_button)
+    graph = getattr(browser, '_graph_in_header', None)
+    extra = (graph.nodes_button, graph.settings_button) if graph is not None else ()
+    controls = [button for button in (browser.back_button, browser.forward_button, browser.edit,
+                                      browser.reader_actions_button, *extra)
                 if button.parent is browser.secondary]
     gap = browser.secondary.style.gap
     # Preserve a useful breadcrumb viewport without adding another toolbar row.

@@ -25,7 +25,7 @@ from toga.style import Pack
 from toga.style.pack import COLUMN
 from commonUtils.runtime.operations import OperationCancelled, check_cancelled
 from commonUtils.ui.native.inline_html import set_inline_html
-from ..kanban import is_kanban
+from ..kanban.board import is_kanban
 from ..notes import MAX_PREVIEW_HTML, MARKDOWN, document_kind
 from ..dataview import ViewPlan, view_plan
 from ..dataview_script import worker_policy

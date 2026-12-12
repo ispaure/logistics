@@ -179,6 +179,34 @@ class MarkdownMedia:
                     continue
         return None
 
+    def stream(self, key, open_content):
+        """Serve content the document carries itself (not a provider file) as a video URL.
+
+        ``open_content()`` builds the content only when ``key`` is not already
+        streaming; the stream shares this document's limit and lifetime.
+        """
+        from features.video.transport import VideoTransport
+        with self.lock:
+            if self.closed:
+                return None
+            if key in self.videos:
+                self.videos[key] = self.videos.pop(key)
+                return self.videos[key][1].url
+            content = open_content()
+            try:
+                transport = VideoTransport(content)
+            except BaseException:
+                content.close()
+                raise
+            if len(self.videos) >= 8:
+                old_content, old_transport = self.videos.pop(next(iter(self.videos)))
+                try:
+                    old_transport.close()
+                finally:
+                    old_content.close()
+            self.videos[key] = content, transport
+            return transport.url
+
     def close(self):
         with self.lock:
             self.closed = True

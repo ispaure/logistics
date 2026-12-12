@@ -4,6 +4,12 @@ let settings = {}, ignores = [], textReady = false, scopesReady = false, asked =
 let nodes = [], links = [], positions = new Float32Array(), velocities = new Float32Array();
 let neighborhoodsById = new Map(), orphans = [];
 let frames = 0, chosen = null, generation = 0, stable = new Map();
+// A node held under the pointer; its links pull neighbours along while held.
+let held = -1, heldId = null, heldAt = [0, 0], heldPrev = [0, 0];
+// Notes linked to the held node, with how much of its movement each one takes.
+let followers = [], followWeights = [], followSites = [];
+// Positions saved from an earlier session; the first layout starts from them.
+let restored = false;
 let chronology = null, historyStep = null;
 const layoutSteps = 180;
 const tagId = t => "\0tag/" + t, missingId = p => "\0missing/" + p;
@@ -303,12 +309,27 @@ function relaxNeighborhoods() {
             apply(site, peer, distance < .001 ? 1 : dx, dy, -.48 * overlap / (distance < .001 ? 1 : distance));
         }
   }
-  const cooling = Math.max(.18, 1 - frames / layoutSteps);
+  const heat = Math.max(cooling(), .18 * (1 - frames / layoutSteps));
   for (const site of neighborhoodsById.values()) {
-    const gain = cooling * Math.min(1, 22 / Math.max(1, Math.hypot(site.dx, site.dy)));
-    const dx = site.dx * gain, dy = site.dy * gain;
-    site.anchor[0] = site.x + dx;
-    site.anchor[1] = site.y + dy;
+    const gain = heat * Math.min(1, 22 / Math.max(1, Math.hypot(site.dx, site.dy)));
+    // The shift is applied over the next four steps, so a pocket glides
+    // rather than jumping every fourth frame.
+    site.anchor[0] = site.x;
+    site.anchor[1] = site.y;
+    site.shiftX = site.dx * gain / 4;
+    site.shiftY = site.dy * gain / 4;
+  }
+}
+
+function shiftNeighborhoods() {
+  if (!neighborhoodsById.size)
+    return;
+  for (const site of neighborhoodsById.values()) {
+    const dx = site.shiftX || 0, dy = site.shiftY || 0;
+    if (!dx && !dy)
+      continue;
+    site.anchor[0] += dx;
+    site.anchor[1] += dy;
     for (const i of site.members) {
       positions[2 * i] += dx;
       positions[2 * i + 1] += dy;
@@ -453,7 +474,19 @@ function rebuild() {
     if (!files.has(id) && !candidates.has(id))
       stable.delete(id);
   frames = 0;
+  if (restored && complete && nodes.length) {
+    // Reopening with saved positions: only a gentle settle for what changed.
+    restored = false;
+    const known = nodes.reduce((count, n) => count + stable.has(n.id), 0);
+    if (known >= nodes.length * .9)
+      frames = restoredFrames;
+  }
   generation++;
+  // A rebuild reorders nodes; keep holding the same note if it is still shown.
+  if (held >= 0) {
+    held = nodes.findIndex(n => n.id === heldId);
+    gatherFollowers();
+  }
   const attributes = new Float32Array(colors), endpoints = new Uint32Array(pairs);
   postMessage(
       {
@@ -471,97 +504,313 @@ function rebuild() {
 function sendFrame() {
   const xy = positions.slice();
   postMessage(
-      {kind: "frame", generation, xy, moving: frames < layoutSteps && !settings.reduced}, [xy.buffer]);
+      {kind: "frame", generation, xy, moving: (frames < layoutSteps || held >= 0) && !settings.reduced}, [xy.buffer]);
 }
-function forceTree() {
+// Layout temperature: full strength early, then an ease-out that reaches zero
+// at the last step, so the settle decelerates instead of stopping mid-motion.
+function cooling() {
+  const t = Math.min(1, frames / layoutSteps), rest = 1 - t * t;
+  return rest * rest;
+}
+// Per-scene typed copies of node and link inputs, rebuilt when the scene changes.
+let layout = null;
+function layoutData() {
+  const n = nodes.length;
+  if (layout && layout.generation === generation && layout.count === n &&
+      layout.linkCount === links.length && layout.nodes === nodes)
+    return layout;
+  const radius = new Float64Array(n), spread = new Float64Array(n);
+  for (let i = 0; i < n; i++) {
+    radius[i] = nodes[i].radius;
+    spread[i] = nodes[i].spread || 0;
+  }
+  const m = links.length, linkA = new Int32Array(m), linkB = new Int32Array(m);
+  const linkLength = new Float64Array(m), linkScale = new Float64Array(m);
+  const linkBetween = new Uint8Array(m), stiffness = new Float64Array(n);
+  for (let k = 0; k < m; k++) {
+    const [a, b] = links[k], na = nodes[a], nb = nodes[b];
+    linkA[k] = a;
+    linkB[k] = b;
+    linkBetween[k] = na.group !== nb.group ? 1 : 0;
+    linkLength[k] = settings.distance * (.8 + Math.abs(na.seed[0] - nb.seed[0]) / 880);
+    linkScale[k] = 1 / Math.sqrt(Math.max(1, Math.min(na.degree, nb.degree)));
+    // How strongly the links hold each node; hubs add up hundreds of springs.
+    const k2 = (linkBetween[k] ? .018 : .075) * settings.attract * linkScale[k];
+    stiffness[a] += k2;
+    stiffness[b] += k2;
+  }
+  layout = {generation, count: n, linkCount: m, nodes, radius, spread, stiffness, linkA, linkB,
+            linkLength, linkScale, linkBetween, ax: new Float64Array(n), ay: new Float64Array(n),
+            fx: new Float64Array(n), fy: new Float64Array(n), load: new Float64Array(n)};
+  return layout;
+}
+// A flat quadtree over typed arrays. Cells are rebuilt each step without
+// allocating; `order` holds node indices grouped by cell.
+const tree = {cap: 0, cells: 0, order: new Int32Array(), spare: new Int32Array(),
+              stack: new Int32Array(256)};
+function growTree(cap) {
+  const old = tree, next = {
+    left: new Float64Array(cap), top: new Float64Array(cap), size: new Float64Array(cap),
+    x: new Float64Array(cap), y: new Float64Array(cap), count: new Int32Array(cap),
+    start: new Int32Array(cap), end: new Int32Array(cap), child: new Int32Array(4 * cap)
+  };
+  if (old.cap)
+    for (const name of Object.keys(next))
+      next[name].set(old[name].subarray(0, name === "child" ? 4 * old.cells : old.cells));
+  Object.assign(tree, next, {cap});
+}
+function treeCell(start, end, left, top, size, depth) {
+  if (tree.cells === tree.cap)
+    growTree(tree.cap * 2);
+  const c = tree.cells++, order = tree.order, half = size / 2;
+  const midX = left + half, midY = top + half, leaf = end - start <= 8 || depth >= 16;
+  let x = 0, y = 0;
+  for (let k = start; k < end; k++) {
+    const i = order[k];
+    x += positions[2 * i];
+    y += positions[2 * i + 1];
+  }
+  tree.left[c] = left;
+  tree.top[c] = top;
+  tree.size[c] = size;
+  tree.x[c] = x / (end - start);
+  tree.y[c] = y / (end - start);
+  tree.count[c] = end - start;
+  tree.start[c] = start;
+  tree.end[c] = end;
+  if (leaf) {
+    tree.child[4 * c] = -2;
+    return c;
+  }
+  // Stable counting partition into the four quadrants.
+  const spare = tree.spare, counts = [0, 0, 0, 0];
+  for (let k = start; k < end; k++) {
+    const i = order[k];
+    counts[+(positions[2 * i] >= midX) + 2 * +(positions[2 * i + 1] >= midY)]++;
+  }
+  const offsets = [start, start + counts[0], start + counts[0] + counts[1],
+                   start + counts[0] + counts[1] + counts[2]];
+  const bounds = offsets.slice();
+  for (let k = start; k < end; k++) {
+    const i = order[k];
+    spare[offsets[+(positions[2 * i] >= midX) + 2 * +(positions[2 * i + 1] >= midY)]++] = i;
+  }
+  order.set(spare.subarray(start, end), start);
+  for (let q = 0; q < 4; q++) {
+    const child = counts[q] ? treeCell(bounds[q], bounds[q] + counts[q], q & 1 ? midX : left,
+                                       q & 2 ? midY : top, half, depth + 1) : -1;
+    tree.child[4 * c + q] = child;
+  }
+  return c;
+}
+function buildTree() {
+  const n = nodes.length;
+  if (tree.order.length !== n) {
+    tree.order = new Int32Array(n);
+    tree.spare = new Int32Array(n);
+  }
+  if (tree.cap < 64)
+    growTree(Math.max(64, 2 * n));
   let left = Infinity, top = Infinity, right = -Infinity, bottom = -Infinity;
-  for (let i = 0; i < nodes.length; i++) {
+  for (let i = 0; i < n; i++) {
     const x = positions[2 * i], y = positions[2 * i + 1];
-    left = Math.min(left, x); right = Math.max(right, x);
-    top = Math.min(top, y); bottom = Math.max(bottom, y);
+    tree.order[i] = i;
+    if (x < left) left = x;
+    if (x > right) right = x;
+    if (y < top) top = y;
+    if (y > bottom) bottom = y;
   }
-  function cell(ids, left, top, size, depth) {
-    const half = size / 2, midX = left + half, midY = top + half;
-    const leaf = ids.length <= 8 || depth >= 16;
-    const buckets = leaf ? null : [[], [], [], []];
-    let x = 0, y = 0;
-    for (const i of ids) {
-      const px = positions[2 * i], py = positions[2 * i + 1];
-      x += px;
-      y += py;
-      if (!leaf)
-        buckets[+(px >= midX) + 2 * +(py >= midY)].push(i);
-    }
-    return {left, top, size, x: x / ids.length, y: y / ids.length, count: ids.length,
-      ids: leaf ? ids : null, children: leaf ? null : buckets.map((bucket, i) => bucket.length ?
-        cell(bucket, i & 1 ? midX : left, i & 2 ? midY : top, half, depth + 1) : null)};
+  tree.cells = 0;
+  treeCell(0, n, left, top, Math.max(1, right - left, bottom - top) + 1, 0);
+}
+const stableStep = .3;
+// While a node is held, the layout stays warm so linked notes follow it; after
+// release the remaining cool-down eases everything back to rest.
+const heldWarmth = .3, heldFrames = Math.round(layoutSteps * .7);
+const restoredFrames = Math.round(layoutSteps * .78);
+// Share of the held node's movement its direct neighbours, then their
+// neighbours, take each frame. Higher values make clusters follow more closely.
+const followStrength = [.7, .35], maxFollowers = 600;
+function gatherFollowers() {
+  followers = [];
+  followWeights = [];
+  followSites = [];
+  if (held < 0)
+    return;
+  const adjacent = Array.from(nodes, () => []);
+  for (const [a, b] of links) {
+    adjacent[a].push(b);
+    adjacent[b].push(a);
   }
-  return cell(Array.from(nodes.keys()), left, top, Math.max(1, right - left, bottom - top) + 1, 0);
+  const seen = new Set([held]);
+  let ring = [held];
+  for (const weight of followStrength) {
+    const next = [];
+    for (const i of ring)
+      for (const k of adjacent[i])
+        if (!seen.has(k) && followers.length < maxFollowers) {
+          seen.add(k);
+          next.push(k);
+          followers.push(k);
+          followWeights.push(weight);
+        }
+    ring = next;
+  }
+  // Each touched cluster's center moves by its members' average share, so the
+  // rest of the cluster drifts along instead of pulling the followers back.
+  const shares = new Map();
+  const add = (i, weight) => {
+    const site = neighborhoodsById.get(nodes[i].group);
+    if (site)
+      shares.set(site, (shares.get(site) || 0) + weight);
+  };
+  add(held, 1);
+  followers.forEach((i, f) => add(i, followWeights[f]));
+  followSites = [...shares].map(([site, total]) => [site, Math.min(1, total / site.members.length)]);
+}
+function carryFollowers() {
+  const dx = heldAt[0] - heldPrev[0], dy = heldAt[1] - heldPrev[1];
+  heldPrev = [heldAt[0], heldAt[1]];
+  if (!dx && !dy)
+    return;
+  for (let f = 0; f < followers.length; f++) {
+    const j = 2 * followers[f], w = followWeights[f];
+    positions[j] += dx * w;
+    positions[j + 1] += dy * w;
+  }
+  for (const [site, share] of followSites) {
+    site.anchor[0] += dx * share;
+    site.anchor[1] += dy * share;
+  }
 }
 function step() {
-  if (frames >= layoutSteps || settings.reduced || !nodes.length)
+  if ((frames >= layoutSteps && held < 0) || settings.reduced || !nodes.length)
     return;
+  if (held >= 0)
+    frames = Math.min(frames, heldFrames);
+  const data = layoutData(), n = nodes.length;
+  const heat = held >= 0 ? Math.max(cooling(), heldWarmth) : cooling();
+  if (held >= 0)
+    carryFollowers();
+  const {radius, spread, stiffness, ax, ay, fx, fy, load} = data;
   if (frames % 4 === 0)
     relaxNeighborhoods();
-  const tree = forceTree(), cooling = Math.max(.12, 1 - frames / layoutSteps);
+  shiftNeighborhoods();
+  buildTree();
+  for (let i = 0; i < n; i++) {
+    ax[i] = nodes[i].anchor[0];
+    ay[i] = nodes[i].anchor[1];
+  }
   const charge = settings.repel * settings.distance * 2.7;
-  for (let i = 0; i < nodes.length; i++) {
-    const j = 2 * i, x = positions[j], y = positions[j + 1], n = nodes[i];
-    const radiusScale = (settings.size ?? 1) * 1.65, maxGap = 5 + (n.radius + 14) * radiusScale;
-    const tether = Math.max(0, Math.hypot(x - n.anchor[0], y - n.anchor[1]) - n.spread * .65);
-    const center = settings.center * (n.spread ? .009 + .00009 * Math.min(tether, 220) : .042);
-    let fx = (n.anchor[0] - x) * center;
-    let fy = (n.anchor[1] - y) * center;
-    function push(dx, dy, count, gap = 0) {
-      const d2 = dx * dx + dy * dy, distance = Math.max(.001, Math.sqrt(d2));
-      const force = Math.min(3, charge * count / (d2 + 90)) + .24 * Math.max(0, gap - distance);
-      fx += dx * force / distance;
-      fy += dy * force / distance;
-    }
-    function visit(cell) {
-      const dx = x - cell.x, dy = y - cell.y;
-      const contains = x >= cell.left && x <= cell.left + cell.size &&
-          y >= cell.top && y <= cell.top + cell.size;
-      const far = cell.size * 1.42 + maxGap;
+  const radiusScale = (settings.size ?? 1) * 1.65, centerSetting = settings.center;
+  const {left: cLeft, top: cTop, size: cSize, x: cX, y: cY, count: cCount, start: cStart,
+         end: cEnd, child, order, stack} = tree;
+  for (let i = 0; i < n; i++) {
+    const j = 2 * i, x = positions[j], y = positions[j + 1], ri = radius[i];
+    const maxGap = 5 + (ri + 14) * radiusScale;
+    const tx = x - ax[i], ty = y - ay[i];
+    const tether = Math.max(0, Math.sqrt(tx * tx + ty * ty) - spread[i] * .65);
+    const center = centerSetting * (spread[i] ? .009 + .00009 * Math.min(tether, 220) : .042);
+    let sx = -tx * center, sy = -ty * center, top = 0;
+    stack[top++] = 0;
+    while (top) {
+      const c = stack[--top], dx = x - cX[c], dy = y - cY[c];
+      const left = cLeft[c], up = cTop[c], size = cSize[c];
+      const far = size * 1.42 + maxGap;
+      const contains = x >= left && x <= left + size && y >= up && y <= up + size;
       if (!contains && dx * dx + dy * dy > far * far) {
-        push(dx, dy, cell.count);
-      } else if (cell.ids) {
-        for (const k of cell.ids) {
+        const d2 = dx * dx + dy * dy, distance = Math.max(.001, Math.sqrt(d2));
+        const force = Math.min(3, charge * cCount[c] / (d2 + 90)) / distance;
+        sx += dx * force;
+        sy += dy * force;
+      } else if (child[4 * c] === -2) {
+        for (let s = cStart[c], e = cEnd[c]; s < e; s++) {
+          const k = order[s];
           if (k === i)
             continue;
-          const px = x - positions[2 * k], py = y - positions[2 * k + 1];
-          push(px || (py === 0 ? Math.sign(i - k) * .01 : 0), py, 1,
-               5 + (n.radius + nodes[k].radius) * radiusScale);
+          let px = x - positions[2 * k];
+          const py = y - positions[2 * k + 1];
+          if (!px && !py)
+            px = Math.sign(i - k) * .01;
+          const d2 = px * px + py * py, distance = Math.max(.001, Math.sqrt(d2));
+          const gap = 5 + (ri + radius[k]) * radiusScale;
+          const force = (Math.min(3, charge / (d2 + 90)) + .24 * Math.max(0, gap - distance)) /
+              distance;
+          sx += px * force;
+          sy += py * force;
         }
       } else {
-        for (const child of cell.children)
-          if (child) visit(child);
+        for (let q = 3; q >= 0; q--) {
+          const next = child[4 * c + q];
+          if (next >= 0)
+            stack[top++] = next;
+        }
       }
     }
-    visit(tree);
-    velocities[j] = .68 * velocities[j] + fx * cooling;
-    velocities[j + 1] = .68 * velocities[j + 1] + fy * cooling;
+    fx[i] = sx;
+    fy[i] = sy;
+    load[i] = stiffness[i] + center;
   }
-  for (const [a, b] of links) {
-    const i = 2 * a, j = 2 * b, dx = positions[j] - positions[i],
-          dy = positions[j + 1] - positions[i + 1];
-    const distance = Math.max(1, Math.hypot(dx, dy));
-    const between = nodes[a].group !== nodes[b].group;
-    const preferred = between ? .36 * Math.hypot(nodes[a].anchor[0] - nodes[b].anchor[0],
-                                                 nodes[a].anchor[1] - nodes[b].anchor[1]) : 0;
-    const length = Math.max(preferred, settings.distance * (.8 + Math.abs(nodes[a].seed[0] - nodes[b].seed[0]) / 880))
-        + nodes[a].radius + nodes[b].radius;
-    const pull = (distance - length) / distance * (between ? .018 : .075) * settings.attract * cooling;
-    const f = pull / Math.sqrt(Math.max(1, Math.min(nodes[a].degree, nodes[b].degree)));
-    velocities[i] += dx * f;
-    velocities[i + 1] += dy * f;
-    velocities[j] -= dx * f;
-    velocities[j + 1] -= dy * f;
+  const {linkA, linkB, linkLength, linkScale, linkBetween} = data, attract = settings.attract;
+  for (let k = 0, m = linkA.length; k < m; k++) {
+    const a = linkA[k], b = linkB[k], i = 2 * a, j = 2 * b;
+    const dx = positions[j] - positions[i], dy = positions[j + 1] - positions[i + 1];
+    const distance = Math.max(1, Math.sqrt(dx * dx + dy * dy));
+    const between = linkBetween[k];
+    let preferred = 0;
+    if (between) {
+      const gx = ax[a] - ax[b], gy = ay[a] - ay[b];
+      preferred = .36 * Math.sqrt(gx * gx + gy * gy);
+    }
+    const length = Math.max(preferred, linkLength[k]) + radius[a] + radius[b];
+    const f = (distance - length) / distance * (between ? .018 : .075) * attract * linkScale[k];
+    fx[a] += dx * f;
+    fy[a] += dy * f;
+    fx[b] -= dx * f;
+    fy[b] -= dy * f;
   }
-  for (let i = 0; i < positions.length; i++)
-    positions[i] += Math.max(-12, Math.min(12, velocities[i]));
+  for (let i = 0; i < n; i++) {
+    // A node held by many springs or contacts takes a proportionally smaller
+    // step, so its combined pull cannot overshoot and swing it back and forth.
+    const gain = Math.min(heat, stableStep / load[i]);
+    const j = 2 * i, gx = fx[i] * gain, gy = fy[i] * gain;
+    let vx = velocities[j], vy = velocities[j + 1];
+    // Momentum that opposes the current force would overshoot and bounce back;
+    // drop it so each node glides into place instead of oscillating.
+    if (vx * gx + vy * gy < 0)
+      vx = vy = 0;
+    vx = .68 * vx + gx;
+    vy = .68 * vy + gy;
+    const speed = Math.sqrt(vx * vx + vy * vy);
+    if (speed > 12) {
+      vx *= 12 / speed;
+      vy *= 12 / speed;
+    }
+    if (i === held) {
+      // The pointer places the held node; it neither drifts nor carries momentum.
+      velocities[j] = velocities[j + 1] = 0;
+      positions[j] = heldAt[0];
+      positions[j + 1] = heldAt[1];
+      continue;
+    }
+    velocities[j] = vx;
+    velocities[j + 1] = vy;
+    positions[j] += vx;
+    positions[j + 1] += vy;
+  }
   frames++;
   sendFrame();
+}
+function nearestNode(x, y, radius) {
+  let found = -1, nearest = radius * radius;
+  for (let i = 0; i < nodes.length; i++) {
+    const d = (positions[2 * i] - x) ** 2 + (positions[2 * i + 1] - y) ** 2;
+    if (d <= nearest) {
+      nearest = d;
+      found = i;
+    }
+  }
+  return found;
 }
 function selection(id) {
   const i = nodes.findIndex(n => n.id === id);
@@ -609,6 +858,11 @@ onmessage = ({data: m}) => {
         scopesReady = false;
         asked = "";
         ignores = data;
+      } else if (m.event === "positions") {
+        for (const [id, xy] of Object.entries(data))
+          if (!stable.has(id) && Array.isArray(xy) && xy.length === 2)
+            stable.set(id, xy);
+        restored = true;
       } else if (m.event === "exclusions") {
         ignores = data;
         complete = false;
@@ -690,7 +944,38 @@ onmessage = ({data: m}) => {
       labels(m);
     else if (m.kind === "choose")
       selection(m.id);
-    else if (m.kind === "pick") {
+    else if (m.kind === "grab") {
+      held = nearestNode(m.x, m.y, m.radius);
+      heldId = held >= 0 ? nodes[held].id : null;
+      if (held >= 0)
+        heldAt = heldPrev = [positions[2 * held], positions[2 * held + 1]];
+      gatherFollowers();
+      postMessage({kind: "grabbed", i: held, generation});
+      if (held >= 0)
+        sendFrame();  // Restart the view's tick loop if the layout had settled.
+    } else if (m.kind === "hold" && held >= 0) {
+      heldAt = [m.x, m.y];
+      if (settings.reduced) {
+        // Reduced motion moves only the held note, without animating the rest.
+        carryFollowers();
+        positions[2 * held] = m.x;
+        positions[2 * held + 1] = m.y;
+        sendFrame();
+      }
+    } else if (m.kind === "snapshot") {
+      const saved = {};
+      nodes.forEach((n, i) => {
+        saved[n.id] = [Math.round(positions[2 * i] * 10) / 10, Math.round(positions[2 * i + 1] * 10) / 10];
+      });
+      postMessage({kind: "snapshot", generation, positions: saved});
+    } else if (m.kind === "release") {
+      held = -1;
+      followers = [];
+      followWeights = [];
+      followSites = [];
+      heldId = null;
+      sendFrame();
+    } else if (m.kind === "pick") {
       let found = null, nearest = m.radius * m.radius;
       nodes.forEach((n, i) => {
         const d = (positions[2 * i] - m.x) ** 2 + (positions[2 * i + 1] - m.y) ** 2;

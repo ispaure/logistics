@@ -143,7 +143,7 @@ class BlenderPage(qt.QWidget, PresetAddonPresentation):
                 self.console_window.setChecked(bool(self.release and self.preset.currentText() and
                     self.manager.launch_settings(self.release, self.preset.currentText())['console']))
             self._show_rows(rows)
-            self._show_choices()
+            self._show_choices(rows)
             if self.release:
                 self.status.setText('Choose a configuration to launch, or open Settings to adjust its addons.'
                                     if self.preset.currentText() else 'Create a preset in Settings → Blender → Presets to get started.')
@@ -490,7 +490,7 @@ class BlenderPage(qt.QWidget, PresetAddonPresentation):
         self.choices.setRowCount(0)
         self.bluehole_group.setEnabled(False)
 
-    def _show_choices(self):
+    def _show_choices(self, rows=None):
         self._invalidate_choices()
         state = {'selected': [], 'installed': {}}
         root = None
@@ -498,7 +498,8 @@ class BlenderPage(qt.QWidget, PresetAddonPresentation):
         if self.release and self.preset.currentText():
             root = self.manager.preset(self.release, self.preset.currentText())
             state = self.library.selection(root)
-            found = {item['module']: item for item in scan_preset(root)}
+            # _preset_changed has just scanned this preset; reuse its rows.
+            found = {item['module']: item for item in (scan_preset(root) if rows is None else rows)}
         catalog = self.library.for_preset(root) if root is not None else self.library
         entries = catalog.entries(shared_only=root is None)
         self.catalog_warning.setText('Some packages were skipped:\n' + '\n'.join(catalog.errors))

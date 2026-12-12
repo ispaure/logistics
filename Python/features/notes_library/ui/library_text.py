@@ -114,6 +114,10 @@ class LibraryTextEditor(qt.QWidget):
             return False
         if not self.dirty:
             return True
+        from ..canvas.runtime import saves_on_leave
+        if saves_on_leave(self.resource, self.writable):
+            self.save()
+            return False
         answer = qt.QMessageBox.question(self, 'Unsaved text changes', 'Save changes before leaving?',
             qt.QMessageBox.StandardButton.Save | qt.QMessageBox.StandardButton.Discard | qt.QMessageBox.StandardButton.Cancel,
             qt.QMessageBox.StandardButton.Cancel)

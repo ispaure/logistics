@@ -12,39 +12,76 @@ A property's type applies to every note in the library. When the library has a `
 
 ## Canvas documents
 
-Open a `.canvas` file from **Files**, or choose **New Document → Canvas**. **Add** places a text card, a file from the library, a web link or a group at the center of the view. Double-click empty space to add at that position. File cards can show note excerpts, images, PDF previews or a base view. Select a file or web card and choose **Open** for its full destination. **Edit** changes its reference. The heading, block or view field accepts a fragment such as `#Schedule`.
+Open a `.canvas` file from **Files**, or choose **New Document → Canvas**. A canvas also opens on its own, outside a library, from the file browser or **New Document** in any window. The toolbar above the board is one row of icons; hover over one to see its name. It holds undo and redo, the card types, **Draw** and **Save**. When the window is too narrow, the least-used card types move into the **+** menu, which lists every card type. Selecting a card, or turning on **Draw**, shows its options in a small bar just above the view controls. The view controls (**Jump**, **Fit**, zoom out, zoom percentage and zoom in) float at the bottom centre of the board.
 
-Drag empty space to pan. Space-drag and middle-button drag also pan across cards. Scroll to pan, or hold Ctrl or Command while scrolling to zoom around the pointer. **Fit** shows the whole board. **Jump** searches card and group titles. Select a card, then drag it or its lower-right handle to move or resize it. Shift-click extends the selection. Shift-drag empty space encloses several cards. Moving a group also moves the cards fully inside it.
+**Text**, **Heading**, **To-do** and **Table** ask only for their content and appear at the centre of the view. **Group**, **Column** and **Color** appear right away; drag them where you want them and use **Edit** to rename or recolor them. Pick a color from the swatches, or the last swatch for any other color. Double-click empty space to choose a card type at that position. File cards show note excerpts, images, PDF previews, notebook pages or a base view. Select a file or web card and choose **Open** for its full destination. **Edit** changes its reference; **Open at heading** accepts a heading, block or base view such as `#Schedule`.
 
-Use **Connect**, then choose the destination card. **Edit line** changes the label, endpoint sides, arrowheads and color. Select a connection and use **From** or **To** to follow it, or **Reconnect** to change an endpoint. Undo and redo apply to card and connection edits. **Save canvas** checks the file revision. If another editor saved first, the current draft stays open and the other editor's version stays on disk.
+Drag empty space to pan. Space-drag and middle-button drag also pan across cards. Scroll to pan, or hold Ctrl or Command while scrolling to zoom around the pointer. Scrolling over a selected text or Markdown card scrolls its text instead. **Fit** shows the whole board. **Jump** searches card and group titles. Cards have rounded corners and a solid background; file cards show the file name in a band at the top. Drag a card to move it, or drag the grip at its lower-right corner to resize it. Shift-click extends the selection. Shift-drag empty space encloses several cards. Moving a group also moves the cards fully inside it.
 
-| Keyboard action | Shortcut |
+Hover over a card to see a small dot in the middle of each side. Drag from a dot to a dot on another card to connect them; the new line is selected. You can also use **Connect**, then choose the destination card. With a line selected, **Line ends** chooses a plain end or an arrow at either end, and **Line style** chooses solid, dashed or dotted. **Edit line** changes the label, endpoint sides, arrowheads, style and color. Select a connection and use **From** or **To** to follow it, or **Reconnect** to change an endpoint. Undo and redo apply to card and connection edits. **Save** checks the file revision. If another editor saved first, the current draft stays open and the other editor's version stays on disk. In a library on your own storage, boards, text files, tables and Kanban notes save themselves when you open another document, as notebooks do. Elsewhere you are asked first.
+
+### Menus, shortcuts and right-click
+
+On desktop, the window's **File**, **Edit**, **Insert** and **View** menus combine the library's commands with the commands of the document in front. Switching tabs, or opening a different kind of document, updates the menus. A command that both offer uses the document's version: in a board, Ctrl+Z (Command+Z) undoes the last board edit; in a note it undoes typing. Right-click a board for the commands that apply to the selection.
+
+| Command | Shortcut |
 | --- | --- |
+| New document, new folder | Ctrl/Cmd+N, Ctrl/Cmd+Shift+N |
+| Save | Ctrl/Cmd+S |
+| Close tab | Ctrl/Cmd+W |
+| Import files into a board | Ctrl/Cmd+Shift+I |
+| Undo or redo | Ctrl/Cmd+Z or Ctrl/Cmd+Shift+Z |
+| Edit card, delete selection | Enter, Delete or Backspace |
+| Draw on a board | P |
+| Lasso ink, eraser (while drawing) | V, E |
+| Previous or next page of a notebook or PDF card | Page Up or Page Down |
+| Fit board or selection | Shift+1 or Shift+2 |
+| Zoom in, zoom out, actual size | Ctrl/Cmd+=, Ctrl/Cmd+−, Ctrl/Cmd+0 |
+| Find a card | J or Ctrl/Cmd+J |
 | Previous or next card | `[` or `]` |
-| Find a card | J |
-| Add, edit or connect | N, E or C |
-| Open selected file or edit selected text | Enter |
 | Move selection | Arrow keys, Shift for larger steps |
 | Resize selection | Ctrl + arrow keys |
-| Fit board or selection | Shift+1 or Shift+2 |
-| Undo or redo | Ctrl/Cmd+Z or Ctrl/Cmd+Shift+Z |
+| Search the library, show Files | Ctrl/Cmd+Shift+F, Ctrl/Cmd+Shift+E |
+| Back or forward | Alt+Left or Alt+Right |
+
+Shortcuts that are also typing keys (Delete, Enter, P and the arrows) act on the board only while it has focus. Other keys work anywhere in the window.
+
+### Better Canvas boards
+
+A Better Canvas board (`.bettercanvas`) is a canvas that keeps its own content inside the file. Choose **New Document → Better Canvas** to create one. It opens in the same editor as a `.canvas` file, with more card types:
+
+- **Note** writes a note stored inside the board. Select it and choose **Edit** to change it.
+- **Upload** and **File → Import Files into Board…** copy files from your computer into the board. Pasting or dropping files does the same.
+- **Move to library…** turns a stored note or file into a library file. The card then points to that file.
+- **Board** creates a sub-board: a separate `.bettercanvas` file in a folder named after this board. Its card shows the sub-board's title, card count and a thumbnail. Open it to go inside; the trail at the top left leads back up.
+- **Heading**, **To-do**, **Table**, **Color** and **Column** organize the board. Tap a to-do item's box to tick it. Cards dropped on a column stack inside it.
+- Videos play on the board. Select a video and choose **Play**.
+- A notebook stored in the board opens in a new tab with **Edit notebook**. Its breadcrumb shows the board it is stored in, and **Save** stores the notebook back in the board. A board opened on its own opens the notebook in its own window.
+- Notebook and PDF cards show one page at a time, with buttons to turn pages. Pages are drawn again at a higher resolution as you zoom in.
+- **Open** on a card that points to a library file opens that file in a new tab and keeps the board open.
+
+In **Files**, a board has an arrow like a folder. Expand it to list the notes and files stored inside; choose one to open the board with that card selected.
+
+**Draw** (P) turns the pointer into a pen. Strokes are vector ink that uses the same brushes as notebooks, with pressure and tilt where the pen reports them. Choose the brush, color and width in the bar above the view controls. Up to three pens can be saved there: **+** saves the current brush, color and width, and right-clicking a saved pen removes it. **Eraser** (E) has two kinds: one that cuts away only the part of a stroke you rub, and one that removes whole strokes. Choose the eraser size next to it. Ink never gets in the way: clicking or dragging on it reaches the card or board underneath, so a drag over ink pans. To move ink, turn on **Draw**, choose **Lasso** (V), then tap a stroke or draw a loop around strokes, and drag the selection. The lasso picks up only ink, leaving cards in place. Selecting part of a drawing splits those strokes into their own drawing. Once a pen is used, finger touches pan instead of drawing. Ink, like notebook previews on the board, follows light and dark mode.
+
+The file is a single package, so copying or moving it moves the whole board. Saving keeps only the stored notes and files that cards still use. Library search and links read the board's cards the same way they read a `.canvas` file.
 
 ## Notes Library and Documentation Library
 
 Workspaces offers **Open as Notes Library** for folders marked with `.noteslibrary` or `.obsidian`. Notes Library uses filenames and supports file organization. Documentation Library uses page titles and its sidebar is for browsing.
 
-- **Files** shows the tree. Click a folder name to open its `Folder/Folder.md` landing note, or expand its arrow. A breadcrumb click opens the landing note or reveals the folder in Files. When you close a tab, Files expands the folders leading to its file and scrolls it near the middle, without selecting it, including for files opened from Recent. **Alt+Left/Right** follows the active tab's history.
+- **Files** shows the tree. Click a folder name to open its `Folder/Folder.md` landing note, or expand its arrow. A breadcrumb click opens the landing note or reveals the folder in Files. When you close a tab, Files expands the folders leading to its file and scrolls it near the middle, without selecting it, including for files opened from Recent. **Alt+Left/Right** follows the active tab's history. Above the tree, the folder toggle shows **Collapse all folders** while any folder is open. Once everything is collapsed it becomes **Expand all folders**, which opens every folder, loading subfolders as needed.
 - **Search** offers **Search in File Names** or **Search within Documents** for supported text files. Separate keywords must all match. Quote a phrase to match its word order. **Show more notes** loads more results.
 - **Calendar** opens `YYYY-MM-DD.md` notes wherever they are stored. A missing day offers to create one at the root. Use **Refresh daily notes** after outside changes.
 - **Links** lists outgoing links, backlinks, unresolved links and counts. A link such as `[[Tech]]` checks the current folder and root before looking for a unique match within 10,000 entries. Use explicit paths for duplicates.
 
-In writable libraries, use **New folder**, **F2** to rename, or right-click for **Rename…**, **Move…**, **Copy…** and **Delete…**. Drag an item onto a folder or empty sidebar space to move it. Moving resolves unsaved edits first and preserves history. Existing destinations are refused. Links keep their original paths. Renaming a folder also renames its matching landing note. Permanent deletion includes descendants and requires confirmation.
+In writable libraries, use **New folder**, **F2** to rename, or right-click (or press **Shift+F10** on the selected entry) for **Rename…**, **Move…**, **Copy…** and **Delete…**. Drag an item onto a folder or empty sidebar space to move it. Moving resolves unsaved edits first and preserves history. Existing destinations are refused. Links keep their original paths. Renaming a folder also renames its matching landing note. Permanent deletion includes descendants and requires confirmation.
 
 To favourite the open note on desktop, choose **File → Add to Favourites**. The favourite reopens the note inside this library rather than in the plain Markdown editor.
 
 ### Playlists
 
-In **Playlist**, use the **New playlist** icon to name a queue. Choose **Add to playlist** from a Markdown note's actions. For a folder note, this adds only `Folder/Folder.md`. Entries show filenames; click one to open it in the document pane. Drag an entry to the line between notes to reorder it, or use its trailing **…** menu for **Move up/down**, **Repair reference** and **Remove entry**. The top **Playlist actions (…)** menu renames or deletes the queue. Removing entries or deleting the playlist keeps source notes. **This session** queues stay in memory.
+In **Playlist**, use the **New playlist** icon to name a queue. Choose **Add to playlist** from a Markdown note's actions. For a folder note, this adds only `Folder/Folder.md`. Entries show filenames; click one to open it in the document pane. Drag an entry to the line between notes to reorder it, or use its trailing **…** menu for **Move up/down**, **Repair reference** and **Remove entry**. Right-click an entry, or press Shift+F10 or the Menu key, to open the same menu. The top **Playlist actions (…)** menu renames or deletes the queue. Removing entries or deleting the playlist keeps source notes. **This session** queues stay in memory.
 
 The speaker at the top resumes the whole playlist from its saved place. Playback opens each note in the reader and highlights the spoken words; time skips can cross entries. While the playlist is playing or paused, the document's **Playlist read aloud…** option opens the same controls. Stop the playlist to use ordinary document read-aloud again. The playlist pane has no transcript or playback-status field.
 

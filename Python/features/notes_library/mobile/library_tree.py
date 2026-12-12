@@ -83,7 +83,7 @@ class TreeProjection:
             label = PurePosixPath(path).name
             if self.name_counts[label.casefold()] > 1:
                 parent = posixpath.dirname(posixpath.relpath(path, self.root or '.'))
-                label += ' · ' + (parent or 'Library root')
+                label += ' · ' + (parent or 'Top level')
         else:
             label = entry['name']
         return TreeRow(path, directory, page, depth, label, path in expanded, self.searching)

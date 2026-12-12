@@ -1,4 +1,4 @@
-<!doctype html><html lang="en" data-theme="GRAPH_THEME" data-layout="GRAPH_LAYOUT"><head><meta charset="utf-8">
+<!doctype html><html lang="en" data-theme="GRAPH_THEME" data-layout="GRAPH_LAYOUT" data-chrome="GRAPH_CHROME"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; worker-src blob:; style-src 'unsafe-inline'; connect-src 'none'; form-action 'none'; base-uri 'none'">
 <title>Library graph</title><style>
@@ -10,7 +10,7 @@ button:disabled{opacity:.48;cursor:default}button[aria-pressed=true]{background:
 input,select,textarea{background:var(--panel);border:1px solid var(--line);padding:6px;border-radius:5px}input[type=range],input[type=checkbox]{accent-color:var(--accent)}
 :focus-visible{outline:3px solid var(--accent);outline-offset:1px}header{display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:6px;background:var(--panel);border-bottom:1px solid var(--line)}
 h1{font-size:16px;line-height:1.2;margin:0 4px}header input{flex:1;min-width:110px;height:40px}main{position:relative;min-height:0;flex:1;overflow:hidden}
-canvas,#labels{position:absolute;inset:0;width:100%;height:100%}canvas{touch-action:none}#labels{pointer-events:none;overflow:hidden}
+canvas,#labels{position:absolute;inset:0;width:100%;height:100%}canvas{touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}#labels{pointer-events:none;overflow:hidden}
 #labels span{position:absolute;left:0;top:0;white-space:nowrap;font-size:12px;color:var(--sub);text-shadow:0 0 3px var(--bg),0 0 4px var(--bg)}
 #zoom{display:flex;gap:3px;justify-self:start}#zoom button{min-width:36px}
 aside{position:absolute;right:0;top:0;bottom:0;width:min(345px,100%);overflow:auto;background:var(--panel);border-left:1px solid var(--line);padding:10px;z-index:3}
@@ -46,6 +46,8 @@ aside{top:calc(var(--edge-top) + var(--graph-header,54px));bottom:var(--graph-fo
 :root[data-opaque-rails] .rail{background:var(--bg)}
 :root[data-opaque-rails] .rail::before,:root[data-opaque-rails] .rail::after{display:none}
 @media(prefers-reduced-transparency:reduce){aside{background:var(--panel);-webkit-backdrop-filter:none;backdrop-filter:none}}
+html[data-chrome=host] header{display:none}
+html[data-chrome=filter] header>:not(#query){display:none}html[data-chrome=filter] header input{flex:1 1 100%}
 html[data-layout=mobile] header h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 html[data-layout=mobile] header input{order:0;flex:1 1 84px;min-width:84px}
 html[data-layout=mobile] #back{min-width:40px;font-size:25px}

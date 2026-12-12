@@ -394,7 +394,7 @@ class NotesDrawerTests(unittest.TestCase):
             targets = ['Vault/Plan.MD', 'Vault/Projects/Plan.MD']
             owner.render_link_rows(owner.link_rows, dict(outgoing=targets, unresolved=[]), 'outgoing')
             labels = [row.text for row in owner.link_rows.children]
-            self.assertEqual(labels, ['Outgoing links (2)', 'Plan.MD', 'Library root', 'Plan.MD', 'Projects'])
+            self.assertEqual(labels, ['Outgoing links (2)', 'Plan.MD', 'Top level', 'Plan.MD', 'Projects'])
             buttons = [row for row in owner.link_rows.children if isinstance(row, Button)]
             self.assertEqual([row.accessible_name for row in buttons], ['Plan.MD', 'Projects/Plan.MD'])
             self.assertEqual(owner.link_tab_buttons['outgoing'].text, 'Out')

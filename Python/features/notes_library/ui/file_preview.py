@@ -93,25 +93,34 @@ class LibraryFilePreview(qt.QWidget):
         super().__init__(parent)
         self.preview, self.index = None, 0
         layout = qt.QVBoxLayout(self)
-        row = qt.QHBoxLayout()
-        self.previous = qt.QPushButton('Previous page')
-        self.following = qt.QPushButton('Next page')
-        self.page_label = qt.QLabel()
-        self.previous.clicked.connect(lambda: self.show_page(self.index - 1))
-        self.following.clicked.connect(lambda: self.show_page(self.index + 1))
-        for widget in (self.previous, self.page_label, self.following):
-            row.addWidget(widget)
-        layout.addLayout(row)
+        layout.setContentsMargins(0, 0, 0, 0)
+        # The page field sits beside the breadcrumbs (the document page places
+        # it there); zoom sits at the right of a bar along the bottom, as in
+        # the desktop notebook editor.
+        from features.pdf.ui.page_controls import PageField, ZoomControls
+        self.pager = PageField()
+        self.pager.page_requested.connect(self.show_page)
+        self.pager.hide()
         self.browser = PreviewBrowser()
         layout.addWidget(self.browser, 1)
         self.pdf = ContinuousPDFView()
         self.pdf.pageNavigator().currentPageChanged.connect(self.sync_page)
         self.browser.addWidget(self.pdf)
+        self.footer = qt.QWidget()
+        footer = qt.QHBoxLayout(self.footer)
+        footer.setContentsMargins(8, 0, 8, 0)
+        footer.addStretch(1)
+        self.zoom = ZoomControls(self.pdf, self.footer)
+        footer.addWidget(self.zoom)
+        layout.addWidget(self.footer)
+        self.browser.currentChanged.connect(lambda: self.footer.setVisible(self.browser.currentWidget() is self.pdf))
+        self.footer.hide()
         self.pdf_buffer = None
 
     def hideEvent(self, event):
         if self.browser.video is not None:
             self.browser.video.player.pause()
+        self.pager.hide()
         super().hideEvent(event)
 
     def load(self, preview, prepared):
@@ -135,12 +144,14 @@ class LibraryFilePreview(qt.QWidget):
 
     def update_controls(self):
         count = self.preview.count if self.preview else 0
-        self.previous.setVisible(count > 1)
-        self.following.setVisible(count > 1)
-        self.page_label.setVisible(count > 1)
-        self.page_label.setText(f'Page {self.index + 1} of {count}')
-        self.previous.setEnabled(self.index > 0)
-        self.following.setEnabled(self.index + 1 < count)
+        if self.pager.count != count:
+            self.pager.set_count(count)
+        self.pager.set_page(self.index)
+        self.pager.setVisible(count > 1 and self.isVisible())
+
+    def showEvent(self, event):
+        super().showEvent(event)
+        self.update_controls()
 
     def show_page(self, index):
         if self.pdf.document() is not None and 0 <= index < self.pdf.document().pageCount():

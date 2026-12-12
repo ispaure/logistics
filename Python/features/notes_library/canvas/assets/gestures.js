@@ -1,19 +1,82 @@
 'use strict';
 const contacts = new Map();
-let pinch = null, drag = null, space = false, holdTimer = 0, lastTap = null;
+let pinch = null, drag = null, space = false, holdTimer = 0, lastTap = null, wheelLines = 0;
+// Connection dots sit in the middle of each side of the card under the mouse
+// (or the selected card on touch screens); drag from one to another card.
+const SIDES = ['top', 'right', 'bottom', 'left'];
+function sidePoint(n, side) {
+    return side === 'top'    ? {x: n.x + n.width / 2, y: n.y} :
+           side === 'right'  ? {x: n.x + n.width, y: n.y + n.height / 2} :
+           side === 'bottom' ? {x: n.x + n.width / 2, y: n.y + n.height} :
+                               {x: n.x, y: n.y + n.height / 2};
+}
+function connectable(n) {
+    return !!n && n.type !== 'drawing' && board.model.writable && !ink.active;
+}
+function dotCards() {
+    const ids = new Set();
+    if (board.hover)
+        ids.add(board.hover);
+    if (board.selected.size === 1)
+        ids.add([...board.selected][0]);
+    return [...ids].map(id => board.model.nodes.get(id)).filter(connectable).map(n => board.geometry(n));
+}
+function dotAt(world, cards = dotCards()) {
+    const reach = 11 / board.camera.z;
+    for (const n of cards)
+        for (const side of SIDES) {
+            const s = sidePoint(n, side);
+            if (Math.hypot(world.x - s.x, world.y - s.y) < reach)
+                return {id: n.id, side};
+        }
+    return null;
+}
+// Where a connection being dragged would land: a side dot of the card under
+// the pointer, or that card with its side left automatic.
+function linkTarget(world, from) {
+    const z = board.camera.z;
+    for (let i = board.model.rows.nodes.length - 1; i >= 0; i--) {
+        const n = board.geometry(board.model.rows.nodes[i]);
+        if (n.id === from || !connectable(n))
+            continue;
+        let best = null;
+        for (const side of SIDES) {
+            const s = sidePoint(n, side), d = Math.hypot(world.x - s.x, world.y - s.y);
+            if (d < 24 / z && (!best || d < best.d))
+                best = {id: n.id, side, d};
+        }
+        if (best)
+            return best;
+        if (includesPoint(n, world, 4 / z) && n.type !== 'group' && n.type !== 'column')
+            return {id: n.id, side: null};
+    }
+    return null;
+}
 function hit(p) {
     const world = board.world(p), tolerance = 7 / board.camera.z;
+    if (board.model.writable) {
+        const dot = dotAt(world);
+        if (dot)
+            return {id: dot.id, connect: dot.side};
+    }
     const nodes = board.model.rows.nodes;
     let group = null;
     for (let i = nodes.length - 1; i >= 0; i--) {
         const n = board.geometry(nodes[i]);
+        // Ink lies over other cards; only the Select pen tool picks it up, so
+        // clicks and drags pass through to the cards and board beneath.
+        if (n.type === 'drawing' && !board.selected.has(n.id))
+            continue;
         if (!includesPoint(n, world, tolerance))
             continue;
-        const handle = board.selected.has(n.id) &&
-            Math.hypot(world.x - n.x - n.width, world.y - n.y - n.height) < 18 / board.camera.z;
+        // The corner grip resizes any card (other than ink and headings),
+        // selected or not; a selected card's grip is a little easier to catch.
+        const reach = (board.selected.has(n.id) ? 18 : 13) / board.camera.z;
+        const handle = n.type !== 'drawing' && (n.type !== 'heading' || board.selected.has(n.id)) &&
+            Math.hypot(world.x - n.x - n.width, world.y - n.y - n.height) < reach;
         if (handle && board.model.writable)
             return {id: n.id, resize: true};
-        if (n.type !== 'group')
+        if (n.type !== 'group' && n.type !== 'column')
             return {id: n.id};
         if (!group)
             group = n;
@@ -39,6 +102,7 @@ function between() {
 function abandon() {
     clearTimeout(holdTimer);
     drag = null;
+    board.link = null;
     board.pending.clear();
     board.marquee = null;
     board.draw();
@@ -60,7 +124,9 @@ canvas.addEventListener('pointerdown', ev => {
     const target = hit(p), touch = ev.pointerType === 'touch', selected = board.selected.has(target.id);
     let mode = 'pan';
     if (!space && ev.button !== 1) {
-        if (target.resize)
+        if (target.connect)
+            mode = 'connect';
+        else if (target.resize)
             mode = 'resize';
         else if (target.id === null && ev.shiftKey)
             mode = 'marquee';
@@ -127,6 +193,8 @@ canvas.addEventListener('pointermove', ev => {
     if (d.mode === 'pan') {
         board.camera.x += p.x - d.last.x;
         board.camera.y += p.y - d.last.y;
+    } else if (d.mode === 'connect') {
+        board.link = {from: d.target.id, side: d.target.connect, to: w, target: linkTarget(w, d.target.id)};
     } else if (d.mode === 'marquee') {
         board.marquee = {a: d.world, b: w};
     } else
@@ -141,15 +209,14 @@ canvas.addEventListener('pointermove', ev => {
     d.last = p;
     board.draw();
 });
+// Double-click or Enter: the card's main action (edit in place, or open).
 function activate(target, p) {
     if (target.edge)
         return board.model.writable && board.edit();
     const n = board.model.nodes.get(target.id);
-    if (n && ['link', 'file'].includes(n.type))
-        board.open(n);
-    else if (n && board.model.writable)
-        board.edit();
-    else if (!n && board.model.writable)
+    if (n)
+        runPrimary(n.id);
+    else if (board.model.writable)
         add(board.world(p));
 }
 function finish(ev) {
@@ -165,19 +232,35 @@ function finish(ev) {
         return;
     }
     const d = drag;
-    if (ev.type === 'pointerup' && d && !dialog.open) {
+    if (ev.type === 'pointerup' && d && !dialog.open && d.mode === 'connect') {
+        const link = board.link;
+        board.link = null;
+        if (d.moved && link?.target)
+            board.connectSides(link.from, link.side, link.target.id, link.target.side);
+        else if (!d.moved) {
+            // A tap on a dot: the next card tapped is the other end.
+            board.pick(d.target.id);
+            board.connection = d.target.id;
+            board.connectionSide = d.target.connect;
+            board.tell('Choose the card to connect to.');
+            board.controls();
+        }
+    } else if (ev.type === 'pointerup' && d && !dialog.open) {
         if (d.moved && d.mode === 'marquee') {
             const {a, b} = board.marquee;
             for (const n of board.model.rows.nodes) {
-                if (n.x >= Math.min(a.x, b.x) && n.y >= Math.min(a.y, b.y) &&
+                if (n.type !== 'drawing' && n.x >= Math.min(a.x, b.x) && n.y >= Math.min(a.y, b.y) &&
                     n.x + n.width <= Math.max(a.x, b.x) && n.y + n.height <= Math.max(a.y, b.y))
                     board.selected.add(n.id);
             }
             board.edge = null;
             board.controls();
         } else if (d.moved && board.pending.size)
-            board.editRows([...board.pending]);
-        else if (!d.moved && !d.held && ev.button === 0 && !space) {
+            board.editRows(arrangeColumns([...board.pending]));
+        else if (!d.moved && !d.held && ev.button === 0 && !space && d.target.id !== null && !d.target.edge &&
+                 board.selected.has(d.target.id) && tapCard(d.target.id, board.world(p))) {
+            // A checkbox or other in-card control handled the tap.
+        } else if (!d.moved && !d.held && ev.button === 0 && !space) {
             const wasConnecting = board.connection !== null;
             board.pick(d.target.id, d.target.edge, d.extend);
             const now = performance.now();
@@ -191,6 +274,32 @@ function finish(ev) {
     }
     abandon();
 }
+// The mouse shows the connection dots of the card it is over.
+canvas.addEventListener('pointermove', ev => {
+    if (ev.pointerType !== 'mouse' || contacts.size || !board.model?.writable)
+        return;
+    const world = board.world(point(ev));
+    let over = null;
+    const dot = dotAt(world);
+    if (dot)
+        over = dot.id;
+    else {
+        const target = hit(point(ev));
+        const n = !target.edge && target.id !== null ? board.model.nodes.get(target.id) : null;
+        over = connectable(n) && n.type !== 'group' && n.type !== 'column' ? n.id : null;
+    }
+    canvas.style.cursor = ink.active ? canvas.style.cursor : dot ? 'crosshair' : '';
+    if (over !== board.hover) {
+        board.hover = over;
+        board.draw();
+    }
+});
+canvas.addEventListener('pointerleave', () => {
+    if (board.hover) {
+        board.hover = null;
+        board.draw();
+    }
+});
 canvas.addEventListener('pointerup', finish);
 canvas.addEventListener('pointercancel', finish);
 canvas.addEventListener('lostpointercapture', ev => {
@@ -202,6 +311,15 @@ canvas.addEventListener('wheel', ev => {
         return;
     ev.preventDefault();
     const mult = ev.deltaMode === 1 ? 16 : ev.deltaMode === 2 ? canvas.clientHeight : 1;
+    // Over a selected note or text card, the wheel scrolls its text instead of the board.
+    const under = !(ev.ctrlKey || ev.metaKey || space) && board.selected.size === 1 ? hit(point(ev)).id : null;
+    if (under && board.selected.has(under) && Math.abs(ev.deltaY) > Math.abs(ev.deltaX)) {
+        wheelLines += ev.deltaY * mult / 40;
+        const lines = Math.trunc(wheelLines);
+        wheelLines -= lines;
+        if (!lines || scrollCard(under, lines))
+            return;
+    }
     if (ev.ctrlKey || ev.metaKey || space)
         board.zoom(board.camera.z * Math.exp(-ev.deltaY * mult * .007), point(ev));
     else {
@@ -211,6 +329,9 @@ canvas.addEventListener('wheel', ev => {
     }
 }, {passive: false});
 document.addEventListener('keydown', ev => {
+    // Typing in an in-place editor or a menu is not a board shortcut.
+    if (ev.target.closest?.('input, textarea, select, [contenteditable], #cardmenu, .inplace'))
+        return;
     if (!board.model || dialog.open || ev.altKey ||
         (document.activeElement?.tagName === 'BUTTON' && [' ', 'Enter'].includes(ev.key)))
         return;
@@ -231,6 +352,8 @@ document.addEventListener('keydown', ev => {
     else if (key === ' ') {
         space = true;
     } else if (key === 'escape') {
+        if (ink.active)
+            setDrawing(false);
         board.connection = null;
         board.tell('');
         board.pick(null);
@@ -248,6 +371,12 @@ document.addEventListener('keydown', ev => {
         jump(board.connection !== null);
     else if (key === 'n' && model.writable)
         add();
+    else if (key === 'p' && model.writable && board.container)
+        setDrawing(!ink.active);
+    else if (key === 'e' && ink.active)
+        setInkMode(ink.erasing ? 'pen' : 'erase');
+    else if (key === 'v' && ink.active)
+        setInkMode(ink.selecting ? 'pen' : 'select');
     else if (key === 'c' && model.writable && board.selected.size === 1) {
         board.connection = [...board.selected][0];
         board.controls();
@@ -260,6 +389,9 @@ document.addEventListener('keydown', ev => {
         activate({id: [...board.selected][0]}, board.center());
     else if (key === 'e' && model.writable)
         board.edit();
+    else if ((key === 'pagedown' || key === 'pageup') && board.selected.size === 1 &&
+             isPaged(model.nodes.get([...board.selected][0])))
+        turnPage(model.nodes.get([...board.selected][0]), key === 'pagedown' ? 1 : -1);
     else if (key.startsWith('arrow')) {
         const step = ev.shiftKey ? 20 : 2,
               dx = key === 'arrowleft' ? -step :

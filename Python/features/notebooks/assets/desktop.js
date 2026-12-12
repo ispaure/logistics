@@ -217,6 +217,11 @@ window.notebookViewState = () => ({
   grayscale: $('grayscale').checked,
   finger: $('finger').checked
 });
+window.notebookDarkPaper = dark => {
+  if (darkNotebookPaper() === !!dark) return;
+  document.body.classList.toggle('dark-notebook-paper', !!dark);
+  draw();
+};
 window.notebookUI = (name, value) => {
   if (active !== null) return;
   if (name === 'template') {
@@ -228,8 +233,7 @@ window.notebookUI = (name, value) => {
     return
   }
   if (name === 'dark-paper') {
-    document.body.classList.toggle('dark-notebook-paper');
-    draw();
+    window.notebookDarkPaper(!darkNotebookPaper());
     return;
   }
   if (name === 'zoom') {

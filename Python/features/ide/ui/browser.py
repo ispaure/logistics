@@ -10,6 +10,7 @@ __email__ = "marcandre.voyer@gmail.com"
 __status__ = "Production"
 
 from pathlib import Path
+import os
 import sys
 from subprocess import SubprocessError
 from commonUtils.ui import pyside as qt
@@ -49,6 +50,9 @@ class ProjectFilter(ByteSortModel):
     def update_folder_roles(self):
         self.folder_roles = ProjectFolderRoles(self.project.root, self.project.source_paths,
                                                self.project.excluded_paths, self.project.excluded_patterns)
+
+    data_roles = frozenset({qt.Qt.ItemDataRole.ForegroundRole, qt.Qt.ItemDataRole.ToolTipRole,
+                            qt.Qt.ItemDataRole.DecorationRole, qt.Qt.ItemDataRole.BackgroundRole})
 
     def data(self, index, role=qt.Qt.ItemDataRole.DisplayRole):
         if index.isValid() and index.column() == 0 and role in (
@@ -101,7 +105,9 @@ class ProjectFilter(ByteSortModel):
         flags = super().flags(index)
         if index.isValid() and index.column() == 0:
             path = Path(self.sourceModel().filePath(self.mapToSource(index)))
-            if path != self.project.root and path.is_relative_to(self.project.root) and not self.browser.rename_blocked(path):
+            # Qt asks for flags on every paint; resolve the root only once here.
+            root = self.project.root
+            if path != root and path.is_relative_to(root) and not self.browser.rename_blocked(path):
                 return flags | qt.Qt.ItemFlag.ItemIsEditable
         return flags & ~qt.Qt.ItemFlag.ItemIsEditable
 
@@ -304,8 +310,18 @@ class ProjectBrowser(qt.QWidget):
 
     def affected(self, path):
         paths = set(getattr(self.workspace, 'documents', {})) | set(getattr(self.workspace, 'pending_opens', {}))
-        resolved = path.resolve()
-        return [p for p in paths if p == resolved or resolved in p.parents]
+        if not paths:
+            return []
+        # Paint asks once per visible row; resolve each path once per event turn.
+        resolved = self.__dict__.setdefault('_resolved_this_turn', {})
+        if not resolved:
+            qt.QTimer.singleShot(0, self, resolved.clear)
+        if path not in resolved:
+            resolved[path] = path.resolve()
+        target = resolved[path]
+        # A string prefix matches Path.parents (normcase keeps Windows rules).
+        prefix = os.path.normcase(str(target)).rstrip(os.sep) + os.sep
+        return [p for p in paths if p == target or os.path.normcase(str(p)).startswith(prefix)]
 
     def reveal(self, path):
         try:

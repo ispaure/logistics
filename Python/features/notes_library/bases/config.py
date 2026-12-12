@@ -7,7 +7,7 @@ import json
 from ruamel.yaml import YAML, YAMLError
 from ruamel.yaml.events import AliasEvent, CollectionEndEvent, CollectionStartEvent
 
-from .base_expression import ExpressionError, compile_expression
+from .expression import ExpressionError, compile_expression
 
 MAX_BASE = 512 * 1024
 NEW_BASE = b"views:\n  - type: table\n    name: Table\n    order:\n      - file.name\n"

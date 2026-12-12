@@ -140,7 +140,9 @@ rclone copy is a separate folder on your computer. Its contents can differ
 from the online folder until you sync them. **Cloud → Rclone Remotes** lists
 online folders from loaded credentials. **Server** lets you add an SMB
 server and open its shared folders in **Files**. It also lists remotes from
-packages named **Network shares** or **Session network shares**.
+packages named **Network shares** or **Session network shares**. When
+Notebooks is enabled, **Server → reMarkable** connects to a tablet over USB
+to browse and retrieve notebooks, as on mobile.
 
 Use **Credential** to narrow the list of copies or remotes. If the one you
 want is missing, use **+ rclone** to open credential settings or unlock the

@@ -15,6 +15,7 @@ from commonUtils.ui import pyside as qt
 from commonUtils.ui.workspaces.scoped_tabs import ScopedTabBar
 from .notes_library import NotesLibraryWindow
 from .document import NotesDocumentPane
+from ..notes import GRAPH_ENTRY, entry_name
 
 
 class LibraryTabs(qt.QStackedWidget):
@@ -33,7 +34,8 @@ class LibraryTabs(qt.QStackedWidget):
 
     @property
     def current(self):
-        return self.active_group.currentWidget() if self.active_group in self.groups else None
+        child = self.active_group.currentWidget() if self.active_group in self.groups else None
+        return child if child in self.documents else None
 
     def focus_changed(self, before, after):
         if after is None:
@@ -45,7 +47,7 @@ class LibraryTabs(qt.QStackedWidget):
                 return
 
     def parent_folder(self, child):
-        if child.index < 0 or child.closing:
+        if child.index < 0 or child.closing or self.path(child) == GRAPH_ENTRY:
             return
         group = self.documents[child]['group']
         group.setCurrentWidget(child)
@@ -116,7 +118,7 @@ class LibraryTabs(qt.QStackedWidget):
         child.document_saved.connect(lambda child=child: self.refresh_connections(exclude=child))
         child.document_saved.connect(self.owner.invalidate_search_interfaces)
         child.destroyed.connect(lambda obj=None, child=child: self.detach(child))
-        group.addTab(child, PurePosixPath(path).name)
+        group.addTab(child, entry_name(path))
         group.setCurrentWidget(child)
         self.setCurrentWidget(self.splitter)
         child.show()
@@ -144,7 +146,7 @@ class LibraryTabs(qt.QStackedWidget):
         if child.index >= 0 and not child.closing:
             record['path'] = self.path(child)
             group = record['group']
-            group.setTabText(group.indexOf(child), PurePosixPath(record['path']).name)
+            group.setTabText(group.indexOf(child), entry_name(record['path']))
         if child is self.current and not child.closing:
             self.owner.activate_document(child)
         if child.progress._result[1]:
@@ -262,7 +264,7 @@ class LibraryTabs(qt.QStackedWidget):
             path = change.remap(current)
             self.documents[child]['path'] = path
             group = self.documents[child]['group']
-            group.setTabText(group.indexOf(child), PurePosixPath(path).name)
+            group.setTabText(group.indexOf(child), entry_name(path))
             child.back.setEnabled(index > 0)
             child.forward.setEnabled(0 <= index < len(child.history) - 1)
             if path != current and not child.progress.busy:
@@ -290,13 +292,19 @@ class TabbedNotesLibrary(NotesLibraryWindow):
         self.save_action.setShortcuts([])
         self.resize(1200, 800)
 
+    @property
+    def graph(self):
+        """Graph page of the focused tab, while it shows the library graph."""
+        from .library_graph import current_graph
+        return current_graph(self) if self.document_tabs is not None else None
+
     def open_note(self, path, *, remember=True, fragment='', index=None, resolve_link=False, new_tab=False):
         if self.document_tabs is None:
             return super().open_note(path, remember=remember, fragment=fragment, index=index, resolve_link=resolve_link)
         if self.progress.busy or self.library is None or self.locked or self.closing:
             return
-        if self.graph:
-            self.graph.close_graph(focus=False)
+        if path == GRAPH_ENTRY:
+            return self.document_tabs.open(path, remember=remember, index=index, replace=not new_tab)
         if resolve_link and self.document_tabs.current is not None:
             return self.document_tabs.current.open_note(path, fragment=fragment, resolve_link=True)
         try:
@@ -313,6 +321,7 @@ class TabbedNotesLibrary(NotesLibraryWindow):
     def activate_document(self, child, *, remember=True, index=None):
         for document in self.document_tabs.documents:
             document.operation_footer.setVisible(document is child)
+        self.refresh_commands()
         if child.index < 0:
             self.clear_document()
             self.idle.emit()
@@ -324,7 +333,7 @@ class TabbedNotesLibrary(NotesLibraryWindow):
         self.history, self.index = list(child.history), child.index
         self.back.setEnabled(child.index > 0)
         self.forward.setEnabled(0 <= child.index < len(child.history) - 1)
-        self.up.setEnabled(True)
+        self.up.setEnabled(child.history[child.index] != GRAPH_ENTRY)
         self.refresh_connections()
         self.idle.emit()
 
@@ -402,8 +411,6 @@ class TabbedNotesLibrary(NotesLibraryWindow):
         self.backlinks_tree.clear()
 
     def clear_content(self):
-        if getattr(self, 'graph', None):
-            self.graph.close_graph(focus=False)
         if self.document_tabs is not None:
             for child in list(self.document_tabs.documents):
                 child.retire()
@@ -413,11 +420,5 @@ class TabbedNotesLibrary(NotesLibraryWindow):
         ready = super().prepare_close()
         if not ready or self.document_tabs is None:
             return ready
-        if self.graph:
-            self.graph.close_graph(focus=False)
         return self.document_tabs.close_all(approved=True)
 
-    def hideEvent(self, event):
-        if getattr(self, 'graph', None):
-            self.graph.close_graph(focus=False)
-        super().hideEvent(event)

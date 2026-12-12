@@ -231,3 +231,45 @@ const spread = vm.runInContext(`(() => {
   return [(Math.max(...x) - Math.min(...x)), (Math.max(...y) - Math.min(...y))];
 })()`, runtime);
 assert.ok(Math.max(...spread) < Math.min(...spread) * 2.5, String(spread));
+
+// Dragging a note pulls its linked notes along, like a physical graph.
+settings({tags: false, existing: true});
+data("reset", []);
+data("rows", cluster);
+data("complete", {bodies: true});
+const dragScene = latest("scene");
+for (let i = 0; i < 200; i++)
+  send({kind: "tick", generation: dragScene.generation});
+assert.equal(latest("frame").moving, false, "the layout settles before the drag");
+const hub = vm.runInContext(`nodes.findIndex(n => n.id === "Node-0")`, runtime);
+const before = latest("frame").xy;
+const hubX = before[2 * hub], hubY = before[2 * hub + 1];
+const neighbourMean = xy => {
+  let sum = 0, count = 0;
+  vm.runInContext("links", runtime).forEach(([a, b]) => {
+    const peer = a === hub ? b : b === hub ? a : -1;
+    if (peer >= 0) { sum += xy[2 * peer]; count++; }
+  });
+  return sum / count;
+};
+const startMean = neighbourMean(before);
+send({kind: "grab", x: hubX + 1, y: hubY, radius: 8});
+assert.equal(latest("grabbed").i, hub);
+assert.equal(latest("frame").moving, true, "grabbing restarts the frame loop");
+for (let i = 1; i <= 60; i++) {
+  send({kind: "hold", x: hubX + i * 6, y: hubY});
+  send({kind: "tick", generation: dragScene.generation});
+}
+const heldFrame = latest("frame");
+assert.ok(Math.abs(heldFrame.xy[2 * hub] - (hubX + 360)) < .01, "the held note stays under the pointer");
+assert.equal(heldFrame.moving, true, "the layout stays warm while a note is held");
+const followed = (neighbourMean(heldFrame.xy) - startMean) / 360;
+if (globalThis.reportFollow) globalThis.reportFollow("follow share " + followed.toFixed(2));
+assert.ok(followed > .75, "linked notes follow the dragged note closely: " + followed.toFixed(2));
+send({kind: "release"});
+for (let i = 0; i < 200; i++)
+  send({kind: "tick", generation: dragScene.generation});
+assert.equal(latest("frame").moving, false, "the layout settles again after release");
+send({kind: "grab", x: 1e6, y: 1e6, radius: 8});
+assert.equal(latest("grabbed").i, -1, "empty space holds nothing");
+send({kind: "release"});

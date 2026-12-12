@@ -119,6 +119,7 @@ def run(args, scratch):
         base = memory_kib()
         started = time.monotonic()
         owner.graph_button.click()
+        wait(lambda: owner.graph is not None)
         page = owner.graph.page
 
         def js(source):
@@ -200,7 +201,7 @@ def run(args, scratch):
             owner.library.connection_index.invalidate("N00000.md")
             wait(lambda: diagnostics().get("links") == before_edit["links"] + 1)
             report["edit_to_scene_ms"] = (time.monotonic() - edit) * 1000
-        owner.graph.close_graph()
+        owner.document_tabs.close_tab(owner.document_tabs.current)
         wait(lambda: owner.graph is None)
         deadline = time.monotonic() + 1
         wait(lambda: time.monotonic() >= deadline, 3)
@@ -208,10 +209,11 @@ def run(args, scratch):
         if not args.smoke:
             begin = time.monotonic()
             owner.graph_button.click()
+            wait(lambda: owner.graph is not None)
             page = owner.graph.page
             wait(lambda: diagnostics().get("nodes") == args.notes + 1)
             report["warm_seconds"] = time.monotonic() - begin
-            owner.graph.close_graph()
+            owner.document_tabs.close_tab(owner.document_tabs.current)
             wait(lambda: owner.graph is None)
         results.joinpath("report.json").write_text(json.dumps(report, indent=2))
         print(json.dumps(report), flush=True)

@@ -1678,3 +1678,30 @@ class FolderSourceTests(QtTestCase):
                   if label.text() == self.local_folders[0].name]
         self.assertTrue(titles)
         self.assertTrue(all(label.textFormat() == qt.Qt.TextFormat.PlainText for label in titles))
+
+
+    def test_server_remarkable_tab_shows_the_tablet_browser(self):
+        from unittest.mock import patch
+        from features.application import registry
+        with patch.object(registry, 'is_feature_enabled', side_effect=lambda name: name == 'notebooks'):
+            page = self.page()
+        page.show()
+        page.source_tabs.setCurrentIndex(self.tab(page, 'Server'))
+        self.wait(page)
+        tabs = page.server_source_tabs
+        self.assertTrue(tabs.isVisible())
+        self.assertEqual([tabs.tabText(i) for i in range(tabs.count())], ['Computer', 'reMarkable'])
+        self.assertTrue(page.add_server_button.isVisible())
+        tabs.setCurrentIndex(1)
+        self.app.processEvents()
+        self.assertIs(page.browser_stack.currentWidget(), page.tablet_panel)
+        self.assertFalse(page.add_server_button.isVisible())
+        self.assertFalse(page.folder_list_panel.isVisible())
+        self.assertFalse(page.tablet_panel.close_button.isVisible())
+        tabs.setCurrentIndex(0)
+        self.app.processEvents()
+        self.assertIsNot(page.browser_stack.currentWidget(), page.tablet_panel)
+        self.assertTrue(page.folder_list_panel.isVisible())
+        page.source_tabs.setCurrentIndex(self.tab(page, 'Local'))
+        self.wait(page)
+        self.assertFalse(tabs.isVisible())

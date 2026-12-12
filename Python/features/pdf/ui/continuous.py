@@ -9,7 +9,7 @@ __maintainer__ = "Marc-André Voyer"
 __email__ = "marcandre.voyer@gmail.com"
 __status__ = "Production"
 
-from PySide6.QtCore import QBuffer, QByteArray, QIODevice, QPointF
+from PySide6.QtCore import QBuffer, QByteArray, QIODevice, QPointF, Qt
 from PySide6.QtPdf import QPdfDocument
 from PySide6.QtPdfWidgets import QPdfView
 from PySide6.QtWidgets import QScroller
@@ -24,6 +24,15 @@ class ContinuousPDFView(QPdfView):
         QScroller.grabGesture(self.viewport(), QScroller.ScrollerGestureType.TouchGesture)
 
     def wheelEvent(self, event):
+        # Ctrl/Cmd+wheel zooms, as in the notebook editor; the wheel scrolls.
+        if event.modifiers() & (Qt.KeyboardModifier.ControlModifier | Qt.KeyboardModifier.MetaModifier):
+            step = event.angleDelta().y() or event.pixelDelta().y()
+            if step:
+                factor = self.zoomFactor() if self.zoomMode() == QPdfView.ZoomMode.Custom else self.fitted_factor()
+                self.setZoomMode(QPdfView.ZoomMode.Custom)
+                self.setZoomFactor(max(0.25, min(4.0, factor * pow(1.0015, step))))
+            event.accept()
+            return
         # Trackpads provide pixel deltas. Qt's standard scroll bar handles
         # angle deltas from a mouse wheel, including partial wheel steps.
         delta = event.pixelDelta()
@@ -36,6 +45,21 @@ class ContinuousPDFView(QPdfView):
         vertical.setValue(vertical.value() - delta.y())
         horizontal.setValue(horizontal.value() - delta.x())
         event.accept()
+
+    def fitted_factor(self):
+        """The zoom a fit mode shows now, worked out from the first page."""
+        document = self.document()
+        if document is None or not document.pageCount():
+            return 1.0
+        size = document.pagePointSize(0)
+        dpi = self.logicalDpiX() / 72
+        margins = self.documentMargins()
+        viewport = self.viewport()
+        across = (viewport.width() - margins.left() - margins.right()) / max(1, size.width() * dpi)
+        if self.zoomMode() == QPdfView.ZoomMode.FitToWidth:
+            return max(0.05, across)
+        down = (viewport.height() - margins.top() - margins.bottom()) / max(1, size.height() * dpi)
+        return max(0.05, min(across, down))
 
     def jump(self, index):
         QScroller.scroller(self.viewport()).stop()

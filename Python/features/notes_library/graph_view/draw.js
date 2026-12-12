@@ -92,8 +92,18 @@ function graphRenderer(canvas) {
     if (tail)
       gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, full, tail, 1, gl.RG, gl.FLOAT, xy, full * stride * 2);
   }
+  // Track the CSS size from resize notifications so painting never forces layout.
+  let cssWidth = 0, cssHeight = 0;
+  const sizer = typeof ResizeObserver === "function" ? new ResizeObserver(entries => {
+    const box = entries[entries.length - 1].contentRect;
+    cssWidth = box.width;
+    cssHeight = box.height;
+  }) : null;
+  sizer?.observe(canvas);
   function paint(cam, s, selected, layer, navigating = false) {
-    const {width, height} = canvas.getBoundingClientRect();
+    let width = cssWidth, height = cssHeight;
+    if (!width || !height)
+      ({width, height} = canvas.getBoundingClientRect());
     // A dense moving plot samples at CSS resolution. Text and controls stay
     // at native resolution, and a stationary plot draws at the full ratio.
     const denseMotion = navigating && (count >= 1000 || edgeCount >= 3000);
@@ -154,6 +164,7 @@ function graphRenderer(canvas) {
     read: () => gl.getError(),
     coverage,
     close() {
+      sizer?.disconnect();
       gl.getExtension("WEBGL_lose_context")?.loseContext();
     }
   };

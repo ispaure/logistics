@@ -120,7 +120,8 @@ class ObsidianTests(unittest.TestCase):
                 self.assertTrue(await owner.open_embedded('Vault/attachment.pdf', LibraryFilePreview.open))
             surface = owner.embedded
             scroll = surface.pdf
-            self.assertEqual(surface.label.text, 'Page 1 of 3')
+            self.assertEqual((surface.label.text, int(surface.number.value)), ('of 3', 1))
+            self.assertIs(surface.pager.parent, owner.secondary)
             self.assertFalse(surface.previous.enabled)
             scroll.location = {'zoom': 1.25}
             with patch('features.pdf.document.PDFDocument.page', side_effect=ValueError('Cannot render')) as render, \
@@ -130,12 +131,13 @@ class ObsidianTests(unittest.TestCase):
                 self.assertEqual(scroll.pending, (1, {'zoom': 1.25}))
                 state = dict(page=1, offset=0, zoom=1.25, x=.5, wanted=[0, 1], missing=[1],
                              action=None, revision=scroll.revision)
-                with patch.object(scroll, 'js', new=AsyncMock(side_effect=[True, state, True])) as script:
+                with patch.object(scroll, 'js', new=AsyncMock(side_effect=[True, True, state, True])) as script:
                     await scroll.update()
                 render.assert_called_once_with(1)
                 self.assertIn('window.pdf.put(...[1, "", [],', script.await_args.args[0])
                 dialog.assert_not_awaited()
-            self.assertEqual(surface.label.text, 'Page 2 of 3')
+            self.assertEqual((surface.label.text, int(surface.number.value)), ('of 3', 2))
+            self.assertTrue(scroll.zoom_shown)
             self.assertTrue(surface.previous.enabled)
             self.assertTrue(surface.following.enabled)
             self.assertEqual(owner.notice.text, '')

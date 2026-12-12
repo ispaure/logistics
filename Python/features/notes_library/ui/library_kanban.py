@@ -1,6 +1,6 @@
 """An embedded Kanban board using the shared structured-document web host."""
 
-from ..kanban_surface import CHANNEL, NAMESPACE, KanbanSession, execute, surface_html
+from ..kanban.surface import CHANNEL, NAMESPACE, KanbanSession, execute, surface_html
 from .library_base import LibraryBaseEditor
 
 

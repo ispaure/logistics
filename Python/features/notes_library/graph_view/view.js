@@ -5,6 +5,8 @@ const canvas = document.querySelector("canvas"), labels = $("labels"), cam = {
   z: 1
 };
 const html = document.documentElement, commands = [];
+// Hosts may draw the header: all of it on desktop, all but the filter on mobile.
+const hostChrome = html.dataset.chrome !== "page";
 if (html.dataset.theme === "auto")
   html.dataset.theme = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
 const booleans = ["local", "tags", "attachments", "existing", "orphans", "arrows", "reduced"];
@@ -17,6 +19,9 @@ let names = [], offset = 0, latest = null, first = true, ticks = 0, painting = f
 let timer = null, watchdog = null, tokenGeneration = 0, loadedScene = false, hoverTimer = null;
 let visibleLinks = 0;
 let cameraTimer = null;
+// The automatic fit after the layout settles eases the camera into place;
+// user navigation cancels it. Explicit fits (Fit, Home) still jump.
+let fitTween = null, glideFit = false;
 let fitAfterLayout = true;
 let fittedZoom = 1;
 let indexProgress = null, indexing = false;
@@ -101,6 +106,10 @@ function panel(id) {
     $(name).hidden = id !== name;
     $(toggle).setAttribute("aria-pressed", String(id === name));
   }
+  if (hostChrome) {
+    commands.splice(0, commands.length, ...commands.filter(c => c.kind !== "panel"));
+    queue("panel", id || "");
+  }
   if (id === "nodeList") {
     list();
     $("find").focus();
@@ -132,6 +141,8 @@ function failWorker(message) {
   names = [];
   loadedScene = moving = waitTick = false;
   first = true;
+  fitTween = null;
+  glideFit = false;
   indexProgress = null;
   indexing = false;
   visibleLinks = 0;
@@ -183,8 +194,10 @@ function labelThreshold() {
 function redrawLabels() {
   const visible = xy && cam.z >= labelThreshold() && graphics;
   const occupied = [];
-  const left = canvas.clientWidth / 2 + cam.x;
-  const top = canvas.clientHeight / 2 + cam.y;
+  // Read the size once: reading layout between label writes forces reflows.
+  const width = canvas.clientWidth, height = canvas.clientHeight;
+  const left = width / 2 + cam.x;
+  const top = height / 2 + cam.y;
   let count = 0;
   if (visible)
     for (const item of names) {
@@ -192,20 +205,19 @@ function redrawLabels() {
       const label = item.path.split("/").pop();
       const x = left + xy[item.i * 2] * cam.z + radius + 4;
       const y = top + xy[item.i * 2 + 1] * cam.z - 8;
-      const width = Math.min(190, label.length * 6.7);
-      if (!Number.isFinite(x + y) || x + width < 0 || x > canvas.clientWidth ||
-          y + 16 < 0 || y > canvas.clientHeight ||
-          occupied.some(p => Math.abs(p.y - y) < 17 && p.x < x + width + 4 && p.x + p.width + 4 > x))
+      const span = Math.min(190, label.length * 6.7);
+      if (!Number.isFinite(x + y) || x + span < 0 || x > width || y + 16 < 0 || y > height ||
+          occupied.some(p => Math.abs(p.y - y) < 17 && p.x < x + span + 4 && p.x + p.width + 4 > x))
         continue;
-      occupied.push({x, y, width});
-      let span = labels.children[count++];
-      if (!span) {
-        span = document.createElement("span");
-        labels.append(span);
+      occupied.push({x, y, width: span});
+      let text = labels.children[count++];
+      if (!text) {
+        text = document.createElement("span");
+        labels.append(text);
       }
-      if (span.textContent !== label)
-        span.textContent = label;
-      span.style.transform = "translate(" + x + "px," + y + "px)";
+      if (text.textContent !== label)
+        text.textContent = label;
+      text.style.transform = "translate(" + x + "px," + y + "px)";
     }
   while (labels.children.length > count)
     labels.lastChild.remove();
@@ -223,6 +235,16 @@ function repaint() {
     if (instrumentation.enabled && instrumentation.last && instrumentation.frames.length < 3600)
       instrumentation.frames.push(now - instrumentation.last);
     instrumentation.last = now;
+    if (fitTween) {
+      const t = Math.min(1, (now - fitTween.start) / fitTween.duration), ease = 1 - (1 - t) ** 3;
+      const {from, to} = fitTween;
+      // Interpolate zoom geometrically so the scale change feels even.
+      cam.z = from.z * Math.pow(to.z / from.z, ease);
+      cam.x = from.x + (to.x - from.x) * ease;
+      cam.y = from.y + (to.y - from.y) * ease;
+      if (t >= 1)
+        fitTween = null;
+    }
     if (graphics && latest)
       graphics.paint(cam, latest, selected, undefined, cameraTimer !== null);
     if (cameraTimer === null && now - lastLabel > 100 && xy && latest && cam.z >= labelThreshold()) {
@@ -240,10 +262,14 @@ function repaint() {
       waitTick = true;
       send("tick", {generation: currentScene});
     }
+    if (fitTween)
+      repaint();
   });
 }
 function cameraMoved() {
   fitAfterLayout = false;
+  fitTween = null;
+  glideFit = false;
   clearTimeout(cameraTimer);
   cameraTimer = setTimeout(() => { cameraTimer = null; repaint(); }, 200);
   repaint();
@@ -305,6 +331,18 @@ function startWorker() {
         if (!$("nodeList").hidden)
           list();
         break;
+      case "snapshot":
+        if (m.generation === currentScene) {
+          // Only the latest arrangement matters; replace any unsent one.
+          const kept = commands.filter(c => c.kind !== "layout");
+          commands.length = 0;
+          commands.push(...kept);
+          queue("layout", m.positions);
+        }
+        break;
+      case "grabbed":
+        grabbed(m);
+        break;
       case "frame":
         if (m.generation !== currentScene)
           break;
@@ -318,22 +356,32 @@ function startWorker() {
           first = false;
           send("fit");
         }
-        if (settled && fitAfterLayout)
+        if (settled)
+          send("snapshot");  // Save the settled arrangement for the next open.
+        if (settled && fitAfterLayout) {
+          glideFit = true;
           send("fit");
+        }
         repaint();
         break;
       case "bounds": {
         const {left, right, top, bottom} = m;
-        cam.z = Math.min(
+        const z = Math.min(
             3,
             Math.max(
                 .025,
                 Math.min(
                     (canvas.clientWidth - 45) / Math.max(40, right - left),
                     (canvas.clientHeight - 55) / Math.max(40, bottom - top))));
-        fittedZoom = cam.z;
-        cam.x = -(right + left) * cam.z / 2;
-        cam.y = -(bottom + top) * cam.z / 2;
+        const to = {x: -(right + left) * z / 2, y: -(bottom + top) * z / 2, z};
+        fittedZoom = z;
+        if (glideFit && !latest?.reduced && graphics)
+          fitTween = {from: {...cam}, to, start: performance.now(), duration: 420};
+        else {
+          fitTween = null;
+          Object.assign(cam, to);
+        }
+        glideFit = false;
         repaint();
         break;
       }
@@ -394,6 +442,14 @@ window.notesGraph = {
       guard();
     }
   },
+  // Host header commands.
+  setQuery(text) {
+    if ($("query").value !== text) {
+      $("query").value = text;
+      changed();
+    }
+  },
+  showPanel: id => panel($(id)?.tagName === "ASIDE" && $(id).hidden ? id : null),
   poll: token => token === sessionToken && !closed ? JSON.stringify(commands.splice(0, 16)) : null,
   close: closeGraph,
   coverage(layer) {
@@ -410,6 +466,7 @@ window.notesGraph = {
     version: graphics?.version,
     error: graphics?.read(),
     ticks,
+    moving,
     loadedScene,
     nodes: xy ? xy.length / 2 : 0,
     links: visibleLinks,
@@ -440,7 +497,10 @@ for (const b of document.querySelectorAll("[data-close]"))
   b.onclick = () => {
     const id = b.closest("aside").id;
     panel(null);
-    $(id === "settings" ? "settingsToggle" : "listToggle").focus();
+    if (hostChrome)
+      canvas.focus();
+    else
+      $(id === "settings" ? "settingsToggle" : "listToggle").focus();
   };
 $("refresh").onclick = () => {
   const fresh = !worker;
@@ -468,6 +528,8 @@ $("defaults").onclick = () => {
     $(k).checked = $(k).defaultChecked;
   $("reduced").checked = mediaMotion.matches || reduceByDefault;
   $("query").value = "";
+  if (hostChrome)
+    queue("query", "");
   $("exclude").value = "";
   $("groups").replaceChildren();
   changed();
@@ -500,13 +562,70 @@ function pick(x, y) {
   send("pick", {x: (x - cam.x) / cam.z, y: (y - cam.y) / cam.z, radius: Math.max(14 / cam.z, 8)});
 }
 const pointers = new Map();
-let drag = false;
+// Several fingers pinch; one pointer pans, or moves a held node.
+let drag = false, grab = null, pressTimer = null;
+function world(p) {
+  return {x: (p[0] - cam.x) / cam.z, y: (p[1] - cam.y) / cam.z};
+}
+function grabAt(id, p) {
+  grab = {id, state: "pending"};
+  send("grab", {...world(p), radius: Math.max(14 / cam.z, 8)});
+}
+function letGo() {
+  clearTimeout(pressTimer);
+  if (grab && grab.state !== "none")
+    send("release");
+  grab = null;
+}
+function grabbed(m) {
+  const ptr = grab && pointers.get(grab.id);
+  if (!grab || grab.state !== "pending" || m.generation !== currentScene || !ptr) {
+    if (m.i >= 0 && (!grab || !ptr))
+      send("release");
+    return;
+  }
+  if (m.i >= 0) {
+    grab.state = "node";
+    fitAfterLayout = false;  // The person is arranging the graph; keep the view.
+    if (ptr.moved)
+      send("hold", world(ptr.p));
+    if (ptr.touch)
+      navigator.vibrate?.(8);
+    return;
+  }
+  // Empty space: pan by whatever the pointer moved while the hit test ran.
+  grab.state = "none";
+  cam.x += ptr.p[0] - ptr.last[0];
+  cam.y += ptr.p[1] - ptr.last[1];
+  ptr.last = ptr.p;
+  if (ptr.moved)
+    cameraMoved();
+}
+canvas.oncontextmenu = e => e.preventDefault();
 canvas.onpointerdown = e => {
-  canvas.setPointerCapture(e.pointerId);
+  try {
+    canvas.setPointerCapture(e.pointerId);
+  } catch {}  // An already-ended pointer cannot be captured.
   canvas.focus();
-  const p = coordinate(e);
-  pointers.set(e.pointerId, {p, start: p});
+  if (e.button === 1)
+    e.preventDefault();  // Middle-drag pans instead of auto-scrolling.
+  const p = coordinate(e), touch = e.pointerType !== "mouse";
+  pointers.set(e.pointerId, {p, start: p, last: p, moved: false, touch, primary: e.button === 0});
   drag = pointers.size > 1;
+  if (drag) {
+    letGo();
+    return;
+  }
+  // A mouse press on a note moves it at once. Touch holds still for a moment
+  // first, so an ordinary one-finger swipe keeps panning.
+  if (!touch && e.button === 0)
+    grabAt(e.pointerId, p);
+  else if (touch)
+    pressTimer = setTimeout(() => {
+      const ptr = pointers.get(e.pointerId);
+      if (ptr && !ptr.moved && pointers.size === 1)
+        grabAt(e.pointerId, ptr.p);
+    }, 450);
 };
 canvas.onpointermove = e => {
   const ptr = pointers.get(e.pointerId), p = coordinate(e);
@@ -518,39 +637,68 @@ canvas.onpointermove = e => {
     return;
   }
   const [x, y] = p, [oldX, oldY] = ptr.p;
-  if (Math.hypot(x - ptr.start[0], y - ptr.start[1]) > 4)
-    drag = true;
+  if (Math.hypot(x - ptr.start[0], y - ptr.start[1]) > 4) {
+    ptr.moved = true;
+    clearTimeout(pressTimer);
+  }
+  ptr.p = p;
   if (pointers.size === 2) {
     const o = [...pointers.values()].find(v => v !== ptr).p;
     const before = Math.max(1, Math.hypot(oldX - o[0], oldY - o[1]));
     zoom(Math.hypot(x - o[0], y - o[1]) / before, (o[0] + oldX) / 2, (o[1] + oldY) / 2);
     cam.x += (x - oldX) / 2;
     cam.y += (y - oldY) / 2;
-  } else if (drag) {
-    cam.x += x - oldX;
-    cam.y += y - oldY;
+    ptr.last = p;
+    cameraMoved();
+    return;
   }
-  ptr.p = p;
-  if (drag) cameraMoved();
+  if (grab && grab.id === e.pointerId && grab.state !== "none") {
+    if (grab.state === "node" && ptr.moved)
+      send("hold", world(p));
+    return;  // Pending: wait for the hit test before panning.
+  }
+  if (ptr.moved) {
+    cam.x += x - ptr.last[0];
+    cam.y += y - ptr.last[1];
+    ptr.last = p;
+    cameraMoved();
+  }
 };
-canvas.onpointerup = e => {
-  if (!drag && pointers.has(e.pointerId))
+function lift(e, cancelled) {
+  const ptr = pointers.get(e.pointerId);
+  if (grab && grab.id === e.pointerId)
+    letGo();
+  // A click or tap that did not move selects; other buttons only pan.
+  if (!cancelled && ptr && !ptr.moved && !drag && (ptr.primary || ptr.touch))
     pick(...coordinate(e));
   pointers.delete(e.pointerId);
-};
-canvas.onpointercancel = e => {
-  pointers.delete(e.pointerId);
-  drag = true;
-};
+  if (!pointers.size)
+    drag = false;
+}
+canvas.onpointerup = e => lift(e, false);
+canvas.onpointercancel = e => lift(e, true);
 canvas.addEventListener("wheel", e => {
   e.preventDefault();
-  zoom(Math.exp(-Math.max(-130, Math.min(130, e.deltaY)) * .003), ...coordinate(e));
+  // Ctrl/Cmd+wheel (and a trackpad pinch, which arrives as Ctrl+wheel) zooms;
+  // the wheel scrolls the view, and Shift+wheel scrolls it sideways, as in
+  // documents.
+  const unit = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? canvas.clientHeight : 1;
+  if (e.ctrlKey || e.metaKey) {
+    const pinch = e.ctrlKey && e.deltaMode === 0 && Math.abs(e.deltaY) < 50;
+    zoom(Math.exp(-Math.max(-130, Math.min(130, e.deltaY * unit)) * (pinch ? .01 : .002)),
+         ...coordinate(e));
+    return;
+  }
+  const sideways = e.shiftKey && !e.deltaX;
+  cam.x -= (sideways ? e.deltaY : e.deltaX) * unit;
+  cam.y -= (sideways ? 0 : e.deltaY) * unit;
+  cameraMoved();
 }, {passive: false});
 document.onkeydown = e => {
   if (e.key === "Escape") {
     if (!$("settings").hidden || !$("nodeList").hidden)
       panel(null);
-    else
+    else if (!hostChrome)
       queue("back");
     return;
   }

@@ -4,12 +4,12 @@ import json
 from pkgutil import get_data
 
 from services.appearance_palette import css_variables
-from .bases import form_text
+from .query import form_text
 
 
 def surface_html(token, *, mobile=False):
     def asset(name):
-        data = get_data(__package__, "base_view/" + name)
+        data = get_data(__package__, "assets/" + name)
         if data is None:
             raise ValueError("The packaged Bases editor could not be loaded.")
         return data.decode("utf-8")

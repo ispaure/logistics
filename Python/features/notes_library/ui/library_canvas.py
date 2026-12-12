@@ -16,8 +16,16 @@ from PySide6.QtWebEngineCore import (
 )
 from PySide6.QtWebEngineWidgets import QWebEngineView
 
-from ..canvas_runtime import canvas_snapshot, query, serialize, validate_canvas
-from ..canvas_surface import canvas_html, script
+from ..better_canvas.pens import FilePens
+
+
+def desktop_pens():
+    """Saved board pens, kept beside the desktop preferences."""
+    from features.preferences import preferences_path
+
+    return FilePens(preferences_path().parent / "Notes Library" / "board-pens.json")
+from ..canvas.runtime import canvas_snapshot, editor_options, query, save_canvas, serialize
+from ..canvas.surface import canvas_html, script
 
 _WEBENGINE_TYPES = QtQuick, QtQuickWidgets
 
@@ -48,9 +56,28 @@ class BoardPage(QWebEnginePage):
             self.wake.emit()
 
 
+class StatusLine(qt.QLabel):
+    """A status label that only takes space while it has something to report."""
+
+    def __init__(self):
+        super().__init__()
+        self.hide()
+
+    def setText(self, text):
+        super().setText(text)
+        self.setVisible(bool(text))
+
+    def clear(self):
+        self.setText("")
+
+
 class LibraryCanvasEditor(qt.QWidget):
     saved = qt.Signal(str)
     idle = qt.Signal()
+    # The command list changed (a board offers more Insert items than a canvas).
+    commands_changed = qt.Signal()
+    # Attachments of a board were saved elsewhere (possibly on a worker thread).
+    attachments_saved = qt.Signal(str, object)
 
     def __init__(self, parent):
         super().__init__(parent)
@@ -58,20 +85,29 @@ class LibraryCanvasEditor(qt.QWidget):
         self.resource = self.source = self.snapshot = self.web = None
         self.token = ""
         self.ready = self.dirty_hint = False
+        self.page_state = {}
+        self.embedded_windows = []
+        self.attachments_saved.connect(self.attachments_changed, qt.Qt.ConnectionType.QueuedConnection)
+        from ..better_canvas.members import watch
+        def heard(key, changes):
+            from shiboken6 import isValid
+            if isValid(self):
+                self.attachments_saved.emit(key, changes)
+        self.stop_watching = watch(heard)
+        self.destroyed.connect(lambda *_: self.stop_watching())
         self.requests = []
         self.operation = OperationProgress(self)
         self.operation.completed.connect(self.saved_result)
         self.lookup = OperationProgress(self)
         self.lookup.completed.connect(self.queried)
         self.retiring = []
-        self.status = qt.QLabel()
+        self.status = StatusLine()
         self.status.setWordWrap(True)
         self.status.setTextFormat(qt.Qt.TextFormat.PlainText)
-        self.save_button = qt.QPushButton("Save canvas")
-        self.save_button.clicked.connect(self.save)
+        # Save lives in the canvas toolbar; this row only reports status.
         footer = qt.QHBoxLayout()
+        footer.setContentsMargins(8, 2, 8, 2)
         footer.addWidget(self.status, 1)
-        footer.addWidget(self.save_button)
         self.layout_box = qt.QVBoxLayout(self)
         self.layout_box.setContentsMargins(0, 0, 0, 0)
         self.layout_box.addLayout(footer)
@@ -85,8 +121,10 @@ class LibraryCanvasEditor(qt.QWidget):
         self.web = QWebEngineView(self)
         page = BoardPage(self.web, token)
         self.web.setPage(page)
+        # Right-click shows the same selection commands as the menus.
+        self.web.setContextMenuPolicy(qt.Qt.ContextMenuPolicy.CustomContextMenu)
+        self.web.customContextMenuRequested.connect(self.context_menu)
         self.layout_box.insertWidget(0, self.web, 1)
-        self.save_button.setVisible(writable)
         self.status.setText("Opening canvas…")
 
         def loaded(ok):
@@ -96,14 +134,22 @@ class LibraryCanvasEditor(qt.QWidget):
             def started(value):
                 if self.token == token:
                     self.ready = bool(value)
+                    self.commands_changed.emit()
+                    member, self.focus_member = getattr(self, "focus_member", None), None
+                    if value and member:
+                        self.call("focusMember", member)
                     self.status.setText(
                         ("" if writable else "Read-only storage")
                         if value
                         else "Canvas could not load."
                     )
 
+            options = editor_options(snapshot, self.owner.library, resource.path)
+            # Library windows can select a linked file in Files; a board window on its own cannot.
+            options["reveals"] = hasattr(self.owner, "show_in_files")
+            options["pens"] = desktop_pens().load()
             page.runJavaScript(
-                script("start", source.projection(), writable, token, False), 0, started
+                script("start", source.projection(), writable, token, False, options), 0, started
             )
 
         page.loadFinished.connect(loaded)
@@ -115,6 +161,96 @@ class LibraryCanvasEditor(qt.QWidget):
     @property
     def busy(self):
         return self.operation.busy
+
+    @property
+    def board(self):
+        """Better Canvas boards (packages) offer notes, uploads, drawing and more card types."""
+        return getattr(self.snapshot, "container", False)
+
+    def command(self, name, value=None):
+        self.call("command", name, value)
+
+    def commands(self):
+        """The canvas's menu and shortcut commands (see services.documents.ui.commands)."""
+        from services.documents.ui.commands import Command
+        keys = qt.QKeySequence.StandardKey
+        ready = lambda: self.ready and not self.busy
+        editable = lambda: ready() and self.writable
+        state = lambda key: bool(self.page_state.get(key))
+        selected = lambda: editable() and state("selected")
+        run = lambda name, value=None: (lambda: self.command(name, value))
+        commands = [
+            Command("undo", "Undo", run("undo"), "Edit", keys.Undo, lambda: editable() and state("undo"), group="history",
+                    scope="document"),
+            Command("redo", "Redo", run("redo"), "Edit", (keys.Redo, "Ctrl+Y"), lambda: editable() and state("redo"),
+                    group="history", scope="document"),
+            Command("select-all", "Select All", run("selectAll"), "Edit", keys.SelectAll, ready, group="select", scope="document"),
+            Command("edit-card", "Edit Card…", run("edit"), "Edit", "Return", selected, group="select", context=True,
+                    scope="document"),
+            Command("delete", "Delete", run("delete"), "Edit", (keys.Delete, "Backspace"), selected, group="select",
+                    context=True, scope="document"),
+            Command("text", "Text Card", run("add", "text"), "Insert", None, editable, group="cards"),
+            Command("file", "Library File…", run("add", "file"), "Insert", None, editable, group="cards"),
+            Command("link", "Web Link…", run("add", "link"), "Insert", None, editable, group="cards"),
+            Command("group", "Group", run("add", "group"), "Insert", None, editable, group="cards"),
+            Command("fit", "Fit Canvas", run("fit"), "View", "Shift+1", ready, group="zoom", scope="document"),
+            Command("fit-selection", "Fit Selection", run("fitSelection"), "View", "Shift+2",
+                    lambda: ready() and state("selected"), group="zoom", context=True, scope="document"),
+            Command("zoom-in", "Zoom In", run("zoomIn"), "View", (keys.ZoomIn, "Ctrl+="), ready, group="zoom"),
+            Command("zoom-out", "Zoom Out", run("zoomOut"), "View", keys.ZoomOut, ready, group="zoom"),
+            Command("actual-size", "Actual Size", run("actualSize"), "View", "Ctrl+0", ready, group="zoom"),
+            Command("jump", "Jump to Card…", run("jump"), "View", "Ctrl+J", ready, group="find"),
+        ]
+        if self.board:
+            commands += [
+                Command("import", "Import Files into Board…", run("import"), "File", "Ctrl+Shift+I", editable,
+                        group="board"),
+                Command("promote", "Move to Library…", run("promote"), "File", None,
+                        lambda: editable() and state("embedded"), group="board", context=True),
+                Command("note", "Note", run("add", "note"), "Insert", None, editable, group="board"),
+                Command("upload", "Files from Computer…", run("add", "upload"), "Insert", None, editable,
+                        group="board"),
+                Command("board", "Board", run("add", "board"), "Insert", None, editable, group="board"),
+                Command("heading", "Heading", run("add", "heading"), "Insert", None, editable, group="rich"),
+                Command("todo", "To-do List", run("add", "todo"), "Insert", None, editable, group="rich"),
+                Command("table", "Table", run("add", "table"), "Insert", None, editable, group="rich"),
+                Command("swatch", "Color Swatch", run("add", "swatch"), "Insert", None, editable, group="rich"),
+                Command("column", "Column", run("add", "column"), "Insert", None, editable, group="rich"),
+                Command("draw", "Draw", run("draw"), "Insert", "P", editable, lambda: state("drawing"),
+                        group="ink", scope="document"),
+            ]
+        return commands
+
+    def context_menu(self, point):
+        """Right-click: the card's own actions on a card, the board's commands elsewhere.
+
+        The page picks the card under the pointer and lists what applies to it
+        (the same list as the toolbar above a selected card).
+        """
+        if not self.ready or not self.web:
+            return
+        token, zoom = self.token, self.web.zoomFactor() or 1
+        where = self.web.mapToGlobal(point)
+
+        def listed(raw):
+            if not self.active(token) or not self.web:
+                return
+            from services.documents.ui.commands import fill_context_menu
+            menu = qt.QMenu(self)
+            try:
+                items = json.loads(raw or "[]")
+            except ValueError:
+                items = []
+            for item in items:
+                menu.addAction(str(item.get("label", "")),
+                               lambda chosen=str(item.get("id", "")): self.call("runAction", chosen))
+            if not items:
+                fill_context_menu(menu, self.commands())
+            if not menu.isEmpty():
+                menu.exec(where)
+
+        self.web.page().runJavaScript(
+            f"board.contextAt({point.x() / zoom:.1f}, {point.y() / zoom:.1f})", 0, listed)
 
     @property
     def settling(self):
@@ -171,6 +307,11 @@ class LibraryCanvasEditor(qt.QWidget):
         except ValueError as error:
             self.status.setText(str(error))
             return False
+        from ..canvas.runtime import saves_on_leave
+        if saves_on_leave(self.resource, self.writable):
+            # Leaving continues once the save finishes (``resume_after_save``).
+            self.save()
+            return False
         answer = qt.QMessageBox.question(
             self,
             "Unsaved canvas changes",
@@ -206,13 +347,71 @@ class LibraryCanvasEditor(qt.QWidget):
 
         def write(report, cancelled):
             data, version = serialize(source, snapshot, raw)
-            resource.save(data, validate=validate_canvas, cancelled=cancelled)
-            return token, canvas_snapshot(data, snapshot.path), version
+            data = save_canvas(resource, snapshot, data, cancelled=cancelled)
+            return token, canvas_snapshot(data, snapshot.path, previous=snapshot), version
 
         self.web.setEnabled(False)
-        self.save_button.setEnabled(False)
         self.operation.start(write, message="Saving canvas…")
         return True
+
+    def edit_embedded(self, name):
+        """Open a notebook stored in this board in the notebook editor.
+
+        The notebook saves into its own member of the package (see
+        ``better_canvas/members.py``), so the board's unsaved edits stay unsaved.
+        """
+        from ..better_canvas.members import AttachmentResource
+        from ..better_canvas.embedded_notebooks import open_embedded_notebook
+        snapshot = self.snapshot
+        if not getattr(snapshot, "container", False) or not name.lower().endswith(".rmdoc"):
+            return
+        for window, resource in self.embedded_windows:
+            if resource.name == name and not resource.closed:
+                window.raise_()
+                window.activateWindow()
+                return
+        if name not in snapshot.archive.members:
+            self.status.setText("Save the board first, then edit this notebook.")
+            return
+        # In a tabbed library the notebook opens in a new tab, its breadcrumb
+        # showing the board it is stored in.
+        workspace = getattr(self.owner, "workspace", None)
+        if getattr(workspace, "document_tabs", None) is not None:
+            workspace.open_note(self.resource.path + "/" + name, new_tab=True)
+            return
+        resource = AttachmentResource(self.owner.library.provider, self.resource.path, name, writable=self.writable)
+        try:
+            from features.notebooks.notebook import DESKTOP_MAX_ARCHIVE
+            from features.notebooks.ui.workspace import open_workspace
+            document = open_embedded_notebook(resource, max_bytes=DESKTOP_MAX_ARCHIVE)
+            window = open_workspace(self.window(), document=document)
+        except (OSError, ValueError) as error:
+            self.status.setText(str(error))
+            return
+        window.setWindowTitle(resource.title)
+        entry = (window, resource)
+        self.embedded_windows.append(entry)
+        window.destroyed.connect(lambda *_: self.embedded_windows.remove(entry)
+                                 if entry in self.embedded_windows else None)
+
+    def attachments_changed(self, key, changes):
+        """An attachment of this board was saved elsewhere: show it, and treat it as on disk."""
+        from ..better_canvas.members import board_key
+        snapshot = self.snapshot
+        if not getattr(snapshot, "container", False) or self.resource is None:
+            return
+        if key != board_key(self.owner.library.provider, self.resource.path):
+            return
+        for name, data in changes.items():
+            if data is None:
+                continue
+            # The new bytes are now the file's: a later board save keeps them.
+            snapshot.pool[name] = data
+            snapshot.archive.members[name] = data
+            if name.startswith("notes/"):
+                self.call("refreshNote", name, data.decode("utf-8-sig", errors="replace"))
+            else:
+                self.call("refreshEmbedded", name)
 
     def saved_result(self, value, error):
         self.operation.hide()
@@ -221,7 +420,6 @@ class LibraryCanvasEditor(qt.QWidget):
         self.retiring.clear()
         if self.web:
             self.web.setEnabled(True)
-            self.save_button.setEnabled(True)
             if not error and value and self.active(value[0]):
                 _, self.snapshot, version = value
                 self.dirty_hint = False
@@ -240,8 +438,11 @@ class LibraryCanvasEditor(qt.QWidget):
             for request in json.loads(raw):
                 if request["op"] == "state":
                     self.dirty_hint = bool(request["dirty"])
+                    self.page_state = request
                 elif request["op"] == "save":
                     self.save()
+                elif request["op"] == "editEmbedded":
+                    self.edit_embedded(str(request.get("name", "")))
                 else:
                     self.requests.append(request)
             self.next_query()
@@ -252,7 +453,9 @@ class LibraryCanvasEditor(qt.QWidget):
         if self.lookup.busy or not self.requests or not self.active(self.token):
             return
         request = self.requests.pop(0)
+        self.current_request = request
         library, path, token = self.owner.library, self.resource.path, self.token
+        snapshot = self.snapshot
         self.query_token = token
 
         def work(report, cancelled):
@@ -262,6 +465,7 @@ class LibraryCanvasEditor(qt.QWidget):
                 request,
                 visible=lambda *a, **kw: True,
                 cancelled=cancelled,
+                snapshot=snapshot,
             )
 
         self.lookup.start(work, show_progress=False)
@@ -270,18 +474,61 @@ class LibraryCanvasEditor(qt.QWidget):
         if self.resource and self.owner.check_provider():
             if error and self.active(self.query_token):
                 self.status.setText(error)
+                # A card picture that failed still answers, so the page does
+                # not keep waiting for it (and stop asking for others).
+                request = getattr(self, "current_request", None) or {}
+                if request.get("op") in ("preview", "embeddedPreview") and "key" in request:
+                    self.call("receivePreview", request["key"], {"text": str(error)})
             elif result and self.active(result[0]):
                 action, args = result[1]
                 if action == "open":
-                    self.owner.open_note(args[0], fragment=args[1])
+                    self.open_card(args[0], args[1])
                 elif action == "url":
                     qt.QDesktopServices.openUrl(qt.QUrl(args[0]))
+                elif action == "reveal":
+                    if hasattr(self.owner, "show_in_files"):
+                        self.owner.show_in_files(args[0])
+                elif action == "pens":
+                    try:
+                        desktop_pens().save(args[0])
+                    except (OSError, ValueError) as failure:
+                        self.status.setText(str(failure))
                 else:
                     self.call(action, *args)
+                    if action in ("promoted", "boardCreated"):
+                        self.library_changed(args[1])
             self.next_query()
         self.idle.emit()
 
+    def open_card(self, path, fragment):
+        """A file opened from a card gets its own tab, so the board stays open
+        (with any unsaved changes) in this one."""
+        workspace = getattr(self.owner, "workspace", None)
+        if workspace is not None and hasattr(workspace, "open_note"):
+            workspace.open_note(path, fragment=fragment, new_tab=True)
+        else:
+            self.owner.open_note(path, fragment=fragment)
+
+    def library_changed(self, relative):
+        """Show a file that an embedded card was moved to in the Files tree."""
+        from posixpath import join
+        library = self.owner.library
+        mutate = getattr(self.owner, "mutate", None)
+        if library is not None and mutate is not None:
+            target = join(library.root, relative)
+            mutate(lambda cancelled: target, leave=False)
+
+    def show_member(self, member):
+        """Select the card showing a file stored in this board (chosen in Files)."""
+        if self.ready:
+            self.call("focusMember", member)
+        else:
+            self.focus_member = member
+
     def clear(self):
+        # Notebook windows opened from this board keep working: they save into
+        # their own member of the package whether or not the board is open.
+        self.embedded_windows = []
         self.token = ""
         self.ready = self.dirty_hint = False
         self.requests.clear()
@@ -299,4 +546,3 @@ class LibraryCanvasEditor(qt.QWidget):
             self.web.deleteLater()
             self.web = None
         self.status.clear()
-        self.save_button.setEnabled(True)

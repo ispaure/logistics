@@ -496,7 +496,7 @@ class NotesLibraryTests(unittest.TestCase):
                 state = dict(page=0, offset=.8, zoom=1, x=.5, wanted=[0, 1], missing=[1],
                              action=None, revision=pdf.revision)
                 from unittest.mock import AsyncMock
-                pdf.js = AsyncMock(side_effect=[True, state])
+                pdf.js = AsyncMock(side_effect=[True, True, state])
                 def render(document, index, **kwargs):
                     entered.set()
                     if not release.wait(5):

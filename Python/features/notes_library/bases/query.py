@@ -16,7 +16,7 @@ from commonUtils.persistence.text import decode_bytes
 from commonUtils.runtime.operations import check_cancelled
 from services.documents.storage import DocumentResource
 
-from .base_config import (
+from .config import (
     MAX_BASE,
     NEW_BASE,
     change,
@@ -28,8 +28,8 @@ from .base_config import (
     property_key,
     sort_keys,
 )
-from .base_expression import Evaluation, ExpressionError, Link, compile_expression, display, equal, instant
-from .notes import MARKDOWN, MAX_NOTE, operation
+from .expression import Evaluation, ExpressionError, Link, compile_expression, display, equal, instant
+from ..notes import MARKDOWN, MAX_NOTE, operation
 
 PAGE = 40
 FILE_KEYS = (
@@ -245,7 +245,7 @@ class BaseSession:
 
     def refresh_base_entry(self, cancelled):
         """Changing this configuration only affects the base's own file metadata."""
-        from .catalog import allowed
+        from ..catalog import allowed
 
         path = self.resource.path
         if not allowed(self.library, path, self.visible):
@@ -364,7 +364,7 @@ class BaseSession:
         return model
 
     def target(self, args):
-        from .catalog import allowed
+        from ..catalog import allowed
 
         index = args.get("row")
         if type(index) is not int or self.projection is None or not 0 <= index < len(self.projection.rows):

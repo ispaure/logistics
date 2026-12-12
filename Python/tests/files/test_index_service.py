@@ -80,6 +80,46 @@ class IndexServiceTests(QtTestCase):
                     allow_yield.set()
                     service.stop()
 
+    def test_separate_process_host_indexes_publishes_activity_and_stops(self):
+        app = qt.QApplication.instance() or qt.QApplication([])
+        with TemporaryDirectory() as temporary:
+            base = Path(temporary)
+            root = base/'files'
+            (root/'nested').mkdir(parents=True)
+            (root/'nested'/'example.txt').write_text('example')
+            with DirectoryCache(database=base/'cache'/'index.sqlite3') as cache:
+                with patch('services.folders.ui.indexing.directory_cache', cache):
+                    service = IndexService(separate_process=True)
+                    identity = service.coordinator.submit(root, background_priority=False)
+                    activity = []
+                    service.activity.connect(activity.append)
+                    service.start()
+                    try:
+                        deadline = monotonic()+30
+                        while True:
+                            self.assertLess(monotonic(), deadline)
+                            try:
+                                if service.coordinator.status(identity)['state'] == 'done':
+                                    break
+                            except sqlite3.OperationalError as error:
+                                if not any(word in str(error) for word in ('locked', 'busy')):
+                                    raise
+                            app.processEvents()
+                            sleep(.05)
+                        host = service.host
+                        # The scan ran in the helper, not in this process's runner.
+                        self.assertIsNotNone(host)
+                        self.assertIsNone(host.poll())
+                        with cache.peek(root) as snapshot:
+                            self.assertTrue(snapshot.complete)
+                            self.assertIsNotNone(snapshot.entry(root/'nested'/'example.txt'))
+                        self.wait_until(lambda: activity)
+                    finally:
+                        service.stop()
+                    self.assertIsNotNone(host.poll())
+                    self.assertFalse(service.worker.isRunning())
+                    self.assertIsNone(cache.coordinator)
+
     def test_queued_work_runs_without_browsers_and_stops_cleanly(self):
         app = qt.QApplication.instance() or qt.QApplication([])
         with TemporaryDirectory() as temporary:

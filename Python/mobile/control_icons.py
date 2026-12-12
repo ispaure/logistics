@@ -139,7 +139,9 @@ def _spec(name, artwork):
         fills=FOLDER_FILLS.get(name, ()),
         stroke_width=FOLDER_STROKE_WIDTH if name in FOLDER_PATHS else 1.7 if skip else 1.8,
         filled=name in {'stop', 'play'}, text='15' if skip else None,
-        apple_vector=name in {'group', 'obsidian', 'folder_document'} or skip or name in FOLDER_PATHS)
+        # SF Symbols has no converging chevron pair; draw both folder toggles.
+        apple_vector=name in {'group', 'obsidian', 'folder_document', 'collapse', 'expand'}
+        or skip or name in FOLDER_PATHS)
 
 
 _renderer = IconRenderer({name: _spec(name, value) for name, value in ICONS.items()}, tint_android=tint_android)

@@ -34,6 +34,8 @@ TAB_SIZE = 13
 PATH_SIZE = 12
 ENTRY_ICON_SIZE = 18
 CAPTION_FONT = 10
+# Expand all lists unloaded folders sequentially; bound remote libraries.
+EXPAND_ALL_FOLDER_LOADS = 200
 
 _FILE_NAMES_SCOPE = 'Search in File Names'
 _DOCUMENTS_SCOPE = 'Search within Documents'
@@ -311,25 +313,77 @@ class LibraryPanels:
         presentation = self.host.presentation
         actions = [('file_add', 'New document', self.new_note, 'create'),
                    ('folder_add', 'New folder', lambda widget=None, **kw: self.manage_entry(folder=True), 'create'),
-                   ('collapse', 'Collapse all folders', self.collapse_folders, None)]
+                   ('collapse', 'Collapse all folders', self.toggle_folders, None)]
         for icon, label, callback, capability in actions:
             if capability is None or self.library.supports(capability):
                 button = presentation.icon_button(icon, label, on_press=callback)
                 foreground = 'file_icon' if capability == 'create' else 'muted'
                 presentation.surface(button, radius=0, background='transparent', foreground=foreground, outlined=False)
                 self.panel_actions.add(button)
+        self.folder_toggle_button, self.folder_toggle_mode = button, 'collapse'
+        # The graph command sits to the right of the folder toggle.
+        presentation.surface(self.graph_button, radius=0, background='transparent', foreground='muted', outlined=False)
+        self.panel_actions.add(self.graph_button)
         self.panel_actions.add(toga.Box(style=Pack(flex=1)))
+        self.sync_folder_toggle()
 
     async def browse_library_root(self, widget=None, **kwargs):
         if not self.valid():
             return
         await self.reveal_folder(self.root)
 
+    def folders_collapsed(self):
+        """True when folders exist below the root and none of them is open."""
+        return not (self.expanded - {self.root}) and any(
+            row['directory'] for row in self.folders.get(self.root, ()))
+
+    def sync_folder_toggle(self):
+        button = getattr(self, 'folder_toggle_button', None)
+        mode = 'expand' if self.folders_collapsed() else 'collapse'
+        if button is None or mode == self.folder_toggle_mode:
+            return
+        self.folder_toggle_mode = mode
+        self.host.presentation.apply_icon(
+            button, mode, 'Expand all folders' if mode == 'expand' else 'Collapse all folders',
+            preserve_layout=True)
+
+    def toggle_folders(self, widget=None, **kwargs):
+        if getattr(self, 'folder_toggle_mode', 'collapse') == 'expand':
+            self.expand_folders()
+        else:
+            self.collapse_folders()
+
     def collapse_folders(self, widget=None, **kwargs):
+        self.expand_generation = getattr(self, 'expand_generation', 0) + 1
         if not self.valid():
             return
         self.expanded = {self.root}
         self.render_tree()
+
+    def expand_folders(self, widget=None, **kwargs):
+        if not self.valid():
+            return
+        self.expand_generation = generation = getattr(self, 'expand_generation', 0) + 1
+        task = self.host.loop.create_task(self._expand_folders(generation))
+        self.expand_task = task
+        return task
+
+    async def _expand_folders(self, generation):
+        """Open every folder, listing unloaded ones sequentially within a bound."""
+        loads = EXPAND_ALL_FOLDER_LOADS
+        while self.valid() and generation == self.expand_generation:
+            self.expanded |= {row['path'] for rows in self.folders.values()
+                              for row in rows if row['directory']}
+            pending = next((path for path in sorted(self.expanded)
+                            if path not in self.folders and path not in self.loading), None)
+            if pending is None or loads <= 0:
+                break
+            loads -= 1
+            if not await self.load_folder(pending):
+                # Leave an unreadable folder closed rather than retrying it.
+                self.expanded.discard(pending)
+        if self.valid() and generation == self.expand_generation:
+            self.render_tree()
 
     def select_panel_tab(self, name):
         if not self.valid() or name not in self.panel_tabs:
@@ -543,7 +597,7 @@ class LibraryPanels:
             self.render_calendar('This library is read-only. Choose a day with an existing note.')
             return False
         if not await prompt_confirm(self.view.window, 'Create daily note?',
-                'Create ' + key + '.md in the Notes Library root?') or not self.valid():
+                'Create ' + key + '.md at the top level of the library?') or not self.valid():
             return False
         if not await self.prepare_leave():
             return False

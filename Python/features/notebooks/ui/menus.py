@@ -35,7 +35,16 @@ class NotebookMenus:
             self.add('Edit', key, title, lambda key=key: self.ui(key))
         self.add('View', 'toolbar', 'Drawing Toolbar', lambda: self.ui('toolbar'), checkable=True)
         self.add('View', 'grayscale', 'Grayscale Preview', lambda: self.ui('grayscale'), checkable=True)
-        self.add('View', 'dark-paper', 'Dark Paper Preview', lambda: self.ui('dark-paper'), checkable=True)
+        paper = self.menus['View'].addMenu('Paper Appearance')
+        group = qt.QActionGroup(paper)
+        self.paper_actions = {}
+        for value, label in (('system', 'Follow System'), ('light', 'Light'), ('dark', 'Dark')):
+            action = paper.addAction(label)
+            action.setCheckable(True)
+            group.addAction(action)
+            action.triggered.connect(lambda checked=False, value=value: self.paper(value))
+            self.paper_actions[value] = action
+        paper.aboutToShow.connect(self.sync_paper)
         self.add('View', 'finger', 'Draw with Finger', lambda: self.ui('finger'), checkable=True)
         zoom = self.menus['View'].addMenu('Zoom')
         zoom_in = [*qt.QKeySequence.keyBindings(keys.ZoomIn), qt.QKeySequence('Ctrl+='),
@@ -97,6 +106,16 @@ class NotebookMenus:
                                  ('delete-page', state['count'] > 1)]:
                 self.actions[key].setEnabled(ready and enabled)
 
+    def sync_paper(self):
+        from ..paper_appearance import load_appearance
+        self.paper_actions[load_appearance()].setChecked(True)
+
+    def paper(self, value):
+        try:
+            self.panel.set_paper_appearance(value)
+        except (OSError, ValueError) as error:
+            qt.QMessageBox.warning(self.window, 'Paper appearance', str(error))
+
     def command(self, op, **fields):
         self.panel.request_command(dict(op=op, **fields))
 
@@ -109,7 +128,7 @@ class NotebookMenus:
 
     def view_state(self, state):
         if isinstance(state, dict):
-            for key in ('toolbar', 'grayscale', 'dark-paper', 'finger'):
+            for key in ('toolbar', 'grayscale', 'finger'):
                 self.actions[key].setChecked(bool(state.get(key)))
 
     def new(self):

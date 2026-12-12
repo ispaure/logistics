@@ -8,8 +8,8 @@ from PySide6 import QtQuick, QtQuickWidgets
 from PySide6.QtWebEngineCore import QWebEnginePage, QWebEngineProfile, QWebEngineSettings
 from PySide6.QtWebEngineWidgets import QWebEngineView
 
-from ..bases import BaseSession
-from ..base_surface import execute, request, script, surface_html
+from ..bases.query import BaseSession
+from ..bases.surface import execute, request, script, surface_html
 
 _WEBENGINE_TYPE_BINDINGS = (QtQuick, QtQuickWidgets)
 
@@ -65,6 +65,7 @@ class LibraryBaseEditor(qt.QWidget):
 
     def load(self, resource, snapshot, *, writable):
         self.clear()
+        self.writable = writable
         self.session = self.create_session(resource, snapshot)
         self.web = QWebEngineView(self)
         profile = QWebEngineProfile(qt.QApplication.instance())
@@ -167,6 +168,10 @@ class LibraryBaseEditor(qt.QWidget):
             return False
         if not self.dirty:
             return True
+        from ..canvas.runtime import saves_on_leave
+        if self.session is not None and saves_on_leave(self.session.resource, self.writable):
+            self.save()
+            return False
         options = qt.QMessageBox.StandardButton
         choice = qt.QMessageBox.question(
             self,

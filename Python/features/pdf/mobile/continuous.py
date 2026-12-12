@@ -54,10 +54,13 @@ def render_page(document, index, *, links=False):
 
 class PDFScroll:
     def __init__(self, view, document, ratios, *, loop, active, on_position,
-                 on_action=None, on_image=None):
+                 on_action=None, on_image=None, zoom_controls=False):
         self.view, self.document, self.loop = view, document, loop
         self.active, self.on_position = active, on_position
         self.on_action, self.on_image = on_action, on_image
+        # Show the page's own zoom pill (bottom centre); readers with their own
+        # zoom controls leave it off.
+        self.zoom_controls, self.zoom_shown = zoom_controls, False
         self.native = native_backend(view).startswith(('toga_iOS.', 'toga_android.'))
         self.revision = 0
         self.pending = None
@@ -147,6 +150,8 @@ class PDFScroll:
             if not ready or not self.current(revision):
                 return True
             self.pending = None
+        if self.zoom_controls and not self.zoom_shown:
+            self.zoom_shown = bool(await self.js('JSON.stringify(window.pdf ? window.pdf.zoomControls(true) : null)'))
         state = await self.js('JSON.stringify(window.pdf ? window.pdf.state(true) : null)')
         if state is None or not self.current(revision) or state['revision'] != revision:
             return seeking

@@ -29,10 +29,23 @@ html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; }
 #lens button { pointer-events: auto; position: absolute; left: 0; width: 36px; height: 36px;
     border: 0; border-radius: 50%; background: #222d; color: white; font-size: 20px; }
 #lens button + button { bottom: 0; }
+/* Optional zoom pill, centred at the bottom as in the mobile notebook editor. */
+#zoombar { position: absolute; left: 50%; bottom: max(10px, env(safe-area-inset-bottom)); z-index: 3;
+    transform: translateX(-50%); display: flex; align-items: center; gap: 4px; padding: 3px;
+    border-radius: 12px; background: Canvas; color: CanvasText; border: 1px solid #8884;
+    box-shadow: 0 2px 10px #0003; font: 14px system-ui, sans-serif; }
+#zoombar button { min-width: 40px; min-height: 36px; border: 0; border-radius: 8px;
+    background: transparent; color: inherit; font: inherit; font-size: 18px; }
+#zoombar #zoomFitPage { font-size: 14px; }
+#zoombar output { min-width: 48px; text-align: center; font-variant-numeric: tabular-nums; }
+[hidden] { display: none !important; }
 </style></head><body>
 <div id="scroll" role="region" aria-label="PDF document"><div id="pages"></div></div>
 <div id="lens" hidden><button aria-label="Increase magnifier zoom">+</button>
 <button aria-label="Decrease magnifier zoom">−</button></div>
+<div id="zoombar" role="group" aria-label="Page zoom" hidden><button id="zoomOut" aria-label="Zoom out">−</button>
+<output id="zoomLevel" aria-label="Current zoom">100%</output><button id="zoomIn" aria-label="Zoom in">+</button>
+<button id="zoomFitPage" aria-label="Fit page">Fit</button></div>
 <script nonce="pdf-view">
 (() => {
     const ratios = PAGE_RATIOS;
@@ -83,7 +96,24 @@ html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; }
         const last = rows[rows.length - 1];
         pages.style.height = Math.max(top, last.top + height) + 'px';
         for (const [index, node] of nodes) place(index, node);
+        const level = document.getElementById('zoomLevel');
+        if (level) level.textContent = Math.round(zoom * 100) + '%';
     }
+
+    // Zoom about the middle of the screen (buttons in the zoom pill).
+    function zoomTo(scale) {
+        const [page, offset] = anchor(scroll.scrollTop + height / 2);
+        const x = width ? (scroll.scrollLeft + width / 2) / (width * zoom) : .5;
+        zoom = Math.min(6, Math.max(1, scale));
+        geometry();
+        scroll.scrollTop = Math.round(rows[page].top + offset * rows[page].step - height / 2);
+        scroll.scrollLeft = x * width * zoom - width / 2;
+        reconcile();
+    }
+    const steps = [1, 1.25, 1.5, 2, 3, 4, 6];
+    document.getElementById('zoomOut').onclick = () => zoomTo([...steps].reverse().find(s => s < zoom - .01) || 1);
+    document.getElementById('zoomIn').onclick = () => zoomTo(steps.find(s => s > zoom + .01) || 6);
+    document.getElementById('zoomFitPage').onclick = () => zoomTo(1);
 
     function place(index, node) {
         const row = rows[index];
@@ -274,6 +304,10 @@ html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; }
     scroll.addEventListener('touchcancel', endPinch);
     window.pdf = {
         seek, put, state,
+        zoomControls(shown) {
+            document.getElementById('zoombar').hidden = !shown;
+            return true;
+        },
         magnifier(enabled, percent) {
             magnifier = enabled;
             magnification = percent;

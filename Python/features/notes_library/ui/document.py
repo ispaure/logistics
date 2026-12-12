@@ -19,7 +19,7 @@ from .dataview import NotesMarkdownViewer
 from .library_connections import LibraryConnections
 from .library_icons import breadcrumb_chevron_source, breadcrumb_icon_source
 from ..preparation import prepare_document
-from ..notes import NotesLibrary, MAX_NOTE, breadcrumb_folders
+from ..notes import GRAPH_ENTRY, GRAPH_TITLE, NotesLibrary, MAX_NOTE, breadcrumb_folders
 
 
 class BreadcrumbViewport(qt.QScrollArea):
@@ -91,10 +91,14 @@ class NotesBreadcrumbs(qt.QLabel):
     def show_path(self, path):
         changed = path != self._path
         self._path = path
-        self.folders = breadcrumb_folders(self.owner.library.root, path)
-        self.entries = [(PurePosixPath(folder).name, self.owner.folder_pages.get(folder))
-                        for folder in self.folders]
-        self.entries.append((PurePosixPath(path).name, None))
+        if path == GRAPH_ENTRY:
+            # The graph has no folder trail; its title stands alone.
+            self.folders, self.entries = [], [(GRAPH_TITLE, None)]
+        else:
+            self.folders = breadcrumb_folders(self.owner.library.root, path)
+            self.entries = [(PurePosixPath(folder).name, self.owner.folder_pages.get(folder))
+                            for folder in self.folders]
+            self.entries.append((PurePosixPath(path).name, None))
         self.setToolTip(' > '.join(label for label, _ in self.entries))
         self.setAccessibleName(self.toolTip())
         self.render_path()
@@ -131,7 +135,8 @@ class NotesBreadcrumbs(qt.QLabel):
             title = escape(label)
             if page:
                 title = f'<span style="text-decoration:underline">{title}</span>'
-            crumb = (f'<img src="{source}" width="{icon_size}" height="{icon_size}" '
+            crumb = (title if self._path == GRAPH_ENTRY else
+                     f'<img src="{source}" width="{icon_size}" height="{icon_size}" '
                      f'style="vertical-align:middle">&nbsp;{title}')
             if directory:
                 crumb = f'<a href="{i}" style="color:{color};text-decoration:none">{crumb}</a>'
@@ -283,6 +288,7 @@ class DocumentPresentation:
         self.canvas = None
         self.text_document = None
         self.structured_editors = {}
+        self.graph_page = None
         self.document_stack = qt.QStackedWidget()
         self.welcome = qt.QWidget()
         welcome = qt.QVBoxLayout(self.welcome)
@@ -348,7 +354,9 @@ class DocumentPresentation:
         controls.setContentsMargins(0, 0, 0, 0)
         self.viewer.place_navigation(self.navigation)
         self.document_controls = controls
+        self.document_stack.currentChanged.connect(self.leave_graph)
         self.document_stack.currentChanged.connect(self.place_navigation)
+        self.document_stack.currentChanged.connect(self.commands_changed)
         controls.addStretch()
         self.save_drawing = qt.QPushButton('Save')
         self.save_drawing.setVisible(False)
@@ -374,6 +382,13 @@ class DocumentPresentation:
         self.folder_pages = {}
         self.search = None
 
+    def commands_changed(self, *args):
+        """Ask the library window to rebuild its menus for the document now in front."""
+        owner = getattr(self, 'workspace', None) or self
+        refresh = getattr(owner, 'refresh_commands', None)
+        if refresh is not None:
+            qt.QTimer.singleShot(0, owner, refresh)
+
     def refresh_breadcrumb_path(self):
         if self.library is not None and not self.locked and not self.closing and self.index >= 0:
             self.breadcrumbs.show_path(self.history[self.index])
@@ -396,6 +411,10 @@ class DocumentPresentation:
             toolbar.setStretchFactor(self.navigation, 1)
         else:
             self.document_controls.insertWidget(0, self.navigation, 1)
+        graph = self.graph_page
+        if graph is not None and self.document_stack.currentWidget() is graph:
+            self.document_controls.insertWidget(self.document_controls.indexOf(self.save_drawing), graph.controls)
+            graph.controls.show()
 
 
     def playlist_speech(self):
@@ -419,6 +438,8 @@ class DocumentPresentation:
     def open_note(self, path, *, remember=True, fragment='', index=None, resolve_link=False):
         if self.progress.busy or self.library is None or self.locked:
             return
+        if path == GRAPH_ENTRY:
+            return self.show_graph(remember=remember, index=index)
         try:
             if not resolve_link:
                 path = self.library.contained(path)
@@ -445,6 +466,11 @@ class DocumentPresentation:
             open_notebook = open_file_notebook
         current = self.history[self.index] if self.index >= 0 else ''
         def read(report, cancelled):
+            from ..better_canvas.members import split_member_path
+            board, member = split_member_path(path)
+            if member:
+                from ..better_canvas.embedded_notebooks import prepare_board_notebook
+                return prepare_board_notebook(self.library, board, member, cancelled=cancelled)
             result = prepare_document(self.library, path, current=current, resolve_link=resolve_link,
                 cancelled=cancelled, open_notebook=open_notebook,
                 stage=lambda message: self.progress.progress_changed.emit(0, 0, message))
@@ -461,6 +487,46 @@ class DocumentPresentation:
             return result
         self.progress.start(read, message='Finding file…' if resolve_link else 'Reading ' + PurePosixPath(path).name + '…')
 
+
+    def show_graph(self, *, remember=True, index=None):
+        """Show the library graph as this tab's current history entry."""
+        current = self.history[self.index] if self.index >= 0 else None
+        if current == GRAPH_ENTRY and self.graph_page is not None:
+            self.graph_page.web.setFocus()
+            return
+        if not self.can_leave_document():
+            self.defer_after_save(lambda: self.show_graph(remember=remember, index=index))
+            return
+        from .library_graph import GraphPage
+        self.viewer.speech.stop()
+        self.remember_position()
+        self.clear_document()
+        self.library.release_media(None)
+        self.document_resource_path = self.document_provider = None
+        if remember:
+            del self.history[self.index + 1:]
+            self.history.append(GRAPH_ENTRY)
+            self.index = len(self.history) - 1
+        elif index is not None:
+            self.index = index
+        # The graph centers on the file it was opened from, when there is one.
+        page = self.graph_page = GraphPage(self, current if current != GRAPH_ENTRY else None)
+        self.document_stack.addWidget(page)
+        self.document_stack.setCurrentWidget(page)
+        self.back.setEnabled(self.index > 0)
+        self.forward.setEnabled(self.index < len(self.history) - 1)
+        self.up.setEnabled(False)
+        self.refresh_breadcrumb_path()
+        page.web.setFocus()
+        self.idle.emit()
+        return self
+
+    def leave_graph(self, *args):
+        page = self.graph_page
+        if page is not None and self.document_stack.currentWidget() is not page:
+            self.graph_page = None
+            self.document_stack.removeWidget(page)
+            page.dispose()
 
     def open_video_file(self, path):
         if self.closing or self.locked or not self.check_provider():
@@ -551,6 +617,8 @@ class DocumentPresentation:
             from .file_preview import LibraryFilePreview
             self.file_preview = LibraryFilePreview(self)
             self.document_stack.addWidget(self.file_preview)
+            # PDF page controls sit at the right of the breadcrumbs.
+            self.navigation.layout().addWidget(self.file_preview.pager, 0, qt.Qt.AlignmentFlag.AlignVCenter)
         self.file_preview.load(preview, content)
         self.document_resource_path = self.provider.root / preview.path
         self.document_provider = self.provider
@@ -600,6 +668,8 @@ class DocumentPresentation:
                 from .library_base import LibraryBaseEditor as Editor
             editor = self.structured_editors[kind] = Editor(self)
             self.document_stack.addWidget(editor)
+            if hasattr(editor, 'commands_changed'):
+                editor.commands_changed.connect(self.commands_changed)
             editor.saved.connect(self.text_saved)
             editor.idle.connect(lambda: self.close() if self.closing or self.locked else None)
         if kind == 'canvas':
@@ -610,6 +680,23 @@ class DocumentPresentation:
         self.document_provider = self.provider
         self.document_stack.setCurrentWidget(editor)
         self.refresh_breadcrumb_path()
+        # A note or file chosen inside a board in Files: select its card.
+        pending, self.pending_member = getattr(self, 'pending_member', None), None
+        if kind == 'canvas' and pending and pending[0] == result.path:
+            editor.show_member(pending[1])
+
+    def show_board_member(self, board, member, *, load=True):
+        """Show the card for ``member`` of ``board``, opening the board here
+        first unless it is showing (or, with ``load`` off, already on its way)."""
+        editor = self.structured_editors.get('canvas')
+        if (editor is not None and self.document_stack.currentWidget() is editor
+                and editor.resource is not None and editor.resource.path == board):
+            editor.show_member(member)
+            return self
+        self.pending_member = (board, member)
+        if load:
+            self.open_note(board)
+        return self
 
     def text_saved(self, error):
         if not error and not self.locked and self.library is not None:

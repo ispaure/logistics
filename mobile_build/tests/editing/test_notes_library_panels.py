@@ -414,7 +414,20 @@ class NotesLibraryPanelTests(unittest.TestCase):
             self.assertFalse(hasattr(owner, 'panel_footer'))
             self.assertEqual(owner.files_content.children, [owner.panel_actions, owner.rows_scroll])
             self.assertEqual(owner.panel_actions.style.justify_content, 'center')
-            self.assertEqual(sum(hasattr(child, 'on_press') for child in owner.panel_actions.children), 3)
+            self.assertEqual(sum(hasattr(child, 'on_press') for child in owner.panel_actions.children), 4)
+            # Once everything is collapsed the same button offers Expand all,
+            # with the graph command immediately to its right.
+            self.assertEqual(collapse.control_icon, 'expand')
+            self.assertEqual(collapse.accessible_name, 'Expand all folders')
+            commands = list(owner.panel_actions.children)
+            self.assertIs(commands[commands.index(collapse) + 1], owner.graph_button)
+            collapse.on_press()
+            await owner.expand_task
+            self.assertIn('Vault/Projects', owner.expanded)
+            self.assertEqual(collapse.control_icon, 'collapse')
+            self.assertEqual(collapse.accessible_name, 'Collapse all folders')
+            collapse.on_press()
+            self.assertEqual(collapse.control_icon, 'expand')
             owner.dispose()
             collapse.on_press()
             self.assertEqual(owner.expanded, set())

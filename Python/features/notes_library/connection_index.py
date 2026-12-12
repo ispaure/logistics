@@ -14,7 +14,7 @@ from collections import OrderedDict, deque
 from pathlib import PurePosixPath
 from threading import Lock, RLock
 from commonUtils.runtime.operations import check_cancelled
-from .notes import operation
+from .notes import CANVAS, operation
 
 MAX_RETAINED = 8 * 1024 * 1024
 MAX_RESOLUTIONS = 16384
@@ -66,6 +66,30 @@ class ConnectionIndex:
         with self._lock:
             for path in self._rows.keys() - admitted:
                 self._bytes -= self._rows.pop(path)[2]
+
+    def seed(self, rows):
+        """Add saved (path, revision, value) rows without replacing live ones.
+
+        note() reuses a row only while the file keeps that exact revision, so a
+        saved row for a file changed since is simply read again.
+        """
+        with self._lock:
+            if self._closed:
+                return
+            for path, revision, value in rows:
+                if revision is None or path in self._rows or not isinstance(value, dict):
+                    continue
+                cost = len(repr(value).encode("utf-8")) * 2 + len(path.encode("utf-8")) + 384
+                if self._bytes + cost > MAX_RETAINED or len(self._rows) >= 10000:
+                    break
+                value = dict(value, revision=revision)
+                self._rows[path] = revision, value, cost
+                self._bytes += cost
+
+    def export(self):
+        """Retained rows, oldest first, for a persistent cache."""
+        with self._lock:
+            return [(path, revision, value) for path, (revision, value, _cost) in self._rows.items()]
 
     def changes(self, since):
         with self._lock:
@@ -152,7 +176,7 @@ class ConnectionIndex:
                 if before is not None and cached is not None and cached[0] == before:
                     self._rows.move_to_end(path)
                     return cached[1]
-            if PurePosixPath(path).suffix.lower() == ".canvas":
+            if PurePosixPath(path).suffix.lower() in CANVAS:
                 text, targets, size = canvas_content(library, path, cancelled)
                 value = dict(
                     file_targets=targets,

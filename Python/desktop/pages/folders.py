@@ -65,6 +65,14 @@ class FoldersPage(pyside.QWidget):
         self.cloud_source_tabs.setExpanding(True)
         self.cloud_source_tabs.setAccessibleName('Cloud folder sources')
         self.cloud_source_tabs.addTab(RCLONE_REMOTES)
+        # Server holds computer shares and, like mobile, the reMarkable tablet.
+        self.server_source_tabs = pyside.QTabBar()
+        self.server_source_tabs.setExpanding(True)
+        self.server_source_tabs.setAccessibleName('Server sources')
+        self.server_source_tabs.addTab('Computer')
+        if registry.is_feature_enabled('notebooks'):
+            self.server_source_tabs.addTab('reMarkable')
+        self.tablet_panel = None
         self.credential_combo = pyside.QComboBox()
         self.credential_label = pyside.QLabel('Credential')
         self._remote_sources = []
@@ -145,7 +153,7 @@ class FoldersPage(pyside.QWidget):
         left_layout.setContentsMargins(8, 0, 8, 0)
         left_layout.setSpacing(6)
         outer_left.addLayout(left_layout)
-        for tabs in (self.local_source_tabs, self.cloud_source_tabs):
+        for tabs in (self.local_source_tabs, self.cloud_source_tabs, self.server_source_tabs):
             # Second-level sources read as a segmented switch, not another tab row.
             tabs.setProperty('segmented', True)
             tabs.setDrawBase(False)
@@ -159,6 +167,7 @@ class FoldersPage(pyside.QWidget):
         left_layout.addLayout(header)
         left_layout.addWidget(self.local_source_tabs)
         left_layout.addWidget(self.cloud_source_tabs)
+        left_layout.addWidget(self.server_source_tabs)
         left_layout.addWidget(self.credential_label)
         credential_row = pyside.QHBoxLayout()
         credential_row.addWidget(self.credential_combo, 1)
@@ -225,6 +234,7 @@ class FoldersPage(pyside.QWidget):
         self.source_tabs.currentChanged.connect(self._source_changed)
         self.credential_combo.currentIndexChanged.connect(self._credential_changed)
         self.local_source_tabs.currentChanged.connect(self._local_source_changed)
+        self.server_source_tabs.currentChanged.connect(self._local_source_changed)
         self.folder_tree.currentItemChanged.connect(self._selection_changed)
         self.folder_tree.setContextMenuPolicy(pyside.Qt.ContextMenuPolicy.CustomContextMenu)
         self.folder_tree.customContextMenuRequested.connect(self._folder_context_menu)
@@ -394,10 +404,25 @@ class FoldersPage(pyside.QWidget):
         self.credential_label.setVisible(cloud or local_rclone)
         self.credential_combo.setVisible(cloud or local_rclone)
         self.rclone_credentials_button.setVisible(cloud or local_rclone)
-        self.refresh_button.setVisible(cloud or local_rclone or server)
-        self.add_server_button.setVisible(server)
-        self.server_actions_button.setVisible(server)
+        tablet = server and self.server_source_tabs.tabText(self.server_source_tabs.currentIndex()) == 'reMarkable'
+        self.server_source_tabs.setVisible(server and self.server_source_tabs.count() > 1)
+        self.refresh_button.setVisible(cloud or local_rclone or (server and not tablet))
+        self.add_server_button.setVisible(server and not tablet)
+        self.server_actions_button.setVisible(server and not tablet)
         self.server_actions_button.setEnabled(False)
+        self.folder_list_panel.setVisible(not tablet)
+        self._show_tablet(tablet)
+
+    def _show_tablet(self, visible):
+        """Server › reMarkable: connect to and browse the tablet in the files area."""
+        if visible and self.tablet_panel is None:
+            from features.notebooks.ui.remarkable_retrieval import RetrievalDialog
+            self.tablet_panel = RetrievalDialog(self.browser_stack).embed()
+            self.browser_stack.addWidget(self.tablet_panel)
+        if visible:
+            self.browser_stack.setCurrentWidget(self.tablet_panel)
+        elif self.tablet_panel is not None and self.browser_stack.currentWidget() is self.tablet_panel:
+            self.browser_stack.setCurrentWidget(self.browser_notice)
 
     @staticmethod
     def _entry_key(entry):
@@ -613,7 +638,8 @@ class FoldersPage(pyside.QWidget):
         self._browser_key = None
         view, self._browser_view = self._browser_view, None
         self.browser_notice.setText(message)
-        self.browser_stack.setCurrentWidget(self.browser_notice)
+        tablet = self.tablet_panel is not None and not self.folder_list_panel.isVisibleTo(self)
+        self.browser_stack.setCurrentWidget(self.tablet_panel if tablet else self.browser_notice)
         self.index_status.set_view(None)
         if view is not None:
             self._retired_browsers.append(view)
@@ -969,6 +995,8 @@ class FoldersPage(pyside.QWidget):
         for view in [self._browser_view, self._actions_unlock_view, *self._retired_browsers]:
             if view is not None and not view.prepare_close():
                 browsers_ready = False
+        if self.tablet_panel is not None and self.tablet_panel.stop_embedded():
+            browsers_ready = False
         return not (self.discovery.busy or self.details.busy) and browsers_ready
 
     def closeEvent(self, event):

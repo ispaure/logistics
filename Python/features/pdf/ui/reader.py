@@ -60,18 +60,13 @@ class PDFWindow(qt.QMainWindow):
         layout.setSpacing(READER_LAYOUT.spacing)
         controls = qt.QHBoxLayout()
         from commonUtils.ui.readers.reader_chrome import reader_button, ReaderFullscreen
-        self.previous = reader_button(self, 'Previous page', icon='previous')
-        self.following = reader_button(self, 'Next page', icon='next')
-        self.number = qt.QSpinBox()
-        self.number.setRange(1, self.document.pageCount())
-        self.number.setPrefix('Page ')
-        self.number.setSuffix(f' / {self.document.pageCount()}')
-        self.number.setKeyboardTracking(False)
-        self.number.valueChanged.connect(lambda value: self.go(value - 1))
-        self.previous.clicked.connect(lambda: self.go(self.index - 1))
-        self.following.clicked.connect(lambda: self.go(self.index + 1))
-        for widget in (self.previous, self.number, self.following):
-            controls.addWidget(widget)
+        from .page_controls import PageField, ZoomControls
+        # "‹ [page] of N ›": type a page number and press Enter to go there.
+        self.pager = PageField(self)
+        self.pager.set_count(self.document.pageCount())
+        self.pager.page_requested.connect(self.go)
+        self.previous, self.following = self.pager.previous, self.pager.following
+        controls.addWidget(self.pager)
         self.undo_jump = qt.QPushButton('Undo page jump')
         self.undo_jump.hide()
         self.undo_jump.clicked.connect(self.undo_link_jump)
@@ -113,6 +108,12 @@ class PDFWindow(qt.QMainWindow):
         self.find_shortcut = QShortcut(QKeySequence(QKeySequence.StandardKey.Find), self)
         self.find_shortcut.activated.connect(self.show_find)
         layout.addWidget(self.view)
+        # Zoom at the right of a bar along the bottom, as in the notebook editor.
+        footer = qt.QHBoxLayout()
+        footer.addStretch(1)
+        self.zoom = ZoomControls(self.view, root)
+        footer.addWidget(self.zoom)
+        layout.addLayout(footer)
         self.setCentralWidget(root)
         self.view.pageNavigator().currentPageChanged.connect(self.sync_page)
         saved = self.position_state.load() if self.position_state is not None else {}
@@ -178,11 +179,7 @@ class PDFWindow(qt.QMainWindow):
         if changed:
             self.clear_link_return()
         self.index = index
-        self.number.blockSignals(True)
-        self.number.setValue(index + 1)
-        self.number.blockSignals(False)
-        self.previous.setEnabled(index > 0)
-        self.following.setEnabled(index + 1 < self.document.pageCount())
+        self.pager.set_page(index)
 
     def showEvent(self, event):
         super().showEvent(event)

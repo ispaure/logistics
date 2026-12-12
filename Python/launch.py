@@ -36,7 +36,7 @@ def main() -> int:
     initialize_settings()
     from services.documents.ui.clipboard import install as install_clipboard
     install_clipboard(app)
-    indexing = IndexService()
+    indexing = IndexService(separate_process=True)
     main_window = None
     try:
         indexing.start()

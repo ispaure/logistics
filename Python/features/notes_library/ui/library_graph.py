@@ -1,45 +1,85 @@
-"""Desktop graph pane hosted inside the active Notes Library workspace."""
+"""Desktop library graph, shown as a page of a Notes Library document tab.
+
+The graph is an ordinary entry in the tab's document history (GRAPH_ENTRY), so
+Back and Forward move between it and the files opened from it. The tab's
+header shows the shared history controls with "Library Graph" in place of the
+breadcrumbs, and the graph's filter, Nodes and Settings on the right.
+"""
 
 import json
 from time import monotonic
 
+from shiboken6 import isValid
 from commonUtils.ui import pyside as qt
 from commonUtils.ui.appearance.icons import set_painted_icon
 from .library_icons import ActionArtwork
 from ..graph import GraphFeed, graph_html
+from ..notes import GRAPH_ENTRY, GRAPH_TITLE
 
 
 def install_graph_button(owner):
-    owner.graph_sidebar = sidebar = qt.QWidget()
-    layout = qt.QVBoxLayout(sidebar)
-    layout.setContentsMargins(0, 0, 0, 0)
-    tabs = owner.split.replaceWidget(0, sidebar)
-    layout.addWidget(tabs, 1)
-    tabs.show()
+    """Place the graph command to the right of the folder toggle."""
     button = qt.QToolButton()
     set_painted_icon(button, ActionArtwork, "notes_graph")
     button.setAccessibleName("Open library graph")
     button.setToolTip("Open library graph")
     button.setFocusPolicy(qt.Qt.FocusPolicy.StrongFocus)
     button.clicked.connect(lambda: open_graph(owner))
-    layout.addWidget(button, 0, qt.Qt.AlignmentFlag.AlignLeft)
+    layout = owner.note_controls.layout()
+    layout.insertWidget(layout.indexOf(owner.collapse_button) + 1, button)
     owner.graph_button = button
-    owner.graph = None
 
 
 def open_graph(owner):
-    if owner.graph or not owner.library or owner.closing or owner.locked:
+    if not owner.library or owner.closing or owner.locked:
         return
-    pane = GraphPane(owner)
-    owner.graph = pane
-    owner.document_tabs.addWidget(pane)
-    owner.document_tabs.setCurrentWidget(pane)
-    pane.web.setFocus()
+    owner.open_note(GRAPH_ENTRY)
 
 
-class GraphPane(qt.QWidget):
-    def __init__(self, owner):
-        super().__init__(owner)
+def current_graph(owner):
+    """The graph page of the focused document tab, if it shows the graph."""
+    tabs = getattr(owner, "document_tabs", None)
+    child = tabs.current if tabs is not None else owner
+    return getattr(child, "graph_page", None) if child is not None else None
+
+
+class GraphControls(qt.QWidget):
+    """Right side of the document header while the graph is shown."""
+
+    def __init__(self, page):
+        super().__init__()
+        self.page = page
+        layout = qt.QHBoxLayout(self)
+        layout.setContentsMargins(0, 0, 0, 0)
+        layout.setSpacing(4)
+        self.query = qt.QLineEdit()
+        self.query.setPlaceholderText("Filter graph")
+        self.query.setAccessibleName("Filter graph")
+        self.query.setClearButtonEnabled(True)
+        self.query.setMinimumWidth(140)
+        self.query.setMaximumWidth(320)
+        self.query.textChanged.connect(lambda text: page.run("setQuery", text))
+        layout.addWidget(self.query, 1)
+        self.panels = {}
+        for name, label, tip in (("nodeList", "Nodes", "Browse and search the visible nodes"),
+                                 ("settings", "Settings", "Graph filters, colors, display and forces")):
+            button = qt.QPushButton(label)
+            button.setFlat(True)
+            button.setCheckable(True)
+            button.setToolTip(tip)
+            # The page decides which panel is open and reports back.
+            button.clicked.connect(lambda checked=False, name=name: page.run("showPanel", name))
+            layout.addWidget(button)
+            self.panels[name] = button
+
+    def panel_shown(self, name):
+        for key, button in self.panels.items():
+            button.setChecked(key == name)
+
+
+class GraphPage(qt.QWidget):
+    def __init__(self, owner, active=None):
+        super().__init__()
         # Import the Chromium UI only when a graph opens.
         from PySide6 import QtQuickWidgets  # noqa: F401
         from PySide6.QtWebEngineCore import (
@@ -54,7 +94,6 @@ class GraphPane(qt.QWidget):
                 return url.scheme() in ("data", "about")
 
         self.owner = owner
-        self.previous = owner.document_tabs.currentWidget()
         self.web = QWebEngineView(self)
         self.web.setContextMenuPolicy(qt.Qt.ContextMenuPolicy.NoContextMenu)
         layout = qt.QVBoxLayout(self)
@@ -73,6 +112,7 @@ class GraphPane(qt.QWidget):
                 getattr(QWebEngineSettings.WebAttribute, option), False
             )
         self.web.setPage(self.page)
+        self.controls = GraphControls(self)
         self.feed = GraphFeed(owner.library)
         self.ready = self.busy = False
         self.timer = qt.QTimer(self)
@@ -80,9 +120,18 @@ class GraphPane(qt.QWidget):
         self.timer.start(16)
         self.last_poll = 0
         self.page.loadFinished.connect(self.loaded)
-        active = owner.history[owner.index] if owner.index >= 0 else None
         dark = owner.palette().color(qt.QPalette.ColorRole.Window).lightness() < 128
-        self.page.setHtml(graph_html(self.feed.token, active, dark=dark))
+        self.page.setHtml(graph_html(self.feed.token, active, dark=dark, host_chrome=True))
+
+    @property
+    def title(self):
+        return GRAPH_TITLE
+
+    def run(self, method, value):
+        if self.feed is not None:
+            self.page.runJavaScript(
+                "window.notesGraph?." + method + "(" + json.dumps(value) + ")"
+            )
 
     def loaded(self, ok):
         if self.feed is not None and ok:
@@ -114,30 +163,40 @@ class GraphPane(qt.QWidget):
             if not self.owner.check_provider():
                 return
             kind = action.get("kind")
-            if kind == "back":
-                self.close_graph()
+            if kind == "layout":
+                self.feed.remember_layout(action.get("path"))
+            elif kind == "panel":
+                self.controls.panel_shown(action.get("path") or "")
+            elif kind == "query":
+                self.controls.query.setText(action.get("path") or "")
+            elif kind == "open" and self.feed.openable(action.get("path")):
+                # Opening a file adds it after the graph in this tab's history.
+                self.owner.open_note(action["path"])
                 return
-            if kind == "open" and self.feed.openable(action.get("path")):
-                path = action["path"]
-                self.close_graph()
-                self.owner.open_note(path)
-                return
-            if kind in ("refresh", "contents", "contexts", "reload", "timeline"):
+            elif kind in ("refresh", "contents", "contexts", "reload", "timeline"):
                 self.feed.request(kind)
 
-    def close_graph(self, *, focus=True):
+    def hideEvent(self, event):
+        # Pause polling while another destination or tab covers the graph.
+        self.timer.stop()
+        super().hideEvent(event)
+
+    def showEvent(self, event):
+        super().showEvent(event)
+        if self.feed is not None and not self.timer.isActive():
+            self.timer.start(16)
+
+    def dispose(self):
+        """Stop the index and the page; the document stack drops this page."""
         if self.feed is None:
             return
         self.timer.stop()
         self.feed.close()
         self.feed = None
-        self.owner.graph = None
-        self.hide()
         self.page.runJavaScript("window.notesGraph?.close()")
-        tabs = self.owner.document_tabs
-        tabs.removeWidget(self)
-        if tabs.indexOf(self.previous) >= 0:
-            tabs.setCurrentWidget(self.previous)
+        if isValid(self.controls):
+            self.controls.hide()
+            self.controls.setParent(None)
+            self.controls.deleteLater()
+        self.hide()
         self.deleteLater()
-        if focus:
-            self.owner.graph_button.setFocus()

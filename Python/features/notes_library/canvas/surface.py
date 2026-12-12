@@ -15,14 +15,28 @@ from .json_canvas import canvas_file
 def _canvas_template():
     def asset(name):
         # Package resources also work under mobile import loaders.
-        data = get_data(__package__, "canvas_assets/" + name)
+        data = get_data(__package__, "assets/" + name)
         if data is None:
             raise ValueError("The packaged canvas editor could not be loaded.")
         return data.decode("utf-8")
 
-    scripts = ("model.js", "drawing.js", "editor.js", "gestures.js")
+    scripts = ("model.js", "drawing.js", "cards.js", "editor.js", "media.js", "gestures.js", "ink.js", "inplace.js", "kanban.js", "actions.js")
+    code = "\n".join(asset(name) for name in scripts).replace("/*INK_PROFILES*/null", _ink_profiles(), 1)
     return (asset("editor.html").replace("/*CANVAS_STYLE*/", "/*PALETTE*/" + asset("editor.css"))
-            .replace("/*CANVAS_SCRIPT*/", "\n".join(asset(name) for name in scripts)))
+            .replace("/*CANVAS_SCRIPT*/", code))
+
+
+def _ink_profiles():
+    """The notebook brushes' width rules and colors, for freehand board ink."""
+    from features.notebooks import brushes
+
+    return json.dumps({
+        "brushes": {str(tool): dict(brush, colors=list(brush["colors"])) for tool, brush in brushes.BRUSHES.items()},
+        "palette": {str(k): v for k, v in brushes.PALETTE.items()},
+        "highlights": {str(k): list(v) for k, v in brushes.HIGHLIGHTS.items()},
+        "shaders": {str(k): list(v) for k, v in brushes.SHADERS.items()},
+        "dark_ink_colors": {k: list(v) for k, v in brushes.DARK_INK_COLORS.items()},
+    })
 
 
 def canvas_html(stylesheet=None):
@@ -70,7 +84,61 @@ def files_in(library, relative, *, visible, cancelled):
     ]
 
 
-def preview_card(library, canvas_path, name, subpath, *, visible, cancelled):
+MAX_NOTEBOOK_PREVIEW = 32 * 1024 * 1024
+MAX_CARD_TEXT = 24 * 1024
+
+
+def read_file(library, path, limit, *, cancelled):
+    """Read any library file a card shows, within ``limit`` bytes."""
+    from services.documents.storage import DocumentResource
+
+    with DocumentResource(library.provider, library.contained(path), max_bytes=limit, independent=False) as resource:
+        return resource.read(cancelled=cancelled)
+
+
+# Paged cards (notebooks, PDFs) are drawn at the size they appear on screen,
+# rounded up to one of these edges, so zooming in shows a sharper page.
+PAGE_EDGES = (320, 800, 1600, 2400)
+MAX_PDF_PREVIEW = 32 * 1024 * 1024
+
+
+def page_edge(edge):
+    try:
+        edge = int(edge)
+    except (TypeError, ValueError):
+        return PAGE_EDGES[0]
+    return next((value for value in PAGE_EDGES if edge <= value), PAGE_EDGES[-1])
+
+
+def notebook_picture(data, *, dark, cancelled, page=0, edge=320):
+    """One page of a notebook, drawn for the board's light or dark theme."""
+    from features.notebooks.notebook import Notebook
+    from features.notebooks.thumbnail import notebook_thumbnail
+    from features.pdf.document import MAX_PDF
+
+    book = Notebook.read(data, max_bytes=MAX_PDF)
+    page = min(max(0, int(page)), len(book.pages) - 1)
+    image = notebook_thumbnail(data, page_edge(edge), cancelled=cancelled, dark=dark, page=page, book=book)
+    return {"image": "data:image/png;base64," + b64encode(image).decode("ascii"),
+            "page": page, "pages": len(book.pages)}
+
+
+def pdf_picture(data, *, cancelled, page=0, edge=320):
+    """One page of a PDF and the page count."""
+    from features.pdf.document import PDFDocument
+
+    PDFDocument.check_size(data, MAX_PDF_PREVIEW)
+    with PDFDocument.backend(data) as document:
+        if document.count < 1:
+            raise ValueError("This PDF has no pages.")
+        page = min(max(0, int(page)), document.count - 1)
+        check_cancelled(cancelled)
+        image = document.render(page, edge=page_edge(edge))
+        return {"image": "data:image/png;base64," + b64encode(image).decode("ascii"),
+                "page": page, "pages": document.count}
+
+
+def preview_card(library, canvas_path, name, subpath, *, visible, cancelled, dark=False, page=0, edge=320):
     from services.documents.file_preview import FilePreview
     from features.images.document import IMAGE_EXTENSIONS
 
@@ -78,7 +146,7 @@ def preview_card(library, canvas_path, name, subpath, *, visible, cancelled):
     check_cancelled(cancelled)
     suffix = PurePosixPath(path).suffix.lower()
     if suffix == ".base":
-        from .bases import base_card
+        from ..bases.query import base_card
 
         card = base_card(
             library,
@@ -114,8 +182,26 @@ def preview_card(library, canvas_path, name, subpath, *, visible, cancelled):
                     break
             else:
                 return {"text": "Heading or block unavailable"}
-        return {"text": text[:1200]}
+        from ..kanban.board import is_kanban
+        if is_kanban(text):
+            from .note_cards import kanban_preview
+            try:
+                return {"kanban": kanban_preview(text)}
+            except ValueError:
+                pass
+        # Enough for a selected card to scroll through.
+        return {"text": text[:MAX_CARD_TEXT]}
+    if suffix == ".bettercanvas":
+        from ..better_canvas.sub_boards import board_card
+
+        return board_card(library, path, cancelled=cancelled)
     size = library.entry(path)["size"]
+    if suffix == ".rmdoc" and size <= MAX_NOTEBOOK_PREVIEW:
+        data = read_file(library, path, MAX_NOTEBOOK_PREVIEW, cancelled=cancelled)
+        return notebook_picture(data, dark=dark, cancelled=cancelled, page=page, edge=edge)
+    if suffix == ".pdf" and size <= MAX_PDF_PREVIEW:
+        data = read_file(library, path, MAX_PDF_PREVIEW, cancelled=cancelled)
+        return pdf_picture(data, cancelled=cancelled, page=page, edge=edge)
     if suffix in IMAGE_EXTENSIONS | {".gif", ".pdf"} and size <= 2 * 1024 * 1024:
         preview = FilePreview.open(library.provider, path, cancelled=cancelled)
         try:

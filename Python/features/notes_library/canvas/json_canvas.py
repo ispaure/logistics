@@ -10,10 +10,23 @@ NEW_CANVAS = b'{\n  "nodes": [],\n  "edges": []\n}\n'
 NODE_FIELDS = {"id", "type", "x", "y", "width", "height", "color"}
 CARD_FIELDS = {
     "text": {"text"},
-    "file": {"file", "subpath"},
+    # "source": "board" marks a Better Canvas card whose file is in the package.
+    "file": {"file", "subpath", "source"},
     "link": {"url"},
     "group": {"label", "background", "backgroundStyle"},
+    # Better Canvas freehand ink; see validate_drawing for the stroke layout.
+    "drawing": {"strokes", "viewBox"},
+    # Better Canvas card types; every field is a string (see assets/cards.js).
+    "heading": {"text"},
+    "todo": {"label", "items"},
+    "table": {"table"},
+    "swatch": {"label"},
+    "column": {"label"},
 }
+# Card fields whose values are not strings.
+STRUCTURED_FIELDS = {"strokes", "viewBox"}
+MAX_STROKES = 4096
+MAX_STROKE_POINTS = 3 * 20000
 EDGE_FIELDS = {
     "id",
     "fromNode",
@@ -24,6 +37,9 @@ EDGE_FIELDS = {
     "toEnd",
     "color",
     "label",
+    # Line look: "dashed" or "dotted"; solid when absent. Other canvas
+    # readers ignore it and draw a plain line.
+    "style",
 }
 
 
@@ -86,11 +102,39 @@ def _validate(collection, rows):
             )
         else:
             required = ("fromNode", "toNode")
-        strings = _fields(collection, row) - {"x", "y", "width", "height"}
+        strings = _fields(collection, row) - {"x", "y", "width", "height"} - STRUCTURED_FIELDS
         if any(key not in row for key in required) or any(
             not isinstance(row[key], str) for key in row.keys() & strings
         ):
             raise ValueError(f"Invalid field in canvas {collection}.")
+        if collection == "nodes" and row["type"] == "drawing":
+            validate_drawing(row)
+
+
+def _integers(values, low, high):
+    return isinstance(values, list) and all(type(v) is int and low <= v <= high for v in values)
+
+
+def validate_drawing(row):
+    """Check a drawing card's ink.
+
+    ``viewBox`` is the [width, height] the strokes were drawn at; the card's own
+    size scales them. Each stroke is ``{"tool", "color", "width", "points"}``
+    where ``points`` is a flat list of x, y and line width in quarter units.
+    """
+    view = row.get("viewBox")
+    strokes = row.get("strokes", [])
+    if view is not None and not (_integers(view, 1, 2**31) and len(view) == 2):
+        raise ValueError("Invalid drawing size in canvas.")
+    if not isinstance(strokes, list) or len(strokes) > MAX_STROKES:
+        raise ValueError("Invalid drawing in canvas.")
+    for stroke in strokes:
+        if (not isinstance(stroke, dict) or stroke.keys() != {"tool", "color", "width", "points"}
+                or not _integers([stroke["tool"], stroke["width"]], 0, 255)
+                or not _integers([stroke["color"]], -1, 255)
+                or not _integers(stroke["points"], -2**31, 2**31)
+                or len(stroke["points"]) % 3 or len(stroke["points"]) > MAX_STROKE_POINTS):
+            raise ValueError("Invalid drawing stroke in canvas.")
 
 
 class CanvasSource:
@@ -165,16 +209,25 @@ class CanvasSource:
 
 
 def canvas_index(data):
-    source = CanvasSource(data.decode("utf-8-sig"))
+    from ..better_canvas.package import BoardArchive, is_board_archive
+    notes = []
+    if is_board_archive(data):
+        package = BoardArchive.from_bytes(data)
+        board = package.board.decode("utf-8-sig")
+        # Notes stored in the board are searchable with its cards.
+        notes = [package.members[name].decode("utf-8-sig", errors="replace") for name in package.notes()]
+    else:
+        board = data.decode("utf-8-sig")
+    source = CanvasSource(board)
     text, targets = [], []
     for row in source.original["nodes"].values():
         kind = row["type"]
         for key in CARD_FIELDS.get(kind, ()):
-            if key in ("text", "label", "file", "url") and row.get(key):
+            if key in ("text", "label", "file", "url", "items", "table") and row.get(key):
                 text.append(row[key])
         target = (
             row.get("file")
-            if kind == "file"
+            if kind == "file" and row.get("source") != "board"
             else row.get("background")
             if kind == "group"
             else None
@@ -184,6 +237,7 @@ def canvas_index(data):
     text.extend(
         edge["label"] for edge in source.original["edges"].values() if edge.get("label")
     )
+    text.extend(notes)
     return "\n".join(text), tuple(dict.fromkeys(targets))
 
 

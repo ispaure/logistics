@@ -57,7 +57,7 @@ class LibraryDestination:
                 return
             self.browser.set_entries(self.projection, path, rows, location=('Notes Library', path))
             self.folder = path
-            self.view.location.text = path or 'Library root'
+            self.view.location.text = path or 'Top level'
             self.view.parent_button.enabled = bool(path)
             self.view.primary.enabled = self.eligible(self.projection.library_path(path))
             self.message()

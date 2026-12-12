@@ -16,12 +16,25 @@ from commonUtils.ui.appearance.icons import set_painted_icon
 from commonUtils.ui.readers.reader_chrome import ReaderIcon
 
 
+ENTRY_ROLE = qt.Qt.ItemDataRole.UserRole + 1
+ACTIONS_WIDTH = 28
+
+
+def actions_rect(rect):
+    """The trailing "…" control painted on an entry row."""
+    return qt.QRect(rect.right() - ACTIONS_WIDTH - 1, rect.top() + 4, ACTIONS_WIDTH, max(0, rect.height() - 8))
+
+
 class PlaylistRows(qt.QListWidget):
+    """Entries are painted by one delegate; no widget is created per row."""
     reorder = qt.Signal(object, int)
+    actions_requested = qt.Signal(object, qt.QPoint)
     drop_slot = None
 
     def __init__(self):
         super().__init__()
+        self.hover_row = -1
+        self.viewport().setMouseTracking(True)
         self.drop_indicator = qt.QWidget(self.viewport())
         self.drop_indicator.setAttribute(qt.Qt.WidgetAttribute.WA_TransparentForMouseEvents)
         self.drop_indicator.setAutoFillBackground(True)
@@ -60,6 +73,71 @@ class PlaylistRows(qt.QListWidget):
         else:
             self.drop_indicator.hide()
 
+    def entry_button_at(self, point):
+        """The entry item whose "…" control is under ``point``, if any."""
+        item = self.itemAt(point)
+        if item is not None and item.data(ENTRY_ROLE) and actions_rect(self.visualItemRect(item)).contains(point):
+            return item
+        return None
+
+    def open_actions(self, item, point=None):
+        self.setCurrentItem(item)
+        rect = actions_rect(self.visualItemRect(item))
+        anchor = point if point is not None else rect.bottomLeft()
+        self.actions_requested.emit(item.data(qt.Qt.ItemDataRole.UserRole), self.viewport().mapToGlobal(anchor))
+
+    def mousePressEvent(self, event):
+        item = self.entry_button_at(event.position().toPoint())
+        if item is not None and event.button() == qt.Qt.MouseButton.LeftButton:
+            # Like the former row button: open the menu, never the note.
+            event.accept()
+            self.open_actions(item)
+            return
+        super().mousePressEvent(event)
+
+    def mouseReleaseEvent(self, event):
+        if self.entry_button_at(event.position().toPoint()) is not None:
+            event.accept()
+            return
+        super().mouseReleaseEvent(event)
+
+    def mouseMoveEvent(self, event):
+        item = self.entry_button_at(event.position().toPoint())
+        row = self.row(item) if item is not None else -1
+        if row != self.hover_row:
+            for changed in {row, self.hover_row} - {-1}:
+                if self.item(changed) is not None:
+                    self.viewport().update(self.visualItemRect(self.item(changed)))
+            self.hover_row = row
+        super().mouseMoveEvent(event)
+
+    def leaveEvent(self, event):
+        if self.hover_row >= 0 and self.item(self.hover_row) is not None:
+            self.viewport().update(self.visualItemRect(self.item(self.hover_row)))
+        self.hover_row = -1
+        super().leaveEvent(event)
+
+    def keyPressEvent(self, event):
+        # Menu key or Shift+F10 opens the current entry's actions on every
+        # platform, including keyboards without a Menu key.
+        item = self.currentItem()
+        menu_key = event.key() == qt.Qt.Key.Key_Menu or (
+            event.key() == qt.Qt.Key.Key_F10 and event.modifiers() & qt.Qt.KeyboardModifier.ShiftModifier)
+        if menu_key and item is not None and item.data(ENTRY_ROLE):
+            event.accept()
+            self.open_actions(item)
+            return
+        super().keyPressEvent(event)
+
+    def contextMenuEvent(self, event):
+        # Right-click, or the Menu key / Shift+F10 for keyboard users.
+        keyboard = event.reason() == qt.QContextMenuEvent.Reason.Keyboard
+        item = self.currentItem() if keyboard else self.itemAt(event.pos())
+        if item is None or not item.data(ENTRY_ROLE):
+            return super().contextMenuEvent(event)
+        event.accept()
+        self.open_actions(item, None if keyboard else event.pos())
+
     def dropEvent(self, event):
         event.ignore()
         self.drop_slot = None
@@ -76,10 +154,53 @@ class PlaylistRows(qt.QListWidget):
 
 
 class PlaylistRowDelegate(qt.QStyledItemDelegate):
-    def initStyleOption(self, option, index):
-        super().initStyleOption(option, index)
-        if index.data(qt.Qt.ItemDataRole.UserRole + 1):
-            option.text = ''  # The row widget owns the filename and trailing menu.
+    """Paint an entry's name and its trailing "…" control.
+
+    Saved-playlist rows use the standard item painting.
+    """
+
+    def sizeHint(self, option, index):
+        size = super().sizeHint(option, index)
+        if index.data(ENTRY_ROLE):
+            size.setHeight(max(36, size.height()))
+        return size
+
+    def paint(self, painter, option, index):
+        if not index.data(ENTRY_ROLE):
+            super().paint(painter, qt.QStyleOptionViewItem(option), index)
+            return
+        view = self.parent()
+        opt = qt.QStyleOptionViewItem(option)
+        self.initStyleOption(opt, index)
+        style = view.style() if view is not None else qt.QApplication.style()
+        style.drawPrimitive(qt.QStyle.PrimitiveElement.PE_PanelItemViewItem, opt, painter, view)
+        selected = bool(opt.state & qt.QStyle.StateFlag.State_Selected)
+        group = (qt.QPalette.ColorGroup.Active if opt.state & qt.QStyle.StateFlag.State_Active
+                 else qt.QPalette.ColorGroup.Inactive)
+        role = qt.QPalette.ColorRole.HighlightedText if selected else qt.QPalette.ColorRole.Text
+        color = opt.palette.color(group, role)
+        button = actions_rect(opt.rect)
+        text_rect = qt.QRect(opt.rect.left() + 6, opt.rect.top(), max(0, button.left() - opt.rect.left() - 10),
+                             opt.rect.height())
+        painter.save()
+        painter.setFont(opt.font)
+        painter.setPen(color)
+        text = opt.fontMetrics.elidedText(opt.text, qt.Qt.TextElideMode.ElideRight, text_rect.width())
+        painter.drawText(text_rect, int(qt.Qt.AlignmentFlag.AlignLeft | qt.Qt.AlignmentFlag.AlignVCenter), text)
+        painter.restore()
+        painter.save()
+        painter.setRenderHint(qt.QPainter.RenderHint.Antialiasing)
+        if getattr(view, 'hover_row', -1) == index.row():
+            # The same quiet hover wash as an auto-raised tool button.
+            wash = qt.QColor(color)
+            wash.setAlphaF(.16)
+            painter.setPen(qt.Qt.PenStyle.NoPen)
+            painter.setBrush(wash)
+            painter.drawRoundedRect(qt.QRectF(button), 5, 5)
+        painter.setFont(opt.font)
+        painter.setPen(color)
+        painter.drawText(button, int(qt.Qt.AlignmentFlag.AlignCenter), '…')
+        painter.restore()
 
 
 class PlaylistPanel(qt.QWidget):
@@ -100,8 +221,7 @@ class PlaylistPanel(qt.QWidget):
         self.rows = PlaylistRows()
         self.rows.setItemDelegate(PlaylistRowDelegate(self.rows))
         self.rows.setDropIndicatorShown(False)
-        self.row_labels = {}
-        self.entry_buttons = {}
+        self.rows.actions_requested.connect(self.show_entry_actions)
         self.rows.setAccessibleName('Saved playlists')
         self.rows.itemClicked.connect(self.activate)
         self.rows.itemActivated.connect(self.activate)
@@ -171,8 +291,6 @@ class PlaylistPanel(qt.QWidget):
         if self.speech is not None:
             self.speech.close()
         self.speech = self.catalog = None
-        self.row_labels.clear()
-        self.entry_buttons.clear()
         self.rows.clear()
         self.header.clear()
         self.notice.clear()
@@ -190,8 +308,6 @@ class PlaylistPanel(qt.QWidget):
         records = self.read()
         if records is None:
             self.playlist = self.selected = None
-            self.row_labels.clear()
-            self.entry_buttons.clear()
             self.rows.clear()
             self.header.clear()
             self.list_actions.show()
@@ -212,34 +328,17 @@ class PlaylistPanel(qt.QWidget):
         self.rows.setDefaultDropAction(qt.Qt.DropAction.MoveAction)
         with qt.QSignalBlocker(self.rows):
             self.rows.drop_slot = None
-            self.row_labels.clear()
-            self.entry_buttons.clear()
+            self.rows.hover_row = -1
             self.rows.clear()
             for record in playlist.entries if playlist else records:
                 item = qt.QListWidgetItem(self.rows)
                 item.setData(qt.Qt.ItemDataRole.UserRole, record.id)
                 if playlist:
                     item.setFlags(item.flags() | qt.Qt.ItemFlag.ItemIsDragEnabled)
-                    item.setData(qt.Qt.ItemDataRole.UserRole + 1, True)
+                    item.setData(ENTRY_ROLE, True)
                     item.setToolTip(record.path)
-                    row = qt.QWidget()
-                    line = qt.QHBoxLayout(row)
-                    line.setContentsMargins(6, 0, 2, 0)
-                    label = qt.QLabel()
-                    label.setTextFormat(qt.Qt.TextFormat.PlainText)
-                    label.setAttribute(qt.Qt.WidgetAttribute.WA_TransparentForMouseEvents)
-                    label.setMinimumWidth(0)
-                    line.addWidget(label, 1)
-                    more = self.button(None, 'Actions for ' + PurePosixPath(record.path).name, None, line)
-                    more.setText('…')
-                    more.setPopupMode(qt.QToolButton.ToolButtonPopupMode.InstantPopup)
-                    menu = qt.QMenu(more)
-                    menu.aboutToShow.connect(lambda identity=record.id, menu=menu: self.entry_menu(identity, menu))
-                    more.setMenu(menu)
-                    self.row_labels[record.id] = label
-                    self.entry_buttons[record.id] = more
-                    item.setSizeHint(qt.QSize(0, max(36, row.sizeHint().height())))
-                    self.rows.setItemWidget(item, row)
+                    item.setData(qt.Qt.ItemDataRole.AccessibleDescriptionRole,
+                                 'Press the Menu key or right-click for entry actions.')
                 else:
                     item.setText(record.name + (' · This session' if record.session_only else ''))
                 if record.id == self.selected:
@@ -266,7 +365,6 @@ class PlaylistPanel(qt.QWidget):
             item = self.rows.item(row)
             if item is not None and item.text() != ' · '.join(parts):
                 item.setText(' · '.join(parts))
-                self.row_labels[entry.id].setText(item.text())
         detail = '' if playlist.entries else 'Use a note’s or folder note’s actions to add it to this playlist.'
         if playlist.session_only:
             detail += ' This playlist lasts for the current session.'
@@ -277,12 +375,20 @@ class PlaylistPanel(qt.QWidget):
     def select(self, item, previous=None):
         self.selected = item.data(qt.Qt.ItemDataRole.UserRole) if item is not None else None
         self.play_button.setEnabled(self.playlist is not None and self.rows.count() > 0)
-        for identity, label in self.row_labels.items():
-            role = qt.QPalette.ColorRole.HighlightedText if identity == self.selected else qt.QPalette.ColorRole.Text
-            label.setForegroundRole(role)
-            palette = self.rows.palette()
-            palette.setColor(qt.QPalette.ColorRole.ButtonText, palette.color(role))
-            self.entry_buttons[identity].setPalette(palette)
+
+    def entry_actions(self, identity):
+        """A menu of actions for one entry, built when it is requested."""
+        menu = qt.QMenu(self)
+        menu.setAttribute(qt.Qt.WidgetAttribute.WA_DeleteOnClose)
+        self.entry_menu(identity, menu)
+        return menu
+
+    def show_entry_actions(self, identity, position):
+        menu = self.entry_actions(identity)
+        if menu.actions():
+            menu.popup(position)
+        else:
+            menu.close()
 
     def entry_menu(self, identity, menu):
         menu.clear()

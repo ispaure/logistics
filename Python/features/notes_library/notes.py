@@ -17,11 +17,23 @@ from services.documents.storage import DocumentResource, DocumentSizeExceeded, d
 from services.documents.access import can_write
 
 LIBRARY_MARKER = '.noteslibrary'
+# Document history entry for the library graph. It cannot name a real file, so
+# remaps, deletes and link resolution never match it.
+GRAPH_ENTRY = '\x00graph'
+GRAPH_TITLE = 'Library Graph'
+
+
+def entry_name(path):
+    """Display name of a document history entry: a file name or the graph."""
+    return GRAPH_TITLE if path == GRAPH_ENTRY else posixpath.basename(path.rstrip('/')) or path
+
+
 MARKDOWN = {'.md', '.markdown'}
 TEXT = {'.json', '.jsonc', '.js', '.mjs', '.cjs', '.css', '.txt', '.csv',
         '.yaml', '.yml', '.toml', '.ini', '.xml', '.html', '.py', '.ts'}
-DOCUMENTS = MARKDOWN | TEXT | {'.rmdoc', '.canvas', '.base'}
-DOCUMENT_LABELS = {'md': 'Markdown', 'rmdoc': 'Remarkable Document', 'canvas': 'Canvas', 'base': 'Base',
+CANVAS = {'.canvas', '.bettercanvas'}
+DOCUMENTS = MARKDOWN | TEXT | CANVAS | {'.rmdoc', '.base'}
+DOCUMENT_LABELS = {'md': 'Markdown', 'rmdoc': 'Remarkable Document', 'canvas': 'Canvas', 'bettercanvas': 'Better Canvas', 'base': 'Base',
                    'kanban': 'Kanban'}
 # Document types stored with another type's filename suffix.
 DOCUMENT_SUFFIXES = {'kanban': 'md'}
@@ -31,6 +43,12 @@ def document_suffix(kind):
     """The filename extension a creatable document type is saved with."""
     return DOCUMENT_SUFFIXES.get(kind, kind)
 MAX_NOTE = 16 * 1024 * 1024
+
+
+def document_limit(path):
+    """Largest file the library reads for a document; board packages hold media."""
+    from .better_canvas.package import MAX_FILE, SUFFIX
+    return MAX_FILE if PurePosixPath(path).suffix.lower() == SUFFIX else MAX_NOTE
 MAX_NOTE_IMAGES = 48 * 1024 * 1024
 MAX_RENDERED_HTML = 96 * 1024 * 1024
 MAX_IMAGE_HTML = 66 * 1024 * 1024  # Base64 expansion plus markup for 48 MiB.
@@ -86,7 +104,9 @@ def document_kind(path):
         return 'markdown'
     if suffix in TEXT:
         return 'text'
-    return {'.rmdoc': 'notebook', '.canvas': 'canvas', '.base': 'base'}.get(suffix)
+    if suffix in CANVAS:
+        return 'canvas'
+    return {'.rmdoc': 'notebook', '.base': 'base'}.get(suffix)
 
 
 def library_name(provider, root='', fallback='Notes Library'):
@@ -123,6 +143,48 @@ def vault_root(provider, directory, rows):
     if any(row['path'] == (obsidian if row['directory'] else marker) for row in rows):
         return directory
     return None
+
+
+def new_document_data(extension):
+    """Initial bytes of a new library document of the given type."""
+    if extension == 'canvas':
+        from .canvas.json_canvas import NEW_CANVAS
+        return NEW_CANVAS
+    if extension == 'bettercanvas':
+        from .better_canvas.package import new_board
+        return new_board()
+    if extension == 'base':
+        from .bases.query import NEW_BASE
+        return NEW_BASE
+    if extension == 'kanban':
+        from .kanban.board import NEW_KANBAN
+        return NEW_KANBAN
+    return b''
+
+
+# Documents that open in a structured editor, in or outside a library window.
+STANDALONE = CANVAS | {'.base'}
+
+
+def standalone_root(provider, path):
+    """Library root used to resolve links when a document opens on its own.
+
+    The nearest enclosing folder marked as a Notes Library (or an Obsidian
+    vault) wins, so vault-root file paths keep working; otherwise the
+    document's own folder is the root.
+    """
+    folder = posixpath.dirname(provider.relative(path))
+    candidate = folder
+    while True:
+        for marker in (LIBRARY_MARKER, '.obsidian'):
+            try:
+                provider.entry(posixpath.join(candidate, marker))
+                return candidate
+            except (OSError, KeyError, ValueError):
+                pass
+        if not candidate:
+            return folder
+        candidate = posixpath.dirname(candidate)
 
 
 def create_library(provider, parent, name, *, cancelled=lambda: False):
@@ -331,10 +393,10 @@ class NotesLibrary:
         kind = document_kind(path)
         if kind not in ('markdown', 'text', 'canvas', 'base'):
             return ''
-        with DocumentResource(self.provider, path, max_bytes=MAX_NOTE, independent=False) as resource:
+        with DocumentResource(self.provider, path, max_bytes=document_limit(path), independent=False) as resource:
             data = resource.read(cancelled=cancelled)
             if kind == 'canvas':
-                from .json_canvas import canvas_index
+                from .canvas.json_canvas import canvas_index
                 return canvas_index(data)[0]
             return decode_bytes(data).text
 
@@ -350,20 +412,11 @@ class NotesLibrary:
         if PurePosixPath(name).suffix.lower() not in suffixes:
             name += '.' + suffix
         path = self.contained(posixpath.join(self.root if parent is None else parent, name))
-        data, limit = b'', MAX_NOTE
+        data, limit = new_document_data(extension), MAX_NOTE
         if extension == 'rmdoc':
             from features.notebooks.notebook import Notebook, MAX_ARCHIVE
             limit = MAX_ARCHIVE if notebook_max_bytes is None else notebook_max_bytes
             data = Notebook.new(PurePosixPath(name).stem, max_bytes=limit).to_bytes()
-        elif extension == 'canvas':
-            from .json_canvas import NEW_CANVAS
-            data = NEW_CANVAS
-        elif extension == 'base':
-            from .bases import NEW_BASE
-            data = NEW_BASE
-        elif extension == 'kanban':
-            from .kanban import NEW_KANBAN
-            data = NEW_KANBAN
         DocumentResource.publish(self.provider, path, data, max_bytes=limit, cancelled=cancelled)
         return path
 
@@ -450,6 +503,21 @@ class NotesLibrary:
             result = media(target, cancelled=cancelled, replace_oldest=True,
                 resolve=lambda reference: self.link(path, reference, cancelled=cancelled)[0])
         return result[1] if result is not None else None
+
+    def stream_video(self, document, path, *, cancelled=lambda: False):
+        """Stream a library video that ``document`` shows by exact path, such as a canvas card."""
+        from commonUtils.runtime.operations import check_cancelled
+        check_cancelled(cancelled)
+        with operation(self.provider, cancelled):
+            media = self._document_media(document, cancelled=cancelled)
+            # The name only carries the suffix; the resolver supplies the checked path.
+            result = media('video' + PurePosixPath(path).suffix.lower(), cancelled=cancelled,
+                           replace_oldest=True, resolve=lambda _target: path)
+        return result[1] if result is not None else None
+
+    def stream_document_video(self, document, key, open_content, *, cancelled=lambda: False):
+        """Stream a video that ``document`` stores itself (a board's embedded file)."""
+        return self._document_media(document, cancelled=cancelled).stream(key, open_content)
 
     def image_source(self, path, *, cancelled=lambda: False, on_video=None, batch=False):
         source = self._document_media(path, cancelled=cancelled)

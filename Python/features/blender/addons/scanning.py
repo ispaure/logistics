@@ -10,6 +10,7 @@ __email__ = "marcandre.voyer@gmail.com"
 __status__ = "Production"
 
 import ast
+from functools import lru_cache
 import json
 from pathlib import Path
 import re
@@ -23,6 +24,25 @@ from commonUtils.runtime.operations import check_cancelled
 from features.blender.addons.metadata import parse_addon_source
 
 
+@lru_cache(maxsize=512)
+def _legacy_info(script, stamp):
+    """bl_info for one legacy addon script, parsed once per file revision.
+
+    The Blender page rescans its preset whenever it is shown; parsing every
+    addon's source each time made switching to the page noticeably slow.
+    """
+    try:
+        tree = parse_addon_source(Path(script).read_text(encoding='utf-8-sig'), script)
+        for node in tree.body:
+            if isinstance(node, ast.Assign) and any(isinstance(target, ast.Name) and target.id == 'bl_info'
+                                                    for target in node.targets):
+                value = ast.literal_eval(node.value)
+                return value if isinstance(value, dict) else {}
+    except (OSError, UnicodeError, SyntaxError, ValueError, TypeError):
+        pass
+    return {}
+
+
 def scan_preset(root):
     root = Path(root)
     result = []
@@ -32,18 +52,11 @@ def scan_preset(root):
             script = entry / '__init__.py' if entry.is_dir() else entry
             if script.suffix != '.py' or entry.name.startswith(('.', '__')) or not script.is_file():
                 continue
-            info = {}
             try:
-                tree = parse_addon_source(script.read_text(encoding='utf-8-sig'), script)
-                for node in tree.body:
-                    if isinstance(node, ast.Assign) and any(isinstance(target, ast.Name) and target.id == 'bl_info'
-                                                            for target in node.targets):
-                        value = ast.literal_eval(node.value)
-                        if isinstance(value, dict):
-                            info = value
-                        break
-            except (OSError, UnicodeError, SyntaxError, ValueError, TypeError):
-                pass
+                stat = script.stat()
+                info = _legacy_info(str(script), (stat.st_mtime_ns, stat.st_size))
+            except OSError:
+                info = {}
             version = info.get('version', '')
             if isinstance(version, (tuple, list)):
                 version = '.'.join(map(str, version))

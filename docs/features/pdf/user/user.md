@@ -1,6 +1,6 @@
 # PDF Reader
 
-Open a PDF from a local, remote or unlocked LocalCrypt browser. Scroll, use the page arrows or enter a page number in **Page**. **F11** toggles fullscreen.
+Open a PDF from a local, remote or unlocked LocalCrypt browser. Scroll with the mouse wheel, use the previous and next page icons, or type a page number in the box between them ("3 of 12") and press Enter or click elsewhere. Hold Ctrl or Command while scrolling to zoom. The bar at the bottom right zooms out and in, shows the zoom level, and offers **Fit page**, **Fit width** and **Reset**. In Notes Library, the page icons sit to the right of the breadcrumbs. **F11** toggles fullscreen.
 
 To annotate, choose **⋯ → Duplicate as .rmdoc to annotate**. This requires a writable folder and creates a sibling notebook for PDFs up to 1,000 pages within archive limits. Existing files are preserved. Open the copy in [Notebooks](../../notebooks/user/user.md).
 

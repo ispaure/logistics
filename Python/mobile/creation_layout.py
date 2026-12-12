@@ -104,9 +104,15 @@ class CreationFormats:
     """Compact format tabs and keyboard-adaptive cards for wide panes."""
     descriptions = {'txt': 'Simple writing, no formatting',
                     'md': 'Notes with links and formatting',
-                    'rmdoc': 'Handwriting and sketches'}
-    tab_titles = {'txt': 'Text', 'md': 'Markdown', 'rmdoc': 'reMarkable Notebook'}
-    tab_weights = {'txt': 1, 'md': 1.65, 'rmdoc': 2.6}
+                    'rmdoc': 'Handwriting and sketches',
+                    'canvas': 'Cards, files and links on a board',
+                    'bettercanvas': 'A board that keeps its notes and files',
+                    'base': 'Table views of notes'}
+    tab_titles = {'txt': 'Text', 'md': 'Markdown', 'rmdoc': 'reMarkable Notebook',
+                  'canvas': 'Canvas', 'bettercanvas': 'Better Canvas', 'base': 'Base'}
+    tab_weights = {'txt': 1, 'md': 1.65, 'rmdoc': 2.6, 'canvas': 1.4, 'bettercanvas': 2.2, 'base': 1}
+    summaries = {'txt': 'Plain text', 'md': 'Markdown', 'rmdoc': 'Remarkable',
+                 'canvas': 'Canvas', 'bettercanvas': 'Better Canvas', 'base': 'Base'}
 
     def __init__(self, picker):
         self.picker = picker
@@ -145,7 +151,7 @@ class CreationFormats:
         from .appearance import surface, accessible_name
         title = self.picker.creation_type.value
         extension = dict(self.picker.creation_choices)[title]
-        self.summary.text = {'txt': 'Plain text', 'md': 'Markdown', 'rmdoc': 'Remarkable'}[extension] + ' · .' + extension
+        self.summary.text = self.summaries[extension] + ' · .' + extension
         accessible_name(self.change, 'Change document format')
         for label, button in self.buttons.items():
             selected = label == title

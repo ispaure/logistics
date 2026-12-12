@@ -222,11 +222,22 @@ def open_resource(provider, path, parent=None, *, editor=''):
         if suffix in IMAGE_EXTENSIONS:
             from features.images.ui.viewer import open_image_choice
             return open_image_choice(choice, parent)
+        if editor != 'text' and _opens_standalone(provider, suffix):
+            from features.notes_library.ui.standalone_document import open_standalone_document
+            return open_standalone_document(choice, parent)
         from services.documents.ui.editors import open_editor_choice
         return open_editor_choice(choice, parent, markdown=editor != 'text' and suffix in {'.md', '.markdown'}, edit=False)
     except BaseException:
         choice.close()
         raise
+
+
+def _opens_standalone(provider, suffix):
+    """Canvas, Better Canvas and base files open in their structured editor."""
+    from features.application import registry
+    from features.notes_library.notes import STANDALONE, local_library
+    return (suffix in STANDALONE and registry.is_feature_enabled('notes_library')
+            and local_library(provider))
 
 
 def reopen(row, parent=None):

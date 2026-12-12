@@ -164,6 +164,7 @@ def notes_host(app):
         hold_document=reserve_document,
         playlists=partial(_playlists, app),
         playlist_speech=partial(_playlist_speech, app),
+        preferences=lambda: getattr(app, "preferences", None),
         audio_output=lambda: for_app(app),
         folder_browser=folder_browser,
         destination_panel=FolderDestinationPanel,
@@ -229,7 +230,7 @@ async def _confirm_save(app):
 async def _choose_type(app):
     from services.documents.authoring.document_dialogs import DocumentTypeDialog
 
-    choices = [('Ⓜ  Markdown', 'md'), ('Canvas', 'canvas'), ('Base', 'base'), ('Kanban', 'kanban')]
+    choices = [('Ⓜ  Markdown', 'md'), ('Canvas', 'canvas'), ('Better Canvas', 'bettercanvas'), ('Base', 'base'), ('Kanban', 'kanban')]
     if app.feature_enabled('notebooks'):
         choices.append(('▧  Remarkable Document', 'rmdoc'))
     return await prompt_choose(app.main_window, DocumentTypeDialog(choices=choices))

@@ -13,6 +13,7 @@ from dataclasses import dataclass, field, asdict
 from fnmatch import fnmatchcase
 import json
 import os
+import time
 from pathlib import Path
 from uuid import uuid4
 from commonUtils.persistence import atomic_write_bytes
@@ -86,7 +87,15 @@ class Project:
 
     @property
     def root(self):
-        return Path(self.root_path).expanduser().resolve()
+        # Views ask for the root on every flags()/paint query. Resolving is a
+        # realpath walk, so reuse it briefly; edits to root_path refresh it.
+        now = time.monotonic()
+        cached = self.__dict__.get('_root_cache')
+        if cached is not None and cached[0] == self.root_path and now - cached[1] < 1:
+            return cached[2]
+        root = Path(self.root_path).expanduser().resolve()
+        self.__dict__['_root_cache'] = (self.root_path, now, root)
+        return root
 
     def sources(self):
         return list(dict.fromkeys(str((self.root / Path(p).expanduser()).resolve()) for p in self.source_paths))

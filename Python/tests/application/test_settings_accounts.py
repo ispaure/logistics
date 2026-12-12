@@ -5,6 +5,8 @@ from unittest.mock import Mock, patch
 
 from commonUtils.ui import pyside as qt
 from desktop.settings.accounts import RemarkablePanel, ServersPanel
+from commonUtils.testing.stages import TestStage
+TEST_STAGE = TestStage.REGRESSION
 
 
 class AccountsTests(unittest.TestCase):

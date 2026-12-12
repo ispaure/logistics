@@ -1,0 +1,75 @@
+:root{--paper:var(--window);--ink:var(--text);--line:var(--control_border);--grid:var(--border);--selection:var(--reading_active,var(--text))}
+*{box-sizing:border-box}html,body,canvas{margin:0;width:100%;height:100%;overflow:hidden}
+body{display:flex;flex-direction:column}main{flex:1;min-height:0;margin:0;overflow:hidden}
+body{font:14px system-ui,sans-serif;color:var(--ink);background:var(--paper)}
+canvas{display:block;touch-action:none;outline-offset:-3px}
+#bar{flex:none;background:var(--surface);border-bottom:1px solid var(--line)}
+#tools{display:flex;align-items:center;gap:2px;padding:4px 6px;overflow:hidden}
+/* Icons only; the label is the hover tip. When the row is too narrow the least-used add
+   buttons move into the Add (+) menu, so the toolbar stays one line. */
+#tools button>span{display:none}#tools button{padding:5px;min-width:32px;justify-content:center}
+#tools .group{display:flex;align-items:center;gap:2px;flex:none}#tools .group[hidden]{display:none}#tools .overflowed,#add.compact .divider{display:none}
+/* View controls float over the board at the bottom centre, like the notebook editor's. */
+#stage{position:relative}
+#viewbar{position:absolute;left:50%;bottom:max(10px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:2;display:flex;align-items:center;gap:2px;padding:3px;border:1px solid var(--line);border-radius:10px;background:var(--surface);box-shadow:0 2px 10px #0002;white-space:nowrap}
+#zoom{min-width:52px;justify-content:center}
+#viewbar button{flex:none}
+.spacer{flex:1 0 8px}
+button svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;flex:none}
+#tools button,#viewbar button{display:inline-flex;align-items:center;gap:5px;flex:none}
+button,input,select,textarea{font:inherit;color:var(--ink)}
+button{border:0;border-radius:5px;background:transparent;padding:5px 9px;min-height:32px;white-space:nowrap;cursor:pointer}
+button:disabled{opacity:.34;cursor:default}button:hover:not(:disabled),button:focus-visible{background:var(--paper)}button.primary{background:var(--notes_selection,var(--hover));color:var(--ink);font-weight:600}
+.divider{width:1px;height:17px;background:var(--line);margin:0 3px;flex-shrink:0}
+[hidden]{display:none!important}#notice{position:absolute;left:10px;top:8px;z-index:2;pointer-events:none;color:var(--muted,var(--ink));font-size:12px;max-width:min(60%,420px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+dialog{width:min(430px,calc(100% - 20px));max-height:85%;border:1px solid var(--line);border-radius:10px;padding:16px;background:var(--surface);color:var(--ink)}
+dialog::backdrop{background:#15252555}h2{font-size:17px;margin:0 0 12px}#fields{display:grid;gap:8px}#buttons{display:flex;gap:8px;justify-content:flex-end;margin-top:10px}
+label{display:grid;gap:4px;font-size:13px}input,textarea,select{border:1px solid var(--line);background:var(--paper);border-radius:4px;padding:7px;min-width:0;width:100%}
+textarea{min-height:110px;resize:vertical}.items{max-height:44vh;overflow:auto;display:grid}.items button,#fields>button{text-align:left;border-bottom:1px solid var(--grid);white-space:normal;overflow-wrap:anywhere}
+@media(max-width:620px),(pointer:coarse){button{min-height:42px;min-width:40px;padding:5px 8px}dialog{padding:14px}#context .swatch{width:30px;height:30px;min-width:30px;min-height:30px;max-height:30px}#context{bottom:calc(max(10px,env(safe-area-inset-bottom)) + 60px)}}
+
+/* Pen options and selection actions float above the view controls, so the board never shifts. */
+#context{position:absolute;left:50%;bottom:calc(max(10px,env(safe-area-inset-bottom)) + 50px);transform:translateX(-50%);z-index:2;display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:4px;padding:3px 6px;max-width:calc(100% - 16px);width:max-content;border:1px solid var(--line);border-radius:10px;background:var(--surface);box-shadow:0 2px 10px #0002}
+#inkTools,#inkPenTools,#inkEraserTools,#inkPresets{display:flex;align-items:center;flex-wrap:wrap;justify-content:center;gap:4px}#context button{display:inline-flex;align-items:center;gap:5px;flex:none}
+#inkTools select{width:auto;padding:4px 6px;flex:none}#inkTools button>span{display:none}
+#inkColors{display:flex;flex-wrap:wrap;gap:5px;padding:0 4px}
+.swatch{flex:none;width:22px;height:22px;min-width:22px;min-height:22px;max-height:22px;aspect-ratio:1;padding:0!important;border-radius:50%;border:1px solid var(--line)}
+.swatch.chosen{outline:2px solid var(--selection);outline-offset:1px}
+#tools button.chosen,#context button.chosen{background:var(--notes_selection,var(--hover));color:var(--ink)}
+.player{position:absolute;z-index:1;background:#000;overflow:hidden}
+.player video{width:100%;height:100%;display:block}
+.player button{position:absolute;top:4px;right:4px;min-width:28px;min-height:28px;border-radius:50%;background:#000a;color:#fff;border:0}
+#trail{position:absolute;left:8px;top:6px;z-index:2;display:flex;align-items:center;gap:4px;padding:2px 6px;border-radius:8px;background:var(--surface);border:1px solid var(--line);font-size:13px;max-width:calc(100% - 16px);overflow-x:auto;white-space:nowrap}
+#trail button{padding:2px 4px;min-height:0;min-width:0}#trail [aria-current]{font-weight:600;padding:0 4px}
+#trail:not([hidden])~#notice{top:44px}
+.colors{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:13px}.colors span{margin-right:4px}
+.colors .swatch{width:26px;height:26px;min-width:26px;min-height:26px}.colors .swatch.none{background:linear-gradient(135deg,transparent 45%,var(--line) 45% 55%,transparent 55%)}
+.colors input[type=color]{width:34px;height:28px;padding:0;border:1px solid var(--line);border-radius:6px;background:none}.colors input.chosen{outline:2px solid var(--selection);outline-offset:1px}
+
+/* Card actions float just above the selection. */
+#cardbar{position:absolute;z-index:3;display:flex;align-items:center;gap:1px;padding:2px;border:1px solid var(--line);border-radius:8px;background:var(--surface);box-shadow:0 2px 8px #0003;white-space:nowrap}
+#cardbar button{display:inline-flex;align-items:center;gap:5px;min-height:30px;min-width:30px;padding:4px 6px;justify-content:center}
+#cardbar button.main span{font-weight:600}
+#cardmenu{position:absolute;z-index:4;display:grid;min-width:180px;padding:4px;border:1px solid var(--line);border-radius:8px;background:var(--surface);box-shadow:0 4px 14px #0004}
+#cardmenu button{display:flex;align-items:center;gap:8px;justify-content:flex-start;text-align:left}
+@media(pointer:coarse){#cardbar button{min-height:40px;min-width:40px}}
+/* In-place editors sit over their card. */
+.inplace{position:absolute;z-index:3;transform-origin:0 0;background:var(--surface);border:2px solid var(--selection);border-radius:10px;box-shadow:0 2px 12px #0003;overflow:hidden}
+.inplace textarea{width:100%;height:100%;border:0;border-radius:0;background:transparent;resize:none;padding:9px 10px;font:15px/1.45 system-ui,sans-serif;outline:none}
+.inplace.heading textarea{font-size:28px;font-weight:700;line-height:1.2}
+.inplace.panel textarea{font:14px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace}
+.inplace.kanban{display:flex;flex-direction:column;overflow:hidden}
+.khead{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:4px 6px 4px 10px;border-bottom:1px solid var(--line)}
+.klanes{flex:1;min-height:0;display:flex;gap:8px;padding:8px;overflow:auto;align-items:flex-start}
+.klane{flex:0 0 220px;display:flex;flex-direction:column;gap:6px;max-height:100%;padding:6px;border-radius:6px;background:var(--paper)}
+.klane.over{outline:2px dashed var(--selection)}
+.klane h3{display:flex;justify-content:space-between;margin:0 2px;font-size:13px}.klane h3 span{color:var(--muted,var(--ink));font-weight:400}
+.kcards{display:grid;gap:5px;overflow:auto}
+.kcard{display:flex;align-items:flex-start;gap:6px;padding:6px 6px 6px 8px;border:1px solid var(--line);border-radius:5px;background:var(--surface);font-size:13px;cursor:grab}
+.kcard span{flex:1;overflow-wrap:anywhere;cursor:text}.kcard.checked span{opacity:.6;text-decoration:line-through}
+.kcard input{width:auto;margin:2px 0 0}.kremove{min-height:0!important;min-width:0!important;padding:0 4px!important;opacity:.5}.kcard:hover .kremove{opacity:1}
+.kadd{justify-content:flex-start;color:var(--muted,var(--ink))}.kedit{min-height:60px;font-size:13px}
+#inkPresets button{min-width:30px;min-height:30px;padding:0 6px;gap:4px;border:1px dashed var(--line)}
+#inkPresets button.filled{border-style:solid}
+#inkPresets .dot{width:14px;height:14px;border-radius:50%;border:1px solid var(--line);flex:none}
+#inkPresets .bar{display:inline-block;width:14px;border-radius:2px}

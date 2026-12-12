@@ -1,11 +1,24 @@
 # Library graph
 
-1. On desktop, choose **Library graph** at the bottom of the Notes sidebar.
-   On mobile, open **Files** and choose the graph icon.
-2. Drag to pan. Pinch, scroll or use **+** and **−** to zoom. Choose **Fit**
-   to see all visible nodes. Labels appear as you zoom in.
-3. Select a node to highlight its connections, then choose **Open file**.
-   On mobile, use the graph's **Back** button to return to Notes.
+1. In **Files**, choose the graph icon to the right of the folder toggle.
+   The graph opens in place of the current document. Other split groups on
+   desktop stay as they are.
+
+   The graph is a page in your note history, like any document. Its header
+   shows **Library Graph** with the usual **Back** and **Forward** buttons.
+   On desktop, the graph filter, **Nodes** and **Settings** sit on the
+   right. On mobile, **Nodes** and **Settings** are in the header and the
+   filter is at the top of the graph.
+2. Drag empty space, drag with the right or middle mouse button, or scroll
+   with two fingers on a trackpad to pan. Pinch, turn a mouse wheel or use
+   **+** and **−** to zoom. Choose **Fit** to see all visible nodes. Labels
+   appear as you zoom in.
+3. Drag a node to move it. Its linked notes follow closely, notes linked
+   to those follow loosely, and the rest of its cluster drifts along. The
+   cluster stays where you leave it. On a touch screen, hold a node still for half a second, then
+   drag it. A quick swipe still pans.
+4. Select a node to highlight its connections, then choose **Open file**.
+   The file opens in place of the graph, and **Back** returns to the graph.
 
 With keyboard focus on the graph, use the arrow keys to pan, hold **Shift**
 to move farther, press **Home** to fit, and press **Enter** to open the
@@ -14,6 +27,13 @@ selection.
 The graph connects files through wikilinks, Markdown links and embeds in
 the note body or YAML properties. Repeated links from one file to the same
 destination share a line. Enable **Link arrows** to see the direction.
+
+The graph remembers each library between sessions. When you reopen it, the
+points start where they settled last time and only notes changed since then
+are read again, so a large library appears in its previous arrangement much
+sooner. This memory is kept in the app's own private storage, not in the
+library folder. Encrypted and other protected libraries are always read
+fresh.
 
 **Nodes** gives you a searchable, paged list of the visible points. Select one to reveal its path and opening action. Expand **Selected node’s connections** to browse up to 24 neighbors. This list also works with a screen reader or when the device cannot draw the GPU plot.
 
@@ -42,6 +62,6 @@ While the graph opens or refreshes, the status below **Filter graph** shows the 
 
 ## Color and layout
 
-Under **Color groups**, add a search and choose its color. The first matching group wins. **Display** controls arrows, zoom-dependent labels, node size and line thickness. **Pause layout** holds the positions while you pan and zoom. **Play creation history** shows files in creation order when the provider supplies dates.
+Under **Color groups**, add a search and choose its color. The first matching group wins. **Display** controls arrows, zoom-dependent labels, node size and line thickness. **Pause layout** holds the positions while you pan and zoom. When the graph opens, the layout eases to a stop over a few seconds and the view then glides to fit it, unless you have already panned or zoomed. **Play creation history** shows files in creation order when the provider supplies dates.
 
 Under **Forces**, adjust how strongly nodes move toward the center, push apart or follow their links, and choose their preferred link distance. **Reset settings** restores the initial filters, styles and forces. Leaving the graph discards its settings and search text.

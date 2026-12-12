@@ -32,7 +32,10 @@ class MobileGraphTests(unittest.TestCase):
                         self.assertFalse(owner.sidebar.open_swipe(direction))
                         self.assertIsNone(owner.sidebar.side)
                     feed = pane.feed
-                    self.assertIs(owner.file_action_view, pane.view)
+                    # The graph replaces the article's page inside the library.
+                    self.assertIs(pane.view.parent, owner.article)
+                    self.assertIsNone(owner.web.parent)
+                    self.assertIn(owner.graph_button, owner.panel_actions.children)
                     gate = asyncio.Event()
 
                     async def delayed(script):
@@ -56,8 +59,53 @@ class MobileGraphTests(unittest.TestCase):
                     if not retire:
                         self.assertTrue(owner.valid())
                         self.assertEqual(owner.path, "Vault/Home.md")
+                        self.assertIs(owner.web.parent, owner.article)
             finally:
                 owner.dispose()
+
+        self.run_async(exercise())
+
+    def test_graph_is_a_note_history_entry_with_library_header(self):
+        from features.notes_library.notes import GRAPH_ENTRY
+
+        async def exercise():
+            owner = await open_vault(self.app, self.provider, "Vault", "files")
+            self.addCleanup(owner.dispose)
+            await owner.open_note("Vault/Home.md")
+            owner.sidebar.show_sidebar()
+            owner.graph_button.on_press()
+            pane = owner.graph
+            self.assertEqual(owner.history, ["Vault/Home.md", GRAPH_ENTRY])
+            self.assertTrue(owner.back_button.enabled)
+            self.assertFalse(owner.forward_button.enabled)
+            # The shared header: history, "Library Graph", Nodes and Settings.
+            self.assertIs(owner.secondary.parent is not None, True)
+            self.assertIn(pane.nodes_button, owner.secondary.children)
+            self.assertIn(pane.settings_button, owner.secondary.children)
+            self.assertNotIn(owner.reader_actions_button, owner.secondary.children)
+            self.assertNotIn(owner.edit, owner.secondary.children)
+            self.assertEqual([child.text for child in owner.breadcrumbs.children], ["Library Graph"])
+            self.assertEqual(owner.view._native_reader_title(), "Library Graph")
+            pane.panel_shown("settings")
+            self.assertEqual(pane.panel, "settings")
+            # A file opened from the graph follows it in history.
+            self.assertTrue(await owner.open_note("Vault/Projects/Plan.MD"))
+            self.assertIsNone(owner.graph)
+            self.assertEqual(owner.history, ["Vault/Home.md", GRAPH_ENTRY, "Vault/Projects/Plan.MD"])
+            self.assertIn(owner.reader_actions_button, owner.secondary.children)
+            self.assertNotIn(pane.nodes_button, owner.secondary.children)
+            await owner.previous_note()
+            self.assertIsNotNone(owner.graph)
+            self.assertEqual(owner.history_index, 1)
+            self.assertTrue(owner.forward_button.enabled)
+            await owner.next_note()
+            self.assertIsNone(owner.graph)
+            self.assertEqual(owner.path, "Vault/Projects/Plan.MD")
+            await owner.previous_note()
+            await owner.previous_note()
+            self.assertIsNone(owner.graph)
+            self.assertEqual(owner.path, "Vault/Home.md")
+            self.assertEqual(owner.history_index, 0)
 
         self.run_async(exercise())
 

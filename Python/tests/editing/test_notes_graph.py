@@ -33,6 +33,8 @@ class GraphTests(unittest.TestCase):
 
     def setUp(self):
         base = Path(self.enterContext(TemporaryDirectory()))
+        # The graph cache writes to app-private storage; keep it in the test folder.
+        self.enterContext(patch.dict("os.environ", {"COMMONUTILS_STORAGE_ROOT": str(base / "storage")}))
         self.root = base / "Library"
         self.root.mkdir()
         self.library = NotesLibrary(
@@ -126,6 +128,52 @@ class GraphTests(unittest.TestCase):
         catalog.update([path], lambda: False)
         self.assertEqual(catalog.file(path)["links"], ("Library/Plain text.md",))
         self.assertEqual(catalog.file("Library/Orphan.md")["backlinks"], ())
+
+    def test_saved_graph_cache_reopens_without_rereading_unchanged_notes(self):
+        from features.notes_library.graph_cache import GraphCache, cache_path
+
+        initial = Catalog(self.library, self.visible).scan(lambda: False)
+        cache = GraphCache(self.library)
+        self.assertIsNotNone(cache.path)
+        self.assertTrue(str(cache.path).startswith(str(self.root.parent / "storage")))
+        cache.save(positions={"Library/A.md": [12.5, -3.0], "tag:demo": [1, 2]})
+        self.assertEqual(cache.path.stat().st_mode & 0o777, 0o600)
+        self.assertFalse(any(p.name.startswith(".") for p in self.root.iterdir()),
+                         "the cache never writes into the library")
+
+        # A new session starts with an empty in-memory index.
+        reopened = NotesLibrary(LocalFiles(self.root.parent), "Library",
+                                index_database=self.root.parent / "index.sqlite")
+        self.addCleanup(reopened.close)
+        positions = GraphCache(reopened).load()
+        self.assertEqual(positions["Library/A.md"], [12.5, -3.0])
+        with patch.object(reopened, "read", wraps=reopened.read) as read:
+            restored = Catalog(reopened, self.visible).scan(lambda: False)
+        read.assert_not_called()
+        self.assertEqual(initial.rows, restored.rows)
+
+        # A changed file has a new revision, so only it is read again.
+        (self.root / "B.md").write_text("B now links [[Orphan]]")
+        another = NotesLibrary(LocalFiles(self.root.parent), "Library",
+                               index_database=self.root.parent / "index.sqlite")
+        self.addCleanup(another.close)
+        GraphCache(another).load()
+        with patch.object(another, "read", wraps=another.read) as read:
+            updated = Catalog(another, self.visible).scan(lambda: False)
+        self.assertEqual([call.args[0] for call in read.call_args_list], ["Library/B.md"])
+        self.assertIn("Library/Orphan.md", updated.file("Library/B.md")["links"])
+
+        # A corrupt cache is ignored rather than trusted.
+        cache.path.write_bytes(b"not a cache")
+        self.assertEqual(GraphCache(another).load(), {})
+
+        class PrivateFiles(LocalFiles):
+            private = True
+
+        private = NotesLibrary(PrivateFiles(self.root.parent), "Library",
+                               index_database=self.root.parent / "private.sqlite")
+        self.addCleanup(private.close)
+        self.assertIsNone(cache_path(private), "protected libraries are never cached")
 
     def test_reopened_index_reuses_connections_and_rechecks_visibility(self):
         initial = Catalog(self.library, self.visible).scan(lambda: False)

@@ -295,6 +295,25 @@ class NotesLibraryTabTests(QtTestCase):
                                 self.assertEqual(bar.value(), boundary - offset)
                             child.file_preview.show_page(0)
                             self.assertEqual(child.file_preview.index, 0)
+                            # The page field beside the breadcrumbs goes to a typed page.
+                            pager = child.file_preview.pager
+                            self.assertIs(pager.parentWidget(), child.navigation)
+                            self.assertTrue(pager.isVisibleTo(child))
+                            self.assertEqual((pager.number.text(), pager.total.text()), ('1', 'of 2'))
+                            pager.number.setText('2')
+                            pager.number.editingFinished.emit()
+                            self.assertEqual(child.file_preview.index, 1)
+                            self.assertEqual(pager.number.validator().validate('x', 0)[0],
+                                             qt.QValidator.State.Invalid)
+                            zoom = child.file_preview.zoom
+                            self.assertTrue(child.file_preview.footer.isVisibleTo(child))
+                            self.assertTrue(zoom.page.isChecked())
+                            zoom.zoom(1.0)
+                            zoom.step(1)
+                            self.assertEqual(zoom.level.text(), '110%')
+                            zoom.width.click()
+                            self.assertTrue(zoom.width.isChecked())
+                            self.assertFalse(zoom.page.isChecked())
                         if path == 'Image.png':
                             self.assertIn('data:image/png', child.file_preview.browser.toHtml())
                             self.assertFalse(child.file_preview.browser.pixmap.isNull())
@@ -653,6 +672,103 @@ class NotesLibraryTabTests(QtTestCase):
             self.assertEqual(second.history, ['B.md', 'A.md'])
             self.assertFalse(second.forward.isEnabled())
             self.assertEqual(first.history, ['A.md', 'Folder/C.md'])
+            owner.close()
+
+    def test_folder_toggle_switches_between_collapse_and_expand_all(self):
+        with self.temporary_directory() as directory:
+            root = Path(directory)
+            (root / 'Folder/Inner').mkdir(parents=True)
+            (root / 'Folder/Inner/C.md').write_text('# C')
+            owner = self.opened(root)
+            toggle = owner.collapse_button
+            # The tree starts with the top-level folders closed (no library-root row).
+            self.assertEqual(toggle.accessibleName(), 'Expand all folders')
+            layout = owner.note_controls.layout()
+            self.assertEqual(layout.indexOf(owner.graph_button), layout.indexOf(toggle) + 1)
+            toggle.click()
+            # Expand all lists unloaded folders until every level is open.
+            self.wait_until(lambda: 'Folder/Inner' in owner.loaded and not owner.progress.busy)
+            self.assertTrue(owner.items['Folder'].isExpanded())
+            self.assertTrue(owner.items['Folder/Inner'].isExpanded())
+            self.assertIn('Folder/Inner/C.md', owner.items)
+            self.assertEqual(toggle.accessibleName(), 'Collapse all folders')
+            owner.items['Folder/Inner'].setExpanded(False)
+            self.assertEqual(toggle.accessibleName(), 'Collapse all folders')
+            toggle.click()
+            self.assertEqual(toggle.accessibleName(), 'Expand all folders')
+            self.assertFalse(any(item.isExpanded() for item in owner.folder_items()))
+            owner.close()
+
+    def test_graph_is_a_history_entry_of_the_active_tab(self):
+        from features.notes_library.notes import GRAPH_ENTRY
+        with self.temporary_directory() as directory:
+            self.enterContext(patch.dict('os.environ', {'COMMONUTILS_STORAGE_ROOT': str(Path(directory) / 'storage')}))
+            owner = self.opened(Path(directory))
+            first = self.note(owner, 'A.md')
+            second = self.note(owner, 'B.md')
+            tabs = owner.document_tabs
+            tabs.move(second, tabs.active_group, 'right')
+            left = tabs.documents[first]['group']
+            tabs.activate(left)
+            owner.graph_button.click()
+            # The graph opens in the active tab like any document; the other group stays.
+            self.assertIs(tabs.current, first)
+            self.assertEqual(first.history, ['A.md', GRAPH_ENTRY])
+            graph = owner.graph
+            self.assertIs(graph, first.graph_page)
+            self.assertIs(first.document_stack.currentWidget(), graph)
+            self.assertEqual(left.tabText(left.indexOf(first)), 'Library Graph')
+            self.assertEqual(first.breadcrumbs.entries, [('Library Graph', None)])
+            self.assertIs(tabs.documents[second]['group'].currentWidget(), second)
+            # The shared header: history on the left, graph controls on the right.
+            self.assertTrue(first.controls_bar.isVisible())
+            self.assertTrue(first.navigation.isVisibleTo(first.controls_bar))
+            self.assertTrue(graph.controls.isVisibleTo(first.controls_bar))
+            self.assertEqual([b.text() for b in graph.controls.panels.values()], ['Nodes', 'Settings'])
+            self.assertTrue(first.back.isEnabled())
+            self.assertFalse(first.forward.isEnabled())
+            self.assertFalse(first.up.isEnabled())
+            self.assertFalse(owner.up.isEnabled())
+            graph.actions('[{"kind": "panel", "path": "settings"}]')
+            self.assertEqual([b.isChecked() for b in graph.controls.panels.values()], [False, True])
+            # Opening a file from the graph adds it after the graph.
+            first.open_note('B.md')
+            self.wait_until(lambda: not first.progress.busy and first.index == 2)
+            self.assertEqual(first.history, ['A.md', GRAPH_ENTRY, 'B.md'])
+            self.assertIsNone(first.graph_page)
+            self.assertFalse(isValid(graph) and graph.isVisible())
+            self.assertEqual(left.tabText(left.indexOf(first)), 'B.md')
+            first.back.click()
+            self.assertIs(first.document_stack.currentWidget(), first.graph_page)
+            self.assertEqual(first.index, 1)
+            self.assertTrue(first.forward.isEnabled())
+            first.forward.click()
+            self.wait_until(lambda: not first.progress.busy and first.index == 2)
+            self.assertIsNone(first.graph_page)
+            self.assertEqual(first.history[first.index], 'B.md')
+            # Choosing the graph again from a file adds a new entry.
+            owner.graph_button.click()
+            self.assertEqual(first.history, ['A.md', GRAPH_ENTRY, 'B.md', GRAPH_ENTRY])
+            # Closing the tab closes its graph with it.
+            left.tabCloseRequested.emit(left.indexOf(first))
+            self.wait_until(lambda: first not in tabs.documents)
+            self.assertIsNone(owner.graph)
+            owner.close()
+
+    def test_graph_without_documents_opens_its_own_tab(self):
+        with self.temporary_directory() as directory:
+            self.enterContext(patch.dict('os.environ', {'COMMONUTILS_STORAGE_ROOT': str(Path(directory) / 'storage')}))
+            owner = self.opened(Path(directory))
+            tabs = owner.document_tabs
+            owner.graph_button.click()
+            self.wait_until(lambda: owner.graph is not None)
+            child = tabs.current
+            self.assertIs(tabs.currentWidget(), tabs.splitter)
+            self.assertFalse(child.back.isEnabled())
+            group = tabs.documents[child]['group']
+            self.assertEqual(group.tabText(group.indexOf(child)), 'Library Graph')
+            group.tabCloseRequested.emit(group.indexOf(child))
+            self.wait_until(lambda: tabs.currentWidget() is owner.welcome)
             owner.close()
 
     def test_independent_drafts_scoped_groups_and_cancelled_close(self):

@@ -1,6 +1,6 @@
 # Mobile PDF Reader
 
-Open a PDF from a local, remote or unlocked LocalCrypt folder. Tap the fullscreen page for controls. Scroll, use page arrows, or enter a page number in **Pages & search → Page** and tap **Go**. On iOS, drag and release the side slider to jump. Pinch to zoom.
+Open a PDF from a local, remote or unlocked LocalCrypt folder. Tap the fullscreen page for controls. Scroll, use page arrows, or enter a page number in **Pages & search → Page** and tap **Go**. In Notes Library, the previous and next page icons and a page number box ("3 of 12", with the number keypad) sit next to the breadcrumbs, and a zoom pill (−, level, +, **Fit**) floats at the bottom centre. On iOS, drag and release the side slider to jump. Pinch to zoom.
 
 To add ink, choose **⋯ → Duplicate as .rmdoc to annotate**. This creates a same-named notebook beside the PDF in a writable folder, up to 1,000 pages within notebook limits. Existing files are preserved.
 
