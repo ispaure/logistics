@@ -100,8 +100,10 @@ BUILT_IN = (
     _HistoryStore('bookmarks', 'Bookmarks', 'bookmark', 'bookmarks', kept_by_default=True),
     _BuiltIn('recent', 'Recent files', 'recent file', 'recent files'),
     _BuiltIn('favourites', 'Favourites', 'favourite', 'favourites', kept_by_default=True),
-    # Counted in folders: a whole connection can sit in one or two index files.
-    _NameIndex('indexes', 'File name index', 'folder in the file name index', 'folders in the file name index'),
+    # LocalCrypt's folder listings: its sealed name index, counted in folders (a
+    # whole connection can sit in one or two index files). Plain listings
+    # (mobile ``listings``) never cover encrypted storage.
+    _NameIndex('indexes', 'Folder listings (encrypted)', 'encrypted folder listing', 'encrypted folder listings'),
 )
 
 _registered = list(BUILT_IN)

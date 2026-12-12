@@ -394,7 +394,7 @@ def _render(app, status, counts, *, counting):
     if history or index:
         async def delete_unsorted(widget=None, **kw):
             await _run(app, 'Delete data from earlier versions?',
-                       'Delete reading history and file name index parts that are not sorted by location yet? '
+                       'Delete reading history and encrypted folder listings that are not sorted by location yet? '
                        'Open readers will not save their old position again until reopened.',
                        cache.delete_unsorted,
                        'Data from earlier versions deleted.', after=after)

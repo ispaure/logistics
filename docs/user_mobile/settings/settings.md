@@ -185,8 +185,8 @@ a line saying what it keeps:
 - **Rclone Remotes**: other rclone remotes.
 
 Tap a location to open its page, which lists its saved graphs,
-reading positions, bookmarks, recent files, favourites, file name index and
-folder listings, with switches and **Delete…**. No password is needed, even for a
+reading positions, bookmarks, recent files, favourites and folder listings
+(encrypted for LocalCrypt), with switches and **Delete…**. No password is needed, even for a
 locked location.
 The main page holds the actions for every location: clearing saved positions and
 recent files, **Delete all graphs…**, session-only lists, the playlist controls

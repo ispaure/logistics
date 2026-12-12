@@ -832,7 +832,7 @@ def describe_unsorted(history, index):
     if history:
         parts.append(f'{len(history)} reading history file' + ('' if len(history) == 1 else 's'))
     if index:
-        parts.append(f'{len(index)} file name index part' + ('' if len(index) == 1 else 's'))
+        parts.append(f'{len(index)} encrypted folder listing file' + ('' if len(index) == 1 else 's'))
     return ', '.join(parts)
 
 
@@ -1246,7 +1246,7 @@ def describe(item):
                              (item.bookmarks, 'bookmark', 'bookmarks'),
                              (item.recent, 'recent file', 'recent files'),
                              (item.favourites, 'favourite', 'favourites'),
-                             (item.indexes, 'file name index part', 'file name index parts')):
+                             (item.indexes, 'encrypted folder listing', 'encrypted folder listings')):
         if count:
             parts.append(f'{count} {one if count == 1 else many}')
     return ', '.join(parts)

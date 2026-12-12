@@ -121,7 +121,7 @@ class LocationCacheTests(unittest.TestCase):
         self.assertEqual(self.cache.claim(owners), 2)
         item, = self.cache.summary()
         self.assertEqual(item.count('indexes'), 3, 'A record is one folder; the database lists two')
-        self.assertEqual(self.cache.describe(item), 'graph, 3 folders in the file name index')
+        self.assertEqual(self.cache.describe(item), 'graph, 3 encrypted folder listings')
         self.assertEqual(self.cache.unsorted()[1], ['Cache/LocalCryptNames/records/cd/' + 'e' * 64 + '.zip'])
         self.assertNotIn('Vault', json.dumps(json.loads((item.folder / data.INDEX).read_text())))
         self.cache.delete(item, {'indexes'})
