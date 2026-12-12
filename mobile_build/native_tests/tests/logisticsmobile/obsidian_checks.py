@@ -135,7 +135,10 @@ async def exercise_obsidian(app, encrypted):
         if get_os() is OS.IOS:
             if owner.sidebar.side == 'files':
                 scroll = getattr(owner.rows, 'native_list', owner.rows_scroll)
-                assert_drawer_bottom(app, owner.sidebar.overlay, scroll, footer=owner.tree._bottom_footer[0])
+                # The graph button left the drawer footer; check any footer that remains.
+                footer = getattr(owner.tree, '_bottom_footer', None)
+                assert_drawer_bottom(app, owner.sidebar.overlay, scroll,
+                                     footer=footer[0] if footer else None)
             owner.sidebar.show_links()
             await asyncio.sleep(.35)
             assert_drawer_bottom(app, owner.sidebar.overlay, owner.links_scroll)

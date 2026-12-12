@@ -1056,6 +1056,7 @@ class NotesDocumentPane(LibraryConnections, DocumentPresentation, qt.QWidget):
         self.cancel_connections()
         self.clear_document()
         self.history.clear()
+        self.index = -1
         self.positions.clear()
         self.folder_pages.clear()
         self.links_tree.clear()
