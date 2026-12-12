@@ -78,7 +78,9 @@ class LocationDataTests(unittest.TestCase):
         (copies / 'Calibre' / 'Murakami').mkdir(parents=True)
         (copies / 'Calibre' / 'Murakami' / 'Sputnik.epub').write_bytes(b'epub')
         names = []
-        for document in (['local', COPIES_ALIAS, 'Calibre/Murakami/Sputnik.epub'], ['local', 'Files://', 'a.md']):
+        # Local identities are normcased, as progress_identity builds them.
+        for document in (['local', COPIES_ALIAS, os.path.normcase('Calibre/Murakami/Sputnik.epub')],
+                         ['local', 'Files://', 'a.md']):
             path = (history / 'ReaderPositions' / 'Local' / sha256(encode(document)).hexdigest()
                     / ('c' * 64 + '.json'))
             path.parent.mkdir(parents=True)

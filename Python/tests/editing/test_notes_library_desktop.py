@@ -74,8 +74,11 @@ class NotesLibraryDesktopTests(QtTestCase):
             window.show()
             self.addCleanup(lambda: window.close() if __import__('shiboken6').isValid(window) else None)
             self.wait_until(lambda: not window.progress.busy)
-            row = window.panel_tabs.tabBar().sizeHint().width()
-            self.wait_until(lambda: window.split.sizes()[0] == row)
+            # The tab row, or the tab widget's own minimum where its frame is
+            # wider (Linux styles).
+            row = max(window.panel_tabs.tabBar().sizeHint().width(), window.panel_tabs.minimumSizeHint().width())
+            self.wait_until(lambda: window.split.sizes()[0] == row,
+                            message=lambda: f'side panel {window.split.sizes()[0]} px, expected {row} px')
             self.assertLessEqual(window.calendar_panel.minimumSizeHint().width(), row,
                                  'The calendar never widens the side panel past its tabs')
             window.resize(2200, 1200)
