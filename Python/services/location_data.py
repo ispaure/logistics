@@ -1225,10 +1225,20 @@ def index_tracker(provider, index_folder):
             return None
         location = history_location(identity, protected, root)
         if location is None or location[0] == LOCAL:
+            _not_saved(provider, f'name index has no location ({identity[:2] if identity else identity})')
             return None
-    except Exception:
+    except Exception as error:
+        try:
+            _not_saved(provider, f'name index tracking failed ({type(error).__name__}: {error})')
+        except Exception:
+            pass
         return None
-    return lambda path: remember_history(location, history_root, path, INDEX)
+
+    def track(path):
+        remember_history(location, history_root, path, INDEX)
+        if (str(location[1]), Path(path).resolve().relative_to(Path(history_root).resolve()).as_posix()) not in _registered:
+            _not_saved(provider, f'name index part not recorded ({Path(path).name})')
+    return track
 
 
 def index_count(folder):
