@@ -99,7 +99,7 @@ class SavedDataSettingsTests(QtTestCase):
         self.assertFalse(dialog.delete.isEnabled())
         dialog.boxes['recent'].setChecked(True)
         self.assertEqual(dialog.chosen(), dict(graphs=False, positions=False, bookmarks=False,
-                                               recent=True, favourites=False))
+                                               recent=True, favourites=False, indexes=False))
 
     def test_older_and_session_lists_show_only_when_present(self):
         (self.history / 'ReaderPositions').mkdir()

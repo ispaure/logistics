@@ -346,6 +346,11 @@ DEVICE = key_of(['device'])
 DEVICE_LABEL = 'This device'
 SESSION_LISTS = key_of(['session-lists'])
 _HISTORY_FILE = re.compile(r'Reader(Positions|Bookmarks)/([0-9a-f]{64}\.zip|Local/[0-9a-f]{64}/[0-9a-f]{64}\.json)\Z')
+INDEX = 'index.json'
+# A LocalCrypt connection's sealed name index (desktop under Cache, mobile under
+# the private root's Cache folder).
+_INDEX_FILE = re.compile(r'(Cache/)?LocalCryptNames/(records/[0-9a-f]{2}/(root-)?[0-9a-f]{64}\.zip'
+                         r'|copies/[0-9a-f]{64}\.sqlite3)\Z')
 _registered = set()
 _history_lock = __import__('threading').RLock()
 
@@ -384,27 +389,30 @@ def history_root_for(history_root, app=None):
     return None
 
 
-def _manifest(folder):
+def _manifest(folder, name=None):
+    name = name or HISTORY
+    pattern = _INDEX_FILE if name == INDEX else _HISTORY_FILE
     try:
-        value = json.loads((folder / HISTORY).read_text(encoding='utf-8'))
+        value = json.loads((folder / name).read_text(encoding='utf-8'))
     except (OSError, ValueError):
         return []
     files = value.get('files') if isinstance(value, dict) else None
-    return [name for name in files if isinstance(name, str) and _HISTORY_FILE.match(name)] if isinstance(files, list) else []
+    return [item for item in files if isinstance(item, str) and pattern.match(item)] if isinstance(files, list) else []
 
 
-def remember_history(location, history_root, path):
+def remember_history(location, history_root, path, manifest=HISTORY):
     """Record that ``path`` (under ``history_root``) belongs to ``location``.
 
-    Never raises: attribution must not stop a reader from saving.
+    Never raises: attribution must not stop a reader or index from saving.
     """
     try:
         kind, folder, label = location
         name = Path(path).resolve().relative_to(Path(history_root).resolve()).as_posix()
-        if not _HISTORY_FILE.match(name) or (str(folder), name) in _registered:
+        pattern = _INDEX_FILE if manifest == INDEX else _HISTORY_FILE
+        if not pattern.match(name) or (str(folder), name) in _registered:
             return
         with _history_lock:
-            files = _manifest(folder)
+            files = _manifest(folder, manifest)
             if name not in files:
                 if folder.parent.is_symlink() or folder.is_symlink():
                     return
@@ -414,7 +422,7 @@ def remember_history(location, history_root, path):
                 else:
                     _write_json(folder / 'connection.json', dict(kind=kind, label=label))
                 files.append(name)
-                _write_json(folder / HISTORY, dict(version=1, files=files))
+                _write_json(folder / manifest, dict(version=1, files=files))
             _registered.add((str(folder), name))
     except Exception:
         return
@@ -683,10 +691,12 @@ class Saved:
     bookmarks: int
     recent: int
     favourites: int
+    indexes: int = 0
 
     @property
     def empty(self):
-        return not (self.graphs or self.positions or self.bookmarks or self.recent or self.favourites)
+        return not (self.graphs or self.positions or self.bookmarks or self.recent or self.favourites
+                    or self.indexes)
 
 
 def _graph_stats(entry):
@@ -715,7 +725,8 @@ def summary(root, history_root, *, mobile):
         positions, bookmarks = history_counts(root, history_root, entry.folder)
         recent, favourites = list_counts(history_root, entry.kind, entry.label, mobile=mobile)
         labels.add((entry.kind, entry.label))
-        found.append(Saved(entry.kind, entry.label, entry.folder, graphs, size, positions, bookmarks, recent, favourites))
+        found.append(Saved(entry.kind, entry.label, entry.folder, graphs, size, positions, bookmarks, recent, favourites,
+                           index_count(entry.folder) if history_root is not None else 0))
     # Lists name locations that have no folder yet (opened before this version).
     extra = set()
     if history_root is not None:
@@ -749,9 +760,11 @@ def summary(root, history_root, *, mobile):
 
 
 def delete_saved(root, history_root, item, *, mobile, graphs=True, positions=True, bookmarks=True,
-                 recent=True, favourites=True):
+                 recent=True, favourites=True, indexes=True):
     """Delete the chosen kinds of saved data for one location; no password needed."""
     if item.folder is not None:
+        if indexes and history_root is not None:
+            delete_index_files(root, history_root, item.folder)
         if (positions or bookmarks) and history_root is not None:
             delete_history(root, history_root, item.folder, positions=positions, bookmarks=bookmarks)
         if graphs:
@@ -782,8 +795,8 @@ def delete_all_graphs(root):
 
 def _remove_if_empty(root, folder):
     if folder.is_dir() and not folder.is_symlink():
-        left = [child for child in folder.iterdir() if child.name not in ('location.json', 'connection.json', HISTORY)]
-        if not left and not _manifest(folder):
+        left = [child for child in folder.iterdir() if child.name not in ('location.json', 'connection.json', HISTORY, INDEX)]
+        if not left and not _manifest(folder) and not _manifest(folder, INDEX):
             delete(root, folder)
 
 
@@ -795,7 +808,8 @@ def describe(item):
     for count, one, many in ((item.positions, 'reading position', 'reading positions'),
                              (item.bookmarks, 'bookmark', 'bookmarks'),
                              (item.recent, 'recent file', 'recent files'),
-                             (item.favourites, 'favourite', 'favourites')):
+                             (item.favourites, 'favourite', 'favourites'),
+                             (item.indexes, 'file name index part', 'file name index parts')):
         if count:
             parts.append(f'{count} {one if count == 1 else many}')
     return ', '.join(parts)
@@ -815,9 +829,15 @@ def tidy(root, history_root):
                 _write_json(entry.folder / HISTORY, dict(version=1, files=kept))
                 removed += len(files) - len(kept)
                 _registered.difference_update({(str(entry.folder), name) for name in files if name not in kept})
+            indexes = _manifest(entry.folder, INDEX)
+            alive = [name for name in indexes if (Path(history_root) / name).exists()]
+            if len(alive) != len(indexes):
+                _write_json(entry.folder / INDEX, dict(version=1, files=alive))
+                removed += len(indexes) - len(alive)
+                _registered.difference_update({(str(entry.folder), name) for name in indexes if name not in alive})
             left = [child for child in entry.folder.iterdir()
-                    if child.name not in ('location.json', 'connection.json', HISTORY)]
-            if not left and not kept:
+                    if child.name not in ('location.json', 'connection.json', HISTORY, INDEX)]
+            if not left and not kept and not alive:
                 delete(root, entry.folder)
     return removed
 
@@ -833,3 +853,66 @@ def run_migration(*, cache_directory=None, root=None, history_root=None):
     except (OSError, ValueError, RuntimeError):
         result['tidied'] = 0
     return result
+
+
+
+# --- LocalCrypt name index per connection ------------------------------------------------------------------------
+
+def index_tracker(provider, index_folder):
+    """Attribute a LocalCrypt connection's sealed index files to its location.
+
+    The desktop index lives in the shared cache folder; the mobile one in the
+    private root's ``Cache``. Returns None when the location is unknown.
+    """
+    try:
+        index_folder = Path(index_folder)
+        from services.documents.progress_identity import progress_source
+        identity, protected, _ = progress_source(provider, '.')
+        desktop = False
+        try:
+            from commonUtils.filesystem.storage import cache_directory
+            desktop = index_folder.parent.resolve() == Path(cache_directory(create=False)).resolve()
+        except (OSError, RuntimeError, ValueError):
+            desktop = False
+        if desktop:
+            root, history_root = default_root(), index_folder.parent
+        elif index_folder.parent.name == 'Cache':
+            history_root = index_folder.parent.parent
+            root = mobile_root(history_root)
+        else:
+            return None
+        location = history_location(identity, protected, root)
+        if location is None or location[0] == LOCAL:
+            return None
+    except Exception:
+        return None
+    return lambda path: remember_history(location, history_root, path, INDEX)
+
+
+def index_count(folder):
+    return len(_manifest(Path(folder), INDEX))
+
+
+def delete_index_files(root, history_root, folder):
+    """Delete a connection's sealed name index; it is rebuilt when next browsed."""
+    folder = Path(folder)
+    if not _inside(root, folder):
+        raise ValueError('That saved data is not in the Location Data folder.')
+    history_root = Path(history_root)
+    with _history_lock:
+        files = _manifest(folder, INDEX)
+        for name in files:
+            path = history_root / name
+            for candidate in (path, path.with_name(path.name + '-wal'), path.with_name(path.name + '-shm')):
+                if candidate.is_symlink() or any(part.is_symlink() for part in candidate.parents
+                                                 if part.is_relative_to(history_root)):
+                    continue
+                try:
+                    candidate.unlink()
+                except FileNotFoundError:
+                    pass
+                except OSError:
+                    continue  # In use; it is retried on the next delete.
+        kept = [name for name in files if (history_root / name).exists()]
+        _write_json(folder / INDEX, dict(version=1, files=kept))
+        _registered.difference_update({(str(folder), name) for name in files if name not in kept})

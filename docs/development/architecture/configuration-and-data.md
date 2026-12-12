@@ -119,8 +119,12 @@ Recent files and favourites are matched by their plain `source` (`row_matches`:
 `download` are Other). `delete_lists` rewrites the plain lists. Session-only
 encrypted lists (`DocumentCatalog/*.zip`, desktop `DocumentRecent/*.zip`, mobile
 `CredentialDocumentLists/*/*.zip`) are listed together and deleted as files.
-`summary` merges graphs, history and lists into one row per location for the
-settings pages, and `delete_saved` deletes the chosen kinds.
+LocalCrypt's sealed name index (`LocalCryptNames/records/*/*.zip` and
+`copies/*.sqlite3`) is attributed the same way: `DirectoryIndex._track` calls
+`index_tracker`, which lists written files in the connection folder's `index.json`.
+`delete_index_files` removes them, with SQLite `-wal`/`-shm` siblings, and needs no
+key. `summary` merges graphs, history, lists and index parts into one row per
+location for the settings pages, and `delete_saved` deletes the chosen kinds.
 
 `entries`, `delete`, `delete_all_graphs` and `summary` back **Settings → Saved data
 & caches**, which also holds the former Reader history controls.

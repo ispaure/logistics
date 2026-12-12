@@ -39,6 +39,19 @@ class DirectoryIndex:
         self.rows, self.lock = OrderedDict(), RLock()
         self._batch_work = local()
         self.closed = False
+        self._tracker = None
+
+    def _track(self, path):
+        """List a written index file under its connection, for Settings to delete."""
+        if self.folder is None:
+            return
+        try:
+            if self._tracker is None:
+                from services.location_data import index_tracker
+                self._tracker = index_tracker(self.provider, self.folder) or (lambda path: None)
+            self._tracker(path)
+        except Exception:
+            pass
 
     def close(self):
         with self.lock:
@@ -88,6 +101,7 @@ class DirectoryIndex:
                 from .cache_batches import EncryptedNameBatches
                 work['store'] = EncryptedNameBatches(copies / f'{key}.sqlite3', self.cipher,
                                                     lambda: self._check(work['cancelled']))
+                self._track(copies / f'{key}.sqlite3')
             except (OSError, ValueError, RuntimeError):
                 pass
         return work['store']
@@ -247,6 +261,7 @@ class DirectoryIndex:
             self._check(cancelled)
             file.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
             atomic_write_bytes(file, sealed, validate=lambda: self._check(cancelled))
+            self._track(file)
             self._trim_bucket(file)
         except (OSError, ValueError, RuntimeError):
             pass  # A disposable cache can always be rebuilt from the provider.

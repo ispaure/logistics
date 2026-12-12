@@ -20,7 +20,7 @@ INTRO = ('Logistics saves library graphs, a file index and reading history so lo
          'Deleting them never changes your files. Locked locations can be cleared without their password.')
 
 CHOICES = (('graphs', 'Saved graph'), ('positions', 'Reading positions'), ('bookmarks', 'Bookmarks'),
-           ('recent', 'Recent files'), ('favourites', 'Favourites'))
+           ('recent', 'Recent files'), ('favourites', 'Favourites'), ('indexes', 'File name index'))
 SESSION, OLDER = 'session-lists', 'older'
 
 

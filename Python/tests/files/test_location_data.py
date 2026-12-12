@@ -343,3 +343,40 @@ class ReadingHistoryLocationTests(unittest.TestCase):
         data.delete_all_graphs(self.root)
         self.assertFalse(library.folder.exists())
         self.assertEqual(self.item(data.LOCAL).positions, 1)
+
+
+class LocalCryptIndexLocationTests(unittest.TestCase):
+    """A LocalCrypt connection's sealed name index is listed and deleted with it."""
+
+    def test_index_files_are_tracked_per_connection_and_deleted_without_a_key(self):
+        with TemporaryDirectory() as directory:
+            private = Path(directory).resolve()
+            root = data.mobile_root(private)
+            index = private / 'Cache' / 'LocalCryptNames'
+            record = index / 'records' / 'ab' / ('ab' + 'c' * 62 + '.zip')
+            copies = index / 'copies' / ('d' * 64 + '.sqlite3')
+            for path in (record, copies, copies.with_name(copies.name + '-wal')):
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_bytes(b'sealed')
+            data.forget_history()
+            identity = ('protected', 'authority', ('crypt', 'ns'), 'Vault', '.')
+            with patch('services.documents.progress_identity.progress_source',
+                       return_value=(identity, object(), '.')), \
+                    patch.object(data, '_is_localcrypt', return_value=True):
+                track = data.index_tracker(object(), index)
+            self.assertIsNotNone(track)
+            track(record)
+            track(copies)
+            track(index / 'unexpected.txt')
+            item, = data.summary(root, private, mobile=True)
+            self.assertEqual((item.kind, item.label, item.indexes), (data.LOCALCRYPT, 'Vault', 2))
+            self.assertNotIn('Vault', (item.folder / data.INDEX).read_text())
+            data.delete_saved(root, private, item, mobile=True)
+            self.assertFalse(record.exists() or copies.exists() or copies.with_name(copies.name + '-wal').exists())
+            self.assertEqual(data.entries(root), [], 'The emptied connection folder is removed')
+
+    def test_ordinary_folders_are_not_tracked_as_crypt_indexes(self):
+        with TemporaryDirectory() as directory:
+            with patch('services.documents.progress_identity.progress_source',
+                       return_value=(('local', 'absolute', '/x'), None, '.')):
+                self.assertIsNone(data.index_tracker(object(), Path(directory) / 'Cache' / 'LocalCryptNames'))

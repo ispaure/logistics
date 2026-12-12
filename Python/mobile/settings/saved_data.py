@@ -23,7 +23,7 @@ from .forms import SettingsLabel
 
 TITLE = 'Saved data & caches'
 CHOICES = (('graphs', 'Saved graph'), ('positions', 'Reading positions'), ('bookmarks', 'Bookmarks'),
-           ('recent', 'Recent files'), ('favourites', 'Favourites'))
+           ('recent', 'Recent files'), ('favourites', 'Favourites'), ('indexes', 'File name index'))
 _show_older = {}
 
 

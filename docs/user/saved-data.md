@@ -30,7 +30,8 @@ On desktop, open **Settings → Saved data & caches**:
 
 - **By location** lists each location and what it keeps. Select one or more and
   choose **Delete selected…**, then tick what to delete: saved graph, reading
-  positions, bookmarks, recent files or favourites. Bookmarks and favourites stay
+  positions, bookmarks, recent files, favourites or, for LocalCrypt, its encrypted
+  file name index. Bookmarks and favourites stay
   unless you tick them. **Delete all graphs…** removes every saved graph.
 - **Session-only recent and favourites** appears when session-only connections
   have encrypted lists. Deleting them needs no password.
