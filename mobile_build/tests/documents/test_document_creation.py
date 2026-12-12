@@ -308,7 +308,9 @@ class DocumentCreationTests(unittest.TestCase):
         self.assertNotIn(picker.creation_formats.cards, picker.name_view.children)
         self.assertTrue(picker.creation_formats.tabbed)
         self.assertEqual([' '.join(button.text.split()) for button in picker.creation_formats.tab_buttons.values()],
-                         ['Text', 'Markdown', 'reMarkable Notebook'])
+                         ['Text', 'Markdown', 'reMarkable Notebook', 'Canvas', 'Better Canvas', 'Base'])
+        # Six formats sit in two rows of three, so no label breaks mid-word.
+        self.assertEqual([len(row.children) for row in picker.creation_formats.tab_rows], [3, 3])
         self.assertIn(name, picker.name_view.children)
         self.assertNotIn(picker.save_as_storage, picker.name_panel.children)
         self.assertIs(picker.name_form.content, picker.name_view)

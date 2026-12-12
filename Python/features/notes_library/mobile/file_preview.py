@@ -106,8 +106,9 @@ class LibraryFilePreview:
             if self.typing is None:
                 self.showing = index + 1
                 self.number.value = index + 1
-            self.previous.enabled = index > 0
-            self.following.enabled = index + 1 < self.preview.count
+        # Also on the first page shown, when the index has not changed.
+        self.previous.enabled = index > 0
+        self.following.enabled = index + 1 < self.preview.count
 
     def typed(self, widget):
         # Go to a typed page once typing pauses, so "12" does not stop at 1.

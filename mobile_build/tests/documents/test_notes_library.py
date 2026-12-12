@@ -513,7 +513,8 @@ class NotesLibraryTests(unittest.TestCase):
                         release.set()
                         await task
                 self.assertFalse(pdf.pages)
-                self.assertEqual(pdf.js.await_count, 2)
+                # Showing the zoom pill, then the two geometry reads.
+                self.assertEqual(pdf.js.await_count, 3)
                 owner.dispose()
         self.run_async(exercise())
 

@@ -111,6 +111,7 @@ class CreationFormats:
     tab_titles = {'txt': 'Text', 'md': 'Markdown', 'rmdoc': 'reMarkable Notebook',
                   'canvas': 'Canvas', 'bettercanvas': 'Better Canvas', 'base': 'Base'}
     tab_weights = {'txt': 1, 'md': 1.65, 'rmdoc': 2.6, 'canvas': 1.4, 'bettercanvas': 2.2, 'base': 1}
+    TAB_ROW = 3
     summaries = {'txt': 'Plain text', 'md': 'Markdown', 'rmdoc': 'Remarkable',
                  'canvas': 'Canvas', 'bettercanvas': 'Better Canvas', 'base': 'Base'}
 
@@ -129,8 +130,9 @@ class CreationFormats:
         self.cards = toga.Box(style=Pack(direction=COLUMN, margin_top=8))
         self.buttons = {}
         self.tab_buttons = {}
-        self.tabs = toga.Box(style=Pack(direction=ROW, align_items='center', height=52,
-            margin_left=12, margin_right=12))
+        # Tabs sit in rows of TAB_ROW so labels never break mid-word on a phone.
+        self.tabs = toga.Box(style=Pack(direction=COLUMN, height=52, margin_left=12, margin_right=12))
+        self.tab_rows = []
         self.label = toga.Label('Format', style=Pack(font_size=13, margin_top=16, margin_bottom=8))
         from .appearance import described_button
         for title, extension in picker.creation_choices:
@@ -143,7 +145,10 @@ class CreationFormats:
             self.buttons[title] = button
             tab = toga.Button(self.tab_titles[extension], on_press=select,
                 style=Pack(flex=self.tab_weights[extension], height=48, font_size=13, margin=2))
-            self.tabs.add(tab)
+            if not self.tab_rows or len(self.tab_rows[-1].children) == self.TAB_ROW:
+                self.tab_rows.append(toga.Box(style=Pack(direction=ROW, align_items='center')))
+                self.tabs.add(self.tab_rows[-1])
+            self.tab_rows[-1].add(tab)
             self.tab_buttons[title] = tab
         self.update()
 
@@ -229,16 +234,21 @@ class CreationFormats:
         mount(view, self.label, None if compact or self.tabbed else format_index)
         mount(view, self.cards, None if compact or self.tabbed else format_index + 1)
         if self.tabbed:
-            total = sum(self.tab_weights[ext] for _, ext in self.picker.creation_choices)
-            for label, extension in self.picker.creation_choices:
-                self.fit_tab(self.tab_buttons[label], extension,
-                             max(44, (width - 24) * self.tab_weights[extension] / total - 4))
+            choices = self.picker.creation_choices
+            for start in range(0, len(choices), self.TAB_ROW):
+                row = choices[start:start + self.TAB_ROW]
+                total = sum(self.tab_weights[ext] for _, ext in row)
+                for label, extension in row:
+                    self.fit_tab(self.tab_buttons[label], extension,
+                                 max(44, (width - 24) * self.tab_weights[extension] / total - 4))
             height = max(getattr(button, '_creation_tab_height', button.style.height if '\n' in button.text else 44)
                          for button in self.tab_buttons.values())
             for button in self.tab_buttons.values():
                 button.style.height = height
                 button.style.margin_top = button.style.margin_bottom = 0 if short else 2
-            self.tabs.style.height = height + (0 if short else 4)
+            for row in self.tab_rows:
+                row.style.height = height + (0 if short else 4)
+            self.tabs.style.height = (height + (0 if short else 4)) * len(self.tab_rows)
 
     def expand(self, widget=None, **kwargs):
         if self.picker.cloud_busy:
