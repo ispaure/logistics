@@ -172,6 +172,18 @@ verified tablet. Workspaces uses these settings to connect without asking.
 The tablet needs only Notebooks turned on, not rclone. See
 [setting up your tablets](../../features/notebooks/user_mobile/user_mobile.md#set-up-your-tablets).
 
+## Saved data and caches
+
+Open **Settings → Reset → Saved data & caches** to see what Logistics keeps for each
+location (**On this device**, **LocalCrypt** and **Other locations**): saved
+graphs, reading positions, bookmarks, recent files and favourites. **Delete…**
+beside a location opens switches for what to delete; no password is needed, even
+for a locked location. **Show older saved data** reveals reading history from an
+earlier version that is not sorted by location yet. The page also holds the
+reading history and playlist controls, and **Delete all saved data…**. Files,
+settings, bookmarks, favourites and credentials are kept unless you choose them.
+See [saved data and caches](../../user/saved-data.md).
+
 ## Erase all app data
 
 To reset the entire app, finish active work, close other Logistics windows
@@ -216,9 +228,11 @@ stops its playback.
 
 Open **Settings → Reset** and choose the scope to clear.
 
-- **Reader history** clears saved reading/video positions or recent-file lists
-  separately. Files are kept. See [reader history](../../user/reader-history.md).
-- **Notes Library playlists** offers **Delete a playlist…** for a chosen playlist
+- **Saved data & caches** holds reader history: it clears saved reading/video
+  positions or recent-file lists, for one location or all of them. Files are kept.
+  See [saved data and caches](../../user/saved-data.md) and
+  [reader history](../../user/reader-history.md).
+- On that page, **Notes Library playlists** offers **Delete a playlist…** for a chosen playlist
   and its saved playback position. Unlock protected storage to list its playlists.
   **Clear locked playlists…** removes records whose credentials are locked or
   unreadable. Both keep source notes; clearing locked records keeps readable playlists.

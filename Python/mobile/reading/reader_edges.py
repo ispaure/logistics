@@ -134,6 +134,63 @@ def layout_notebook_rail(web, container, left, right):
     blur.maskView = mask_view
 
 
+def embedded_graph(view, depth=0):
+    """The edge-to-edge canvas (graph, Canvas or Better Canvas) a library shows
+    in its article pane, if any."""
+    if (getattr(view, '_graph_canvas', False) and getattr(view, '_graph_embedded', False)) or getattr(
+            view, '_edge_canvas_embedded', False):
+        return view if view.children else None
+    if depth > 12:
+        return None
+    for child in getattr(view, 'children', ()):
+        found = embedded_graph(child, depth + 1)
+        if found is not None:
+            return found
+    return None
+
+
+def graph_canvas_edges(view, container, edge, window):
+    """Extend an embedded graph to the display edges beside the rail and below.
+
+    Only the side touching the rail extends; a visible Files pane keeps its
+    place. The rail area gets the same progressive native blur as notebooks,
+    and the page keeps its controls clear of the rail and Home indicator.
+    """
+    from math import ceil
+    from ..ios_content_background import reduce_transparency
+    web = view.children[0]
+    native = container.native
+    frame = web._impl.native.convertRect(web._impl.native.bounds, toView=native)
+    width = float(native.bounds.size.width)
+    # Measure the resting frame, before this function's own negative margins.
+    x = float(frame.origin.x) - web.style.margin_left
+    right_edge = x + float(frame.size.width) + web.style.margin_left + web.style.margin_right
+    opaque = reduce_transparency()
+    left = ceil(max(0, x)) if edge == 1 and x <= float(container.left_inset) + 1 else 0
+    right = ceil(max(0, width - right_edge)) if edge == 2 and width - right_edge <= float(container.right_inset) + 1 else 0
+    if opaque:
+        left = right = 0
+    if left or right:
+        layout_notebook_rail(web, container, left, right)
+    else:
+        clear_notebook_rail(web)
+    changed = (web.style.margin_left, web.style.margin_right) != (-left, -right)
+    if changed:
+        web.style.margin_left, web.style.margin_right = -left, -right
+    canvas = web._impl.native
+    canvas_frame = canvas.convertRect(canvas.bounds, toView=window)
+    safe_bottom = float(window.bounds.size.height - window.safeAreaInsets.bottom)
+    bottom = remaining_clearance(float(canvas_frame.origin.y + canvas_frame.size.height), safe_bottom)
+    # Native material covers the rail, so the page draws no blur of its own.
+    insets = (left, right, 0, ceil(bottom), 0, 0, opaque)
+    if insets != getattr(view, '_graph_viewport_insets', None):
+        view._graph_viewport_insets = insets
+        apply = getattr(view, '_edge_insets', None)
+        if apply is not None:
+            apply(insets)
+    return changed
+
+
 def extend_graph_canvas(container):
     """Give graph pixels the entire leaf while keeping controls inside the safe area."""
     if container.content is None:
@@ -236,6 +293,11 @@ def compact_apple_reader(container, *, notebook=None):
     if notebook:
         extension = home
         changed = notebook_canvas_edges(view, container, edge, window) or changed
+    graph = embedded_graph(root)
+    if graph is not None:
+        # Like a notebook, the graph draws beneath the Home indicator and rail.
+        extension = home
+        changed = graph_canvas_edges(graph, container, edge, window) or changed
     bottom = max(0, original_bottom - extension) if 0 < original_bottom <= home else original_bottom
     if container.bottom_inset != bottom:
         container.bottom_inset = bottom

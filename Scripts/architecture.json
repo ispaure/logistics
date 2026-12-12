@@ -808,18 +808,6 @@
       "scope": "FilePens.save",
       "operation": "raw-call:commonUtils.persistence.atomic_write_json",
       "reason": "Saves the board pens. App preference file outside any library; never document content or private storage."
-    },
-    {
-      "module": "features.notes_library.graph_cache",
-      "scope": "GraphCache.load",
-      "operation": "raw-method:read_bytes",
-      "reason": "Reads the disposable library graph cache from the user cache folder (ordinary local libraries only); rebuilt when missing."
-    },
-    {
-      "module": "features.notes_library.graph_cache",
-      "scope": "GraphCache.save",
-      "operation": "raw-call:commonUtils.persistence.atomic_write_bytes",
-      "reason": "Writes the disposable library graph cache to the user cache folder (ordinary local libraries only); never document content."
     }
   ]
 }

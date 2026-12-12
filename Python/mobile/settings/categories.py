@@ -139,11 +139,12 @@ class SettingsCategories:
     def reset(self):
         app = self.app
         box = self.category('Reset')
-        box.add(SettingsLabel('Reader history', style=Pack(font_weight='bold', margin_top=16)))
-        from .reader_history import controls as history_controls
-        history_controls(app, box)
-        from .playlists import controls as playlist_controls
-        playlist_controls(app, box)
+        box.add(SettingsLabel('Saved data', style=Pack(font_weight='bold', margin_top=16)))
+        from .saved_data import TITLE as saved_data_title, show as show_saved_data
+        box.add(page_button(saved_data_title, on_press=lambda widget, **kw: show_saved_data(app),
+                            style=Pack(height=48)))
+        box.add(SettingsLabel('Reading positions, bookmarks, recent files, favourites, playlists and library graphs. '
+                              'Delete them per location or all at once.'))
         box.add(SettingsLabel('Cached documents', style=Pack(font_weight='bold', margin_top=16)))
         box.add(page_button('Clear cached documents', on_press=app.show_saved_files,
                             style=Pack(height=48)))

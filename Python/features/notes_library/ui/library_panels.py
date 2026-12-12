@@ -470,14 +470,25 @@ class LibraryPanels(LibraryConnections):
         if self.library is None or self.progress.busy or self.locked:
             return
         item = tree.itemAt(point)
-        if item is None:
+        creates = tree is getattr(self, 'tree', None) and hasattr(self, 'add_create_actions')
+        if item is None or item.data(0, qt.Qt.ItemDataRole.UserRole)[0] == self.library.root:
+            # Empty space or the root: create at the top of the library.
+            if not creates:
+                return
+            tree.setCurrentItem(item)
+            if item is None:
+                tree.clearSelection()
+            menu = qt.QMenu(self)
+            self.add_create_actions(menu)
+            if not menu.isEmpty():
+                menu.exec(tree.viewport().mapToGlobal(point))
             return
         tree.setCurrentItem(item)
         path, directory = item.data(0, qt.Qt.ItemDataRole.UserRole)
-        if path == self.library.root:
-            self.viewer.status.setText('The library root is a drop destination. Select one of its files or folders for actions.')
-            return
         menu = qt.QMenu(self)
+        if directory and creates:
+            self.add_create_actions(menu)
+            menu.addSeparator()
         try:
             playlist_note = self.library.playlist_note(path)
         except (OSError, ValueError):

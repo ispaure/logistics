@@ -91,6 +91,8 @@ class NotesHost:
     hold_document: Callable = lambda provider, path, **options: lambda: None
     # The app preferences (values/save), for per-device choices such as saved board pens.
     preferences: Callable = lambda: None
+    # (Location Data folder, app) for the graph cache; False saves nothing.
+    graph_cache: Callable = lambda: (False, None)
 
 
 from .library_file_forms import LibraryFileForms

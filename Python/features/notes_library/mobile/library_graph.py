@@ -28,6 +28,9 @@ class MobileGraph:
         )
         self.view = toga.Box(children=[self.web], style=Pack(direction=COLUMN, flex=1))
         self.view._graph_canvas = True
+        # Shown inside the library's article pane; iOS extends it to the
+        # display edges beside the rail and below the Home indicator.
+        self.view._graph_embedded = True
         self.view.page_swipes_at_edges = True
         icon_button = owner.host.presentation.icon_button
         self.panel = ""
@@ -73,7 +76,8 @@ class MobileGraph:
         article.add(self.view)
         owner.graph = self
         owner.sidebar.show_detail()
-        self.feed = GraphFeed(owner.library, owner.host.folder_visible)
+        cache_root, app = owner.host.graph_cache()
+        self.feed = GraphFeed(owner.library, owner.host.folder_visible, cache_root=cache_root, app=app)
         html = graph_html(
             self.feed.token,
             owner.path,

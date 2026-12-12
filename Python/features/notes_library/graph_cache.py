@@ -2,16 +2,15 @@
 
 The graph's slow part is reading every note to find its links, tags and
 properties. ConnectionIndex already keeps that metadata in memory, keyed by
-each file's revision. This cache saves it, and the last settled node
-positions, in the app's private cache folder. On the next open the index is
-seeded from it: unchanged files reuse their saved metadata and only changed
-files are read again, because a changed file has a different revision. The
-graph also starts in its previous arrangement instead of a fresh layout.
+each file's revision. This cache saves it, the graph rows last shown and the
+last settled node positions. On the next open the saved graph is drawn at
+once, the index is seeded so only changed files are read again, and the
+fresh scan then sends just what changed.
 
-The cache lives outside the library, so it never adds files to a synced vault
-or needs write access there. Encrypted or credential-protected libraries are
-not cached, since saving their metadata would put note names, links and
-properties on disk in plain form. Shared by desktop and mobile.
+The cache lives in Location Data (services.location_data), never inside the
+library, so it adds nothing to a synced vault. Encrypted and credential
+locations are sealed with their credential key, like their directory index;
+when no key is available nothing is saved. Shared by desktop and mobile.
 """
 
 # AUTHORSHIP INFORMATION
@@ -23,11 +22,10 @@ __maintainer__ = "Marc-André Voyer"
 __email__ = "marcandre.voyer@gmail.com"
 __status__ = "Production"
 
-from hashlib import sha256
 import json
 import zlib
 
-VERSION = 1
+VERSION = 2
 # Bound the saved file; a larger library keeps its most recent metadata only.
 MAX_BYTES = 24 * 1024 * 1024
 
@@ -73,55 +71,57 @@ def _decode(value):
     return value
 
 
-def cache_path(library):
-    """Return this library's cache file, or None when it must not be cached."""
-    try:
-        from commonUtils.filesystem.storage import cache_directory
-        from services.documents.progress_identity import progress_source
-        identity, protected, _ = progress_source(library.provider, library.root or ".")
-    except Exception:
-        return None
-    if protected is not None or not identity or identity[0] != "local":
-        return None
-    key = sha256(json.dumps(identity, default=str).encode()).hexdigest()
-    try:
-        return cache_directory() / "NotesGraph" / (key + ".json.z")
-    except Exception:
-        return None
-
-
 class GraphCache:
     """Load once when the graph opens; save from the graph's worker thread."""
 
-    def __init__(self, library):
+    NAME = "graph.z"
+
+    def __init__(self, library, *, root=None, app=None):
+        from services.location_data import default_root, locate
         self.library = library
-        self.path = cache_path(library)
-        self.positions = {}
+        self.positions, self.rows, self.ignores = {}, [], None
+        self.location = None
+        if root is False:
+            return  # The host keeps no graph cache.
+        try:
+            self.location = locate(library.provider, library.root, root=root or default_root(), app=app)
+        except Exception:
+            self.location = None
 
     def load(self):
         """Seed the connection index; return saved positions (id -> [x, y])."""
-        if self.path is None:
+        if self.location is None:
             return {}
         try:
-            data = json.loads(zlib.decompress(self.path.read_bytes()))
-            if data.get("version") != VERSION or data.get("root") != self.library.root:
+            raw = self.location.read(self.NAME)
+            if raw is None:
+                return {}
+            data = json.loads(zlib.decompress(raw))
+            if data.get("version") not in (1, VERSION) or data.get("root") != self.library.root:
                 return {}
             rows = [(path, _decode(revision), _decode(value))
                     for path, revision, value in data.get("notes", ())]
             positions = {key: value for key, value in data.get("positions", {}).items()
                          if isinstance(value, list) and len(value) == 2
                          and all(isinstance(v, (int, float)) for v in value)}
-        except (OSError, ValueError, TypeError, zlib.error):
+            shown = [row for row in data.get("rows", ()) if isinstance(row, dict) and isinstance(row.get("id"), str)]
+            ignores = data.get("ignores")
+        except (OSError, ValueError, TypeError, zlib.error, PermissionError):
             return {}
         self.library.connection_index.seed(rows)
-        self.positions = positions
+        self.positions, self.rows = positions, shown
+        self.ignores = ignores if isinstance(ignores, list) else None
         return positions
 
-    def save(self, *, positions=None):
-        if self.path is None:
+    def save(self, *, positions=None, rows=None, ignores=None):
+        if self.location is None:
             return
         if positions is not None:
             self.positions = positions
+        if rows is not None:
+            self.rows = rows
+        if ignores is not None:
+            self.ignores = ignores
         notes = []
         for path, revision, value in self.library.connection_index.export():
             try:
@@ -129,12 +129,14 @@ class GraphCache:
             except _Unsupported:
                 continue
         data = json.dumps(dict(version=VERSION, root=self.library.root, notes=notes,
-                               positions=self.positions), separators=(",", ":")).encode()
+                               positions=self.positions, rows=self.rows, ignores=self.ignores),
+                          separators=(",", ":"), default=str).encode()
         if len(data) > MAX_BYTES:
-            return
+            data = json.dumps(dict(version=VERSION, root=self.library.root, notes=notes,
+                                   positions=self.positions), separators=(",", ":")).encode()
+            if len(data) > MAX_BYTES:
+                return
         try:
-            from commonUtils.persistence import atomic_write_bytes
-            self.path.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
-            atomic_write_bytes(self.path, zlib.compress(data, 6), file_mode=0o600)
-        except OSError:
+            self.location.write(self.NAME, zlib.compress(data, 6))
+        except (OSError, ValueError, PermissionError, RuntimeError):
             pass  # A cache is optional; the next open reads the library again.

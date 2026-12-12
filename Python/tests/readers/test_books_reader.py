@@ -579,7 +579,10 @@ class ReaderTests(QtTestCase):
         window.editor.fields['title'].setText('Edited without reader')
         window.editor._accept()
         self.wait_idle(window)
-        self.assertEqual(EPUBBook(self.path).title, 'Edited without reader')
+        # A failed save keeps the window open with its error in the status.
+        title = EPUBBook(self.path).title
+        if title != 'Edited without reader':
+            self.fail(f'Metadata was not saved: {window.status.text()}')
         self.assertTrue((self.folder / 'book.epub.bak').is_file())
         self.app.sendPostedEvents(None, qt.QEvent.Type.DeferredDelete)
         self.assertEqual(controller.windows, [])

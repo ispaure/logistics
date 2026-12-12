@@ -61,7 +61,9 @@ def clear_saved_positions(root, *, mobile=False):
     root = Path(root)
     with _io_lock:
         clear_positions(root)
-        owners = ("Video",) if mobile else ("Video", "Books", "Comics")
+        from services.location_data import forget_history
+        forget_history()
+        owners =("Video",) if mobile else ("Video", "Books", "Comics")
         for owner in owners:
             directory = root / owner
             if directory.is_symlink():

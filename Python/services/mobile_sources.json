@@ -69,6 +69,7 @@
     "folders/policy.py",
     "identifiers.py",
     "license_inventory.py",
+    "location_data.py",
     "mobile_features.py",
     "mobile_presentation.py",
     "mobile_prompts.py",

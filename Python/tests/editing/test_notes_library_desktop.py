@@ -744,6 +744,43 @@ class NotesLibraryDesktopTests(QtTestCase):
             self.assertFalse(window.split.isCollapsible(0))
             window.close()
 
+    def test_right_click_empty_sidebar_offers_folder_and_document_types(self):
+        with self.temporary_directory() as directory:
+            root = Path(directory)
+            (root / 'Projects').mkdir()
+            (root / 'Projects' / 'Plan.md').write_text('# Plan')
+            window = self.open_library(root)
+            menus = []
+
+            class Menu(qt.QMenu):
+                def exec(self, *args):
+                    menus.append(self)
+            created = []
+            with patch.object(qt, 'QMenu', Menu), \
+                    patch.object(window, 'new_entry', lambda **kwargs: created.append(
+                        (kwargs, window.selected_parent()))):
+                window.tree.setCurrentItem(window.items['Projects'])
+                empty = window.tree.viewport().rect().bottomLeft() - qt.QPoint(-4, 4)
+                self.assertIsNone(window.tree.itemAt(empty))
+                window.file_actions(window.tree, empty)
+                menu = menus[-1]
+                titles = [action.text() for action in menu.actions()]
+                self.assertEqual(titles, ['New folder…', 'New document'])
+                types = [action.text() for action in menu.actions()[1].menu().actions()]
+                self.assertEqual(types, ['Remarkable Document', 'Markdown', 'Canvas', 'Better Canvas', 'Base', 'Kanban'])
+                menu.actions()[1].menu().actions()[3].trigger()
+                menu.actions()[0].trigger()
+                self.assertEqual(created, [(dict(extension='bettercanvas'), window.library.root),
+                                           (dict(folder=True), window.library.root)])
+                # A folder's own menu creates inside it, before its other actions.
+                window.file_actions(window.tree, window.tree.visualItemRect(window.items['Projects']).center())
+                folder_titles = [action.text() for action in menus[-1].actions()]
+                self.assertEqual(folder_titles[:2], ['New folder…', 'New document'])
+                self.assertIn('Rename…', folder_titles)
+                menus[-1].actions()[0].trigger()
+                self.assertEqual(created[-1], (dict(folder=True), 'Projects'))
+            window.close()
+
     def test_miscellaneous_files_are_visible_and_open_inside_library(self):
         with self.temporary_directory() as directory:
             root = Path(directory)

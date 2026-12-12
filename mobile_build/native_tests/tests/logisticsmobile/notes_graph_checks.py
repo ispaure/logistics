@@ -207,16 +207,32 @@ async def check_notes_graph(probe, owner, root, evidence):
             if layout["viewportWidth"] >= 410:
                 assert abs(layout["countCenter"] - layout["viewportWidth"] / 2) < 3, layout
             if probe._is_apple():
-                from mobile.fold_layout import is_iphone_duo
                 from mobile.screen_privacy import native_value
                 native = graph.web._impl.native
                 window = native_value(native, 'window')
                 frame = native.convertRect(native.bounds, toView=window)
                 result["native_viewport"] = [float(frame.origin.x), float(frame.origin.y),
                     float(frame.size.width), float(frame.size.height)]
-                if is_iphone_duo():
-                    assert abs(float(frame.origin.y) + float(frame.size.height)
-                               - float(window.bounds.size.height)) < 2, result["native_viewport"]
+                # The graph draws below the Home indicator on every device.
+                assert abs(float(frame.origin.y) + float(frame.size.height)
+                           - float(window.bounds.size.height)) < 2, result["native_viewport"]
+                from mobile.ios_toolbar import vertical_edge
+                from mobile.ios_content_background import reduce_transparency
+                controller = getattr(graph.view._impl.container, 'controller', None) if graph.view._impl.container else None
+                edge = vertical_edge(controller)
+                result["rail_edge"] = edge
+                if edge in (1, 2) and not reduce_transparency() and not owner.sidebar.expanded:
+                    # Beside a side rail the canvas reaches the display edge
+                    # under a progressive native blur.
+                    if edge == 1:
+                        assert abs(float(frame.origin.x)) < 2, result["native_viewport"]
+                    else:
+                        assert abs(float(frame.origin.x) + float(frame.size.width)
+                                   - float(window.bounds.size.width)) < 2, result["native_viewport"]
+                    blur = getattr(graph.web, '_notebook_rail_binding', None)
+                    assert blur is not None, 'No rail blur'
+                    result["rail_blur"] = [float(blur[0].frame.size.width), float(blur[0].frame.size.height)]
+                    assert result["rail_blur"][0] > 0, result["rail_blur"]
                 app = graph.view.app
                 navigation = app.native_host.adapter.navigation_for(app.native_host.state.destination)
                 assert navigation.isNavigationBarHidden()

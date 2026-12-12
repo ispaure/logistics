@@ -1,0 +1,835 @@
+"""Private data that Logistics keeps per location, in one orderly folder.
+
+Layout, under ``Location Data`` in the app's private folder::
+
+    Local/<library>/                 ordinary files on this device or computer
+    LocalCrypt/<connection>/<library>/
+    Other/<connection>/<library>/    remotes and other credential locations
+
+``Local`` folders hold plain files and a ``location.json`` with the folder's
+path, for the settings page. Protected folders are sealed with the same
+credential key that encrypts their directory index and reader history, so a
+note name, link or property never reaches disk in plain form. Their
+``connection.json`` names only the connection, as the LocalCrypt folders do.
+Without an available key (a locked or session-only source that has no saved
+key) nothing is written.
+
+Desktop roots follow each platform's application data folder; mobile passes
+its own private folder. The graph cache is the first owner; others can add
+files beside it.
+"""
+
+# AUTHORSHIP INFORMATION
+
+__author__ = "Marc-André Voyer"
+__copyright__ = "Copyright (C) 2026, Marc-André Voyer"
+__license__ = "MIT License"
+__maintainer__ = "Marc-André Voyer"
+__email__ = "marcandre.voyer@gmail.com"
+__status__ = "Production"
+
+from dataclasses import dataclass, field
+from hashlib import sha256
+import json
+import os
+from pathlib import Path, PurePosixPath
+import re
+import shutil
+import sys
+import time
+
+from commonUtils.persistence import atomic_write_bytes
+
+FOLDER = 'Location Data'
+LOCAL, LOCALCRYPT, OTHER = 'Local', 'LocalCrypt', 'Other'
+KINDS = (LOCAL, LOCALCRYPT, OTHER)
+KIND_TITLES = {LOCAL: 'On this device', LOCALCRYPT: 'LocalCrypt', OTHER: 'Other locations'}
+_KEY = re.compile(r'[0-9a-f]{64}\Z')
+# The credential cipher seals at most 128 KiB; leave room for its envelope.
+PART_BYTES = 120 * 1024
+MAX_PARTS = 256
+
+
+def default_root():
+    """This computer's Location Data folder (mobile passes its private root)."""
+    configured = os.environ.get('COMMONUTILS_STORAGE_ROOT')
+    if configured:
+        return Path(configured) / FOLDER
+    if sys.platform == 'darwin':
+        base = Path.home() / 'Library' / 'Application Support' / 'Logistics'
+    elif sys.platform == 'win32':
+        base = Path(os.environ.get('LOCALAPPDATA') or Path.home() / 'AppData' / 'Local') / 'Logistics'
+    else:
+        data = Path(os.environ.get('XDG_DATA_HOME') or Path.home() / '.local' / 'share')
+        base = (data if data.is_absolute() else Path.home() / '.local' / 'share') / 'logistics'
+    return base / FOLDER
+
+
+def mobile_root(private_root):
+    return Path(private_root) / FOLDER
+
+
+def key_of(value):
+    return sha256(json.dumps(value, default=str).encode()).hexdigest()
+
+
+def _is_localcrypt(provider):
+    from services.documents.credential_state import sources
+    return any('.localcrypt.' in type(source).__module__ + '.' for source in sources(provider))
+
+
+@dataclass
+class Location:
+    kind: str
+    folder: Path
+    label: str
+    cipher: object = None
+    connection: Path | None = None
+    meta: dict = field(default_factory=dict)
+
+    @property
+    def protected(self):
+        return self.kind != LOCAL
+
+    def prepare(self):
+        """Create the folder and its plain description."""
+        _private_folder(self.folder)
+        if self.kind == LOCAL:
+            _write_json(self.folder / 'location.json', dict(kind=LOCAL, label=self.label))
+        else:
+            _write_json(self.connection / 'connection.json', dict(kind=self.kind, label=self.label))
+
+    def write(self, name, data):
+        """Save ``data`` (bytes) as ``name``; sealed in parts when protected."""
+        self.prepare()
+        if not self.protected:
+            atomic_write_bytes(self.folder / name, data, file_mode=0o600)
+            return
+        parts = [data[start:start + PART_BYTES] for start in range(0, len(data), PART_BYTES)] or [b'']
+        if len(parts) > MAX_PARTS:
+            raise ValueError('Location data is too large to seal.')
+        generation = os.urandom(8).hex()
+        stem = PurePosixPath(name).stem
+        for number, part in enumerate(parts):
+            atomic_write_bytes(self.folder / f'{stem}-{generation}-{number}.zip',
+                               self.cipher.transform(part), file_mode=0o600)
+        header = json.dumps(dict(version=1, generation=generation, parts=len(parts),
+                                 sha256=sha256(data).hexdigest())).encode()
+        atomic_write_bytes(self.folder / f'{stem}.zip', self.cipher.transform(header), file_mode=0o600)
+        for stale in self.folder.glob(f'{stem}-*-*.zip'):
+            if not stale.name.startswith(f'{stem}-{generation}-'):
+                stale.unlink(missing_ok=True)
+
+    def read(self, name):
+        """Return saved bytes, or None when absent; sealed data is verified."""
+        if not self.protected:
+            path = self.folder / name
+            if path.is_symlink():
+                return None
+            try:
+                return path.read_bytes()
+            except FileNotFoundError:
+                return None
+        stem = PurePosixPath(name).stem
+        try:
+            header = json.loads(self.cipher.transform((self.folder / f'{stem}.zip').read_bytes(), decode=True))
+        except FileNotFoundError:
+            return None
+        generation, count = header.get('generation'), header.get('parts')
+        if (not isinstance(generation, str) or not re.fullmatch(r'[0-9a-f]{16}', generation)
+                or not isinstance(count, int) or not 0 < count <= MAX_PARTS):
+            raise ValueError('Location data header is invalid.')
+        data = b''.join(self.cipher.transform((self.folder / f'{stem}-{generation}-{number}.zip').read_bytes(),
+                                              decode=True) for number in range(count))
+        if sha256(data).hexdigest() != header.get('sha256'):
+            raise ValueError('Location data is incomplete.')
+        return data
+
+
+def locate(provider, library_root, *, root, app=None):
+    """Return where a library's data lives, or None when it must not be saved."""
+    from services.documents.progress_identity import progress_source
+    from services.documents.storage import display_path
+    identity, protected, _ = progress_source(provider, library_root or '.', app=app)
+    if not identity:
+        return None
+    root = Path(root)
+    if identity[0] == 'local' and protected is None:
+        try:
+            label = display_path(provider, library_root or '.')
+        except Exception:
+            label = str(library_root or '')
+        return Location(LOCAL, root / LOCAL / key_of(identity), label)
+    if identity[0] != 'protected' or isinstance(identity[1], tuple):
+        return None  # Unknown or session-bound authority: nothing durable.
+    from services.documents.credential_state import DesktopCredentialCipher, MobileCredentialCipher
+    cipher = MobileCredentialCipher(protected, app) if app is not None else DesktopCredentialCipher(protected)
+    try:
+        cipher.identity
+    except (PermissionError, OSError, ValueError, RuntimeError):
+        return None
+    kind = LOCALCRYPT if _is_localcrypt(protected) else OTHER
+    remote = identity[3] or 'Connection'
+    connection = root / kind / key_of([kind, identity[1], remote])
+    return Location(kind, connection / key_of(identity), remote, cipher=cipher, connection=connection)
+
+
+# --- Listing and deleting, for the settings page -------------------------------------------------------------------
+
+@dataclass(frozen=True)
+class Entry:
+    kind: str
+    label: str
+    folder: Path
+    size: int
+    libraries: int
+
+
+def _size(folder):
+    total = 0
+    for path in folder.rglob('*'):
+        try:
+            if path.is_file() and not path.is_symlink():
+                total += path.stat().st_size
+        except OSError:
+            pass
+    return total
+
+
+def _read_label(path, fallback):
+    try:
+        value = json.loads(path.read_text(encoding='utf-8')).get('label')
+    except (OSError, ValueError, AttributeError):
+        return fallback
+    return value if isinstance(value, str) and value else fallback
+
+
+def entries(root):
+    """Saved locations, grouped by kind, with their size on disk."""
+    root = Path(root)
+    found = []
+    for kind in KINDS:
+        base = root / kind
+        if not base.is_dir() or base.is_symlink():
+            continue
+        for folder in sorted(base.iterdir()):
+            if folder.is_symlink() or not folder.is_dir() or not _KEY.match(folder.name):
+                continue
+            if kind == LOCAL:
+                label = _read_label(folder / 'location.json', 'Local folder')
+                libraries = 1
+            else:
+                label = _read_label(folder / 'connection.json', 'Connection')
+                libraries = sum(1 for child in folder.iterdir() if child.is_dir() and _KEY.match(child.name))
+            found.append(Entry(kind, label, folder, _size(folder), libraries))
+    return sorted(found, key=lambda entry: (KINDS.index(entry.kind), entry.label.casefold()))
+
+
+def _inside(root, folder):
+    root, folder = Path(root).resolve(), Path(folder)
+    if folder.is_symlink():
+        return False
+    try:
+        return folder.resolve().is_relative_to(root) and folder.resolve() != root
+    except OSError:
+        return False
+
+
+def delete(root, folder):
+    """Delete one saved location (never a path outside Location Data)."""
+    if not _inside(root, folder):
+        raise ValueError('That saved data is not in the Location Data folder.')
+    shutil.rmtree(folder, ignore_errors=False)
+
+
+def delete_all(root):
+    """Delete every saved location; other app data is untouched."""
+    root = Path(root)
+    for kind in KINDS:
+        base = root / kind
+        if base.is_symlink():
+            base.unlink()
+        elif base.is_dir():
+            shutil.rmtree(base)
+
+
+def _private_folder(folder):
+    folder.mkdir(parents=True, exist_ok=True, mode=0o700)
+
+
+def _write_json(path, value):
+    data = json.dumps(value, ensure_ascii=False).encode()
+    try:
+        if path.read_bytes() == data:
+            return
+    except OSError:
+        pass
+    atomic_write_bytes(path, data, file_mode=0o600)
+
+
+# --- Migration ----------------------------------------------------------------------------------------------------
+
+def migrate_legacy_graphs(cache_directory, root):
+    """Move graph caches from the old shared cache folder into Location Data.
+
+    Old files were only ever written for ordinary local libraries, and their
+    names already use the same location key, so each file moves as it is.
+    Safe to run at every launch: it stops quietly when there is nothing left,
+    keeps the newer copy when both exist, and never follows links.
+    """
+    legacy = Path(cache_directory) / 'NotesGraph'
+    moved = 0
+    if not legacy.is_dir() or legacy.is_symlink():
+        return moved
+    for path in legacy.iterdir():
+        name = path.name
+        if not name.endswith('.json.z') or not _KEY.match(name[:-len('.json.z')]) or path.is_symlink():
+            continue
+        target = Path(root) / LOCAL / name[:-len('.json.z')]
+        destination = target / 'graph.z'
+        try:
+            if destination.exists() and destination.stat().st_mtime >= path.stat().st_mtime:
+                path.unlink()
+                continue
+            _private_folder(target)
+            label = _legacy_label(path)
+            if label and not (target / 'location.json').exists():
+                _write_json(target / 'location.json', dict(kind=LOCAL, label=label))
+            try:
+                os.replace(path, destination)
+            except OSError:
+                atomic_write_bytes(destination, path.read_bytes(), file_mode=0o600)
+                path.unlink()
+            moved += 1
+        except OSError:
+            continue  # Try again next launch; the original stays in place.
+    try:
+        legacy.rmdir()
+    except OSError:
+        pass
+    return moved
+
+
+def _legacy_label(path):
+    import zlib
+    try:
+        value = json.loads(zlib.decompress(path.read_bytes())).get('root')
+    except (OSError, ValueError, zlib.error, AttributeError):
+        return None
+    return value if isinstance(value, str) and value else None
+
+
+def migrate(*, cache_directory=None, root=None):
+    """Launch migration for desktop and mobile; returns what moved."""
+    started = time.monotonic()
+    try:
+        if cache_directory is None:
+            from commonUtils.filesystem.storage import cache_directory as shared
+            cache_directory = shared(create=False)
+        moved = migrate_legacy_graphs(cache_directory, root or default_root())
+    except (OSError, ValueError, RuntimeError):
+        return dict(graphs=0, seconds=time.monotonic() - started)
+    return dict(graphs=moved, seconds=time.monotonic() - started)
+
+
+# --- Reading history per location -------------------------------------------------------------------------------
+#
+# Positions and bookmarks stay in their owners' folders (``ReaderPositions`` and
+# ``ReaderBookmarks``), where generations, fences and legacy reads protect them.
+# Each location's folder keeps a plain ``history.json`` listing which of those
+# files belong to it. Their names are already hashes, so the list reveals no
+# document, and a location can be cleared without its credential password.
+# Files no list claims yet (saved before this version) are "older" history.
+
+HISTORY = 'history.json'
+DEVICE = key_of(['device'])
+DEVICE_LABEL = 'This device'
+SESSION_LISTS = key_of(['session-lists'])
+_HISTORY_FILE = re.compile(r'Reader(Positions|Bookmarks)/([0-9a-f]{64}\.zip|Local/[0-9a-f]{64}/[0-9a-f]{64}\.json)\Z')
+_registered = set()
+_history_lock = __import__('threading').RLock()
+
+
+def history_location(identity, protected, root):
+    """(kind, folder, label) for a document's reading history; needs no key."""
+    root = Path(root)
+    if not identity:
+        return None
+    if identity[0] == 'local':
+        return LOCAL, root / LOCAL / DEVICE, DEVICE_LABEL
+    if identity[0] != 'protected' or protected is None:
+        return None
+    kind = LOCALCRYPT if _is_localcrypt(protected) else OTHER
+    remote = identity[3] or 'Connection'
+    authority = identity[1]
+    if isinstance(authority, tuple):
+        # Session-only: its files are already sealed under the session's ZIP
+        # password; group them by connection name for this session's sake.
+        authority = 'session'
+    return kind, root / kind / key_of([kind, authority, remote]), remote
+
+
+def history_root_for(history_root, app=None):
+    """The Location Data root that tracks ``history_root``, or None for others."""
+    try:
+        if app is not None and getattr(app, 'private_root', None) is not None:
+            if Path(history_root).resolve() == Path(app.private_root).resolve():
+                return mobile_root(app.private_root)
+            return None
+        from commonUtils.filesystem.storage import cache_directory
+        if Path(history_root).resolve() == Path(cache_directory(create=False)).resolve():
+            return default_root()
+    except (OSError, RuntimeError, ValueError):
+        return None
+    return None
+
+
+def _manifest(folder):
+    try:
+        value = json.loads((folder / HISTORY).read_text(encoding='utf-8'))
+    except (OSError, ValueError):
+        return []
+    files = value.get('files') if isinstance(value, dict) else None
+    return [name for name in files if isinstance(name, str) and _HISTORY_FILE.match(name)] if isinstance(files, list) else []
+
+
+def remember_history(location, history_root, path):
+    """Record that ``path`` (under ``history_root``) belongs to ``location``.
+
+    Never raises: attribution must not stop a reader from saving.
+    """
+    try:
+        kind, folder, label = location
+        name = Path(path).resolve().relative_to(Path(history_root).resolve()).as_posix()
+        if not _HISTORY_FILE.match(name) or (str(folder), name) in _registered:
+            return
+        with _history_lock:
+            files = _manifest(folder)
+            if name not in files:
+                if folder.parent.is_symlink() or folder.is_symlink():
+                    return
+                _private_folder(folder)
+                if kind == LOCAL:
+                    _write_json(folder / 'location.json', dict(kind=LOCAL, label=label))
+                else:
+                    _write_json(folder / 'connection.json', dict(kind=kind, label=label))
+                files.append(name)
+                _write_json(folder / HISTORY, dict(version=1, files=files))
+            _registered.add((str(folder), name))
+    except Exception:
+        return
+
+
+def forget_history():
+    """Forget which files were recorded; call after history files are cleared."""
+    with _history_lock:
+        _registered.clear()
+
+
+def history_tracker(identity, protected, history_root, app=None):
+    """A callable that attributes saved files to the document's location."""
+    root = history_root_for(history_root, app)
+    location = history_location(identity, protected, root) if root is not None else None
+    if location is None:
+        return None
+    return lambda path: remember_history(location, history_root, path)
+
+
+def _history_files(history_root):
+    history_root = Path(history_root)
+    found = []
+    for section in ('ReaderPositions', 'ReaderBookmarks'):
+        base = history_root / section
+        if base.is_symlink() or not base.is_dir():
+            continue
+        found += [path for path in base.glob('*.zip')]
+        local = base / 'Local'
+        if local.is_dir() and not local.is_symlink():
+            found += [path for path in local.glob('*/*.json')]
+    names = []
+    for path in found:
+        name = path.relative_to(history_root).as_posix()
+        if _HISTORY_FILE.match(name) and not path.is_symlink() and path.is_file():
+            names.append(name)
+    return names
+
+
+def history_counts(root, history_root, folder):
+    """(positions, bookmarks) saved for a location."""
+    present = set(_history_files(history_root)) if history_root is not None else set()
+    files = [name for name in _manifest(Path(folder)) if name in present]
+    return (sum(name.startswith('ReaderPositions/') for name in files),
+            sum(name.startswith('ReaderBookmarks/') for name in files))
+
+
+def older_history(root, history_root):
+    """History files no location claims: saved before locations were tracked."""
+    claimed = set()
+    for entry in entries(root):
+        claimed.update(_manifest(entry.folder))
+    return [name for name in _history_files(history_root) if name not in claimed]
+
+
+def _delete_history_files(history_root, names, matches):
+    """Delete reader files without any key.
+
+    Open readers whose document ``matches`` are fenced first, so they cannot
+    save the deleted state again; the shared position generation is left
+    alone, so other locations keep their history.
+    """
+    from services.documents.credential_state import _io_lock, checkpoint_write_lock
+    from services.documents.progress import fence_where
+    history_root = Path(history_root)
+    names = [name for name in names if _HISTORY_FILE.match(name)]
+    if not names:
+        return 0
+    removed = 0
+    sections = tuple(section for section, prefix in (('positions', 'ReaderPositions/'), ('bookmarks', 'ReaderBookmarks/'))
+                     if any(name.startswith(prefix) for name in names))
+    with _io_lock, checkpoint_write_lock(history_root):
+        fence_where(history_root, matches, sections)
+        for name in names:
+            path = history_root / name
+            if any(part.is_symlink() for part in (path, path.parent, path.parent.parent)):
+                continue
+            try:
+                path.unlink()
+                removed += 1
+            except FileNotFoundError:
+                pass
+            if path.parent.name not in ('ReaderPositions', 'ReaderBookmarks'):
+                try:
+                    path.parent.rmdir()
+                except OSError:
+                    pass
+    return removed
+
+
+def _identity_in(folder, root):
+    """Whether an open reader's identity belongs to a location folder."""
+    folder = Path(folder)
+
+    def matches(identity):
+        try:
+            if identity[0] == 'local':
+                return folder == Path(root) / LOCAL / DEVICE
+            if identity[0] != 'protected':
+                return False
+            authority = 'session' if isinstance(identity[1], tuple) else identity[1]
+            remote = identity[3] or 'Connection'
+            return any(folder == Path(root) / kind / key_of([kind, authority, remote]) for kind in (LOCALCRYPT, OTHER))
+        except (IndexError, TypeError):
+            return False
+    return matches
+
+
+def delete_history(root, history_root, folder, *, positions=True, bookmarks=True):
+    """Delete a location's positions and/or bookmarks; keeps its other data."""
+    folder = Path(folder)
+    if not _inside(root, folder):
+        raise ValueError('That saved data is not in the Location Data folder.')
+    with _history_lock:
+        files = _manifest(folder)
+        chosen = [name for name in files if (positions and name.startswith('ReaderPositions/'))
+                  or (bookmarks and name.startswith('ReaderBookmarks/'))]
+        _delete_history_files(history_root, chosen, _identity_in(folder, root))
+        kept = [name for name in files if name not in chosen]
+        _write_json(folder / HISTORY, dict(version=1, files=kept))
+        _registered.difference_update({(str(folder), name) for name in chosen})
+
+
+def delete_older_history(root, history_root):
+    with _history_lock:
+        # Older files name no document, so every open reader is fenced.
+        return _delete_history_files(history_root, older_history(root, history_root), lambda identity: True)
+
+
+# --- Recent files and favourites per location ---------------------------------------------------------------------
+
+def _row_kind(source):
+    kind = source.get('type') if isinstance(source, dict) else None
+    if kind == 'local':
+        return LOCAL
+    if kind == 'crypt':
+        return LOCALCRYPT
+    if kind in ('remote', 'download'):
+        return OTHER
+    return None
+
+
+def row_matches(source, kind, label):
+    """Whether a plain Recent/Favourites row belongs to a location."""
+    if _row_kind(source) != kind:
+        return False
+    return kind == LOCAL or source.get('remote') == label
+
+
+def _catalog_files(history_root, *, mobile):
+    from services.documents.catalog import DocumentCatalog
+    catalogs = [DocumentCatalog(history_root)]
+    if not mobile:
+        catalogs.append(DocumentCatalog(history_root, recent=True))
+    return catalogs
+
+
+def _recent_files(history_root):
+    root = Path(history_root)
+    return [root / 'recent-documents.json', *root.glob('Scenes/*/recent-documents.json'),
+            *root.glob('Workspaces/*/recent-documents.json'), *root.glob('Windows/*/recent-documents.json')]
+
+
+def _mobile_recent_kind(item):
+    source = item.get('source') if isinstance(item, dict) else None
+    if isinstance(source, dict):
+        return source
+    return dict(type='local')  # Documents kept inside the app live on this device.
+
+
+def list_counts(history_root, kind, label, *, mobile):
+    """(recent, favourites) rows for a location in the plain lists."""
+    recent = favourites = 0
+    if history_root is None:
+        return 0, 0
+    for catalog in _catalog_files(history_root, mobile=mobile):
+        try:
+            value = catalog.read(normalize=False)
+        except (OSError, ValueError):
+            continue
+        recent += sum(row_matches(row['source'], kind, label) for row in value['recent'])
+        favourites += sum(row_matches(row['source'], kind, label) for row in value['favourites'])
+    if mobile:
+        seen = set()
+        for path in _recent_files(history_root):
+            try:
+                items = json.loads(path.read_text()) if not path.is_symlink() else []
+            except (OSError, ValueError):
+                continue
+            for item in items if isinstance(items, list) else ():
+                key = json.dumps(item, sort_keys=True, default=str)
+                if key not in seen and row_matches(_mobile_recent_kind(item), kind, label):
+                    seen.add(key)
+                    recent += 1
+    return recent, favourites
+
+
+def delete_lists(history_root, kind, label, *, mobile, recent=True, favourites=True):
+    """Remove a location's rows from the plain Recent and Favourites lists."""
+    from commonUtils.persistence import atomic_write_json
+    from services.documents import catalog as catalogs
+    fields = [field for field, chosen in (('recent', recent), ('favourites', favourites)) if chosen]
+    for catalog in _catalog_files(history_root, mobile=mobile):
+        with catalogs._lock:
+            try:
+                value = catalog.read(normalize=False)
+            except FileNotFoundError:
+                continue
+            except (OSError, ValueError):
+                continue
+            changed = False
+            for field in fields:
+                kept = [row for row in value[field] if not row_matches(row['source'], kind, label)]
+                changed |= len(kept) != len(value[field])
+                value[field] = kept
+            if changed:
+                catalog.save(value)
+    if mobile and recent:
+        for path in _recent_files(history_root):
+            if path.is_symlink() or path.parent.is_symlink():
+                continue
+            try:
+                items = json.loads(path.read_text())
+            except (OSError, ValueError):
+                continue
+            if not isinstance(items, list):
+                continue
+            kept = [item for item in items if not row_matches(_mobile_recent_kind(item), kind, label)]
+            if len(kept) != len(items):
+                atomic_write_json(path, kept)
+
+
+def session_list_files(history_root, *, mobile):
+    """Encrypted Recent/Favourites of session-only credentials (no key needed to delete)."""
+    root = Path(history_root)
+    folders = [root / 'DocumentCatalog'] + ([root / 'CredentialDocumentLists'] if mobile else [root / 'DocumentRecent'])
+    found = []
+    for folder in folders:
+        if folder.is_symlink() or not folder.is_dir():
+            continue
+        pattern = '*/*.zip' if folder.name == 'CredentialDocumentLists' else '*.zip'
+        found += [path for path in folder.glob(pattern) if path.is_file() and not path.is_symlink()]
+    return found
+
+
+def delete_session_lists(history_root, *, mobile):
+    for path in session_list_files(history_root, mobile=mobile):
+        path.unlink(missing_ok=True)
+        if path.parent.parent.name == 'CredentialDocumentLists':
+            try:
+                path.parent.rmdir()
+            except OSError:
+                pass
+
+
+# --- One summary for the settings pages -----------------------------------------------------------------------------
+
+@dataclass(frozen=True)
+class Saved:
+    kind: str
+    label: str
+    folder: Path | None
+    graphs: int
+    graph_bytes: int
+    positions: int
+    bookmarks: int
+    recent: int
+    favourites: int
+
+    @property
+    def empty(self):
+        return not (self.graphs or self.positions or self.bookmarks or self.recent or self.favourites)
+
+
+def _graph_stats(entry):
+    if entry.kind == LOCAL:
+        graph = entry.folder / 'graph.z'
+        return (1, graph.stat().st_size) if graph.is_file() and not graph.is_symlink() else (0, 0)
+    graphs = [child for child in entry.folder.iterdir() if child.is_dir() and _KEY.match(child.name)]
+    return len(graphs), sum(_size(child) for child in graphs)
+
+
+def summary(root, history_root, *, mobile):
+    """Every location with saved data, merging graphs, history and lists.
+
+    Local libraries' graphs are listed by folder; reading history and lists for
+    ordinary files are listed once, as This device. Rows that match no saved
+    folder (for example a remote only in Recent) are listed by connection name.
+    """
+    found = []
+    labels = set()
+    for entry in entries(root):
+        graphs, size = _graph_stats(entry)
+        if entry.kind == LOCAL and entry.folder.name != DEVICE:
+            if graphs:
+                found.append(Saved(LOCAL, entry.label, entry.folder, graphs, size, 0, 0, 0, 0))
+            continue
+        positions, bookmarks = history_counts(root, history_root, entry.folder)
+        recent, favourites = list_counts(history_root, entry.kind, entry.label, mobile=mobile)
+        labels.add((entry.kind, entry.label))
+        found.append(Saved(entry.kind, entry.label, entry.folder, graphs, size, positions, bookmarks, recent, favourites))
+    # Lists name locations that have no folder yet (opened before this version).
+    extra = set()
+    if history_root is not None:
+        for catalog in _catalog_files(history_root, mobile=mobile):
+            try:
+                value = catalog.read(normalize=False)
+            except (OSError, ValueError):
+                continue
+            for row in value['recent'] + value['favourites']:
+                kind = _row_kind(row['source'])
+                if kind is not None:
+                    extra.add((kind, DEVICE_LABEL if kind == LOCAL else row['source'].get('remote') or 'Connection'))
+        if mobile:
+            for path in _recent_files(history_root):
+                try:
+                    items = json.loads(path.read_text())
+                except (OSError, ValueError):
+                    continue
+                for item in items if isinstance(items, list) else ():
+                    source = _mobile_recent_kind(item)
+                    kind = _row_kind(source)
+                    if kind is not None:
+                        extra.add((kind, DEVICE_LABEL if kind == LOCAL else source.get('remote') or 'Connection'))
+    for kind, label in sorted(extra - labels):
+        recent, favourites = list_counts(history_root, kind, label, mobile=mobile)
+        if recent or favourites:
+            found.append(Saved(kind, label, None, 0, 0, 0, 0, recent, favourites))
+    found = [item for item in found if not item.empty]
+    return sorted(found, key=lambda item: (KINDS.index(item.kind), item.folder is None or item.folder.name != DEVICE,
+                                           item.label.casefold()))
+
+
+def delete_saved(root, history_root, item, *, mobile, graphs=True, positions=True, bookmarks=True,
+                 recent=True, favourites=True):
+    """Delete the chosen kinds of saved data for one location; no password needed."""
+    if item.folder is not None:
+        if (positions or bookmarks) and history_root is not None:
+            delete_history(root, history_root, item.folder, positions=positions, bookmarks=bookmarks)
+        if graphs:
+            if item.kind == LOCAL and item.folder.name != DEVICE:
+                delete(root, item.folder)
+            elif item.folder.is_dir():
+                for child in list(item.folder.iterdir()):
+                    if child.is_dir() and not child.is_symlink() and _KEY.match(child.name):
+                        shutil.rmtree(child)
+    if (recent or favourites) and history_root is not None:
+        delete_lists(history_root, item.kind, item.label, mobile=mobile, recent=recent, favourites=favourites)
+    if item.folder is not None:
+        _remove_if_empty(root, item.folder)
+
+
+def delete_all_graphs(root):
+    """Delete every saved graph; reading history lists stay."""
+    for entry in entries(root):
+        if entry.kind == LOCAL:
+            if entry.folder.name != DEVICE:
+                delete(root, entry.folder)
+            continue
+        for child in list(entry.folder.iterdir()):
+            if child.is_dir() and not child.is_symlink() and _KEY.match(child.name):
+                shutil.rmtree(child)
+        _remove_if_empty(root, entry.folder)
+
+
+def _remove_if_empty(root, folder):
+    if folder.is_dir() and not folder.is_symlink():
+        left = [child for child in folder.iterdir() if child.name not in ('location.json', 'connection.json', HISTORY)]
+        if not left and not _manifest(folder):
+            delete(root, folder)
+
+
+def describe(item):
+    """Plain words for what a location keeps, for the settings pages."""
+    parts = []
+    if item.graphs:
+        parts.append('graph' if item.graphs == 1 else f'{item.graphs} graphs')
+    for count, one, many in ((item.positions, 'reading position', 'reading positions'),
+                             (item.bookmarks, 'bookmark', 'bookmarks'),
+                             (item.recent, 'recent file', 'recent files'),
+                             (item.favourites, 'favourite', 'favourites')):
+        if count:
+            parts.append(f'{count} {one if count == 1 else many}')
+    return ', '.join(parts)
+
+
+def tidy(root, history_root):
+    """Drop history entries whose files are gone and remove empty location folders."""
+    if history_root is None:
+        return 0
+    present = set(_history_files(history_root))
+    removed = 0
+    with _history_lock:
+        for entry in entries(root):
+            files = _manifest(entry.folder)
+            kept = [name for name in files if name in present]
+            if len(kept) != len(files):
+                _write_json(entry.folder / HISTORY, dict(version=1, files=kept))
+                removed += len(files) - len(kept)
+                _registered.difference_update({(str(entry.folder), name) for name in files if name not in kept})
+            left = [child for child in entry.folder.iterdir()
+                    if child.name not in ('location.json', 'connection.json', HISTORY)]
+            if not left and not kept:
+                delete(root, entry.folder)
+    return removed
+
+
+def run_migration(*, cache_directory=None, root=None, history_root=None):
+    """Launch migration for desktop (background thread) and mobile (startup job)."""
+    result = migrate(cache_directory=cache_directory, root=root)
+    try:
+        if history_root is None and root is None:
+            from commonUtils.filesystem.storage import cache_directory as shared
+            history_root = shared(create=False)
+        result['tidied'] = tidy(root or default_root(), history_root)
+    except (OSError, ValueError, RuntimeError):
+        result['tidied'] = 0
+    return result

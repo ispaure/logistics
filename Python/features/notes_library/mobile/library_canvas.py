@@ -41,11 +41,22 @@ class LibraryCanvas:
             on_navigation_starting=self.navigate,
         )
         self.view = toga.Box(children=[self.web], style=Pack(flex=1))
+        # iOS draws the board beneath a side rail and the Home indicator.
+        self.view._edge_canvas_embedded = True
+        self.view._edge_insets = self.edge_insets
         try:
             set_inline_html(self.web, self.base, canvas_html(browser.host.presentation.css_variables()))
         except BaseException:
             self.dispose()
             raise
+
+    def edge_insets(self, insets):
+        """Keep the board's bars clear of the rail it now extends beneath."""
+        left, right = insets[0], insets[1]
+        code = ("(r=>{r.setProperty('--edge-left','%dpx');r.setProperty('--edge-right','%dpx')})"
+                "(document.documentElement.style)" % (left, right))
+        if not self.closed:
+            self.browser.host.loop.create_task(self.web.evaluate_javascript(code))
 
     @classmethod
     async def open(cls, browser, path):

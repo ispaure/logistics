@@ -34,6 +34,10 @@ def main() -> int:
     app = pyside.initialize_q_app()
     configure(presenter=present_diagnostic)
     initialize_settings()
+    # Move per-location data left by older versions into Location Data.
+    from threading import Thread
+    from services.location_data import run_migration as migrate_location_data
+    Thread(target=migrate_location_data, name='Location data migration', daemon=True).start()
     from services.documents.ui.clipboard import install as install_clipboard
     install_clipboard(app)
     indexing = IndexService(separate_process=True)

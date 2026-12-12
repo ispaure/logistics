@@ -131,16 +131,17 @@ class GraphTests(unittest.TestCase):
         self.assertEqual(catalog.file("Library/Orphan.md")["backlinks"], ())
 
     def test_saved_graph_cache_reopens_without_rereading_unchanged_notes(self):
-        from features.notes_library.graph_cache import GraphCache, cache_path
+        from features.notes_library.graph_cache import GraphCache
 
         initial = Catalog(self.library, self.visible).scan(lambda: False)
         cache = GraphCache(self.library)
-        self.assertIsNotNone(cache.path)
-        self.assertTrue(str(cache.path).startswith(str(self.root.parent / "storage")))
+        self.assertIsNotNone(cache.location)
+        path = cache.location.folder / GraphCache.NAME
+        self.assertTrue(str(path).startswith(str(self.root.parent / "storage" / "Location Data" / "Local")))
         cache.save(positions={"Library/A.md": [12.5, -3.0], "tag:demo": [1, 2]})
         if sys.platform != "win32":
             # Windows has no POSIX owner-only mode bits to check.
-            self.assertEqual(cache.path.stat().st_mode & 0o777, 0o600)
+            self.assertEqual(path.stat().st_mode & 0o777, 0o600)
         self.assertFalse(any(p.name.startswith(".") for p in self.root.iterdir()),
                          "the cache never writes into the library")
 
@@ -167,7 +168,7 @@ class GraphTests(unittest.TestCase):
         self.assertIn("Library/Orphan.md", updated.file("Library/B.md")["links"])
 
         # A corrupt cache is ignored rather than trusted.
-        cache.path.write_bytes(b"not a cache")
+        path.write_bytes(b"not a cache")
         self.assertEqual(GraphCache(another).load(), {})
 
         class PrivateFiles(LocalFiles):
@@ -176,7 +177,66 @@ class GraphTests(unittest.TestCase):
         private = NotesLibrary(PrivateFiles(self.root.parent), "Library",
                                index_database=self.root.parent / "private.sqlite")
         self.addCleanup(private.close)
-        self.assertIsNone(cache_path(private), "protected libraries are never cached")
+        self.assertIsNone(GraphCache(private).location,
+                          "a protected library without a credential key is never cached")
+
+    def test_saved_graph_draws_first_and_the_scan_sends_only_changes(self):
+        def messages(feed, done):
+            seen, chunks = [], {}
+            deadline = monotonic() + 6
+            while monotonic() < deadline:
+                packet = feed.pop()
+                if packet is None:
+                    sleep(.01)
+                    continue
+                chunks.setdefault(packet.kind, []).append(packet.text)
+                if packet.last:
+                    seen.append((packet.kind, json.loads("".join(chunks.pop(packet.kind)))))
+                    if done(seen):
+                        return seen
+            self.fail("Graph stopped: " + repr([kind for kind, _ in seen]))
+
+        def completes(count):
+            return lambda seen: sum(kind == "complete" for kind, _ in seen) >= count
+
+        first = GraphFeed(self.library, self.visible)
+        try:
+            opened = messages(first, completes(1))
+            first.remember_layout({"Library/A.md": [1.0, 2.0]})
+            deadline = monotonic() + 3
+            while first._layout is not None and monotonic() < deadline:
+                sleep(.01)
+        finally:
+            first.close()
+            first.thread.join(3)
+        self.assertNotIn("positions", [kind for kind, _ in opened], "Nothing saved yet")
+
+        # A note changes and one is deleted while the graph is closed.
+        (self.root / "B.md").write_text("B now links [[Orphan]]")
+        (self.root / "asset.png").unlink()
+        reopened = NotesLibrary(LocalFiles(self.root.parent), "Library",
+                                index_database=self.root.parent / "index.sqlite")
+        self.addCleanup(reopened.close)
+        second = GraphFeed(reopened, self.visible)
+        try:
+            seen = messages(second, completes(2))
+        finally:
+            second.close()
+            second.thread.join(3)
+        kinds = [kind for kind, _ in seen]
+        first_complete = kinds.index("complete")
+        self.assertEqual(kinds[0], "positions")
+        self.assertIn("reset", kinds[:first_complete], "The saved graph is drawn before scanning")
+        drawn = {row["id"] for kind, rows in seen[:first_complete] if kind == "rows" for row in rows}
+        self.assertIn("Library/asset.png", drawn)
+        self.assertNotIn("progress", kinds[:first_complete])
+        after = seen[first_complete + 1:]
+        self.assertNotIn("reset", [kind for kind, _ in after], "The view is corrected in place")
+        removed = [path for kind, paths in after if kind == "remove" for path in paths]
+        self.assertEqual(removed, ["Library/asset.png"])
+        updated = [row["id"] for kind, rows in after if kind == "rows" for row in rows]
+        self.assertIn("Library/B.md", updated)
+        self.assertNotIn("Library/Orphan.md", updated, "Unchanged rows are not resent")
 
     def test_reopened_index_reuses_connections_and_rechecks_visibility(self):
         initial = Catalog(self.library, self.visible).scan(lambda: False)

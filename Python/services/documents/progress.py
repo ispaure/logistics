@@ -115,6 +115,24 @@ def fence_positions(root):
                 del _memory[key]
 
 
+def fence_where(root, matches, sections=('positions', 'bookmarks')):
+    """Evict open readers' memory for documents that ``matches(identity)``.
+
+    Used when one location's history is deleted: those readers stop saving
+    their old state, while every other location keeps the shared generation.
+    """
+    root = Path(root).resolve()
+    with _observation_lock:
+        for key, channel in tuple(_channels.items()):
+            if key[0] == root and key[-1] in sections and matches(key[1]):
+                channel.fenced = True
+                channel.pending = None
+                _channels.pop(key, None)
+        for key in tuple(_memory):
+            if key[0] == root and key[-1] in sections and matches(key[1]):
+                del _memory[key]
+
+
 def _fence_local_document(root, identity):
     with _observation_lock:
         for key, channel in tuple(_channels.items()):
@@ -343,6 +361,13 @@ def open_progress(provider, path, root, *, kind, revision=None, app=None, check=
                      else None)
             stores = tuple(EncryptedCheckpoints(store, legacy_path, canonical[-2], namespace=alias)
                            for store in (encrypted, encrypted.bookmarks))
+    if mode is not ProgressMode.SESSION_MEMORY:
+        # Attribute saved files to their location so Settings can clear them.
+        from services.location_data import history_tracker
+        tracker = history_tracker(canonical, protected, root, app)
+        for store in stores:
+            if store is not None:
+                store.tracker = tracker
     return DocumentProgress(root, canonical, kind, locator_version, revision, mode,
                             stores, validate, revoked, generation, previous_revision=previous_revision)
 

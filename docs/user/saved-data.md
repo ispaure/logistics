@@ -1,0 +1,66 @@
+# Saved data and caches
+
+Logistics keeps some data so that locations open faster and readers resume
+where you left off: a graph for each Notes Library, a file index for search and
+folder sizes, reading positions, bookmarks, recent files and favourites. Deleting
+any of it never changes your files.
+
+## Locations
+
+Saved data is sorted by location:
+
+- **On this device**: **This device** holds reading history and lists for ordinary
+  files on this computer, phone or tablet. Each Notes Library folder has its own
+  saved graph.
+- **LocalCrypt**: one entry per LocalCrypt connection.
+- **Other locations**: remotes and other connections.
+
+Graphs for LocalCrypt and other credential locations are encrypted with the same
+credential ZIP password that protects their file index and reading history. They
+are saved only while that password is available; a session without a saved
+password keeps nothing on disk. Reading positions and bookmarks for those
+locations are encrypted the same way.
+
+You never need a password to delete a location's saved data, even while it is
+locked.
+
+## Review and delete
+
+On desktop, open **Settings → Saved data & caches**:
+
+- **By location** lists each location and what it keeps. Select one or more and
+  choose **Delete selected…**, then tick what to delete: saved graph, reading
+  positions, bookmarks, recent files or favourites. Bookmarks and favourites stay
+  unless you tick them. **Delete all graphs…** removes every saved graph.
+- **Session-only recent and favourites** appears when session-only connections
+  have encrypted lists. Deleting them needs no password.
+- **Show older saved data** reveals reading history saved by an earlier version
+  that has not been sorted by location yet. A document's history is sorted the
+  next time you open it.
+- **File index** lists indexed folders. Delete selected folders, or the entire
+  index.
+- **Reading history for every location** clears all saved positions or all recent
+  files at once, migrates protected history after a password change, and manages
+  Notes Library playlists. See [reader history and saved positions](reader-history.md).
+- **Delete all saved data…** removes graphs, the file index, saved positions and
+  recent files. Settings, bookmarks, favourites, playlists and credentials are kept.
+
+On mobile, open **Settings → Reset → Saved data & caches**. Each location has
+**Delete…**, which opens a page of switches for what to delete. The page also has
+**Delete all graphs…**, **Show older saved data**, the reading history and
+playlist controls, and **Delete all saved data…**.
+
+Open readers of a location you clear stop saving their old position; reopen them
+to start again.
+
+## Where it is kept
+
+Graphs and the per-location lists live in a **Location Data** folder inside
+Logistics' own application folder. On a Mac that is
+`~/Library/Application Support/Logistics/Location Data`. When you update from an
+older version, existing graphs move there the first time Logistics starts.
+
+## Faster graphs
+
+A Notes Library graph opens from its saved copy straight away, then updates the
+nodes that changed while it was closed.

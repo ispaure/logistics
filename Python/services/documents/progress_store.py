@@ -57,6 +57,7 @@ class LocalCheckpoints:
         self.root = self.directory(root, document, bookmarks=bookmarks)
         self.identity = sha256(encode([document, kind])).hexdigest()
         self.legacy = self.legacy_revision = None
+        self.tracker = None
 
     @staticmethod
     def directory(root, document, *, bookmarks):
@@ -70,12 +71,18 @@ class LocalCheckpoints:
         return path
 
     def read(self):
-        return read_local_checkpoint(self.location())
+        path = self.location()
+        value = read_local_checkpoint(path)
+        if self.tracker is not None:
+            self.tracker(path)
+        return value
 
     def write(self, record, validate, *, overwrite=True):
         path = self.location()
         self.root.mkdir(mode=0o700, parents=True, exist_ok=True)
         atomic_write_bytes(path, encode(record), validate=validate, file_mode=0o600, overwrite=overwrite)
+        if self.tracker is not None:
+            self.tracker(path)
 
 
 def read_local_checkpoint(path):
@@ -122,15 +129,25 @@ class EncryptedCheckpoints:
         self.legacy_path = str(legacy_path) if legacy_path is not None else store.document
         self.legacy_remote = next((source.remote for source in sources(store.provider)
                                    if getattr(source, 'remote', None)), '')
+        self.tracker = None
 
     def identity(self, *, create=False):
         return self.store.binding(create=create, remote_name=self.remote_name, namespace=self.namespace)
 
     def read(self, identity):
         try:
-            return self.store.read_checkpoint(identity)
+            value = self.store.read_checkpoint(identity)
         except FileNotFoundError:
             return self._read_legacy()
+        self._track(identity)
+        return value
+
+    def _track(self, identity):
+        if self.tracker is not None:
+            try:
+                self.tracker(self.store.checkpoint_path(identity))
+            except Exception:
+                pass
 
     def _read_legacy(self):
         # Use the same authority and lookup keys, with the exact admitted legacy
@@ -157,3 +174,4 @@ class EncryptedCheckpoints:
     def write(self, record, validate):
         record['authority'] = self.store.authority()
         self.store.write_checkpoint(record['identity'], encode(record), validate=validate)
+        self._track(record['identity'])

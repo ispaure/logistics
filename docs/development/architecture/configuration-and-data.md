@@ -7,6 +7,7 @@
 | Feature enablement | `[FeatureDefaults] disabled_list-str`, sparse personal `[FeatureOverrides] <feature_id>_bool` |
 | Git identities/actions/bookmarks | `git.json`; scalar options use INI |
 | Editor drafts and reader state | Owner cache/recovery directories. [Reader state](reader-state.md) |
+| Per-location caches (library graphs) | `Location Data/Local`, `LocalCrypt/<connection>` and `Other/<connection>`; see [per-location data](#per-location-data) |
 | Blender installations and presets | Per-user `software/blender/<version>` and `preferences/blender/<version>/<preset>` |
 | LocalCrypt, copy associations and FUSE | `LocalCrypt/.connections`, `Connections/Local` and config-path/remote mount identity |
 
@@ -76,6 +77,61 @@ scale_float = 1.25
 view_mode = tiles
 view_choices_list-str = ["tiles", "list", "columns"]
 ```
+
+## Per-location data
+
+`services/location_data.py` owns `Location Data`: on macOS
+`~/Library/Application Support/Logistics/Location Data`, on Windows
+`%LOCALAPPDATA%\Logistics\Location Data`, on Linux
+`$XDG_DATA_HOME/logistics/Location Data`, on mobile the app's private folder, and
+`$COMMONUTILS_STORAGE_ROOT/Location Data` when that override is set.
+`locate(provider, library_root, root=, app=)` classifies a library with
+`progress_source`:
+
+- Ordinary local libraries use `Local/<identity hash>/`, with plain files and a
+  `location.json` holding the display path for Settings.
+- Protected libraries use `LocalCrypt/<connection>/<identity hash>/` or
+  `Other/<connection>/<identity hash>/`. `Location.write` splits data into 120 KiB
+  parts sealed by `DesktopCredentialCipher` or `MobileCredentialCipher`, the key that
+  seals the LocalCrypt directory index and reader history. A sealed header records
+  the generation, part count and SHA-256, and `read` verifies them.
+  `connection.json` holds only the connection name.
+- A protected source without an available key, or one with a session-bound
+  authority, gets no location, and nothing is written.
+
+Reading positions and bookmarks stay in their owners' folders (`ReaderPositions`,
+`ReaderBookmarks`) so generations, fences and legacy reads keep working.
+`open_progress` gives each store a `history_tracker`. After a successful read or
+write, the tracker records the file's relative path in the location folder's plain
+`history.json`. Ordinary files use `Local/<key_of(['device'])>` (**This device**).
+Protected ones use the connection folder, the same one that holds their sealed
+graphs. The names are hashes, so the list reveals no document. Recording happens
+only when the history root is the platform's own (desktop `cache_directory()`,
+mobile `app.private_root`), and it never raises into a reader.
+
+Deletion needs no key. `delete_history` fences open readers of that location with
+`progress.fence_where` and unlinks the listed files. It leaves the shared position
+generation alone, because rotating it would discard every location's positions.
+Files that no list claims are "older" (`older_history`); they are shown only behind
+**Show older saved data**. Reading a document records its file, which sorts it.
+Recent files and favourites are matched by their plain `source` (`row_matches`:
+`local` is This device, `crypt` is LocalCrypt by remote name, `remote` and
+`download` are Other). `delete_lists` rewrites the plain lists. Session-only
+encrypted lists (`DocumentCatalog/*.zip`, desktop `DocumentRecent/*.zip`, mobile
+`CredentialDocumentLists/*/*.zip`) are listed together and deleted as files.
+`summary` merges graphs, history and lists into one row per location for the
+settings pages, and `delete_saved` deletes the chosen kinds.
+
+`entries`, `delete`, `delete_all_graphs` and `summary` back **Settings → Saved data
+& caches**, which also holds the former Reader history controls.
+`delete` refuses links and paths outside the root. `run_migration` runs at desktop launch
+(on a background thread) and in the mobile startup storage job on iOS and Android.
+It calls `migrate` and then `tidy`, which drops list entries whose files are gone
+and removes empty location folders. It moves
+`Cache/NotesGraph/<hash>.json.z` files, which already use the same location key,
+into `Local/<hash>/graph.z`. It keeps the newer copy on conflict, skips links and
+unknown files, and removes the emptied folder. The directory index stays in
+its owner's database; Settings clears it per folder with `DirectoryCache.clear(root)`.
 
 ## Storage and credential owners
 

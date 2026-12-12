@@ -226,6 +226,10 @@ class LogisticsMobile(ManagedDocumentWorkflows, ReaderLifecycle, ReaderWorkspace
         root = Path(self.storage_root or self.paths.data)
         backend = type(self._impl).__module__
         from .device_name_cache import retire_legacy_mobile_index
+
+        def migrate_location_data(private):
+            from services.location_data import mobile_root, run_migration
+            run_migration(cache_directory=private / 'Cache', root=mobile_root(private), history_root=private)
         if backend.startswith('toga_iOS.') and self.storage_root is None:
             from .app_reset import finish_ios_reset
             from services.documents.migrations.ios_storage import prepare_ios
@@ -236,6 +240,7 @@ class LogisticsMobile(ManagedDocumentWorkflows, ReaderLifecycle, ReaderWorkspace
                 with autoreleasepool():
                     prepared = prepare_ios(root, private, report=report)
                     retire_legacy_mobile_index(prepared / 'Cache')
+                    migrate_location_data(prepared)
                     return prepared
             return prepare
         if backend.startswith('toga_android.') and self.storage_root is None:
@@ -243,6 +248,7 @@ class LogisticsMobile(ManagedDocumentWorkflows, ReaderLifecycle, ReaderWorkspace
             def prepare(report):
                 prepare_android(root, report=report)
                 retire_legacy_mobile_index(root / 'Cache')
+                migrate_location_data(root)
                 return root
             return prepare
         return lambda report: root

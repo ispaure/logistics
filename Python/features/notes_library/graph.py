@@ -81,8 +81,11 @@ class GraphMessage:
 
 
 class GraphFeed:
-    def __init__(self, library, visible=lambda path, **kw: True):
+    def __init__(self, library, visible=lambda path, **kw: True, *, cache_root=None, app=None):
         self.library, self.visible = library, visible
+        self.cache_root, self.app = cache_root, app
+        # Rows the view holds, saved so the next open can draw them at once.
+        self._shown, self._ignores = {}, None
         self.token = secrets.token_hex(16)
         self._output = deque()
         self.stopped, self.wake = Event(), Event()
@@ -141,7 +144,7 @@ class GraphFeed:
     def _save_cache(self, cache):
         with self._lock:
             positions, self._layout = self._layout, None
-        cache.save(positions=positions)
+        cache.save(positions=positions, rows=list(self._shown.values()), ignores=self._ignores)
 
     def close(self):
         self.stopped.set()
@@ -203,25 +206,45 @@ class GraphFeed:
                 data = [path, text, context]
                 size += len(text)
             else:
-                data = dict(
-                    id=path,
-                    path=posixpath.relpath(path, self.library.root or "."),
-                    kind=row["kind"],
-                    tags=row["tags"],
-                    properties=row["properties"],
-                    links=row["links"],
-                    missing=[
-                        posixpath.relpath(dest, self.library.root or ".")
-                        for _, dest in row["unresolved"]
-                    ],
-                    created=row["ctime"],
-                )
+                data = self._row_data(catalog, path)
+                self._shown[path] = data
             batch.append(data)
             if len(batch) >= 64 or size >= CHUNK:
                 self._send("bodies" if bodies else "rows", batch)
                 batch, size = [], 0
         if batch:
             self._send("bodies" if bodies else "rows", batch)
+
+    def _row_data(self, catalog, path):
+        """The row the view draws, in the form it arrives (and is cached) in."""
+        row = catalog.rows[path]
+        data = dict(
+            id=path,
+            path=posixpath.relpath(path, self.library.root or "."),
+            kind=row["kind"],
+            tags=row["tags"],
+            properties=row["properties"],
+            links=row["links"],
+            missing=[
+                posixpath.relpath(dest, self.library.root or ".")
+                for _, dest in row["unresolved"]
+            ],
+            created=row["ctime"],
+        )
+        return json.loads(json.dumps(data, default=str))
+
+    def _preview(self, cache):
+        """Draw the saved graph before the library is scanned again."""
+        rows = cache.rows
+        if not rows:
+            return None
+        self._send("reset", cache.ignores or [])
+        for start in range(0, len(rows), 256):
+            self._send("rows", rows[start:start + 256])
+        self._send("complete", {"bodies": False, "scopes": False})
+        self._shown = {row["id"]: row for row in rows}
+        self._ignores = cache.ignores
+        return dict(self._shown)
 
     def _progress(self, phase, **counts):
         self._send("progress", dict(phase=phase, **counts))
@@ -230,13 +253,14 @@ class GraphFeed:
         from .graph_cache import GraphCache
 
         catalog, generation, text_ready, scopes_ready = None, None, False, False
-        cache = GraphCache(self.library)
+        cache = GraphCache(self.library, root=self.cache_root, app=self.app)
         try:
             # Saved metadata lets unchanged notes skip reading; saved positions
             # let the graph reopen in its last arrangement.
             positions = cache.load()
             if positions:
                 self._send("positions", positions)
+            preview = self._preview(cache)
             while not self.cancelled():
                 with self._lock:
                     refresh, self._refresh = self._refresh, False
@@ -276,15 +300,28 @@ class GraphFeed:
                                 self.cancelled, progress=self._progress
                             )
                             ignores = vault_exclusions(self.library, self.cancelled)
-                            if catalog is None:
+                            self._ignores = ignores
+                            if catalog is None and preview is not None:
+                                # Correct the saved graph in place: no reset,
+                                # so the view keeps showing it while updating.
+                                self._send("exclusions", ignores)
+                                gone = list(preview.keys() - replacement.rows.keys())
+                                self._send("remove", gone)
+                                for path in gone:
+                                    self._shown.pop(path, None)
+                                edits = [path for path in replacement.rows
+                                         if preview.get(path) != self._row_data(replacement, path)]
+                                preview = None
+                            elif catalog is None:
                                 self._send("reset", ignores)
+                                self._shown = {}
                                 edits = replacement.rows.keys()
                             else:
                                 self._send("exclusions", ignores)
-                                self._send(
-                                    "remove",
-                                    list(catalog.rows.keys() - replacement.rows.keys()),
-                                )
+                                gone = list(catalog.rows.keys() - replacement.rows.keys())
+                                self._send("remove", gone)
+                                for path in gone:
+                                    self._shown.pop(path, None)
                                 edits = [
                                     path
                                     for path, row in replacement.rows.items()
@@ -331,6 +368,8 @@ class GraphFeed:
                     return
                 except (OSError, ValueError, ImportError, RuntimeError) as error:
                     catalog = None
+                    # The view clears itself on error; the next scan starts afresh.
+                    preview, self._shown = None, {}
                     text_ready = scopes_ready = False
                     with self._lock:
                         self._admitted = frozenset()

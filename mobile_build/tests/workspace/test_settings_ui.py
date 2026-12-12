@@ -442,9 +442,9 @@ class SettingsUITests(unittest.TestCase):
             'rclone': {'rclone connections…': True},
             'SMB shares': {'SMB connections…': True, 'Add SMB connection…': True},
             'reMarkable': {'Tablets & passwords…': True},
+            # Reader history lives on the Saved data & caches page it opens.
             'Reset': {
-                'Clear all saved positions…': False, 'Clear all recent files…': False,
-                'Erase all app data…': True,
+                'Saved data & caches': True, 'Erase all app data…': True,
             },
             'Help': {'Mobile documentation': True},
         }

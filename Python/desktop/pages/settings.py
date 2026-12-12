@@ -164,7 +164,8 @@ class SettingsPage(qt.QWidget):
 
     GROUPS = (
         ('General', (('commonutils', 'Appearance'), ('workspaces', 'Workspaces'),
-                     ('reader-history', 'Reader history'), ('indexing', 'File indexing'),
+                     ('saved-data', 'Saved data & caches'),
+                     ('indexing', 'File indexing'),
                      ('privacy', 'Privacy & Security'))),
         ('Accounts & connections', (('accounts:cloud', 'Cloud credentials', ('rclone',)),
                                     ('accounts:servers', 'Servers', ('rclone',)),
@@ -291,9 +292,9 @@ class SettingsPage(qt.QWidget):
                          'accounts:remarkable': accounts.RemarkablePanel}[key](self)
             elif key == 'features':
                 panel = FeaturesPage(self, scope=self.scope_selector.currentData())
-            elif key == 'reader-history':
-                from desktop.settings.reader_history import ReaderHistoryPanel
-                panel = ReaderHistoryPanel(self)
+            elif key == 'saved-data':
+                from desktop.settings.saved_data import SavedDataPanel
+                panel = SavedDataPanel(self)
             elif key == 'workspaces':
                 panel = WorkspaceSettingsPanel(self)
             elif key == 'indexing':
