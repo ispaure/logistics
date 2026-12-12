@@ -153,6 +153,38 @@ class SettingsNavigationTests(unittest.TestCase):
             self.assertIsNone(routes.settings_return_navigation)
             self.assertEqual(routes.screens['settings'][-1][0], 'settings-category')
 
+    def test_settings_back_paints_every_transition_layer_in_the_window_colour(self):
+        app, routes = self.app, self.app.routes
+        self.nav.choose('App')
+        color = object()
+
+        def native():
+            return SimpleNamespace(backgroundColor=None)
+        navigation = SimpleNamespace(view=native(), transitionCoordinator=SimpleNamespace(containerView=native()))
+        controller = SimpleNamespace(view=native(), transitionCoordinator=None)
+        containers = [(SimpleNamespace(native=native()), None) for _ in app.native_host.destinations]
+        adapter = SimpleNamespace(outer_navigation=SimpleNamespace(view=native()),
+                                  controller=SimpleNamespace(view=native()), containers=containers,
+                                  destination_for_navigation=lambda current: 'settings')
+        root = SimpleNamespace(_impl=SimpleNamespace(native=native()))
+        panel = SimpleNamespace(_impl=SimpleNamespace(native=native()))
+        pane = SimpleNamespace(native=native())
+        with patch.object(app.native_host, 'adapter', adapter), \
+                patch.dict(routes.roots, {'settings': root}), \
+                patch.dict(routes.screens, {'settings': [('settings-category', panel, pane)]}), \
+                patch.object(routes, '_uikit', return_value=True), \
+                patch('mobile.appearance.apple_color', return_value=color), \
+                patch('commonUtils.ui.native.keyboard.native_value', side_effect=lambda value, *a: value):
+            routes.paint_transition(navigation, controller, False)
+            self.assertIsNone(controller.view.backgroundColor, 'Only animated changes are painted')
+            routes.paint_transition(navigation, controller, True)
+        settings = containers[app.native_host.destinations.index('settings')][0]
+        for layer in (adapter.outer_navigation.view, adapter.controller.view, navigation.view, settings.native,
+                      controller.view, navigation.transitionCoordinator.containerView):
+            self.assertIs(layer.backgroundColor, color)
+        for layer in (root._impl.native, panel._impl.native, pane.native):
+            self.assertIs(layer.backgroundColor, color)
+
     def test_matching_route_title_removes_the_heading_row_until_it_is_needed(self):
         from mobile.settings.titles import sync_route_title
 

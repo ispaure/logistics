@@ -37,6 +37,7 @@ def settings_route_delegate():
                 owner = self.owner
                 if owner is not None:
                     owner.prepare_settings_return(navigation, controller, animated)
+                    owner.paint_transition(navigation, controller, animated)
                     owner.folders.prepare_transition(navigation, controller, animated)
                     owner.prepare_workspace_return(navigation, controller, animated)
 
@@ -428,6 +429,46 @@ class MobileRoutes(Routes):
         self.selection_changed()
         if self.on_render is not None:
             self.on_render()
+
+    def _uikit(self):
+        return type(getattr(self.app, '_impl', None)).__module__.startswith('toga_iOS.')
+
+    def paint_transition(self, navigation, controller, animated):
+        """Paint every layer UIKit shows during a push or Back in the window colour.
+
+        Folder screens paint their own (``FolderNavigation.prepare_transition``);
+        without this, Settings and other pages slide over UIKit's default,
+        slightly darker background, which clips at the rail when it ends.
+        """
+        if not animated or self._retired or not self._uikit():
+            return
+        adapter = self.host.adapter
+        destination = adapter.destination_for_navigation(navigation)
+        if destination is None or destination in ('home', 'files'):
+            return
+        from commonUtils.ui.native.keyboard import native_value
+        from .appearance import apple_color
+        color = apple_color('window')
+        adapter.outer_navigation.view.backgroundColor = color
+        adapter.controller.view.backgroundColor = color
+        native_value(navigation.view).backgroundColor = color
+        container, _ = adapter.containers[self.host.destinations.index(destination)]
+        container.native.backgroundColor = color
+        root = self.roots[destination]._impl
+        root._default_background_color = color
+        root.native.backgroundColor = color
+        for _, panel, pane in self.screens[destination]:
+            impl = getattr(panel, '_impl', None)
+            if impl is not None:
+                impl._default_background_color = color
+                impl.native.backgroundColor = color
+            if pane is not None and getattr(pane, 'native', None) is not None:
+                pane.native.backgroundColor = color
+        native_value(controller.view).backgroundColor = color
+        coordinator = (native_value(navigation.transitionCoordinator)
+                       or native_value(controller.transitionCoordinator))
+        if coordinator is not None:
+            native_value(coordinator.containerView).backgroundColor = color
 
     def prepare_settings_return(self, navigation, controller, animated):
         if (not animated or self._retired or self.changing or self.host.changing
