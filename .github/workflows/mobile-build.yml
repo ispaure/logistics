@@ -152,6 +152,19 @@ jobs:
           python -m pip wheel --wheel-dir "$RUNNER_TEMP/logistics-wheels" langdetect==1.0.9
           echo "PIP_FIND_LINKS=$RUNNER_TEMP/logistics-wheels" >> "$GITHUB_ENV"
           python mobile_build/tools.py stage mobile_build/payload
+      - name: Prefer Google's Maven Central mirror
+        # Maven Central rate-limits hosted runners (HTTP 429) beyond Gradle's
+        # retries. The public mirror is tried first; the declared repositories
+        # remain as fallbacks, so resolution and checksums are unchanged.
+        run: |
+          mkdir -p "$HOME/.gradle/init.d"
+          cat > "$HOME/.gradle/init.d/maven-central-mirror.gradle" <<'GRADLE'
+          def mirror = 'https://maven-central.storage-download.googleapis.com/maven2/'
+          allprojects {
+              buildscript.repositories { maven { url = uri(mirror) } }
+              repositories { maven { url = uri(mirror) } }
+          }
+          GRADLE
       - name: Generate and build the Android application
         working-directory: mobile_build
         env:
