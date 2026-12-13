@@ -77,7 +77,8 @@ class PlaylistSpeech(qt.QObject):
         self.unsubscribe = catalog.subscribe(self.edited.emit)
         self.checkpoint_timer = qt.QTimer(self)
         self.checkpoint_timer.setSingleShot(True)
-        self.checkpoint_timer.setInterval(2000)
+        from features.notes_library.playlists import CHECKPOINT_SECONDS
+        self.checkpoint_timer.setInterval(CHECKPOINT_SECONDS * 1000)
         self.checkpoint_timer.timeout.connect(self.flush)
 
     @property

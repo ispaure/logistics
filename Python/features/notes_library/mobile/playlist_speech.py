@@ -497,7 +497,8 @@ class PlaylistSpeech:
             if self.owner.base == base and entry == self.queue.current.entry:
                 self.highlight_view(self.owner.web, prepared, start, end, key=key)
         if self.checkpoint_task is None:
-            self.checkpoint_task = self.app.loop.call_later(2, self.flush)
+            from features.notes_library.playlists import CHECKPOINT_SECONDS
+            self.checkpoint_task = self.app.loop.call_later(CHECKPOINT_SECONDS, self.flush)
 
     def flush(self):
         if self.checkpoint_task is not None:

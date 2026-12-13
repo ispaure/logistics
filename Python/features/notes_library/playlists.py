@@ -36,6 +36,10 @@ MAX_ENTRIES = 200
 MAX_NAME = 120
 MAX_PATH = 4096
 MAX_BYTES = 256 * 1024
+# Playlists live in the library (often a synced share or LocalCrypt), so the
+# reading position is saved every so often while speaking, and at once on
+# pause, stop or close, rather than on every word.
+CHECKPOINT_SECONDS = 30
 _lock = RLock()
 _memory = {}
 _listeners = {}
@@ -296,16 +300,33 @@ class LibraryPlaylists:
         except FileNotFoundError:
             marker = None
         if marker is not None and not marker['directory']:
-            if marker.get('size'):
+            if not self._empty_marker(marker):
                 raise ValueError('This library\'s .noteslibrary file is not empty, so playlists cannot be saved.')
-            delete_document_tree(self.provider, self.settings)
-            marker = None
+            # Another device may have made the folder (with its playlists) meanwhile.
+            again = self.provider.entry(self.settings)
+            if again['directory']:
+                marker = again
+            elif again.get('revision') != marker.get('revision'):
+                raise ValueError('This library changed while saving; try again.')
+            else:
+                delete_document_tree(self.provider, self.settings)
+                marker = None
         if marker is None:
             create_document_folder(self.provider, self.settings)
         try:
             self.provider.entry(self.folder)
         except FileNotFoundError:
             create_document_folder(self.provider, self.folder)
+
+    def _empty_marker(self, marker):
+        """Whether the marker file holds nothing; a provider without sizes is asked for its bytes."""
+        if type(marker.get('size')) is int:
+            return marker['size'] == 0
+        try:
+            with DocumentResource(self.provider, self.settings, max_bytes=1, independent=False) as resource:
+                return not resource.read()
+        except (OSError, ValueError):
+            return False
 
     def _write(self, record, revision):
         if revision is None:
@@ -316,6 +337,9 @@ class LibraryPlaylists:
 
     def _remove(self, playlist_id, revision):
         self._access()
+        # A playlist another device changed since it was read is not deleted.
+        if revision is not None and self.provider.entry(self._file(playlist_id)).get('revision') != revision:
+            raise ValueError('This playlist changed on another device; refresh before deleting.')
         delete_document_tree(self.provider, self._file(playlist_id))
 
     def _change(self, playlist_id, change, *, notify=True, allow_missing=False):

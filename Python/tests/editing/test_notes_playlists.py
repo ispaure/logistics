@@ -10,6 +10,7 @@ __email__ = "marcandre.voyer@gmail.com"
 __status__ = "Production"
 
 import json
+import os
 import shutil
 import tempfile
 import unittest
@@ -138,6 +139,32 @@ class PlaylistTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.catalog.create('Blocked')
         self.assertEqual((self.notes / '.noteslibrary').read_text(), 'keep me')
+
+    def test_a_provider_without_sizes_never_loses_a_marker_with_content(self):
+        provider = LocalFiles(self.notes)
+        entry = provider.entry
+        provider.entry = lambda path: {key: value for key, value in entry(path).items() if key != 'size'}
+        catalog = self.store.for_library(self.open(self.notes, provider))
+        (self.notes / '.noteslibrary').write_text('keep me')
+        with self.assertRaises(ValueError):
+            catalog.create('Blocked')
+        self.assertEqual((self.notes / '.noteslibrary').read_text(), 'keep me')
+        (self.notes / '.noteslibrary').write_bytes(b'')
+        catalog.create('Saved')
+        self.assertEqual(len(self.saved()), 1)
+
+    def test_a_playlist_changed_elsewhere_is_not_deleted(self):
+        record = self.catalog.create('Shared')
+        path = self.saved()[0]
+        self.catalog.list()
+        # Another device edits it after this one read it.
+        stale = self.catalog._read(record.id)[1]
+        path.write_text(path.read_text().replace('Shared', 'Renamed'))
+        os.utime(path, ns=(10**18, 10**18))
+        with patch.object(self.catalog, '_read', return_value=(record, stale)):
+            with self.assertRaises(ValueError):
+                self.catalog.delete(record.id)
+        self.assertTrue(path.exists())
 
     def test_a_read_only_library_keeps_playlists_for_this_session(self):
         provider = LocalFiles(self.notes)
