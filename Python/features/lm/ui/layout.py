@@ -11,7 +11,7 @@ __status__ = "Production"
 
 from commonUtils.ui.pyside.passwords import password_field
 from commonUtils.ui import pyside as qt
-from commonUtils.ui.appearance.status_line import StatusLine
+from commonUtils.ui.appearance.status_line import StatusFooter
 from .composer import Composer, SamplingSpin
 from .conversation_view import ConversationView
 from .conversation_tree import ConversationTree
@@ -48,19 +48,11 @@ def build_layout(page):
     splitter.setStretchFactor(1, 1)
     splitter.setSizes([245, 850])
     splitter.setHandleWidth(1)
-    page.status = StatusLine('Ready.')
-    page.status.setWordWrap(True)
-    page.status.setTextFormat(qt.Qt.TextFormat.PlainText)
+    # The shared panel footer, as in the IDE, Git and Notes.
+    page.status_bar = StatusFooter('Ready.', right)
+    page.status = page.status_bar.message
+    # Chat keeps its footer compact beneath the composer.
     page.status.setContentsMargins(0, 0, 0, 0)
-    page.status_bar = qt.QStatusBar()
-    page.status_bar.setSizeGripEnabled(False)
-    content = qt.QWidget(page.status_bar)
-    footer = qt.QHBoxLayout(content)
-    footer.setContentsMargins(2, 2, 2, 2)
-    footer.setSpacing(8)
-    footer.addWidget(page.status, 1)
-    page.status_bar.addWidget(content, 1)
-    page.status_bar.setStyleSheet('QStatusBar::item { border: none; }')
     body.addWidget(page.status_bar)
     page.save_error = qt.QLabel()
     page.save_error.setWordWrap(True)
