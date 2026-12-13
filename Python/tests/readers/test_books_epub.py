@@ -282,20 +282,20 @@ class EPUBTests(unittest.TestCase):
                 real(source, target)
             staged.write_bytes(b'new')
             with patch.object(metadata.os, 'replace', side_effect=replace):
-                metadata._replace_shared(staged, book, lambda: checks.append(1), windows=True)
+                metadata._retry_sharing(lambda: metadata.os.replace(staged, book), lambda: checks.append(1), windows=True)
             self.assertEqual((book.read_bytes(), len(attempts), len(checks)), (b'new', 3, 2),
                              'A held file is retried, checking the book before each retry')
 
             staged.write_bytes(b'newer')
             with patch.object(metadata.os, 'replace', side_effect=locked(5)), self.assertRaises(PermissionError):
-                metadata._replace_shared(staged, book, lambda: None, windows=False)
+                metadata._retry_sharing(lambda: metadata.os.replace(staged, book), lambda: None, windows=False)
             with patch.object(metadata.os, 'replace', side_effect=locked(2)), self.assertRaises(PermissionError):
-                metadata._replace_shared(staged, book, lambda: None, windows=True)
+                metadata._retry_sharing(lambda: metadata.os.replace(staged, book), lambda: None, windows=True)
             with patch.object(metadata.os, 'replace', side_effect=locked(32)), self.assertRaises(PermissionError):
-                metadata._replace_shared(staged, book, lambda: None, windows=True, timeout=.1)
+                metadata._retry_sharing(lambda: metadata.os.replace(staged, book), lambda: None, windows=True, timeout=.1)
 
             def cancelled():
                 raise metadata.BookError('Metadata save cancelled; the original EPUB was kept.')
             with patch.object(metadata.os, 'replace', side_effect=locked(32)), self.assertRaises(metadata.BookError):
-                metadata._replace_shared(staged, book, cancelled, windows=True)
+                metadata._retry_sharing(lambda: metadata.os.replace(staged, book), cancelled, windows=True)
             self.assertEqual(book.read_bytes(), b'new', 'Nothing is replaced after a failed or cancelled save')

@@ -96,8 +96,8 @@ def save_metadata(book, changes, *, cancelled=lambda: False):
         raise BookError('Metadata save cancelled; the original EPUB was kept.') from None
 
 
-def _replace_shared(staged, path, check, *, windows=os.name == 'nt', timeout=2):
-    """Publish a staged EPUB, briefly retrying Windows sharing errors.
+def _retry_sharing(publish, check, *, windows=os.name == 'nt', timeout=2):
+    """Run ``publish``, briefly retrying Windows sharing errors.
 
     Antivirus, indexing or sync tools can hold a file just written for a
     moment. Only those errors are retried, and ``check`` runs before each retry
@@ -106,7 +106,7 @@ def _replace_shared(staged, path, check, *, windows=os.name == 'nt', timeout=2):
     deadline = time.monotonic() + timeout
     while True:
         try:
-            os.replace(staged, path)
+            publish()
             return
         except OSError as error:
             if not windows or getattr(error, 'winerror', None) not in (5, 32, 33) or time.monotonic() >= deadline:
@@ -191,7 +191,7 @@ def _save_metadata(book, changes, cancelled):
             if owns_backup():
                 backup.unlink(missing_ok=True)
             raise
-        _replace_shared(staged, book.path, check)
+        _retry_sharing(lambda: os.replace(staged, book.path), check)
     def cleanup():
         if staged is not None:
             staged.unlink(missing_ok=True)
