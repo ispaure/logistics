@@ -690,6 +690,9 @@ class LibraryDocuments:
         self.retire_editor()
         self.embedded = editor
         self.editing = True
+        # Library documents save themselves after each pause in editing.
+        from .autosave import autosave_while_shown
+        self.browser.host.loop.create_task(autosave_while_shown(self, editor))
         # Retain the reusable reader, but retire its old DOM and media when a
         # source editor, drawing or file preview replaces the Markdown page.
         self._clear_page_videos()

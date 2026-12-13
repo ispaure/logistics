@@ -80,6 +80,8 @@ class LibraryText(LibraryTools):
         if self.closed or not self.library.valid():
             return
         self.text = text
+        from .autosave import mark_edited
+        mark_edited(self)
         if hasattr(self, 'finder'):
             self.finder.document_changed()
         if self.library.session is not None:

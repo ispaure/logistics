@@ -70,6 +70,7 @@
     "mobile/library_opening.py",
     "mobile/library_panels.py",
     "mobile/library_text.py",
+    "mobile/autosave.py",
     "mobile/library_tools.py",
     "mobile/library_tree.py",
     "mobile/notes_library.py",

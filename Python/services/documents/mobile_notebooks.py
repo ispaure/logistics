@@ -725,6 +725,10 @@ async def notes_editor(app, library, path):
             return self.panel.busy
 
         @property
+        def edited_at(self):
+            return getattr(self.panel.document, 'edited_at', None)
+
+        @property
         def writable(self):
             return self.panel.document.writable
 
@@ -780,8 +784,12 @@ async def notes_editor(app, library, path):
             cancelled=lambda: not library.valid() or library.epoch != epoch, track_local_content=True)))
         if not library.valid() or library.epoch != epoch:
             raise ValueError('Notes Library closed.')
-        document = NotebookDocument(book, resource=resource, changed=lambda doc: setattr(library.session, 'dirty', doc.dirty)
-                                    if library.session is not None else None)
+        def changed(doc):
+            from time import monotonic
+            doc.edited_at = monotonic()
+            if library.session is not None:
+                library.session.dirty = doc.dirty
+        document = NotebookDocument(book, resource=resource, changed=changed)
         if not persistent:
             panel.privacy_gate = getattr(provider, 'privacy_gate', None)
             from mobile.protection import for_app

@@ -105,6 +105,8 @@ class LibraryBase:
 
     def changed(self, dirty):
         self.dirty = dirty
+        from .autosave import mark_edited
+        mark_edited(self)
         if self.library.session is not None:
             self.library.session.dirty = dirty
 

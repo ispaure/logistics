@@ -130,6 +130,9 @@ class LibraryCanvas:
                 options = editor_options(self.snapshot, self.browser.library, self.path)
                 pens = self.pens()
                 options["pens"] = pens.load() if pens else []
+                # The library saves the board itself, so its page shows no Save button.
+                from .autosave import autosaves
+                options["autosaves"] = autosaves(self.browser)
                 ok = await self.call("start", self.source.projection(),
                                      self.browser.library.writable, self.token, True, options)
             except (OSError, ValueError, RuntimeError):
@@ -193,6 +196,9 @@ class LibraryCanvas:
         return self.dirty and self.quiet
 
     def mark(self, dirty, quiet=False):
+        if dirty:
+            from .autosave import mark_edited
+            mark_edited(self)
         self.dirty, self.quiet = dirty, bool(dirty and quiet)
         if self.active() and self.browser.embedded is self:
             self.browser.notice.text = "Unsaved changes" if dirty and not self.quiet else ""
