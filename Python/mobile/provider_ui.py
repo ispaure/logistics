@@ -15,6 +15,7 @@ from pathlib import Path
 import toga
 from toga.style import Pack
 from toga.style.pack import COLUMN
+from services.documents import status_text
 
 def speech_session_valid(owner):
     if not owner.active_host or owner.crypt_reader is None:
@@ -118,7 +119,7 @@ class ProviderUI(FilesUI):
         if getattr(self, '_crypt_cancel', None) is not None:
             return False
         if self.private_dirty() and not discard:
-            self.crypt_title.text = private_label('Unsaved changes: save, or discard and close.')
+            self.crypt_title.text = private_label(status_text.SAVE_OR_DISCARD)
             self.resume_crypt()
             return False
         self.provider_document().dispose()
@@ -319,7 +320,7 @@ class ProviderUI(FilesUI):
                 workflow.attachments.saved(reader.text)
             operation.raise_cancelled()
             if current():
-                self.crypt_title.text = private_label(Path(self.crypt_reader.name).name + ' · Saved locally')
+                self.crypt_title.text = private_label(Path(self.crypt_reader.name).name + ' · ' + status_text.SAVED_LOCALLY)
         except Exception as error:
             if current():
                 self.crypt_title.text = private_label('Save failed; edits retained: ' + str(error)[:200])

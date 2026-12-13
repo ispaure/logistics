@@ -19,6 +19,7 @@ from toga.style.pack import CENTER, COLUMN, ROW
 
 from .appearance import surface, template_icon
 from .hub_icons import icon
+from services.documents import status_text
 
 
 DOCUMENT_TYPES = {'text': 'Text', 'markdown': 'Markdown', 'epub': 'EPUB books', 'comic': 'Comics', 'pdf': 'PDF documents', 'video': 'Videos'}
@@ -360,9 +361,8 @@ def heading(text):
 
 def status_badges(details, *, currently_open=False, icon_count=0):
     """One quiet summary, retaining warnings and the platform's default font."""
-    short_names = {'Unsaved changes': 'Unsaved', 'Recovered draft': 'Recovered'}
     statuses = ['Open'] if currently_open else []
-    statuses.extend(short_names.get(detail, detail) for detail in details)
+    statuses.extend(status_text.short(detail) for detail in details)
     return surface(toga.Label(' · '.join(statuses),
         style=Pack(font_size=12, margin=(0, 12, 8, 12 + 28 * icon_count + (4 if icon_count else 0)))),
         radius=0, background='transparent', foreground='muted',

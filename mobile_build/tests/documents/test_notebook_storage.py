@@ -474,7 +474,7 @@ class NotebookStorageTests(unittest.TestCase):
         self.assertEqual(len(self.app.recent_documents.items), 1)
         [(session, summary)] = self.app.recent_items()
         self.assertIs(session, panel.session)
-        self.assertEqual(summary, (source.name, 'notebook', ['Unsaved edits']))
+        self.assertEqual(summary, (source.name, 'notebook', ['Unsaved changes']))
         self.assertEqual(document_preview_source(session), reference)
         self.assertEqual(source.read_bytes(), original)
 
@@ -484,7 +484,7 @@ class NotebookStorageTests(unittest.TestCase):
         history.remember_file(Session('', 'notebook', panel.key, 'notebook', title=source.name), reference)
         self.app.recent_documents = RecentDocuments(history.path.parent, private_root=self.app.private_root)
         [(session, summary)] = self.app.recent_items()
-        self.assertEqual(summary, (source.name, 'notebook', ['Unsaved edits']))
+        self.assertEqual(summary, (source.name, 'notebook', ['Unsaved changes']))
         self.assertEqual(document_preview_source(session), reference)
         self.assertTrue(self.run_async(self.app.recent_opener(session)()))
         reopened = self.app.notebook_panel
@@ -566,7 +566,7 @@ class NotebookStorageTests(unittest.TestCase):
         [(session, summary)] = self.app.recent_items()
         self.assertIs(session, panel.session)
         if not private:
-            self.assertEqual(summary, ('Moved.rmdoc', 'notebook', ['Unsaved edits']))
+            self.assertEqual(summary, ('Moved.rmdoc', 'notebook', ['Unsaved changes']))
         self.run_async(panel.perform(dict(op='save')))
         self.assertFalse(panel.document.dirty)
         provider = panel.document.resource.provider
@@ -638,7 +638,7 @@ class NotebookStorageTests(unittest.TestCase):
         self.assertTrue(self.app.close_session(panel.session.id))
         folder.rename(self.root / 'disconnected')
         [(session, summary)] = self.app.recent_items()
-        self.assertEqual(summary, ('Source.rmdoc', 'notebook', ['Unsaved edits']))
+        self.assertEqual(summary, ('Source.rmdoc', 'notebook', ['Unsaved changes']))
         self.assertTrue(self.run_async(self.app.recent_opener(session)()))
         panel = self.app.notebook_panel
         self.assertIsNone(panel.document.resource)

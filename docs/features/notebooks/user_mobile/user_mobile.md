@@ -4,7 +4,7 @@ From **Home**, choose **New document → Remarkable Document (.rmdoc)** and ente
 
 **Save** updates the file. **Save As** saves and switches to a new location. **Export .rmdoc** writes a separate copy. Close offers Save, Quit without saving or Cancel when dirty. **Quit without saving** also discards the recovery draft. If discard fails, the editor stays open. Ordinary notebooks recover completed edits when reopened after an unexpected close. If the original changed or vanished, save the recovered draft to a new location. LocalCrypt drafts stay in memory until saved. Save before locking. Saving or exporting to ordinary storage asks before writing a decrypted copy.
 
-In **Documents → Recent**, the notebook row shows its filename and a thumbnail when available. **Unsaved edits** means opening that row resumes the draft.
+In **Documents → Recent**, the notebook row shows its filename and a thumbnail when available. **Unsaved** means opening that row resumes the draft, the same badge other documents use.
 
 The top navigation bar shows the filename and storage location between the document controls. The drawing strip sits below. On iPhone Duo with the document controls on the side, open landscape puts the filename to the left of the drawing tools. Closed front portrait puts it above them.
 

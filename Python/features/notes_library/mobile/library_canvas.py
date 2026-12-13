@@ -12,6 +12,7 @@ from commonUtils.runtime.operations import OperationCancelled
 from commonUtils.ui.native.inline_html import set_inline_html
 from services.documents.mobile_views import retire_webview
 from services.documents.storage import DocumentResource
+from services.documents import status_text
 from services.worker_retirement import drain_worker
 from ..better_canvas.pens import PreferencePens
 from ..canvas.runtime import canvas_snapshot, editor_options, query, save_canvas, serialize, slow_request
@@ -201,7 +202,7 @@ class LibraryCanvas:
             mark_edited(self)
         self.dirty, self.quiet = dirty, bool(dirty and quiet)
         if self.active() and self.browser.embedded is self:
-            self.browser.notice.text = "Unsaved changes" if dirty and not self.quiet else ""
+            self.browser.notice.text = status_text.UNSAVED if dirty and not self.quiet else ""
             if self.browser.session is not None:
                 self.browser.session.dirty = dirty
 

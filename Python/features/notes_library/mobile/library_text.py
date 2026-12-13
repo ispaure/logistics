@@ -13,6 +13,7 @@ import asyncio
 from threading import Event
 import toga
 from toga.style import Pack
+from services.documents import status_text
 from toga.style.pack import COLUMN
 from commonUtils.persistence.text import decode_bytes
 from commonUtils.runtime.operations import OperationCancelled
@@ -86,7 +87,7 @@ class LibraryText(LibraryTools):
             self.finder.document_changed()
         if self.library.session is not None:
             self.library.session.dirty = self.dirty
-        self.library.notice.text = 'Unsaved changes' if self.dirty else ''
+        self.library.notice.text = status_text.UNSAVED if self.dirty else ''
 
     def source_input(self):
         from commonUtils.ui.native.code_input import CodeInput

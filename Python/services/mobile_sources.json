@@ -56,6 +56,7 @@
     "documents/provider_documents.py",
     "documents/readers.py",
     "documents/state_migration.py",
+    "documents/status_text.py",
     "documents/storage.py",
     "documents/synced_shares.py",
     "documents/video_migration.py",

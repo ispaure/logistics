@@ -37,6 +37,7 @@ from .hub_controls import (
 )
 from .recent_documents import MAX_RECENT
 from .ui_metrics import BODY_TEXT, TOUCH_TARGET
+from services.documents import status_text
 
 
 def session_identities(session, history):
@@ -306,15 +307,15 @@ class HubUI(HomeScreen, DocumentsHub):
             private_owner = manager.controllers.get(session.id) if manager else None
             if private_owner is not None:
                 dirty = private_owner.private_dirty()
-        details = ['Unsaved changes', 'Draft'] if dirty else []
+        details = [status_text.UNSAVED, status_text.DRAFT] if dirty else []
         if owner is not None:
             title = owner.document.name
             kind = text_document_kind(title)
         if session.provider == 'provider-session':
             if not getattr(session, 'history_source', None):
-                details.append('Session only')
+                details.append(status_text.SESSION_ONLY)
         if owner is not None and owner.document.conflict:
-            details.append('File changed outside editor')
+            details.append(status_text.CHANGED_OUTSIDE)
         if session.provider == 'managed-text' and owner is None:
             try:
                 prepared = getattr(self.app, '_startup_display', {}).get(session.resource)
@@ -328,16 +329,16 @@ class HubUI(HomeScreen, DocumentsHub):
                 title = document.name
                 kind = text_document_kind(title)
                 if document.modified:
-                    details = ['Unsaved changes', 'Recovered draft']
+                    details = [status_text.UNSAVED, status_text.RECOVERED_DRAFT]
                 if document.conflict:
-                    details.append('File changed outside editor')
+                    details.append(status_text.CHANGED_OUTSIDE)
             except (OSError, ValueError, KeyError, TypeError):
                 details.append('Unavailable; retry to reopen')
         elif session.provider == 'notebook':
             panel = getattr(self.app, '_notebook_views', {}).get(session.id)
             if panel is not None and panel.document is not None:
                 dirty = panel.document.dirty
-            details = ['Unsaved edits'] if dirty else []
+            details = [status_text.UNSAVED] if dirty else []
             if not (getattr(session, 'history_source', None) or getattr(session, 'source', None)):
                 from features.notebooks.mobile.documents import repository
                 names = dict(repository(self.app).list())

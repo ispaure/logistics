@@ -17,8 +17,9 @@ from features.comics.mobile.provider_controller import ProviderComicController
 
 from .window_owners import DocumentAlreadyOpen, provider_identity, hold_document
 from pathlib import Path
-from mobile.provider_ui import ProviderUI
+from mobile.provider_ui import ProviderUI, private_label
 from .reader_host import ReaderHost
+from services.documents import status_text
 from services.documents.mobile_reading import reading_capabilities
 
 MAX_PRIVATE_SESSIONS = 4
@@ -771,7 +772,7 @@ class PrivateSessions:
             return False
         if not force and owner.private_dirty() and not discard:
             owner.resume_crypt()
-            owner.crypt_title.text = 'Unsaved changes: save,\nor discard and close.'
+            owner.crypt_title.text = private_label(status_text.SAVE_OR_DISCARD)
             return False
         if getattr(getattr(owner, '_provider_progress', None), 'worker', None) is not None:
             return False
@@ -809,7 +810,7 @@ class PrivateSessions:
         dirty = next((owner for owner in owners if owner.private_dirty()), None)
         if dirty is not None and not discard:
             dirty.resume_crypt()
-            dirty.crypt_title.text = 'Unsaved changes: save,\nor discard and close.'
+            dirty.crypt_title.text = private_label(status_text.SAVE_OR_DISCARD)
             return False
         self.flush_visible_progress()
         if any(progress.schedule(immediate=True) is not None for owner in owners

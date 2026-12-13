@@ -17,6 +17,8 @@ __status__ = "Production"
 import json
 import math
 
+from services.documents import status_text
+
 
 class RecoveryIncomplete(OSError):
     """A command retains its edit after published or unconfirmed recovery work."""
@@ -133,16 +135,16 @@ def validate_action(action):
 
 def save_status(document):
     if document is None:
-        return 'Saved on this device.'
+        return status_text.SAVED_ON_DEVICE
     if document.deletion_started:
         return 'Deleted; retry Delete to close or use Save As'
     if document.source_unavailable:
-        return 'Recovered draft. Use Save As because the source changed or is unavailable.'
+        return status_text.RECOVERED_SAVE_AS
     if document.dirty:
-        return 'Unsaved changes'
+        return status_text.UNSAVED
     if document.resource is None and document.recovery is None:
-        return 'Not saved yet'
-    return 'Saved'
+        return status_text.NOT_SAVED_YET
+    return status_text.SAVED
 
 
 def document_state(editor, document):

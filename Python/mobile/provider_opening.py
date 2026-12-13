@@ -16,6 +16,7 @@ from commonUtils.archives.zip_access import ArchivePasswordError
 from commonUtils.runtime.operations import check_cancelled
 from services.documents.mobile_reading import reading_capabilities, close_document_reader
 from .provider_ui import private_label
+from services.documents import status_text
 from .provider_view import ProviderDocumentView
 from services.worker_retirement import drain_worker
 
@@ -47,7 +48,7 @@ class ProviderDocumentOpening:
         if session.cancel is not None:
             return
         if prepared is None and owner.private_dirty():
-            owner.crypt_title.text = private_label('Unsaved changes: save, or discard and close.')
+            owner.crypt_title.text = private_label(status_text.SAVE_OR_DISCARD)
             owner.resume_crypt()
             return
         cancelled = session.cancel = threading.Event()

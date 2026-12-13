@@ -14,6 +14,7 @@ from toga.style import Pack
 from toga.style.pack import COLUMN, ROW
 from services.documents.names import document_name
 from services.documents.storage import DocumentPolicy
+from services.documents import status_text
 from commonUtils.ui.native.editor_search import EditorSearch
 from commonUtils.ui.native.code_input import CodeInput
 from commonUtils.formats.code_language import LANGUAGE_CHOICES
@@ -25,10 +26,10 @@ FIELDS = ('selector', 'name', 'editor', 'status', 'recovery_notice', 'import_but
 
 def document_status(document):
     if not DocumentPolicy.for_provider(document).persistent:
-        return 'Unsaved changes · session only. Save before closing.' if document.modified else 'Session only'
+        return status_text.UNSAVED_SESSION_ONLY if document.modified else status_text.SESSION_ONLY
     if document.conflict:
-        return 'File changed outside the editor. Save a copy to keep your edits.'
-    return 'Unsaved changes · recovery copy kept' if document.modified else 'Saved on this device'
+        return status_text.CHANGED_OUTSIDE_SAVE_COPY
+    return status_text.UNSAVED_RECOVERY_KEPT if document.modified else status_text.SAVED_ON_DEVICE
 
 
 class TextEditorView:
