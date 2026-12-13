@@ -46,3 +46,6 @@ def build_menus(page, layout):
     server = page.menu_bar.addMenu('Server')
     page.idle_menu_actions.extend([server.addAction('Manage profiles…', page.edit_profiles),
                                   server.addAction('Test connection / Refresh models', page.refresh_models)])
+    # The same menu system as the document windows, keeping every action above.
+    from services.documents.ui.commands import adopt_menu_bar
+    page.command_menus = adopt_menu_bar(page, bar=page.menu_bar)

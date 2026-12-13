@@ -12,7 +12,7 @@ __status__ = "Production"
 from commonUtils.ui.appearance.typography import point_size
 from commonUtils.ui import pyside as qt
 from commonUtils.ui.settings.forms import settings_form
-from commonUtils.ui.readers.reader_menus import ReaderMenus
+from services.documents.ui.reader_menus import ReaderCommandMenus
 from commonUtils.ui.readers.reader_chrome import ReaderLabel, ReaderFullscreen, reader_button, READER_MARGINS, READER_SPACING, reading_spin
 from features.books.preferences import THEMES
 from features.books.ui.text_view import BookText
@@ -52,21 +52,21 @@ def _build_reader_menus(page, layout):
         bar = qt.QMenuBar(page)
         bar.setNativeMenuBar(False)  # Embedded tabs must not replace Logistics's menus.
         layout.setMenuBar(bar)
-    page.menus = ReaderMenus(page, bar, open_file=page.choose_book, open_path=page.open_book,
-                             edit_metadata=page.edit_metadata, close=page.close_reader,
-                             fullscreen=page.toggle_fullscreen, find=page.show_find,
-                             open_label='Open EPUB…', suffixes=('.epub',))
+    page.menus = ReaderCommandMenus(page, bar, open_file=page.choose_book, open_path=page.open_book,
+                                    edit_metadata=page.edit_metadata, close=page.close_reader,
+                                    fullscreen=page.toggle_fullscreen, find=page.show_find,
+                                    open_label='Open EPUB…', suffixes=('.epub',))
     page.fullscreen = ReaderFullscreen(page, page.menus.fullscreen_action)
-    page.sidebar_action = page.menus.action(page.menus.view, 'Show sidebar', page.toggle_sidebar, 'Ctrl+B', checkable=True)
+    page.sidebar_action = page.menus.action('View', 'Show sidebar', page.toggle_sidebar, 'Ctrl+B', checkable=True)
     page.sidebar_action.setChecked(True)
-    page.appearance_action = page.menus.action(page.menus.view, 'Reading appearance…', page.show_appearance)
-    page.previous_action = page.menus.action(page.menus.navigate, 'Previous chapter', lambda: page.go_chapter(page._current - 1), 'Alt+Left')
-    page.next_action = page.menus.action(page.menus.navigate, 'Next chapter', lambda: page.go_chapter(page._current + 1), 'Alt+Right')
-    page.previous_page_action = page.menus.action(page.menus.navigate, 'Previous page', lambda: page.turn_page(-1))
-    page.next_page_action = page.menus.action(page.menus.navigate, 'Next page', lambda: page.turn_page(1))
-    page.go_page_action = page.menus.action(page.menus.navigate, 'Go to page…', page.go_to_page, 'Ctrl+G')
-    page.add_bookmark_action = page.menus.action(page.menus.navigate, 'Add bookmark…', page.add_bookmark, 'Ctrl+D')
-    page.menus.action(page.menus.navigate, 'Show bookmarks', page.show_bookmarks)
+    page.appearance_action = page.menus.action('View', 'Reading appearance…', page.show_appearance)
+    page.previous_action = page.menus.action('Navigate', 'Previous chapter', lambda: page.go_chapter(page._current - 1), 'Alt+Left')
+    page.next_action = page.menus.action('Navigate', 'Next chapter', lambda: page.go_chapter(page._current + 1), 'Alt+Right')
+    page.previous_page_action = page.menus.action('Navigate', 'Previous page', lambda: page.turn_page(-1))
+    page.next_page_action = page.menus.action('Navigate', 'Next page', lambda: page.turn_page(1))
+    page.go_page_action = page.menus.action('Navigate', 'Go to page…', page.go_to_page, 'Ctrl+G')
+    page.add_bookmark_action = page.menus.action('Navigate', 'Add bookmark…', page.add_bookmark, 'Ctrl+D')
+    page.menus.action('Navigate', 'Show bookmarks', page.show_bookmarks)
 
 
 def _build_reader_header(page, layout):
@@ -172,7 +172,7 @@ def _build_reading_area(page, header):
                             on_finished=lambda: page.speech.advance(),
                             language_provider=lambda: next(iter(page.book.values('language')), '') if page.book else '')
     page.speech.positionChanged.connect(page.follow_speech)
-    page.menus.view.addAction(page.speech.action)
+    page.menus.adopt('View', page.speech.action)
     page.speech.anchor = reader_button(page, 'Read aloud', action=page.speech.action, icon='speaker')
     header.addWidget(page.speech.anchor)
     page.text.textChanged.connect(page.speech.stop)

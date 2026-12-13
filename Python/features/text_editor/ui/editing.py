@@ -38,8 +38,7 @@ class EditingCommands:
         layout.insertWidget(layout.count() - 1, self.search)
         self.search.idle.connect(self.idle)
         self.search.idle.connect(self._search_idle)
-        menu = qt.QMenu("&Search", self)
-        self.menuBar().insertMenu(self._view_menu.menuAction(), menu)
+        menu = "Search"
         for key, label, callback, shortcut in [
             (
                 "find",
@@ -112,32 +111,32 @@ class EditingCommands:
 
     def _build_editor_structure_commands(self):
         """Build folding/split/compare, structured-data and text-transform command groups."""
-        folding = self._view_menu.addMenu("Code Folding")
+        folding = self._view_menu + "/Code Folding"
         for key, label, method in [("fold_current", "Toggle Current Fold", "fold_current"),
                                    ("fold_all", "Fold All", "fold_all"),
                                    ("unfold_all", "Unfold All", "unfold_all")]:
             self.action(folding, key, label, lambda method=method: self.edit(method))
         self.action(self._view_menu, "indent_guides", "Indentation Guides", self.toggle_guides, checkable=True)
         self.actions["indent_guides"].setChecked(True)
-        views = self._view_menu.addMenu("Document Views")
+        views = self._view_menu + "/Document Views"
         for key, label, orientation in [
             ("split_vertical", "Split Side by Side", qt.Qt.Orientation.Horizontal),
             ("split_horizontal", "Split Above / Below", qt.Qt.Orientation.Vertical),
             ("single_view", "Single View", None),
         ]:
             self.action(views, key, label, lambda orientation=orientation: self.split_document(orientation))
-        compare = self.menuBar().addMenu("&Compare")
+        compare = "Compare"
         self.action(compare, "compare_disk", "Compare with Disk", self.compare_disk)
         self.action(compare, "compare_file", "Compare with Another File…", self.compare_file)
         self.action(compare, "merge_disk", "Merge Disk Changes…", self.merge_disk)
-        tools = self.menuBar().addMenu("&Tools")
+        tools = "Tools"
         for language in ("json", "xml"):
             for operation in ("format", "validate"):
                 self.action(tools, operation + "_" + language,
                             operation.title() + " " + language.upper(),
                             lambda language=language, operation=operation:
                             self.structured_text(language, operation))
-        transforms = self._edit_menu.addMenu("Text Transformations")
+        transforms = self._edit_menu + "/Text Transformations"
         for key, label in [
             ("sort", "Sort Lines Ascending"), ("sort_reverse", "Sort Lines Descending"),
             ("unique", "Remove Duplicate Lines"), ("trim", "Trim Trailing Whitespace"),

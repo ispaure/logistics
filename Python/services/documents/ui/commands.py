@@ -43,6 +43,9 @@ class Command:
     # An existing QAction this command stands for (see adopt_action). Menus
     # show that action itself, so its own shortcut and scope keep working.
     action: Any = field(default=None, compare=False)
+    # An existing QMenu this command stands for (see adopt_menu): shown as a
+    # submenu that fills itself, such as Open Recent or a choice of modes.
+    popup: Any = field(default=None, compare=False)
 
 
 def merge(layers):
@@ -71,7 +74,7 @@ def merge(layers):
     return result[::-1]
 
 
-def adopt_action(action, *, id, menu="Edit", group="", context=False):
+def adopt_action(action, *, id, menu="Edit", group="", context=False, submenu=""):
     """A Command that runs an existing QAction, keeping its label and state.
 
     Menus show the action itself, so it keeps its own shortcut and scope;
@@ -80,7 +83,62 @@ def adopt_action(action, *, id, menu="Edit", group="", context=False):
     shortcut = tuple(key.toString() for key in action.shortcuts())
     return Command(id=id, label=action.text().replace("&", ""), run=action.trigger, menu=menu,
                    shortcut=shortcut or None, enabled=action.isEnabled, group=group, context=context,
-                   checked=action.isChecked if action.isCheckable() else None, action=action)
+                   checked=action.isChecked if action.isCheckable() else None, action=action,
+                   submenu=submenu)
+
+
+def adopt_menu(popup, *, id, menu="File", group=""):
+    """A Command that shows an existing QMenu as a submenu, keeping its own items.
+
+    Give the QMenu a parent other than the menu bar's menus, so rebuilding the
+    menus does not delete it.
+    """
+    return Command(id=id, label=popup.title().replace("&", ""), run=lambda: None, menu=menu,
+                   enabled=popup.isEnabled, group=group, popup=popup)
+
+
+def adopt_menu_bar(window, *, bar=None):
+    """Move a window's hand-built menus onto ``CommandMenus``, keeping every action.
+
+    For windows built in commonUtils, which cannot import this module: each
+    menu's actions become adopted Commands in the same order, separators
+    become group boundaries and submenus are adopted as they are. Window
+    attributes that referred to an old menu now refer to its replacement.
+    Returns the ``CommandMenus``.
+    """
+    bar = bar if bar is not None else window.menuBar()
+    commands, names, replaced = [], [], {}
+    titles = [top.text() for top in bar.actions() if top.menu() is not None]
+    mnemonics = bool(titles) and all(title.startswith("&") for title in titles)
+    for top in list(bar.actions()):
+        menu = top.menu()
+        if menu is None:
+            continue
+        name = top.text().replace("&", "")
+        names.append(name)
+        replaced[name] = menu
+        group = 0
+        for index, action in enumerate(menu.actions()):
+            identity = f"{name.lower()}-{index}"
+            if action.isSeparator():
+                group += 1
+            elif action.menu() is not None:
+                popup = action.menu()
+                popup.setParent(window, popup.windowFlags())
+                commands.append(adopt_menu(popup, id=identity, menu=name, group=str(group)))
+            else:
+                if action.parent() is menu:
+                    action.setParent(window)
+                commands.append(adopt_action(action, id=identity, menu=name, group=str(group)))
+        bar.removeAction(top)
+    for menu in replaced.values():
+        menu.deleteLater()
+    menus = CommandMenus(window, lambda: [commands], bar=bar, menus=tuple(names), mnemonics=mnemonics)
+    for attribute, value in list(vars(window).items()):
+        for name, menu in replaced.items():
+            if value is menu:
+                setattr(window, attribute, menus.menus[name])
+    return menus
 
 
 def key_sequences(shortcut):
@@ -123,12 +181,16 @@ def _fill(menu, commands, make_action):
             menu.addSeparator()
         if not command.submenu:
             group = command.group
-        target.addAction(make_action(command))
+        if command.popup is not None:
+            target.addMenu(command.popup)
+        else:
+            target.addAction(make_action(command))
 
 
 def fill_context_menu(menu, commands):
     """Add the selection's commands to a right-click menu; return how many were added."""
-    chosen = [command for command in commands if command.context and command.enabled()]
+    chosen = [command for command in commands
+              if command.context and command.popup is None and command.enabled()]
     _fill(menu, chosen, lambda command: _action(menu, command))
     return len(chosen)
 
@@ -141,16 +203,22 @@ class CommandMenus(qt.QObject):
     document (or the item being edited inside it) changes. Shortcuts live on
     ``window`` so they work while menus are closed, but only while focus is
     inside that window.
+
+    ``bar`` is the menu bar to fill (the window's own by default; an embedded
+    page passes its in-page bar). ``menus`` names the menus in order, for
+    windows that need one beyond File/Edit/Insert/View (readers add Navigate).
+    ``mnemonics`` titles them "&File", "&Edit"… for Alt-key access.
     """
 
-    def __init__(self, window, layers, *, document=lambda: None):
+    def __init__(self, window, layers, *, document=lambda: None, bar=None, menus=MENUS, mnemonics=False):
         super().__init__(window)
         self.window, self.layers, self.document = window, layers, document
         self.actions = []
         self.commands = []
         # Bindings this object switched off, restored before every rebuild.
         self.claimed = []
-        self.menus = {name: window.menuBar().addMenu(name) for name in MENUS}
+        bar = bar if bar is not None else window.menuBar()
+        self.menus = {name: bar.addMenu(("&" if mnemonics else "") + name) for name in menus}
         for menu in self.menus.values():
             menu.aboutToShow.connect(self.refresh)
             menu.aboutToHide.connect(self.arm_shortcuts)
@@ -170,6 +238,9 @@ class CommandMenus(qt.QObject):
             # QMenu.clear() deletes the actions a menu owns.
             favourite.setParent(self.window)
         for name, menu in self.menus.items():
+            # Submenus made by the previous build; adopted ones belong elsewhere.
+            for submenu in menu.findChildren(qt.QMenu, options=qt.Qt.FindChildOption.FindDirectChildrenOnly):
+                submenu.deleteLater()
             menu.clear()
             _fill(menu, [command for command in self.commands if command.menu == name], self._track)
         # The app adds "Add to Favourites" to a document's File menu; keep it across rebuilds.

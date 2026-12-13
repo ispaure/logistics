@@ -21,6 +21,10 @@ from features.text_editor.ui.editing import EditingCommands
 from features.text_editor.ui.syntax_settings import SyntaxSettings
 from commonUtils.formats.code_language import language_label
 from features.text_editor.ui.commands import CommandControls
+from services.documents.ui.commands import CommandMenus, adopt_action, adopt_menu
+
+# Menu order; Search sits before View as it always has.
+TEXT_EDITOR_MENUS = ("File", "Edit", "Search", "View", "Compare", "Tools")
 
 
 class EditorWindow(CommandControls, SyntaxSettings, EditingCommands, FileOperations, qt.QMainWindow):
@@ -88,6 +92,7 @@ class EditorWindow(CommandControls, SyntaxSettings, EditingCommands, FileOperati
         self._build_editing(layout)
         self._build_syntax_controls()
         self._build_command_controls()
+        self._install_menus()
         # Save sits at the right end of the top row, as in the other editors
         # that open files in their own window.
         from commonUtils.ui.readers.reader_chrome import reader_button
@@ -117,7 +122,10 @@ class EditorWindow(CommandControls, SyntaxSettings, EditingCommands, FileOperati
         show_error(self, "Text Editor", error)
 
     def action(self, menu, key, label, callback, shortcut=None, *, checkable=False):
-        action = menu.addAction(label)
+        """Add the keyed action ``key`` to ``menu``: a menu name such as "Edit",
+        or "View/Code Folding" for a submenu. Shortcuts stay configurable on the action.
+        """
+        action = qt.QAction(label, self)
         action.setCheckable(checkable)
         if shortcut is not None:
             action.setShortcut(qt.QKeySequence(shortcut))
@@ -125,10 +133,23 @@ class EditorWindow(CommandControls, SyntaxSettings, EditingCommands, FileOperati
         self.addAction(action)
         action.triggered.connect(lambda checked=False: callback())
         self.actions[key] = action
+        top, _, submenu = menu.partition("/")
+        self._add_menu_command(adopt_action(action, id=key, menu=top, submenu=submenu))
         return action
 
+    def _add_menu_command(self, command):
+        self._menu_commands.append(command)
+        if getattr(self, "command_menus", None) is not None:
+            self.command_menus.rebuild()
+
+    def _install_menus(self):
+        """Build the menu bar once every mixin has added its commands."""
+        self.command_menus = CommandMenus(self, lambda: [self._menu_commands], menus=TEXT_EDITOR_MENUS,
+                                          mnemonics=True)
+
     def _build_menus(self):
-        file = self.menuBar().addMenu("&File")
+        self._menu_commands = []
+        file = "File"
         for key, label, callback, shortcut in [
             ("new", "New", self.new_document, qt.QKeySequence.StandardKey.New),
             ("open", "Open…", self.open_dialog, qt.QKeySequence.StandardKey.Open),
@@ -153,9 +174,10 @@ class EditorWindow(CommandControls, SyntaxSettings, EditingCommands, FileOperati
             self.action(file, key, label, callback, shortcut)
         self.action(file, "restore_session", "Restore Editor Session…", lambda: self.service.session.restore_selected(self))
         self.action(file, "suspend_session", "Keep Session and Close Editors", self.service.suspend)
-        self.recent_menu = file.addMenu("Open Recent")
+        self.recent_menu = qt.QMenu("Open Recent", self)
         self.recent_menu.aboutToShow.connect(self._recent_menu)
-        edit = self.menuBar().addMenu("&Edit")
+        self._add_menu_command(adopt_menu(self.recent_menu, id="open_recent", menu=file))
+        edit = "Edit"
         self._edit_menu = edit
         for method, shortcut in [
             ("undo", qt.QKeySequence.StandardKey.Undo),
@@ -172,8 +194,7 @@ class EditorWindow(CommandControls, SyntaxSettings, EditingCommands, FileOperati
                 lambda method=method: self.edit(method),
                 shortcut,
             )
-        view = self.menuBar().addMenu("&View")
-        self._view_menu = view
+        self._view_menu = "View"
 
     def edit(self, method):
         from services.documents.ui.clipboard import clipboard_blocked

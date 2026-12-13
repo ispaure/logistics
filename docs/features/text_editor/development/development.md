@@ -28,6 +28,7 @@ python3 dev.py test desktop --exact-file Python/tests/editing/test_text_editor_e
 | Pane reuse and close | `ui/service.py`, `ui/window.py` |
 | Encoding, revisions and worker saves | `ui/document.py`, `ui/file_operations.py` |
 | Checkpoints and shortcuts | `ui/session.py`, `ui/commands.py` |
+| Menus | `ui/window.py:action` keeps each keyed `QAction` (and its configurable shortcut) and adopts it into the shared `CommandMenus`; pass a menu name, or `"View/Code Folding"` for a submenu |
 | Mobile managed widgets | `mobile/ui.py` |
 
 Explicit Open in Text Editor preserves ordinary specialized-reader activation. Disable withdraws entry points while open panes remain. [Notes Library provider documents](../../notes_library/development/development.md#notes-document-ownership)

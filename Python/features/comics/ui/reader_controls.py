@@ -13,7 +13,7 @@ from commonUtils.ui.appearance.icons import set_painted_icon
 
 from commonUtils.ui import pyside as qt
 from .reader_pages import PageCanvas
-from commonUtils.ui.readers.reader_menus import ReaderMenus as SharedReaderMenus
+from services.documents.ui.reader_menus import ReaderCommandMenus
 from commonUtils.ui.readers.reader_chrome import ReaderLabel, ReaderFullscreen, ReaderIcon, reader_button, READER_MARGINS, READER_SPACING
 
 
@@ -117,22 +117,22 @@ class ReaderMenus(qt.QObject):
 
     def _build(self):
         from commonUtils.ui.document_host import close_document
-        self.shared = SharedReaderMenus(self, self.window.menuBar(),
+        self.shared = ReaderCommandMenus(self, self.window.menuBar(),
             open_file=self.window._choose_file, edit_metadata=self.window.edit_metadata,
             close=lambda: close_document(self.window), fullscreen=self.window.toggle_fullscreen,
             open_path=lambda path: self.window._request_file(path, False),
             open_label='Open comic…', suffixes=('.cbz',))
         self.fullscreen = ReaderFullscreen(self.window, self.shared.fullscreen_action)
-        self.previous_file_action = self.shared.action(self.shared.navigate, 'Previous file',
+        self.previous_file_action = self.shared.action('Navigate', 'Previous file',
             lambda: self.window.open_adjacent(-1), 'Ctrl+Shift+Left')
-        self.next_file_action = self.shared.action(self.shared.navigate, 'Next file',
+        self.next_file_action = self.shared.action('Navigate', 'Next file',
             lambda: self.window.open_adjacent(1), 'Ctrl+Shift+Right')
-        self.previous_page_action = self.shared.action(self.shared.navigate, 'Previous page', lambda: self.window.step(-1))
-        self.next_page_action = self.shared.action(self.shared.navigate, 'Next page', lambda: self.window.step(1))
-        self.go_page_action = self.shared.action(self.shared.navigate, 'Go to page…', self.window.go_to_page, 'Ctrl+G')
+        self.previous_page_action = self.shared.action('Navigate', 'Previous page', lambda: self.window.step(-1))
+        self.next_page_action = self.shared.action('Navigate', 'Next page', lambda: self.window.step(1))
+        self.go_page_action = self.shared.action('Navigate', 'Go to page…', self.window.go_to_page, 'Ctrl+G')
         self.edit_metadata_action = self.shared.metadata_action
         self.fullscreen_action = self.shared.fullscreen_action
-        self.layout_menu = self.shared.view.addMenu('Page layout')
+        self.layout_menu = self.shared.submenu('View', 'Page layout')
         view_menu = self.layout_menu
         group = qt.QActionGroup(self)
         self.mode_actions = {}

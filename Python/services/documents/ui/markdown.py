@@ -172,7 +172,12 @@ from commonUtils.ui.markdown.window import MarkdownWindow
 class ProgressMarkdownWindow(MarkdownWindow):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
+        from .commands import adopt_menu_bar
         from .text_position import TextPosition
+
+        # commonUtils builds the File/Edit/View menus; run them through the
+        # same menu system as the other Logistics document windows.
+        self.command_menus = adopt_menu_bar(self)
 
         viewer = self.viewer
         from services.documents.ui.clipboard import guard_markdown_actions
