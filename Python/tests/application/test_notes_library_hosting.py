@@ -116,6 +116,8 @@ class NotesLibraryHostingTests(MainWindowFixture, QtTestCase):
         owner.open_note.assert_called_once()
 
     def test_notes_library_has_own_destination_reuses_roots_and_survives_disable(self):
+        # The prompt path, as on storage that cannot autosave.
+        self.enterContext(patch('features.notes_library.ui.autosave.autosaves', return_value=False))
         from pathlib import Path
         from tempfile import TemporaryDirectory
         from commonUtils.runtime.resources.local import LocalFiles

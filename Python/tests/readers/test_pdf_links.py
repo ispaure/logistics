@@ -165,6 +165,6 @@ class PDFDesktopLinkTests(QtTestCase):
         self.assertEqual(window.index, 0)
         self.assertTrue(window.undo_jump.isHidden())
         window.offer_link_return(1)
-        self.assertEqual(window.link_timer.interval(), 3000)
+        self.assertEqual(window.reader.link_timer.interval(), 3000)
         window.go(1)
         self.assertIsNone(window.link_return)

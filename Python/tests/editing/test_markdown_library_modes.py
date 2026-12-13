@@ -168,6 +168,8 @@ class LibraryModeTests(QtTestCase):
             window.close()
 
     def test_unsaved_note_can_cancel_a_move_without_changing_the_tree_or_file(self):
+        # The prompt path, as on storage that cannot autosave.
+        self.enterContext(patch('features.notes_library.ui.autosave.autosaves', return_value=False))
         with self.temporary_directory() as directory:
             root = Path(directory)
             (root / '.obsidian').mkdir()

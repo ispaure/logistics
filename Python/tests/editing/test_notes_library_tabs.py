@@ -772,6 +772,8 @@ class NotesLibraryTabTests(QtTestCase):
             owner.close()
 
     def test_independent_drafts_scoped_groups_and_cancelled_close(self):
+        # The prompt path, as on storage that cannot autosave.
+        self.enterContext(patch('features.notes_library.ui.autosave.autosaves', return_value=False))
         with self.temporary_directory() as directory:
             root = Path(directory)
             owner = self.opened(root)
