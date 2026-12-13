@@ -51,8 +51,7 @@ button[disabled] { opacity: .45; cursor: default; }
 nav, dialog { font-size: 1rem; line-height: 1.4; }
 nav {
     flex: 0 0 var(--toolbar-height); display: flex; align-items: center; gap: 2px;
-    padding: 4px 8px; z-index: 2; background: var(--window, Canvas);
-    border-bottom: 1px solid var(--border, ButtonFace);
+    padding: 4px 8px; z-index: 2;
 }
 .mode-label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .8em; font-weight: 600; padding: 0 8px; }
 .icon-button { width: 44px; padding: 0; display: inline-flex; align-items: center; justify-content: center; }
@@ -164,7 +163,7 @@ dialog label { font-size: .85em; } dialog input { font-size: 16px; border: 1px s
 # The native viewport follows the system keyboard, including docked/folded layouts.
 # Hardware keyboards retain the same formatting row while the document has focus.
 EDITOR_CSS += r'''
-nav { order: 3; border-top: 1px solid var(--border, ButtonFace); border-bottom: 0; display: none; }
+nav { order: 3; display: none; }
 body.editing nav { display: flex; }
 #document { order: 1; }
 #notice { order: 2; }

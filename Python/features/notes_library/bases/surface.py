@@ -4,6 +4,7 @@ import json
 from pkgutil import get_data
 
 from services.appearance_palette import css_variables
+from services.web_assets import editor_chrome_css
 from .query import form_text
 
 
@@ -16,7 +17,7 @@ def surface_html(token, *, mobile=False):
 
     return (
         asset("table.html")
-        .replace("/*palette*/", css_variables(mobile=mobile))
+        .replace("/*palette*/", css_variables(mobile=mobile) + editor_chrome_css())
         .replace("/*script*/", asset("table.js"))
         .replace("HOST_MOBILE", "true" if mobile else "false")
         .replace("BRIDGE_TOKEN", token)

@@ -29,9 +29,9 @@ def template():
             raise ValueError("The packaged graph viewer could not be loaded.")
         return data.decode("utf-8")
 
-    from services.web_assets import smooth_zoom_script
+    from services.web_assets import editor_chrome_css, smooth_zoom_script
 
-    html = asset("view.html")
+    html = asset("view.html").replace("/*EDITOR_CHROME*/", editor_chrome_css(), 1)
     for name in ("query", "worker", "draw", "view"):
         code = asset(name + ".js")
         # The page script (not the worker) gets the editors' shared smooth zoom.

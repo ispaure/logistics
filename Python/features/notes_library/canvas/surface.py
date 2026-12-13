@@ -21,11 +21,11 @@ def _canvas_template():
         return data.decode("utf-8")
 
     scripts = ("model.js", "drawing.js", "cards.js", "editor.js", "media.js", "gestures.js", "ink.js", "inplace.js", "kanban.js", "actions.js")
-    from services.web_assets import smooth_zoom_script
+    from services.web_assets import editor_chrome_css, smooth_zoom_script
 
     code = smooth_zoom_script() + "\n" + "\n".join(asset(name) for name in scripts).replace(
         "/*INK_PROFILES*/null", _ink_profiles(), 1)
-    return (asset("editor.html").replace("/*CANVAS_STYLE*/", "/*PALETTE*/" + asset("editor.css"))
+    return (asset("editor.html").replace("/*CANVAS_STYLE*/", "/*PALETTE*/" + editor_chrome_css() + asset("editor.css"))
             .replace("/*CANVAS_SCRIPT*/", code))
 
 

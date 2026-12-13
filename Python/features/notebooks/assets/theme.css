@@ -5,8 +5,12 @@ SPDX-License-Identifier: MIT */
 :root{--ink:var(--text);--paper:var(--surface);--edge:var(--border);--line:var(--border);--wash:var(--hover);--selected:var(--hover);--dropdown-hover:var(--hover);--control-radius:6px;--panel-radius:12px}
 html,body{background:var(--window);color:var(--text)}
 body{accent-color:var(--accent)}
-header,footer,header.mobile-head{background:var(--surface);color:var(--text);border-color:var(--border)}
+/* Docked rows stay flat on the window colour (shared editor chrome); the mobile tool pill floats with a surface. */
+header,footer{background:transparent;color:var(--text);border:0;box-shadow:none}
+header.mobile-head{background:var(--surface);color:var(--text);border-color:var(--border)}
 button,select,input{background:var(--surface);color:var(--text);border-color:var(--border);border-radius:var(--control-radius)}
+/* Icon buttons in the flat rows show only their pressed and hover states. */
+:where(header,footer) button:where(.icon-button,.brush),:where(#widths,.page-controls,.zoom-controls) button{background:transparent}
 button:hover:not(:disabled),summary:hover{background:var(--hover)}
 button.active,button[aria-pressed=true],#eraserDialog .eraser-types button[aria-pressed=true]{background:var(--hover);color:var(--text);border-color:var(--accent);box-shadow:none}
 button:focus-visible,summary:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
@@ -41,6 +45,8 @@ input[type=checkbox]{accent-color:var(--accent)}
 .zoom-label>span{display:none}
 body.notebook-mobile{--control-radius:8px}
 header.mobile-head,#restoreTools{border:1px solid var(--border);border-radius:var(--panel-radius)}
+/* The side-action title header is a docked row, not a pill; the inline layout keeps its pill. */
+header.mobile-head.canvas-document-header:not([data-title-layout=inline]){background:transparent;border:0;border-radius:0;box-shadow:none}
 .mobile-tools .icon{border-radius:var(--control-radius)}
 .mobile-tools .icon[aria-pressed=true],.brush-card[aria-pressed=true]{background:var(--hover)!important;color:var(--text)!important;border:2px solid var(--accent)!important}
 .brush-card[aria-pressed=true] span,.brush-card[aria-pressed=true]:after{color:var(--text)!important}

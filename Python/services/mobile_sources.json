@@ -94,6 +94,7 @@
     "worker_retirement.py",
     "smooth_zoom.py",
     "web_assets/__init__.py",
+    "web_assets/editor_chrome.css",
     "web_assets/smooth_zoom.js"
   ]
 }

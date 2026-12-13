@@ -1,0 +1,13 @@
+/* editor-chrome: the shared look of web editor control rows (docs: development/architecture/editor-controls.md).
+   Docked rows sit on the window colour with no fill, trim line or shadow of their own.
+   Only floating pieces (the view pill, option palettes, card bars) carry a surface.
+   The row classes set only the look; each page keeps its own layout, spacing and show/hide rules.
+   ec-dock: a docked container; ec-row: a docked top row; ec-tray: a docked bottom tray (above the keyboard). */
+.ec-dock,.ec-row,.ec-tray{background:transparent;border:0;box-shadow:none}
+.ec-group[hidden],.ec-view[hidden]{display:none}
+.ec-group{display:flex;align-items:center;flex:none}
+.ec-divider{flex:none;width:1px;height:18px;margin:0 3px;background:var(--control_border,var(--border,#8886))}
+.ec-spacer{flex:1 1 8px}
+.ec-float{border:1px solid var(--control_border,var(--border,#8886));border-radius:10px;background:var(--surface,Canvas);box-shadow:0 2px 10px #0002}
+/* The view pill floats over the document at the bottom centre, clear of side rails and the Home indicator. */
+.ec-view{position:absolute;left:calc(50% + (var(--edge-left,0px) - var(--edge-right,0px)) / 2);bottom:max(8px,calc(var(--edge-bottom,40px) / 4));transform:translateX(-50%);z-index:2;display:flex;align-items:center;gap:2px;padding:3px;white-space:nowrap}

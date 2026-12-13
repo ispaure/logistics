@@ -3,7 +3,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
 <style>/*CANVAS_STYLE*/</style><title>Notes Library Canvas</title></head>
 <body>
-<header id="bar"><nav id="tools" aria-label="Canvas tools">
+<header id="bar" class="ec-dock"><nav id="tools" class="ec-row" aria-label="Canvas tools">
 <span id="history" class="group editTool" role="group" aria-label="Edit history"><button id="undo" class="editTool" aria-label="Undo" title="Undo"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7 5L3.5 8.5 7 12"/><path d="M3.5 8.5H12a4.5 4.5 0 010 9h-2"/></svg></button><button id="redo" class="editTool" aria-label="Redo" title="Redo"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M13 5l3.5 3.5L13 12"/><path d="M16.5 8.5H8a4.5 4.5 0 000 9h2"/></svg></button><span class="divider"></span></span>
 <span id="add" class="group" role="group" aria-label="Add to canvas">
 <button id="addNote" class="boardTool" title="Add a note stored in this board"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 3h10v14H5z"/><path d="M8 7h4M8 10h4M8 13h2"/></svg><span>Note</span></button>
@@ -37,7 +37,7 @@
 <span id="inkEraserTools" hidden><select id="inkEraserKind" aria-label="Eraser type"><option value="partial">Erase part of a stroke</option><option value="whole">Erase whole strokes</option></select>
 <select id="inkEraserSize" aria-label="Eraser size"><option value="8">Small</option><option value="16">Medium</option><option value="32">Large</option></select></span></span>
 </div>
-<div id="viewbar" class="zoom-controls" role="group" aria-label="View">
+<div id="viewbar" class="zoom-controls ec-float ec-view" role="group" aria-label="View">
 <button id="jump" title="Jump to a card">Jump</button><button id="fit" title="Fit canvas (Shift+1)">Fit</button>
 <span class="divider"></span><button id="less" aria-label="Zoom out" title="Zoom out">−</button><button id="zoom" title="Reset zoom">100%</button><button id="more" aria-label="Zoom in" title="Zoom in">+</button>
 </div></main>

@@ -10,7 +10,7 @@ button,select,textarea,input{font:inherit;color:inherit;background:var(--surface
 button,select{padding:.38em .7em;cursor:pointer}button:disabled{opacity:.55;cursor:default}
 button:hover:not(:disabled){background:var(--hover)}
 button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible,.card:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
-header{display:flex;align-items:center;gap:.45em;padding:.5em .7em;background:var(--surface);border-bottom:1px solid var(--border);flex-wrap:wrap}
+header{display:flex;align-items:center;gap:.45em;padding:.5em .7em;flex-wrap:wrap}
 #title{font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:40vw}
 #count{color:var(--muted);font-variant-numeric:tabular-nums;margin-right:auto;white-space:nowrap}
 #search{width:13em;padding:.38em .6em}
@@ -19,7 +19,7 @@ header{display:flex;align-items:center;gap:.45em;padding:.5em .7em;background:va
 .popup{position:absolute;z-index:20;right:0;top:calc(100% + 4px);padding:.3em;background:var(--surface);border:1px solid var(--border);border-radius:8px;min-width:12em;box-shadow:0 6px 20px #0003}
 .popup button{display:block;width:100%;border:0;text-align:left;background:transparent;border-radius:5px}
 .popup button.danger{color:var(--destructive)}
-#status:not(:empty){padding:.4em .75em;border-bottom:1px solid var(--border);font-size:.92em}
+#status:not(:empty){padding:.4em .75em;font-size:.92em}
 #status.error{color:var(--destructive)}
 #preamble .details{max-height:none;margin:0;font-size:1em;color:inherit}#preamble .details::after{display:none}
 #preamble:not(:empty){padding:.45em .8em;color:var(--muted);font-size:.92em;border-bottom:1px solid var(--border);max-height:4.5em;overflow:auto}
@@ -87,7 +87,7 @@ button.danger{color:var(--destructive)}
 #preamble:not(:empty){max-height:2.9em;overflow:hidden;cursor:pointer;-webkit-mask-image:linear-gradient(#000 55%,transparent);mask-image:linear-gradient(#000 55%,transparent)}#preamble.open{-webkit-mask-image:none;mask-image:none}#preamble.open{max-height:40vh;overflow:auto}}
 </style></head>
 <body>
-<header><span id="title"></span><span id="count" aria-live="polite"></span>
+<header class="ec-row"><span id="title"></span><span id="count" aria-live="polite"></span>
 <input id="search" type="search" placeholder="Filter cards" aria-label="Filter cards">
 <button id="undo" hidden>Undo</button><button id="find" class="narrow" aria-label="Filter cards">Filter</button>
 <button id="addLane" class="wide" hidden>Add list</button>

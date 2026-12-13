@@ -6,6 +6,7 @@ import re
 
 from commonUtils.persistence.text import decode_bytes
 from services.appearance_palette import css_variables
+from services.web_assets import editor_chrome_css
 
 from .board import EDITS, MAX_TEXT, Board, edit, stamp
 
@@ -30,7 +31,7 @@ def surface_html(token, *, mobile=False):
 
     return (
         asset("board.html")
-        .replace("/*palette*/", css_variables(mobile=mobile))
+        .replace("/*palette*/", css_variables(mobile=mobile) + editor_chrome_css())
         .replace("/*script*/", asset("board.js"))
         .replace("HOST_MOBILE", "true" if mobile else "false")
         .replace("BRIDGE_TOKEN", token)

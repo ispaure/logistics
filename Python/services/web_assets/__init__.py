@@ -1,4 +1,4 @@
-"""Scripts shared by the web editors, inlined into each editor's page."""
+"""Scripts and styles shared by the web editors, inlined into each editor's page."""
 
 # AUTHORSHIP INFORMATION
 
@@ -13,6 +13,24 @@ from functools import lru_cache
 import json
 from pkgutil import get_data
 import re
+
+
+EDITOR_CHROME_MARKER = '/* editor-chrome:'
+
+
+@lru_cache(maxsize=None)
+def editor_chrome_css():
+    """The shared look of editor control rows: flat docked rows, surfaced floating pieces.
+
+    Pages add the ``ec-*`` classes to their own elements and keep their ids and scripts.
+    """
+    data = get_data(__package__, 'editor_chrome.css')
+    if data is None:
+        raise ValueError('The packaged editor chrome stylesheet could not be loaded.')
+    css = data.decode('utf-8')
+    if not css.startswith(EDITOR_CHROME_MARKER):
+        raise ValueError('The editor chrome stylesheet has no marker.')
+    return css
 
 
 @lru_cache(maxsize=None)
