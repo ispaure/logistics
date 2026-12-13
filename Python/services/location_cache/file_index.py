@@ -187,7 +187,7 @@ class FileIndex(Store):
     def delete_all(self, cache):
         from services.directory_index import cache_for
         with cache_for(cache.options.get('database')) as index:
-            index.clear(None)
+            index.clear_all()
 
     def migrate(self, cache):
         database = cache.options.get('database')

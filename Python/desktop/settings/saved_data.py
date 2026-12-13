@@ -473,10 +473,34 @@ class SavedDataPanel(qt.QWidget):
                          'Every library graph is rebuilt the next time you open it.'):
             self._run(lambda: self.cache().delete_all({'graphs'}), 'All saved graphs deleted.')
 
+    def _run_in_background(self, work, done, label):
+        """Run a long delete off the UI thread behind a busy dialog; nothing to cancel half-way."""
+        from commonUtils.ui.tasks.operations import ResultWorker
+        dialog = qt.QProgressDialog(label, '', 0, 0, self)
+        dialog.setCancelButton(None)
+        dialog.setWindowTitle('Saved data')
+        dialog.setWindowModality(qt.Qt.WindowModality.WindowModal)
+        dialog.setMinimumDuration(400)  # A quick delete never flashes a dialog.
+        worker = ResultWorker(work)
+        _workers.add(worker)  # Kept until done, even if this page closes first.
+
+        def finished():
+            worker.wait()
+            _workers.discard(worker)
+            dialog.close()
+            dialog.deleteLater()
+            if not isValid(self):
+                return
+            self.status.setText(f'Some saved data could not be deleted: {worker.error}' if worker.error else done)
+            self.refresh()
+        worker.finished.connect(finished, qt.Qt.ConnectionType.QueuedConnection)
+        worker.start()
+
     def delete_every_index(self):
         if self._confirm('Delete the entire file index?',
                          'Search and folder sizes rebuild as folders are indexed again.'):
-            self._run(lambda: self.cache().delete_all({FileIndex.key}), 'File index deleted.')
+            self._run_in_background(lambda: self.cache().delete_all({FileIndex.key}), 'File index deleted.',
+                                    'Deleting the file index…')
 
     def delete_everything(self):
         if not self._confirm(
@@ -490,7 +514,7 @@ class SavedDataPanel(qt.QWidget):
             self.cache().delete_all({'graphs', FileIndex.key})
             clear_saved_positions(self._history_root())
             clear_recent_files(self._history_root())
-        self._run(work, 'All saved data deleted.')
+        self._run_in_background(work, 'All saved data deleted.', 'Deleting all saved data…')
 
     def can_close(self):
         return True

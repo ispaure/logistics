@@ -46,7 +46,8 @@ On desktop, open **Settings → Saved data & caches**:
   Logistics starts. A folder on a drive that is not connected, or reached
   through a link to one, is kept.
 - **All locations**: **Delete all graphs…** removes every saved graph, and
-  **Delete entire file index…** the whole index.
+  **Delete entire file index…** the whole index. It empties the index at once
+  and gives its disk space back, showing a progress window if it takes a moment.
 - A session-only connection's recent files and favourites are encrypted with
   its session password, and counted under that connection like any other
   location's. Deleting them needs no password. They are kept in one encrypted

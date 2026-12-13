@@ -258,11 +258,24 @@ class SavedDataSettingsTests(QtTestCase):
                 patch('services.documents.history_controls.clear_recent_files') as recent, \
                 patch('services.directory_index.cache_for') as index:
             self.panel.delete_everything()
+            self.panel.wait_for_counts()  # It runs off the UI thread.
         self.assertEqual(data.entries(self.root), [])
-        index.return_value.__enter__.return_value.clear.assert_called_once_with(None)
+        index.return_value.__enter__.return_value.clear_all.assert_called_once_with()
         positions.assert_called_once_with(self.history)
         recent.assert_called_once_with(self.history)
         self.assertEqual(self.panel.status.text(), 'All saved data deleted.')
+
+    def test_deleting_the_entire_file_index_runs_off_the_ui_thread(self):
+        import threading
+        threads = []
+        with patch('services.directory_index.cache_for') as index:
+            index.return_value.__enter__.return_value.clear_all.side_effect = (
+                lambda: threads.append(threading.current_thread()))
+            self.panel.delete_every_index()
+            self.panel.wait_for_counts()
+        self.assertEqual(len(threads), 1)
+        self.assertIsNot(threads[0], threading.main_thread())
+        self.assertEqual(self.panel.status.text(), 'File index deleted.')
 
     def test_failures_are_reported_and_the_list_refreshes(self):
         with patch('services.location_data.delete_all_graphs', side_effect=OSError('busy')):
