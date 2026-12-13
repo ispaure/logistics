@@ -797,6 +797,8 @@ async def notes_editor(app, library, path):
         resource = DocumentResource(provider, path, max_bytes=MAX_ARCHIVE)
         persistent = resource.policy.persistent
     panel = LibraryPanel(app, library=False)
+    # The library's title row and breadcrumb name the notebook: no title in the page.
+    panel.view._notebook_title_layout = 'native'
     epoch = library.epoch
     try:
         book = await asyncio.to_thread(lambda: Notebook.read(resource.read(

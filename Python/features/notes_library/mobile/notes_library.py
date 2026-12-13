@@ -277,10 +277,10 @@ class VaultBrowser(LibraryFileForms, LibraryPanels):
             button._toolbar_priority = True
         self.view._workspace_menu_button = self.menu
         self.view._native_reader_toolbar = self.toolbar
+        # Every document type names its file here (editor-controls.md, line 1).
         self.view._native_reader_title = (
             lambda: (GRAPH_TITLE if self.graph_showing else
-                     PurePosixPath(self.path).name if self.path and
-                     getattr(self.embedded, 'kind', None) != 'notebook' else self.library_title)
+                     PurePosixPath(self.path).name if self.path else self.library_title)
         )
         from services.documents.storage import display_path
         self.view._document_path = lambda: display_path(self.provider, self.path or self.root) if self.valid() else None

@@ -41,12 +41,14 @@ class LibraryFilePreview:
         self.pdf = None
         # "‹ [page] of N ›", placed after the breadcrumbs by the library header
         # (library_chrome); the number box brings up the number keyboard.
-        self.previous = toga.Button('Previous page', on_press=lambda widget: self.turn(-1))
-        self.following = toga.Button('Next page', on_press=lambda widget: self.turn(1))
         presentation = getattr(library.host, 'presentation', None)
         if presentation is not None:
-            presentation.apply_icon(self.previous, 'back', 'Previous page')
-            presentation.apply_icon(self.following, 'forward', 'Next page')
+            # The same flat icon buttons as Back and Forward on the row above.
+            self.previous = presentation.icon_button('back', 'Previous page', on_press=lambda widget: self.turn(-1))
+            self.following = presentation.icon_button('forward', 'Next page', on_press=lambda widget: self.turn(1))
+        else:
+            self.previous = toga.Button('Previous page', on_press=lambda widget: self.turn(-1))
+            self.following = toga.Button('Next page', on_press=lambda widget: self.turn(1))
         # The same page bar as the standalone PDF reader, with its own arrows here.
         from features.pdf.mobile.page_bar import PDFPageBar
         self.page_bar = PDFPageBar(preview.count, self.go, loop=library.host.loop,

@@ -1014,7 +1014,9 @@ class NotesLibraryTests(unittest.TestCase):
             self.assertTrue(state['can_delete'])
             self.assertFalse(hasattr(editor.panel, 'native_drawing_tools'))
             self.assertEqual(state['display_name'], 'Drawing.rmdoc')
-            self.assertEqual(owner.view._native_reader_title(), owner.library_title)
+            # Like every other type, the title row names the file and the page shows no title of its own.
+            self.assertEqual(owner.view._native_reader_title(), 'Drawing.rmdoc')
+            self.assertEqual(state['notebook_title_layout'], 'native')
             actions = dict(owner.reader_actions.actions)
             with patch.object(editor.panel.web, 'evaluate_javascript', new_callable=AsyncMock) as evaluate:
                 for label, name in [('Pages Overview', 'pages'), ('Page template and layers', 'layers'),
