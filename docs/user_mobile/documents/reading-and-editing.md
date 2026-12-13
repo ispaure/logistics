@@ -41,6 +41,7 @@ follows the position in the reader or player.
 Use **Command-C/X/V** on iPhone or iPad, or **Ctrl-C/X/V** on Android, to
 copy, cut or paste in the focused editor. The session-only clipboard
 setting also applies to these shortcuts.
+Command-S or Ctrl-S saves the formatted draft, and Command-Z or Ctrl-Z undoes.
 
 Tap **Edit Markdown** to enter the editor. Choose **Format** for headings,
 lists, links, code and tables. Editing a formatted block can normalize its

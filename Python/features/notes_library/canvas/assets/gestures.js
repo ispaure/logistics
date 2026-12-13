@@ -334,6 +334,9 @@ canvas.addEventListener('wheel', ev => {
         board.draw();
     }
 }, {passive: false});
+// Safari and the iPad report a trackpad pinch as gesture events, not Ctrl+wheel.
+// Finger pinches arrive that way on iOS too; the pointer pinch keeps those.
+board.smooth.gestures(canvas, ev => point(ev), () => contacts.size > 0);
 document.addEventListener('keydown', ev => {
     // Typing in an in-place editor or a menu is not a board shortcut.
     if (ev.target.closest?.('input, textarea, select, [contenteditable], #cardmenu, .inplace'))
@@ -353,6 +356,12 @@ document.addEventListener('keydown', ev => {
         board.draw();
     } else if (mod && key === 's')
         board.send({op: 'save'});
+    else if (mod && (key === '+' || key === '='))
+        board.smooth.zoomIn();
+    else if (mod && key === '-')
+        board.smooth.zoomOut();
+    else if (mod && key === '0')
+        board.zoom(1);
     else if (mod && !key.startsWith('arrow'))
         return;
     else if (key === ' ') {

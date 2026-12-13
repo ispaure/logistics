@@ -206,8 +206,10 @@ from services.documents.mobile_views import markdown_webview
 
 class FormattedMarkdownInput:
     def __init__(self, changed, *, font_size=16, image_source=None, stylesheet='', private=False, presentation=None,
-                 properties=False, property_types=None, open_link=None):
+                 properties=False, property_types=None, open_link=None, on_save=None):
         self.changed, self.font_size = changed, font_size
+        # Ctrl/Cmd+S in the page calls the host's Save (sync or async); None ignores it.
+        self.on_save = on_save
         # Opt-in Properties panel: block 0 then owns the YAML frontmatter prefix.
         self.properties = bool(properties)
         self.property_types = property_types
@@ -323,6 +325,14 @@ class FormattedMarkdownInput:
             elif set(values) == {'open'} and len(values['open']) == 1:
                 if self.open_link is not None:
                     self.open_link(values['open'][0])
+                return False
+            elif set(values) == {'save'}:
+                if self.on_save is not None:
+                    import asyncio
+                    import inspect
+                    result = self.on_save()
+                    if inspect.isawaitable(result):
+                        asyncio.ensure_future(result)
                 return False
             if text is not None and len(text.encode('utf-8')) <= 1024 * 1024 and text != self.text:
                 self.text = text

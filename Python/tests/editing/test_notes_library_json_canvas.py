@@ -281,6 +281,26 @@ class CanvasHostTests(QtTestCase):
             self.assertIsNone(editor.source)
             self.assertIsNone(editor.resource)
 
+    def test_command_zoom_keys_and_webkit_trackpad_pinch(self):
+        with self.temporary_directory() as directory:
+            pane, editor, js = self.open_board(Path(directory), {"nodes": [card("a")]})
+            js("board.zoom(1)")
+            js('document.dispatchEvent(new KeyboardEvent("keydown",{key:"=",ctrlKey:true,bubbles:true}))')
+            self.wait_until(lambda: not js("board.smooth.animating"), timeout=3)
+            self.assertGreater(js("board.camera.z"), 1.1)
+            js('document.dispatchEvent(new KeyboardEvent("keydown",{key:"0",metaKey:true,bubbles:true}))')
+            self.assertEqual(js("board.camera.z"), 1)
+            # WebKit reports a trackpad pinch as gesture events with a cumulative scale.
+            gesture = ("(type,scale)=>{const e=new Event(type,{bubbles:true,cancelable:true});"
+                       "Object.assign(e,{scale,clientX:200,clientY:200});canvas.dispatchEvent(e);return e.defaultPrevented}")
+            self.assertTrue(js(f"({gesture})('gesturestart',1)"))
+            js(f"({gesture})('gesturechange',2)")
+            self.assertAlmostEqual(js("board.camera.z"), 2)
+            self.assertTrue(js("board.smooth.pinching"))
+            js(f"({gesture})('gestureend',2)")
+            self.assertFalse(js("board.smooth.pinching"))
+            pane.retire()
+
     def test_pointer_movement_resize_pinch_and_labelled_connection(self):
         from PySide6.QtTest import QTest
 

@@ -78,6 +78,12 @@ class ProviderMarkdown:
         self.initializing = False
         self.native_buttons = [self.preview_button, actions]
 
+    def press_save(self):
+        """Ctrl/Cmd+S in the formatted editor presses Save while it is enabled."""
+        if not self.closed and self.save.enabled and self.save.on_press is not None:
+            return self.save.on_press()
+        return None
+
     def refresh_controls(self, *, reader=None):
         if self.closed:
             return
@@ -363,7 +369,7 @@ class ProviderMarkdown:
         try:
             formatted = FormattedMarkdownInput(changed, font_size=self.host.font_size(),
                 stylesheet=self.host.stylesheet(), image_source=lambda: self.host.image_source(self.host.reader()), private=self.private, presentation=self.host.presentation,
-                properties=True)
+                properties=True, on_save=self.press_save)
         except ValueError as error:
             self.host.error(str(error))
             if self.edit_mode is not None:

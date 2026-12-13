@@ -52,6 +52,10 @@ class CurveTests(unittest.TestCase):
         for page in (_canvas_template(), template()):
             self.assertIn("function createSmoothZoom", page)
             self.assertEqual(page.count("function createSmoothZoom"), 1)
+            # Safari/iPad trackpad pinches arrive as gesture events, not Ctrl+wheel.
+            self.assertRegex(page, r"\.gestures\(canvas, ")
+        # The graph answers Ctrl/Cmd with +, - and 0 like the other editors.
+        self.assertIn('(e.ctrlKey || e.metaKey) && !e.altKey && ["+", "=", "-", "0"]', template())
 
 
 class ScriptTests(QtTestCase):
@@ -98,6 +102,29 @@ class ScriptTests(QtTestCase):
         self.evaluate("smooth.to(100); 0")
         self.wait_until(lambda: not self.evaluate("smooth.animating"), timeout=2)
         self.assertEqual(self.evaluate("zoom"), 4)
+
+
+    def test_webkit_gesture_pinch_follows_its_scale_and_yields_to_finger_pinches(self):
+        self.evaluate("""
+            var fingers = 0;
+            smooth.gestures(document.body, e => e.clientX, () => fingers > 0);
+            var gesture = (type, scale) => {
+                const e = new Event(type, {cancelable: true});
+                Object.assign(e, {scale, clientX: 7});
+                document.body.dispatchEvent(e);
+                return e.defaultPrevented;
+            }; 0""")
+        self.assertTrue(self.evaluate("gesture('gesturestart', 1)"))
+        self.assertAlmostEqual(self.evaluate("gesture('gesturechange', 1.5); zoom"), 1.5)
+        self.assertEqual(self.evaluate("anchors.at(-1)"), 7)
+        # Safari's echoed Ctrl+wheel never doubles a running gesture pinch.
+        self.assertAlmostEqual(self.evaluate("smooth.wheel({deltaY: 10, deltaMode: 0, ctrlKey: true}); zoom"), 1.5)
+        self.assertAlmostEqual(self.evaluate("gesture('gesturechange', 8); zoom"), 4)
+        self.evaluate("gesture('gestureend', 8); 0")
+        self.assertFalse(self.evaluate("smooth.pinching"))
+        # iOS also reports finger pinches as gestures; the editor's own pinch keeps them.
+        self.evaluate("fingers = 2; gesture('gesturestart', 1); gesture('gesturechange', .25); 0")
+        self.assertAlmostEqual(self.evaluate("zoom"), 4)
 
 
 if __name__ == "__main__":

@@ -282,35 +282,12 @@ document.addEventListener('keydown', e => {
   if ($('pagesDialog').open) return;
   let key = e.key.toLowerCase(),
     command = e.metaKey || e.ctrlKey;
-  if (command && !e.altKey && ['+', '=', '-', '0'].includes(key)) {
-    e.preventDefault();
-    if (key === '0') setZoom('page');
-    else key === '-' ? pageZoom.zoomOut() : pageZoom.zoomIn();
-    return
-  }
-  if (e.target.closest?.('input,select,textarea,[contenteditable=true]')) {
-    if (command && key === 's') {
-      e.preventDefault();
-      window.notebookCommand({
-        op: e.shiftKey ? 'save-as' : 'save'
-      })
-    }
-    return
-  }
+  // Save, undo, redo and zoom shortcuts live in keys.js, shared with mobile.
+  if (e.target.closest?.('input,select,textarea,[contenteditable=true]')) return;
   if (key === 'escape') {
     document.querySelectorAll('details').forEach(panel => panel.open = false);
     selected.clear();
     $('ink').click();
-    return
-  }
-  // WebEngine can retain editing shortcuts; delegate keys it receives to the
-  // same queue as native menu actions. Qt-consumed shortcuts never reach here.
-  if (command && !e.altKey && ['s', 'z', 'y'].includes(key)) {
-    e.preventDefault();
-    let op = key === 's' ? (e.shiftKey ? 'save-as' : 'save') : key === 'y' || e.shiftKey ? 'redo' : 'undo';
-    window.notebookCommand({
-      op
-    });
     return
   }
   if (command || e.altKey || e.shiftKey || e.repeat) return;

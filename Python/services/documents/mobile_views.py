@@ -9,6 +9,90 @@ __maintainer__ = "Marc-André Voyer"
 __email__ = "marcandre.voyer@gmail.com"
 __status__ = "Production"
 
+import inspect
+
+_ios_keyboard_focus = None
+
+
+def claim_keyboard(view):
+    """Give an on-screen editor page hardware-keyboard focus.
+
+    Key events reach a page only while its WebView is the focused view. On iOS a
+    tap on non-text web content, or a native list that took focus for its own
+    shortcuts, otherwise leaves Cmd+S/Z and the arrow keys with another responder.
+    """
+    if getattr(view, '_document_retired', False):
+        return False
+    native = getattr(getattr(view, '_impl', None), 'native', None)
+    if native is None:
+        return False
+    from commonUtils.ui.native.text_size import native_backend
+    from commonUtils.ui.native.keyboard import native_value
+    backend = native_backend(view)
+    if backend.startswith('toga_iOS.'):
+        if native_value(native.window) is None:
+            return False
+        return bool(native.becomeFirstResponder())
+    if backend.startswith('toga_android.'):
+        if not native.isShown():
+            return False
+        return bool(native.hasFocus() or native.requestFocus())
+    return False
+
+
+def _claim_on_load(widget):
+    # Text editors (marked _document_editor) focus on a tap into their text;
+    # loading one never takes the keyboard from another field.
+    if not getattr(widget, '_document_editor', False):
+        claim_keyboard(widget)
+
+
+def _keyboard_on_load(handler):
+    """Claim keyboard focus when the page loads, then run the caller's handler."""
+    if handler is not None and inspect.iscoroutinefunction(handler):
+        async def loaded(widget, *args, **kwargs):
+            _claim_on_load(widget)
+            return await handler(widget, *args, **kwargs)
+    else:
+        def loaded(widget, *args, **kwargs):
+            _claim_on_load(widget)
+            return None if handler is None else handler(widget, *args, **kwargs)
+    loaded.__wrapped__ = handler
+    return loaded
+
+
+def _install_tap_focus(view):
+    """iOS: a tap or click anywhere in the page takes keyboard focus (Android does this itself)."""
+    global _ios_keyboard_focus
+    from commonUtils.ui.native.text_size import native_backend
+    native = getattr(getattr(view, '_impl', None), 'native', None)
+    if native is None or not native_backend(view).startswith('toga_iOS.'):
+        return None
+    from rubicon.objc import NSObject, ObjCClass, SEL, objc_method
+    if _ios_keyboard_focus is None:
+        class LogisticsWebKeyboardFocus(NSObject):
+            @objc_method
+            def claimKeyboard_(self, gesture) -> None:
+                web = gesture.view
+                if web is not None and web.window is not None:
+                    web.becomeFirstResponder()
+
+            @objc_method
+            def gestureRecognizer_shouldRecognizeSimultaneouslyWithGestureRecognizer_(self, gesture, other) -> bool:
+                return True
+
+        _ios_keyboard_focus = LogisticsWebKeyboardFocus.alloc().init()
+    gesture = ObjCClass('UITapGestureRecognizer').alloc().initWithTarget(
+        _ios_keyboard_focus, action=SEL('claimKeyboard:'))
+    # Observe only: WebKit still receives every touch, click and pencil stroke.
+    gesture.cancelsTouchesInView = False
+    gesture.delaysTouchesBegan = False
+    gesture.delaysTouchesEnded = False
+    gesture.delegate = _ios_keyboard_focus
+    native.addGestureRecognizer(gesture)
+    view._keyboard_focus_gesture = gesture
+    return gesture
+
 
 def retire_webview(view):
     from commonUtils.ui.native.text_size import native_backend
@@ -52,7 +136,11 @@ def retire_webview(view):
 
 
 def document_webview(resource=None, *, inline_video=False, **options):
-    """Choose the canvas privacy implementation at the host storage boundary."""
+    """Choose the canvas privacy implementation at the host storage boundary.
+
+    Pages take hardware-keyboard focus when they load and whenever they are
+    tapped or clicked, so editor shortcuts work at once.
+    """
     import toga
     from toga.platform import get_factory
     private = resource is not None and not resource.policy.persistent
@@ -97,9 +185,11 @@ def document_webview(resource=None, *, inline_video=False, **options):
                 return InlineBackend(interface=self)
 
         view_type = InlineVideoView
+    options['on_webview_load'] = _keyboard_on_load(options.get('on_webview_load'))
     view = view_type(**options)
     if inline_video and backend.startswith('toga_android.'):
         view._impl.settings.setMediaPlaybackRequiresUserGesture(False)
+    _install_tap_focus(view)
     return view
 
 

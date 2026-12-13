@@ -704,12 +704,28 @@ canvas.addEventListener("wheel", e => {
   cam.y -= (sideways ? 0 : e.deltaY) * unit;
   cameraMoved();
 }, {passive: false});
+// Safari and the iPad report a trackpad pinch as gesture events, not Ctrl+wheel;
+// finger pinches (also reported that way on iOS) stay with the pointer pinch.
+smoothZoom.gestures(canvas, coordinate, () => pointers.size > 0);
 document.onkeydown = e => {
   if (e.key === "Escape") {
     if (!$("settings").hidden || !$("nodeList").hidden)
       panel(null);
     else if (!hostChrome)
       queue("back");
+    return;
+  }
+  // Ctrl/Cmd with +, - or 0 zooms from anywhere but a text field, as in the
+  // other editors; 0 fits the whole graph.
+  if ((e.ctrlKey || e.metaKey) && !e.altKey && ["+", "=", "-", "0"].includes(e.key) &&
+      !e.target.closest?.("input, textarea, select, [contenteditable]")) {
+    e.preventDefault();
+    if (e.key === "0")
+      send("fit");
+    else if (e.key === "-")
+      smoothZoom.zoomOut();
+    else
+      smoothZoom.zoomIn();
     return;
   }
   if (e.target !== canvas)

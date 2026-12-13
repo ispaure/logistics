@@ -328,4 +328,11 @@ root.addEventListener('keydown', event => {
         else if (key === 'b' || key === 'i') { event.preventDefault(); command(key === 'b' ? 'bold' : 'italic'); }
     }
 });
+// Ctrl/Cmd+S asks the host to save from anywhere on the page; the host reads
+// the live DOM first, as its Save button does.
+document.addEventListener('keydown', event => {
+    if ((event.ctrlKey || event.metaKey) && !event.altKey && !event.shiftKey && event.key.toLowerCase() === 's') {
+        event.preventDefault(); location.href = BRIDGE + '?save=1';
+    }
+});
 '''

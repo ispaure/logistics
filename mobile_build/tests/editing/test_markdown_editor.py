@@ -117,6 +117,21 @@ class MarkdownDocumentTests(unittest.TestCase):
         self.assertIsNone(native.navigationDelegate)
         self.assertIsNone(native.UIDelegate)
 
+    def test_command_s_in_the_page_asks_the_host_to_save(self):
+        from services.documents.authoring.markdown_editor import FormattedMarkdownInput
+        saves = []
+        editor = FormattedMarkdownInput(lambda text: None, on_save=lambda: saves.append('save'))
+        editor.load('# Note\n')
+        self.assertFalse(editor.navigate(None, editor.bridge + '?save=1'))
+        self.assertEqual(saves, ['save'])
+        # Without a host Save the shortcut is ignored; the page names its own bridge.
+        other = FormattedMarkdownInput(lambda text: None)
+        self.assertFalse(other.navigate(None, other.bridge + '?save=1'))
+        other.dispose()
+        page = editor_html('# Note\n', 'logistics-editor://fixture/', 16)
+        self.assertIn("location.href = \"logistics-editor://fixture/\" + '?save=1'", page)
+        editor.dispose()
+
     def test_changed_blocks_are_cumulative_ordered_and_retired(self):
         import json
         from services.documents.authoring.markdown_editor import FormattedMarkdownInput

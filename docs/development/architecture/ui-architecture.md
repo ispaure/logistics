@@ -172,6 +172,14 @@ Ctrl or Command with the mouse wheel zooms the same way in rmdoc pages, canvas a
 
 The web editors inline `services/web_assets/smooth_zoom.js` through `services.web_assets.smooth_zoom_script()`, which writes the Python constants into the script. Each editor creates one `createSmoothZoom({get, set, min, max})`, where `set` applies a zoom about an anchor in the editor's own coordinates. Its direct zoom function calls `stop()` unless `applying` is true. Qt views use `target_after_wheel()` and `eased()`; `ContinuousPDFView.zoom_toward()` is the PDF example. A new editor with Ctrl+wheel zoom should use the same owner rather than its own factor.
 
+Safari and the iPad report a trackpad pinch as `gesturestart`/`gesturechange`/`gestureend` with a cumulative `scale`, not as Ctrl+wheel. `smooth.gestures(element, at, busy)` follows that scale and ignores Ctrl+wheel while a gesture runs. iOS reports finger pinches the same way, so `busy()` returns true while the editor's own pointer pinch has contacts. Canvas boards and the graph use it; rmdoc pages keep their own handler in `zoom.js`.
+
+### Editor keyboard shortcuts
+
+Web editors share one set, with Ctrl on Windows, Linux and Android and Command on macOS and iPadOS: **S** save, **Z** undo, **Shift+Z** or **Y** redo, **+**, **-** and **0** zoom (0 resets or fits). Canvas boards add **A** (select all) and **Delete**. Text fields keep their own undo; the notebook and formatted Markdown editors still save from them. Notebook pages load `features/notebooks/assets/keys.js` in both presentations; the formatted Markdown editor sends `?save=1` to its bridge, which calls the host's `on_save`. Kanban has a single-step undo and no redo; Bases apply each edit at once.
+
+Key events reach a page only while its WebView has focus. `services/documents/mobile_views.document_webview()` therefore claims focus when a page loads and, on iOS, when it is tapped or clicked (`claim_keyboard`; Android focuses a touched WebView itself). Text editors marked `_document_editor` take focus only from a tap. Tests: `tests/notebooks/test_notebook_keys.py`, `tests/editing/test_smooth_zoom.py`, `test_notes_library_json_canvas.py` and `mobile_build/tests/documents/test_mobile_views.py`.
+
 ## Check appearance changes
 
 Use disposable preferences and synthetic content. Separate time in Settings

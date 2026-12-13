@@ -42,7 +42,8 @@ class LibraryMarkdown(LibraryText):
             font_size=library.host.presentation.font_size('markdown'),
             image_source=lambda: library.library.image_source(path), private=not library.access.policy.persistent,
             stylesheet=library.host.presentation.css_variables(), presentation=library.host.presentation,
-            properties=True, property_types=getattr(library, 'property_types', None), open_link=self.open_link)
+            properties=True, property_types=getattr(library, 'property_types', None), open_link=self.open_link,
+            on_save=self.save)
         self.formatted.scroll_top = library.positions.get(path, 0)
         library.host.presentation.bind_font(self.formatted.view, 'markdown', web=True, formatted=self.formatted)
         try:

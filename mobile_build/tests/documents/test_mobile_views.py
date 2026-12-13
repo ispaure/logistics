@@ -59,3 +59,57 @@ class MobileViewRetirementTests(unittest.TestCase):
         self.assertIsNone(view.on_navigation_starting)
         self.assertIsNone(backend._markdown_font_resource)
         view.set_content.assert_not_called()
+
+
+class EditorKeyboardFocusTests(unittest.TestCase):
+    """Hardware-keyboard shortcuts reach an editor page only while it has focus."""
+
+    def view(self, backend, native):
+        impl = type('Backend', (), {'__module__': backend + '.widgets.webview'})()
+        impl.native = native
+        return SimpleNamespace(_impl=impl)
+
+    def test_ios_page_on_screen_becomes_first_responder(self):
+        from services.documents.mobile_views import claim_keyboard
+        native = SimpleNamespace(window=object(), becomeFirstResponder=Mock(return_value=True))
+        self.assertTrue(claim_keyboard(self.view('toga_iOS', native)))
+        native.becomeFirstResponder.assert_called_once_with()
+        hidden = SimpleNamespace(window=None, becomeFirstResponder=Mock())
+        self.assertFalse(claim_keyboard(self.view('toga_iOS', hidden)))
+        hidden.becomeFirstResponder.assert_not_called()
+
+    def test_android_page_requests_focus_only_when_shown_and_unfocused(self):
+        from services.documents.mobile_views import claim_keyboard
+        native = SimpleNamespace(isShown=lambda: True, hasFocus=lambda: False, requestFocus=Mock(return_value=True))
+        self.assertTrue(claim_keyboard(self.view('toga_android', native)))
+        native.requestFocus.assert_called_once_with()
+        focused = SimpleNamespace(isShown=lambda: True, hasFocus=lambda: True, requestFocus=Mock())
+        self.assertTrue(claim_keyboard(self.view('toga_android', focused)))
+        focused.requestFocus.assert_not_called()
+        retired = self.view('toga_android', native)
+        retired._document_retired = True
+        self.assertFalse(claim_keyboard(retired))
+
+    def test_load_wrapper_claims_focus_then_runs_sync_and_async_handlers(self):
+        import asyncio
+        import inspect
+        from unittest.mock import patch
+        from services.documents import mobile_views
+        events = []
+
+        def loaded(widget, **kwargs):
+            events.append(('sync', widget, kwargs))
+
+        async def loaded_later(widget, **kwargs):
+            events.append(('async', widget))
+            return 'done'
+
+        with patch.object(mobile_views, 'claim_keyboard', side_effect=lambda widget: events.append('claim')):
+            mobile_views._keyboard_on_load(loaded)('page', url='x')
+            later = mobile_views._keyboard_on_load(loaded_later)
+            self.assertTrue(inspect.iscoroutinefunction(later))
+            self.assertEqual(asyncio.run(later('page')), 'done')
+            self.assertIsNone(mobile_views._keyboard_on_load(None)('page'))
+            # A text editor takes focus from a tap into its text, never on load.
+            mobile_views._keyboard_on_load(None)(SimpleNamespace(_document_editor=True))
+        self.assertEqual(events, ['claim', ('sync', 'page', {'url': 'x'}), 'claim', ('async', 'page'), 'claim'])
