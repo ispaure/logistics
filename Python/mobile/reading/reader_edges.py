@@ -245,8 +245,10 @@ def compact_apple_reader(container, *, notebook=None):
         if body is None or not body.children:
             return False
         view = body.children[0]
+        from ..document_area import bottom_area
         if (view._impl.container is not container
-                or (getattr(view, '_notebook_canvas', None) is None and page_footer(view) is None)):
+                or (getattr(view, '_notebook_canvas', None) is None and page_footer(view) is None
+                    and bottom_area(view) is None)):
             return False
     from ..screen_privacy import native_value
     window = native_value(container.native, 'window')
@@ -298,6 +300,11 @@ def compact_apple_reader(container, *, notebook=None):
         # Like a notebook, the graph draws beneath the Home indicator and rail.
         extension = home
         changed = graph_canvas_edges(graph, container, edge, window) or changed
+    from ..document_area import edge_document
+    if edge_document(view):
+        # Every document area at the bottom of its route reaches the display
+        # edge; document_area.reserve gives its content the covered height.
+        extension = home
     bottom = max(0, original_bottom - extension) if 0 < original_bottom <= home else original_bottom
     if container.bottom_inset != bottom:
         container.bottom_inset = bottom
@@ -306,13 +313,17 @@ def compact_apple_reader(container, *, notebook=None):
     reserve_navigation(app, view=view)
     extend_bottom = getattr(view, '_reader_bottom_extension', None)
     if extend_bottom is not None:
-        extension = 0
+        extension = clearance = 0
         if edge in (1, 2):
             frame = container.native.convertRect(container.native.bounds, toView=window)
             bottom_gap = (float(window.bounds.size.height - frame.origin.y - frame.size.height)
                           + container.bottom_inset + view.style.margin_bottom)
             extension = max(0, round(bottom_gap))
-        changed = extend_bottom(extension) or changed
+        elif container.bottom_inset < original_bottom:
+            # The route already reaches the display edge for its document;
+            # side panes keep their last row and footer clear of the indicator.
+            clearance = round(original_bottom - container.bottom_inset)
+        changed = extend_bottom(extension, clearance) or changed
     return changed
 
 

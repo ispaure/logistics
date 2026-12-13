@@ -69,7 +69,8 @@ class TextEditorView:
         self.import_button = toga.Button('Import…', on_press=app.import_document, style=Pack(flex=1, height=BUTTON_HEIGHT))
         self.save_button = icon_button('save', 'Save document', on_press=app.save_document)
         self.export_button = toga.Button('Export…', on_press=app.export_document, style=Pack(flex=1, height=BUTTON_HEIGHT))
-        box = self.document_view = toga.Box(style=Pack(direction=COLUMN, flex=1, margin=12))
+        # The editor area is the route's bottom, so it can reach the display edge.
+        box = self.document_view = toga.Box(style=Pack(direction=COLUMN, flex=1, margin=12, margin_bottom=0))
         self.actions_button = icon_button('more', 'Document actions')
         self.conflict_actions = toga.Box(style=Pack(direction=COLUMN))
         self.conflict_copy = toga.Button('Save a copy…',
@@ -111,10 +112,13 @@ class TextEditorView:
             self.actions_button]
         self.source_tools = toga.Box(children=[self.language_choice, self.line_count], style=Pack(direction=ROW))
         box.add(self.source_tools)
-        self.editor_area = toga.Box(children=[self.editor], style=Pack(direction=ROW, flex=1))
-        box.add(self.editor_area)
+        # Host rows sit above the document; the source or formatted editor fills
+        # the document area below them (services/documents/mobile_views.py).
         box.add(self.status)
         box.add(self.conflict_actions)
+        from services.documents.mobile_views import document_area
+        self.editor_area = document_area(toga.Box(children=[self.editor], style=Pack(direction=ROW, flex=1)))
+        box.add(self.editor_area)
         self.search = EditorSearch(self.editor, self.document_view)
         self.search.box.children[0].children[1].on_press = self.toggle_search
         previous, next_match = self.search.box.children[1].children

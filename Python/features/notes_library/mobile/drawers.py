@@ -50,7 +50,7 @@ class NotesDrawers:
         self.side = None
         self.wide = False
         self.wide_files_open = True
-        self.files_bottom_extension = 0
+        self.files_bottom_extension = self.files_bottom_clearance = 0
         self.gestures = []
         self.opening_gestures = []
         self.retiring = []
@@ -108,7 +108,7 @@ class NotesDrawers:
             self.show_detail()
             self.finish_dismissals()
         self.expanded = expanded
-        self.extend_files_bottom(self.files_bottom_extension)
+        self.extend_files_bottom(self.files_bottom_extension, self.files_bottom_clearance)
         if expanded:
             self.sidebar.style.width = self.policy.sidebar_width
             self.sidebar.style.flex = 0
@@ -120,12 +120,20 @@ class NotesDrawers:
     def set_files_scrolls(self, *scrolls):
         self.sidebar._bottom_scrolls = scrolls
 
-    def extend_files_bottom(self, extension):
-        self.files_bottom_extension = extension
+    def extend_files_bottom(self, extension, clearance=0):
+        """Reach the display edge beside the document.
+
+        ``extension`` grows the pane beneath a vertical bar; ``clearance`` is
+        the Home-indicator height to keep the last row and footer above when
+        the whole route already reaches the edge for its document.
+        """
+        self.files_bottom_extension, self.files_bottom_clearance = extension, clearance
         margin = -extension if self.expanded else 0
-        if self.sidebar.style.margin_bottom == margin:
+        overlap = clearance if self.expanded else 0
+        if (self.sidebar.style.margin_bottom, getattr(self, '_files_overlap', 0)) == (margin, overlap):
             return False
-        return self.host.sync_bottom(self.sidebar, inset=-margin)
+        self._files_overlap = overlap
+        return self.host.sync_bottom(self.sidebar, inset=-margin, overlap=overlap)
 
     def toggle(self, widget=None, **kwargs):
         if self.expanded:

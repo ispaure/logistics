@@ -87,6 +87,9 @@ class DocumentationReader(MarkdownWikiView):
         kwargs.setdefault('image_source_factory', lambda path, root:
             local_image_source(path, root if path.is_relative_to(root) else path.parent))
         super().__init__(*args, **kwargs)
+        # The guide page is a document like any other: it reaches the display edge.
+        from .document_area import document_area
+        document_area(self.article)
         from .font_scaling import bind
         bind(app, self.web, 'markdown', web=True)
         self.speech = MarkdownSpeech(app, self.web, self.article,

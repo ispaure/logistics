@@ -69,6 +69,39 @@ and mobile:
 - A tool row stays on one line. The least-used tools move into an overflow
   menu (the canvas's Add + menu) instead of wrapping.
 
+## Document area
+
+Below its rows, every document route has one **document area**: the box the
+document type mounts its content in. Declare it with
+`services/documents/mobile_views.py:document_area(box)`; the box keeps its
+ordinary Box API. The Notes Library article, the source and formatted text
+editor, the Markdown preview and the documentation guide each have one.
+A new document type mounted in an existing area needs no layout code.
+
+The area owns the display-edge rule, in `mobile/document_area.py`:
+
+- When the area is the bottom of its route, the route reaches the display
+  edge, beneath the iOS Home indicator. Every scrolling surface along that edge
+  (the document, and side lists such as a contents pane) gets the covered
+  height as a bottom scroll inset. The last line rests above the indicator, and
+  text scrolls beneath it.
+- A WebView keeps WebKit's own safe-area inset; the area adds only what is left,
+  such as a floating bar. Native scrollers and text views get the whole inset.
+- An area that ends in a fixed control, or sits above a status line, footer or
+  margin, keeps the safe area. Put host rows and status lines **above** the area
+  so the document can be the route's bottom.
+- Graph and board pages place their controls from `--edge-*` insets and notebooks
+  from their own viewport insets (`mobile/reading/reader_edges.py`). They count as
+  edge documents too: `edge_document(view)` answers for all three.
+- Side panes that keep their own bottom policy (`_bottom_scrolls`, such as the
+  Notes Files drawer and its footer) receive the indicator height through
+  `extend_files_bottom(extension, clearance)`.
+- Paged readers (PDF, EPUB, comics) keep `ReadingFrame` and its page footer, which
+  already owns their bottom edge.
+- Android still keeps all app content above its system bars
+  (`mobile/android/io/github/ispaure/logisticsmobile/SystemChrome.java`), so areas
+  change nothing there yet.
+
 ## Shared helpers
 
 | Helper | Use |
@@ -76,6 +109,7 @@ and mobile:
 | `services/web_assets/editor_chrome.css` through `editor_chrome_css()` | Web editors inline it, like `smooth_zoom_script()`. Classes: `ec-dock` (flat container), `ec-row` (flat top row), `ec-tray` (flat bottom tray), `ec-group`, `ec-divider`, `ec-spacer`, `ec-float` (floating surface) and `ec-view` (bottom-centre pill that honours the `--edge-*` insets). The row classes set only the look; each page keeps its own layout, spacing and show/hide rules |
 | `services/editor_controls.py` | Portable declarations: `Control(id, label, kind, run, icon, group, shortcut, primary, menu_only, in_menu, visible, enabled, menu)` and `place(controls, touch=, typing=)`, which returns a `Placement` (leading, trailing, overflow, tools, view, navigation, `tools_at`) |
 | `mobile/document_chrome.py:DocumentChrome` | Turns declared document controls into the view's `_reader_close_button`, `_native_reader_buttons` and one ⋯ `FeatureCommands` menu, feeding `workspace_navigation.sync_reader_toolbar`. It keeps buttons per id and rebuilds the menu only when its entries change |
+| `services/documents/mobile_views.py:document_area` and `mobile/document_area.py` | Declare a document type's content box; the shell gives every area the [display-edge rule](#document-area) |
 | `services/documents/ui/commands.py:commands_from` | The same declarations as desktop `Command`s, in their kind's menu |
 | `services/documents/ui/commands.py:fill_command_menu` | Fills a row's ⋯ menu from `Command`s, grouped by separators |
 
@@ -106,5 +140,7 @@ and drop any fill or border the page gave those rows.
 - `tests/editing/test_editor_controls.py` covers `place()` and `commands_from`.
 - `mobile_build/tests/native/test_document_chrome.py` covers the native adapter
   with stand-in buttons and menus.
+- `mobile_build/tests/native/test_document_area.py` covers which routes reach the
+  display edge and the insets their surfaces receive.
 - The Notes Library row placement is covered by `test_notes_library_tabs.py`
   (desktop), `test_obsidian.py` and `test_notes_library_graph_mobile.py` (mobile).

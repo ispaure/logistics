@@ -14,6 +14,19 @@ import inspect
 _ios_keyboard_focus = None
 
 
+def document_area(box):
+    """Declare ``box`` as the area a document's content fills; return it.
+
+    Readers, editors and the Notes Library mount whichever content the open
+    document uses in one area, below their host rows. The mobile shell then
+    gives every area the same display-edge behaviour (``mobile/document_area.py``):
+    content at the bottom of its route reaches the display edge and scrolls
+    clear of the Home indicator. ``box`` keeps its ordinary Box API.
+    """
+    box._document_area = True
+    return box
+
+
 def claim_keyboard(view):
     """Give an on-screen editor page hardware-keyboard focus.
 

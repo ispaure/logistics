@@ -101,6 +101,24 @@ class ScrollEdgesTests(TestCase):
             self.assertEqual(drawer.sidebar.style.margin_bottom, 0)
             self.assertEqual(native.contentInset.bottom, 12)
 
+    def test_files_pane_beside_an_edge_document_keeps_its_last_row_clear(self):
+        from features.notes_library.mobile.drawers import NotesDrawers
+        drawer = NotesDrawers.__new__(NotesDrawers)
+        drawer.host = NS(sync_bottom=sync_bottom)
+        impl = type('AppleBox', (), {'__module__': 'toga_iOS.widgets.box'})()
+        drawer.sidebar = NS(_impl=impl, style=Pack())
+        native = NS(contentInset=insets(), verticalScrollIndicatorInsets=insets())
+        drawer.set_files_scrolls(NS(_impl=NS(native=native)))
+        drawer.expanded = True
+        with patch.dict('sys.modules', {'rubicon.objc': NS(UIEdgeInsets=insets)}):
+            # The route already reaches the display edge for its document.
+            self.assertTrue(drawer.extend_files_bottom(0, 34))
+            self.assertEqual(drawer.sidebar.style.margin_bottom, 0)
+            self.assertEqual(native.contentInset.bottom, 46)
+            self.assertFalse(drawer.extend_files_bottom(0, 34))
+            self.assertTrue(drawer.extend_files_bottom(0, 0))
+            self.assertEqual(native.contentInset.bottom, 12)
+
     def test_android_retains_other_padding_and_places_bottom_space_inside_scroller(self):
         native = Mock()
         native.getPaddingLeft.return_value, native.getPaddingTop.return_value = 8, 6

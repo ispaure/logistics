@@ -82,7 +82,10 @@ class LibraryDocuments:
             on_navigation_starting=self.follow_link, on_webview_load=self.page_loaded,
             style=Pack(flex=1))
         browser.host.presentation.bind_font(self.web, 'markdown', web=True)
-        self.article = toga.Box(style=Pack(direction=COLUMN, flex=1))
+        # Every library document (page, editor, board, preview) mounts here;
+        # the area gives each the same display-edge behaviour.
+        from services.documents.mobile_views import document_area
+        self.article = document_area(toga.Box(style=Pack(direction=COLUMN, flex=1)))
         self.page_loading = LibraryOpening(self.article, self.cancel_open)
         from commonUtils.ui.native.markdown_search import MarkdownPageSearch
         self.page_search = MarkdownPageSearch(self.web, self.article, valid=self.reading)

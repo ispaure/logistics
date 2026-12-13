@@ -162,6 +162,7 @@
     "reader_controls.py",
     "reader_cover_display.py",
     "scroll_edges.py",
+    "document_area.py",
     "search_panels.py",
     "reader_top_band.py",
     "reader_host.py",

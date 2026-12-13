@@ -102,9 +102,11 @@ def prepare_managed_preview(owner, *, on_edit, valid):
     owner.preview_actions_button = icon_button('more', 'Document actions')
     owner.preview_toolbar = toga.Box(children=[owner.preview_edit,
         toga.Box(style=Pack(flex=1)), owner.preview_actions_button], style=Pack(direction=ROW))
-    owner.preview_box = toga.Box(children=[
+    from services.documents.mobile_views import document_area
+    # The preview page is the route's document area, below its toolbar.
+    owner.preview_box = document_area(toga.Box(children=[
         owner.preview_toolbar,
-        owner.preview], style=Pack(direction=COLUMN, flex=1))
+        owner.preview], style=Pack(direction=COLUMN, flex=1)))
     from commonUtils.ui.native.markdown_search import MarkdownPageSearch
     owner.preview_search = MarkdownPageSearch(owner.preview, owner.preview_box, insertion_index=1,
         valid=valid)

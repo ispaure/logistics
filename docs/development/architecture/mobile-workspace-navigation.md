@@ -282,8 +282,9 @@ measured iOS insets or Android internal padding. On iOS, a route whose bottom
 is occupied by vertical scrollers extends to the host edge so content can
 scroll behind a floating destination bar. The final row can scroll clear of
 the bar and Home indicator. When a drawer has a fixed footer, apply that
-clearance to the footer and let the list scroll up to it. Views that own
-their edge layout manage their own clearance. Preserve native view padding
+clearance to the footer and let the list scroll up to it. Document routes
+reach the display edge through their [document area](editor-controls.md#document-area).
+Views that own their edge layout manage their own clearance. Preserve native view padding
 when repainting Android backgrounds. Grouped lists keep clipped pressed states
 and retain native touch targets. Reset reused UIKit cell corner masks and keep
 separator insets bounded. Selected rows keep readable outlines and foregrounds

@@ -302,15 +302,21 @@ def reserve_navigation(app, *, view=None):
     from commonUtils.ui.readers.layout import remaining_clearance
     from .reading.reader_edges import footer_bottom_extension
     extension = footer_bottom_extension(view, home_bottom)
-    # Notebooks and embedded canvases (library graph, boards) draw beneath the
-    # Home indicator and keep their own controls just above the display edge.
-    from .reading.reader_edges import embedded_graph
-    if getattr(view, '_notebook_canvas', None) is None and embedded_graph(view) is None:
+    # Documents draw beneath the Home indicator: notebooks and embedded
+    # canvases keep their own controls clear, and a document area gives its
+    # content the covered height as a scroll inset (mobile/document_area.py).
+    from .document_area import edge_document, release, reserve
+    base = view._navigation_margin
+    if not edge_document(view):
+        release(view)
         extra = max(extra, remaining_clearance(bottom - extension, safe_bottom))
+    elif reserve(view, max(extra, remaining_clearance(bottom, safe_bottom))):
+        # The area reaches the edge itself; a route margin would lift it again.
+        base = extra = 0
     from .scroll_edges import sync_bottom
     if sync_bottom(view, inset=container.bottom_inset, overlap=extra):
         return
-    margin = view._navigation_margin + extra
+    margin = base + extra
     if view.style.margin_bottom != margin:
         view.style.margin_bottom = margin
 
