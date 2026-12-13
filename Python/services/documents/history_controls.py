@@ -71,12 +71,22 @@ def clear_favourites(root):
     if directory.is_symlink():
         raise ValueError('Linked favourites were preserved.')
     with catalogs._lock:
-        for path in directory.iterdir() if directory.exists() else ():
+        from services.location_cache.sealing import counts_path
+        paths = list(directory.iterdir()) if directory.exists() else []
+        for path in paths:
             if path.is_symlink() or not path.is_file() or path.suffix not in {'.json', '.zip'}:
                 raise ValueError('Unexpected favourites were preserved.')
-            if path.suffix == '.zip':
-                from services.location_cache.sealing import delete_list
-                delete_list(path)
+        manifests = {counts_path(path) for path in paths if path.suffix == '.zip'}
+        for path in paths:
+            if path.suffix == '.json' and path.name.endswith('.counts.json') and path not in manifests:
+                # A manifest whose sealed list is already gone.
+                path.unlink(missing_ok=True)
+            elif path.suffix == '.zip':
+                from services.location_cache.sealing import delete_list, read_counts
+                places = read_counts(path)
+                # A sealed list known to hold no favourites stays.
+                if places is None or any(counts['favourites'] for counts in places.values()):
+                    delete_list(path)
         try:
             value = store.read(normalize=False)
         except FileNotFoundError:

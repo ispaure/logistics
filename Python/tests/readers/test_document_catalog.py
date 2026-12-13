@@ -168,9 +168,17 @@ class DocumentCatalogTests(TestCase):
             catalog.entries(ciphers=[cipher])
             self.assertEqual(read_counts(catalog.path(cipher))[('LocalCrypt', 'Vault')]['favourites'], 1)
             from services.documents.history_controls import clear_favourites
+            # Whatever order the folder lists the list and its manifest in.
+            for stem in ('0' * 64, 'f' * 64):
+                extra = catalog.root / (stem + '.zip')
+                extra.write_bytes(b'sealed')
+                counts_path(extra).write_text(manifest.read_text())
+            (catalog.root / ('9' * 64 + '.counts.json')).write_text('{}')
             clear_favourites(directory)
             self.assertFalse(catalog.path(cipher).exists())
             self.assertFalse(manifest.exists())
+            self.assertEqual([path.name for path in catalog.root.iterdir() if path.suffix != '.json'], [])
+            self.assertEqual(list(catalog.root.glob('*.counts.json')), [])
             sessions.forget(context)
 
     def test_corrupt_catalog_is_preserved(self):

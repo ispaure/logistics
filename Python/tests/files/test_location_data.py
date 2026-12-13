@@ -459,6 +459,22 @@ class ReadingHistoryLocationTests(unittest.TestCase):
         data.delete_unsorted(self.root, self.history)
         self.assertEqual(data.session_list_files(self.history, mobile=True), [])
 
+    def test_sealed_favourites_stay_when_only_recents_are_deleted(self):
+        from services.location_cache.sealing import record_lists
+        source = dict(type='crypt', remote='Vault', identity='v', path='c.md')
+        lists = {}
+        for folder, field in (('DocumentRecent', 'recent'), ('DocumentCatalog', 'favourites')):
+            path = self.history / folder / ('3' * 64 + '.zip')
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_bytes(b'sealed')
+            record_lists(path, {field: [dict(source=source)]}, self.history)
+            lists[field] = path
+        data.delete_lists(self.history, data.LOCALCRYPT, 'Vault', mobile=False, recent=True, favourites=False)
+        self.assertFalse(lists['recent'].exists())
+        self.assertTrue(lists['favourites'].exists(), 'Favourites stay unless chosen')
+        data.delete_lists(self.history, data.LOCALCRYPT, 'Vault', mobile=False, recent=False, favourites=True)
+        self.assertFalse(lists['favourites'].exists())
+
     def test_tidy_drops_missing_files_and_empty_folders(self):
         self.open().save({'page': 1})
         folder = self.item(data.LOCAL).folder

@@ -1025,7 +1025,7 @@ def delete_lists(history_root, kind, label, *, mobile, recent=True, favourites=T
     from services.documents import catalog as catalogs
     fields = [field for field, chosen in (('recent', recent), ('favourites', favourites)) if chosen]
     if fields:
-        delete_sealed_lists(history_root, kind, label, mobile=mobile)
+        delete_sealed_lists(history_root, kind, label, mobile=mobile, recent=recent, favourites=favourites)
     for catalog in _catalog_files(history_root, mobile=mobile):
         with catalogs._lock:
             try:
@@ -1083,7 +1083,8 @@ def sealed_list_counts(history_root, *, mobile=None):
     for path in session_list_files(history_root, mobile=mobile):
         for place, counts in (read_counts(path) or {}).items():
             recent, favourites = totals.get(place, (0, 0))
-            totals[place] = (recent + counts['recent'], favourites + counts['favourites'])
+            # Reopen-on-launch rows are recents too; most are also in the recent list.
+            totals[place] = (recent + max(counts['recent'], counts['open']), favourites + counts['favourites'])
     return totals
 
 
@@ -1094,14 +1095,25 @@ def older_lists(history_root):
             if read_counts(path) is None]
 
 
-def delete_sealed_lists(history_root, kind, label, *, mobile=None):
-    """Delete the sealed lists holding a location's rows (their other rows go with them)."""
+def delete_sealed_lists(history_root, kind, label, *, mobile=None, recent=True, favourites=True):
+    """Delete the sealed lists holding a location's rows (their other rows go with them).
+
+    A sealed list cannot be edited without its key, so one is deleted only when
+    every kind of row it holds was chosen: deleting recents never takes a
+    sealed list that also holds favourites, and the reverse.
+    """
     from services.location_cache.sealing import read_counts
     removed = 0
     for path in session_list_files(history_root, mobile=mobile):
-        if (kind, label) in (read_counts(path) or {}):
-            _delete_sealed_list(path)
-            removed += 1
+        places = read_counts(path) or {}
+        if (kind, label) not in places:
+            continue
+        holds_recent = any(counts['recent'] or counts['open'] for counts in places.values())
+        holds_favourites = any(counts['favourites'] for counts in places.values())
+        if (holds_recent and not recent) or (holds_favourites and not favourites):
+            continue
+        _delete_sealed_list(path)
+        removed += 1
     return removed
 
 
