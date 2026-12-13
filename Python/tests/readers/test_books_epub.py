@@ -262,3 +262,40 @@ class EPUBTests(unittest.TestCase):
             self.assertEqual(ReadingState(self.path).badge(), '')
             state.path.write_text('broken')
             self.assertEqual(item.browser_thumbnail_badge(), '')
+
+    def test_publishing_retries_only_brief_windows_sharing_errors(self):
+        from features.books import metadata
+        with TemporaryDirectory() as folder:
+            staged, book = Path(folder) / 'staged.epub', Path(folder) / 'book.epub'
+            book.write_bytes(b'old')
+
+            def locked(code):
+                error = PermissionError(13, 'Access is denied')
+                error.winerror = code
+                return error
+            real, attempts, checks = metadata.os.replace, [], []
+
+            def replace(source, target):
+                attempts.append(source)
+                if len(attempts) < 3:
+                    raise locked(5)
+                real(source, target)
+            staged.write_bytes(b'new')
+            with patch.object(metadata.os, 'replace', side_effect=replace):
+                metadata._replace_shared(staged, book, lambda: checks.append(1), windows=True)
+            self.assertEqual((book.read_bytes(), len(attempts), len(checks)), (b'new', 3, 2),
+                             'A held file is retried, checking the book before each retry')
+
+            staged.write_bytes(b'newer')
+            with patch.object(metadata.os, 'replace', side_effect=locked(5)), self.assertRaises(PermissionError):
+                metadata._replace_shared(staged, book, lambda: None, windows=False)
+            with patch.object(metadata.os, 'replace', side_effect=locked(2)), self.assertRaises(PermissionError):
+                metadata._replace_shared(staged, book, lambda: None, windows=True)
+            with patch.object(metadata.os, 'replace', side_effect=locked(32)), self.assertRaises(PermissionError):
+                metadata._replace_shared(staged, book, lambda: None, windows=True, timeout=.1)
+
+            def cancelled():
+                raise metadata.BookError('Metadata save cancelled; the original EPUB was kept.')
+            with patch.object(metadata.os, 'replace', side_effect=locked(32)), self.assertRaises(metadata.BookError):
+                metadata._replace_shared(staged, book, cancelled, windows=True)
+            self.assertEqual(book.read_bytes(), b'new', 'Nothing is replaced after a failed or cancelled save')

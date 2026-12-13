@@ -16,6 +16,7 @@ import os
 import shutil
 import stat
 from tempfile import NamedTemporaryFile
+import time
 from xml.etree import ElementTree as ET
 from zipfile import ZipFile
 from threading import RLock
@@ -95,6 +96,25 @@ def save_metadata(book, changes, *, cancelled=lambda: False):
         raise BookError('Metadata save cancelled; the original EPUB was kept.') from None
 
 
+def _replace_shared(staged, path, check, *, windows=os.name == 'nt', timeout=2):
+    """Publish a staged EPUB, briefly retrying Windows sharing errors.
+
+    Antivirus, indexing or sync tools can hold a file just written for a
+    moment. Only those errors are retried, and ``check`` runs before each retry
+    so a cancelled save or a book changed meanwhile is never overwritten.
+    """
+    deadline = time.monotonic() + timeout
+    while True:
+        try:
+            os.replace(staged, path)
+            return
+        except OSError as error:
+            if not windows or getattr(error, 'winerror', None) not in (5, 32, 33) or time.monotonic() >= deadline:
+                raise
+            time.sleep(.05)
+            check()
+
+
 def _save_metadata(book, changes, cancelled):
     from services.documents.storage import document_transaction as save_transaction
     from commonUtils.filesystem.snapshots import verified_file_snapshot
@@ -171,7 +191,7 @@ def _save_metadata(book, changes, cancelled):
             if owns_backup():
                 backup.unlink(missing_ok=True)
             raise
-        os.replace(staged, book.path)
+        _replace_shared(staged, book.path, check)
     def cleanup():
         if staged is not None:
             staged.unlink(missing_ok=True)
