@@ -139,6 +139,18 @@ class SavedDataPageTests(unittest.TestCase):
         self.assertNotIn('Updating counts…', self.texts(), 'Counts fill in the page on screen')
         self.assertEqual(len(self.shown), shown, 'Counting never opens another page')
 
+    def test_replacing_rows_keeps_the_header_when_the_title_moved_to_the_bar(self):
+        # iOS moves the page title into the top bar; counting by position then
+        # kept the old "Counting saved data…" row below the new counts.
+        import toga
+        from mobile.settings.forms import ConnectionSettingsPage
+        old, new = toga.Label('Counting saved data…'), toga.Label('Counts')
+        page = ConnectionSettingsPage(self.app, 'Saved data', 'What each place keeps', [old])
+        title, note = page.content.children[:2]
+        page.content.remove(title)
+        page.replace([new])
+        self.assertEqual(list(page.content.children), [note, new])
+
     def test_counts_that_finish_after_leaving_the_page_do_not_navigate(self):
         """A second tap on Settings pops to its first page while counts are still running."""
         import threading

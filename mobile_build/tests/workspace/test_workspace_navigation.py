@@ -694,6 +694,34 @@ class WorkspaceNavigationTests(unittest.TestCase):
                         app.native_host.adapter = original
                         app.native_host.on_select = app.select_destination
 
+    def test_apple_reselect_with_pushed_pages_is_routed_instead_of_native_pop(self):
+        # UIKit's own pop-to-root on a second tap raced the route trim and
+        # left the released page's empty view over Settings' list.
+        from types import SimpleNamespace
+        from unittest.mock import Mock
+        from mobile.navigation import apple_reselect_handled
+        destinations = self.app.native_host.destinations
+        controller = lambda value: SimpleNamespace(ptr=SimpleNamespace(value=value))
+        controllers = [controller(index + 1) for index in range(len(destinations))]
+        depth = Mock(return_value=1)
+        on_select = Mock()
+        # A plain host: Toga would pass the widget to a real on_select handler.
+        app = SimpleNamespace(native_host=SimpleNamespace(
+            destinations=destinations, root=SimpleNamespace(on_select=on_select),
+            adapter=SimpleNamespace(
+                impl=SimpleNamespace(sub_containers=[SimpleNamespace(controller=item) for item in controllers]),
+                navigation_for=Mock(), route_depth=depth)))
+        settings = controllers[destinations.index('settings')]
+        other = controllers[destinations.index('settings') - 1]
+        tabs = SimpleNamespace(selectedViewController=settings)
+        self.assertFalse(apple_reselect_handled(app, tabs, other), 'Another tab is a normal selection')
+        depth.return_value = 0
+        self.assertFalse(apple_reselect_handled(app, tabs, settings), 'A tab at its root has nothing to pop')
+        on_select.assert_not_called()
+        depth.return_value = 1
+        self.assertTrue(apple_reselect_handled(app, tabs, settings))
+        on_select.assert_called_once_with(native_selection=True, native_destination='settings')
+
     def test_apple_selection_keeps_intent_when_layout_resets_before_queued_commit(self):
         import asyncio
         from types import SimpleNamespace

@@ -311,6 +311,32 @@ def apple_destination(host, controller):
         if container.controller.ptr.value == controller.ptr.value), None)
 
 
+def apple_reselect_handled(app, tabs, selected):
+    """Run a second tap on a tab with pushed pages through the route owner.
+
+    UIKit answers that tap with its own animated pop to the tab's root. Our
+    reselection pops and releases the same pages without animation, and the
+    two together leave the released page's empty view covering the root:
+    Settings then stays blank. Returning True tells the delegate to decline
+    UIKit's selection so only the route owner changes the stack.
+    """
+    current = tabs.selectedViewController
+    if app is None or current is None or current.ptr.value != selected.ptr.value:
+        return False
+    host = app.native_host
+    destination = apple_destination(host, selected)
+    if destination is None:
+        return False
+    try:
+        depth = host.adapter.route_depth(host.adapter.navigation_for(destination))
+    except ValueError:
+        return False
+    if not depth:
+        return False
+    host.root.on_select(native_selection=True, native_destination=destination)
+    return True
+
+
 def restore_apple_selection(host):
     """Reapply the committed route through the host's current tab controllers."""
     changing = host.changing
@@ -389,6 +415,10 @@ def apple_selection_delegate():
 
         class LogisticsTabSelectionDelegate(ObjCClass('NSObject')):
             owner = objc_property(object, weak=True)
+
+            @objc_method
+            def tabBarController_shouldSelectViewController_(self, controller, selected) -> bool:
+                return not apple_reselect_handled(self.owner, controller, selected)
 
             @objc_method
             def tabBarController_didSelectViewController_(self, controller, selected) -> None:

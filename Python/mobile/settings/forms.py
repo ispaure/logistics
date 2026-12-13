@@ -247,7 +247,7 @@ class ConnectionSettingsPage(toga.ScrollContainer):
         from .titles import page_title
         self.owner = app
         header = [*([page_title(title)] if title else []), *([connection_note(subtitle)] if subtitle else [])]
-        self._header_count = len(header)
+        self._header = header
         content = toga.Box(children=[*header, *children], style=Pack(direction=COLUMN, margin=20))
         surface(content, radius=0, background='settings_background', outlined=False, eink_outlined=False)
         super().__init__(horizontal=False, content=content, style=Pack(flex=1))
@@ -261,9 +261,12 @@ class ConnectionSettingsPage(toga.ScrollContainer):
 
     def replace(self, children):
         """Show new rows below the title without navigating (background refreshes)."""
+        # iOS moves the title into the bar, so count-based slicing would
+        # keep the first old row. Keep the header widgets by identity.
         content = self.content
-        for child in tuple(content.children[self._header_count:]):
-            content.remove(child)
+        for child in tuple(content.children):
+            if not any(child is item for item in self._header):
+                content.remove(child)
         content.add(*children)
         self.reflow()
 
