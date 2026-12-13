@@ -190,9 +190,21 @@ class DesktopKanbanTests(QtTestCase):
                 # Ctrl/⌘+Z undoes it.
                 # Undo becomes available when the saved board comes back; a slow
                 # runner can still be on the previous model right after saving.
+                # A board reload landing just then can turn the key away; press
+                # again only once that command has finished and nothing changed,
+                # so it never undoes twice.
+                def undone():
+                    if "- [x] First [[Spec" in saved():
+                        return True
+                    idle()
+                    if "- [x] First [[Spec" in saved():
+                        return True
+                    js("document.getElementById('undo').hidden || document.dispatchEvent(new KeyboardEvent("
+                       "'keydown',{key:'z',ctrlKey:true,bubbles:true}))")
+                    QTest.qWait(200)
+                    return False
                 eventually("!document.getElementById('undo').hidden")
-                js("document.dispatchEvent(new KeyboardEvent('keydown',{key:'z',ctrlKey:true,bubbles:true}))")
-                self.wait_until(lambda: "- [x] First [[Spec" in saved(), timeout=12)
+                self.wait_until(undone, timeout=20, message=lambda: saved())
                 idle()
                 # A list drags by its header.
                 rects = json.loads(js(

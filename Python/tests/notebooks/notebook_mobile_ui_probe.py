@@ -263,16 +263,28 @@ def check_paper_appearance(view, js, wait, preferences, book, output):
         return [[710,110],[710,160],[710,210],[200,260],[1100,260]].map(([x,y])=>
             [...ctx.getImageData(Math.floor(x*transform.a),Math.floor(y*transform.d),1,1).data].slice(0,3));
     })())"""
+    def painted(expected):
+        # A software-rendered runner can repaint after the change settles: read
+        # until the colours arrive, and report the last read if they never do.
+        seen = []
+        try:
+            wait(lambda: seen.append(json.loads(js(pixels))) or seen[-1] == expected)
+        except AssertionError:
+            pass
+        return seen[-1]
+
     choose('dark')
     assert js('darkNotebookPaper()')
-    dark_pixels = json.loads(js(pixels))
-    assert dark_pixels == [[255,255,255],[0,0,0],[125,155,255],[223,191,159],[0,0,0]], dark_pixels
+    dark = [[255,255,255],[0,0,0],[125,155,255],[223,191,159],[0,0,0]]
+    dark_pixels = painted(dark)
+    assert dark_pixels == dark, dark_pixels
     assert Preferences(preferences.path.parent).values['notebook_paper_appearance'] == 'dark'
     view.grab().save(str(output / 'dark-paper.png'))
     choose('light')
     assert not js('darkNotebookPaper()')
-    light_pixels = json.loads(js(pixels))
-    assert light_pixels == [[0,0,0],[255,255,255],[48,74,224],[32,64,96],[255,255,255]], light_pixels
+    light = [[0,0,0],[255,255,255],[48,74,224],[32,64,96],[255,255,255]]
+    light_pixels = painted(light)
+    assert light_pixels == light, light_pixels
     choose('system')
     assert js("darkNotebookPaper() === matchMedia('(prefers-color-scheme: dark)').matches")
     assert book.page(0).to_bytes() == original
