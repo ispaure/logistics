@@ -164,7 +164,9 @@ class WifiSettingsTests(unittest.TestCase):
                 row = next(child for child in content.children if isinstance(child, toga.Box) and child.children
                            and isinstance(child.children[0], toga.Box))
                 remove = row.children[0].children[1]
-                self.assertEqual(remove.text, '−')
+                self.assertEqual((remove.control_icon, remove.text), ('remove', '−'))
+                self.assertEqual(remove.accessible_name, 'Remove Home')
+                self.assertEqual(remove._impl._surface_roles[1], 'destructive')
                 self.assertEqual(remove.style.width, 48)
                 remove.on_press()
                 self.assertEqual(network_names(app.preferences.values['trusted_wifi_networks']), [])

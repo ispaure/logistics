@@ -539,9 +539,10 @@ class LibraryPanels:
                 self.calendar_month = date(year, month_index + 1, 1)
                 self.render_calendar()
 
+        icon_button = self.host.presentation.icon_button
         return toga.Box(children=[
-            toga.Button('‹', on_press=lambda w: move(-1), style=Pack(width=44, height=44)),
-            title, toga.Button('›', on_press=lambda w: move(1), style=Pack(width=44, height=44))],
+            icon_button('back', 'Previous month', on_press=lambda w: move(-1)),
+            title, icon_button('forward', 'Next month', on_press=lambda w: move(1))],
             style=Pack(direction=ROW, align_items='center'))
 
     def _calendar_grid(self, month):

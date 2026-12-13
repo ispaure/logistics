@@ -423,12 +423,11 @@ class DocumentSearchView:
 
 def row_actions_button(label):
     """The file list's accent ⋯ row accessory, rather than a circled overflow icon."""
-    from .appearance import accessible_name, surface
-    from .ui_metrics import TOUCH_TARGET
-    button = toga.Button('⋯', style=Pack(width=TOUCH_TARGET, height=TOUCH_TARGET, font_size=24))
-    accessible_name(button, label)
-    return surface(button, radius=0, background='transparent', foreground='accent',
-                   outlined=False, eink_outlined=False)
+    from .appearance import surface
+    from .control_icons import apply_icon
+    button = surface(toga.Button(), radius=0, background='transparent', foreground='accent',
+                     outlined=False, eink_outlined=False)
+    return apply_icon(button, 'row_actions', label)
 
 
 def row_trailing(badge, menu):

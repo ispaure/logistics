@@ -1376,7 +1376,11 @@ class NotesLibraryPanelTests(unittest.TestCase):
                 scan = owner.calendar_task
                 await scan
             self.assertEqual(owner.calendar_entries, {'2026-12-15': ['Vault/Projects/2026-12-15.md']})
-            owner.calendar_content.children[0].children[0].on_press()
+            previous, _, following = owner.calendar_content.children[0].children
+            self.assertEqual([(previous.control_icon, previous.accessible_name),
+                              (following.control_icon, following.accessible_name)],
+                             [('back', 'Previous month'), ('forward', 'Next month')])
+            previous.on_press()
             self.assertEqual(owner.calendar_month, date(2026, 12, 1))
             self.assertIs(owner.calendar_task, scan)
             grid = owner.calendar_content.children[1]

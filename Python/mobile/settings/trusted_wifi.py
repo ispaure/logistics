@@ -15,6 +15,8 @@ import json
 import toga
 from toga.style import Pack
 from toga.style.pack import COLUMN, ROW
+from ..appearance import surface
+from ..control_icons import apply_icon
 from .forms import SettingsLabel, switch_row, fit_section, settings_presentation, page_button
 from ..trusted_wifi import read_ssid, request_access, access_state, network_names
 
@@ -114,13 +116,9 @@ def show(app):
         for name in network_names(app.preferences.values['trusted_wifi_networks']):
             def remove(widget, name=name, **kwargs):
                 save([value for value in network_names(app.preferences.values['trusted_wifi_networks']) if value != name])
-            remove_button = toga.Button('−', on_press=remove,
-                style=Pack(width=48, height=48, color='#c62828', font_size=24))
-            backend = type(remove_button._impl).__module__
-            if backend.startswith('toga_iOS.'):
-                remove_button._impl.native.accessibilityLabel = 'Remove ' + name
-            elif backend.startswith('toga_android.'):
-                remove_button._impl.native.setContentDescription('Remove ' + name)
+            remove_button = surface(toga.Button(on_press=remove), radius=0, background='transparent',
+                                    foreground='destructive', outlined=False, eink_outlined=False)
+            apply_icon(remove_button, 'remove', 'Remove ' + name)
             rows.add(toga.Box(children=[SettingsLabel(name, style=Pack(flex=1)),
                 remove_button], style=Pack(direction=ROW)))
         if not rows.children:

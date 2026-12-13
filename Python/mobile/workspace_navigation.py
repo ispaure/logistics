@@ -31,12 +31,11 @@ DESTINATION_LABELS = {key: label for key, label, *_ in DESTINATION_ITEMS}
 
 
 def menu_button(callback, label='Browse files'):
-    button = toga.Button('☰', on_press=callback, style=Pack(width=TOUCH_TARGET, height=TOUCH_TARGET))
+    from .control_icons import apply_icon
+    button = toga.Button(on_press=callback, style=Pack(width=TOUCH_TARGET, height=TOUCH_TARGET))
     button._workspace_menu_label = label
     if type(button._impl).__module__.startswith('toga_iOS.'):
-        from rubicon.objc import ObjCClass, SEL
-        button.text = ''
-        button._impl.native.setImage(ObjCClass('UIImage').systemImageNamed('line.3.horizontal'), forState=0)
+        from rubicon.objc import SEL
         native = button._impl.native
         # A scroll starting on this control must not open a drawer on touch-down.
         native.removeTarget(native, action=SEL('onPress:'), forControlEvents=1)
@@ -44,12 +43,7 @@ def menu_button(callback, label='Browse files'):
         from .appearance import surface
         button._impl._native_glass_control = True
         surface(button, radius=0, background='transparent', foreground='text', outlined=False)
-        symbol = ObjCClass('UIImageSymbolConfiguration').configurationWithPointSize(22, weight=5)
-        native.setPreferredSymbolConfiguration(symbol, forImageInState=0)
-        native.accessibilityLabel = label
-    elif type(button._impl).__module__.startswith('toga_android.'):
-        button._impl.native.setContentDescription(label)
-    return button
+    return apply_icon(button, 'menu', label)
 
 
 def mount_native_menu(app, menu, destination):

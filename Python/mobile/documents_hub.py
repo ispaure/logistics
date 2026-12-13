@@ -19,7 +19,7 @@ from toga.style import Pack
 from toga.style.pack import COLUMN, ROW, CENTER
 
 from .appearance import accessible_name, batch_surfaces, list_button, selection_row, surface
-from .control_icons import button_icons
+from .control_icons import button_icons, icon_button
 from .hub_controls import (
     DocumentCardMedia, PanelGrid, document_group, document_list,
     empty_document_row, library_discovery_heading, retire_document_actions, source_title, text_document_kind,
@@ -461,7 +461,7 @@ class DocumentsHub:
         if show_archive:
             rows.append(toga.Box(children=[
                 toga.Button(owner.name, on_press=lambda widget: owner.present(), style=Pack(height=48, flex=1)),
-                toga.Button('×', on_press=owner.close, style=Pack(height=48)),
+                icon_button('close', 'Close ' + owner.name, on_press=owner.close),
             ], style=Pack(direction=ROW)))
         self.document_recent_list.add(document_list(rows, 'No recent items.'))
         represented = {session.identity for session in sessions}

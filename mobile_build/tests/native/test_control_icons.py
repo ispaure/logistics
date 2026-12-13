@@ -32,6 +32,21 @@ class ControlIconTests(unittest.TestCase):
             surface(button, foreground='accent')
             self.assertEqual(button._impl._surface_roles[1], 'text')
 
+    def test_former_text_glyph_controls_use_named_icons(self):
+        from mobile.search_panels import row_actions_button
+        from mobile.workspace_navigation import menu_button
+        from mobile.control_icons import ICONS
+        for name, symbol in (('row_actions', 'ellipsis'), ('menu', 'line.3.horizontal'),
+                             ('remove', 'minus.circle')):
+            self.assertEqual(ICONS[name][0], symbol)
+        row = row_actions_button('Actions for Report.pdf')
+        self.assertEqual((row.control_icon, row.text), ('row_actions', '⋯'))
+        self.assertEqual(row.accessible_name, 'Actions for Report.pdf')
+        # Row accessories keep the list's accent colour; generic overflow stays neutral.
+        self.assertEqual(row._impl._surface_roles[1], 'accent')
+        menu = menu_button(lambda widget: None, label='Browse files')
+        self.assertEqual((menu.control_icon, menu.accessible_name), ('menu', 'Browse files'))
+
     def setUp(self):
         self.directory = TemporaryDirectory()
         LogisticsMobile.storage_root = Path(self.directory.name)

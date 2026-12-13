@@ -17,8 +17,8 @@ import toga
 from toga.style import Pack
 from toga.style.pack import COLUMN, ROW, CENTER
 
-from .appearance import accessible_name, list_button
-from .control_icons import icon_button, button_icons
+from .appearance import list_button
+from .control_icons import apply_icon, icon_button, button_icons
 from .documents_hub import DocumentsHub
 from .home import HomeScreen, _home_state
 from .hub_controls import (
@@ -228,8 +228,7 @@ class HubUI(HomeScreen, DocumentsHub):
         progress_commands = commands(app, progress_target)
         if not actions and not progress_commands and not item_row and not reference_available(app, source):
             return []
-        button = toga.Button('⋯', style=Pack(width=44, height=TOUCH_TARGET, font_size=24))
-        accessible_name(button, 'File actions for ' + (session.title or 'document'))
+        button = apply_icon(toga.Button(), 'row_actions', 'File actions for ' + (session.title or 'document'))
         def load_actions():
             direct = (row_actions(app, item_provider, item_row, anchor=button, opener=opener)
                       if item_row else reference_actions(app, source, session.title, opener, anchor=button))

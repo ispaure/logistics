@@ -66,6 +66,9 @@ ICONS = {
         for y in (4, 14) for x in (4, 14))),
     'appearance': ('textformat.size', 'Aa', (((3, 19), (9, 5), (15, 19)), ((5, 14), (13, 14)), ((16, 19), (19, 12), (22, 19)), ((17, 17), (21, 17)))),
     'more': ('ellipsis', '•••', ()),
+    # Row accessory: same three dots, but keeps the row's accent colour (see surface()).
+    'row_actions': ('ellipsis', '⋯', ()),
+    'menu': ('line.3.horizontal', '☰', tuple(((4, y), (20, y)) for y in (6, 12, 18))),
     'overflow': ('ellipsis.circle', '⋮', ()),
     'compose': ('square.and.pencil', '✎', (((14, 4), (4, 4), (4, 20), (20, 20), (20, 10)), ((10, 14), (11, 10), (19, 2), (22, 5), (14, 13), (10, 14)))),
     'view': ('doc.text', '▤', (((5, 3), (14, 3), (20, 9), (20, 21), (5, 21), (5, 3)), ((14, 3), (14, 9), (20, 9)), ((8, 13), (17, 13)), ((8, 17), (17, 17)))),
@@ -102,6 +105,7 @@ ICONS.update(
           ((18, 8), (22, 8), (22, 19), (20, 19), (20, 22), (16, 19), (11, 19)))),
     help=('questionmark.circle', '?', (_settings_circle, ((8, 8), (9, 6), (14, 6), (16, 8), (16, 10), (12, 13), (12, 14)), ((12, 17), (12, 18)))),
     info=('info.circle', 'ⓘ', (_settings_circle, ((12, 10), (12, 18)), ((12, 6), (12, 7)))),
+    remove=('minus.circle', '−', (_settings_circle, ((7, 12), (17, 12)))),
 )
 
 
@@ -134,7 +138,7 @@ def tint_android(impl):
 def _spec(name, artwork):
     symbol, fallback, lines = artwork
     skip = name in {'skip_back', 'skip_forward'}
-    circles = ((10, 10, 6),) if name == 'find' else tuple((3, y, .6) for y in (6, 12, 18)) if name == 'contents' else tuple((x, 12, 1) for x in (5, 12, 19)) if name == 'more' else tuple((12, y, 1) for y in (5, 12, 19)) if name == 'overflow' else ()
+    circles = ((10, 10, 6),) if name == 'find' else tuple((3, y, .6) for y in (6, 12, 18)) if name == 'contents' else tuple((x, 12, 1) for x in (5, 12, 19)) if name in {'more', 'row_actions'} else tuple((12, y, 1) for y in (5, 12, 19)) if name == 'overflow' else ()
     return IconSpec(symbol, fallback, lines, circles=circles,
         arcs=((3, 3, 21, 21, -50, -280),) if skip else (),
         fills=FOLDER_FILLS.get(name, ()),
