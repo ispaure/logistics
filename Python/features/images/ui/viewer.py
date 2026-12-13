@@ -48,6 +48,15 @@ class ImageWindow(qt.QMainWindow):
         self.following.clicked.connect(lambda: self.load(1))
         self.fit.clicked.connect(self.fit_image)
         self.pixmap = qt.QPixmap()
+        from services.documents.ui.commands import Command, CommandMenus
+        window = [
+            Command("close", "Close", self.close, "File", qt.QKeySequence.StandardKey.Close, group="close"),
+            Command("previous-image", "Previous Image", self.previous.click, "View", "PgUp",
+                    self.previous.isEnabled, group="images"),
+            Command("next-image", "Next Image", self.following.click, "View", "PgDown",
+                    self.following.isEnabled, group="images"),
+        ]
+        self.command_menus = CommandMenus(self, lambda: [window, self.scroll.commands()])
         self.setWindowTitle(Path(choice.path).name)
         from services.documents.ui.private_views import protect_private_view
         protect_private_view(self, choice.provider)

@@ -94,6 +94,19 @@ class LibraryFilePreview(qt.QWidget):
         self.browser.addWidget(self.reader)
         self.pager, self.pdf = self.reader.pager, self.reader.view
         self.zoom, self.footer = self.reader.zoom, self.reader.footer
+        # Switching between a PDF and an image changes the menus (Find, pages, zoom).
+        changed = getattr(parent, 'commands_changed', None)
+        if changed is not None:
+            self.browser.currentChanged.connect(changed)
+
+    def commands(self):
+        """The commands of the reader in front: the PDF reader's or the image viewer's."""
+        current = self.browser.currentWidget()
+        if current is self.reader:
+            return self.reader.commands()
+        if current is self.browser.scroll:
+            return self.browser.scroll.commands()
+        return []
 
     def hideEvent(self, event):
         if self.browser.video is not None:

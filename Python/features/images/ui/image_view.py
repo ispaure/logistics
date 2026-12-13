@@ -1,9 +1,10 @@
 """The desktop image surface, embedded by the image viewer window and the Notes Library.
 
 The picture first fits its space (the whole window, or the page width in the
-library). Ctrl/Cmd+wheel, Ctrl/Cmd +/- and a trackpad zoom in and out from
-there with the same smooth easing as the PDF reader and the editors; Ctrl/Cmd+0
-fits again. Zooming keeps the point under the pointer still.
+library). Ctrl/Cmd+wheel and a trackpad zoom in and out from there with the same smooth
+easing as the PDF reader and the editors; ``commands`` gives hosts the Zoom
+In/Out and Fit keys (Ctrl/Cmd +, - and 0). Zooming keeps the point under the
+pointer still.
 """
 
 # AUTHORSHIP INFORMATION
@@ -37,14 +38,6 @@ class ImageView(qt.QScrollArea):
         self._timer = QTimer(self)
         self._timer.setInterval(16)
         self._timer.timeout.connect(self._frame)
-        from PySide6.QtGui import QKeySequence, QShortcut
-        context = qt.Qt.ShortcutContext.WidgetWithChildrenShortcut
-        for keys, slot in ((QKeySequence.StandardKey.ZoomIn, lambda: self.zoom_by(smooth_zoom.BUTTON)),
-                           (QKeySequence.StandardKey.ZoomOut, lambda: self.zoom_by(1 / smooth_zoom.BUTTON)),
-                           (QKeySequence('Ctrl+0'), self.fit)):
-            shortcut = QShortcut(QKeySequence(keys), self)
-            shortcut.setContext(context)
-            shortcut.activated.connect(slot)
 
     # --- Content ----------------------------------------------------------------------------------------------------
 
@@ -92,6 +85,18 @@ class ImageView(qt.QScrollArea):
     def resizeEvent(self, event):
         super().resizeEvent(event)
         self.render()
+
+    def commands(self):
+        from services.documents.ui.commands import Command
+        keys = qt.QKeySequence.StandardKey
+        shown = lambda: not self.pixmap.isNull()
+        return [
+            Command("zoom-in", "Zoom In", lambda: self.zoom_by(smooth_zoom.BUTTON), "View", (keys.ZoomIn, "Ctrl+="),
+                    shown, group="zoom"),
+            Command("zoom-out", "Zoom Out", lambda: self.zoom_by(1 / smooth_zoom.BUTTON), "View", keys.ZoomOut,
+                    shown, group="zoom"),
+            Command("fit-page", "Fit Image", self.fit, "View", "Ctrl+0", shown, group="zoom"),
+        ]
 
     # --- Zoom -------------------------------------------------------------------------------------------------------
 

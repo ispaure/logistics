@@ -82,8 +82,7 @@ class PDFWindow(qt.QMainWindow):
         self.fullscreen = ReaderFullscreen(self, self.fullscreen_action)
         self.fullscreen_action.triggered.connect(self.fullscreen.toggle)
         reader.controls.addWidget(reader_button(self, 'Full screen', action=self.fullscreen_action, icon='fullscreen'))
-        # Find works from anywhere in the window, not only inside the page.
-        reader.find_shortcut.setContext(qt.Qt.ShortcutContext.WindowShortcut)
+        self.install_menus(annotation_provider, annotation_path)
         saved = self.position_state.load() if self.position_state is not None else {}
         if (self.position_state is not None and self.position_state.can_import_legacy
                 and self.position_state.load_status == 'absent' and self.position_state.mode == 'encrypted'):
@@ -106,6 +105,20 @@ class PDFWindow(qt.QMainWindow):
         self._position_ready = True
         if self.position_state is not None:
             self.position_notice(self.position_state.load_status)
+
+    def install_menus(self, provider, path):
+        """File and View around the reader's own Find, zoom and page commands."""
+        from services.documents.ui.commands import Command, CommandMenus, adopt_action
+        window = [
+            Command("close", "Close", self.close, "File", qt.QKeySequence.StandardKey.Close, group="close"),
+            adopt_action(self.fullscreen_action, id="full-screen", menu="View", group="window"),
+        ]
+        if provider is not None:
+            from features.pdf.annotation import LABEL
+            from .annotation import annotate_pdf
+            window.insert(0, Command("annotate", LABEL, lambda: annotate_pdf(provider, path, self), "File",
+                                     group="annotate"))
+        self.command_menus = CommandMenus(self, lambda: [window, self.reader.commands()])
 
     # The reader's state, under the window's names.
     @property

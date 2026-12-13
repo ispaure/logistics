@@ -57,10 +57,6 @@ class PDFReaderView(qt.QWidget):
         self.search_slot = qt.QVBoxLayout()
         self.search_slot.setContentsMargins(0, 0, 0, 0)
         layout.addLayout(self.search_slot)
-        from PySide6.QtGui import QShortcut, QKeySequence
-        self.find_shortcut = QShortcut(QKeySequence(QKeySequence.StandardKey.Find), self)
-        self.find_shortcut.setContext(qt.Qt.ShortcutContext.WidgetWithChildrenShortcut)
-        self.find_shortcut.activated.connect(self.show_find)
         self.view = ContinuousPDFView(self)
         self.view.viewport().installEventFilter(self)
         self.view.installEventFilter(self)
@@ -116,6 +112,40 @@ class PDFReaderView(qt.QWidget):
             self.buffer.setData(QByteArray())
             self.buffer.deleteLater()
             self.buffer = None
+
+    # --- Commands -------------------------------------------------------------------------------------------------
+
+    def commands(self):
+        """Find, zoom and pages, for whichever host shows this reader.
+
+        The PDF window turns them into its menus; the Notes Library publishes
+        them with its own document commands, so the keys are the same in both.
+        """
+        from services.documents.ui.commands import Command
+        from PySide6.QtPdfWidgets import QPdfView
+        keys = qt.QKeySequence.StandardKey
+        ready = lambda: self.document is not None
+        return [
+            Command("find", "Find…", self.show_find, "Edit", keys.Find, lambda: self.search is not None,
+                    group="find"),
+            Command("zoom-in", "Zoom In", lambda: self.zoom.step(1), "View", (keys.ZoomIn, "Ctrl+="), ready,
+                    group="zoom"),
+            Command("zoom-out", "Zoom Out", lambda: self.zoom.step(-1), "View", keys.ZoomOut, ready, group="zoom"),
+            Command("fit-page", "Fit Page", lambda: self.zoom.fit(QPdfView.ZoomMode.FitInView), "View", "Ctrl+0",
+                    ready, group="zoom"),
+            Command("fit-width", "Fit Width", lambda: self.zoom.fit(QPdfView.ZoomMode.FitToWidth), "View", None,
+                    ready, group="zoom"),
+            Command("previous-page", "Previous Page", lambda: self.go(self.index - 1), "View", "PgUp",
+                    lambda: ready() and self.index > 0, group="pages", scope="document"),
+            Command("next-page", "Next Page", lambda: self.go(self.index + 1), "View", "PgDown",
+                    lambda: ready() and self.index + 1 < self.page_count, group="pages", scope="document"),
+            Command("first-page", "First Page", lambda: self.go(0), "View", "Home", ready, group="pages",
+                    scope="document"),
+            Command("last-page", "Last Page", lambda: self.go(self.page_count - 1), "View", "End", ready,
+                    group="pages", scope="document"),
+            Command("back-from-link", "Back to Previous Page", self.undo_link_jump, "View", None,
+                    lambda: self.link_return is not None, group="pages"),
+        ]
 
     # --- Navigation -------------------------------------------------------------------------------------------------
 
