@@ -445,8 +445,10 @@ COPY_ROLE = 'copy'
 def copy_segment_of(identity):
     """The rclone copy folder a mobile document identity lives in, or None."""
     from services.documents.mobile_locations import COPIES_ALIAS
+    from services.documents.synced_shares import SYNCED
+    # A desktop synced share is a location of its own, like a mobile copy.
     if (isinstance(identity, (tuple, list)) and len(identity) > 2 and identity[0] == 'local'
-            and identity[1] == COPIES_ALIAS and isinstance(identity[2], str)):
+            and identity[1] in (COPIES_ALIAS, SYNCED) and isinstance(identity[2], str)):
         segment = identity[2].split('/', 1)[0]
         return segment or None
     return None
@@ -791,6 +793,99 @@ def sort_copy_history(root, history_root, copies_root, *, limit=200000):
         return moved
 
 
+SYNCED_SORTED = '.synced-shares-sorted.json'
+
+
+def sort_synced_history(root, history_root, synced_root, *, limit=200000):
+    """Once: move desktop history and graphs saved under a synced share's full path to the share.
+
+    Files were keyed by their full path before shares were named, so walking
+    the synced folder recognises them. Each reading position or bookmark is
+    saved again under its share identity (``synced_shares``) and attributed to
+    the share; a library graph's folder is renamed. A file saved under both
+    keys keeps its newer share copy. Returns how many moved.
+    """
+    from services.documents.progress_store import encode
+    from services.documents.synced_shares import absolute_identity, identity_for
+    root, history_root = Path(root), Path(history_root)
+    marker = root / SYNCED_SORTED
+    if (synced_root is None or marker.exists() or root.is_symlink()
+            or not Path(synced_root).is_dir() or Path(synced_root).is_symlink()):
+        return 0
+    synced_root = Path(synced_root)
+    moved = 0
+    with _history_lock:
+        wanted = {}
+        for section in ('ReaderPositions', 'ReaderBookmarks'):
+            base = history_root / section / 'Local'
+            if base.is_dir() and not base.is_symlink():
+                for folder in base.iterdir():
+                    if folder.is_dir() and not folder.is_symlink():
+                        wanted.setdefault(folder.name, []).append((section, folder))
+        graphs = {}
+        local = root / LOCAL
+        if local.is_dir() and not local.is_symlink():
+            graphs = {folder.name: folder for folder in local.iterdir()
+                      if folder.is_dir() and not folder.is_symlink() and folder.name != DEVICE}
+        seen = 0
+        if wanted or graphs:
+            for current, folders, names in os.walk(synced_root):
+                folders[:] = [name for name in folders
+                              if not name.startswith('.') and not os.path.islink(os.path.join(current, name))]
+                for name in (*folders, *names):
+                    seen += 1
+                    if seen > limit:
+                        break
+                    full = Path(current, name)
+                    new = identity_for(full, synced_root)
+                    if new is None:
+                        continue
+                    old = absolute_identity(full)
+                    for section, folder in wanted.pop(sha256(encode(list(old))).hexdigest(), ()):
+                        moved += _rekey_history(history_root, section, folder, new, root)
+                    graph = graphs.pop(key_of(list(old)), None)
+                    if graph is not None:
+                        target = graph.parent / key_of(list(new))
+                        if not target.exists():
+                            graph.rename(target)
+                            moved += 1
+                if seen > limit or not (wanted or graphs):
+                    break
+        if root.is_dir():
+            _write_json(marker, dict(version=1, moved=moved))
+    return moved
+
+
+def _rekey_history(history_root, section, folder, identity, root):
+    """Save one document's checkpoints under ``identity`` and remove the old ones."""
+    from services.documents.progress_store import (LocalCheckpoints, encode, local_checkpoint_files,
+                                                   read_local_checkpoint)
+    from commonUtils.persistence import atomic_write_bytes
+    location = history_location(identity, None, root)
+    moved = 0
+    for path in list(local_checkpoint_files(folder)):
+        try:
+            record = read_local_checkpoint(path)
+            kind = record['kind']
+            store = LocalCheckpoints(history_root, identity, kind, bookmarks=section == 'ReaderBookmarks')
+            target = store.location()
+            if not target.exists():
+                store.root.mkdir(mode=0o700, parents=True, exist_ok=True)
+                atomic_write_bytes(target, encode(dict(record, identity=store.identity)), file_mode=0o600,
+                                   overwrite=False)
+            if location is not None:
+                remember_history(location, history_root, target)
+            path.unlink()
+            moved += 1
+        except (OSError, ValueError, KeyError, TypeError):
+            continue  # Kept where it was; the reader still finds it when it opens.
+    try:
+        folder.rmdir()
+    except OSError:
+        pass
+    return moved
+
+
 def _index_files(history_root):
     history_root = Path(history_root)
     found = []
@@ -892,6 +987,11 @@ def row_location(source, history_root=None, mobile=False, *, segments=None):
     segment = None
     if mobile and history_root is not None:
         segment = (segments or _CopySegments(history_root))(source.get('path'))
+    elif not mobile and isinstance(source.get('path'), str):
+        # A file in a desktop synced share belongs to the share, however it was opened.
+        from services.documents.synced_shares import share_of, share_path
+        relative = share_path(Path(source['path']))
+        segment = share_of(relative) if relative else None
     return LOCAL, segment or DEVICE_LABEL
 
 

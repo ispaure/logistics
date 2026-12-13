@@ -166,6 +166,14 @@ class LocationCache:
                 result['copies'] = location_data.sort_copy_history(self.root, self.history_root, copies_root)
             except (OSError, ValueError, RuntimeError):
                 pass  # Unsorted history stays under This device until reopened.
+        if self.history_root is not None:
+            from services.documents.synced_shares import synced_root
+            try:
+                moved = location_data.sort_synced_history(self.root, self.history_root, synced_root())
+            except (OSError, ValueError, RuntimeError):
+                moved = 0  # Each document still finds its old key when it opens.
+            if moved:
+                result['synced'] = moved
         for store in self.stores():
             try:
                 moved = store.migrate(self)

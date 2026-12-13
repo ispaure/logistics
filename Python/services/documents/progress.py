@@ -286,6 +286,19 @@ def _credential_revocation(chain, app):
     return lambda: False
 
 
+def _pre_share_identity(provider, path, revision, follow_local_rename, private_root):
+    """The key a synced-share document was saved under before shares were named."""
+    from .progress_identity import _local_full_path, external_file_identity
+    from .synced_shares import absolute_identity
+    try:
+        if follow_local_rename:
+            return external_file_identity(provider, path, revision) or absolute_identity(
+                _local_full_path(provider, path, private_root))
+        return absolute_identity(_local_full_path(provider, path, private_root))
+    except (OSError, ValueError):
+        return None
+
+
 def open_progress(provider, path, root, *, kind, revision=None, app=None, check=None,
                   managed_roots=None, identity=None, legacy_path=None, locator_version=1,
                   follow_local_rename=False, previous_revision=None):
@@ -343,6 +356,14 @@ def open_progress(provider, path, root, *, kind, revision=None, app=None, check=
                 for marked, store in enumerate(stores):
                     store.legacy = LocalCheckpoints(root, old, kind, bookmarks=bool(marked))
                     store.legacy_revision = binding
+        from .synced_shares import SYNCED
+        if canonical[1] == SYNCED:
+            # Saved before shares were named: under its full path (or, for
+            # rename-following readers, its same-file identity).
+            old = _pre_share_identity(provider, path, revision, follow_local_rename, private_root)
+            if old is not None:
+                for marked, store in enumerate(stores):
+                    store.legacy = LocalCheckpoints(root, old, kind, bookmarks=bool(marked))
     elif protected is not None:
         encrypted = CredentialState(
             protected, logical, root, kind=kind, revision=revision, app=app, check=validate,

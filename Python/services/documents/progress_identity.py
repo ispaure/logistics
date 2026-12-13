@@ -113,7 +113,9 @@ def _local_identity(provider, path, private_root, managed_roots):
     if matches:
         root, name = max(matches, key=lambda item: (len(item[0].parts), item[1]))
         return ('local', name, os.path.normcase(full.relative_to(root).as_posix()))
-    return ('local', 'absolute', os.path.normcase(str(full)))
+    # A desktop synced share is the same share however its folder was opened.
+    from .synced_shares import absolute_identity, identity_for
+    return identity_for(full) or absolute_identity(full)
 
 
 def _protected(chain):

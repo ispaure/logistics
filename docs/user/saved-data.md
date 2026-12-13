@@ -33,7 +33,8 @@ locked.
 On desktop, open **Settings → Saved data & caches**:
 
 - The list on the left shows each location: **This computer**, each synced
-  share, and each connection. Choose one to see what it keeps: saved graphs
+  share, and each connection. A file in a synced share belongs to that share
+  whether you opened it from the share or from the file browser. Choose one to see what it keeps: saved graphs
   (named by their library folder), reading positions, bookmarks, recent files,
   favourites, its folders in the file index (**Entire disk**, **Home folder** or
   the folder's path from there) and, for LocalCrypt, its encrypted folder listings.
