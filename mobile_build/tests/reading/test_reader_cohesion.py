@@ -118,9 +118,11 @@ class ReaderCohesionTests(unittest.TestCase):
             owner.toggle_private_reading_mode()
             owner.pdf_tools.toggle()
             self.assertIn(owner.pdf_tools.panel, owner.pdf_tools.widget.children)
-            owner.pdf_number.value = '0'
-            await owner.pdf_number.on_confirm()
-            self.assertTrue(owner.pdf_jump_status.text)
+            # The page bar stays beside the tools button, outside the panel.
+            self.assertIn(owner.pdf_page_bar.widget, owner.pdf_tools.row.children)
+            owner.pdf_page_bar.number.value = 0
+            owner.pdf_page_bar._go_typed()  # An impossible page puts the box back.
+            self.assertEqual(int(owner.pdf_page_bar.number.value), owner.pdf_page_bar.index + 1)
             self.assertIn(owner.pdf_jump_status, owner.pdf_tools.panel.children)
             owner.toggle_private_reading_mode()
             self.assertNotIn(owner.pdf_tools.widget, view.children)

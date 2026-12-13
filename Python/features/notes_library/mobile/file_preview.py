@@ -41,13 +41,11 @@ class LibraryFilePreview:
         if presentation is not None:
             presentation.apply_icon(self.previous, 'back', 'Previous page')
             presentation.apply_icon(self.following, 'forward', 'Next page')
-        self.number = toga.NumberInput(min=1, max=max(1, preview.count), step=1, value=1,
-                                       on_change=self.typed, style=Pack(width=64))
-        self.label = toga.Label(f'of {preview.count}', style=Pack(margin_left=4, margin_right=2))
-        self.pager = (toga.Box(children=[self.previous, self.number, self.label, self.following],
-                               style=Pack(direction=ROW, align_items=CENTER))
-                      if preview.count > 1 else None)
-        self.typing = None
+        # The same page bar as the standalone PDF reader, with its own arrows here.
+        from features.pdf.mobile.page_bar import PDFPageBar
+        self.page_bar = PDFPageBar(preview.count, self.go, loop=library.host.loop,
+                                   previous=self.previous, following=self.following)
+        self.pager = self.page_bar.widget if preview.count > 1 else None
         self.view = toga.Box(style=Pack(direction=COLUMN, flex=1))
         self.view.add(self.web)
         try:
@@ -101,31 +99,8 @@ class LibraryFilePreview:
         set_inline_html(self.web, 'https://library-file.invalid/', html)
 
     def position(self, index, location):
-        if index != self.index or self.number.value is None or int(self.number.value) != index + 1:
-            self.index = index
-            if self.typing is None:
-                self.showing = index + 1
-                self.number.value = index + 1
-        # Also on the first page shown, when the index has not changed.
-        self.previous.enabled = index > 0
-        self.following.enabled = index + 1 < self.preview.count
-
-    def typed(self, widget):
-        # Go to a typed page once typing pauses, so "12" does not stop at 1.
-        if getattr(self, 'showing', None) == widget.value:
-            return
-        if self.typing is not None:
-            self.typing.cancel()
-        self.typing = self.library.host.loop.call_later(0.8, self.go_typed)
-
-    def go_typed(self):
-        self.typing = None
-        value = self.number.value
-        if value is None or not 1 <= int(value) <= self.preview.count:
-            self.showing = self.index + 1
-            self.number.value = self.index + 1
-        elif int(value) - 1 != self.index:
-            self.go(int(value) - 1)
+        self.index = index
+        self.page_bar.show(index)
 
     def go(self, index):
         if self.pdf is not None and self.active() and 0 <= index < self.preview.count:
@@ -142,9 +117,7 @@ class LibraryFilePreview:
         if self.closed:
             return
         self.closed = True
-        if self.typing is not None:
-            self.typing.cancel()
-            self.typing = None
+        self.page_bar.dispose()
         if self.pager is not None and self.pager.parent is not None:
             self.pager.parent.remove(self.pager)
         if self.pdf is not None:

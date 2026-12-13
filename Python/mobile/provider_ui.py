@@ -424,9 +424,9 @@ class ProviderUI(FilesUI):
                                      initial=was_suspended or previous_index is None)
             else:
                 progress.capture(initial=was_suspended)
-        if (kind == 'pdf' and hasattr(view, 'pdf_number')
+        if (kind == 'pdf' and hasattr(view, 'pdf_page_bar')
                 and previous_index != view._provider_displayed_index):
-            view.pdf_number.value = str(view._provider_displayed_index + 1)
+            view.pdf_page_bar.show(view._provider_displayed_index)
         publication.chrome()
         return True
 

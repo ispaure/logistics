@@ -121,20 +121,19 @@ class PDFMobileTests(unittest.TestCase):
             async def check():
                 self.assertTrue(await app.open_download(path=path))
                 owner = app.private_sessions.active
-                owner.pdf_number.value = '3'
-                await owner.read_crypt_page()
-                self.assertEqual(owner.pdf_number.value, '3')
+                bar = owner.pdf_page_bar
+                self.assertEqual(int(bar.number.value), 1)
+                self.assertEqual(bar.label.text, 'of 3')
                 for leave in (False, True):
                     owner.resume_crypt()
                     owner.set_cloud_busy(True)
-                    owner.pdf_number.value = '3'
-                    pending = owner.pdf_number.on_confirm()
+                    pending = asyncio.ensure_future(bar.go(2))
                     try:
                         await asyncio.sleep(0)
                         self.assertFalse(pending.done())
-                        # A refresh may synchronize the input with its old page.
+                        # A refresh may synchronize the box with its old page.
                         # The submitted target must already have been captured.
-                        owner.pdf_number.value = '1'
+                        bar.show(0)
                         if leave:
                             app.show_settings()
                         owner.set_cloud_busy(False)
@@ -345,16 +344,15 @@ class PDFMobileTests(unittest.TestCase):
                     canvas.page(-1)
                     await owner._comic_swipe_task
                     self.assertEqual(owner.crypt_page.value, 'Page 1')
-                    owner.pdf_number.value = '3'
-                    await owner.pdf_number.on_confirm()
+                    await owner.pdf_page_bar.go(2)
                     self.assertEqual(owner.crypt_page.value, 'Page 3')
-                    owner.pdf_number.value = '0'
-                    await owner.pdf_number.on_confirm()
+                    self.assertEqual(int(owner.pdf_page_bar.number.value), 3)
+                    await owner.pdf_page_bar.go(-1)  # Out of range: stays on the page.
                     self.assertEqual(owner.crypt_page.value, 'Page 3')
                     owner.crypt_image.page(-1)
                     await owner._comic_swipe_task
                     self.assertEqual(owner.crypt_page.value, 'Page 2')
-                    self.assertEqual(owner.pdf_number.value, '2')
+                    self.assertEqual(int(owner.pdf_page_bar.number.value), 2)
                     await owner.previous_private_page()
                     self.assertEqual(owner.crypt_page.value, 'Page 1')
                     await owner.previous_private_page()

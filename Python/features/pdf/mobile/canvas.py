@@ -173,13 +173,17 @@ class PDFReaderCanvas(toga.Box):
 
 
 class PDFTools:
-    """Compact page jump and text search, leaving the reading area clear."""
-    def __init__(self, controls):
+    """The page bar, always shown, and contents and search in a panel on request."""
+    def __init__(self, controls, *, page_bar=None):
         from toga.style import Pack
-        from toga.style.pack import COLUMN
+        from toga.style.pack import CENTER, COLUMN, ROW
         self.panel = toga.Box(children=controls, style=Pack(direction=COLUMN, margin_top=8))
         self.button = toga.Button('Pages & search', on_press=self.toggle, style=Pack(height=44))
-        self.widget = toga.Box(children=[self.button], style=Pack(direction=COLUMN))
+        row = [self.button]
+        if page_bar is not None:
+            row += [toga.Box(style=Pack(flex=1)), page_bar]
+        self.row = toga.Box(children=row, style=Pack(direction=ROW, align_items=CENTER))
+        self.widget = toga.Box(children=[self.row], style=Pack(direction=COLUMN))
 
     def toggle(self, widget=None, **kwargs):
         if self.panel in self.widget.children:
@@ -236,7 +240,7 @@ def sync_pdf_selection(view, index, *, private_label):
     view._provider_displayed_index = index
     view.crypt_page.value = view.crypt_reader.labels[index]
     view.crypt_title.text = private_label(f'Page {index + 1} / {len(view.crypt_reader.labels)}')
-    if hasattr(view, 'pdf_number') and not getattr(view.pdf_number, '_pdf_entering_page', False):
-        view.pdf_number.value = str(index + 1)
+    if hasattr(view, 'pdf_page_bar'):
+        view.pdf_page_bar.show(index)
     sync_pdf_progress(view)
     view.refresh_private_bookmarks()

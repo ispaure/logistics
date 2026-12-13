@@ -142,16 +142,9 @@ def _private_actions(self, view, comic):
 def _pdf_tools(self, view):
     """Assemble PDF navigation with the existing retained-session guards."""
     from .provider_ui import private_label
-    async def jump(widget=None, **kwargs):
-        from features.pdf.document import page_index
+    async def jump(index):
         reader = view.crypt_reader
-        if reader is None:
-            return
-        try:
-            index = page_index(view.pdf_number.value, len(reader.labels))
-        except ValueError as error:
-            view.crypt_title.text = private_label(error)
-            view.pdf_jump_status.text = str(error)
+        if reader is None or not 0 <= index < len(reader.labels):
             return
         token = self.workspace.token(self.session.id)
         navigation = self.app.navigation_generation
@@ -167,18 +160,16 @@ def _pdf_tools(self, view):
             return
         view.pdf_jump_status.text = ''
         await self.move_private_page(index)
-    def focus_number(widget, **kwargs):
-        widget._pdf_entering_page = True
 
-    def blur_number(widget, **kwargs):
-        widget._pdf_entering_page = False
-
-    view.pdf_number = toga.TextInput(value=str(view.crypt_reader.pdf_navigation.index + 1),
-        on_confirm=jump, on_gain_focus=focus_number, on_lose_focus=blur_number,
-        style=Pack(flex=1, height=44))
+    # "[page] of N" with the number keyboard, as in the Notes Library; the page
+    # rail beside the reading area keeps the previous and next buttons here.
+    from features.pdf.mobile.page_bar import PDFPageBar
+    previous_bar = getattr(view, 'pdf_page_bar', None)
+    if previous_bar is not None:
+        previous_bar.dispose()
+    view.pdf_page_bar = PDFPageBar(len(view.crypt_reader.labels), jump, loop=self.loop)
+    view.pdf_page_bar.show(view.crypt_reader.pdf_navigation.index)
     view.pdf_jump_status = toga.Label('')
-    jump_row = toga.Box(children=[toga.Label(f'Page / {len(view.crypt_reader.labels)}'),
-        view.pdf_number, toga.Button('Go', on_press=jump, style=Pack(height=44))], style=Pack(direction=ROW))
     from features.pdf.mobile.search import PDFSearchBar
     reader = view.crypt_reader
     view.pdf_search = PDFSearchBar(reader.pdf, on_page=self.move_private_page,
@@ -191,7 +182,8 @@ def _pdf_tools(self, view):
         alive=lambda: self.active_host and self.crypt_reader is reader
             and self.session.id in self.workspace.sessions and self.manager.active is self,
         row_style=hierarchy_row_style)
-    view.pdf_tools = PDFTools([jump_row, view.pdf_jump_status, view.pdf_contents, view.pdf_search])
+    view.pdf_tools = PDFTools([view.pdf_jump_status, view.pdf_contents, view.pdf_search],
+                              page_bar=view.pdf_page_bar.widget)
     return view.pdf_tools.widget
 
 
