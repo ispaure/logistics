@@ -31,7 +31,13 @@ class LibraryFilePreview:
         self.path, self.closed, self.busy = preview.path, False, False
         # Standalone images have no viewing size limit; other previews keep 48 MiB.
         self.max_html = VIEWER_READ_LIMIT if preview.image else PREVIEW_HTML_LIMIT
-        self.web = library.access.webview(style=Pack(flex=1), max_bytes=self.max_html)
+        # Still images use the image viewer's own canvas (pinch to zoom, as when
+        # opened by themselves); animated GIFs and other files stay a web page.
+        self.image = None
+        if preview.document is None and preview.image and preview.mime != 'image/gif':
+            self.image = self._image_canvas(preview.image)
+        self.web = (library.access.webview(style=Pack(flex=1), max_bytes=self.max_html)
+                    if self.image is None else None)
         self.pdf = None
         # "‹ [page] of N ›", placed after the breadcrumbs by the library header
         # (library_chrome); the number box brings up the number keyboard.
@@ -47,9 +53,11 @@ class LibraryFilePreview:
                                    previous=self.previous, following=self.following)
         self.pager = self.page_bar.widget if preview.count > 1 else None
         self.view = toga.Box(style=Pack(direction=COLUMN, flex=1))
-        self.view.add(self.web)
+        self.view.add(self.image or self.web)
         try:
-            if preview.document is None:
+            if self.image is not None:
+                pass
+            elif preview.document is None:
                 self.publish(html)
             else:
                 from features.pdf.mobile.continuous import PDFScroll
@@ -62,6 +70,18 @@ class LibraryFilePreview:
         except BaseException:
             self.dispose()
             raise
+
+    @staticmethod
+    def _image_canvas(data):
+        from commonUtils.ui.native.image_canvas import ImageCanvas
+        from features.images.mobile.decoding import decode_page, viewer_target
+        from features.images.validation import image_dimensions
+        from toga.platform import get_factory
+        canvas = ImageCanvas(style=Pack(flex=1))
+        size = image_dimensions(data, bounded=False)
+        backend = get_factory().Image.__module__
+        canvas.image = decode_page(data, size, viewer_target(size, backend), backend)
+        return canvas
 
     @classmethod
     async def open(cls, library, path):
@@ -122,7 +142,9 @@ class LibraryFilePreview:
             self.pager.parent.remove(self.pager)
         if self.pdf is not None:
             self.pdf.dispose()
-        else:
+        elif self.web is not None:
             retire_webview(self.web)
+        if self.image is not None:
+            self.image.image = None
         self.view.clear()
         self.preview.close()

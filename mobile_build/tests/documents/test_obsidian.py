@@ -120,7 +120,7 @@ class ObsidianTests(unittest.TestCase):
                 self.assertTrue(await owner.open_embedded('Vault/attachment.pdf', LibraryFilePreview.open))
             surface = owner.embedded
             scroll = surface.pdf
-            self.assertEqual((surface.label.text, int(surface.number.value)), ('of 3', 1))
+            self.assertEqual((surface.page_bar.label.text, int(surface.page_bar.number.value)), ('of 3', 1))
             self.assertIs(surface.pager.parent, owner.secondary)
             self.assertFalse(surface.previous.enabled)
             scroll.location = {'zoom': 1.25}
@@ -136,7 +136,7 @@ class ObsidianTests(unittest.TestCase):
                 render.assert_called_once_with(1)
                 self.assertIn('window.pdf.put(...[1, "", [],', script.await_args.args[0])
                 dialog.assert_not_awaited()
-            self.assertEqual((surface.label.text, int(surface.number.value)), ('of 3', 2))
+            self.assertEqual((surface.page_bar.label.text, int(surface.page_bar.number.value)), ('of 3', 2))
             self.assertTrue(scroll.zoom_shown)
             self.assertTrue(surface.previous.enabled)
             self.assertTrue(surface.following.enabled)

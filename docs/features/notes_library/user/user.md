@@ -91,7 +91,7 @@ For external vault launching, see [Obsidian desktop integration](../../obsidian/
 
 ## Embedded source files in Notes Library
 
-Open Markdown, notebook, image, PDF, video and source files in Files. Videos open the full Video Player. In Markdown, `![[clip.mp4]]` plays inline from the start when you press Play. Attachment resolution checks beside the note, the root, then a unique match. Specify a path to resolve ambiguity. On desktop, images use an 8 MiB and 16-megapixel limit; on mobile, opening an image file has no size limit. PDFs use 32 MiB.
+Open Markdown, notebook, image, PDF, video and source files in Files. Videos open the full Video Player. In Markdown, `![[clip.mp4]]` plays inline from the start when you press Play. Attachment resolution checks beside the note, the root, then a unique match. Specify a path to resolve ambiguity. Images and PDFs open in the same viewer as when opened by themselves: PDFs keep Find (Ctrl+F) and page links, and images zoom with Ctrl+wheel or a pinch. On desktop, images use an 8 MiB and 16-megapixel limit; on mobile, opening an image file has no size limit. PDFs use 32 MiB.
 
 Image embeds can use standard attachment folders. Use an explicit relative
 path to limit lookup to that path within the library. See

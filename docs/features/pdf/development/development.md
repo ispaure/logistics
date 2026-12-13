@@ -21,6 +21,10 @@ python3 dev.py test desktop --exact-file Python/tests/readers/test_pdf_links.py
 
 `document.py:PDFDocument` bounds input to 32 MiB and 10,000 pages. Native backends use QtPdf, PDFKit or Android PdfRenderer with a 2048-pixel raster edge cap. Locked and unsupported PDFs fail during open. Android closes either the transferred renderer or the untransferred descriptor on failure. Private reader sessions clear pixels on suspension and release bytes on close or revocation. Update `mobile_sources.json` for new portable/mobile imports.
 
+## One reader, several hosts
+
+Desktop `ui/reader_view.py:PDFReaderView` is the reader: page field, Find, link undo, drag to scroll and the zoom bar. `PDFWindow` wraps it with full screen, annotation and the saved position; the Notes Library preview embeds it with `pager_in_controls=False` and places the page field beside its breadcrumbs. On mobile, `mobile/page_bar.py:PDFPageBar` is the page bar of both the standalone reader (beside **Pages & search**, no arrows: the page rail has them) and the library preview (with arrows). Desktop images likewise share `features/images/ui/image_view.py:ImageView` between the image window and the library (fit to the page width there), and the mobile library shows still images on the image viewer's `ImageCanvas`.
+
 ## Continuous pages
 
 Desktop `ui/continuous.py:ContinuousPDFView` and mobile `mobile/continuous.py:PDFScroll` rasterize around the viewport. Mobile rejects stale work and evicts distant pixels. Observed scroll updates controls without seeking. Checkpoints support within-page offsets and older page-only records. Paged mobile layout is in `mobile/canvas.py`. See [reader state](../../../development/architecture/reader-state.md).

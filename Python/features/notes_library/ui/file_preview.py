@@ -1,4 +1,4 @@
-"""Library-owned read-only file preview with continuous PDF scrolling."""
+"""Library file preview: images, details and video, and PDFs through the shared PDF reader."""
 
 # AUTHORSHIP INFORMATION
 
@@ -10,8 +10,6 @@ __email__ = "marcandre.voyer@gmail.com"
 __status__ = "Production"
 
 from commonUtils.ui import pyside as qt
-from PySide6.QtCore import QByteArray
-from features.pdf.ui.continuous import ContinuousPDFView, load_pdf
 
 
 def prepare_file_preview(content):
@@ -37,11 +35,11 @@ class PreviewBrowser(qt.QStackedWidget):
         self.details = qt.QTextBrowser()
         self.details.setOpenLinks(False)
         self.details.setOpenExternalLinks(False)
-        self.scroll = qt.QScrollArea()
-        self.scroll.setAlignment(qt.Qt.AlignmentFlag.AlignHCenter | qt.Qt.AlignmentFlag.AlignTop)
-        self.canvas = qt.QLabel()
+        # The image viewer's own surface, fitted to the page width here.
+        from features.images.ui.image_view import ImageView
+        self.scroll = ImageView(fit_width=True)
+        self.canvas = self.scroll.canvas
         self.canvas.setStyleSheet('background: white')
-        self.scroll.setWidget(self.canvas)
         self.addWidget(self.details)
         self.addWidget(self.scroll)
 
@@ -55,8 +53,7 @@ class PreviewBrowser(qt.QStackedWidget):
                 self.setCurrentWidget(self.details)
                 return
             self.setCurrentWidget(self.scroll)
-            self.fit_image()
-            self.scroll.verticalScrollBar().setValue(0)
+            self.scroll.set_pixmap(self.pixmap)
         else:
             self.details.setHtml(content.html())
             self.setCurrentWidget(self.details)
@@ -67,16 +64,8 @@ class PreviewBrowser(qt.QStackedWidget):
     def toPlainText(self):
         return self.details.toPlainText()
 
-    def resizeEvent(self, event):
-        super().resizeEvent(event)
-        self.fit_image()
-
     def fit_image(self):
-        if not self.pixmap.isNull():
-            width = min(self.pixmap.width(), max(1, self.scroll.viewport().width() - 16))
-            scaled = self.pixmap.scaledToWidth(width, qt.Qt.TransformationMode.SmoothTransformation)
-            self.canvas.setPixmap(scaled)
-            self.canvas.resize(scaled.size())
+        self.scroll.fit()
 
     def clear(self):
         if self.video is not None:
@@ -84,7 +73,7 @@ class PreviewBrowser(qt.QStackedWidget):
             self.video.retire()
             self.video = None
         self.content, self.pixmap = None, qt.QPixmap()
-        self.canvas.clear()
+        self.scroll.clear()
         self.details.clear()
 
 
@@ -94,28 +83,17 @@ class LibraryFilePreview(qt.QWidget):
         self.preview, self.index = None, 0
         layout = qt.QVBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
-        # The page field sits beside the breadcrumbs (the document page places
-        # it there); zoom sits at the right of a bar along the bottom, as in
-        # the desktop notebook editor.
-        from features.pdf.ui.page_controls import PageField, ZoomControls
-        self.pager = PageField()
-        self.pager.page_requested.connect(self.show_page)
-        self.pager.hide()
+        # The same reader as the PDF window (Find, link undo, drag to scroll,
+        # zoom along the bottom). The library's rule: the page field sits
+        # beside the breadcrumbs, where the document page places it.
+        from features.pdf.ui.reader_view import PDFReaderView
         self.browser = PreviewBrowser()
         layout.addWidget(self.browser, 1)
-        self.pdf = ContinuousPDFView()
-        self.pdf.pageNavigator().currentPageChanged.connect(self.sync_page)
-        self.browser.addWidget(self.pdf)
-        self.footer = qt.QWidget()
-        footer = qt.QHBoxLayout(self.footer)
-        footer.setContentsMargins(8, 0, 8, 0)
-        footer.addStretch(1)
-        self.zoom = ZoomControls(self.pdf, self.footer)
-        footer.addWidget(self.zoom)
-        layout.addWidget(self.footer)
-        self.browser.currentChanged.connect(lambda: self.footer.setVisible(self.browser.currentWidget() is self.pdf))
-        self.footer.hide()
-        self.pdf_buffer = None
+        self.reader = PDFReaderView(pager_in_controls=False)
+        self.reader.page_changed.connect(self.sync_page)
+        self.browser.addWidget(self.reader)
+        self.pager, self.pdf = self.reader.pager, self.reader.view
+        self.zoom, self.footer = self.reader.zoom, self.reader.footer
 
     def hideEvent(self, event):
         if self.browser.video is not None:
@@ -127,11 +105,8 @@ class LibraryFilePreview(qt.QWidget):
         self.clear()
         self.preview, self.index = preview, 0
         if preview.document is not None:
-            document, self.pdf_buffer = load_pdf(self.pdf, preview.document.data)
-            self.pdf.setDocument(document)
-            self.pdf.verticalScrollBar().setValue(0)
-            self.pdf.jump(0)
-            self.browser.setCurrentWidget(self.pdf)
+            self.reader.open(preview.document.data)
+            self.browser.setCurrentWidget(self.reader)
         else:
             self.browser.set_content(*prepared)
         if preview.video_url:
@@ -143,34 +118,22 @@ class LibraryFilePreview(qt.QWidget):
         self.update_controls()
 
     def update_controls(self):
-        count = self.preview.count if self.preview else 0
-        if self.pager.count != count:
-            self.pager.set_count(count)
-        self.pager.set_page(self.index)
-        self.pager.setVisible(count > 1 and self.isVisible())
+        self.pager.setVisible(self.reader.page_count > 1 and self.isVisible()
+                              and self.browser.currentWidget() is self.reader)
 
     def showEvent(self, event):
         super().showEvent(event)
         self.update_controls()
 
     def show_page(self, index):
-        if self.pdf.document() is not None and 0 <= index < self.pdf.document().pageCount():
-            self.pdf.jump(index)
+        self.reader.go(index)
 
     def sync_page(self, index):
         self.index = index
         self.update_controls()
 
     def clear(self):
-        document = self.pdf.document()
-        if document is not None:
-            self.pdf.setDocument(None)
-            document.close()
-            document.deleteLater()
-            self.pdf_buffer.close()
-            self.pdf_buffer.setData(QByteArray())
-            self.pdf_buffer.deleteLater()
-            self.pdf_buffer = None
+        self.reader.close_document()
         self.browser.clear()
         if self.preview is not None:
             self.preview.close()

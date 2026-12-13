@@ -1,4 +1,4 @@
-"""Independent Qt PDF reader with continuous page scrolling."""
+"""Independent Qt PDF reader window around the shared ``PDFReaderView``."""
 
 # AUTHORSHIP INFORMATION
 
@@ -11,13 +11,14 @@ __status__ = "Production"
 
 from pathlib import Path
 from commonUtils.ui import pyside as qt
-from PySide6.QtCore import QByteArray, QEvent, QTimer
-from .continuous import ContinuousPDFView, load_pdf
+from PySide6.QtCore import QTimer
+from .reader_view import PDFReaderView
 from features.pdf.document import MAX_PDF
 from services.documents.storage import read_local_bytes
 
 
 class PDFWindow(qt.QMainWindow):
+    """The reader as its own window: adds full screen, annotation and the saved position."""
     document_editor_id = 'pdf'
     document_editor_name = 'PDF Reader'
 
@@ -27,11 +28,25 @@ class PDFWindow(qt.QMainWindow):
         self.setWindowTitle(Path(name).name)
         self.setWindowFilePath(str(name))
         self.resize(850, 1000)
+        root = qt.QWidget(self)
+        layout = qt.QVBoxLayout(root)
+        from commonUtils.ui.readers.layout import READER_LAYOUT
+        layout.setContentsMargins(*READER_LAYOUT.desktop_margins)
+        layout.setSpacing(READER_LAYOUT.spacing)
+        self.reader = PDFReaderView(root)
         try:
-            self.document, self.buffer = load_pdf(self, data)
+            self.reader.open(data)
         except ValueError:
             self.deleteLater()
             raise
+        layout.addWidget(self.reader)
+        self.setCentralWidget(root)
+        # The reader's parts keep their window names for callers and shortcuts.
+        reader = self.reader
+        self.view, self.pager, self.search, self.zoom = reader.view, reader.pager, reader.search, reader.zoom
+        self.previous, self.following = reader.previous, reader.following
+        self.find_button, self.undo_jump = reader.find_button, reader.undo_jump
+        self.document, self.buffer = reader.document, reader.buffer
         self.position_state = None
         self._position_ready = False
         if annotation_provider is not None or Path(name).is_absolute():
@@ -47,38 +62,7 @@ class PDFWindow(qt.QMainWindow):
         self.position_timer.setSingleShot(True)
         self.position_timer.setInterval(300)
         self.position_timer.timeout.connect(self.flush_position)
-        self.view = ContinuousPDFView(self)
-        self.view.setDocument(self.document)
-        self.view.viewport().installEventFilter(self)
-        self.view.installEventFilter(self)
-        self.start = None
-        self.dragged = False
-        root = qt.QWidget(self)
-        layout = qt.QVBoxLayout(root)
-        from commonUtils.ui.readers.layout import READER_LAYOUT
-        layout.setContentsMargins(*READER_LAYOUT.desktop_margins)
-        layout.setSpacing(READER_LAYOUT.spacing)
-        controls = qt.QHBoxLayout()
         from commonUtils.ui.readers.reader_chrome import reader_button, ReaderFullscreen
-        from .page_controls import PageField, ZoomControls
-        # "‹ [page] of N ›": type a page number and press Enter to go there.
-        self.pager = PageField(self)
-        self.pager.set_count(self.document.pageCount())
-        self.pager.page_requested.connect(self.go)
-        self.previous, self.following = self.pager.previous, self.pager.following
-        controls.addWidget(self.pager)
-        self.undo_jump = qt.QPushButton('Undo page jump')
-        self.undo_jump.hide()
-        self.undo_jump.clicked.connect(self.undo_link_jump)
-        controls.addWidget(self.undo_jump)
-        self.link_return = None
-        self.link_timer = QTimer(self)
-        self.link_timer.setSingleShot(True)
-        self.link_timer.timeout.connect(self.clear_link_return)
-        controls.addStretch(1)
-        self.find_button = reader_button(self, 'Find in PDF', text='Find in PDF')
-        self.find_button.setCheckable(True)
-        controls.addWidget(self.find_button)
         if annotation_provider is not None:
             from features.pdf.annotation import LABEL
             from .annotation import annotate_pdf
@@ -90,32 +74,16 @@ class PDFWindow(qt.QMainWindow):
             self.actions_menu.addAction(LABEL).triggered.connect(
                 lambda: annotate_pdf(annotation_provider, annotation_path, self))
             self.actions_button.setMenu(self.actions_menu)
-            controls.addWidget(self.actions_button)
+            reader.controls.addWidget(self.actions_button)
         self.fullscreen_action = qt.QAction('Full screen', self)
         self.fullscreen_action.setCheckable(True)
         self.fullscreen_action.setShortcut('F11')
         self.addAction(self.fullscreen_action)
         self.fullscreen = ReaderFullscreen(self, self.fullscreen_action)
         self.fullscreen_action.triggered.connect(self.fullscreen.toggle)
-        controls.addWidget(reader_button(self, 'Full screen', action=self.fullscreen_action, icon='fullscreen'))
-        layout.addLayout(controls)
-        from .search import PDFSearchBar
-        self.search = PDFSearchBar(data, self.go, self)
-        layout.addWidget(self.search)
-        self.search.hide()
-        self.find_button.toggled.connect(self.search.setVisible)
-        from PySide6.QtGui import QShortcut, QKeySequence
-        self.find_shortcut = QShortcut(QKeySequence(QKeySequence.StandardKey.Find), self)
-        self.find_shortcut.activated.connect(self.show_find)
-        layout.addWidget(self.view)
-        # Zoom at the right of a bar along the bottom, as in the notebook editor.
-        footer = qt.QHBoxLayout()
-        footer.addStretch(1)
-        self.zoom = ZoomControls(self.view, root)
-        footer.addWidget(self.zoom)
-        layout.addLayout(footer)
-        self.setCentralWidget(root)
-        self.view.pageNavigator().currentPageChanged.connect(self.sync_page)
+        reader.controls.addWidget(reader_button(self, 'Full screen', action=self.fullscreen_action, icon='fullscreen'))
+        # Find works from anywhere in the window, not only inside the page.
+        reader.find_shortcut.setContext(qt.Qt.ShortcutContext.WindowShortcut)
         saved = self.position_state.load() if self.position_state is not None else {}
         if (self.position_state is not None and self.position_state.can_import_legacy
                 and self.position_state.load_status == 'absent' and self.position_state.mode == 'encrypted'):
@@ -126,11 +94,11 @@ class PDFWindow(qt.QMainWindow):
             if previous.locked_state:
                 self.position_state.load_status = 'locked'
                 self.position_state.retire()
-            if type(legacy.get('page')) is int and 0 <= legacy['page'] < self.document.pageCount():
+            if type(legacy.get('page')) is int and 0 <= legacy['page'] < reader.page_count:
                 saved = legacy
                 self.position_state.save(saved)
         page = saved.get('page', 0)
-        page = page if type(page) is int and 0 <= page < self.document.pageCount() else 0
+        page = page if type(page) is int and 0 <= page < reader.page_count else 0
         self.go(page)
         self._saved_scroll = saved.get('scroll_fraction')
         self._saved_page = page or None
@@ -139,47 +107,40 @@ class PDFWindow(qt.QMainWindow):
         if self.position_state is not None:
             self.position_notice(self.position_state.load_status)
 
-    def show_find(self):
-        self.find_button.setChecked(True)
-        self.search.input.setFocus()
-        self.search.input.selectAll()
+    # The reader's state, under the window's names.
+    @property
+    def index(self):
+        return self.reader.index
 
-    def clear_link_return(self):
-        self.link_timer.stop()
-        self.link_return = None
-        self.undo_jump.hide()
+    @property
+    def link_return(self):
+        return self.reader.link_return
+
+    @property
+    def start(self):
+        return self.reader.start
+
+    def show_find(self):
+        self.reader.show_find()
 
     def offer_link_return(self, previous):
-        if self.index != previous:
-            self.link_return = previous
-            self.undo_jump.show()
-            self.link_timer.start(3000)
+        self.reader.offer_link_return(previous)
 
     def undo_link_jump(self):
-        previous = self.link_return
-        self.clear_link_return()
-        if previous is not None:
-            self.go(previous)
+        self.reader.undo_link_jump()
+
+    def clear_link_return(self):
+        self.reader.clear_link_return()
 
     def go(self, index):
-        if not 0 <= index < self.document.pageCount():
+        if not 0 <= index < self.reader.page_count:
             return
         if self._position_ready and not self.isVisible():
             self._saved_scroll, self._saved_page = None, index
-        self.clear_link_return()
-        from services.documents.ui.page_transition import page_slide
-        slide = page_slide(self.view.viewport())
-        slide.begin(index - getattr(self, 'index', index), vertical=True)
-        self.view.jump(index)
-        self.sync_page(self.view.pageNavigator().currentPage())
-        slide.finish()
+        self.reader.go(index)
 
     def sync_page(self, index):
-        changed = index != getattr(self, 'index', index)
-        if changed:
-            self.clear_link_return()
-        self.index = index
-        self.pager.set_page(index)
+        self.reader.sync_page(index)
 
     def showEvent(self, event):
         super().showEvent(event)
@@ -209,39 +170,13 @@ class PDFWindow(qt.QMainWindow):
         if message:
             self.statusBar().showMessage(message)
 
-    def eventFilter(self, watched, event):
-        kind = event.type()
-        if kind == QEvent.Type.MouseButtonPress and event.button() == qt.Qt.MouseButton.LeftButton:
-            self.start = event.position()
-            self.dragged = False
-        elif kind == QEvent.Type.MouseMove and self.start is not None:
-            delta = event.position() - self.start
-            if self.dragged or delta.manhattanLength() >= qt.QApplication.startDragDistance():
-                bar = self.view.verticalScrollBar()
-                bar.setValue(bar.value() - round(delta.y()))
-                self.start = event.position()
-                self.dragged = True
-                return True
-        elif kind == QEvent.Type.MouseButtonRelease and self.start is not None:
-            self.start = None
-            if self.dragged:
-                return True
-            previous = self.index
-            QTimer.singleShot(0, self, lambda: self.offer_link_return(previous))
-        return super().eventFilter(watched, event)
-
     def closeEvent(self, event):
         self.position_timer.stop()
         self._position_ready = False
         self.flush_position()
         if self.position_state is not None:
             self.position_state.retire()
-        self.clear_link_return()
-        self.search.dispose()
-        self.view.setDocument(None)
-        self.document.close()
-        self.buffer.close()
-        self.buffer.setData(QByteArray())
+        self.reader.close_document()
         super().closeEvent(event)
 
 

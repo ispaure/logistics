@@ -4,7 +4,7 @@ Enable **Image Tools** in **Settings → Features**.
 
 ## View images
 
-Open a static PNG, JPEG or WebP from File Browser, LocalCrypt or a remote browser. **Previous image** and **Next image** follow natural filename order in the folder. Use **Fit image** to resize the view. Files are read-only, up to 8 MiB, 8192 pixels per axis and 16 megapixels. Decrypted and remote bytes stay in memory.
+Open a static PNG, JPEG or WebP from File Browser, LocalCrypt or a remote browser. **Previous image** and **Next image** follow natural filename order in the folder. Zoom with Ctrl+wheel, a trackpad pinch or Ctrl + and − (⌘ on macOS); zooming eases in and keeps the point under the pointer still. **Fit image** or Ctrl+0 fits it again. Images opened in Notes Library zoom the same way. Files are read-only, up to 8 MiB, 8192 pixels per axis and 16 megapixels. Decrypted and remote bytes stay in memory.
 
 ## Compress images
 

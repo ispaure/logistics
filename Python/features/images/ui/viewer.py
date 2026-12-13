@@ -36,10 +36,10 @@ class ImageWindow(qt.QMainWindow):
         for button in (self.previous, self.following, self.fit):
             row.addWidget(button)
         layout.addLayout(row)
-        self.canvas = qt.QLabel()
-        self.canvas.setAlignment(qt.Qt.AlignmentFlag.AlignCenter)
-        self.scroll = qt.resizable_scroll_area()
-        self.scroll.setWidget(self.canvas)
+        # The same image surface as the Notes Library, with smooth zoom.
+        from .image_view import ImageView
+        self.scroll = ImageView(body)
+        self.canvas = self.scroll.canvas
         layout.addWidget(self.scroll, 1)
         self.operation = OperationProgress(self)
         layout.addWidget(self.operation)
@@ -108,19 +108,15 @@ class ImageWindow(qt.QMainWindow):
         self.idle.emit()
 
     def fit_image(self):
-        if not self.pixmap.isNull():
-            self.canvas.setPixmap(self.pixmap.scaled(self.scroll.viewport().size(),
-                qt.Qt.AspectRatioMode.KeepAspectRatio, qt.Qt.TransformationMode.SmoothTransformation))
-
-    def resizeEvent(self, event):
-        super().resizeEvent(event)
-        if hasattr(self, 'pixmap'):
-            self.fit_image()
+        if self.scroll.pixmap is not self.pixmap:
+            self.scroll.set_pixmap(self.pixmap)
+        else:
+            self.scroll.fit()
 
     def retire_private_content(self):
         self.operation.request_cancel()
         self.pixmap = qt.QPixmap()
-        self.canvas.clear()
+        self.scroll.clear()
 
     def prepare_close(self):
         self.closing = True
