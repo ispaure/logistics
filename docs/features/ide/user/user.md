@@ -81,7 +81,8 @@ to keep both versions, **Discard Draft and Reload** to read the disk version,
 or **Cancel** to keep editing the draft. Autosave pauses if it encounters a
 conflict. If a file was moved or deleted, use **Save As…** to keep the open text.
 If a competing save prevents IDE from restoring a displaced file, the error
-shows the recovery copy’s path. Closing offers Save/Discard/Cancel.
+shows the recovery copy’s path. Closing offers Save/Discard/Cancel; as in every
+desktop editor, Return chooses Cancel.
 
 [Git](../../git/user/user.md) opens working files in the most specific enabled,
 registered IDE project, reopening it if necessary. Unregistered files use Text Editor.

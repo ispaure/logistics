@@ -12,6 +12,7 @@ __status__ = "Production"
 from pathlib import Path, PurePosixPath
 from commonUtils.ui import pyside as qt
 from commonUtils.ui.appearance.status_line import StatusLine
+from services.documents.ui.prompts import ask_to_save, show_error, CANCEL, SAVE
 from commonUtils.ui.file_browser.navigation import BreadcrumbSeparator
 from commonUtils.ui.tasks.operation_progress import OperationProgress
 from commonUtils.ui.markdown.navigation import MarkdownNavigation
@@ -578,18 +579,16 @@ class DocumentPresentation:
             if self.canvas.document.can_autosave:
                 self.canvas.save_document()
                 return False
-            answer = qt.QMessageBox.question(self, 'Unsaved document changes', 'Save changes before leaving?',
-                qt.QMessageBox.StandardButton.Save | qt.QMessageBox.StandardButton.Discard | qt.QMessageBox.StandardButton.Cancel,
-                qt.QMessageBox.StandardButton.Cancel)
-            if answer == qt.QMessageBox.StandardButton.Cancel:
+            answer = ask_to_save(self, 'Unsaved document changes', 'Save changes before leaving?')
+            if answer == CANCEL:
                 return False
-            if answer == qt.QMessageBox.StandardButton.Save:
+            if answer == SAVE:
                 self.canvas.save_document()
                 return False
             try:
                 self.canvas.document.discard()
             except (OSError, ValueError, KeyError) as error:
-                qt.QMessageBox.warning(self, 'Notebook could not close',
+                show_error(self, 'Notebook could not close',
                     'Could not discard the changes. Your draft remains open. ' + str(error))
                 return False
         return True

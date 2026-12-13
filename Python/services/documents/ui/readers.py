@@ -11,7 +11,7 @@ __status__ = "Production"
 
 from contextlib import nullcontext
 from pathlib import Path
-from commonUtils.ui import pyside as qt
+from services.documents.ui.prompts import show_error
 from commonUtils.ui.resources.picker import ResourceTaskDialog
 from services.documents.ui.editors import choose_editor_resource, retain
 
@@ -86,7 +86,7 @@ def open_reader_choice(choice, parent, kind, *, password=None):
                     if getattr(choice.provider, 'remote_storage', False):
                         from features.rclone.remote_policy import LOCAL_COPY_MESSAGE
                         error = error + '\n\n' + LOCAL_COPY_MESSAGE
-                    qt.QMessageBox.warning(parent, 'Open', error)
+                    show_error(parent, 'Open', error)
                 return
             if kind == 'pdf':
                 from features.pdf.ui.reader import PDFWindow
@@ -118,7 +118,7 @@ def open_reader_choice(choice, parent, kind, *, password=None):
         except Exception as error:
             if window is not None and not transferred:
                 window.close()
-            qt.QMessageBox.warning(parent, 'Open', str(error))
+            show_error(parent, 'Open', str(error))
         finally:
             if not transferred:
                 choice.close()

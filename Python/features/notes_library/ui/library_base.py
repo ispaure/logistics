@@ -4,6 +4,7 @@ from uuid import uuid4
 
 from commonUtils.ui import pyside as qt
 from commonUtils.ui.tasks.operation_progress import OperationProgress
+from services.documents.ui.prompts import ask_to_save, DISCARD, SAVE
 from PySide6 import QtQuick, QtQuickWidgets
 from PySide6.QtWebEngineCore import QWebEnginePage, QWebEngineProfile, QWebEngineSettings
 from PySide6.QtWebEngineWidgets import QWebEngineView
@@ -172,17 +173,10 @@ class LibraryBaseEditor(qt.QWidget):
         if self.session is not None and saves_on_leave(self.session.resource, self.writable):
             self.save()
             return False
-        options = qt.QMessageBox.StandardButton
-        choice = qt.QMessageBox.question(
-            self,
-            self.title,
-            "Save this edit before leaving?",
-            options.Save | options.Discard | options.Cancel,
-            options.Cancel,
-        )
-        if choice == options.Save:
+        choice = ask_to_save(self, self.title, "Save changes before leaving?")
+        if choice == SAVE:
             self.save()
-        return choice == options.Discard
+        return choice == DISCARD
 
     def clear(self):
         self.progress.request_cancel()

@@ -11,6 +11,7 @@ __status__ = "Production"
 
 from commonUtils.ui import pyside as qt
 from commonUtils.ui.appearance.status_line import StatusLine
+from services.documents.ui.prompts import confirm, show_error
 from features.ide.projects import Project, ProjectStore
 from commonUtils.ui.workspaces.workspace import Workspace
 from commonUtils.ui.workspaces.workspace_policy import WorkspacePolicy
@@ -168,12 +169,12 @@ class IDEPage(qt.QWidget):
             return None
         root = Path(location) / name
         if name.startswith('.') or Path(name).name != name:
-            qt.QMessageBox.warning(parent, 'New project', 'Choose a folder name without slashes or a leading dot.')
+            show_error(parent, 'New project', 'Choose a folder name without slashes or a leading dot.')
             return None
         try:
             root.mkdir()
         except OSError as error:
-            qt.QMessageBox.warning(parent, 'New project', f'Could not create {root}: {error}')
+            show_error(parent, 'New project', f'Could not create {root}: {error}')
             return None
         project = Project(name, str(root))
         if not self.edit_project(project, parent):
@@ -208,10 +209,8 @@ class IDEPage(qt.QWidget):
 
     def remove_registration(self, view=None):
         view = view or self.workspace.active_view
-        if view and qt.QMessageBox.question(self, 'Remove registration?',
-                f'Remove {view.project.name} from IDE? No project files will be deleted.',
-                qt.QMessageBox.StandardButton.Yes | qt.QMessageBox.StandardButton.Cancel,
-                qt.QMessageBox.StandardButton.Cancel) == qt.QMessageBox.StandardButton.Yes:
+        if view and confirm(self, 'Remove registration?',
+                f'Remove {view.project.name} from IDE? No project files will be deleted.'):
             identity = view.project.id
             if self.close_project(view):
                 del self.store.projects[identity]

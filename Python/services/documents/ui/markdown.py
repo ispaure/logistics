@@ -11,6 +11,7 @@ __status__ = "Production"
 
 from pathlib import Path
 from commonUtils.ui import pyside as qt
+from services.documents.ui.prompts import confirm, show_error, show_info
 from commonUtils.ui.tasks.operation_progress import OperationProgress
 
 def choose_destination(parent, provider, name, action):
@@ -39,7 +40,7 @@ class MarkdownStorage:
             return open_editor_choice(choice, self.window, markdown=Path(path).suffix.lower() != '.txt', fragment=fragment, edit=False)
         if self.provider is self._initial_provider:
             return self._initial_open_link(path, fragment)
-        qt.QMessageBox.information(self.window, 'Open link', 'Open this file from its current storage browser.')
+        show_info(self.window, 'Open link','Open this file from its current storage browser.')
 
     def bind_window(self, window):
         self.window = window
@@ -106,10 +107,8 @@ class MarkdownStorage:
         provider, target, release = selected
         from services.documents.storage import DocumentPolicy
         if self.resource.policy.confirm_plaintext(DocumentPolicy.for_provider(provider)):
-            if qt.QMessageBox.question(self.window, 'Save to unencrypted storage?',
-                    'The destination will contain a decrypted copy. Continue?',
-                    qt.QMessageBox.StandardButton.Yes | qt.QMessageBox.StandardButton.Cancel,
-                    qt.QMessageBox.StandardButton.Cancel) != qt.QMessageBox.StandardButton.Yes:
+            if not confirm(self.window, 'Save to unencrypted storage?',
+                    'The destination will contain a decrypted copy. Continue?'):
                 release()
                 return False
         try:
@@ -118,7 +117,7 @@ class MarkdownStorage:
                 raise ValueError('Choose a Markdown filename; saves are limited to 8 MiB.')
         except Exception as error:
             release()
-            qt.QMessageBox.warning(self.window, 'Save As', str(error))
+            show_error(self.window, 'Save As', error)
             return False
         if not viewer.begin_save():
             release()

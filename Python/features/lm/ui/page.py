@@ -25,6 +25,7 @@ from ..generation import GenerationCoordinator, GenerationInputs
 from .ide_context import registered_projects, editor_context
 from .project_edits import ProjectEditDispatcher
 from .icons import set_chat_icon, action_button
+from services.documents.ui.prompts import ask_to_save, DISCARD
 from .layout import build_layout
 from .menus import build_menus
 from .attachments import AttachmentController
@@ -857,11 +858,10 @@ class LMPage(qt.QWidget):
     def can_close(self):
         if self.discard_approved or self.persist():
             return True
-        answer = qt.QMessageBox.question(self, 'Conversation could not be saved',
+        answer = ask_to_save(self, 'Conversation could not be saved',
             'The current conversation has unsaved changes. Cancel to export or retry saving, or discard them and close.',
-            qt.QMessageBox.StandardButton.Discard | qt.QMessageBox.StandardButton.Cancel,
-            qt.QMessageBox.StandardButton.Cancel)
-        self.discard_approved = answer == qt.QMessageBox.StandardButton.Discard
+            can_save=False)
+        self.discard_approved = answer == DISCARD
         return self.discard_approved
 
     def prepare_close(self):

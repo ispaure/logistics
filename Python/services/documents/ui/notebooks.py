@@ -12,7 +12,7 @@ __status__ = "Production"
 from pathlib import Path
 from services.documents.storage import DocumentResource
 from commonUtils.ui.resources.picker import ResourceTaskDialog
-from commonUtils.ui import pyside as qt
+from services.documents.ui.prompts import show_error
 
 
 def open_notebook_choice(choice, parent=None, *, create=False):
@@ -42,7 +42,7 @@ def open_notebook_choice(choice, parent=None, *, create=False):
     def completed(document, error):
         try:
             if error:
-                qt.QMessageBox.warning(parent, 'Notebook', error)
+                show_error(parent, 'Notebook', error)
             elif dialog.operation.cancelled.is_set():
                 document.close()
             else:
@@ -51,7 +51,7 @@ def open_notebook_choice(choice, parent=None, *, create=False):
         except Exception as failure:
             if document is not None:
                 document.close()
-            qt.QMessageBox.warning(parent, 'Notebook', str(failure))
+            show_error(parent, 'Notebook', str(failure))
         finally:
             choice.close()
             dialog.accept()

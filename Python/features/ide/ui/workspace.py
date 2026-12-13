@@ -15,6 +15,7 @@ from typing import Callable, NamedTuple
 from pathlib import Path
 from commonUtils.ui import pyside as qt
 from commonUtils.ui.appearance.status_line import StatusLine
+from services.documents.ui.prompts import ask_to_save, confirm_replace, DISCARD, SAVE
 from commonUtils.ui.tasks.operations import ResultWorker
 from commonUtils.ui.code_editor.search import SearchPanel
 from commonUtils.ui.workspaces.scoped_tabs import ScopedTabBar
@@ -475,9 +476,7 @@ class ProjectWorkspace(Navigation, qt.QMainWindow):
                     expected = stream.read(MAX_BYTES + 1)
                 if len(expected) > MAX_BYTES:
                     raise ValueError('Destination exceeds the 16 MiB file limit.')
-                if qt.QMessageBox.question(self, 'Replace file?', str(target),
-                        qt.QMessageBox.StandardButton.Yes | qt.QMessageBox.StandardButton.Cancel,
-                        qt.QMessageBox.StandardButton.Cancel) != qt.QMessageBox.StandardButton.Yes:
+                if not confirm_replace(self, target, title='Replace file?'):
                     return False
             doc.save(target, expected=expected)
         except FileConflictError as error:
@@ -526,12 +525,10 @@ class ProjectWorkspace(Navigation, qt.QMainWindow):
         doc.buffer.autosave.timer.stop()
         if not doc.document().isModified():
             return True
-        choice = qt.QMessageBox.question(self, 'Unsaved changes', f'Save changes to {doc.path.name}?',
-            qt.QMessageBox.StandardButton.Save | qt.QMessageBox.StandardButton.Discard | qt.QMessageBox.StandardButton.Cancel,
-            qt.QMessageBox.StandardButton.Save)
-        if choice == qt.QMessageBox.StandardButton.Save:
+        choice = ask_to_save(self, 'Unsaved changes', f'Save changes to {doc.path.name}?')
+        if choice == SAVE:
             return self.save_document(doc)
-        return choice == qt.QMessageBox.StandardButton.Discard
+        return choice == DISCARD
 
     def close_document(self, doc, *, prune=True):
         if doc is None or (len(doc.buffer.views) == 1 and not self.confirm_document(doc)):

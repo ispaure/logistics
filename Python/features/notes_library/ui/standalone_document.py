@@ -9,6 +9,7 @@ document behaves the same inside and outside a library window.
 from pathlib import PurePosixPath
 
 from commonUtils.ui import pyside as qt
+from services.documents.ui.prompts import show_error
 
 _open_windows = set()
 
@@ -119,7 +120,7 @@ def open_standalone_document(choice, parent=None):
         try:
             if error:
                 choice.close()
-                qt.QMessageBox.warning(parent, "Open", error)
+                show_error(parent, "Open", error)
             elif dialog.operation.cancelled.is_set():
                 library, prepared = value
                 prepared.close()
@@ -170,6 +171,6 @@ def new_format(kind, parent=None):
         DocumentResource.publish(choice.provider, choice.path, new_document_data(kind), max_bytes=MAX_NOTE)
     except (OSError, ValueError) as error:
         choice.close()
-        qt.QMessageBox.warning(parent, "New " + title, str(error))
+        show_error(parent, "New " + title, str(error))
         return None
     return open_standalone_document(choice, parent)

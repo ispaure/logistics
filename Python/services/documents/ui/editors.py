@@ -15,6 +15,7 @@ from commonUtils.runtime.resources.local import LocalFiles
 from commonUtils.runtime.resources.selection import ResourceChoice
 from commonUtils.runtime.platform import get_os, OS
 from commonUtils.ui.resources.picker import choose_resource, ResourceTaskDialog
+from services.documents.ui.prompts import show_error
 
 _windows = []
 
@@ -55,7 +56,11 @@ def choose_editor_resource(parent, mode, provider=None, name='', *, markdown=Fal
     from features.application import registry
     from collections import Counter
     from services.folders.labels import encrypted_copy_label
+    from desktop.settings.workspaces import workspace_visibility
     copies = connections() if registry.is_feature_enabled('rclone') else ()
+    # Storages follow Settings → Workspaces → Show Legacy like every other location list.
+    copies = workspace_visibility().filter(copies, workspace=lambda item: item.remote,
+                                           credential=lambda item: item.package)
     counts = Counter(item.remote for item in copies)
     for item in copies:
         if item == getattr(provider, 'connection', None):
@@ -116,7 +121,7 @@ def open_editor_choice(choice, parent=None, *, markdown=False, fragment='', edit
                 choice.close()
             elif error:
                 choice.close()
-                qt.QMessageBox.warning(parent, 'Open', error)
+                show_error(parent, 'Open', error)
             else:
                 window = make_private_editor(choice, session, markdown=markdown, edit=edit)
                 if markdown and fragment:
@@ -124,7 +129,7 @@ def open_editor_choice(choice, parent=None, *, markdown=False, fragment='', edit
         except Exception as error:
             getattr(getattr(session, 'resources', None), 'close', lambda: None)()
             choice.close()
-            qt.QMessageBox.warning(parent, 'Open', str(error))
+            show_error(parent, 'Open', str(error))
         finally:
             loading.accept()
             loading.deleteLater()
@@ -158,7 +163,7 @@ def markdown_action(viewer, mode):
         data = viewer.capture_save()
     except Exception as error:
         choice.close()
-        qt.QMessageBox.warning(owner, 'Save As', str(error))
+        show_error(owner, 'Save As', str(error))
         return False
     def completed():
         viewer.editor.document().setModified(False)
@@ -189,7 +194,7 @@ def publish_handoff(choice, data, parent, *, markdown=False, completed=lambda: N
         try:
             if error:
                 choice.close()
-                qt.QMessageBox.warning(parent, 'Save As', error)
+                show_error(parent, 'Save As', error)
             else:
                 make_private_editor(choice, session, markdown=markdown)
                 transferred = True
@@ -197,7 +202,7 @@ def publish_handoff(choice, data, parent, *, markdown=False, completed=lambda: N
         except Exception as error:
             if not transferred:
                 choice.close()
-            qt.QMessageBox.warning(parent, 'Save As', str(error))
+            show_error(parent, 'Save As', str(error))
         finally:
             dialog.accept()
             dialog.deleteLater()

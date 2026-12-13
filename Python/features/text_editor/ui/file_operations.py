@@ -11,6 +11,7 @@ __status__ = "Production"
 
 from pathlib import Path
 from commonUtils.ui import pyside as qt
+from services.documents.ui.prompts import ask_to_save, confirm_replace, CANCEL, SAVE
 from commonUtils.persistence.text import (
     decode_bytes,
     FileConflictError,
@@ -195,15 +196,7 @@ class FileOperations:
         )
 
     def _confirm_save_overwrite(self, path: Path) -> tuple[int, int, int, int] | None:
-        choice = qt.QMessageBox.question(
-            self,
-            "Replace existing file?",
-            str(path),
-            qt.QMessageBox.StandardButton.Yes
-            | qt.QMessageBox.StandardButton.Cancel,
-            qt.QMessageBox.StandardButton.Cancel,
-        )
-        if choice != qt.QMessageBox.StandardButton.Yes:
+        if not confirm_replace(self, path, title="Replace existing file?"):
             return None
         # Save As also protects changes occurring after confirmation.
         try:
@@ -324,18 +317,12 @@ class FileOperations:
             return True
         if document.modified:
             self.document_stack.setCurrentIndex(index)
-            answer = qt.QMessageBox.question(
-                self,
-                "Unsaved text changes",
-                f"Save changes to {document.title}?",
-                qt.QMessageBox.StandardButton.Save
-                | qt.QMessageBox.StandardButton.Discard
-                | qt.QMessageBox.StandardButton.Cancel,
-                qt.QMessageBox.StandardButton.Cancel,
+            answer = ask_to_save(
+                self, "Unsaved text changes", f"Save changes to {document.title}?"
             )
-            if answer == qt.QMessageBox.StandardButton.Cancel:
+            if answer == CANCEL:
                 return False
-            if answer == qt.QMessageBox.StandardButton.Save:
+            if answer == SAVE:
                 self.save_document(
                     document,
                     after=lambda: self.close_tab(

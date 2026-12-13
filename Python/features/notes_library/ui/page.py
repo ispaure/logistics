@@ -12,6 +12,7 @@ __status__ = "Production"
 from pathlib import Path
 from shiboken6 import isValid
 from commonUtils.ui import pyside as qt
+from services.documents.ui.prompts import show_error
 from commonUtils.ui.document_host import register_document_host
 from desktop.documents import DocumentsPage
 
@@ -75,7 +76,7 @@ class NotesLibraryPage(DocumentsPage):
             with self.creation_scope(workspace):
                 return self.open_library(lambda: local_document_provider(path), path.name or 'Notes Library')
         except (OSError, ValueError, PermissionError) as error:
-            qt.QMessageBox.warning(self, 'Open Library', str(error))
+            show_error(self, 'Open Library', str(error))
 
     def new_document_chooser(self, workspace):
         """The shared "+" layout: Open, New, then recent libraries."""
@@ -114,7 +115,7 @@ class NotesLibraryPage(DocumentsPage):
         try:
             folder = create_library(local_document_provider(Path(location)), '', name)
         except (OSError, ValueError, PermissionError) as error:
-            qt.QMessageBox.warning(window, 'New Notes Library', str(error))
+            show_error(window, 'New Notes Library', str(error))
             return None
         return self.open_folder(workspace, Path(location) / folder)
 
@@ -132,7 +133,7 @@ class NotesLibraryPage(DocumentsPage):
             with self.creation_scope(workspace):
                 return self.open_library(lambda: provider, label, root=root)
         except (OSError, ValueError, PermissionError) as error:
-            qt.QMessageBox.warning(self, 'Open Library', str(error))
+            show_error(self, 'Open Library', str(error))
         finally:
             choice.close()
 

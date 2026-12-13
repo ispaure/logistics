@@ -5,6 +5,7 @@ from uuid import uuid4
 
 from commonUtils.ui import pyside as qt
 from commonUtils.ui.tasks.operation_progress import OperationProgress
+from services.documents.ui.prompts import ask_to_save, DISCARD, SAVE
 from PySide6 import (
     QtQuick,
     QtQuickWidgets,
@@ -330,18 +331,10 @@ class LibraryCanvasEditor(qt.QWidget):
             # Leaving continues once the save finishes (``resume_after_save``).
             self.save()
             return False
-        answer = qt.QMessageBox.question(
-            self,
-            "Unsaved canvas changes",
-            "Save changes before leaving?",
-            qt.QMessageBox.StandardButton.Save
-            | qt.QMessageBox.StandardButton.Discard
-            | qt.QMessageBox.StandardButton.Cancel,
-            qt.QMessageBox.StandardButton.Cancel,
-        )
-        if answer == qt.QMessageBox.StandardButton.Save:
+        answer = ask_to_save(self, "Unsaved canvas changes", "Save changes before leaving?")
+        if answer == SAVE:
             self.save()
-        return answer == qt.QMessageBox.StandardButton.Discard
+        return answer == DISCARD
 
     def save(self):
         if (

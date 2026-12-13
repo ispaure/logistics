@@ -14,6 +14,7 @@ from pathlib import Path
 
 from commonUtils.ui import pyside as qt
 from commonUtils.ui.appearance.status_line import StatusLine
+from services.documents.ui.prompts import ask_to_save, confirm, show_error, CANCEL, DISCARD, SAVE
 from services.documents.storage import export_local_document, read_local_bytes, local_document_resource, persistent_local_document
 from PySide6 import QtQuick, QtQuickWidgets
 from PySide6.QtWebEngineCore import QWebEnginePage, QWebEngineSettings, QWebEngineProfile, QWebEngineScript
@@ -207,8 +208,8 @@ class NotebookWorkspace(qt.QWidget):
 
     def can_leave(self):
         if getattr(self.editor, 'checkpoint_unconfirmed', False):
-            qt.QMessageBox.warning(self, 'Notebook recovery is unconfirmed',
-                                  'Your draft remains open. Use Save As before leaving it.')
+            show_error(self, 'Notebook recovery is unconfirmed',
+                       'Your draft remains open. Use Save As before leaving it.')
             return False
         return True
 
@@ -464,10 +465,8 @@ class NotebookWorkspace(qt.QWidget):
             return
         if not path.lower().endswith('.rmdoc'):
             path += '.rmdoc'
-            if Path(path).exists() and qt.QMessageBox.question(self, 'Replace notebook copy?',
-                    'The export destination already exists. Replace it?',
-                    qt.QMessageBox.StandardButton.Yes | qt.QMessageBox.StandardButton.Cancel,
-                    qt.QMessageBox.StandardButton.Cancel) != qt.QMessageBox.StandardButton.Yes:
+            if Path(path).exists() and not confirm(self, 'Replace notebook copy?',
+                    'The export destination already exists. Replace it?'):
                 self.web.page().runJavaScript(update_script(self.state(), 'Export cancelled.'))
                 return
         book = self.editor.notebook
@@ -488,10 +487,8 @@ class NotebookWorkspace(qt.QWidget):
     def confirm_export(self):
         if self.document is None or self.document.resource is None or self.document.resource.policy.persistent:
             return True
-        return qt.QMessageBox.question(self, 'Export to unencrypted storage?',
-            'This creates a decrypted copy outside private storage. Continue?',
-            qt.QMessageBox.StandardButton.Yes | qt.QMessageBox.StandardButton.Cancel,
-            qt.QMessageBox.StandardButton.Cancel) == qt.QMessageBox.StandardButton.Yes
+        return confirm(self, 'Export to unencrypted storage?',
+            'This creates a decrypted copy outside private storage. Continue?')
 
     def copy_page_to(self, key):
         source = self.editor
@@ -637,28 +634,25 @@ class NotebookWindow(qt.QMainWindow):
             return
         if (getattr(getattr(panel, 'editor', None), 'checkpoint_unconfirmed', False)
                 and not (panel.document and panel.document.dirty)):
-            qt.QMessageBox.warning(self, 'Notebook recovery is unconfirmed',
-                                  'Your draft remains open. Use Save As before closing it.')
+            show_error(self, 'Notebook recovery is unconfirmed',
+                       'Your draft remains open. Use Save As before closing it.')
             event.ignore()
             return
         if panel.document and panel.document.dirty:
-            answer = qt.QMessageBox.question(self, 'Unsaved notebook changes',
-                'Save changes before closing?', qt.QMessageBox.StandardButton.Save |
-                qt.QMessageBox.StandardButton.Discard | qt.QMessageBox.StandardButton.Cancel,
-                qt.QMessageBox.StandardButton.Cancel)
-            if answer == qt.QMessageBox.StandardButton.Cancel:
+            answer = ask_to_save(self, 'Unsaved notebook changes', 'Save changes before closing?')
+            if answer == CANCEL:
                 event.ignore()
                 return
-            if answer == qt.QMessageBox.StandardButton.Save:
+            if answer == SAVE:
                 self.pending_close = panel.save_document()
                 event.ignore()
                 return
-            if answer == qt.QMessageBox.StandardButton.Discard:
+            if answer == DISCARD:
                 try:
                     panel.document.discard()
                 except (OSError, ValueError, KeyError) as error:
                     event.ignore()
-                    qt.QMessageBox.warning(self, 'Notebook could not close',
+                    show_error(self, 'Notebook could not close',
                         'Could not discard the changes. Your draft remains open. ' + str(error))
                     return
         panel.dispose()

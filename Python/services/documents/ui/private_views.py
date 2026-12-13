@@ -10,6 +10,7 @@ __email__ = "marcandre.voyer@gmail.com"
 __status__ = "Production"
 
 from commonUtils.ui import pyside as qt
+from services.documents.ui.prompts import ask_to_save, DISCARD, SAVE
 from shiboken6 import isValid
 from services.documents.protection import document_protections
 from weakref import WeakSet
@@ -18,14 +19,11 @@ _guards = WeakSet()
 
 
 def resolve_private_edits_before_lock(window, save):
-    buttons = qt.QMessageBox.StandardButton
-    answer = qt.QMessageBox.question(window, 'Lock credentials',
-        'Save changes before locking this credential package?',
-        buttons.Save | buttons.Discard | buttons.Cancel, buttons.Cancel)
-    if answer == buttons.Save:
+    answer = ask_to_save(window, 'Lock credentials', 'Save changes before locking this credential package?')
+    if answer == SAVE:
         save()
         return False  # A save worker must retire before locking.
-    return answer == buttons.Discard
+    return answer == DISCARD
 
 
 def prepare_credential_lock(paths):

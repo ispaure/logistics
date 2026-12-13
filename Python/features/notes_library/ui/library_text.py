@@ -11,6 +11,7 @@ __status__ = "Production"
 
 from commonUtils.ui import pyside as qt
 from commonUtils.persistence.text import decode_bytes
+from services.documents.ui.prompts import ask_to_save, DISCARD, SAVE
 from commonUtils.ui.code_editor.search import SearchPanel
 from commonUtils.ui.code_editor.syntax import SyntaxHighlighter
 from commonUtils.ui.code_editor.widget import CodeEdit
@@ -120,13 +121,11 @@ class LibraryTextEditor(qt.QWidget):
         if saves_on_leave(self.resource, self.writable):
             self.save()
             return False
-        answer = qt.QMessageBox.question(self, 'Unsaved text changes', 'Save changes before leaving?',
-            qt.QMessageBox.StandardButton.Save | qt.QMessageBox.StandardButton.Discard | qt.QMessageBox.StandardButton.Cancel,
-            qt.QMessageBox.StandardButton.Cancel)
-        if answer == qt.QMessageBox.StandardButton.Save:
+        answer = ask_to_save(self, 'Unsaved text changes', 'Save changes before leaving?')
+        if answer == SAVE:
             self.save()
             return False
-        return answer == qt.QMessageBox.StandardButton.Discard
+        return answer == DISCARD
 
     def clear(self):
         self.search.close_panel()

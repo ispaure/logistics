@@ -12,6 +12,7 @@ __status__ = "Production"
 from commonUtils.ui import pyside as qt
 from commonUtils.ui.appearance.status_line import StatusLine, style_status_bar
 from commonUtils.ui.document_host import close_document
+from services.documents.ui.prompts import show_error
 from commonUtils.ui.tasks.operation_progress import OperationProgress
 from commonUtils.ui.readers.reader_menus import RecentFiles
 from commonUtils.filesystem.storage import cache_directory
@@ -113,7 +114,7 @@ class EditorWindow(CommandControls, SyntaxSettings, EditingCommands, FileOperati
         return [(self.current.title if self.current else self.windowTitle(), None)]
 
     def show_error(self, error):
-        qt.QMessageBox.warning(self, "Text Editor", str(error))
+        show_error(self, "Text Editor", error)
 
     def action(self, menu, key, label, callback, shortcut=None, *, checkable=False):
         action = menu.addAction(label)

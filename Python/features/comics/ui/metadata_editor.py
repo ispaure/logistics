@@ -12,6 +12,7 @@ __status__ = "Production"
 from services.documents.storage import DocumentPolicy
 from commonUtils.ui.appearance.typography import point_size
 from commonUtils.ui import pyside as qt
+from services.documents.ui.prompts import ask_to_save, show_error, DISCARD, SAVE
 from features.comics.selection import ComicSelection, normalize_targets
 from .metadata_form import MetadataForm
 from commonUtils.ui.tasks.operations import Operation
@@ -171,7 +172,7 @@ class MetadataEditor(qt.QDialog):
             if selection.load_failures:
                 details = '\n'.join(f'{path}: {message}' for path, message in selection.load_failures.items())
                 self.message.setText(f'{count} editable comics; {len(selection.load_failures)} locked comics will be skipped. Only fields marked * will change.')
-                qt.QMessageBox.warning(self, 'Locked comics were skipped', details)
+                show_error(self, 'Locked comics were skipped', details)
         else:
             self.message.setText('Only changed fields are saved; other XML metadata is retained.' if self.document.exists else
                                  'No ComicInfo.xml yet. Apply or OK will create it when fields are changed.')
@@ -198,7 +199,7 @@ class MetadataEditor(qt.QDialog):
             self.message.show()
             self.last_save_error = f'Could not save: {error}. Close and reopen this editor to refresh changed files.'
             self.message.setText(self.last_save_error)
-            qt.QMessageBox.warning(self, 'Metadata was not saved', error)
+            show_error(self, 'Metadata was not saved', error)
             return
         for path in result.saved:
             self.saved.emit(path)
@@ -211,7 +212,7 @@ class MetadataEditor(qt.QDialog):
             self.message.show()
             self.last_save_error = f'{len(result.saved)} saved; {len(result.failed)} failed. Pending changes are kept.'
             self.message.setText(self.last_save_error)
-            qt.QMessageBox.warning(self, 'Some metadata was not saved', details)
+            show_error(self, 'Some metadata was not saved', details)
         else:
             self.tabs.load_values(self.selection.field_values(self.editors))
             self.message.setText(f'Metadata saved to {len(result.saved)} comic(s).')
@@ -225,12 +226,10 @@ class MetadataEditor(qt.QDialog):
         if not self.document or not self._changes():
             action()
             return
-        choice = qt.QMessageBox.question(self, 'Unsaved metadata', 'Save your changes before continuing?',
-            qt.QMessageBox.StandardButton.Save | qt.QMessageBox.StandardButton.Discard |
-            qt.QMessageBox.StandardButton.Cancel, qt.QMessageBox.StandardButton.Cancel)
-        if choice == qt.QMessageBox.StandardButton.Save:
+        choice = ask_to_save(self, 'Unsaved metadata', 'Save your changes before continuing?')
+        if choice == SAVE:
             self._save(after=action)
-        elif choice == qt.QMessageBox.StandardButton.Discard:
+        elif choice == DISCARD:
             action()
 
     def _navigate(self, direction):
