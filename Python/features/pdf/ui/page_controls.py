@@ -102,6 +102,10 @@ class ZoomControls(QWidget):
         self.sync()
 
     def factor(self):
+        # While easing, the level shown is the one the zoom is heading to.
+        target = getattr(self.view, 'zoom_target', None)
+        if target is not None:
+            return target()
         if self.view.zoomMode() == QPdfView.ZoomMode.Custom:
             return self.view.zoomFactor()
         fitted = getattr(self.view, 'fitted_factor', None)
@@ -119,8 +123,7 @@ class ZoomControls(QWidget):
 
     def step(self, direction):
         # Repeated presses step on from where the easing is heading.
-        target = getattr(self.view, 'zoom_target', None)
-        current = target() if target else self.factor()
+        current = self.factor()
         steps = [s for s in ZOOM_STEPS if (s > current + 1e-3 if direction > 0 else s < current - 1e-3)]
         if steps:
             self.zoom(steps[0] if direction > 0 else steps[-1])
