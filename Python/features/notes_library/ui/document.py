@@ -369,6 +369,8 @@ class DocumentPresentation:
         self.save_action.setShortcut(qt.QKeySequence.StandardKey.Save)
         self.save_action.triggered.connect(self.save_current_document)
         self.addAction(self.save_action)
+        from .autosave import LibraryAutoSave
+        self.autosave = LibraryAutoSave(self)
         self.progress = OperationProgress(self)
         self.progress.completed.connect(self.completed)
         self.operation_footer = qt.QWidget()
@@ -564,6 +566,11 @@ class DocumentPresentation:
         if self.text_document is not None and self.document_stack.currentWidget() is self.text_document:
             return self.text_document.can_leave()
         if self.canvas is None or self.document_stack.currentWidget() is not self.canvas:
+            from .autosave import autosaves, unsaved
+            if autosaves(self) and unsaved(self):
+                # Like every library document here: save, then carry on (resume_after_save).
+                self.viewer.save_document()
+                return False
             return self.viewer.can_close()
         if self.canvas.busy:
             return False
@@ -650,6 +657,8 @@ class DocumentPresentation:
             self.operation_footer.layout().addWidget(self.text_document.status, 1)
             self.document_stack.addWidget(self.text_document)
         self.text_document.load(resource, snapshot, writable=self.library.writable)
+        from .autosave import autosaves
+        self.text_document.save_button.setVisible(not autosaves(self))
         self.document_stack.setCurrentWidget(self.text_document)
         self.save_drawing.hide()
 
@@ -768,7 +777,9 @@ class DocumentPresentation:
             self.canvas.dispose()
         self.canvas.open_resource(document)
         self.document_stack.setCurrentWidget(self.canvas)
-        self.save_drawing.setVisible(True)
+        # Library notebooks save themselves; Save shows only where they cannot.
+        from .autosave import autosaves
+        self.save_drawing.setVisible(not (autosaves(self) and document.can_autosave))
         self.save_drawing.setEnabled(document.writable)
 
 

@@ -86,9 +86,11 @@ class LibraryTextEditor(qt.QWidget):
     def save(self):
         if self.resource is None or self.busy or not self.writable:
             return False
-        data = self.snapshot.encode(self.editor.toPlainText())
+        text = self.editor.toPlainText()
+        data = self.snapshot.encode(text)
         resource, path = self.resource, self.snapshot.path
-        self.editor.setReadOnly(True)
+        # Typing continues during the write; only the saved text counts as saved.
+        self.saving_text = text
         self.save_button.setEnabled(False)
         def write(report, cancelled):
             resource.save(data, cancelled=cancelled)
@@ -99,11 +101,11 @@ class LibraryTextEditor(qt.QWidget):
     def completed(self, snapshot, error):
         self.operation.hide()
         if self.resource is not None:
-            self.editor.setReadOnly(not self.writable)
             self.save_button.setEnabled(self.writable)
             if not error:
                 self.snapshot = snapshot
-                self.editor.document().setModified(False)
+                if self.editor.toPlainText() == getattr(self, 'saving_text', None):
+                    self.editor.document().setModified(False)
                 self.update_title()
             self.status.setText(error or 'Saved.')
         self.saved.emit(error)

@@ -35,6 +35,8 @@ const board = window.board = {
         this.folder = options.folder || '';
         this.notes = new Map(Object.entries(options.notes || {}));
         this.trail = options.trail || [];
+        // A board in a library saves itself; Ctrl+S still saves at once.
+        $('save').hidden = !!options.autosaves;
         showTrail(this.trail);
         this.changedNotes = new Map();
         this.theme();

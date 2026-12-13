@@ -154,6 +154,9 @@ class LibraryCanvasEditor(qt.QWidget):
             # Library windows can select a linked file in Files; a board window on its own cannot.
             options["reveals"] = hasattr(self.owner, "show_in_files")
             options["pens"] = desktop_pens().load()
+            # In a library the board saves itself, so its page shows no Save button.
+            from .autosave import autosaves
+            options["autosaves"] = hasattr(self.owner, "document_stack") and autosaves(self.owner)
             page.runJavaScript(
                 script("start", source.projection(), writable, token, False, options), 0, started
             )

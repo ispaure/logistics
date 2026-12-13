@@ -962,6 +962,10 @@ class NotesLibraryDesktopTests(QtTestCase):
             window.viewer.set_editing(True)
             window.viewer.set_edit_mode('source')
             window.viewer.editor.insertPlainText('Saved draft ')
+            # Storage that cannot autosave asks before leaving.
+            no_autosave = patch('features.notes_library.ui.autosave.autosaves', return_value=False)
+            no_autosave.start()
+            self.addCleanup(no_autosave.stop)
             with patch.object(qt.QMessageBox, 'warning', return_value=qt.QMessageBox.StandardButton.Save) as prompt:
                 window.open_note('Other.md')
                 self.wait_until(lambda: not window.progress.busy)
@@ -981,6 +985,47 @@ class NotesLibraryDesktopTests(QtTestCase):
             self.assertEqual(window.history[window.index], 'Other.md')
             window.close()
 
+    def test_library_notes_and_text_save_themselves(self):
+        from features.notes_library.ui import autosave
+        with self.temporary_directory() as directory:
+            root = Path(directory)
+            (root / 'Home.md').write_text('# Home')
+            (root / 'Other.md').write_text('# Other')
+            (root / 'script.py').write_text('print(1)\n')
+            window = self.open_library(root)
+            window.open_note('Home.md')
+            self.wait_until(lambda: not window.progress.busy)
+            window.viewer.set_editing(True)
+            window.viewer.set_edit_mode('source')
+            window.viewer.editor.insertPlainText('Kept ')
+            window.autosave.check()
+            self.assertTrue(window.viewer.is_modified, 'Nothing saves while input is recent')
+            with patch.object(autosave, 'QUIET_MS', 0):
+                window.autosave.check()
+            self.wait_until(lambda: not window.document_saving)
+            self.assertIn('Kept', (root / 'Home.md').read_text())
+            self.assertFalse(window.viewer.is_modified)
+            # Leaving with fresh changes saves without asking.
+            window.viewer.editor.insertPlainText('Left ')
+            with patch.object(qt.QMessageBox, 'warning') as prompt:
+                window.open_note('Other.md')
+                self.wait_until(lambda: not window.progress.busy and window.history[window.index] == 'Other.md')
+            prompt.assert_not_called()
+            self.assertIn('Left', (root / 'Home.md').read_text())
+            window.open_note('script.py')
+            self.wait_until(lambda: not window.progress.busy)
+            text = window.text_document
+            self.assertFalse(text.save_button.isVisible())
+            text.editor.insertPlainText('# edited\n')
+            with patch.object(autosave, 'QUIET_MS', 0):
+                window.autosave.check()
+            self.assertFalse(text.editor.isReadOnly(), 'Typing goes on while the file is written')
+            text.editor.insertPlainText('# during\n')
+            self.wait_until(lambda: not text.busy)
+            self.assertIn('# edited', (root / 'script.py').read_text())
+            self.assertTrue(text.dirty, 'Text typed during the write still needs saving')
+            window.close()
+
     def test_save_before_move_continues_for_markdown_and_drawing(self):
         from features.notebooks.notebook import Notebook
         with self.temporary_directory() as directory:
@@ -993,10 +1038,11 @@ class NotesLibraryDesktopTests(QtTestCase):
             window.viewer.set_editing(True)
             window.viewer.set_edit_mode('source')
             window.viewer.editor.insertPlainText('Preserved ')
+            # Local storage autosaves: the move saves the note first, without asking.
             with patch.object(qt.QMessageBox, 'warning', return_value=qt.QMessageBox.StandardButton.Save) as prompt:
                 window.move_entry('Home.md', 'Moved.md')
                 self.wait_until(lambda: not window.progress.busy)
-                self.assertEqual(prompt.call_count, 1)
+                self.assertEqual(prompt.call_count, 0)
             self.assertFalse((root / 'Home.md').exists())
             self.assertIn('Preserved', (root / 'Moved.md').read_text())
             window.open_note('Drawing.rmdoc')
@@ -1512,9 +1558,13 @@ class NotesLibraryDesktopTests(QtTestCase):
             self.assertEqual(document_location(window), (root / 'Drawing.rmdoc', provider))
             window.canvas.perform({'op': 'add-page'})
             self.assertTrue(window.canvas.document.dirty)
-            self.assertTrue(window.save_drawing.isVisible())
-            window.save_drawing.click()
-            self.wait_until(lambda: not window.canvas.busy)
+            # Library notebooks on local storage save themselves: no Save button,
+            # and the change is written once input has paused.
+            self.assertFalse(window.save_drawing.isVisible())
+            from features.notes_library.ui import autosave
+            with patch.object(autosave, 'QUIET_MS', 0):
+                window.autosave.check()
+            self.wait_until(lambda: not window.canvas.busy and not window.canvas.document.dirty)
             self.assertEqual(len(Notebook.read((root / 'Drawing.rmdoc').read_bytes()).pages), 2)
             window.canvas.perform({'op': 'add-page'})
             with patch.object(qt.QMessageBox, 'question') as prompt:
@@ -1589,6 +1639,10 @@ class NotesLibraryDesktopTests(QtTestCase):
                 self.assertIn('Edited locally.', (root / 'Home.md').read_text(), window.viewer.status.text())
                 self.assertFalse(window.viewer.is_modified)
                 window.viewer.editor.insertPlainText('Unsaved ')
+                # The prompt path, as on storage that cannot autosave.
+                no_autosave = patch('features.notes_library.ui.autosave.autosaves', return_value=False)
+                no_autosave.start()
+                self.addCleanup(no_autosave.stop)
                 with patch.object(qt.QMessageBox, 'warning', return_value=qt.QMessageBox.StandardButton.Cancel):
                     window.open_note('Nested/Next.md')
                     self.assertFalse(window.progress.busy)
