@@ -339,17 +339,20 @@ class ChatUI(ChatSettingsPanel):
             self.render_chat_workspace()
 
     def show_chat_actions(self, widget=None, **kwargs):
-        box = toga.Box(children=[
-            toga.Button('Back to conversation', on_press=self.show_chat, style=Pack(height=48)),
-            toga.Button('New conversation', on_press=self.new_chat_from_actions, style=Pack(height=48)),
-            toga.Button('Export conversation…', on_press=self.export_chat, style=Pack(height=48)),
-            toga.Button('Model & server settings', on_press=self.show_chat_configuration, style=Pack(height=48))],
-            style=Pack(direction=COLUMN, margin=12))
-        self.show_view(box, destination='chat', route='chat-actions', title='Conversation')
+        """Fallback page for hosts without native menus: the ⋯ menu's own commands.
 
-    def new_chat_from_actions(self, widget=None, **kwargs):
-        self.new_chat()
-        self.show_chat()
+        Phones show these in the top bar's native menu. Each command returns to the
+        conversation first, as it would when chosen from that menu.
+        """
+        def command(target):
+            def press(widget=None, **kwargs):
+                self.show_chat()
+                self.chat_actions.invoke(target)
+            return press
+        box = toga.Box(children=[toga.Button(title, on_press=command(callback), style=Pack(height=48))
+                                 for title, callback in self.chat_actions.actions],
+                       style=Pack(direction=COLUMN, margin=12))
+        self.show_view(box, destination='chat', route='chat-actions', title='Conversation')
 
     def invoke_chat_action(self, callback):
         if self.state.busy or not self.active_host:

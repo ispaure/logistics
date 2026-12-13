@@ -227,6 +227,10 @@ class ProviderUI(FilesUI):
             toga.Button('Back to reader', on_press=self.resume_crypt, style=Pack(height=44)),
             toga.Button('Discard changes and close', on_press=self.discard_crypt, style=Pack(height=44))])
         self.crypt_metadata_view = toga.ScrollContainer(horizontal=False, content=toga.Box(children=children, style=Pack(direction=COLUMN, margin=12)), style=Pack(flex=1))
+        # Like the other metadata forms: Save and Back go to the iOS top bar. Cancel
+        # request and Discard stay in the body as deliberate decision choices.
+        from .ios_toolbar import prepare_form
+        prepare_form(self.crypt_metadata_view, primary='Save encrypted metadata', back='Back to reader')
         self.show_view(self.crypt_metadata_view)
 
     async def save_crypt_metadata(self, widget=None, **kwargs):

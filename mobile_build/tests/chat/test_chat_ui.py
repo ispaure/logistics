@@ -670,6 +670,20 @@ class ChatUITests(unittest.TestCase):
         app.set_chat_busy(False)
         app.cloud_busy = False
 
+    def test_actions_fallback_page_lists_the_menu_commands_and_returns_to_chat(self):
+        import toga
+        app = self.app
+        with patch.object(app, 'show_view') as show_view:
+            app.show_chat_actions()
+        page = show_view.call_args.args[0]
+        self.assertEqual([button.text for button in page.children if isinstance(button, toga.Button)],
+                         [title for title, _ in app.chat_actions.actions])
+        key = app.chat_current['id']
+        with patch.object(app, 'show_chat') as show_chat:
+            page.children[0].on_press()
+        show_chat.assert_called_once()
+        self.assertNotEqual(app.chat_current['id'], key)
+
     def test_transcript_updates_coalesce_and_use_the_latest_conversation(self):
         app = self.app
         app.preferences.values.update(font_size='12', markdown_font_size='24')

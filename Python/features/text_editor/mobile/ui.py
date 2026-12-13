@@ -62,6 +62,9 @@ class TextEditorView:
             style=Pack(flex=1, height=48))
         self.status = toga.Label('', style=Pack(font_size=12, margin_top=4))
         self.recovery_notice = toga.Label('', style=Pack(font_size=12))
+        # Import/Export are commands in the shared ⋯ menu (action_items below). These two
+        # buttons are never mounted: managed_documents uses them as busy flags only.
+        # "Save a copy…" is a body button on purpose: it is the recovery choice after a conflict.
         self.import_button = toga.Button('Import…', on_press=app.import_document, style=Pack(flex=1, height=48))
         self.save_button = icon_button('save', 'Save document', on_press=app.save_document)
         self.export_button = toga.Button('Export…', on_press=app.export_document, style=Pack(flex=1, height=48))

@@ -173,7 +173,11 @@ class PDFReaderCanvas(toga.Box):
 
 
 class PDFTools:
-    """The page bar, always shown, and contents and search in a panel on request."""
+    """The page bar, always shown, and contents and search in a panel on request.
+
+    The host turns ``button`` into the top bar's Find icon (and lists "Pages and
+    search" in the ⋯ menu); the text label is only for hosts that leave it plain.
+    """
     def __init__(self, controls, *, page_bar=None):
         from toga.style import Pack
         from toga.style.pack import CENTER, COLUMN, ROW
@@ -190,14 +194,19 @@ class PDFTools:
             self.close()
         else:
             self.widget.add(self.panel)
-            self.button.text = 'Hide pages & search'
+            self._label('Hide pages & search')
         self.refresh_control()
 
     def close(self):
         if self.panel in self.widget.children:
             self.widget.remove(self.panel)
-        self.button.text = 'Pages & search'
+        self._label('Pages & search')
         self.refresh_control()
+
+    def _label(self, text):
+        # An icon button keeps its symbol; the host renames it in refresh_control.
+        if getattr(self.button, 'control_icon', None) is None:
+            self.button.text = text
 
     def refresh_control(self):
         callback = getattr(self, 'on_state_change', None)

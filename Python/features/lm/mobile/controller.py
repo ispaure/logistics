@@ -96,7 +96,6 @@ class ChatController(ChatUI):
         "sync_chat_appearance",
         "set_chat_status",
         "show_chat_actions",
-        "new_chat_from_actions",
         "invoke_chat_action",
         "show_chat_messages",
         "show_chat_configuration",
