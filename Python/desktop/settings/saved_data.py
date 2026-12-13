@@ -231,10 +231,18 @@ class SavedDataPanel(qt.QWidget):
         self._worker = worker
 
     def wait_for_counts(self, timeout=10000):
-        """Block until the latest count is shown (tests and closing)."""
+        """Block until every count has stopped and the latest is shown (tests and closing).
+
+        Earlier counts still running keep files such as the index open, which
+        Windows will not let anything delete.
+        """
+        workers = set(_workers)
         worker = getattr(self, '_worker', None)
         if worker is not None:
+            workers.add(worker)
+        for worker in workers:
             worker.wait(timeout)
+        if workers:
             qt.QCoreApplication.sendPostedEvents()
             qt.QCoreApplication.processEvents()
 

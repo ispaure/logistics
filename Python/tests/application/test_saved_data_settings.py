@@ -32,14 +32,22 @@ class SavedDataSettingsTests(QtTestCase):
         cipher = type('Cipher', (), dict(transform=lambda self, value, decode=False: value))()
         data.Location(data.LOCALCRYPT, crypt / ('c' * 64), 'Vault', cipher=cipher, connection=crypt).write('graph.z', b'x')
         self.database = self.base / 'index.sqlite3'
-        with sqlite3.connect(self.database) as connection:
-            connection.execute('CREATE TABLE roots (root TEXT, recursive INTEGER, completed INTEGER, building INTEGER)')
-            connection.executemany('INSERT INTO roots VALUES (?, 1, 1, NULL)', [('/Volumes/Photos',), ('/Users/me',)])
+        connection = sqlite3.connect(self.database)
+        try:
+            with connection:
+                connection.execute('CREATE TABLE roots (root TEXT, recursive INTEGER, completed INTEGER, '
+                                   'building INTEGER)')
+                connection.executemany('INSERT INTO roots VALUES (?, 1, 1, NULL)',
+                                       [('/Volumes/Photos',), ('/Users/me',)])
+        finally:
+            connection.close()
         self.history = self.base / 'history'
         self.history.mkdir()
         from desktop.settings.saved_data import SavedDataPanel
         self.panel = SavedDataPanel(root=self.root, database=self.database, history_root=self.history)
         self.addCleanup(self.panel.deleteLater)
+        # A count still reading the index would keep it open on Windows.
+        self.addCleanup(self.panel.wait_for_counts)
         self.answer = self.enterContext(patch.object(qt.QMessageBox, 'question',
                                                      return_value=qt.QMessageBox.StandardButton.Yes))
 
