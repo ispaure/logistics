@@ -42,7 +42,9 @@ and mobile:
    - Desktop ⋯: the editor's File commands, then the Files tree's Rename, Move
      To, Copy To, reveal and Delete for this file (`DocumentPresentation.fill_document_menu`,
      `LibraryPanels.add_entry_actions`). On Markdown, the viewer's own row is this
-     row, and Links stays at its far end beside the pane it opens.
+     row, and Links stays at its far end beside the pane it opens. While editing,
+     the viewer's properties commands (Add property, Edit YAML) join this ⋯ in
+     place of its own "…" button, so the row has one ⋯.
    - Mobile: `secondary` in `features/notes_library/mobile/notes_library.py` with
      **Note actions**.
 3. **Document row.** The controls of that document type:
