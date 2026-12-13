@@ -184,6 +184,9 @@ class DesktopKanbanTests(QtTestCase):
                 idle()
                 self.assertFalse(owner.open_note.called)
                 # Ctrl/⌘+Z undoes it.
+                # Undo becomes available when the saved board comes back; a slow
+                # runner can still be on the previous model right after saving.
+                eventually("!document.getElementById('undo').hidden")
                 js("document.dispatchEvent(new KeyboardEvent('keydown',{key:'z',ctrlKey:true,bubbles:true}))")
                 self.wait_until(lambda: "- [x] First [[Spec" in saved(), timeout=12)
                 idle()
