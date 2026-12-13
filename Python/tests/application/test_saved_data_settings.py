@@ -25,20 +25,30 @@ from services import location_data as data
 class SavedDataSettingsTests(QtTestCase):
     def setUp(self):
         super().setUp()
-        self.base = Path(self.enterContext(self.temporary_directory()))
+        self.base = Path(self.enterContext(self.temporary_directory())).resolve()
+        self.home = self.base / 'home'
+        self.shares = self.base / 'Server' / 'Local'
+        notes = self.home / 'Notes'
+        comics = self.shares / 'Books' / 'Comics'
+        for folder in (notes, comics, self.base / 'scratch' / 'other'):
+            folder.mkdir(parents=True)
+        self.enterContext(patch.object(Path, 'home', return_value=self.home))
+        self.enterContext(patch('services.location_cache.file_index.synced_root', return_value=self.shares))
         self.root = self.base / data.FOLDER
-        data.Location(data.LOCAL, self.root / data.LOCAL / ('a' * 64), '/Users/me/Notes').write('graph.z', b'1' * 2048)
+        data.Location(data.LOCAL, self.root / data.LOCAL / ('a' * 64), str(notes)).write('graph.z', b'1' * 2048)
+        data.Location(data.LOCAL, self.root / data.LOCAL / ('f' * 64), str(comics)).write('graph.z', b'2')
         crypt = self.root / data.LOCALCRYPT / ('b' * 64)
         cipher = type('Cipher', (), dict(transform=lambda self, value, decode=False: value))()
         data.Location(data.LOCALCRYPT, crypt / ('c' * 64), 'Vault', cipher=cipher, connection=crypt).write('graph.z', b'x')
+        self.gone = self.base / 'scratch' / 'tmp-gone'
+        self.roots = ['/', str(self.home), str(notes), str(comics), '/Volumes/Photos', str(self.gone)]
         self.database = self.base / 'index.sqlite3'
         connection = sqlite3.connect(self.database)
         try:
             with connection:
                 connection.execute('CREATE TABLE roots (root TEXT, recursive INTEGER, completed INTEGER, '
                                    'building INTEGER)')
-                connection.executemany('INSERT INTO roots VALUES (?, 1, 1, NULL)',
-                                       [('/Volumes/Photos',), ('/Users/me',)])
+                connection.executemany('INSERT INTO roots VALUES (?, 1, 1, NULL)', [(root,) for root in self.roots])
         finally:
             connection.close()
         self.history = self.base / 'history'
@@ -58,59 +68,109 @@ class SavedDataSettingsTests(QtTestCase):
                                                 for j in range(tree.topLevelItem(i).childCount())])
                 for i in range(tree.topLevelItemCount())]
 
-    def select(self, label):
-        self.panel.wait_for_counts()
-        tree = self.panel.locations
-        tree.clearSelection()
+    def detail(self):
+        tree = self.panel.detail
+        return {tree.topLevelItem(i).text(0): [tree.topLevelItem(i).child(j).text(0)
+                                               for j in range(tree.topLevelItem(i).childCount())]
+                for i in range(tree.topLevelItemCount())}
+
+    def tick(self, labels, group=None):
+        """Tick only these rows (top-level titles or child names) in the detail list."""
+        tree = self.panel.detail
         for i in range(tree.topLevelItemCount()):
-            group = tree.topLevelItem(i)
-            for j in range(group.childCount()):
-                if group.child(j).text(0) == label:
-                    group.child(j).setSelected(True)
+            row = tree.topLevelItem(i)
+            if row.childCount():
+                for j in range(row.childCount()):
+                    child = row.child(j)
+                    wanted = child.text(0) in labels or f'{row.text(0)}/{child.text(0)}' in labels
+                    if group is not None and row.text(0) != group:
+                        wanted = False
+                    child.setCheckState(0, qt.Qt.CheckState.Checked if wanted else qt.Qt.CheckState.Unchecked)
+            else:
+                row.setCheckState(0, qt.Qt.CheckState.Checked if row.text(0) in labels else qt.Qt.CheckState.Unchecked)
 
-    def choose(self, **chosen):
-        from desktop.settings import saved_data
-        values = {key for key, value in chosen.items() if value}
-        return patch.object(saved_data.SavedDataPanel, '_choose', return_value=values)
+    def indexed(self):
+        connection = sqlite3.connect(self.database)
+        try:
+            return sorted(row[0] for row in connection.execute('SELECT root FROM roots'))
+        finally:
+            connection.close()
 
-    def test_groups_locations_and_lists_indexed_folders(self):
-        # Indexed folders are locations too: one manager lists every store.
-        self.assertEqual(self.rows(), [('On this device', ['/Users/me', '/Users/me/Notes', '/Volumes/Photos']),
-                                       ('LocalCrypt', ['Vault'])])
-        self.assertEqual(self.panel.locations.topLevelItem(0).child(0).text(1), 'file index')
-        self.assertEqual(self.panel.locations.topLevelItem(0).child(1).text(1), 'graph (2.0 KiB)')
+    def test_locations_are_grouped_like_mobile_and_named_in_plain_words(self):
+        # One row per location, not one per folder: shares and connections
+        # each hold their own graphs and indexed folders.
+        self.assertEqual(self.rows(), [('On this computer', ['This computer', 'Books']), ('LocalCrypt', ['Vault'])])
+        self.assertEqual(self.panel.detail_title.text(), 'This computer', 'The first location is shown')
+        self.assertEqual(self.detail(), {'Saved graphs': ['Notes'],
+                                         'File index': ['Entire disk', 'Home folder', '/Volumes/Photos', 'Notes']})
+        self.panel.select_place('Books')
+        self.assertEqual(self.detail(), {'Saved graphs': ['Comics'], 'File index': ['Comics']})
         self.assertTrue(self.panel.delete_all_index.isEnabled())
-        self.assertFalse(self.panel.delete_selected.isEnabled(), 'Nothing selected')
-        self.assertFalse(self.panel.locations.topLevelItem(0).flags() & qt.Qt.ItemFlag.ItemIsSelectable)
 
-    def test_deletes_one_location_and_all_graphs_after_choosing(self):
-        self.select('Vault')
-        self.assertTrue(self.panel.delete_selected.isEnabled())
-        with patch.object(__import__('desktop.settings.saved_data', fromlist=['x']).SavedDataPanel, '_choose',
-                          return_value=None):
-            self.panel.delete_selected_locations()
-        self.assertEqual(len(data.entries(self.root)), 2, 'Cancelling keeps everything')
-        self.select('Vault')
-        with self.choose(graphs=True):
-            self.panel.delete_selected_locations()
+    def test_folders_that_no_longer_exist_are_hidden_and_pruned_at_launch(self):
+        names = [name for names in self.detail().values() for name in names]
+        self.assertNotIn('scratch/tmp-gone', ' '.join(names))
+        from services.location_cache import LocationCache
+        LocationCache(self.root, self.history, mobile=False, database=self.database).migrate()
+        self.assertNotIn(str(self.gone), self.indexed())
+        # A drive that is only disconnected keeps its index, and so do the
+        # disk and home folders that held the deleted folder.
+        for kept in ('/', str(self.home), '/Volumes/Photos'):
+            self.assertIn(kept, self.indexed())
+
+    def test_deleting_one_indexed_folder_keeps_the_folders_around_it(self):
+        self.panel.select_place('This computer')
+        self.tick({'Notes'}, group='File index')
+        self.panel.delete_checked()
+        self.panel.wait_for_counts()
+        roots = self.indexed()
+        self.assertNotIn(str(self.home / 'Notes'), roots)
+        for kept in ('/', str(self.home)):
+            self.assertIn(kept, roots, 'Forgetting one folder never clears the disk or home index')
+        self.assertEqual(len(data.entries(self.root)), 3, 'Graphs are untouched')
+
+    def test_deletes_one_graph_and_a_whole_connection(self):
+        self.panel.select_place('This computer')
+        self.tick({'Notes'}, group='Saved graphs')
+        self.panel.delete_checked()
+        self.panel.wait_for_counts()
+        self.assertEqual(sorted(entry.label for entry in data.entries(self.root)),
+                         sorted([str(self.shares / 'Books' / 'Comics'), 'Vault']))
+        self.assertIn(str(self.home / 'Notes'), self.indexed())
+        self.panel.select_place('Vault')
+        self.tick({'Saved graphs'})
+        self.panel.delete_checked()
+        self.panel.wait_for_counts()
         self.assertEqual([entry.kind for entry in data.entries(self.root)], [data.LOCAL])
-        self.panel.delete_every_graph()
-        self.assertEqual(data.entries(self.root), [])
-        self.assertEqual(self.rows(), [('On this device', ['/Users/me', '/Volumes/Photos'])], 'The file index stays')
-        self.assertFalse(self.panel.delete_all_graphs.isEnabled())
+        self.assertNotIn('LocalCrypt', [title for title, _ in self.rows()])
 
-    def test_choices_dialog_lists_only_what_a_location_keeps(self):
-        from desktop.settings.saved_data import DeleteChoices
-        item = data.Saved(data.OTHER, 'Drive', None, 0, 0, 3, 1, 2, 0)
-        dialog = DeleteChoices(self.panel, [item])
-        self.addCleanup(dialog.deleteLater)
-        self.assertEqual(list(dialog.boxes), ['positions', 'bookmarks', 'recent'])
-        self.assertFalse(dialog.boxes['bookmarks'].isChecked(), 'Bookmarks are kept unless chosen')
-        for box in dialog.boxes.values():
-            box.setChecked(False)
-        self.assertFalse(dialog.delete.isEnabled())
-        dialog.boxes['recent'].setChecked(True)
-        self.assertEqual(dialog.chosen(), {'recent'})
+    def test_cancelling_keeps_everything(self):
+        self.answer.return_value = qt.QMessageBox.StandardButton.No
+        self.panel.select_place('Vault')
+        self.tick({'Saved graphs'})
+        self.panel.delete_checked()
+        self.assertEqual(len(data.entries(self.root)), 3)
+
+    def test_a_graph_from_an_earlier_version_is_named_plainly(self):
+        folder = self.root / data.LOCAL / ('d' * 64)
+        folder.mkdir(parents=True)
+        (folder / 'graph.z').write_bytes(b'old')
+        self.panel.refresh()
+        self.rows()
+        self.panel.select_place('This computer')
+        self.assertIn('Library from an earlier version', self.detail()['Saved graphs'])
+
+    def test_nothing_starts_ticked_so_one_click_cannot_clear_a_location(self):
+        item = data.Saved(data.OTHER, 'Drive', None, 0, 0, 3, 1, 2, 4)
+        from desktop.settings.saved_data import places
+        place = places([item], [], shares=self.shares)[0]
+        self.panel._show_place(place)
+        tree = self.panel.detail
+        states = {tree.topLevelItem(i).text(0): tree.topLevelItem(i).checkState(0)
+                  for i in range(tree.topLevelItemCount())}
+        self.assertEqual(set(states), {'Reading positions', 'Bookmarks', 'Recent files', 'Favourites'})
+        self.assertEqual(set(states.values()), {qt.Qt.CheckState.Unchecked})
+        self.assertFalse(self.panel.delete_button.isEnabled())
 
     def test_older_and_session_lists_show_only_when_present(self):
         (self.history / 'ReaderPositions').mkdir()
@@ -127,11 +187,14 @@ class SavedDataSettingsTests(QtTestCase):
         self.addCleanup(workspace_visibility().set_show_legacy, False)
         labels = [label for _, children in self.rows() for label in children]
         self.assertIn('From earlier versions', labels)
-        self.select('From earlier versions')
-        self.panel.delete_selected_locations()
+        self.panel.select_place('From earlier versions')
+        self.tick({'From earlier versions'})
+        self.panel.delete_checked()
+        self.panel.wait_for_counts()
         self.assertFalse((self.history / 'ReaderPositions' / ('d' * 64 + '.zip')).exists())
-        self.select('Session-only recent and favourites')
-        self.panel.delete_selected_locations()
+        self.panel.select_place('Session-only recent and favourites')
+        self.tick({'Session-only recent and favourites'})
+        self.panel.delete_checked()
         self.assertFalse(list((self.history / 'DocumentCatalog').glob('*.zip')))
 
     def test_reader_history_controls_live_on_this_page(self):
@@ -139,25 +202,16 @@ class SavedDataSettingsTests(QtTestCase):
         self.assertIsInstance(self.panel.history, ReaderHistoryPanel)
         texts = [button.text() for button in self.panel.history.findChildren(qt.QPushButton)]
         self.assertIn('Clear all saved positions…', texts)
+        self.assertIn('Clear all favourites…', texts)
         self.assertIn('Migrate protected reader history…', texts)
 
-    def test_index_deletes_go_through_the_index_writer(self):
-        with patch('desktop.settings.saved_data.delete_index') as delete:
-            self.select('/Volumes/Photos')
-            with self.choose(file_index=True):
-                self.panel.delete_selected_locations()
-            delete.assert_called_once_with('/Volumes/Photos', self.database)
-            delete.reset_mock()
-            self.panel.delete_every_index()
-            delete.assert_called_once_with(None, self.database)
-
     def test_delete_everything_clears_graphs_index_and_history(self):
-        with patch('desktop.settings.saved_data.delete_index') as delete, \
-                patch('services.documents.history_controls.clear_saved_positions') as positions, \
-                patch('services.documents.history_controls.clear_recent_files') as recent:
+        with patch('services.documents.history_controls.clear_saved_positions') as positions, \
+                patch('services.documents.history_controls.clear_recent_files') as recent, \
+                patch('services.directory_index.cache_for') as index:
             self.panel.delete_everything()
         self.assertEqual(data.entries(self.root), [])
-        delete.assert_called_once_with(None, self.database)
+        index.return_value.__enter__.return_value.clear.assert_called_once_with(None)
         positions.assert_called_once_with(self.history)
         recent.assert_called_once_with(self.history)
         self.assertEqual(self.panel.status.text(), 'All saved data deleted.')
@@ -166,4 +220,4 @@ class SavedDataSettingsTests(QtTestCase):
         with patch('services.location_data.delete_all_graphs', side_effect=OSError('busy')):
             self.panel.delete_every_graph()
         self.assertIn('busy', self.panel.status.text())
-        self.assertEqual(len(data.entries(self.root)), 2)
+        self.assertEqual(len(data.entries(self.root)), 3)

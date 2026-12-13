@@ -194,8 +194,23 @@ once, so a new cache appears on both pages with no page changes:
   (not the listings) and gives each location its share of the database's size by
   listing count. It deletes only that location's rows. Encrypted storage never
   has listings (`supports_device_name_cache`).
-- `desktop/settings/saved_data.FileIndex` (`file_index`) lists each indexed folder
-  as an On this device location and clears it through `DirectoryCache.clear(root)`.
+- `services/location_cache/file_index.FileIndex` (`file_index`, desktop) counts the
+  file index's roots per location: a root inside a synced share
+  (`config.LogisticsConfig().path_remote_local/<share>`) belongs to that share, every
+  other root to This device (shown as **This computer**). Deleting uses
+  `DirectoryCache.forget(roots)`, which removes exactly those roots and keeps scans
+  another root shares. Never use `DirectoryCache.clear(root)` for one folder: it also
+  drops every root above and below it, such as the whole-disk index. The launch
+  migration forgets roots whose folder is gone; a missing folder on a disconnected
+  drive (directly under `/Volumes`, `/media`, `/mnt`, `/run/media`, an absent drive
+  letter, or below an empty mount folder) is kept. Pages hide gone roots until then.
+
+The desktop page groups `summary()` rows into places (`saved_data.places`): This
+computer, each synced share and each connection. A desktop library graph is saved by
+its folder path and joins the place that folder belongs to, named by `name_of`; a graph
+from an earlier version without a `location.json` is shown as **Library from an
+earlier version** until its library opens again. Choosing a place shows a checkable
+tree of what it keeps; nothing starts ticked.
 
 Counting reads every store, so neither page does it on the UI thread. Mobile
 `saved_data.show` draws the page at once (with a spinner and the last counts, if

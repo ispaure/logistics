@@ -32,12 +32,18 @@ locked.
 
 On desktop, open **Settings → Saved data & caches**:
 
-- **By location** lists each location and what it keeps, including each folder
-  in the file index. Select one or more and choose **Delete selected…**, then tick
-  what to delete: saved graph, reading positions, bookmarks, recent files,
-  favourites, file index or, for LocalCrypt, its encrypted folder listings.
-  Bookmarks and favourites stay unless you tick them. **Delete all graphs…**
-  removes every saved graph, and **Delete entire file index…** the whole index.
+- The list on the left shows each location: **This computer**, each synced
+  share, and each connection. Choose one to see what it keeps: saved graphs
+  (named by their library folder), reading positions, bookmarks, recent files,
+  favourites, its folders in the file index (**Entire disk**, **Home folder** or
+  the folder's path from there) and, for LocalCrypt, its encrypted folder listings.
+  Tick what to delete, a whole kind or single graphs and folders, and choose
+  **Delete…**. Nothing starts ticked. Deleting one folder from the file index keeps
+  the index of the folders around it.
+- Folders that no longer exist are removed from the file index each time
+  Logistics starts. A folder on a drive that is not connected is kept.
+- **All locations**: **Delete all graphs…** removes every saved graph, and
+  **Delete entire file index…** the whole index.
 - **Session-only recent and favourites** appears when session-only connections
   have encrypted lists. Deleting them needs no password.
 - **From earlier versions** appears, with **Settings → Workspaces → Show
@@ -45,8 +51,8 @@ On desktop, open **Settings → Saved data & caches**:
   saved by an earlier version are not sorted yet. Logistics sorts ordinary reading history into This device when it
   starts; encrypted data is sorted when you next open those documents or browse
   that connection. Select the row to delete what is left.
-- **Reading history for every location** clears all saved positions or all recent
-  files at once, migrates protected history after a password change, and manages
+- **Reading history for every location** clears all saved positions, all recent
+  files or all favourites at once, migrates protected history after a password change, and manages
   Notes Library playlists. See [reader history and saved positions](reader-history.md).
 - **Delete all saved data…** removes graphs, the file index, saved positions and
   recent files. Settings, bookmarks, favourites, playlists and credentials are kept.

@@ -1,4 +1,10 @@
-"""Saved data & caches: review and delete what Logistics keeps, per location."""
+"""Saved data & caches: review and delete what Logistics keeps, per location.
+
+Like the mobile page, locations are listed first (this computer, each synced
+share, each connection) and choosing one shows what it keeps. Library graphs
+and indexed folders are named for the folder they belong to, so the page is
+never one long list of paths.
+"""
 
 # AUTHORSHIP INFORMATION
 
@@ -9,105 +15,106 @@ __maintainer__ = "Marc-André Voyer"
 __email__ = "marcandre.voyer@gmail.com"
 __status__ = "Production"
 
+from dataclasses import dataclass, field
+import os
 from pathlib import Path
-import sqlite3
 
 from shiboken6 import isValid
 
 from commonUtils.filesystem import format_size
 from commonUtils.ui import pyside as qt
 from services import location_data
-from services.location_cache import DESKTOP, LocationCache, Store, register
+from services.location_cache import LocationCache
+from services.location_cache import file_index
+from services.location_cache.file_index import FileIndex, THIS_COMPUTER, name_of, place_of
 
 INTRO = ('Logistics saves library graphs, a file index and reading history so locations open faster. '
-         'Deleting them never changes your files. Locked locations can be cleared without their password.')
+         'Choose a location to see what it keeps. Deleting never changes your files, and locked '
+         'locations can be cleared without their password.')
 
 SESSION, OLDER = 'session-lists', 'older'
+GROUP_TITLES = {location_data.LOCAL: 'On this computer', location_data.LOCALCRYPT: 'LocalCrypt',
+                location_data.OTHER: 'Other locations'}
+UNKNOWN_GRAPH = 'Library from an earlier version'
 _workers = set()
+_ROLE = qt.Qt.ItemDataRole.UserRole
 
 
-def indexed_folders(database=None):
-    """Folders with a saved file index, read without taking the writer lock."""
-    from commonUtils.filesystem.index import directory_index_path
-    path = Path(database) if database is not None else directory_index_path()
-    if not path.is_file():
-        return []
-    try:
-        connection = sqlite3.connect(f'file:{path}?mode=ro', uri=True, timeout=2)
-        try:
-            rows = connection.execute('SELECT DISTINCT root FROM roots ORDER BY root').fetchall()
-        finally:
-            connection.close()
-    except sqlite3.Error:
-        return []
-    return [row[0] for row in rows]
+@dataclass
+class Place:
+    """One location as the page shows it, with every saved item that belongs to it."""
+    key: object
+    kind: str
+    title: str
+    subtitle: str = ''
+    items: list = field(default_factory=list)      # location_data.Saved rows for this place
+    graphs: list = field(default_factory=list)     # (Saved, name, path or None)
+    folders: list = field(default_factory=list)    # (indexed folder path, plain name)
+    extra: str = ''                                # session lists / earlier versions
+
+    def count(self, key):
+        if key == 'graphs':
+            return len(self.graphs) + sum(item.graphs for item in self.items)
+        if key == FileIndex.key:
+            return len(self.folders)
+        return sum(item.count(key) for item in self.items)
+
+    def size(self):
+        return sum(item.size for item in self.items) + sum(item.size for item, _, _ in self.graphs)
 
 
-def delete_index(folder=None, database=None):
-    """Delete one folder's saved index, or every folder's when folder is None."""
-    from services.directory_index import cache_for
-    with cache_for(database) as cache:
-        cache.clear(folder)
+def _graph_only(item):
+    """A desktop library graph is saved by its folder path; history lives in This device."""
+    return (item.kind == location_data.LOCAL and item.label != location_data.DEVICE_LABEL
+            and item.graph_folders and not (item.positions or item.bookmarks or item.recent
+                                            or item.favourites or item.extra))
 
 
-class FileIndex(Store):
-    """The desktop file index (search and folder sizes): one entry per indexed folder."""
+def places(saved, folders, *, shares=None, sealed=0, unsorted=None, legacy=False):
+    """Group summary rows into locations: this computer, synced shares, connections."""
+    shares = file_index.synced_root() if shares is None else shares
+    found = {}
 
-    key = 'file_index'
-    title = 'File index'
-    one = many = 'file index'
-    platforms = (DESKTOP,)
+    def place(kind, label):
+        key = (kind, label)
+        if key not in found:
+            if key == (location_data.LOCAL, location_data.DEVICE_LABEL):
+                found[key] = Place(key, kind, THIS_COMPUTER, 'Files on this computer')
+            elif kind == location_data.LOCAL:
+                found[key] = Place(key, kind, label, 'Synced folder')
+            else:
+                found[key] = Place(key, kind, label, 'LocalCrypt connection' if kind == location_data.LOCALCRYPT
+                                   else 'Connection')
+        return found[key]
 
-    def describe(self, count):
-        return 'file index' if count else ''
-
-    def counts(self, cache):
-        return {(location_data.LOCAL, folder): (1, 0) for folder in indexed_folders(cache.options.get('database'))}
-
-    def delete(self, cache, item):
-        delete_index(item.label, cache.options.get('database'))
-
-    def delete_all(self, cache):
-        delete_index(None, cache.options.get('database'))
-
-
-register(FileIndex())
-
-
-class DeleteChoices(qt.QDialog):
-    """Choose which kinds of saved data to delete for the selected locations."""
-
-    def __init__(self, parent, items, cache=None):
-        super().__init__(parent)
-        self.cache = cache or LocationCache('.', None, mobile=False)
-        self.setWindowTitle('Delete saved data')
-        layout = qt.QVBoxLayout(self)
-        names = ', '.join(item.label for item in items[:3]) + ('…' if len(items) > 3 else '')
-        label = qt.QLabel(f'Delete from {names}:')
-        label.setWordWrap(True)
-        layout.addWidget(label)
-        self.boxes = {}
-        for key, title, kept in self.cache.choices(items):
-            box = qt.QCheckBox(title)
-            # Bookmarks and favourites are your own choices: kept unless ticked.
-            box.setChecked(not kept)
-            box.toggled.connect(self._update)
-            self.boxes[key] = box
-            layout.addWidget(box)
-        layout.addWidget(qt.QLabel('Your files are not changed.'))
-        buttons = qt.QDialogButtonBox(qt.QDialogButtonBox.StandardButton.Cancel)
-        self.delete = buttons.addButton('Delete', qt.QDialogButtonBox.ButtonRole.DestructiveRole)
-        self.delete.clicked.connect(self.accept)
-        buttons.rejected.connect(self.reject)
-        layout.addWidget(buttons)
-        self._update()
-
-    def _update(self):
-        self.delete.setEnabled(any(box.isChecked() for box in self.boxes.values()))
-
-    def chosen(self):
-        """The ticked store keys."""
-        return {key for key, box in self.boxes.items() if box.isChecked()}
+    for item in saved:
+        if not legacy and item.label.casefold().startswith('legacy'):
+            continue
+        if _graph_only(item):
+            path = item.label if os.path.isabs(item.label) else None
+            target = place(*place_of(path, shares)) if path else place(location_data.LOCAL, location_data.DEVICE_LABEL)
+            target.graphs.append((item, name_of(path, shares) if path else UNKNOWN_GRAPH, path))
+            continue
+        place(item.kind, item.label).items.append(item)
+    for root in folders:
+        place(*place_of(root, shares)).folders.append((root, name_of(root, shares)))
+    order = {kind: index for index, kind in enumerate(location_data.KINDS)}
+    result = sorted(found.values(), key=lambda value: (order[value.kind], value.title != THIS_COMPUTER,
+                                                        value.title.casefold()))
+    for value in result:
+        value.graphs.sort(key=lambda graph: graph[1].casefold())
+        value.folders.sort(key=lambda folder: (folder[1] != 'Entire disk', folder[1] != 'Home folder',
+                                               folder[1].casefold()))
+    if sealed:
+        result.append(Place(SESSION, location_data.OTHER, 'Session-only recent and favourites',
+                            extra=f'{sealed} encrypted list(s)'))
+    history, index = unsorted or ([], [])
+    if history or index:
+        result.append(Place(OLDER, location_data.OTHER, 'From earlier versions',
+                            extra=location_data.describe_unsorted(history, index)))
+    return [value for value in result if value.extra or any(
+        value.count(key) for key in ('graphs', FileIndex.key, *location_data._BUILT_IN))
+        or any(item.extra for item in value.items)]
 
 
 class SavedDataPanel(qt.QWidget):
@@ -116,7 +123,7 @@ class SavedDataPanel(qt.QWidget):
         self.root = Path(root) if root is not None else location_data.default_root()
         self.database = database
         self.history_root = history_root
-        self.items = {}
+        self.places = []
         # Earlier-version data follows Workspaces → Show Legacy.
         from .workspaces import workspace_visibility
         workspace_visibility().changed.connect(self.refresh)
@@ -130,38 +137,57 @@ class SavedDataPanel(qt.QWidget):
         intro.setWordWrap(True)
         layout.addWidget(intro)
 
-        layout.addWidget(self._heading('By location'))
+        splitter = qt.QSplitter(qt.Qt.Orientation.Horizontal)
         self.locations = qt.QTreeWidget()
-        self.locations.setHeaderLabels(['Location', 'Saved'])
-        self.locations.setSelectionMode(qt.QAbstractItemView.SelectionMode.ExtendedSelection)
-        self.locations.itemSelectionChanged.connect(self._selection)
-        layout.addWidget(self.locations, 2)
+        self.locations.setHeaderHidden(True)
+        self.locations.setSelectionMode(qt.QAbstractItemView.SelectionMode.SingleSelection)
+        self.locations.itemSelectionChanged.connect(self._show_selected)
+        splitter.addWidget(self.locations)
+        detail = qt.QWidget()
+        detail_layout = qt.QVBoxLayout(detail)
+        detail_layout.setContentsMargins(8, 0, 0, 0)
+        self.detail_title = qt.QLabel('')
+        font = self.detail_title.font()
+        font.setBold(True)
+        self.detail_title.setFont(font)
+        detail_layout.addWidget(self.detail_title)
+        self.detail_note = qt.QLabel('Choose a location to see what it keeps.')
+        self.detail_note.setWordWrap(True)
+        detail_layout.addWidget(self.detail_note)
+        self.detail = qt.QTreeWidget()
+        self.detail.setHeaderHidden(True)
+        self.detail.setColumnCount(2)
+        self.detail.itemChanged.connect(self._checked)
+        detail_layout.addWidget(self.detail, 1)
+        self.delete_button = qt.QPushButton('Delete…')
+        self.delete_button.clicked.connect(self.delete_checked)
+        detail_layout.addWidget(self.delete_button, 0, qt.Qt.AlignmentFlag.AlignLeft)
+        detail_layout.addWidget(qt.QLabel('Your files are not changed.'))
+        splitter.addWidget(detail)
+        splitter.setStretchFactor(0, 2)
+        splitter.setStretchFactor(1, 3)
+        layout.addWidget(splitter, 2)
+
+        layout.addWidget(self._heading('All locations'))
         row = qt.QHBoxLayout()
-        self.delete_selected = qt.QPushButton('Delete selected…')
-        self.delete_selected.clicked.connect(self.delete_selected_locations)
         self.delete_all_graphs = qt.QPushButton('Delete all graphs…')
         self.delete_all_graphs.clicked.connect(self.delete_every_graph)
         self.delete_all_index = qt.QPushButton('Delete entire file index…')
         self.delete_all_index.clicked.connect(self.delete_every_index)
-        row.addWidget(self.delete_selected)
-        row.addWidget(self.delete_all_graphs)
-        row.addWidget(self.delete_all_index)
+        everything = qt.QPushButton('Delete all saved data…')
+        everything.clicked.connect(self.delete_everything)
+        for button in (self.delete_all_graphs, self.delete_all_index, everything):
+            row.addWidget(button)
         row.addStretch()
         layout.addLayout(row)
-
-        layout.addWidget(self._heading('Reading history for every location'))
         from .reader_history import ReaderHistoryPanel
         self.history = ReaderHistoryPanel(self)
         self.history.layout().setContentsMargins(0, 0, 0, 0)
         layout.addWidget(self.history)
-
-        layout.addSpacing(12)
-        everything = qt.QPushButton('Delete all saved data…')
-        everything.clicked.connect(self.delete_everything)
-        layout.addWidget(everything, 0, qt.Qt.AlignmentFlag.AlignLeft)
         self.status = qt.QLabel('')
         self.status.setWordWrap(True)
         layout.addWidget(self.status)
+        self._show_place(None)
         self.refresh()
 
     @staticmethod
@@ -182,17 +208,7 @@ class SavedDataPanel(qt.QWidget):
     def cache(self):
         return LocationCache(self.root, self._history_root(), mobile=False, database=self.database)
 
-    def _add(self, groups, kind, label, detail, key):
-        group = groups.get(kind)
-        if group is None:
-            title = location_data.KIND_TITLES.get(kind, kind)
-            group = groups[kind] = qt.QTreeWidgetItem([title, ''])
-            group.setFlags(group.flags() & ~qt.Qt.ItemFlag.ItemIsSelectable)
-            self.locations.addTopLevelItem(group)
-        item = qt.QTreeWidgetItem([label, detail])
-        item.setData(0, qt.Qt.ItemDataRole.UserRole, key)
-        group.addChild(item)
-        return item
+    # --- Counting --------------------------------------------------------------------------------------------------
 
     def refresh(self):
         """Count every store on a worker thread; the list fills in when it is done."""
@@ -200,19 +216,21 @@ class SavedDataPanel(qt.QWidget):
         from .workspaces import workspace_visibility
         legacy = workspace_visibility().show_legacy
         cache, history_root = self.cache(), self._history_root()
+        selected = self._selected_place()
+        selected = selected.key if selected is not None else None
 
         def gather():
-            return dict(saved=cache.summary(),
-                        sealed=location_data.session_list_files(history_root, mobile=False),
-                        unsorted=cache.unsorted() if legacy else ([], []))
+            store = cache.store(FileIndex.key)
+            return places(cache.summary(fresh=True), store.folders(cache) if store is not None else [],
+                          sealed=len(location_data.session_list_files(history_root, mobile=False)),
+                          unsorted=cache.unsorted() if legacy else ([], []), legacy=legacy)
         self._generation = getattr(self, '_generation', 0) + 1
         generation = self._generation
-        if not self.items:
+        if not self.places:
             self.locations.clear()
-            counting = qt.QTreeWidgetItem(['Counting saved data…', ''])
+            counting = qt.QTreeWidgetItem(['Counting saved data…'])
             counting.setFlags(qt.Qt.ItemFlag.NoItemFlags)
             self.locations.addTopLevelItem(counting)
-        self.delete_selected.setEnabled(False)
         worker = ResultWorker(gather)
         _workers.add(worker)  # Kept until done, even if this page closes first.
 
@@ -221,10 +239,9 @@ class SavedDataPanel(qt.QWidget):
             _workers.discard(worker)
             if not isValid(self) or generation != self._generation:
                 return
-            counts = worker.result or dict(saved=[], sealed=[], unsorted=([], []))
             if worker.error:
                 self.status.setText(f'Saved data could not be counted: {worker.error}')
-            self._show_counts(cache, counts, legacy)
+            self._show_places(worker.result or [], selected)
         # Queued: done runs on the UI thread, where the worker object lives.
         worker.finished.connect(done, qt.Qt.ConnectionType.QueuedConnection)
         worker.start()
@@ -246,53 +263,180 @@ class SavedDataPanel(qt.QWidget):
             qt.QCoreApplication.sendPostedEvents()
             qt.QCoreApplication.processEvents()
 
-    def _show_counts(self, cache, counts, legacy):
+    def describe(self, place):
+        """Plain words for what a location keeps: '2 graphs, 3 indexed folders'."""
+        if place.extra:
+            return place.extra
+        cache = self.cache()
+        parts = []
+        for store in cache.stores():
+            count = place.count(store.key)
+            if count:
+                parts.append('1 graph' if store.key == 'graphs' and count == 1
+                             else f'{count:,} graphs' if store.key == 'graphs' else store.describe(count))
+        size = place.size()
+        return ', '.join(parts) + (f' ({format_size(size, binary_units=True)})' if size else '')
+
+    def _show_places(self, found, selected=None):
+        self.locations.blockSignals(True)
         self.locations.clear()
-        self.items = {}
+        self.places = found
         groups = {}
-        saved = counts['saved']
-        for number, item in enumerate(saved):
-            if not legacy and item.label.casefold().startswith('legacy'):
-                continue
-            detail = cache.describe(item)
-            if item.size:
-                detail += f' ({format_size(item.size, binary_units=True)})'
-            self.items[number] = item
-            self._add(groups, item.kind, item.label, detail, number)
-        sealed = counts['sealed']
-        if sealed:
-            self._add(groups, location_data.OTHER, 'Session-only recent and favourites',
-                      f'{len(sealed)} encrypted list(s)', SESSION)
-        # Plain history from earlier versions is sorted at launch. Encrypted
-        # history and index parts stay unsorted until their documents or
-        # connections are opened again; they can still be deleted.
-        history, index = counts['unsorted']
-        if history or index:
-            self._add(groups, location_data.OTHER, 'From earlier versions',
-                      location_data.describe_unsorted(history, index), OLDER)
-        self.locations.expandAll()
-        self.locations.resizeColumnToContents(0)
-        if not groups:
-            empty = qt.QTreeWidgetItem(['No saved data', ''])
+        chosen = None
+        for index, place in enumerate(found):
+            group = groups.get(place.kind)
+            if group is None:
+                group = groups[place.kind] = qt.QTreeWidgetItem([GROUP_TITLES.get(place.kind, place.kind)])
+                group.setFlags(qt.Qt.ItemFlag.ItemIsEnabled)
+                font = group.font(0)
+                font.setBold(True)
+                group.setFont(0, font)
+                self.locations.addTopLevelItem(group)
+            row = qt.QTreeWidgetItem([place.title])
+            row.setToolTip(0, self.describe(place))
+            row.setData(0, _ROLE, index)
+            group.addChild(row)
+            if place.key == selected:
+                chosen = row
+        if not found:
+            empty = qt.QTreeWidgetItem(['No saved data'])
             empty.setFlags(qt.Qt.ItemFlag.NoItemFlags)
             self.locations.addTopLevelItem(empty)
-        self.delete_all_graphs.setEnabled(any(item.graphs for item in saved))
-        self.delete_all_index.setEnabled(any(item.count(FileIndex.key) for item in saved))
-        self._selection()
+        self.locations.expandAll()
+        self.locations.blockSignals(False)
+        if chosen is None and found:
+            chosen = self.locations.topLevelItem(0).child(0)
+        if chosen is not None:
+            chosen.setSelected(True)
+            self.locations.setCurrentItem(chosen)
+        self._show_selected()
+        self.delete_all_graphs.setEnabled(any(place.count('graphs') for place in found))
+        self.delete_all_index.setEnabled(any(place.count(FileIndex.key) for place in found))
 
-    def _selected(self):
-        keys = [item.data(0, qt.Qt.ItemDataRole.UserRole) for item in self.locations.selectedItems()]
-        return [key for key in keys if key is not None]
+    # --- One location ----------------------------------------------------------------------------------------------
 
-    def _selection(self):
-        self.delete_selected.setEnabled(bool(self._selected()))
+    def _selected_place(self):
+        items = self.locations.selectedItems()
+        index = items[0].data(0, _ROLE) if items else None
+        return self.places[index] if isinstance(index, int) and index < len(self.places) else None
+
+    def select_place(self, title):
+        """Select a location by its title (tests and keyboard users)."""
+        self.wait_for_counts()
+        for index in range(self.locations.topLevelItemCount()):
+            group = self.locations.topLevelItem(index)
+            for child in range(group.childCount()):
+                if group.child(child).text(0) == title:
+                    self.locations.clearSelection()
+                    group.child(child).setSelected(True)
+                    return self._selected_place()
+        return None
+
+    def _show_selected(self):
+        self._show_place(self._selected_place())
+
+    def _row(self, parent, text, detail, data, checked):
+        row = qt.QTreeWidgetItem([text, detail])
+        row.setData(0, _ROLE, data)
+        row.setFlags(row.flags() | qt.Qt.ItemFlag.ItemIsUserCheckable)
+        row.setCheckState(0, qt.Qt.CheckState.Checked if checked else qt.Qt.CheckState.Unchecked)
+        if parent is None:
+            self.detail.addTopLevelItem(row)
+        else:
+            parent.addChild(row)
+        return row
+
+    def _show_place(self, place):
+        self.detail.blockSignals(True)
+        self.detail.clear()
+        if place is None:
+            self.detail_title.setText('')
+            self.detail_note.setText('Choose a location to see what it keeps.')
+        else:
+            self.detail_title.setText(place.title)
+            self.detail_note.setText(' · '.join(text for text in (place.subtitle, self.describe(place)) if text))
+            if place.extra:
+                self._row(None, place.title, place.extra, ('all', None), True)
+            for store in self.cache().stores():
+                count = place.count(store.key)
+                if not count:
+                    continue
+                # Nothing starts ticked: a whole-disk index takes hours to rebuild.
+                checked = False
+                if store.key == 'graphs':
+                    parent = self._row(None, 'Saved graphs', f'{count:,}', ('store', 'graphs'), checked)
+                    for item, name, path in place.graphs:
+                        child = self._row(parent, name, format_size(item.size, binary_units=True),
+                                          ('graph', item), checked)
+                        child.setToolTip(0, path or 'Its folder is named again the next time the library opens.')
+                    parent.setFlags(parent.flags() | qt.Qt.ItemFlag.ItemIsAutoTristate)
+                    parent.setExpanded(len(place.graphs) <= 12)
+                elif store.key == FileIndex.key:
+                    parent = self._row(None, 'File index', f'{count:,} folder' + ('' if count == 1 else 's'),
+                                       ('store', FileIndex.key), checked)
+                    for root, name in place.folders:
+                        child = self._row(parent, name, '', ('folder', root), checked)
+                        child.setToolTip(0, root)
+                    parent.setFlags(parent.flags() | qt.Qt.ItemFlag.ItemIsAutoTristate)
+                    parent.setExpanded(len(place.folders) <= 12)
+                else:
+                    self._row(None, store.title, f'{count:,}', ('store', store.key), checked)
+            self.detail.resizeColumnToContents(0)
+        self.detail.blockSignals(False)
+        self._checked()
+
+    def _checked(self, *args):
+        self.delete_button.setEnabled(bool(self._chosen()))
+
+    def _chosen(self):
+        """(store keys, graph items, folders, whole-place) ticked in the detail list."""
+        keys, graphs, folders, whole = set(), [], [], False
+        for index in range(self.detail.topLevelItemCount()):
+            row = self.detail.topLevelItem(index)
+            kind, value = row.data(0, _ROLE)
+            if kind == 'all':
+                whole = whole or row.checkState(0) == qt.Qt.CheckState.Checked
+                continue
+            if row.childCount():
+                for child in range(row.childCount()):
+                    item = row.child(child)
+                    if item.checkState(0) == qt.Qt.CheckState.Checked:
+                        (graphs if item.data(0, _ROLE)[0] == 'graph' else folders).append(item.data(0, _ROLE)[1])
+            elif row.checkState(0) == qt.Qt.CheckState.Checked:
+                keys.add(value)
+        return (keys, graphs, folders, whole) if (keys or graphs or folders or whole) else None
+
+    def delete_checked(self):
+        place, chosen = self._selected_place(), self._chosen()
+        if place is None or chosen is None:
+            return
+        keys, graphs, folders, whole = chosen
+        parts = [self.detail.topLevelItem(index).text(0).lower() for index in range(self.detail.topLevelItemCount())
+                 if self.detail.topLevelItem(index).checkState(0) != qt.Qt.CheckState.Unchecked]
+        if not self._confirm('Delete saved data?',
+                             f'Delete {", ".join(parts)} for {place.title}? No password is needed and your '
+                             'files are not changed.'):
+            return
+        cache, history_root = self.cache(), self._history_root()
+
+        def work():
+            if place.key == SESSION and whole:
+                location_data.delete_session_lists(history_root, mobile=False)
+            if place.key == OLDER and whole:
+                location_data.delete_unsorted(self.root, history_root)
+            for item in place.items:
+                if keys:
+                    cache.delete(item, keys)
+            for item in graphs:
+                cache.delete(item, {'graphs'})
+            if folders:
+                cache.store(FileIndex.key).delete_folders(cache, folders)
+        self._run(work, 'Saved data deleted.')
+
+    # --- Every location ---------------------------------------------------------------------------------------------
 
     def _confirm(self, title, detail):
         return qt.QMessageBox.question(self, title, detail) == qt.QMessageBox.StandardButton.Yes
-
-    def _choose(self, items):
-        dialog = DeleteChoices(self, items, self.cache())
-        return dialog.chosen() if dialog.exec() == qt.QDialog.DialogCode.Accepted else None
 
     def _run(self, work, done):
         try:
@@ -302,31 +446,6 @@ class SavedDataPanel(qt.QWidget):
         else:
             self.status.setText(done)
         self.refresh()
-
-    def delete_selected_locations(self):
-        keys = self._selected()
-        if not keys:
-            return
-        history_root = self._history_root()
-        items = [self.items[key] for key in keys if isinstance(key, int)]
-        work = []
-        if items:
-            chosen = self._choose(items)
-            if chosen is None:
-                return
-            cache = self.cache()
-            work += [lambda item=item: cache.delete(item, chosen) for item in items]
-        extra = [key for key in keys if not isinstance(key, int)]
-        if extra and not self._confirm(
-                'Delete saved data?',
-                'Delete the selected encrypted lists or data from earlier versions? '
-                'No password is needed and your files are kept.'):
-            return
-        if SESSION in extra:
-            work.append(lambda: location_data.delete_session_lists(history_root, mobile=False))
-        if OLDER in extra:
-            work.append(lambda: location_data.delete_unsorted(self.root, history_root))
-        self._run(lambda: [step() for step in work], 'Saved data deleted.')
 
     def delete_every_graph(self):
         if self._confirm('Delete all saved graphs?',
