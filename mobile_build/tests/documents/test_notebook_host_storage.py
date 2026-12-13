@@ -39,6 +39,19 @@ class NotebookHostStorageTests(unittest.TestCase):
         self.assertFalse(panel.document.dirty)
         self.assertEqual(panel.document.resource.read(), before)
 
+    def test_pdf_paper_choice_redraws_pdf_thumbnails(self):
+        from features.pdf.mobile.paper import choose_paper_appearance
+        from mobile.browser_preview import PaperThumbnails, dark_paper_thumbnails
+        self.assertEqual(dark_paper_thumbnails(self.app), PaperThumbnails(notebook=False, pdf=False))
+        with patch('services.mobile_prompts.choose', AsyncMock(return_value='dark')), \
+                patch('services.documents.mobile_notebooks.refresh_notebook_previews') as refresh:
+            self.assertTrue(self.app.loop.run_until_complete(choose_paper_appearance(self.app)))
+        refresh.assert_called_once_with(self.app)
+        self.assertEqual(dark_paper_thumbnails(self.app), PaperThumbnails(notebook=False, pdf=True))
+        with patch('services.mobile_prompts.choose', AsyncMock(return_value='cancel')):
+            self.assertFalse(self.app.loop.run_until_complete(choose_paper_appearance(self.app)))
+        self.assertEqual(self.app.preferences.values['pdf_paper_appearance'], 'dark')
+
     def test_canvas_html_loads_after_host_attachment_on_open_and_reopen(self):
         import toga
         from services.documents.mobile_notebooks import open_notebook

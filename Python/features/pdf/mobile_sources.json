@@ -22,6 +22,7 @@
     "mobile/scroll_script.py",
     "mobile/search.py",
     "search.py",
-    "search_controller.py"
+    "search_controller.py",
+    "thumbnail.py"
   ]
 }

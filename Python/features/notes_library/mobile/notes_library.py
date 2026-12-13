@@ -78,6 +78,8 @@ class NotesHost:
     confirm: Callable = None
     choose_type: Callable = None
     add_attachment: Callable = None
+    # Asks for the app-wide PDF paper appearance (Follow system, Light or Dark).
+    choose_pdf_paper: Callable = None
     toolbar_insets: Callable = lambda toolbar: (8, 8)
     open_timing: Callable = None
     open_resource: Callable = None
@@ -694,6 +696,9 @@ class VaultBrowser(LibraryFileForms, LibraryPanels):
                 actions.append(('Find / replace…', self.embedded.show_find))
             elif getattr(self.embedded, 'kind', None) == 'canvas':
                 actions.extend(self.embedded.canvas_commands())
+        if (self.path is not None and PurePosixPath(self.path).suffix.lower() == '.pdf'
+                and self.host.choose_pdf_paper is not None):
+            actions.append(('Appearance…', self.host.choose_pdf_paper))
         if self.path is not None and PurePosixPath(self.path).suffix.lower() in MARKDOWN:
             if self.host.add_attachment is not None:
                 from services.documents.authoring.media_attachments import LABEL

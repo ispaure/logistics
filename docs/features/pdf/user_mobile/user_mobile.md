@@ -10,7 +10,7 @@ In fullscreen, hold the page for about 400 ms and drag to move the magnifier. Wh
 
 ## Paper appearance
 
-Choose **⋯ → Appearance…** to pick **Follow system** (the default), **Light** or **Dark** paper for every PDF, including PDFs in Notes Library and PDF cards on boards. Follow system matches the app's light or dark appearance. Dark inverts the page on screen, as notebooks show a PDF behind their ink, and the magnifier shows the same. Colors and pictures are inverted too. The file is unchanged.
+Choose **⋯ → Appearance…** (also in Notes Library's **⋯** menu for an open PDF) to pick **Follow system** (the default), **Light** or **Dark** paper for every PDF. It also applies to PDFs in Notes Library, PDF cards on boards and PDF thumbnails in Files, Favourites and Recent. Follow system matches the app's light or dark appearance. Dark inverts the page on screen, as notebooks show a PDF behind their ink, and the magnifier shows the same. Colors and pictures are inverted too. The file is unchanged.
 
 ## Document contents
 

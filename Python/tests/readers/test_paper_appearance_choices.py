@@ -79,6 +79,30 @@ class PaperAppearanceChoiceTests(unittest.TestCase):
 
 
 class DesktopPDFDarkPaperTests(unittest.TestCase):
+    def test_dark_thumbnails_are_inverted_by_the_pdf_renderer(self):
+        import io
+        from pypdf import PdfWriter
+        from pypdf.generic import DecodedStreamObject, NameObject
+        from commonUtils.ui import pyside as qt
+        qt.QApplication.instance() or qt.QApplication([])
+        from features.pdf.thumbnail import pdf_thumbnail
+        writer = PdfWriter()
+        page = writer.add_blank_page(200, 300)
+        ink = DecodedStreamObject()
+        ink.set_data(b'q 0 g 50 50 40 40 re f Q')
+        page[NameObject('/Contents')] = writer._add_object(ink)
+        data = io.BytesIO()
+        writer.write(data)
+        image = qt.QImage.fromData(pdf_thumbnail(data.getvalue(), 300, dark=True))
+        scale = image.width() / 200
+        # Paper turns black and the black square turns white.
+        self.assertEqual(image.pixelColor(round(150 * scale), round(150 * scale)).name(), '#000000')
+        self.assertEqual(image.pixelColor(round(150 * scale), round(150 * scale)).alpha(), 255)
+        self.assertEqual(image.pixelColor(round(70 * scale), image.height() - round(70 * scale)).name(), '#ffffff')
+        # A PDF pypdf cannot rewrite still shows its light page.
+        with patch('features.pdf.thumbnail.dark_page', side_effect=ValueError('unreadable')):
+            self.assertTrue(pdf_thumbnail(data.getvalue(), 300, dark=True))
+
     def test_dark_paper_inverts_pages_and_keeps_the_gutter(self):
         import io
         from pypdf import PdfWriter

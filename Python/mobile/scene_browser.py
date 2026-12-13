@@ -42,8 +42,8 @@ class OrdinarySceneBrowser:
             rows = await self.listing.read(request)
             if rows is None:
                 return False
-            from .browser_preview import LocalThumbnails, dark_notebook_thumbnails
-            previews = LocalThumbnails(provider, None, '', dark_notebooks=dark_notebook_thumbnails(self.host))
+            from .browser_preview import LocalThumbnails, dark_paper_thumbnails
+            previews = LocalThumbnails(provider, None, '', dark_notebooks=dark_paper_thumbnails(self.host))
             self.browser.configure_previews(previews)
             self.browser.details = previews.details
             self.browser.set_entries(provider, request.folder, rows, location=location)

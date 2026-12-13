@@ -465,9 +465,9 @@ class FileDrawer(ScopedFileActions):
                     self.browser.location != request.location or not can_select):
                 self.end_file_selection()
         if self.destination == 'documents':
-            from .browser_preview import LocalThumbnails, dark_notebook_thumbnails
+            from .browser_preview import LocalThumbnails, dark_paper_thumbnails
             previews = LocalThumbnails(provider, self.provider_client, '',
-                                       dark_notebooks=dark_notebook_thumbnails(self.app))
+                                       dark_notebooks=dark_paper_thumbnails(self.app))
             self.browser.configure_previews(previews)
             self.browser.details = previews.details
         if preserve:

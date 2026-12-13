@@ -192,6 +192,7 @@ def notes_host(app):
         confirm=partial(_confirm_save, app),
         choose_type=partial(_choose_type, app),
         add_attachment=add_attachment,
+        choose_pdf_paper=partial(_choose_pdf_paper, app),
         drawer_host=notes_drawer_host(app),
         storage=storage,
         presentation=app.presentation,
@@ -221,6 +222,11 @@ def notes_host(app):
         highlight_entry=highlight_entry,
         preview=preview,
     )
+
+
+def _choose_pdf_paper(app):
+    from features.pdf.mobile.paper import choose_paper_appearance
+    return choose_paper_appearance(app)
 
 
 async def _show_error(app, /, title, message):

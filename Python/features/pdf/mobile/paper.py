@@ -30,4 +30,7 @@ async def choose_paper_appearance(owner):
     except (OSError, ValueError) as error:
         await message(app.main_window, TITLE, str(error), severity='error')
         return False
+    # PDF thumbnails in Files, Favourites and Recent use the same paper.
+    from services.documents.mobile_notebooks import refresh_notebook_previews
+    refresh_notebook_previews(app)
     return True

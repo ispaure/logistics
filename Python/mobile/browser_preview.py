@@ -10,6 +10,7 @@ __email__ = "marcandre.voyer@gmail.com"
 __status__ = "Production"
 
 import base64
+from dataclasses import dataclass
 from functools import lru_cache
 from pathlib import Path
 from zipfile import BadZipFile, ZipFile
@@ -26,11 +27,26 @@ ARCHIVE_SUFFIXES = frozenset({'.zip', '.cbz', '.epub'})
 PREVIEW_SUFFIXES = DIRECT_IMAGE_SUFFIXES | ARCHIVE_SUFFIXES | {'.pdf', '.rmdoc'}
 
 
+@dataclass(frozen=True)
+class PaperThumbnails:
+    """Whether notebook and PDF thumbnails are drawn on dark paper."""
+    notebook: bool = False
+    pdf: bool = False
+
+
+def dark_paper_thumbnails(app):
+    """The paper appearance choices for notebooks and PDFs, resolved for thumbnails."""
+    from services.documents.paper_appearance import dark_paper, mobile_appearance
+    choices = {kind: mobile_appearance(app.preferences, kind) for kind in ('notebook', 'pdf')}
+    system = _system_dark(app) if 'system' in choices.values() else False
+    return PaperThumbnails(**{kind: dark_paper(value, app_dark=system) for kind, value in choices.items()})
+
+
 def dark_notebook_thumbnails(app):
-    preferences = getattr(app.preferences, 'feature_preferences', app.preferences)
-    appearance = preferences.values.get('notebook_paper_appearance', 'system')
-    if appearance != 'system':
-        return appearance == 'dark'
+    return dark_paper_thumbnails(app).notebook
+
+
+def _system_dark(app):
     backend = type(app._impl).__module__
     if backend.startswith('toga_iOS.'):
         window = getattr(app, '_main_window', None)
@@ -44,7 +60,8 @@ def dark_notebook_thumbnails(app):
 
 
 def refresh_notebook_thumbnails(app):
-    dark = dark_notebook_thumbnails(app)
+    """Redraw notebook and PDF thumbnails after a paper or app appearance change."""
+    dark = dark_paper_thumbnails(app)
     browsers = set(getattr(app, '_preview_file_browsers', ()))
     browsers.add(getattr(app, 'file_browser', None))
     for browser in browsers - {None}:
@@ -114,14 +131,18 @@ class LocalThumbnails:
             if provider.entry(path)['revision'] != row['revision']:
                 return b''
             if suffix in {'.pdf', '.rmdoc'}:
-                from features.pdf.document import MAX_PDF, PDFDocument
+                from features.pdf.document import MAX_PDF
                 with DocumentResource(provider, path, max_bytes=MAX_PDF, independent=False) as resource:
                     data = resource.read(cancelled=cancelled)
+                # ``dark_notebooks`` is a PaperThumbnails, or a bool for notebooks only.
+                paper = self.dark_notebooks
                 if suffix == '.rmdoc':
                     from features.notebooks.thumbnail import notebook_thumbnail
-                    data = notebook_thumbnail(data, max(size), cancelled=cancelled, dark=self.dark_notebooks)
+                    data = notebook_thumbnail(data, max(size), cancelled=cancelled,
+                                              dark=getattr(paper, 'notebook', bool(paper)))
                 else:
-                    data = PDFDocument.render_page(data, 0, edge=max(size))
+                    from features.pdf.thumbnail import pdf_thumbnail
+                    data = pdf_thumbnail(data, max(size), dark=getattr(paper, 'pdf', False))
             else:
                 data = self.thumbnail(row, size, cancelled)
             check_cancelled(cancelled)

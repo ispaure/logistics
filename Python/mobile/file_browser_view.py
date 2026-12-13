@@ -298,8 +298,8 @@ class LocalFileBrowser(FileBrowser):
             self._previews_visible = visible
             if visible:
                 if self.thumbnails is not None:
-                    from .browser_preview import dark_notebook_thumbnails
-                    self.refresh_notebook_thumbnails(dark_notebook_thumbnails(self._app))
+                    from .browser_preview import dark_paper_thumbnails
+                    self.refresh_notebook_thumbnails(dark_paper_thumbnails(self._app))
                 self._schedule_previews()
             else:
                 self._reset_previews()

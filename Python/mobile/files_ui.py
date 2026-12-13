@@ -917,10 +917,10 @@ class FilesUI(FileSelectionUI):
                                               visibility='visible' if available else 'hidden')
 
     def populate_file_browser(self, rows, password='', *, location=None):
-        from .browser_preview import LocalThumbnails, dark_notebook_thumbnails
+        from .browser_preview import LocalThumbnails, dark_paper_thumbnails
         client = self.cloud_client
         provider = self.file_provider
-        source = LocalThumbnails(provider, client, password, dark_notebooks=dark_notebook_thumbnails(self.app))
+        source = LocalThumbnails(provider, client, password, dark_notebooks=dark_paper_thumbnails(self.app))
         self.file_browser.configure_previews(source)
         self.file_browser.details = source.details
         self.file_actions.raw_actions = self.current_folder_commands()

@@ -111,7 +111,7 @@ class FileSearchRoute(SearchRoute):
 class SearchFolder(ScopedFileActions):
     """A file-browser visit above a retained search or parent folder."""
     def __init__(self, app, provider, path, open_file, destination, release):
-        from .browser_preview import LocalThumbnails, dark_notebook_thumbnails
+        from .browser_preview import LocalThumbnails, dark_paper_thumbnails
         from .file_browser_view import LocalFileBrowser
         from .file_items import native_menu
         from .folder_listing import FolderListing
@@ -126,7 +126,7 @@ class SearchFolder(ScopedFileActions):
         self.browser = self.file_browser = LocalFileBrowser(folder_visible=app.folder_path_visible,
             preview=False, open_file=open_file, open_folder=self.open_folder)
         self.browser.install_item_commands(self.item_actions)
-        source = LocalThumbnails(provider, app.cloud_client, '', dark_notebooks=dark_notebook_thumbnails(app))
+        source = LocalThumbnails(provider, app.cloud_client, '', dark_notebooks=dark_paper_thumbnails(app))
         self.browser.configure_previews(source)
         self.browser.details = source.details
         title = PurePosixPath(path).name or 'Files'
@@ -522,7 +522,7 @@ class SearchThumbnails:
 
     async def load(self, cancelled):
         from commonUtils.runtime.operations import OperationCancelled
-        from .browser_preview import dark_notebook_thumbnails, reference_thumbnail
+        from .browser_preview import dark_paper_thumbnails, reference_thumbnail
 
         try:
             while self.pending and not cancelled.is_set():
@@ -532,7 +532,7 @@ class SearchThumbnails:
                 generation = getattr(client, 'generation', None)
                 try:
                     data = await asyncio.to_thread(reference_thumbnail, self.app, source, client, (96, 96),
-                                                  cancelled.is_set, dark_notebooks=dark_notebook_thumbnails(self.app))
+                                                  cancelled.is_set, dark_notebooks=dark_paper_thumbnails(self.app))
                 except (OSError, ValueError, AttributeError, RuntimeError, OperationCancelled):
                     data = None
                 if cancelled.is_set() or self.closed:

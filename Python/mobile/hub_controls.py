@@ -103,14 +103,14 @@ class DocumentCardMedia:
 
     def __init__(self, app):
         from threading import Event
-        from .browser_preview import dark_notebook_thumbnails
+        from .browser_preview import dark_paper_thumbnails
 
         self.app = app
         self.pending_artwork = []
         self.notebook_artwork = []
         self.private_artwork = []
         self.private_artwork_revision = 0
-        self.dark_notebooks = dark_notebook_thumbnails(app)
+        self.dark_notebooks = dark_paper_thumbnails(app)
         self.notebook_appearance_revision = 0
         self.progress_badges = {}
         self.pending_progress = {}
@@ -147,7 +147,8 @@ class DocumentCardMedia:
                     self.app._private_document_card_media = WeakSet()
                 self.app._private_document_card_media.add(self)
                 self.private_artwork.append(row)
-            elif suffix == '.rmdoc':
+            elif suffix in ('.rmdoc', '.pdf'):
+                # Notebook and PDF covers follow their paper appearance.
                 if not hasattr(self.app, '_notebook_card_media'):
                     self.app._notebook_card_media = WeakSet()
                 self.app._notebook_card_media.add(self)
@@ -244,7 +245,7 @@ class DocumentCardMedia:
             if not self.active():
                 return
             private = source['type'] == 'crypt'
-            notebook = not private and Path(source['path']).suffix.lower() == '.rmdoc'
+            notebook = not private and Path(source['path']).suffix.lower() in ('.rmdoc', '.pdf')
             if notebook and revision != self.notebook_appearance_revision:
                 continue
             client = getattr(self.app, 'cloud_client', None) if private else None
