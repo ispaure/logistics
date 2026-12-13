@@ -35,8 +35,11 @@ build_gradle_dependencies = [
     "org.videolan.android:libvlc-all:3.7.5",
     "com.google.mlkit:genai-prompt:1.0.0-beta4",
 ]
+# Onyx modules, and the two of their dependencies Boox hosts, come only from
+# the Boox repository: Maven Central answers hosted runners with HTTP 429,
+# which Gradle treats as a failure, not a miss.
 build_gradle_extra_content = """
-repositories { maven { url = uri("https://repo.boox.com/repository/maven-public/") } }
+repositories { exclusiveContent { forRepository { maven { url = uri("https://repo.boox.com/repository/maven-public/") } }; filter { includeGroup "com.onyx.android.sdk"; includeModule "com.tencent", "mmkv"; includeModule "pub.devrel", "easypermissions" } } }
 configurations.configureEach { exclude group: "com.android.support" }
 android { packagingOptions { pickFirst "lib/*/libc++_shared.so" } }
 android.sourceSets.main.java.srcDir(new File(rootProject.projectDir, "../../../../payload/mobile/android"))

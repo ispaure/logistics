@@ -56,7 +56,7 @@ def configure_android_sources(project):
     if count != 1:
         raise ValueError('Expected one Android versionCode in generated build.gradle.')
     for line in android['build_gradle_extra_content'].splitlines():
-        if line.startswith(('android.sourceSets.main.java.srcDir(', 'repositories { maven {',
+        if line.startswith(('android.sourceSets.main.java.srcDir(', 'repositories { exclusiveContent {',
                             'configurations.configureEach {', 'android { packagingOptions {')) and line not in text.splitlines():
             text += '\n' + line + '\n'
     # Reused Briefcase projects also need newly declared native dependencies.
