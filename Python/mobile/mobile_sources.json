@@ -49,6 +49,7 @@
     "destination_actions.py",
     "document_choices.py",
     "destination_controls.py",
+    "document_chrome.py",
     "document_destination_form.py",
     "document_imports.py",
     "document_location.py",

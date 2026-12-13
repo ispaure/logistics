@@ -506,9 +506,9 @@ def prepare_notebook_lock(app, *, discard=False):
 def install_notebook_controls(panel):
     """Native reader chrome is host composition, independent of the canvas."""
     import toga
-    from mobile.control_icons import icon_button
     import json
-    from mobile.action_menu import FeatureCommands
+    from mobile.document_chrome import DocumentChrome
+    from services.editor_controls import Control
 
     def action(name):
         async def invoke(widget=None, **kwargs):
@@ -524,28 +524,27 @@ def install_notebook_controls(panel):
             await panel.web.evaluate_javascript('window.notebookNativeAction?.(' + json.dumps(name) + ')')
         return invoke
 
-    close = action('library')
-    panel.view._reader_close_button = icon_button('close', 'Close document', on_press=close)
-    buttons = [icon_button(icon, label, on_press=action(name)) for icon, label, name in (
-        ('contents', 'Pages Overview', 'pages'),
-        ('notes_links', 'Page template and layers', 'layers'),
-        ('appearance', 'View and input', 'view'),
-    )]
-    more = icon_button('more', 'Notebook actions')
-    panel.native_actions = FeatureCommands(more, panel.app, [
-        (label, action(name)) for label, name in (
-            ('Pages Overview', 'pages'), ('Page template and layers', 'layers'),
-            ('View and input…', 'view'), ('Save', 'save'), ('Save As…', 'save-as'),
-            ('Export .rmdoc', 'export'), ('Show in folder', 'show-in-folder'),
-            ('Document location', 'document-location'), ('Hide tools', 'hide-tools'),
-            ('Add page', 'add-page'), ('Close document', 'library'),
-            ('Delete document…', 'delete-file'),
-        )], action('document'))
-    buttons.append(more)
-    # The checkmark: pinned in the system bar once a notebook opened on its own
-    # has unsaved changes (the shared save rule; it never saves itself there).
-    # Library notebooks use the library's checkmark instead.
-    save = icon_button('save', 'Save notebook', on_press=action('save'))
+    def controls(save_shown=False):
+        """The notebook's document actions, in ⋯ menu order (services/editor_controls.py).
+
+        Pages, layers and view get bar buttons; the checkmark shows once a notebook
+        opened on its own has unsaved changes (the shared save rule; it never saves
+        itself there). Library notebooks use the library's checkmark instead."""
+        buttons = {'pages', 'layers', 'view'}
+        declared = (('pages', 'Pages Overview', 'contents'), ('layers', 'Page template and layers', 'notes_links'),
+                    ('view', 'View and input', 'appearance'), ('save', 'Save', 'save'),
+                    ('save-as', 'Save As…', ''), ('export', 'Export .rmdoc', ''),
+                    ('show-in-folder', 'Show in folder', ''), ('document-location', 'Document location', ''),
+                    ('hide-tools', 'Hide tools', ''), ('add-page', 'Add page', ''),
+                    ('library', 'Close document', 'close'), ('delete-file', 'Delete document…', ''))
+        return [Control('close' if name == 'library' else name, label, run=action(name), icon=icon,
+                        primary=name == 'save', in_menu=True,
+                        menu_only=name not in buttons and not (name == 'save' and save_shown)
+                                  and name != 'library')
+                for name, label, icon in declared]
+
+    chrome = panel.native_actions = DocumentChrome(panel.view, panel.app, controls(),
+                                                   more_label='Notebook actions', fallback=action('document'))
 
     def refresh_save():
         from services.documents.storage import shows_save
@@ -554,13 +553,13 @@ def install_notebook_controls(panel):
                  and shows_save(writable=document.writable, dirty=document.dirty))
         if shown != getattr(panel, 'save_shown', False):
             panel.save_shown = shown
+            chrome.update(controls(shown))
             from mobile.workspace_navigation import sync_reader_toolbar
             if panel.view in panel.app.routes.body().children:
                 sync_reader_toolbar(panel.app, panel.view)
 
     panel.refresh_save = refresh_save
-    panel.view._native_reader_toolbar = toga.Box(children=buttons)
-    panel.view._native_reader_buttons = lambda: ([save] if getattr(panel, 'save_shown', False) else []) + buttons
+    panel.view._native_reader_toolbar = toga.Box(children=list(chrome.trailing))
     # Drawing controls stay in the canvas, including beside its filename.
     # The native host owns only navigation and notebook actions.
 

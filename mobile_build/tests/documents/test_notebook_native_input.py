@@ -314,7 +314,7 @@ class NativeNotebookCloseFactoryTests(unittest.TestCase):
             app.loop.run_until_complete(asyncio.wait_for(panel.view._reader_close_button.on_press(),.5))
             if panel._native_close_task is not None:
                 app.loop.run_until_complete(panel._native_close_task)
-            close_menu = next(callback for title,callback in panel.native_actions.raw_actions if title=='Close document')
+            close_menu = next(callback for title,callback in panel.native_actions.menu.raw_actions if title=='Close document')
             app.loop.run_until_complete(asyncio.wait_for(close_menu(),.5))
             if panel._native_close_task is not None:
                 app.loop.run_until_complete(panel._native_close_task)

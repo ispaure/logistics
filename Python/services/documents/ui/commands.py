@@ -187,6 +187,30 @@ def _fill(menu, commands, make_action):
             target.addAction(make_action(command))
 
 
+def fill_command_menu(menu, commands):
+    """Add commands to a menu such as a row's ⋯ button, grouped by separators; return how many.
+
+    Adopted commands show their own QAction, so a shortcut keeps a single owner.
+    """
+    chosen = list(commands)
+    _fill(menu, chosen, lambda command: command.action if command.action is not None else _action(menu, command))
+    return len(chosen)
+
+
+def commands_from(controls, *, enabled=None):
+    """Desktop menu commands for portable ``services.editor_controls.Control`` declarations.
+
+    The same declarations place native buttons on mobile; here each one becomes a
+    ``Command`` in its kind's menu (File for document actions, Edit for history…).
+    ``enabled`` optionally maps a control to a live enabled check.
+    """
+    from services.editor_controls import menu_for
+    return [Command(control.id, control.label, control.run, menu_for(control), control.shortcut,
+                    (enabled(control) if enabled is not None else (lambda value=control.enabled: value)),
+                    group=control.group or control.kind.value)
+            for control in controls if control.visible and control.run is not None]
+
+
 def fill_context_menu(menu, commands):
     """Add the selection's commands to a right-click menu; return how many were added."""
     chosen = [command for command in commands
