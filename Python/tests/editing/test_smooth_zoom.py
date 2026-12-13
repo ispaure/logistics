@@ -35,12 +35,22 @@ class CurveTests(unittest.TestCase):
         zoom, elapsed = 1.0, 0
         first = smooth_zoom.eased(zoom, flick, 16)
         self.assertGreater(first, 1.0)
-        self.assertLess(first, 1.15)
+        # The first frame moves part of the way: an animation, not a jump.
+        self.assertLess(first, flick ** .5)
         while zoom != flick:
             zoom = smooth_zoom.eased(zoom, flick, 16)
             elapsed += 16
             self.assertLess(elapsed, 1000)
         self.assertLessEqual(elapsed, smooth_zoom.DURATION_MS * 1.5)
+
+    def test_a_mouse_wheel_eases_by_notches_and_a_trackpad_follows(self):
+        aim = lambda **kw: smooth_zoom.qt_wheel_target(1.0, 1.0, minimum=.1, maximum=10, **kw)
+        # A macOS mouse reports pixels as well, but no scroll phase: it still steps and eases.
+        self.assertEqual(aim(angle=120, pixels=12, trackpad=False), (smooth_zoom.NOTCH, True))
+        zoom, ease = aim(angle=120, pixels=12, trackpad=True)
+        self.assertFalse(ease)
+        self.assertLess(zoom, smooth_zoom.NOTCH)
+        self.assertEqual(aim(angle=0, pixels=0, trackpad=False), (1.0, False))
 
     def test_every_web_editor_page_carries_the_shared_curve(self):
         from features.notes_library.canvas.surface import _canvas_template

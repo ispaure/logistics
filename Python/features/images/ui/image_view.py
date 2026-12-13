@@ -146,15 +146,10 @@ class ImageView(qt.QScrollArea):
         if not event.modifiers() & modifiers or self.pixmap.isNull():
             super().wheelEvent(event)
             return
-        anchor = event.position()
-        if not event.pixelDelta().isNull():
-            # A trackpad follows the fingers directly.
-            self.zoom_now(smooth_zoom.target_after_wheel(self.zoom, -event.pixelDelta().y(), pinch=True,
-                                                         minimum=MIN_ZOOM, maximum=MAX_ZOOM), anchor)
-        elif event.angleDelta().y():
-            pixels = -event.angleDelta().y() * smooth_zoom.NOTCH_PIXELS / 120
-            self.zoom_toward(smooth_zoom.target_after_wheel(self.zoom_target(), pixels,
-                                                            minimum=MIN_ZOOM, maximum=MAX_ZOOM), anchor)
+        zoom, ease = smooth_zoom.qt_wheel_target(
+            self.zoom, self.zoom_target(), angle=event.angleDelta().y(), pixels=event.pixelDelta().y(),
+            trackpad=event.phase() != Qt.ScrollPhase.NoScrollPhase, minimum=MIN_ZOOM, maximum=MAX_ZOOM)
+        (self.zoom_toward if ease else self.zoom_now)(zoom, event.position())
         event.accept()
 
     def event(self, event):

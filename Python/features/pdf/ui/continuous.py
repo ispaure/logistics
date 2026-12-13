@@ -97,16 +97,11 @@ class ContinuousPDFView(QPdfView):
         if event.modifiers() & (Qt.KeyboardModifier.ControlModifier | Qt.KeyboardModifier.MetaModifier):
             QScroller.scroller(self.viewport()).stop()
             anchor = event.position()
-            if not event.pixelDelta().isNull():
-                # A trackpad follows the fingers directly.
-                self.zoom_now(smooth_zoom.target_after_wheel(
-                    self.current_factor(), -event.pixelDelta().y(), pinch=True,
-                    minimum=MIN_ZOOM, maximum=MAX_ZOOM), anchor)
-            elif event.angleDelta().y():
-                # 120 eighths of a degree make one notch.
-                pixels = -event.angleDelta().y() * smooth_zoom.NOTCH_PIXELS / 120
-                self.zoom_toward(smooth_zoom.target_after_wheel(
-                    self.zoom_target(), pixels, minimum=MIN_ZOOM, maximum=MAX_ZOOM), anchor)
+            zoom, ease = smooth_zoom.qt_wheel_target(
+                self.current_factor(), self.zoom_target(), angle=event.angleDelta().y(),
+                pixels=event.pixelDelta().y(), trackpad=event.phase() != Qt.ScrollPhase.NoScrollPhase,
+                minimum=MIN_ZOOM, maximum=MAX_ZOOM)
+            (self.zoom_toward if ease else self.zoom_now)(zoom, anchor)
             event.accept()
             return
         # Trackpads provide pixel deltas. Qt's standard scroll bar handles

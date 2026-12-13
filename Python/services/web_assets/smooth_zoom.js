@@ -14,6 +14,12 @@
 // scale instead of Ctrl+wheel. iOS also reports finger pinches that way, so an
 // editor that follows fingers itself passes busy() to keep those.
 const SMOOTH_ZOOM = /*SMOOTH_ZOOM_CONSTANTS*/{"notch": 1.1, "button": 1.2, "pinch": 0.01, "duration": 140, "notchPixels": 100, "maxNotches": 3};
+// macOS sends a trackpad pinch as Ctrl+wheel without the Control key down;
+// a held key means a real Ctrl+wheel from a mouse.
+let smoothZoomControlHeld = false;
+addEventListener('keydown', event => { if (event.key === 'Control') smoothZoomControlHeld = true }, true);
+addEventListener('keyup', event => { if (event.key === 'Control') smoothZoomControlHeld = false }, true);
+addEventListener('blur', () => { smoothZoomControlHeld = false });
 function createSmoothZoom(options) {
   const read = value => typeof value === 'function' ? value() : value;
   const clamp = zoom => Math.min(read(options.max), Math.max(read(options.min), zoom));
@@ -55,13 +61,15 @@ function createSmoothZoom(options) {
     if (pinchBase !== null) return;
     const pixels = event.deltaY * (event.deltaMode === 1 ? 33 : event.deltaMode === 2 ? 800 : 1);
     if (!pixels) return;
-    // A trackpad pinch arrives as Ctrl+wheel with small pixel steps.
-    if (event.ctrlKey && event.deltaMode === 0 && Math.abs(event.deltaY) < 50) {
+    // A trackpad pinch arrives as Ctrl+wheel with small pixel steps and no key held.
+    if (event.ctrlKey && !smoothZoomControlHeld && event.deltaMode === 0 && Math.abs(event.deltaY) < 50) {
       now(options.get() * Math.exp(-pixels * SMOOTH_ZOOM.pinch), at);
       return
     }
-    const notches = Math.max(-SMOOTH_ZOOM.maxNotches, Math.min(SMOOTH_ZOOM.maxNotches, pixels / SMOOTH_ZOOM.notchPixels));
-    by(Math.pow(SMOOTH_ZOOM.notch, -notches), at)
+    // A mouse wheel eases by notches; each event moves at least a third of one,
+    // since macOS mice can report only a few pixels per notch.
+    const size = Math.max(1 / 3, Math.min(SMOOTH_ZOOM.maxNotches, Math.abs(pixels) / SMOOTH_ZOOM.notchPixels));
+    by(Math.pow(SMOOTH_ZOOM.notch, -Math.sign(pixels) * size), at)
   }
   function gestures(element, at, busy = () => false) {
     const listen = (type, handler) => element.addEventListener(type, event => {

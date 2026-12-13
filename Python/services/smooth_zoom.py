@@ -1,4 +1,4 @@
-"""One zoom curve for every desktop editor: small wheel steps that ease in.
+"""One zoom curve for every desktop editor: wheel steps that ease in.
 
 A mouse-wheel notch (or a zoom button) changes the zoom by ``NOTCH`` and the
 view eases there over about ``DURATION_MS`` instead of jumping; a trackpad
@@ -18,7 +18,7 @@ __status__ = "Production"
 
 import math
 
-NOTCH = 1.1             # One mouse-wheel notch: 10 % closer or farther.
+NOTCH = 1.2             # One mouse-wheel notch: 20 % closer or farther, as before easing came in.
 BUTTON = 1.2            # One zoom button press.
 PINCH = 0.01            # Per pixel of trackpad pinch (direct, not eased).
 DURATION_MS = 140       # Time to settle on a new zoom: quick, but not a jump.
@@ -35,6 +35,21 @@ def target_after_wheel(target, pixels, *, pinch=False, minimum, maximum):
     """The zoom a wheel event aims for, from the zoom already aimed at."""
     factor = math.exp(-pixels * PINCH) if pinch else NOTCH ** -notches(pixels)
     return max(minimum, min(maximum, target * factor))
+
+
+def qt_wheel_target(current, target, *, angle, pixels, trackpad, minimum, maximum):
+    """``(zoom, ease)`` for a Qt Ctrl/Cmd+wheel event.
+
+    Only a trackpad (a scroll with gesture phases) follows the fingers
+    directly. A mouse wheel always steps by notches and eases, even on macOS,
+    where mice also report pixel amounts.
+    """
+    if trackpad and pixels:
+        return target_after_wheel(current, -pixels, pinch=True, minimum=minimum, maximum=maximum), False
+    if not angle:
+        return target, False
+    # 120 eighths of a degree make one notch.
+    return target_after_wheel(target, -angle * NOTCH_PIXELS / 120, minimum=minimum, maximum=maximum), True
 
 
 def eased(current, target, elapsed_ms):
