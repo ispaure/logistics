@@ -181,6 +181,10 @@ class ProjectWorkspace(Navigation, qt.QMainWindow):
         self.browser.setMinimumWidth(max(160, em * 18))
         self.editors.setMinimumWidth(max(220, em * 24))
         self.splitter.setSizes([max(220, em * 24), 800])
+        # The file tree opens wide enough for its filter field, not a share of
+        # the window, and keeps any width the person drags (in pixels).
+        from desktop.pane_widths import fit_side
+        self.browser_width = fit_side(self.splitter, 0, self.browser_natural_width, 'ide.browser')
         self.search = SearchPanel(self)
         self.search.hide()
         self.search.idle.connect(self.idle)
@@ -760,6 +764,13 @@ class ProjectWorkspace(Navigation, qt.QMainWindow):
         self.external_change(str(doc.path))
         return True
 
+    def browser_natural_width(self):
+        """Wide enough to read the filter field's placeholder, never below the tree's minimum."""
+        field = self.browser.filter
+        em = field.fontMetrics().horizontalAdvance('M')
+        return max(self.browser.minimumWidth(),
+                   field.fontMetrics().horizontalAdvance(field.placeholderText()) + 2 * em)
+
     def state(self):
         if self.restoring:
             return self.project.layout
@@ -826,8 +837,8 @@ class ProjectWorkspace(Navigation, qt.QMainWindow):
                 group.setCurrentWidget(doc)
         active = plan.active_group
         self.activate(self.groups[active] if active < len(self.groups) else self.groups[0])
-        if plan.splitter:
-            self.splitter.setSizes(plan.splitter)
+        # plan.splitter is still written for older versions; the file tree's
+        # width now comes from browser_width, which keeps pixels, not shares.
         if plan.editors:
             sizes = plan.editors
             # Earlier drag previews were accidentally QSplitter children.

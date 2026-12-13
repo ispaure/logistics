@@ -151,9 +151,9 @@ class NotesLibraryWindow(LibraryPanels, DocumentPresentation, qt.QMainWindow):
         self.split.setCollapsible(0, False)
         self.split.setSizes([260, 740])
         # The side panel keeps its tab row's width as the window grows, until
-        # the divider is dragged (setSizes never reports a move).
-        self.side_user_sized = False
-        self.split.splitterMoved.connect(self.side_moved)
+        # the divider is dragged; a dragged width is kept in pixels and saved.
+        from desktop.pane_widths import fit_side
+        self.side_width = fit_side(self.split, 0, self.side_panel_width, 'notes_library.side')
         body = qt.QWidget()
         layout = qt.QVBoxLayout(body)
         layout.setContentsMargins(0, 0, 0, 0)
@@ -205,42 +205,21 @@ class NotesLibraryWindow(LibraryPanels, DocumentPresentation, qt.QMainWindow):
 
     def showEvent(self, event):
         super().showEvent(event)
-        if not getattr(self, 'side_fitted', False):
-            # Sizes set before the window has its real width are scaled up
-            # with it, so size the side panel once the window is laid out.
-            self.side_fitted = True
-            qt.QTimer.singleShot(0, self.fit_side_panel)
         if self.library is not None and not self.locked:
             from ..library_files import focus
             focus(self.library)
         self.refresh_connections()
 
-    def side_moved(self, position, index):
-        if index == 1:
-            self.side_user_sized = True
-
-    def resizeEvent(self, event):
-        super().resizeEvent(event)
-        if getattr(self, 'side_fitted', False) and not getattr(self, 'side_user_sized', True):
-            qt.QTimer.singleShot(0, self, self.fit_side_panel)
-
-    def fit_side_panel(self):
-        """Open the side panel just wide enough for its Files/Search/Calendar/Playlist row."""
-        from shiboken6 import isValid
-        if not isValid(self) or not self.panel_tabs.isVisible():
-            return
-        sizes = self.split.sizes()
+    def side_panel_width(self):
+        """Just wide enough for the side panel's Files/Search/Calendar/Playlist row."""
         row = self.panel_tabs.tabBar().sizeHint().width()
-        if self.calendar_panel.minimumSizeHint().width() > row:
+        if (self.calendar.horizontalHeaderFormat() != qt.QCalendarWidget.HorizontalHeaderFormat.SingleLetterDayNames
+                and self.calendar_panel.minimumSizeHint().width() > row):
             # Wide system fonts: one-letter day names keep the calendar within the row.
             self.calendar.setHorizontalHeaderFormat(qt.QCalendarWidget.HorizontalHeaderFormat.SingleLetterDayNames)
             self.calendar_panel.layout().invalidate()
             self.calendar.updateGeometry()
-        width = max(self.panel_tabs.minimumSizeHint().width(), row)
-        if sizes[0] != width:
-            sizes[1] += sizes[0] - width
-            sizes[0] = width
-            self.split.setSizes(sizes)
+        return max(self.panel_tabs.minimumSizeHint().width(), row)
 
     def hideEvent(self, event):
         if self.library is not None:

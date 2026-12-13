@@ -146,6 +146,13 @@ class RepositoryLayout:
         self.content.setSizes([192, 1058])
         self.content.setStretchFactor(0, 0)
         self.content.setStretchFactor(1, 1)
+        # The navigation column keeps a steady, font-scaled width rather than
+        # a share of the window, and keeps any width the person drags.
+        from desktop.pane_widths import fit_side
+        self.sidebar_width = fit_side(
+            self.content, 0,
+            lambda: max(sidebar.minimumSizeHint().width(), sidebar.fontMetrics().horizontalAdvance('M') * 15),
+            'git.navigation')
         layout.addWidget(self.content, 1)
         self._connect_workspace_signals()
     def _build_status(self, layout):

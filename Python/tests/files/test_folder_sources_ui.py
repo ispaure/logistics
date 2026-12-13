@@ -1680,6 +1680,32 @@ class FolderSourceTests(QtTestCase):
         self.assertTrue(all(label.textFormat() == qt.Qt.TextFormat.PlainText for label in titles))
 
 
+    def test_source_column_opens_at_the_local_source_row_width(self):
+        from desktop.pane_widths import pane_width_store
+        pane_width_store().save('workspaces.sources', None)
+        self.addCleanup(lambda: pane_width_store().save('workspaces.sources', None))
+        page = self.page()
+        page.resize(1200, 800)
+        page.show()
+        dock = page.panes.docks[2]
+        row = page.local_source_tabs.sizeHint().width()
+        self.until(lambda: dock.width() == page.sources_width.natural())
+        self.assertGreaterEqual(dock.width(), row)
+        self.assertLessEqual(dock.width(), row + 40)
+        for width in (1900, 1300):
+            page.resize(width, 800)
+            self.until(lambda: dock.width() == page.sources_width.natural())
+        page.source_tabs.setCurrentIndex(self.tab(page, 'Cloud'))
+        self.wait(page)
+        self.app.processEvents()
+        self.assertEqual(dock.width(), page.sources_width.natural(), 'The same width for every source')
+        # A dragged width stays in pixels as the window changes, and is remembered.
+        page.sources_width.set_user_width(row + 120)
+        for width in (1900, 1250):
+            page.resize(width, 800)
+            self.until(lambda: dock.width() == row + 120)
+        self.assertEqual(pane_width_store().load('workspaces.sources'), row + 120)
+
     def test_server_remarkable_tab_shows_the_tablet_browser(self):
         from unittest.mock import patch
         from features.application import registry
@@ -1692,9 +1718,15 @@ class FolderSourceTests(QtTestCase):
         self.assertTrue(tabs.isVisible())
         self.assertEqual([tabs.tabText(i) for i in range(tabs.count())], ['Computer', 'reMarkable'])
         self.assertTrue(page.add_server_button.isVisible())
+        page.resize(1200, 900)
         tabs.setCurrentIndex(1)
         self.app.processEvents()
         self.assertIs(page.browser_stack.currentWidget(), page.tablet_panel)
+        # With the folder list hidden, the source tabs keep their natural height
+        # and stay at the top rather than spreading over the freed column.
+        for bar in (page.source_tabs, tabs):
+            self.assertLessEqual(bar.height(), bar.sizeHint().height() + 2)
+        self.assertLess(tabs.mapTo(page, qt.QPoint(0, 0)).y(), page.source_tabs.height() * 3)
         self.assertFalse(page.add_server_button.isVisible())
         self.assertFalse(page.folder_list_panel.isVisible())
         self.assertFalse(page.tablet_panel.close_button.isVisible())

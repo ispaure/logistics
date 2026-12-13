@@ -42,6 +42,13 @@ def build_controls(page):
     _build_reading_area(page, header)
     page.splitter.setStretchFactor(1, 1)
     page.splitter.setSizes([240, 900])
+    # Contents/Bookmarks opens as wide as its tab row (as the Notes Library
+    # side panel does) and keeps any width the person drags.
+    from desktop.pane_widths import fit_side
+    page.sidebar_width = fit_side(
+        page.splitter, 0,
+        lambda: max(page.sidebar.minimumSizeHint().width(), page.sidebar.tabBar().sizeHint().width()),
+        'books.sidebar')
     layout.addWidget(page.splitter, 1)
     _build_reading_footer(page, layout)
 

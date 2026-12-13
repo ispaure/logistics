@@ -184,6 +184,9 @@ class FoldersPage(pyside.QWidget):
         folder_list_layout.addWidget(self.folder_tree, 1)
         folder_list_layout.setContentsMargins(8, 0, 0, 0)
         outer_left.addWidget(self.folder_list_panel, 1)
+        # Server › reMarkable hides the folder list; this spacer then takes its
+        # height so the source tabs stay packed at the top instead of spreading out.
+        outer_left.addStretch(0)
 
         self.browser_stack = pyside.QStackedWidget()
         self.browser_notice = pyside.QLabel('Select a folder to browse its files.')
@@ -221,6 +224,15 @@ class FoldersPage(pyside.QWidget):
         self.panes = WorkspacePanes(self.browser_stack, self.details_tabs, self,
                                     sources=left_widget, locked=self.panes_locked)
         root_layout.addWidget(self.panes, 1)
+        # The source column opens just wide enough for Local's
+        # Dropbox / Rclone Copies / On This Computer row, whichever source is
+        # showing, and keeps any width the person drags instead.
+        from desktop.pane_widths import fit_dock
+        margins = left_layout.contentsMargins()
+        self.sources_width = fit_dock(
+            self.panes, self.panes.docks[2], self.panes.docks[0],
+            lambda: self.local_source_tabs.sizeHint().width() + margins.left() + margins.right(),
+            'workspaces.sources')
         # One full-width status bar below the source column and the files,
         # shared with the File Browser. Source discovery reports in the same row.
         from commonUtils.ui.file_browser.status import ViewIndexStatus

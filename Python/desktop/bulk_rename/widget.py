@@ -277,6 +277,14 @@ class BulkRenameWidget(qt.QWidget):
         splitter.setStretchFactor(0, 0)
         splitter.setStretchFactor(1, 1)
         splitter.setSizes([220, 1000])
+        # The folder tree opens at a steady, font-scaled width, not a share of
+        # the window, and keeps any width the person drags.
+        from desktop.pane_widths import fit_side
+        self.folder_width = fit_side(
+            splitter, 0,
+            lambda: max(self.folder_tree.minimumSizeHint().width(),
+                        self.folder_tree.fontMetrics().horizontalAdvance('M') * 16),
+            'bulk_rename.folders')
         self.content_splitter = qt.QSplitter(qt.Qt.Orientation.Vertical)
         self.content_splitter.setChildrenCollapsible(False)
         browser_area = qt.QWidget()

@@ -108,6 +108,13 @@ Cancelling the file picker returns to the chooser. Use **Logistics → Go to
 Tool** to switch tools while leaving your documents open. **F11** toggles
 fullscreen.
 
+Side columns, such as the Workspaces sources, the Notes Library panel, the
+Bulk Rename folders, the IDE file tree, LM Chat conversations and Git
+navigation, open just wide enough for their own tabs or fields and stay that
+width as the window grows. Drag the divider to choose another width: Logistics
+keeps exactly that width, also in later sessions, however you resize the
+window. Double-click the divider to return to the automatic width.
+
 Drag a tab to a pane edge to split the view, onto another pane to combine
 them, or out of the workspace to open a separate window. Double-click the
 detached tab header or choose **Documents → Bring back** to return the tab.

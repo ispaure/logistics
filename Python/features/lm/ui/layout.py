@@ -49,6 +49,10 @@ def build_layout(page):
     splitter.addWidget(page.content_splitter)
     splitter.setStretchFactor(1, 1)
     splitter.setSizes([245, 850])
+    # The conversation list opens wide enough for its search field and keeps
+    # any width the person drags.
+    from desktop.pane_widths import fit_side
+    page.sidebar_width = fit_side(splitter, 0, lambda: _sidebar_width(page), 'lm.conversations')
     splitter.setHandleWidth(1)
     # The shared panel footer, as in the IDE, Git and Notes.
     page.status_bar = StatusFooter('Ready.', right)
@@ -62,6 +66,15 @@ def build_layout(page):
     body.addWidget(page.save_error)
     page.save_error.hide()
     return layout
+
+
+def _sidebar_width(page):
+    search = page.search
+    margins = page.sidebar.layout().contentsMargins()
+    em = search.fontMetrics().horizontalAdvance('M')
+    field = search.fontMetrics().horizontalAdvance(search.placeholderText()) + 2 * em
+    return max(page.sidebar.minimumSizeHint().width(),
+               max(field, page.mode.sizeHint().width()) + margins.left() + margins.right())
 
 
 def _build_sidebar(page, splitter):

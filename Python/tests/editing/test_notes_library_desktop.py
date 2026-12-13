@@ -69,6 +69,10 @@ class NotesLibraryDesktopTests(QtTestCase):
         with self.temporary_directory() as directory:
             root = Path(directory)
             (root / 'Vault').mkdir()
+            from desktop.pane_widths import pane_width_store
+            store = pane_width_store()
+            store.save('notes_library.side', None)
+            self.addCleanup(lambda: pane_width_store().save('notes_library.side', None))
             window = NotesLibraryWindow(lambda: LocalFiles(root), 'Vault', root='Vault')
             window.resize(1400, 900)
             window.show()
@@ -89,7 +93,9 @@ class NotesLibraryDesktopTests(QtTestCase):
             window.split.splitterMoved.emit(row + 150, 1)
             window.resize(2400, 1300)
             self.wait_until(lambda: window.split.sizes()[1] > 1700)
-            self.assertGreaterEqual(window.split.sizes()[0], row + 150)
+            self.assertEqual(window.split.sizes()[0], row + 150)
+            # Saved as pixels, not as a share of the window, for the next window.
+            self.wait_until(lambda: store.load('notes_library.side') == row + 150)
 
     def test_move_dialog_browses_library_folders_and_rename_keeps_parent(self):
         from commonUtils.ui.resources.picker import ResourcePicker
