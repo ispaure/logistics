@@ -52,5 +52,31 @@ class StandaloneSaveTests(QtTestCase):
             self.assertIn("value['standalone'] = self.document_window is not None", source)
 
 
+
+class CodeZoomTests(QtTestCase):
+    def test_code_views_zoom_and_reset_together(self):
+        from unittest.mock import patch
+        from services.editors.ui import fonts
+
+        class Font:
+            size = 11
+            def set_size(self, size):
+                self.size = size
+        font = Font()
+        with patch.object(fonts, 'code_font', return_value=font):
+            fonts.zoom_code_font(1)
+            self.assertEqual(font.size, 12)
+            fonts.zoom_code_font(-2)
+            self.assertEqual(font.size, 10)
+            fonts.zoom_code_font(0)
+            self.assertEqual(font.size, fonts.DEFAULT_CODE_SIZE)
+
+    def test_ide_view_menu_has_zoom_keys(self):
+        from pathlib import Path
+        source = Path('Python/features/ide/ui/menus.py').read_text()
+        for line in ("'Zoom In', lambda: zoom_code_font(1), key.ZoomIn", "'Reset Zoom', lambda: zoom_code_font(0), 'Ctrl+0'"):
+            self.assertIn(line, source)
+
+
 if __name__ == '__main__':
     unittest.main()

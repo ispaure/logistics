@@ -126,6 +126,14 @@ Save** and Ctrl+S (⌘S). Documents in a [Notes Library](#notes-library) on your
 own storage save themselves, so they show no Save button, and the IDE saves
 by its own autosave setting.
 
+Every reader and editor window has **File**, **Edit** and **View** menus with
+the usual keys: Ctrl+W (⌘W) closes, Ctrl+F (⌘F) finds where there is text to
+search, and Ctrl +, Ctrl − and Ctrl+0 (⌘ on macOS) zoom in, zoom out and reset
+or fit, in PDFs, images, notebooks, boards, Markdown, the text editor and the
+IDE. The video player lists its playback keys (Space, arrows, M, G, N, P, F) in
+its **View** menu. In a Notes Library the same commands apply to the document
+in front.
+
 ## Read and edit Markdown
 
 Open Markdown from File Browser to read it. Hold **Alt/Option** while

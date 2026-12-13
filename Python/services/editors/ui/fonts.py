@@ -77,6 +77,16 @@ def code_font(path=None):
     return app._logistics_code_fonts[key]
 
 
+DEFAULT_CODE_SIZE = 9   # Points; the text editor and shared appearance defaults.
+
+
+def zoom_code_font(step, path=None):
+    """Ctrl/Cmd +, - and 0 for code views: one point larger or smaller, or back to the default."""
+    font = code_font(path)
+    current = font.size() if callable(font.size) else font.size
+    font.set_size(DEFAULT_CODE_SIZE if step == 0 else current + step)
+
+
 def bind_code_views(widget, path=None):
     """Include code and unified text panes in consumer-owned review dialogs."""
     from commonUtils.ui import pyside as qt

@@ -60,6 +60,10 @@ def build_menus(view):
                     getattr(view.current, method)()
         add(view, 'Edit', title, guarded(command) if method in CLIPBOARD_COMMANDS else command, shortcut)
     add(view, 'Edit', 'Find / Replace', view.find, key.Find)
+    from services.editors.ui.fonts import zoom_code_font
+    add(view, 'View', 'Zoom In', lambda: zoom_code_font(1), key.ZoomIn)
+    add(view, 'View', 'Zoom Out', lambda: zoom_code_font(-1), key.ZoomOut)
+    add(view, 'View', 'Reset Zoom', lambda: zoom_code_font(0), 'Ctrl+0')
     for title, callback in (
         ('Split Editor Right', view.split_right), ('Move File Left', lambda: view.move(-1)),
         ('Move File Right', lambda: view.move(1)), ('Close Editor Group', view.close_group),

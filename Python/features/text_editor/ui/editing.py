@@ -182,6 +182,13 @@ class EditingCommands:
             lambda: self.zoom(-1),
             qt.QKeySequence.StandardKey.ZoomOut,
         )
+        self.action(
+            self._view_menu,
+            "zoom_reset",
+            "Reset Font Size",
+            lambda: self.zoom(0),
+            "Ctrl+0",
+        )
 
     def _status_button(self, name, callback):
         button = qt.QToolButton()
@@ -259,8 +266,10 @@ class EditingCommands:
 
     def zoom(self, direction):
         if self.current:
+            from features.text_editor.preferences import DEFAULTS
             self.current.editor.set_font_size(
-                setting_size(self.current.editor.font()) + direction
+                DEFAULTS["font_size_int"] if direction == 0
+                else setting_size(self.current.editor.font()) + direction
             )
 
     def choose_encoding(self):

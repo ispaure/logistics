@@ -69,14 +69,6 @@ class PlaybackTools:
         self.cache_timer.setInterval(1000)
         self.cache_timer.timeout.connect(self.refresh_cache)
         self.cache_timer.start()
-        for key, action in [
-            ("G", self.go_to_time),
-            ("N", lambda: self.queue_move(1)),
-            ("P", lambda: self.queue_move(-1)),
-            ("Ctrl+Z", self.undo_seek),
-        ]:
-            shortcut = qt.QShortcut(qt.QKeySequence(key), self)
-            shortcut.activated.connect(action)
         self.apply_settings()
         self.player.videoSink().videoSizeChanged.connect(self.apply_aspect)
         self.player.tracksChanged.connect(self.prefer_languages)

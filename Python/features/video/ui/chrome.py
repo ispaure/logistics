@@ -241,7 +241,15 @@ class DockedChrome:
         self.middle_layout.setDirection(qt.QBoxLayout.Direction.TopToBottom if narrow else qt.QBoxLayout.Direction.LeftToRight)
         self.settings_pane.setMinimumWidth(0 if narrow else 250)
         self.settings_pane.setMaximumWidth(16777215 if narrow else 290)
-        available = self.height() - self.header.minimumSizeHint().height() - deck_height - self.stage.minimumHeight()
+        # A menu bar inside the window (Windows, Linux) takes height from the
+        # picture: very short windows and full screen leave it out (its keys
+        # still work). macOS keeps its global menu bar.
+        bar = self.menuBar()
+        if not bar.isNativeMenuBar():
+            bar.setVisible(not self.isFullScreen() and self.height() >= 400)
+        menu = bar.sizeHint().height() if bar.isVisible() and not bar.isNativeMenuBar() else 0
+        available = (self.height() - menu - self.header.minimumSizeHint().height() - deck_height
+                     - self.stage.minimumHeight())
         self.settings_pane.setMaximumHeight(max(48, min(210, self.height() // 3, available)) if narrow else 16777215)
 
     def favourite_file(self):

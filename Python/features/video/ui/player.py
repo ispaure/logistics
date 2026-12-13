@@ -158,12 +158,27 @@ class VideoWindow(PlaybackPresentation, PlaybackTools, DockedChrome, PlaybackPan
         self.timer.setInterval(5000)
         self.timer.timeout.connect(self.checkpoint)
         self.timer.start()
-        for key, action in [('Space', self.toggle_play), ('F', self.toggle_fullscreen),
-                            ('Escape', self.escape_playback),
-                            ('Left', lambda: self.skip(-10000)),
-                            ('Right', lambda: self.skip(10000)), ('M', self.mute.click)]:
-            shortcut = qt.QShortcut(qt.QKeySequence(key), self)
-            shortcut.activated.connect(action)
+        self.install_menus()
+
+    def install_menus(self):
+        """File, Edit and View menus; every playback key is one of these commands."""
+        from services.documents.ui.commands import Command, CommandMenus
+        commands = [
+            Command("close", "Close", self.close, "File", qt.QKeySequence.StandardKey.Close, group="close"),
+            Command("undo-seek", "Undo Jump", lambda: self.undo_seek(), "Edit", "Ctrl+Z", group="history"),
+            Command("play", "Play / Pause", self.toggle_play, "View", "Space", group="playback"),
+            Command("back", "Back 10 Seconds", lambda: self.skip(-10000), "View", "Left", group="playback"),
+            Command("forward", "Forward 10 Seconds", lambda: self.skip(10000), "View", "Right", group="playback"),
+            Command("go-to-time", "Go to Time…", lambda: self.go_to_time(), "View", "G", group="playback"),
+            Command("mute", "Mute", lambda: self.mute.click(), "View", "M", group="sound"),
+            Command("previous", "Previous in Queue", lambda: self.queue_move(-1), "View", "P",
+                    lambda: getattr(self, 'queue', None) is not None, group="queue"),
+            Command("next", "Next in Queue", lambda: self.queue_move(1), "View", "N",
+                    lambda: getattr(self, 'queue', None) is not None, group="queue"),
+            Command("full-screen", "Full Screen", self.toggle_fullscreen, "View", ("F", "F11"), group="window"),
+            Command("leave", "Exit Full Screen", self.escape_playback, "View", "Escape", group="window"),
+        ]
+        self.command_menus = CommandMenus(self, lambda: [commands])
 
     def update_play(self, state):
         if hasattr(self, 'requested_play') and not self.network_hold:
