@@ -9,14 +9,12 @@ __maintainer__ = "Marc-André Voyer"
 __email__ = "marcandre.voyer@gmail.com"
 __status__ = "Production"
 
-from threading import Event
 from commonUtils.ui import pyside as qt
-from commonUtils.ui.tasks.operations import Operation
+from commonUtils.ui.tasks.operation_progress import OperationProgress
 from features.comics.encryption import plan_encryption, execute_encryption
 
 
 class EncryptComicsDialog(qt.QDialog):
-    progress_changed = qt.Signal(int, int, object)
     def __init__(self, targets, parent=None):
         super().__init__(parent)
         self.targets = tuple(targets)
@@ -24,8 +22,7 @@ class EncryptComicsDialog(qt.QDialog):
         self.plan = None
         self.completed = False
         self.encrypting = False
-        self.cancel_requested = Event()
-        self.progress_changed.connect(self._progress)
+        self._on_completed = None
         self.setWindowTitle('Encrypt unencrypted comics')
         layout = qt.QVBoxLayout(self)
         description = qt.QLabel('Encrypt unencrypted CBZ files in the selection, including nested folders. '
@@ -37,14 +34,12 @@ class EncryptComicsDialog(qt.QDialog):
         self.message.setTextFormat(qt.Qt.TextFormat.PlainText)
         self.message.setWordWrap(True)
         layout.addWidget(self.message)
-        self.progress_bar = qt.QProgressBar()
-        self.progress_bar.setRange(0, 1)
-        self.progress_bar.setValue(0)
-        layout.addWidget(self.progress_bar)
-        self.cancel_button = qt.QPushButton('Cancel after current comic')
-        self.cancel_button.setEnabled(False)
-        self.cancel_button.clicked.connect(self._cancel)
-        layout.addWidget(self.cancel_button)
+        # The shared operation footer shows the live step, progress and Cancel.
+        self.progress = OperationProgress(self)
+        self.progress.completed.connect(self._operation_completed)
+        self.progress_bar = self.progress.bar
+        self.cancel_button = self.progress.cancel_button
+        layout.addWidget(self.progress)
         self.start_button = qt.QPushButton('Encrypt comics')
         self.start_button.setEnabled(False)
         self.start_button.clicked.connect(self._start)
@@ -52,22 +47,22 @@ class EncryptComicsDialog(qt.QDialog):
         self.resize(600, 260)
         qt.QTimer.singleShot(0, self._assess)
 
-    def _run(self, work, completed):
+    def _run(self, work, completed, message):
+        """Run work(report, cancelled) in the shared footer; completed(result, error) follows."""
         self.busy = True
         self.start_button.setEnabled(False)
-        self.cancel_requested.clear()
+        self._on_completed = completed
+        self.progress.start(work, message=message, cancel_text='Cancel after current comic',
+                            cancel_message='Cancellation requested. Finishing and verifying the current comic…')
         self.cancel_button.setEnabled(self.encrypting)
-        operation = Operation(work, self)
-        self.operation = operation
-        operation.completed.connect(completed)
-        operation.finished.connect(lambda: self._finished(operation))
-        operation.start()
 
-    def _finished(self, operation):
+    def _operation_completed(self, result, error):
+        completed, self._on_completed = self._on_completed, None
+        if completed is not None:
+            completed(result, error)
         self.busy = False
         self.encrypting = False
-        self.cancel_button.setEnabled(False)
-        operation.deleteLater()
+        self.progress.hide()
         if not self.completed:
             self.start_button.setText('Encrypt comics' if self.plan is not None else 'Check selected comics')
             self.start_button.setEnabled(True)
@@ -75,9 +70,8 @@ class EncryptComicsDialog(qt.QDialog):
     def _assess(self):
         if self.busy or self.completed or self.plan is not None:
             return
-        self.progress_bar.setRange(0, 0)
-        self.message.setText('Checking selected comics…')
-        self._run(lambda: plan_encryption(self.targets), self._planned)
+        self.message.clear()
+        self._run(lambda report, cancelled: plan_encryption(self.targets), self._planned, 'Checking selected comics…')
 
     def _start(self):
         if self.busy or self.completed:
@@ -90,32 +84,23 @@ class EncryptComicsDialog(qt.QDialog):
                 return
             plan = self.plan
             self.plan = None
-            self.message.setText('Encrypting and verifying comics…')
+            self.message.clear()
             self.encrypting = True
-            self.progress_bar.setRange(0, max(1, len(plan.passwords)))
-            self.progress_bar.setValue(0)
-            self._run(lambda: execute_encryption(plan, progress=self.progress_changed.emit,
-                                                 cancelled=self.cancel_requested.is_set), self._completed)
+
+            def work(report, cancelled):
+                def progress(completed, total, path):
+                    report(completed, max(1, total), f'Encrypting and verifying {path}' if path
+                           else f'{completed} / {total} comics completed')
+                return execute_encryption(plan, progress=progress, cancelled=cancelled)
+            self._run(work, self._completed, 'Encrypting and verifying comics…')
 
     def _cancel(self):
         if self.busy and self.encrypting:
-            self.cancel_requested.set()
-            self.cancel_button.setEnabled(False)
-            self.message.setText('Cancellation requested. Finishing and verifying the current comic…')
-
-    def _progress(self, completed, total, path):
-        self.progress_bar.setRange(0, max(1, total))
-        self.progress_bar.setValue(completed)
-        self.progress_bar.setFormat(f'{completed} / {total} comics completed')
-        if not self.cancel_requested.is_set():
-            self.message.setText(f'Encrypting and verifying {path}' if path else f'{completed} / {total} comics completed')
+            self.progress.request_cancel()
 
     def _planned(self, plan, error):
-        self.progress_bar.setRange(0, 1)
-        self.progress_bar.setValue(0)
         if error:
             self.message.setText(f'Cannot scan selection: {error}')
-            self.start_button.setEnabled(True)
             return
         self.plan = plan
         self.message.setText(f'{len(plan.passwords)} comics to encrypt; {len(plan.skipped)} already encrypted; '

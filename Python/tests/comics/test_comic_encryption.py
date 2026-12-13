@@ -161,7 +161,7 @@ class EncryptionDialogTests(EncryptionFixture, QtTestCase):
             dialog.show()
             self.app.processEvents()
             run.assert_called_once()
-            self.assertIn(path, run.call_args.args[0]().missing)
+            self.assertIn(path, run.call_args.args[0](lambda *update: None, lambda: False).missing)
         dialog.close()
 
 
@@ -192,8 +192,7 @@ class EncryptionDialogTests(EncryptionFixture, QtTestCase):
             finally:
                 release.set()
                 self.wait_until(lambda: not dialog.busy, message='Encryption did not finish')
-        self.assertEqual(dialog.progress_bar.value(), 1)
-        self.assertEqual(dialog.progress_bar.maximum(), 2)
+        self.assertFalse(dialog.progress.isVisible())
         self.assertIn('Cancelled.', dialog.message.text())
         self.assertIn('not processed: 1', dialog.message.text())
         self.assertEqual(second.read_bytes(), original)

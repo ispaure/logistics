@@ -152,11 +152,7 @@ class RepositoryLayout:
         footer = StatusFooter('Ready', self)
         status = footer.layout()
         self.status = footer.message
-        self.progress = qt.QProgressBar()
-        self.progress.setMaximumWidth(140)
-        self.progress.setRange(0, 0)
-        self.progress.hide()
-        status.addWidget(self.progress)
+        self.progress = footer.add_activity()
         self.cancel_button = qt.QPushButton('Cancel operation')
         self.cancel_button.clicked.connect(self.cancel)
         status.addWidget(self.cancel_button)
