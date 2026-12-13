@@ -63,6 +63,15 @@ def trim_on(css, target):
     return {name: value for name, value in final.items() if not flat(name, value)}
 
 
+def declared(css, target, name):
+    """The last value rules aimed exactly at ``target`` give ``name``."""
+    value = None
+    for selectors, declarations in rules(css):
+        if name in declarations and any(subject(selector) == target for selector in selectors):
+            value = declarations[name]
+    return value
+
+
 def page_style(html):
     return '\n'.join(re.findall(r'<style>(.*?)</style>', html, re.S))
 
@@ -108,6 +117,8 @@ class NotesPageTests(unittest.TestCase):
         html = canvas_html()
         self.check_page(html, {'#bar': ['ec-dock'], '#tools': ['ec-row'], '#viewbar': ['ec-float', 'ec-view']})
         self.assertNotIn('#viewbar{position', page_style(html))
+        # The shared row class sets only the look, so the page keeps its tools on one line.
+        self.assertEqual(declared(page_style(html), '#tools', 'display'), 'flex')
 
     def test_kanban_and_bases_headers_are_flat(self):
         from features.notes_library.bases.surface import surface_html as base_html
@@ -137,6 +148,10 @@ class NotebookAndMarkdownTests(unittest.TestCase):
         desktop = asset('base.css') + asset('desktop.css') + asset('theme.css')
         for row in ('header', 'footer'):
             self.assertEqual(trim_on(desktop, row), {}, row)
+        # Hidden icon buttons (Save in a library) stay hidden despite their own display.
+        self.assertEqual(declared(desktop, '.icon-button[hidden]', 'display'), 'none')
+        script = asset('desktop.js')
+        self.assertLess(script.index('syncSave(state);'), script.index('window.notebookUpdate = (next, error) =>'))
         mobile = asset('base.css') + asset('mobile.css') + asset('theme.css')
         title = 'header.mobile-head.canvas-document-header'
         self.assertEqual(trim_on(mobile, title), {})

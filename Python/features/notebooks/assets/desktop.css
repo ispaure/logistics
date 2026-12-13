@@ -9,7 +9,7 @@ button:focus-visible,summary:focus-visible,select:focus-visible,input:focus-visi
 svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;pointer-events:none;flex:none}
 header{grid-row:1;max-height:35dvh;padding:6px 10px;display:flex;gap:9px;align-items:center;flex-wrap:wrap;overflow:visible;z-index:3}
 .toolbar-group{display:flex;align-items:center;gap:3px;flex:none}.separator{width:1px;height:24px;background:var(--line);margin:0 3px}.toolbar-spacer{flex:1}
-.icon-button,.brush{display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;min-height:30px;padding:4px;border-color:transparent}
+.icon-button,.brush{display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;min-height:30px;padding:4px;border-color:transparent}.icon-button[hidden],.brush[hidden]{display:none}
 #brushes{gap:2px}.brush svg{width:21px;height:23px}.brush span{display:none}
 #widths{gap:2px}#widths button{display:flex;align-items:center;justify-content:center;width:30px;height:30px;padding:5px;border-color:transparent}#widths button[aria-pressed=true]{border-color:#8ca697}#widths i{display:block;width:18px;height:var(--weight);background:currentColor;border-radius:8px}
 .hidden-control,#title,#notebookName,#renameNotebook,#focus,#toolHint{display:none!important}

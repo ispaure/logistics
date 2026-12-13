@@ -31,6 +31,8 @@ class NotesMarkdownViewer(MarkdownViewer):
 
     def set_editing(self, enabled):
         super().set_editing(enabled)
+        # The library's ⋯ document menu lists the properties commands; one ⋯ per row.
+        self.properties_button.hide()
         if self.edit_button.isChecked():
             self.clear_data_views()
 

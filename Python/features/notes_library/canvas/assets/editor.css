@@ -4,7 +4,7 @@ body{display:flex;flex-direction:column}main{flex:1;min-height:0;margin:0;overfl
 body{font:14px system-ui,sans-serif;color:var(--ink);background:var(--paper)}
 canvas{display:block;touch-action:none;outline-offset:-3px}
 #bar{flex:none;padding-left:var(--edge-left,0px);padding-right:var(--edge-right,0px)}
-#tools{gap:2px;padding:4px 6px;overflow:hidden}
+#tools{display:flex;align-items:center;gap:2px;padding:4px 6px;overflow:hidden}
 /* Icons only; the label is the hover tip. When the row is too narrow the least-used add
    buttons move into the Add (+) menu, so the toolbar stays one line. */
 #tools button>span{display:none}#tools button{padding:5px;min-width:32px;justify-content:center}

@@ -42,8 +42,13 @@ class LibraryTextEditor(qt.QWidget):
         self.save_button = qt.QPushButton('Save')
         self.save_button.clicked.connect(self.save)
         find = qt.QPushButton('Find / replace…')
+        find.setFlat(True)
         find.clicked.connect(lambda: self.search.open(True))
-        row.addWidget(self.title, 1)
+        # The breadcrumb above names the file; this row holds only the text's own
+        # controls (editor-controls.md), like a PDF's Find.
+        self.title.hide()
+        row.addWidget(self.title)
+        row.addStretch(1)
         row.addWidget(find)
         row.addWidget(self.save_button)
         layout.addLayout(row)

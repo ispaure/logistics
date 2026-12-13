@@ -261,12 +261,17 @@ window.notebookCommand = action => {
 };
 // Shared rendering updates the model controls; keep visual choices in step.
 const baseUpdate = window.notebookUpdate;
-window.notebookUpdate = (next, error) => {
-  baseUpdate(next, error);
-  // A notebook in its own window saves with the icon at the right end of the
-  // toolbar, as other standalone editors do; in a library it saves itself.
+// A notebook in its own window saves with the icon at the right end of the
+// toolbar, as other standalone editors do; in a library it saves itself.
+function syncSave(next) {
   $('saveDocument').hidden = !next.standalone;
   $('saveDocument').disabled = !!next.read_only;
+}
+// The page first renders its injected state without an update.
+syncSave(state);
+window.notebookUpdate = (next, error) => {
+  baseUpdate(next, error);
+  syncSave(next);
   $('morePages').disabled = false;
   if (error && $('pagesDialog').open) $('overviewStatus').textContent = error;
   syncChrome()

@@ -34,6 +34,9 @@ class BreadcrumbViewport(qt.QScrollArea):
         self.setVerticalScrollBarPolicy(qt.Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         self.setAlignment(qt.Qt.AlignmentFlag.AlignCenter)
         self.setWidget(label)
+        # The trail sits on its row's colour: no fill of its own (editor-controls.md).
+        self.viewport().setAutoFillBackground(False)
+        label.setAutoFillBackground(False)
         self.horizontalScrollBar().rangeChanged.connect(
             lambda minimum, maximum: self.horizontalScrollBar().setValue(maximum))
         qt.QScroller.grabGesture(self.viewport(), qt.QScroller.ScrollerGestureType.TouchGesture)
@@ -375,13 +378,18 @@ class DocumentPresentation:
         from commonUtils.ui.readers.reader_chrome import reader_button
         self.document_actions = reader_button(self, 'Document actions', text='⋯')
         self.document_actions.setPopupMode(qt.QToolButton.ToolButtonPopupMode.InstantPopup)
+        # ⋯ already says "menu", as on mobile; no extra arrow under it.
+        self.document_actions.setStyleSheet('QToolButton::menu-indicator { image: none; width: 0; }')
         self.document_menu = qt.QMenu(self.document_actions)
         self.document_menu.aboutToShow.connect(self.fill_document_menu)
         self.document_actions.setMenu(self.document_menu)
         controls.addWidget(self.document_actions)
         self.tools_bar = qt.QWidget()
         self.document_tools = qt.QHBoxLayout(self.tools_bar)
-        self.document_tools.setContentsMargins(0, 0, 0, 0)
+        self.document_tools.setContentsMargins(*controls.getContentsMargins())
+        self.document_tools.setSpacing(4)
+        # Tools keep their own width from the left; the rest of the row stays empty.
+        self.document_tools.addStretch(1)
         self.tools_bar.hide()
         self.viewer.edit_button.toggled.connect(lambda *_: self.refresh_save())
         self.save_action = qt.QAction('Save document', self)
@@ -456,6 +464,13 @@ class DocumentPresentation:
         from .library_commands import document_commands
         own = [command for command in document_commands(self) if command.menu == 'File']
         fill_command_menu(menu, own)
+        viewer = self.viewer
+        if (self.document_stack.currentWidget() is viewer and viewer.allow_edit
+                and viewer.edit_button.isChecked()):
+            # The editor's own properties commands, which its hidden "…" button held.
+            if not menu.isEmpty():
+                menu.addSeparator()
+            menu.addActions(viewer.properties_menu.actions())
         owner = getattr(self, 'workspace', None) or self
         add = getattr(owner, 'add_entry_actions', None)
         if add is not None and not owner.progress.busy and not owner.locked:
@@ -493,7 +508,7 @@ class DocumentPresentation:
         in_front = graph is not None and self.document_stack.currentWidget() is graph
         if in_front:
             # The graph's filter and panels are its own controls: line 3.
-            self.document_tools.addWidget(graph.controls)
+            self.document_tools.insertWidget(0, graph.controls)
             graph.controls.show()
         self.tools_bar.setVisible(in_front)
         self.document_actions.setVisible(self.document_path() is not None)
