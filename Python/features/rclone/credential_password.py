@@ -127,13 +127,15 @@ def change_password(package, context, new_password, *, current_password=None, ca
     warning = ''
     if had_session:
         from commonUtils.filesystem.storage import cache_directory
-        from services.location_cache.sealing import cipher_for
+        from services.location_cache.sealing import keeping
         from types import SimpleNamespace
         from services.documents.state_migration import migrate
         root = cache_directory(create=False)
-        cipher = cipher_for(SimpleNamespace(context=session_context))
+        keep = keeping(SimpleNamespace(context=session_context))
         try:
-            _migrate_catalogs(root, old_identity, current_password, cipher)
+            if not keep.sealed:
+                raise PermissionError('The new password is not unlocked yet.')
+            _migrate_catalogs(root, old_identity, current_password, keep.cipher)
             migrate(root, current_password)
         except (OSError, ValueError, PermissionError, RuntimeError):
             warning = ' Some protected history was preserved under its previous password; use Reader history migration if needed.'

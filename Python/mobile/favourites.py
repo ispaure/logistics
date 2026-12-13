@@ -13,12 +13,11 @@ from services.mobile_prompts import message as prompt_message
 
 import asyncio
 from pathlib import Path
-from types import SimpleNamespace
 import toga
 from toga.style import Pack
 from toga.style.pack import COLUMN, ROW
 from services.documents.catalog import DocumentCatalog
-from services.location_cache.sealing import cipher_for
+from services.location_cache.sealing import keeping_for, unlocked
 
 
 def catalog(app):
@@ -28,20 +27,12 @@ def catalog(app):
 
 
 def unlocked_ciphers(app):
-    client = getattr(app, 'cloud_client', None)
-    for record in getattr(client, 'package_records', ()):
-        if record.get('saved') or not record.get('document_cache_id'):
-            continue
-        for field in ('identities', 'crypt_identities'):
-            values = record.get(field, {})
-            if values:
-                remote, identity = next(iter(values.items()))
-                yield cipher_for(SimpleNamespace(client=client, remote=remote, identity=identity), app=app)
-                break
+    """The key of every unlocked session-only credential (the cache manager decides)."""
+    return [keep.cipher for keep in unlocked(app)]
 
 
 def reference(app, host=None, *, session=None):
-    from .document_sources import file_source, saved_connection
+    from .document_sources import file_source
     if session is None:
         session = getattr(host, 'session', None) if host is not None else app.workspace.sessions.get(app.workspace.active)
     if session is None:
@@ -83,11 +74,8 @@ def reference(app, host=None, *, session=None):
     if source['type'] == 'local':
         from services.documents.progress_identity import normalize_local_reference
         source, opener = normalize_local_reference(app.private_root, source, opener)
-    if source['type'] not in {'local', 'session'} and not saved_connection(app, source['remote'], source['identity']):
-        if provider is None:
-            provider = SimpleNamespace(client=app.cloud_client, remote=source['remote'], identity=source['identity'])
-        cipher = cipher_for(provider, app=app)
-        cipher.identity
+    # The cache manager decides whether to seal; a locked connection raises.
+    cipher = keeping_for(provider, source=source, app=app, required=True).cipher
     return source, title, opener, cipher
 
 
@@ -143,24 +131,17 @@ def favourite_action(app, source, title, opener, cipher, *, validate=lambda: Non
 
 def resource_reference(app, provider, path, *, require_cipher=True):
     from services.documents.mobile_storage import document_source
-    from .document_sources import file_source, saved_connection
+    from .document_sources import file_source
     copies, key = document_source(provider, path)
     source = file_source(app, copies, key, session_only=True)
     if source is None:
         raise ValueError('This file has no reusable storage reference.')
-    cipher = None
     if source['type'] == 'local':
         from services.documents.progress_identity import normalize_local_reference
         source, _ = normalize_local_reference(app.private_root, source)
-    elif not saved_connection(app, source['remote'], source['identity']):
-        cipher = cipher_for(provider, app=app)
-        try:
-            cipher.identity
-        except PermissionError:
-            if require_cipher:
-                raise
-            cipher = None
-    return source, cipher
+    # The cache manager decides whether this source is session-only and sealed.
+    keep = keeping_for(provider, source=source, app=app, required=require_cipher)
+    return source, keep.cipher
 
 
 def relocate(app, provider, source, destination=None):

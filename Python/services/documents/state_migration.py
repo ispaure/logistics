@@ -27,7 +27,7 @@ from .credential_state import (
     _io_lock,
     checkpoint_write_lock,
 )
-from services.location_cache.sealing import cipher_for
+from services.location_cache.sealing import keeping
 
 
 @dataclass(frozen=True)
@@ -86,10 +86,12 @@ def _desktop_candidates():
     session = desktop_session()
     candidates = []
     for context in session.paths():
-        cipher = cipher_for(SimpleNamespace(context=context))
+        # A loaded session can lack an unlocked ZIP password: the manager answers memory-only.
+        keep = keeping(SimpleNamespace(context=context))
+        if not keep.sealed:
+            continue
+        cipher = keep.cipher
         try:
-            # A loaded session can lack an unlocked ZIP password.
-            cipher.identity
             settings = session.credentials(context)
             authority = sha256(json.dumps(settings, sort_keys=True).encode()).hexdigest()
             candidates.append(
@@ -119,7 +121,10 @@ def _mobile_candidates(app):
         if not identities:
             continue
         remote, identity = next(iter(identities.items()))
-        cipher = cipher_for(SimpleNamespace(client=client, remote=remote, identity=identity), app=app)
+        keep = keeping(SimpleNamespace(client=client, remote=remote, identity=identity), app=app)
+        if not keep.sealed:
+            continue  # Locked: its sealed history cannot be read now.
+        cipher = keep.cipher
         candidates.append(
             _CredentialCandidate(cipher, set(identities.values()), revoked)
         )

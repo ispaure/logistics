@@ -14,14 +14,13 @@ from services.mobile_prompts import message as prompt_message
 import asyncio
 from functools import partial
 from pathlib import Path
-from types import SimpleNamespace
 
 
 from commonUtils.runtime.resources.local import LocalFiles
 from services.documents.storage import FileItem, document_display_name
-from services.location_cache.sealing import cipher_for
+from services.location_cache.sealing import keeping_for
 from . import favourites, outbound_share
-from .document_sources import local_document_path, local_reference_available, saved_connection
+from .document_sources import local_document_path, local_reference_available
 
 
 def reference_available(app, source):
@@ -182,10 +181,8 @@ def reference_actions(app, source, title, opener, *, anchor=None, favourite=Fals
 
     if favourite:
         try:
-            cipher = None
-            if source['type'] != 'local' and not saved_connection(app, source['remote'], source['identity']):
-                cipher = cipher_for(SimpleNamespace(client=app.cloud_client,
-                    remote=source['remote'], identity=source['identity']), app=app)
+            # The cache manager seals session-only favourites; locked ones cannot be kept.
+            cipher = keeping_for(source=source, app=app, required=True).cipher
             actions.append(favourites.favourite_action(app, source, title, opener, cipher, validate=validate))
         except (OSError, ValueError):
             pass

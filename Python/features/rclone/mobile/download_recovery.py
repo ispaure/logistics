@@ -20,7 +20,7 @@ from threading import Thread
 from time import monotonic, sleep
 
 from commonUtils.runtime.operations import check_cancelled
-from services.location_cache.sealing import cipher_for
+from services.location_cache.sealing import keeping
 from features.rclone.transfers.download_recovery import DownloadQueue, RestartRequired, _stored, recover
 
 
@@ -50,10 +50,9 @@ def mobile_queue(root, source):
             raise RestartRequired('Device-protected transfer records are unavailable. Download from byte zero?')
         cipher = SavedTransferCipher(client, source.identity)
     else:
-        cipher = cipher_for(source, client=client)
-        try:
-            cipher.identity
-        except PermissionError:
+        keep = keeping(source, client=client)
+        cipher = keep.cipher
+        if not keep.sealed:
             raise RestartRequired('This session has no password-bound transfer record. Download from byte zero?') from None
     original = next((name for name, alias in record.get('aliases', {}).items() if alias == source.remote), source.remote)
     return DownloadQueue(root, [record['package_name'], original, source.identity,

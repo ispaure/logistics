@@ -10,11 +10,10 @@ __email__ = "marcandre.voyer@gmail.com"
 __status__ = "Production"
 
 from pathlib import Path
-from types import SimpleNamespace
 from commonUtils.ui import pyside as qt
 from commonUtils.filesystem.storage import cache_directory
 from services.documents.catalog import DocumentCatalog
-from services.location_cache.sealing import cipher_for
+from services.location_cache.sealing import keeping_for, unlocked
 
 
 class _CatalogSignals(qt.QObject):
@@ -29,18 +28,8 @@ def catalog(*, recent=False):
 
 
 def unlocked_ciphers():
-    from features.rclone import session
-    result, seen = [], set()
-    for context in session.paths():
-        cipher = cipher_for(SimpleNamespace(context=context))
-        try:
-            identity = cipher.identity
-        except PermissionError:
-            continue
-        if identity not in seen:
-            result.append(cipher)
-            seen.add(identity)
-    return result
+    """The key of every unlocked session-only credential (the cache manager decides)."""
+    return [keep.cipher for keep in unlocked()]
 
 
 def source_reference(path, provider=None):
@@ -57,9 +46,9 @@ def source_reference(path, provider=None):
                       path=provider.relative(path))
     else:
         raise ValueError('This document has no reusable storage reference.')
-    if provider is not None and getattr(provider, 'session_only', False):
-        cipher = cipher_for(provider)
-        cipher.identity  # Fail closed before any plaintext write.
+    if provider is not None:
+        # Fails closed: a locked session-only connection raises before any write.
+        cipher = keeping_for(provider, required=True).cipher
     return source, cipher
 
 

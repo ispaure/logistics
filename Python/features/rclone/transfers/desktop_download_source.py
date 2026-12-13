@@ -20,19 +20,19 @@ from urllib.request import Request, urlopen
 from features.rclone.storage import application_root
 from features.rclone import session
 from services.documents.credential_state import credential_authority
-from services.location_cache.sealing import cipher_for
+from services.location_cache.sealing import keeping_for, session_only
 from .download_recovery import DownloadQueue, RestartRequired
 
 
 def desktop_queue(provider):
     provider.check()
     authority = [str(provider.config_path), provider.remote, credential_authority(provider)]
-    if provider.session_only:
-        cipher = cipher_for(provider)
+    if session_only(provider):
         try:
-            authority.append(cipher.identity)
+            cipher = keeping_for(provider, required=True).cipher
         except PermissionError:
             raise RestartRequired('This session has no password-bound transfer record. Download from byte zero?') from None
+        authority.append(cipher.identity)
     else:
         from services.documents.video_state import DesktopCipher
         saved = DesktopCipher(SimpleNamespace(provider=provider))

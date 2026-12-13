@@ -46,7 +46,12 @@ class Keeping:
 
 
 def cipher_for(source, *, app=None, client=None):
-    """The credential cipher for a protected source: mobile with an app or client."""
+    """The credential cipher for a protected source: mobile with an app or client.
+
+    Only for stores that seal everything they hold and check the key on every
+    use (encrypted reading state, LocalCrypt names, transfer records). Anything
+    deciding whether to seal asks ``keeping_for`` or ``unlocked`` instead.
+    """
     from services.documents.credential_state import DesktopCredentialCipher, MobileCredentialCipher
     if app is not None or client is not None:
         return MobileCredentialCipher(source, app, client=client)
@@ -63,6 +68,80 @@ def keeping(protected, *, app=None, client=None):
     except (PermissionError, OSError, ValueError, RuntimeError):
         return Keeping(MEMORY)
     return Keeping(SEALED, cipher)
+
+
+# --- Session-only decisions ---------------------------------------------------------------------------------------
+# Callers describe the document's source; this module decides whether it is
+# session-only and how its data is kept, so no store repeats that choice.
+
+def session_only(provider=None, *, source=None, app=None):
+    """Whether data about this source must be sealed (or kept in memory).
+
+    Desktop providers say so themselves (``session_only``). On mobile a remote
+    source is session-only unless the matching saved connection allows plain
+    history. Local files never are.
+    """
+    if source is not None and app is not None:
+        if source.get('type') in ('local', 'session'):
+            return False
+        from mobile.document_sources import saved_connection
+        return not saved_connection(app, source.get('remote'), source.get('identity'))
+    return bool(getattr(provider, 'session_only', False))
+
+
+def keeping_for(provider=None, *, source=None, app=None, client=None, required=False):
+    """How to keep data about one document: plain, sealed with its key, or in memory.
+
+    ``required`` raises PermissionError instead of answering memory-only, for a
+    write that must not happen at all without the key.
+    """
+    if not session_only(provider, source=source, app=app):
+        return Keeping(PLAIN)
+    if provider is None:
+        provider = _mobile_source(source, app)
+    keep = keeping(provider, app=app, client=client)
+    if required and not keep.persistent:
+        raise PermissionError('Unlock this connection to save its history.')
+    return keep
+
+
+def unlocked(app=None):
+    """Sealed keepings for every unlocked session-only credential, one per key."""
+    found, seen = [], set()
+    for protected in _session_sources(app):
+        keep = keeping(protected, app=app)
+        if not keep.sealed:
+            continue
+        identity = keep.cipher.identity
+        if identity not in seen:
+            seen.add(identity)
+            found.append(keep)
+    return found
+
+
+def _mobile_source(source, app):
+    from types import SimpleNamespace
+    return SimpleNamespace(client=getattr(app, 'cloud_client', None),
+                           remote=source.get('remote'), identity=source.get('identity'))
+
+
+def _session_sources(app):
+    from types import SimpleNamespace
+    if app is None:
+        from features.rclone import session
+        for context in session.paths():
+            yield SimpleNamespace(context=context)
+        return
+    client = getattr(app, 'cloud_client', None)
+    for record in getattr(client, 'package_records', ()):
+        if record.get('saved') or not record.get('document_cache_id'):
+            continue
+        for field in ('identities', 'crypt_identities'):
+            values = record.get(field, {})
+            if values:
+                remote, identity = next(iter(values.items()))
+                yield SimpleNamespace(client=client, remote=remote, identity=identity)
+                break
 
 
 # --- Plain count manifests for sealed lists ------------------------------------------------------------------------

@@ -115,13 +115,23 @@ def portable_sources(root, policy):
 
 CIPHERS = {'DesktopCredentialCipher', 'MobileCredentialCipher'}
 CIPHER_OWNER = Path('services/location_cache/sealing.py')
+# Stores that seal everything they hold may take their connection's key from
+# the owner (``cipher_for``). Everything else lets the owner decide whether to
+# seal (``keeping_for``, ``keeping``, ``unlocked``).
+SEALED_STORES = {
+    Path('services/documents/credential_state.py'),
+    Path('features/rclone/localcrypt/backend.py'),
+    Path('features/rclone/localcrypt/mobile/resources.py'),
+    Path('mobile/settings/saved_data.py'),
+}
 
 
 def cipher_errors(root):
     """Credential ciphers are chosen only by the location cache's sealing owner.
 
-    Any other cache asks ``sealing.keeping`` (or ``cipher_for``), so a
-    session-only connection's data cannot be written unsealed by a new store.
+    Any other cache asks the owner whether and how to seal (``keeping_for``),
+    so a session-only connection's data cannot be written unsealed by a new
+    store. Only listed always-sealed stores take a key with ``cipher_for``.
     """
     source_root = root / 'Python'
     errors = []
@@ -139,7 +149,10 @@ def cipher_errors(root):
                 name = getattr(node.func, 'id', None) or getattr(node.func, 'attr', None)
                 if name in CIPHERS:
                     errors.append(f'Cipher outside the sealing owner: Python/{relative.as_posix()}:{node.lineno} '
-                                  f'{name}(...); use services.location_cache.sealing.keeping or cipher_for')
+                                  f'{name}(...); use services.location_cache.sealing.keeping_for')
+                elif name == 'cipher_for' and relative not in SEALED_STORES:
+                    errors.append(f'Sealing decided outside the cache manager: Python/{relative.as_posix()}:'
+                                  f'{node.lineno} cipher_for(...); use sealing.keeping_for, keeping or unlocked')
     return errors
 
 

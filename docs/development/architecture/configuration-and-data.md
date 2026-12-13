@@ -234,10 +234,18 @@ push never carries it.
 kept. `keeping(protected, app=, client=)` returns `Keeping(PLAIN)` for ordinary local
 files, `Keeping(SEALED, cipher)` for a protected connection whose credential ZIP key is
 available, and `Keeping(MEMORY)` without a key, so a session-only connection's data is
-never written unsealed. `cipher_for(source, app=, client=)` builds the credential cipher
-(mobile with an app or client). `Scripts/architecture.py` (`cipher_errors`) refuses
+never written unsealed. It also decides which sources are session-only:
+`session_only(provider, source=, app=)` (desktop providers say so; on mobile a remote
+without its matching saved connection), and `keeping_for(provider, source=, app=,
+required=)` combines both; `required=True` raises PermissionError instead of answering
+memory-only. `unlocked(app=None)` lists one sealed keeping per unlocked session-only
+credential. Recent, favourites, download records and password migration ask these.
+`cipher_for(source, app=, client=)` hands a connection's key only to stores that seal
+everything they hold (encrypted reading state, LocalCrypt names, Saved data's sealed-list
+reader). `Scripts/architecture.py` (`cipher_errors`) refuses
 `DesktopCredentialCipher(...)` or `MobileCredentialCipher(...)` anywhere else in
-`Python/`, tests excepted; `test_architecture_contracts.py` checks the rule and the tree.
+`Python/`, and `cipher_for(...)` outside those listed stores, tests excepted;
+`test_architecture_contracts.py` checks the rule and the tree.
 `location_data.locate` keeps a protected library's graph only when `keeping` seals it.
 
 Sealed Recent/Favourites/open lists stay where their stores read them
