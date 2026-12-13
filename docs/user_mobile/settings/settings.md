@@ -188,8 +188,8 @@ Tap a location to open its page, which lists its saved graphs,
 reading positions, bookmarks, recent files, favourites and folder listings
 (encrypted for LocalCrypt), with switches and **Delete…**. No password is needed, even for a
 locked location.
-The main page holds the actions for every location: clearing saved positions and
-recent files, **Delete all graphs…**, session-only lists, the playlist controls
+The main page holds the actions for every location: clearing saved positions,
+recent files and favourites, **Delete all graphs…**, session-only lists, the playlist controls
 and **Delete all saved data…**. With **Workspaces → Show Legacy** on, legacy
 connections are listed and **From earlier versions** appears while encrypted
 data saved by an earlier version is not sorted by location yet. Unlocking a

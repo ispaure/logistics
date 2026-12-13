@@ -17,7 +17,7 @@ class ReaderHistoryPanel(qt.QWidget):
         super().__init__(parent)
         layout = qt.QVBoxLayout(self)
         label = qt.QLabel(
-            "Clear saved positions and recent files independently, across all readers and sources. "
+            "Clear saved positions, recent files and favourites independently, across all readers and sources. "
             "Credentials need not be unlocked. Document files are kept."
         )
         label.setWordWrap(True)
@@ -29,6 +29,9 @@ class ReaderHistoryPanel(qt.QWidget):
             button = qt.QPushButton(title)
             button.clicked.connect(lambda checked=False, p=positions: self.clear(p))
             layout.addWidget(button)
+        favourites = qt.QPushButton("Clear all favourites…")
+        favourites.clicked.connect(self.clear_favourites)
+        layout.addWidget(favourites)
         migrate_button = qt.QPushButton("Migrate protected reader history…")
         migrate_button.clicked.connect(self.migrate)
         layout.addWidget(migrate_button)
@@ -63,6 +66,25 @@ class ReaderHistoryPanel(qt.QWidget):
             qt.QMessageBox.warning(
                 self, "Could not finish clearing history", str(error)
             )
+
+    def clear_favourites(self):
+        if (
+            qt.QMessageBox.question(
+                self,
+                "Clear all favourites?",
+                "Removes every favourite, including those of locked connections. "
+                "Document files, recent files and saved positions are kept.",
+            )
+            != qt.QMessageBox.StandardButton.Yes
+        ):
+            return
+        from commonUtils.filesystem.storage import cache_directory
+        from services.documents.history_controls import clear_favourites
+
+        try:
+            clear_favourites(cache_directory(create=False))
+        except (OSError, ValueError) as error:
+            qt.QMessageBox.warning(self, "Could not clear favourites", str(error))
 
     def migrate(self):
         password, accepted = qt.QInputDialog.getText(

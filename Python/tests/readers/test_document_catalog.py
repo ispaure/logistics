@@ -95,6 +95,22 @@ class DocumentCatalogTests(TestCase):
             self.assertEqual(len(favourites.entries()), 1)
             self.assertFalse(list(recent.root.iterdir()))
 
+    def test_clearing_favourites_keeps_recent_and_removes_locked_favourites(self):
+        from services.documents.history_controls import clear_favourites
+        with TemporaryDirectory() as directory:
+            favourites = DocumentCatalog(directory)
+            recent = DocumentCatalog(directory, recent=True)
+            source = dict(type='local', path='/notes/Home.md')
+            favourites.remember(source, 'Home', {}, favourite=True)
+            recent.remember(source, 'Home', {})
+            locked = favourites.root / ('a' * 64 + '.zip')
+            locked.write_bytes(b'locked ciphertext')
+            clear_favourites(directory)
+            self.assertEqual(favourites.entries(), [])
+            self.assertFalse(locked.exists(), 'A locked connection\'s favourites are removed without its key')
+            self.assertEqual(len(recent.entries('recent')), 1)
+            clear_favourites(Path(directory) / 'missing')
+
     def test_favourite_replaces_opening_mode_and_history_is_bounded(self):
         with TemporaryDirectory() as directory:
             catalog = DocumentCatalog(directory)

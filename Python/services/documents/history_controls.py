@@ -57,6 +57,34 @@ def clear_recent_files(root, *, mobile=False):
             atomic_write_json(path, [])
 
 
+def clear_favourites(root):
+    """Remove every favourite, locked session-only connections' included.
+
+    Favourites live in ``DocumentCatalog``: one plain list and one sealed list
+    per session-only connection. Sealed lists are deleted without their key;
+    the plain list keeps its other fields. Files themselves are untouched.
+    """
+    from . import catalog as catalogs
+
+    store = catalogs.DocumentCatalog(root)
+    directory = store.root
+    if directory.is_symlink():
+        raise ValueError('Linked favourites were preserved.')
+    with catalogs._lock:
+        for path in directory.iterdir() if directory.exists() else ():
+            if path.is_symlink() or not path.is_file() or path.suffix not in {'.json', '.zip'}:
+                raise ValueError('Unexpected favourites were preserved.')
+            if path.suffix == '.zip':
+                path.unlink()
+        try:
+            value = store.read(normalize=False)
+        except FileNotFoundError:
+            return
+        if value['favourites']:
+            value['favourites'] = []
+            store.save(value)
+
+
 def clear_saved_positions(root, *, mobile=False):
     root = Path(root)
     with _io_lock:

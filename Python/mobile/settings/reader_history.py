@@ -60,11 +60,26 @@ def actions(app):
     async def recent(widget, **kwargs):
         await clear(False)
 
+    async def favourites(widget, **kwargs):
+        if not await prompt_confirm(app.main_window, "Clear all favourites?",
+                                    "Removes every favourite, including those of locked connections. "
+                                    "Your files, recent files and saved positions are kept."):
+            return
+        from services.documents.history_controls import clear_favourites
+        try:
+            await asyncio.to_thread(clear_favourites, app.private_root)
+            from ..favourites import refresh
+            refresh(app)
+        except (OSError, ValueError) as error:
+            await prompt_message(app.main_window, "Could not clear favourites", str(error))
+
     return (
         ("Clear all saved positions…", positions,
          "Reset saved reading and video positions across all sources. Files, bookmarks and recent-file lists are kept."),
         ("Clear all recent files…", recent,
          "Clear recent-file lists and old reopen references, including locked sources. Files and saved positions are kept."),
+        ("Clear all favourites…", favourites,
+         "Remove every favourite, including locked sources. Files, recent files and saved positions are kept."),
     )
 
 
