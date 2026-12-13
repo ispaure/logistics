@@ -14,6 +14,7 @@ import json
 
 import toga
 from toga.style import Pack
+from services.mobile_busy import busy_bar
 from toga.style.pack import CENTER, COLUMN, END, ROW
 
 from commonUtils.ui.native.forms import FittedLabel
@@ -180,7 +181,7 @@ class WorkspacesScreen:
                                                    style=Pack(height=TOUCH_TARGET, font_size=CONTROL_TEXT, flex=1))
         toolbar_button(self.folder_add_remote_button, 'plus')
         self.folder_loading_status = toga.Label('', style=Pack(font_size=12, margin_bottom=4))
-        self.folder_loading_progress = toga.ProgressBar(max=100, value=0, style=Pack(height=4, margin_bottom=8))
+        self.folder_loading_progress = busy_bar(max=100)
         backend = type(self.folder_add_share_button._impl).__module__
         if backend.startswith('toga_iOS.'):
             self.folder_add_share_button._impl.native.accessibilityLabel = 'Add SMB / Mac share'

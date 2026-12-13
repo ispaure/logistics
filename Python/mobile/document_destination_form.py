@@ -15,6 +15,7 @@ from pathlib import Path
 
 import toga
 from toga.style import Pack
+from services.mobile_busy import busy_bar
 from toga.style.pack import COLUMN, ROW, NONE
 
 from .control_icons import ICONS, button_icons, icon_button
@@ -92,7 +93,7 @@ class DestinationForm:
         self.save_as_name.on_change = self.update_effective_name
         self.update_effective_name()
         self.save_as_status = DestinationMessage(self.app.main_window.size.width)
-        self.move_progress = toga.ProgressBar(max=None)
+        self.move_progress = busy_bar()
         self.move_notice = toga.Box(style=Pack(direction=COLUMN, margin_left=12, margin_right=12))
         title, primary = self._destination_labels()
         primary_icon = 'move_file' if self._folder_move else None

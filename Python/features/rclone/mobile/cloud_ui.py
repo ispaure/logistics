@@ -16,6 +16,7 @@ import asyncio
 from pathlib import Path
 import toga
 from toga.style import Pack
+from services.mobile_busy import busy_bar
 from toga.style.pack import COLUMN, ROW
 from features.rclone.mobile.cloud import CloudClient, Downloads
 from features.rclone.localcrypt.mobile.ui import LocalCryptUI
@@ -146,7 +147,7 @@ class CloudUI(LocalCryptUI):
         self.cloud_status.style.font_size = 15
         self.cloud_status.style.flex = 1
         self.cloud_cancel.style.width = 68
-        self.cloud_transfer_progress = toga.ProgressBar(max=100, value=0, style=Pack(height=4))
+        self.cloud_transfer_progress = busy_bar(max=100)
         self.remote_browser.attach_location_header(self.cloud_status, self.cloud_up)
         self.remote_browser.location_bar.update('', remote=True)
         self.cloud_view = toga.Box(children=[

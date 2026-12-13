@@ -15,6 +15,7 @@ import asyncio
 from pathlib import Path
 import toga
 from toga.style import Pack
+from services.mobile_busy import busy_bar
 from toga.style.pack import COLUMN
 
 from services.documents.locations import (
@@ -487,7 +488,7 @@ class StorageUI:
             progress_box.add(self._storage_note('To: ' + destination if action != 'wipe' else 'Location: ' + destination))
             progress_box.add(self._storage_note('Keep Logistics open until this finishes. Original files stay in place when copying.'))
             self.collection_storage_status = self._storage_note('Preparing…')
-            progress_bar = toga.ProgressBar(max=None, style=Pack(height=12, margin_top=12, margin_bottom=12))
+            progress_bar = busy_bar()
             details = self._storage_note('Finding files…')
             current_file = self._storage_note('')
             done_button = self._storage_button('Back to storage settings', self.show_collection_storage)

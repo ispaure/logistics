@@ -23,6 +23,7 @@ from dataclasses import dataclass
 from typing import Callable
 import toga
 from toga.style import Pack
+from services.mobile_busy import busy_spinner
 from toga.style.pack import COLUMN, ROW, CENTER
 from features.notes_library.notes import NotesLibrary, MARKDOWN, document_kind
 from features.notes_library import library_files
@@ -1200,7 +1201,7 @@ class VaultBrowser(LibraryFileForms, LibraryPanels):
         cancelled = lambda: not self.valid() or generation != self.links_generation
         self.link_rows.add(toga.Label('Loading outgoing links…'))
         self.backlink_rows.add(toga.Label('Finding backlinks…'))
-        spinner = toga.ActivityIndicator()
+        spinner = busy_spinner()
         self.backlink_rows.add(spinner)
         spinner.start()
         rows = self.link_rows

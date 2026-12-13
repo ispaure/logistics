@@ -12,6 +12,7 @@ __status__ = "Production"
 import asyncio
 import toga
 from toga.style import Pack
+from services.mobile_busy import busy_spinner
 from toga.style.pack import COLUMN
 from commonUtils.ui.native.forms import FittedLabel as SettingsLabel
 
@@ -24,7 +25,7 @@ def speech_voice_setting(app):
     choice = toga.Selection(items=[system] + ([saved] if saved else []),
                             value=saved or system, style=Pack(height=48))
     status = SettingsLabel('Loading installed voices…', style=Pack(font_size=12))
-    spinner = toga.ActivityIndicator()
+    spinner = busy_spinner()
 
     def save(widget, **kwargs):
         try:

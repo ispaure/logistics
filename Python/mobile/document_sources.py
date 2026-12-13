@@ -129,6 +129,7 @@ def opening_status(app, source, *, destination=None):
         return
     import toga
     from toga.style import Pack
+    from services.mobile_busy import busy_bar
     from toga.style.pack import COLUMN, CENTER
     from .browser_ui import BrowserStatusLabel, entry_icon
     name = Path(source.get('path') or source.get('key') or 'File').name
@@ -136,7 +137,7 @@ def opening_status(app, source, *, destination=None):
     label.style.margin_left = label.style.margin_right = 0
     image = entry_icon(False)
     image.style.width = image.style.height = 64
-    progress = toga.ProgressBar(max=None, style=Pack(height=6, margin_top=24))
+    progress = busy_bar()
     status = BrowserStatusLabel('Preparing document…', style=Pack(font_size=12, text_align=CENTER, margin_top=12))
     status.style.margin_left = status.style.margin_right = 0
     content = toga.Box(children=[image, label, progress, status],

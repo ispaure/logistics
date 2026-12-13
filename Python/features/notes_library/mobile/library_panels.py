@@ -19,6 +19,7 @@ from dataclasses import dataclass
 from pathlib import PurePosixPath
 import toga
 from toga.style import Pack
+from services.mobile_busy import busy_bar
 from toga.style.pack import COLUMN, ROW
 from commonUtils.runtime.operations import OperationCancelled
 from features.notes_library import library_files
@@ -959,7 +960,7 @@ class LibraryOpening:
         article = self.article
         self.retained = list(article.children)
         article.clear()
-        self.spinner = toga.ProgressBar(max=None, style=Pack(height=6, margin_top=24))
+        self.spinner = busy_bar()
         self.filename = toga.Label(PurePosixPath(path).name, style=Pack(font_size=18, text_align='center'))
         self.status = toga.Label('Finding file…' if finding else 'Opening document…',
                                  style=Pack(text_align='center', margin_top=12))

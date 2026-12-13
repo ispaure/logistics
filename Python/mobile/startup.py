@@ -16,6 +16,7 @@ from enum import IntEnum
 
 import toga
 from toga.style import Pack
+from services.mobile_busy import busy_bar
 from toga.style.pack import CENTER, COLUMN
 
 class StartupPhase(IntEnum):
@@ -39,7 +40,7 @@ class StartupScreen:
         from .appearance import surface
         self.status = surface(toga.Label(STEPS[0], style=Pack(text_align=CENTER, margin_bottom=16)),
                               radius=0, background='transparent', foreground='text', outlined=False, eink_outlined=False)
-        self.progress = toga.ProgressBar(max=len(STEPS), value=0, style=Pack(height=8, margin_bottom=12))
+        self.progress = busy_bar(max=len(STEPS))
         self.detail = surface(toga.Label('Step 1 of ' + str(len(STEPS)), style=Pack(text_align=CENTER, font_size=12)),
                               radius=0, background='transparent', foreground='muted', outlined=False, eink_outlined=False)
         title = surface(toga.Label('Logisticks', style=Pack(text_align=CENTER, font_size=28,

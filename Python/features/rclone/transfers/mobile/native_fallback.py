@@ -14,6 +14,7 @@ from datetime import datetime
 
 import toga
 from toga.style import Pack
+from services.mobile_busy import busy_bar
 from toga.style.pack import CENTER, COLUMN, ROW
 from commonUtils.ui.native.appearance import accessible_name
 from commonUtils.ui.native.forms import FittedLabel, disclosure, fit_section, fit_text
@@ -69,7 +70,7 @@ class NativeTransferFallback(toga.Box):
         self.scope = self.remote = None
         self._fitted_width = None
         self._layout_subscription = None
-        self.progress = toga.ProgressBar(max=100, value=0, style=Pack(height=8, margin_bottom=4))
+        self.progress = busy_bar(max=100)
         self.summary = toga.Box(children=[self.title, self.status, self.metrics, self.paths],
                                 style=Pack(direction=COLUMN, margin=16, gap=8))
         self.card = toga.Box(children=[self.summary], style=Pack(direction=COLUMN))
@@ -335,7 +336,7 @@ class NativeTransferFallback(toga.Box):
             if key not in self.active_cards:
                 name, known, token = key
                 detail = self.label('', size=13, muted=True)
-                bar = toga.ProgressBar(max=100, value=0, style=Pack(height=6)) if known else None
+                bar = busy_bar(max=100) if known else None
                 controls = [self.label(name, size=14, bold=True), detail]
                 if bar is not None:
                     accessible_name(bar, 'Progress for ' + name)
