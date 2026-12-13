@@ -44,10 +44,13 @@ On desktop, open **Settings → Saved data & caches**:
   Logistics starts. A folder on a drive that is not connected is kept.
 - **All locations**: **Delete all graphs…** removes every saved graph, and
   **Delete entire file index…** the whole index.
-- **Session-only recent and favourites** appears when session-only connections
-  have encrypted lists. Deleting them needs no password.
+- A session-only connection's recent files and favourites are encrypted with
+  its session password, and counted under that connection like any other
+  location's. Deleting them needs no password. They are kept in one encrypted
+  list per credential file, so deleting them for one connection also deletes
+  them for the other connections from the same credential file.
 - **From earlier versions** appears, with **Settings → Workspaces → Show
-  Legacy** on, while encrypted reading history or LocalCrypt folder listings
+  Legacy** on, while encrypted reading history, recent and favourites lists or LocalCrypt folder listings
   saved by an earlier version are not sorted yet. Logistics sorts ordinary reading history into This device when it
   starts; encrypted data is sorted when you next open those documents or browse
   that connection. Select the row to delete what is left.
@@ -65,8 +68,8 @@ plain listings; a LocalCrypt connection keeps its own, encrypted with its
 password, so their names never reach the plain listings. Unlocking a connection sorts its data from earlier versions
 to it straight away. The main page holds the actions for
 every location: clearing saved positions and recent files, **Delete all
-graphs…**, session-only lists, data from earlier versions and **Delete all saved
-data…**.
+graphs…**, data from earlier versions and **Delete all saved data…**. Session-only
+connections' encrypted lists are counted and deleted with their own location.
 
 Open readers of a location you clear stop saving their old position; reopen them
 to start again.

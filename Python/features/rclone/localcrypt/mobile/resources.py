@@ -137,7 +137,7 @@ class CryptFiles(CryptNoteLookup, CryptContentProvider, LocalFiles):
         self.storage_namespace = namespace
         self.location = LocalCryptLocation(Path(root).parent, remote, namespace,
                                            storage_root, create=False, cipher_identity=self.identity)
-        from services.documents.credential_state import MobileCredentialCipher
+        from services.location_cache.sealing import cipher_for
         from ..directory_index import DirectoryIndex
         index_root = getattr(client, 'directory_index_root', None)
         credential_state = getattr(client, 'credential_state', None)
@@ -146,11 +146,11 @@ class CryptFiles(CryptNoteLookup, CryptContentProvider, LocalFiles):
                 self._access.check()
                 scope = (credential_state.generation, self.root, remote, self.identity, namespace)
                 self._directory_index = DirectoryIndex(
-                    self, index_root, MobileCredentialCipher(self, client=client),
+                    self, index_root, cipher_for(self, client=client),
                     memory=credential_state.directory_names, scope=scope)
                 credential_state.document_observers.add(self._directory_index)
         else:
-            self._directory_index = DirectoryIndex(self, index_root, MobileCredentialCipher(self, client=client))
+            self._directory_index = DirectoryIndex(self, index_root, cipher_for(self, client=client))
 
     @property
     def closed(self):

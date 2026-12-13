@@ -32,7 +32,7 @@ INTRO = ('Logistics saves library graphs, a file index and reading history so lo
          'Choose a location to see what it keeps. Deleting never changes your files, and locked '
          'locations can be cleared without their password.')
 
-SESSION, OLDER = 'session-lists', 'older'
+OLDER = 'older'
 GROUP_TITLES = {location_data.LOCAL: 'On this computer', location_data.LOCALCRYPT: 'LocalCrypt',
                 location_data.OTHER: 'Other locations'}
 UNKNOWN_GRAPH = 'Library from an earlier version'
@@ -70,7 +70,7 @@ def _graph_only(item):
                                             or item.favourites or item.extra))
 
 
-def places(saved, folders, *, shares=None, sealed=0, unsorted=None, legacy=False):
+def places(saved, folders, *, shares=None, unsorted=None, legacy=False):
     """Group summary rows into locations: this computer, synced shares, connections."""
     shares = file_index.synced_root() if shares is None else shares
     found = {}
@@ -105,9 +105,6 @@ def places(saved, folders, *, shares=None, sealed=0, unsorted=None, legacy=False
         value.graphs.sort(key=lambda graph: graph[1].casefold())
         value.folders.sort(key=lambda folder: (folder[1] != 'Entire disk', folder[1] != 'Home folder',
                                                folder[1].casefold()))
-    if sealed:
-        result.append(Place(SESSION, location_data.OTHER, 'Session-only recent and favourites',
-                            extra=f'{sealed} encrypted list(s)'))
     history, index = unsorted or ([], [])
     if history or index:
         result.append(Place(OLDER, location_data.OTHER, 'From earlier versions',
@@ -215,14 +212,13 @@ class SavedDataPanel(qt.QWidget):
         from commonUtils.ui.tasks.operations import ResultWorker
         from .workspaces import workspace_visibility
         legacy = workspace_visibility().show_legacy
-        cache, history_root = self.cache(), self._history_root()
+        cache = self.cache()
         selected = self._selected_place()
         selected = selected.key if selected is not None else None
 
         def gather():
             store = cache.store(FileIndex.key)
             return places(cache.summary(fresh=True), store.folders(cache) if store is not None else [],
-                          sealed=len(location_data.session_list_files(history_root, mobile=False)),
                           unsorted=cache.unsorted() if legacy else ([], []), legacy=legacy)
         self._generation = getattr(self, '_generation', 0) + 1
         generation = self._generation
@@ -420,8 +416,6 @@ class SavedDataPanel(qt.QWidget):
         cache, history_root = self.cache(), self._history_root()
 
         def work():
-            if place.key == SESSION and whole:
-                location_data.delete_session_lists(history_root, mobile=False)
             if place.key == OLDER and whole:
                 location_data.delete_unsorted(self.root, history_root)
             for item in place.items:

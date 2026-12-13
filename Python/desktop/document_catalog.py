@@ -14,7 +14,7 @@ from types import SimpleNamespace
 from commonUtils.ui import pyside as qt
 from commonUtils.filesystem.storage import cache_directory
 from services.documents.catalog import DocumentCatalog
-from services.documents.credential_state import DesktopCredentialCipher
+from services.location_cache.sealing import cipher_for
 
 
 class _CatalogSignals(qt.QObject):
@@ -32,7 +32,7 @@ def unlocked_ciphers():
     from features.rclone import session
     result, seen = [], set()
     for context in session.paths():
-        cipher = DesktopCredentialCipher(SimpleNamespace(context=context))
+        cipher = cipher_for(SimpleNamespace(context=context))
         try:
             identity = cipher.identity
         except PermissionError:
@@ -58,7 +58,7 @@ def source_reference(path, provider=None):
     else:
         raise ValueError('This document has no reusable storage reference.')
     if provider is not None and getattr(provider, 'session_only', False):
-        cipher = DesktopCredentialCipher(provider)
+        cipher = cipher_for(provider)
         cipher.identity  # Fail closed before any plaintext write.
     return source, cipher
 

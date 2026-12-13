@@ -261,11 +261,8 @@ class CredentialState:
         )
         self.kind, self.revision = kind, json.dumps(revision, sort_keys=True, default=_revision_value)
         self.check = check or (lambda: self._check())
-        self.cipher = (
-            MobileCredentialCipher(provider, app)
-            if app is not None
-            else DesktopCredentialCipher(provider)
-        )
+        from services.location_cache.sealing import cipher_for
+        self.cipher = cipher_for(provider, app=app)
         self.generation = self._generation() if generation is None else generation
 
     def _check(self):

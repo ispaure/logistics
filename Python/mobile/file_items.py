@@ -19,6 +19,7 @@ from types import SimpleNamespace
 
 from commonUtils.runtime.resources.local import LocalFiles
 from services.documents.storage import FileItem, document_display_name
+from services.location_cache.sealing import cipher_for
 from . import favourites, outbound_share
 from .document_sources import local_document_path, local_reference_available, saved_connection
 
@@ -183,8 +184,8 @@ def reference_actions(app, source, title, opener, *, anchor=None, favourite=Fals
         try:
             cipher = None
             if source['type'] != 'local' and not saved_connection(app, source['remote'], source['identity']):
-                cipher = favourites.MobileCredentialCipher(SimpleNamespace(client=app.cloud_client,
-                    remote=source['remote'], identity=source['identity']), app)
+                cipher = cipher_for(SimpleNamespace(client=app.cloud_client,
+                    remote=source['remote'], identity=source['identity']), app=app)
             actions.append(favourites.favourite_action(app, source, title, opener, cipher, validate=validate))
         except (OSError, ValueError):
             pass

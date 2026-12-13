@@ -305,7 +305,10 @@ class LogisticsMobile(ManagedDocumentWorkflows, ReaderLifecycle, ReaderWorkspace
             workspace_root, private_root=root, shared=primary.recent_documents if primary is not self else None)
         self.workspace = models['workspace'] if models is not None else Workspace(workspace_root)
         self._startup_display = models['display'] if models is not None else {}
-        from features.rclone.mobile.document_lists import CredentialDocumentLists
+        from features.rclone.mobile.document_lists import CredentialDocumentLists, forget_cache
+        from services import location_data
+        # Saved data deletes a credential's sealed lists through the owner of their memory copies.
+        location_data.forget_credential_lists = forget_cache
         async def reopen_reference(source):
             from .document_sources import reopen_file
             return await reopen_file(self, source)

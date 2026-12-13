@@ -108,7 +108,11 @@ class CredentialBuckets:
     def delete_protected(self, identity):
         if not _is_credential_identity(identity):
             raise ValueError('Invalid credential identity.')
-        self._unlinked_path(identity + '.zip').unlink()
+        from services.location_cache.sealing import delete_list
+        path = self._unlinked_path(identity + '.zip')
+        if not path.exists():
+            raise FileNotFoundError(path)
+        delete_list(path)
 
     def read(self, cipher=None):
         identity = cipher.identity if cipher is not None else None
@@ -149,11 +153,26 @@ class DocumentCatalog(CredentialBuckets):
         self.errors = []
         self.normalize = normalize
 
+    def save(self, value, cipher=None, *, validate=lambda: None):
+        super().save(value, cipher, validate=validate)
+        if cipher is not None:
+            self._record(cipher, value)
+
+    def _record(self, cipher, value):
+        """Saved data counts sealed lists per location from a plain manifest beside them."""
+        from services.location_cache.sealing import record_lists
+        record_lists(self.path(cipher), value, self.root.parent)
+
     def read(self, cipher=None, *, normalize=True):
         try:
             value = super().read(cipher)
         except FileNotFoundError:
             return dict(favourites=[], recent=[])
+        if cipher is not None:
+            from services.location_cache.sealing import read_counts
+            if read_counts(self.path(cipher)) is None:
+                # Lists from earlier versions join their location once unlocked.
+                self._record(cipher, value)
         if not isinstance(value, dict) or set(value) != {'favourites', 'recent'}:
             raise ValueError('Invalid document list; original preserved.')
         for field, maximum in (('favourites', 100), ('recent', 10)):

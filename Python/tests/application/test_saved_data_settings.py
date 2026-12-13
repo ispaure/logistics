@@ -172,15 +172,26 @@ class SavedDataSettingsTests(QtTestCase):
         self.assertEqual(set(states.values()), {qt.Qt.CheckState.Unchecked})
         self.assertFalse(self.panel.delete_button.isEnabled())
 
-    def test_older_and_session_lists_show_only_when_present(self):
+    def test_session_only_lists_belong_to_their_connection_and_older_ones_wait_for_unlock(self):
+        from services.location_cache.sealing import record_lists
         (self.history / 'ReaderPositions').mkdir()
         (self.history / 'ReaderPositions' / ('d' * 64 + '.zip')).write_bytes(b'old')
-        (self.history / 'DocumentCatalog').mkdir()
-        (self.history / 'DocumentCatalog' / ('e' * 64 + '.zip')).write_bytes(b'sealed')
+        catalog = self.history / 'DocumentCatalog'
+        catalog.mkdir()
+        counted = catalog / ('e' * 64 + '.zip')
+        counted.write_bytes(b'sealed')
+        record_lists(counted, dict(recent=[], favourites=[
+            dict(source=dict(type='crypt', remote='Vault', path='a.md')),
+            dict(source=dict(type='crypt', remote='Vault', path='b.md'))]), self.history)
+        older = catalog / ('9' * 64 + '.zip')
+        older.write_bytes(b'sealed by an earlier version')
         self.panel.refresh()
-        labels = [label for _, children in self.rows() for label in children]
-        self.assertIn('Session-only recent and favourites', labels)
-        # Encrypted history from earlier versions is legacy: shown with Show Legacy.
+        rows = self.rows()
+        labels = [label for _, children in rows for label in children]
+        self.assertNotIn('Session-only recent and favourites', labels, 'No separate session-only row')
+        self.panel.select_place('Vault')
+        self.assertIn('Favourites', self.detail())
+        # Encrypted data from earlier versions is legacy: shown with Show Legacy.
         self.assertNotIn('From earlier versions', labels)
         from desktop.settings.workspaces import workspace_visibility
         workspace_visibility().set_show_legacy(True)
@@ -192,10 +203,14 @@ class SavedDataSettingsTests(QtTestCase):
         self.panel.delete_checked()
         self.panel.wait_for_counts()
         self.assertFalse((self.history / 'ReaderPositions' / ('d' * 64 + '.zip')).exists())
-        self.panel.select_place('Session-only recent and favourites')
-        self.tick({'Session-only recent and favourites'})
+        self.assertFalse(older.exists())
+        self.assertTrue(counted.exists(), 'A counted list belongs to its connection, not earlier versions')
+        self.panel.select_place('Vault')
+        self.tick({'Favourites'})
         self.panel.delete_checked()
-        self.assertFalse(list((self.history / 'DocumentCatalog').glob('*.zip')))
+        self.panel.wait_for_counts()
+        self.assertFalse(list(catalog.glob('*.zip')))
+        self.assertFalse(list(catalog.glob('*.counts.json')))
 
     def test_reader_history_controls_live_on_this_page(self):
         from desktop.settings.reader_history import ReaderHistoryPanel

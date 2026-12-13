@@ -225,9 +225,37 @@ not once per location.
 `claim_history` sorts older sealed reader files; `claim_index` sorts older
 LocalCrypt folder listings (the first sealed batch of a copies database) into the existing LocalCrypt location whose key opens them. Mobile runs it
 when Saved data opens and whenever credentials change (`saved_data.watch_unlocks`
-observes `CloudClient.credential_state`). Protected stores keep sealing their data
-with the connection's key; nothing is kept inside synced folders, so a push never
-carries it.
+observes `CloudClient.credential_state`). Nothing is kept inside synced folders, so a
+push never carries it.
+
+### Sealing owner
+
+`services/location_cache/sealing.py` is the one owner of how per-location data is
+kept. `keeping(protected, app=, client=)` returns `Keeping(PLAIN)` for ordinary local
+files, `Keeping(SEALED, cipher)` for a protected connection whose credential ZIP key is
+available, and `Keeping(MEMORY)` without a key, so a session-only connection's data is
+never written unsealed. `cipher_for(source, app=, client=)` builds the credential cipher
+(mobile with an app or client). `Scripts/architecture.py` (`cipher_errors`) refuses
+`DesktopCredentialCipher(...)` or `MobileCredentialCipher(...)` anywhere else in
+`Python/`, tests excepted; `test_architecture_contracts.py` checks the rule and the tree.
+`location_data.locate` keeps a protected library's graph only when `keeping` seals it.
+
+Sealed Recent/Favourites/open lists stay where their stores read them
+(`DocumentCatalog/<identity>.zip`, desktop `DocumentRecent/<identity>.zip`, mobile
+`CredentialDocumentLists/<credential>/<scene>.zip`), one per credential. Beside each,
+`record_lists` writes `<name>.counts.json`: the locations the rows belong to
+(`row_location`: kind and connection name) with recent, favourite and open counts,
+never titles or paths. `DocumentCatalog.save` and the mobile `CredentialDocumentLists`
+write it with every sealed save, and write it on the first read after unlock when it is
+missing, which sorts lists from earlier versions to their location.
+`location_data.summary` adds the manifests' counts to each location
+(`sealed_list_counts`), and deleting a location's recent files or favourites deletes the
+sealed lists naming it (`delete_sealed_lists`), with their other rows. Lists without a
+manifest are listed with **From earlier versions** (`older_lists`, Show Legacy) until
+their connection unlocks. Mobile deletes through `document_lists.forget_cache`
+(`location_data.forget_credential_lists`), which also drops each window's memory copy so
+nothing is written back. Clearing all favourites or recent files removes manifests with
+their lists. There is no separate session-only list row or action.
 
 `entries`, `delete`, `delete_all_graphs` and `summary` remain the built-in stores'
 implementation. **Settings → Saved data & caches** also holds the former Reader

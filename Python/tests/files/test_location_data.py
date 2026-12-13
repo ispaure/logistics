@@ -425,19 +425,39 @@ class ReadingHistoryLocationTests(unittest.TestCase):
             dict(provider='file-reference', resource='x', kind='text',
                  source=dict(type='remote', remote='Drive', identity='i', key='a.md')),
             dict(provider='library', resource='y', kind='text')]))
-        sealed = self.history / 'CredentialDocumentLists' / 'session-id'
+        from services.location_cache.sealing import counts_path, record_lists
+        # Session-only lists: one sealed file per credential, with a plain count
+        # manifest that names locations and counts only.
+        sealed = self.history / 'CredentialDocumentLists' / ('1' * 64)
         sealed.mkdir(parents=True)
-        (sealed / ('0' * 64 + '.zip')).write_bytes(b'sealed')
+        counted = sealed / ('0' * 64 + '.zip')
+        counted.write_bytes(b'sealed')
+        rows = dict(recent=[dict(source=dict(type='remote', remote='Session Drive', identity='s', key='b.md')),
+                            dict(source=dict(type='crypt', remote='Vault', identity='v', path='c.md'))],
+                    open=[dict(source=dict(type='remote', remote='Session Drive', identity='s', key='b.md'))])
+        record_lists(counted, rows, self.history, mobile=True)
+        manifest = counts_path(counted).read_text()
+        self.assertNotIn('b.md', manifest, 'The manifest never names a document')
+        older = self.history / 'CredentialDocumentLists' / ('2' * 64)
+        older.mkdir()
+        (older / ('0' * 64 + '.zip')).write_bytes(b'from an earlier version')
         labels = {(item.kind, item.label): item for item in data.summary(self.root, self.history, mobile=True)}
         self.assertEqual(labels[(data.OTHER, 'Drive')].recent, 1)
         self.assertEqual(labels[(data.LOCAL, data.DEVICE_LABEL)].recent, 1)
+        self.assertEqual(labels[(data.OTHER, 'Session Drive')].recent, 1)
+        self.assertEqual(labels[(data.LOCALCRYPT, 'Vault')].recent, 1)
+        self.assertEqual(data.older_lists(self.history), [f'CredentialDocumentLists/{"2" * 64}/{"0" * 64}.zip'])
+        self.assertIn('1 encrypted recent and favourites list',
+                      data.describe_unsorted(data.unsorted(self.root, self.history)[0], []))
         data.delete_lists(self.history, data.OTHER, 'Drive', mobile=True)
         items = json.loads((self.history / 'recent-documents.json').read_text())
         self.assertEqual([item['resource'] for item in items], ['y'])
-        self.assertEqual(len(data.session_list_files(self.history, mobile=True)), 1)
-        data.delete_session_lists(self.history, mobile=True)
+        self.assertTrue(counted.exists(), 'Another location keeps its sealed list')
+        data.delete_lists(self.history, data.OTHER, 'Session Drive', mobile=True)
+        self.assertFalse(counted.exists())
+        self.assertFalse(sealed.exists(), 'The sealed list and its manifest are gone')
+        data.delete_unsorted(self.root, self.history)
         self.assertEqual(data.session_list_files(self.history, mobile=True), [])
-        self.assertFalse(sealed.exists())
 
     def test_tidy_drops_missing_files_and_empty_folders(self):
         self.open().save({'page': 1})

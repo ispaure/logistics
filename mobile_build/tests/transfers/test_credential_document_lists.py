@@ -306,7 +306,10 @@ class CredentialDocumentListTests(unittest.TestCase):
         session = self.remember()
         path = self.cache.path('a' * 64)
         self.assertTrue(path.exists())
-        for item in (path, self.app.workspace.path, self.app.recent_documents.path):
+        # Saved data counts the lists per location from a plain manifest: no titles or paths.
+        from services.location_cache.sealing import counts_path, read_counts
+        self.assertEqual(sum(counts['recent'] for counts in read_counts(path).values()), 1)
+        for item in (path, counts_path(path), self.app.workspace.path, self.app.recent_documents.path):
             if item.exists():
                 self.assertNotIn(b'Sensitive', item.read_bytes())
         self.assertEqual(self.app.recent_items()[0][0].title, session.title)
@@ -337,9 +340,12 @@ class CredentialDocumentListTests(unittest.TestCase):
         other_window.write_bytes(b'encrypted-other-window')
         self.client.unlock(key='d' * 64, identity='e' * 64, remote='Other')
         self.remember(20, identity='e' * 64, remote='Other')
+        from services.location_cache.sealing import counts_path
+        self.assertTrue(counts_path(self.cache.path('a' * 64)).exists())
         forget_cache(self.cache.root, 'a' * 64)
         self.assertFalse(other_window.exists())
         self.assertFalse(self.cache.path('a' * 64).exists())
+        self.assertFalse(counts_path(self.cache.path('a' * 64)).exists(), 'Manifests go with their lists')
         self.assertTrue(self.cache.path('d' * 64).exists())
         self.assertNotIn('a' * 64, self.cache.states)
         self.assertTrue(all(item.source['remote'] == 'Other' for item in self.app.recent_documents.sessions()))

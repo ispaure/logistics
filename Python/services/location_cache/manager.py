@@ -4,8 +4,9 @@
 keeps (counted without any password), deleting it, sorting older data to the
 connections unlocked now, and the launch migration. Data stays in the app's
 private folders, never inside a synced folder, so a push never carries it.
-Protected locations' data is sealed with their connection's key by the
-stores that write it.
+How a store keeps protected locations' data (sealed with the connection's
+key, or memory only without one) is decided by ``sealing.keeping``, the one
+owner of that choice; no store picks a cipher itself.
 """
 
 # AUTHORSHIP INFORMATION

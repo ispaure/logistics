@@ -126,11 +126,11 @@ def change_password(package, context, new_password, *, current_password=None, ca
     warning = ''
     if had_session:
         from commonUtils.filesystem.storage import cache_directory
-        from services.documents.credential_state import DesktopCredentialCipher
+        from services.location_cache.sealing import cipher_for
         from types import SimpleNamespace
         from services.documents.state_migration import migrate
         root = cache_directory(create=False)
-        cipher = DesktopCredentialCipher(SimpleNamespace(context=session_context))
+        cipher = cipher_for(SimpleNamespace(context=session_context))
         try:
             _migrate_catalogs(root, old_identity, current_password, cipher)
             migrate(root, current_password)

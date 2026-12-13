@@ -90,7 +90,7 @@ def unlocked_owners(app, snapshot=None):
     snapshot taken on the UI thread to run this in the background.
     """
     from types import SimpleNamespace
-    from services.documents.credential_state import MobileCredentialCipher
+    from services.location_cache.sealing import cipher_for
     from services.documents.progress_identity import stable_remote_name
     client = getattr(app, 'cloud_client', None)
     snapshot = snapshot or (_snapshot(app) if client is not None else None)
@@ -102,7 +102,7 @@ def unlocked_owners(app, snapshot=None):
     owners = []
     for remote in sorted(set(snapshot.remote_names) | crypt):
         source = SimpleNamespace(client=client, remote=remote, identity=None)
-        cipher = MobileCredentialCipher(source, app)
+        cipher = cipher_for(source, app=app)
         try:
             cipher.credentials()
         except (PermissionError, OSError, ValueError, RuntimeError):
@@ -346,15 +346,14 @@ def _count(app, status):
 
     def gather():
         return dict(found=locations(app, configured, cache),
-                    unsorted=cache.unsorted() if legacy else ([], []),
-                    sealed=location_data.session_list_files(app.private_root, mobile=True))
+                    unsorted=cache.unsorted() if legacy else ([], []))
 
     async def run():
         try:
             counts = await asyncio.to_thread(gather)
         except Exception as error:
             location_data.note(f'Saved data could not be counted: {type(error).__name__}: {error}')
-            counts = dict(found=[], unsorted=([], []), sealed=[], error=str(error))
+            counts = dict(found=[], unsorted=([], []), error=str(error))
         if generation != app._saved_data_generation:
             return  # A newer count is on its way.
         app._saved_data_counts = counts
@@ -385,7 +384,6 @@ def _render(app, status, counts, *, counting, refresh=False):
     if refresh and _shown_page(app) is None:
         return
     cache = manager(app)
-    history_root = app.private_root
 
     def after(done):
         show(app, status=done)
@@ -397,7 +395,7 @@ def _render(app, status, counts, *, counting, refresh=False):
         children.append(_counting_row('Updating counts…' if counts else 'Counting saved data…'))
     elif counts.get('error'):
         children.append(connection_note(f'Saved data could not be counted: {counts["error"]}'))
-    counts = counts or dict(found=[], unsorted=([], []), sealed=[])
+    counts = counts or dict(found=[], unsorted=([], []))
     found = counts['found']
     shares = _shares(app)
     for heading in HEADINGS:
@@ -414,7 +412,7 @@ def _render(app, status, counts, *, counting, refresh=False):
     if history or index:
         async def delete_unsorted(widget=None, **kw):
             await _run(app, 'Delete data from earlier versions?',
-                       'Delete reading history and encrypted folder listings that are not sorted by location yet? '
+                       'Delete reading history, encrypted lists and folder listings that are not sorted by location yet? '
                        'Open readers will not save their old position again until reopened.',
                        cache.delete_unsorted,
                        'Data from earlier versions deleted.', after=after)
@@ -438,19 +436,10 @@ def _render(app, status, counts, *, counting, refresh=False):
             await _run(app, 'Delete all saved graphs?', 'Every library graph is rebuilt the next time you open it.',
                        lambda: cache.delete_all({'graphs'}), 'All saved graphs deleted.', after=after)
         actions.append(('Delete all graphs…', delete_graphs))
-    sealed = counts['sealed']
-    if sealed:
-        async def delete_sealed(widget=None, **kw):
-            await _run(app, 'Delete session-only lists?',
-                       'Delete recent files and favourites saved for session-only connections? '
-                       'No password is needed and your files are kept.',
-                       lambda: location_data.delete_session_lists(history_root, mobile=True),
-                       'Session-only lists deleted.', after=after)
-        actions.append(('Delete session-only lists…', delete_sealed))
+    # Session-only connections' encrypted lists are counted and deleted with
+    # their own location, like any other location's lists.
     note = ('Saved positions and recent files are cleared for every source and window, including locked ones. '
             'Graphs are rebuilt when a library next opens.')
-    if sealed:
-        note += f' {len(sealed)} encrypted list(s) belong to session-only connections.'
     children += [connection_heading('All locations'), _destructive_group(actions),
                  connection_note(note + ' Bookmarks, favourites and your files are kept.')]
 

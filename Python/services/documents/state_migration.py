@@ -27,6 +27,7 @@ from .credential_state import (
     _io_lock,
     checkpoint_write_lock,
 )
+from services.location_cache.sealing import cipher_for
 
 
 @dataclass(frozen=True)
@@ -85,7 +86,7 @@ def _desktop_candidates():
     session = desktop_session()
     candidates = []
     for context in session.paths():
-        cipher = DesktopCredentialCipher(SimpleNamespace(context=context))
+        cipher = cipher_for(SimpleNamespace(context=context))
         try:
             # A loaded session can lack an unlocked ZIP password.
             cipher.identity
@@ -118,9 +119,7 @@ def _mobile_candidates(app):
         if not identities:
             continue
         remote, identity = next(iter(identities.items()))
-        cipher = MobileCredentialCipher(
-            SimpleNamespace(client=client, remote=remote, identity=identity), app
-        )
+        cipher = cipher_for(SimpleNamespace(client=client, remote=remote, identity=identity), app=app)
         candidates.append(
             _CredentialCandidate(cipher, set(identities.values()), revoked)
         )

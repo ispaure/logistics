@@ -36,6 +36,27 @@ class ArchitectureTests(unittest.TestCase):
                  ('Python/features/runtime/example.py', 'desktop')},
                 {('runtime', 'books')}))
 
+    def test_credential_ciphers_are_chosen_only_by_the_sealing_owner(self):
+        from Scripts.architecture import cipher_errors
+        with TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            owner = root / 'Python/services/location_cache/sealing.py'
+            store = root / 'Python/features/newcache/store.py'
+            test = root / 'Python/tests/test_store.py'
+            for path in (owner, store, test):
+                path.parent.mkdir(parents=True, exist_ok=True)
+            owner.write_text('def cipher_for(s):\n    return DesktopCredentialCipher(s)\n')
+            test.write_text('cipher = MobileCredentialCipher(provider, app)\n')
+            store.write_text('from services.documents import credential_state\n'
+                             'cipher = credential_state.MobileCredentialCipher(provider, app)\n')
+            errors = cipher_errors(root)
+            self.assertEqual(len(errors), 1)
+            self.assertIn('Python/features/newcache/store.py:2 MobileCredentialCipher', errors[0])
+            store.write_text('from services.location_cache.sealing import keeping\n'
+                             'kept = keeping(provider, app=app)\n')
+            self.assertEqual(cipher_errors(root), [])
+        self.assertEqual(cipher_errors(ROOT), [], 'Every cache asks the sealing owner')
+
     def test_mobile_feature_adapters_do_not_import_application_host(self):
         for owner in ('rclone', 'lm', 'text_editor', 'notes_library', 'notebooks'):
             for path in (ROOT / 'Python/features' / owner).rglob('*.py'):

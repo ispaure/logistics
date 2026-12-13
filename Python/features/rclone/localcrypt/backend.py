@@ -86,10 +86,10 @@ class CryptResources(CryptNoteLookup, LocalFiles):
             from features.rclone.document_protection import DesktopDocumentProtection
             self.document_protection = DesktopDocumentProtection(self)
             from commonUtils.filesystem.storage import cache_directory
-            from services.documents.credential_state import DesktopCredentialCipher
+            from services.location_cache.sealing import cipher_for
             from .directory_index import DirectoryIndex
             self._directory_index = DirectoryIndex(self, cache_directory(create=False) / 'LocalCryptNames',
-                                                   DesktopCredentialCipher(self))
+                                                   cipher_for(self))
             # remember() attaches to the current parent: reject an intervening
             # replacement instead of lending that generation stale settings.
             parent_grant.check()

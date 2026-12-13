@@ -75,7 +75,8 @@ def clear_favourites(root):
             if path.is_symlink() or not path.is_file() or path.suffix not in {'.json', '.zip'}:
                 raise ValueError('Unexpected favourites were preserved.')
             if path.suffix == '.zip':
-                path.unlink()
+                from services.location_cache.sealing import delete_list
+                delete_list(path)
         try:
             value = store.read(normalize=False)
         except FileNotFoundError:

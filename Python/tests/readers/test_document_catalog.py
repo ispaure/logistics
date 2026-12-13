@@ -148,6 +148,31 @@ class DocumentCatalogTests(TestCase):
             self.assertEqual(catalog.path(cipher).read_bytes(), before)
             sessions.forget(context)
 
+    def test_sealed_lists_get_a_plain_count_manifest_naming_only_locations(self):
+        from services.location_cache.sealing import counts_path, read_counts
+        sessions = CredentialSessions()
+        context = Path('/fixture/manifest-session')
+        source = dict(type='crypt', remote='Vault', path='private-sentinel.md')
+        with TemporaryDirectory() as directory, patch('features.rclone.session.registry', sessions):
+            sessions.remember(context, {}, state_password='secret', state_identity='c' * 64)
+            cipher = DesktopCredentialCipher(SimpleNamespace(context=context))
+            catalog = DocumentCatalog(directory)
+            catalog.remember(source, 'private-sentinel', {}, favourite=True, cipher=cipher)
+            catalog.remember(source, 'private-sentinel', {}, cipher=cipher)
+            manifest = counts_path(catalog.path(cipher))
+            self.assertNotIn('private-sentinel', manifest.read_text())
+            self.assertEqual(read_counts(catalog.path(cipher)),
+                             {('LocalCrypt', 'Vault'): dict(recent=1, favourites=1, open=0)})
+            # A list sealed by an earlier version gains its manifest once unlocked.
+            manifest.unlink()
+            catalog.entries(ciphers=[cipher])
+            self.assertEqual(read_counts(catalog.path(cipher))[('LocalCrypt', 'Vault')]['favourites'], 1)
+            from services.documents.history_controls import clear_favourites
+            clear_favourites(directory)
+            self.assertFalse(catalog.path(cipher).exists())
+            self.assertFalse(manifest.exists())
+            sessions.forget(context)
+
     def test_corrupt_catalog_is_preserved(self):
         with TemporaryDirectory() as directory:
             catalog = DocumentCatalog(directory)

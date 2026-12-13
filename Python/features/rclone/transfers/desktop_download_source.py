@@ -19,7 +19,8 @@ from urllib.request import Request, urlopen
 
 from features.rclone.storage import application_root
 from features.rclone import session
-from services.documents.credential_state import DesktopCredentialCipher, credential_authority
+from services.documents.credential_state import credential_authority
+from services.location_cache.sealing import cipher_for
 from .download_recovery import DownloadQueue, RestartRequired
 
 
@@ -27,7 +28,7 @@ def desktop_queue(provider):
     provider.check()
     authority = [str(provider.config_path), provider.remote, credential_authority(provider)]
     if provider.session_only:
-        cipher = DesktopCredentialCipher(provider)
+        cipher = cipher_for(provider)
         try:
             authority.append(cipher.identity)
         except PermissionError:

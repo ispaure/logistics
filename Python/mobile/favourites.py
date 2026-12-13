@@ -18,7 +18,7 @@ import toga
 from toga.style import Pack
 from toga.style.pack import COLUMN, ROW
 from services.documents.catalog import DocumentCatalog
-from services.documents.credential_state import MobileCredentialCipher
+from services.location_cache.sealing import cipher_for
 
 
 def catalog(app):
@@ -36,7 +36,7 @@ def unlocked_ciphers(app):
             values = record.get(field, {})
             if values:
                 remote, identity = next(iter(values.items()))
-                yield MobileCredentialCipher(SimpleNamespace(client=client, remote=remote, identity=identity), app)
+                yield cipher_for(SimpleNamespace(client=client, remote=remote, identity=identity), app=app)
                 break
 
 
@@ -86,7 +86,7 @@ def reference(app, host=None, *, session=None):
     if source['type'] not in {'local', 'session'} and not saved_connection(app, source['remote'], source['identity']):
         if provider is None:
             provider = SimpleNamespace(client=app.cloud_client, remote=source['remote'], identity=source['identity'])
-        cipher = MobileCredentialCipher(provider, app)
+        cipher = cipher_for(provider, app=app)
         cipher.identity
     return source, title, opener, cipher
 
@@ -153,7 +153,7 @@ def resource_reference(app, provider, path, *, require_cipher=True):
         from services.documents.progress_identity import normalize_local_reference
         source, _ = normalize_local_reference(app.private_root, source)
     elif not saved_connection(app, source['remote'], source['identity']):
-        cipher = MobileCredentialCipher(provider, app)
+        cipher = cipher_for(provider, app=app)
         try:
             cipher.identity
         except PermissionError:

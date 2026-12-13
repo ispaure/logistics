@@ -36,6 +36,15 @@ def cache_path(root, key):
     return path
 
 
+def _cache_file(path):
+    """A scene's sealed list, or the plain count manifest Saved data reads beside it."""
+    from services.location_cache.sealing import COUNTS_SUFFIX
+    name = path.name
+    stem = name[:-len(COUNTS_SUFFIX)] if name.endswith(COUNTS_SUFFIX) else (path.stem if path.suffix == '.zip' else '')
+    return (not path.is_symlink() and path.is_file() and len(stem) == 64
+            and all(c in '0123456789abcdef' for c in stem))
+
+
 def forget_cache(root, key=None):
     """Serialize removal against writes, including every window's copy."""
     with _cache_io_lock:
@@ -51,7 +60,7 @@ def _forget_cache(root, key=None):
         if not directory.exists():
             continue
         for path in directory.iterdir():
-            if path.is_symlink() or not path.is_file() or path.suffix != '.zip' or len(path.stem) != 64 or any(c not in '0123456789abcdef' for c in path.stem):
+            if not _cache_file(path):
                 raise ValueError('Unexpected credential document cache file.')
             path.unlink()
         directory.rmdir()
@@ -76,7 +85,7 @@ def clear_recent_cache(root):
         for directory in root.iterdir() if root.exists() else ():
             directory = cache_path(root, directory.name)
             for path in directory.iterdir():
-                if path.is_symlink() or not path.is_file() or path.suffix != '.zip' or len(path.stem) != 64 or any(c not in '0123456789abcdef' for c in path.stem):
+                if not _cache_file(path):
                     raise ValueError('Unexpected credential history file was preserved.')
                 path.unlink()
             directory.rmdir()
@@ -184,6 +193,10 @@ class CredentialDocumentLists:
                         state = self.validate(json.loads(raw), key)
                         if any(not self.belongs(item['source'], records[key]) for field in ('open', 'recent') for item in state[field]):
                             raise ValueError('Encrypted document lists belong to a different connection.')
+                        from services.location_cache.sealing import read_counts
+                        if read_counts(path) is None:
+                            # Lists from earlier versions join their location once unlocked.
+                            self.record_counts(path, state)
                     self.states[key] = state
                     self.queue_views()
                     self.restore_open(key, state['open'])
@@ -312,6 +325,12 @@ class CredentialDocumentLists:
         path = self.path(key)
         path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
         atomic_write_bytes(path, encrypted)
+        self.record_counts(path, state)
+
+    def record_counts(self, path, state):
+        """Saved data counts these lists per location from a plain manifest (no titles or paths)."""
+        from services.location_cache.sealing import record_lists
+        record_lists(path, dict(recent=state['recent'], open=state['open']), self.app.private_root, mobile=True)
 
     def remember(self, session, source=None, *, opened=True):
         self.refresh()

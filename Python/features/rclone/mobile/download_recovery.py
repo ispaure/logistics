@@ -20,7 +20,7 @@ from threading import Thread
 from time import monotonic, sleep
 
 from commonUtils.runtime.operations import check_cancelled
-from services.documents.credential_state import MobileCredentialCipher
+from services.location_cache.sealing import cipher_for
 from features.rclone.transfers.download_recovery import DownloadQueue, RestartRequired, _stored, recover
 
 
@@ -50,7 +50,7 @@ def mobile_queue(root, source):
             raise RestartRequired('Device-protected transfer records are unavailable. Download from byte zero?')
         cipher = SavedTransferCipher(client, source.identity)
     else:
-        cipher = MobileCredentialCipher(source, client=client)
+        cipher = cipher_for(source, client=client)
         try:
             cipher.identity
         except PermissionError:

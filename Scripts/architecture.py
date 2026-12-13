@@ -113,6 +113,36 @@ def portable_sources(root, policy):
     return dict(sorted(found.items()))
 
 
+CIPHERS = {'DesktopCredentialCipher', 'MobileCredentialCipher'}
+CIPHER_OWNER = Path('services/location_cache/sealing.py')
+
+
+def cipher_errors(root):
+    """Credential ciphers are chosen only by the location cache's sealing owner.
+
+    Any other cache asks ``sealing.keeping`` (or ``cipher_for``), so a
+    session-only connection's data cannot be written unsealed by a new store.
+    """
+    source_root = root / 'Python'
+    errors = []
+    for path in sorted(source_root.rglob('*.py')):
+        relative = path.relative_to(source_root)
+        if (relative == CIPHER_OWNER or relative.parts[0] in {'tests', 'commonUtils'}
+                or relative.parts[:2] == ('features', 'emulation') or path.is_symlink()):
+            continue
+        try:
+            tree = ast.parse(path.read_text(encoding='utf-8'))
+        except (OSError, SyntaxError, UnicodeDecodeError):
+            continue
+        for node in ast.walk(tree):
+            if isinstance(node, ast.Call):
+                name = getattr(node.func, 'id', None) or getattr(node.func, 'attr', None)
+                if name in CIPHERS:
+                    errors.append(f'Cipher outside the sealing owner: Python/{relative.as_posix()}:{node.lineno} '
+                                  f'{name}(...); use services.location_cache.sealing.keeping or cipher_for')
+    return errors
+
+
 def presentation_dependency(module):
     parts = module.split('.')
     return (parts[0] in {'PySide6', 'toga', 'desktop', 'mobile'}
@@ -147,6 +177,7 @@ def check(root=ROOT):
     except (ValueError, SyntaxError) as error:
         documents = 0
         errors.append(f'Document storage scope: {error}')
+    errors.extend(cipher_errors(root))
     for name in policy.get('backend_neutral_modules', []):
         path = root / 'Python' / Path(*name.split('.')).with_suffix('.py')
         for module in references(path, root / 'Python'):

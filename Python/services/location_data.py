@@ -222,13 +222,12 @@ def locate(provider, library_root, *, root, app=None):
     if identity[0] != 'protected' or isinstance(identity[1], tuple):
         _not_saved(provider, f'no lasting authority ({identity[0]})')
         return None  # Unknown or session-bound authority: nothing durable.
-    from services.documents.credential_state import DesktopCredentialCipher, MobileCredentialCipher
-    cipher = MobileCredentialCipher(protected, app) if app is not None else DesktopCredentialCipher(protected)
-    try:
-        cipher.identity
-    except (PermissionError, OSError, ValueError, RuntimeError) as error:
-        _not_saved(protected, f'no key ({type(error).__name__}: {error})')
-        return None
+    from services.location_cache.sealing import keeping
+    kept = keeping(protected, app=app)
+    if not kept.sealed:
+        _not_saved(protected, 'no key: kept for this session only')
+        return None  # Protected data without its key is never written plainly.
+    cipher = kept.cipher
     kind = LOCALCRYPT if _is_localcrypt(protected) else OTHER
     remote = identity[3] or 'Connection'
     connection = root / kind / key_of([kind, identity[1], remote])
@@ -824,13 +823,21 @@ def unsorted(root, history_root):
     """(history files, index files) from earlier versions not yet sorted by location."""
     if history_root is None:
         return [], []
-    return older_history(root, history_root), older_index(root, history_root)
+    return older_history(root, history_root) + older_lists(history_root), older_index(root, history_root)
+
+
+def _is_list(name):
+    return name.split('/', 1)[0] in SEALED_LIST_FOLDERS
 
 
 def describe_unsorted(history, index):
     parts = []
+    lists = [name for name in history if _is_list(name)]
+    history = [name for name in history if not _is_list(name)]
     if history:
         parts.append(f'{len(history)} reading history file' + ('' if len(history) == 1 else 's'))
+    if lists:
+        parts.append(f'{len(lists)} encrypted recent and favourites list' + ('' if len(lists) == 1 else 's'))
     if index:
         parts.append(f'{len(index)} encrypted folder listing file' + ('' if len(index) == 1 else 's'))
     return ', '.join(parts)
@@ -841,6 +848,8 @@ def delete_unsorted(root, history_root):
     history_root = Path(history_root)
     with _history_lock:
         removed = delete_older_history(root, history_root)
+        for name in older_lists(history_root):
+            _delete_sealed_list(history_root / name)
         for name in older_index(root, history_root):
             path = history_root / name
             for candidate in (path, path.with_name(path.name + '-wal'), path.with_name(path.name + '-shm')):
@@ -1015,6 +1024,8 @@ def delete_lists(history_root, kind, label, *, mobile, recent=True, favourites=T
     from commonUtils.persistence import atomic_write_json
     from services.documents import catalog as catalogs
     fields = [field for field, chosen in (('recent', recent), ('favourites', favourites)) if chosen]
+    if fields:
+        delete_sealed_lists(history_root, kind, label, mobile=mobile)
     for catalog in _catalog_files(history_root, mobile=mobile):
         with catalogs._lock:
             try:
@@ -1045,27 +1056,71 @@ def delete_lists(history_root, kind, label, *, mobile, recent=True, favourites=T
                 atomic_write_json(path, kept)
 
 
-def session_list_files(history_root, *, mobile):
-    """Encrypted Recent/Favourites of session-only credentials (no key needed to delete)."""
+SEALED_LIST_FOLDERS = ('DocumentCatalog', 'DocumentRecent', 'CredentialDocumentLists')
+
+
+def session_list_files(history_root, *, mobile=None):
+    """Sealed Recent/Favourites/open lists of session-only credentials (no key needed to delete)."""
+    if history_root is None:
+        return []
     root = Path(history_root)
-    folders = [root / 'DocumentCatalog'] + ([root / 'CredentialDocumentLists'] if mobile else [root / 'DocumentRecent'])
+    names = (SEALED_LIST_FOLDERS if mobile is None else
+             ('DocumentCatalog', 'CredentialDocumentLists') if mobile else ('DocumentCatalog', 'DocumentRecent'))
     found = []
-    for folder in folders:
+    for name in names:
+        folder = root / name
         if folder.is_symlink() or not folder.is_dir():
             continue
-        pattern = '*/*.zip' if folder.name == 'CredentialDocumentLists' else '*.zip'
+        pattern = '*/*.zip' if name == 'CredentialDocumentLists' else '*.zip'
         found += [path for path in folder.glob(pattern) if path.is_file() and not path.is_symlink()]
     return found
 
 
-def delete_session_lists(history_root, *, mobile):
+def sealed_list_counts(history_root, *, mobile=None):
+    """{(kind, label): (recent, favourites)} from the plain manifests beside sealed lists."""
+    from services.location_cache.sealing import read_counts
+    totals = {}
     for path in session_list_files(history_root, mobile=mobile):
-        path.unlink(missing_ok=True)
-        if path.parent.parent.name == 'CredentialDocumentLists':
-            try:
-                path.parent.rmdir()
-            except OSError:
-                pass
+        for place, counts in (read_counts(path) or {}).items():
+            recent, favourites = totals.get(place, (0, 0))
+            totals[place] = (recent + counts['recent'], favourites + counts['favourites'])
+    return totals
+
+
+def older_lists(history_root):
+    """Sealed lists from earlier versions, not counted by location until their connection unlocks."""
+    from services.location_cache.sealing import read_counts
+    return [path.relative_to(history_root).as_posix() for path in session_list_files(history_root)
+            if read_counts(path) is None]
+
+
+def delete_sealed_lists(history_root, kind, label, *, mobile=None):
+    """Delete the sealed lists holding a location's rows (their other rows go with them)."""
+    from services.location_cache.sealing import read_counts
+    removed = 0
+    for path in session_list_files(history_root, mobile=mobile):
+        if (kind, label) in (read_counts(path) or {}):
+            _delete_sealed_list(path)
+            removed += 1
+    return removed
+
+
+# Mobile sets this to ``document_lists.forget_cache``: it removes one credential's
+# sealed lists and the copy each open window holds, so none is written back.
+forget_credential_lists = None
+
+
+def _delete_sealed_list(path):
+    from services.location_cache.sealing import delete_list
+    if path.parent.parent.name == 'CredentialDocumentLists' and forget_credential_lists is not None:
+        forget_credential_lists(path.parent.parent, path.parent.name)
+        return
+    delete_list(path)
+    if path.parent.parent.name == 'CredentialDocumentLists':
+        try:
+            path.parent.rmdir()
+        except OSError:
+            pass
 
 
 # --- One summary for the settings pages -----------------------------------------------------------------------------
@@ -1143,6 +1198,10 @@ def summary(root, history_root, *, mobile):
     # Read the history folders and lists once, not once per location.
     present = set(_history_files(history_root)) if history_root is not None else set()
     lists = all_list_counts(history_root, mobile=mobile)
+    # Session-only connections' sealed lists count toward their own location.
+    for place, (recent, favourites) in sealed_list_counts(history_root, mobile=mobile).items():
+        old_recent, old_favourites = lists.get(place, (0, 0))
+        lists[place] = (old_recent + recent, old_favourites + favourites)
 
     def list_counts(history_root, kind, label, *, mobile):
         return lists.get((kind, label), (0, 0))
