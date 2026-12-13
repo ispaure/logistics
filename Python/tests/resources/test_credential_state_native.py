@@ -93,6 +93,8 @@ class NativeCredentialStateTests(unittest.TestCase):
             cached = root / "CredentialDocumentLists" / old_key / ("a" * 64 + ".zip")
             cached.parent.mkdir(parents=True)
             cached.write_bytes(base64.b64decode(encoded))
+            from services.location_cache.sealing import counts_path, read_counts
+            counts_path(cached).write_text('{"version": 1, "places": []}')
             provider = self.load_package(root, client, "updated-password")
             current = CredentialState(
                 provider, "Private book.epub", root, kind="epub", app=app
@@ -109,6 +111,8 @@ class NativeCredentialStateTests(unittest.TestCase):
             self.assertNotEqual(old_key, new_key)
             self.assertFalse(cached.exists())
             migrated = root / "CredentialDocumentLists" / new_key / cached.name
+            self.assertFalse(counts_path(cached).exists(), "The manifest moves with its list")
+            self.assertIsNotNone(read_counts(migrated))
             decoded = client.request(
                 "document_lists_open",
                 id=new_key,

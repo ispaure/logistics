@@ -235,9 +235,18 @@ def _commit_record(source, original, target, record, candidate):
     if target.is_symlink() or target.parent.is_symlink():
         raise ValueError("Linked target was preserved.")
     atomic_write_bytes(target, encrypted)
+    lists = target.parent.parent
+    if lists.name == "CredentialDocumentLists" and isinstance(record, dict):
+        # Saved data counts these lists per location from their plain manifest.
+        from services.location_cache.sealing import record_lists
+        record_lists(target, dict(recent=record.get("recent") or [], open=record.get("open") or []),
+                     lists.parent, mobile=True)
     if target != source:
         # If unlink fails, the next attempt merges into the published target.
         source.unlink()
+        if lists.name == "CredentialDocumentLists":
+            from services.location_cache.sealing import counts_path
+            counts_path(source).unlink(missing_ok=True)
 
 
 def migrate(root, previous_password, *, app=None):

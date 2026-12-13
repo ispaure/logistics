@@ -46,7 +46,8 @@ def _migrate_catalogs(root, old_identity, old_password, cipher):
             if store.read(cipher) != merged:
                 raise ValueError('Document history migration could not be verified.')
             if old_path != store.path(cipher):
-                old_path.unlink()
+                from services.location_cache.sealing import delete_list
+                delete_list(old_path)  # With its manifest.
 
 
 def change_password(package, context, new_password, *, current_password=None, cancelled=lambda: False):
