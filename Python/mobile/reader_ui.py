@@ -13,6 +13,7 @@ from commonUtils.ui.native.password_input import PasswordInput
 import asyncio
 from uuid import uuid4
 import toga
+from mobile.ui_metrics import BUTTON_HEIGHT
 from toga.style import Pack
 from toga.style.pack import COLUMN, ROW
 
@@ -37,24 +38,24 @@ class ReaderUI(LibraryCatalog, ReaderChrome):
             self.book_busy = False
             self.book_loading = True
             self.book_labels = {}
-            self.book_selector = toga.Selection(on_change=self.select_book, style=Pack(height=44))
+            self.book_selector = toga.Selection(on_change=self.select_book, style=Pack(height=BUTTON_HEIGHT))
             self.book_status = toga.Label('Import an EPUB or PNG/JPEG/WebP CBZ comic.', style=Pack(margin_top=8))
-            self.book_import = toga.Button('Import book/comic…', on_press=self.import_book, style=Pack(height=44))
+            self.book_import = toga.Button('Import book/comic…', on_press=self.import_book, style=Pack(height=BUTTON_HEIGHT))
             self.book_pending_key = None
-            self.book_password = PasswordInput(placeholder='Comic ZIP password', on_confirm=self.unlock_book, style=Pack(height=44))
-            self.book_unlock = toga.Button('Unlock comic', on_press=self.unlock_book, style=Pack(flex=1, height=44))
-            self.book_unlock_cancel = toga.Button('Cancel', on_press=self.cancel_book_unlock, style=Pack(flex=1, height=44))
+            self.book_password = PasswordInput(placeholder='Comic ZIP password', on_confirm=self.unlock_book, style=Pack(height=BUTTON_HEIGHT))
+            self.book_unlock = toga.Button('Unlock comic', on_press=self.unlock_book, style=Pack(flex=1, height=BUTTON_HEIGHT))
+            self.book_unlock_cancel = toga.Button('Cancel', on_press=self.cancel_book_unlock, style=Pack(flex=1, height=BUTTON_HEIGHT))
             self.book_unlock_panel = toga.Box(children=[self.book_password,
                 toga.Box(children=[self.book_unlock, self.book_unlock_cancel], style=Pack(direction=ROW))],
                 style=Pack(direction=COLUMN))
-            self.book_open = toga.Button('Open selected', on_press=self.open_selected_book, style=Pack(height=44))
+            self.book_open = toga.Button('Open selected', on_press=self.open_selected_book, style=Pack(height=BUTTON_HEIGHT))
             self.book_content = toga.Box(style=Pack(direction=COLUMN, flex=1))
-            self.chapter_selector = toga.Selection(on_change=self.select_chapter, style=Pack(height=44))
+            self.chapter_selector = toga.Selection(on_change=self.select_chapter, style=Pack(height=BUTTON_HEIGHT))
             self.previous_page, self.next_page = page_buttons(self.previous_book_page, self.next_book_page)
-            self.bookmark_button = toga.Button('Bookmark', on_press=self.toggle_bookmark, style=Pack(flex=1, height=44))
-            self.bookmark_selector = toga.Selection(on_change=self.select_bookmark, style=Pack(height=44))
+            self.bookmark_button = toga.Button('Bookmark', on_press=self.toggle_bookmark, style=Pack(flex=1, height=BUTTON_HEIGHT))
+            self.bookmark_selector = toga.Selection(on_change=self.select_bookmark, style=Pack(height=BUTTON_HEIGHT))
             self.library_view = toga.Box(children=[
-                toga.Button('All documents', on_press=self.show_documents_hub, style=Pack(height=44)),
+                toga.Button('All documents', on_press=self.show_documents_hub, style=Pack(height=BUTTON_HEIGHT)),
                 self.book_selector, self.book_import, self.book_open,
                 self.chapter_selector, self.book_content,
                 toga.Box(children=[self.previous_page, self.next_page, self.bookmark_button],
@@ -639,8 +640,8 @@ class ReaderUI(LibraryCatalog, ReaderChrome):
             if choices.get(key):
                 from features.comics.mobile.metadata import suggestion_picker
                 children.append(suggestion_picker(key, field, choices[key]))
-        children.extend([toga.Button('Save metadata', on_press=self.save_book_metadata, style=Pack(height=44)),
-            toga.Button('Return to reading', on_press=self.show_library, style=Pack(height=44))])
+        children.extend([toga.Button('Save metadata', on_press=self.save_book_metadata, style=Pack(height=BUTTON_HEIGHT)),
+            toga.Button('Return to reading', on_press=self.show_library, style=Pack(height=BUTTON_HEIGHT))])
         self.book_metadata_view = toga.ScrollContainer(horizontal=False, content=toga.Box(children=children,
             style=Pack(direction=COLUMN, margin=12)), style=Pack(flex=1))
         self.show_view(self.book_metadata_view, reader_route='metadata', title='Edit metadata')

@@ -14,6 +14,7 @@ from services.mobile_prompts import confirm as prompt_confirm, message as prompt
 import asyncio
 from pathlib import Path
 import toga
+from mobile.ui_metrics import BUTTON_HEIGHT, SECTION_GAP
 from toga.style import Pack
 from services.mobile_busy import busy_bar
 from toga.style.pack import COLUMN
@@ -99,7 +100,7 @@ class StorageUI:
         from .settings.forms import OPTION_FONT_SIZE
         from .appearance import surface
         button = toga.Button(title, on_press=callback,
-                             style=Pack(height=48, font_size=OPTION_FONT_SIZE, margin_bottom=8))
+                             style=Pack(height=BUTTON_HEIGHT, font_size=OPTION_FONT_SIZE, margin_bottom=8))
         if destructive:
             button.action_role = 'destructive'
             surface(button, radius=12, background='destructive_fill', foreground='on_destructive')
@@ -197,7 +198,7 @@ class StorageUI:
             current = 'Unavailable storage'
         selected = current if current in self.collection_drives else next(iter(self.collection_drives))
         self.collection_drive = toga.Selection(items=list(self.collection_drives), value=selected,
-                                             style=Pack(height=48, font_size=OPTION_FONT_SIZE))
+                                             style=Pack(height=BUTTON_HEIGHT, font_size=OPTION_FONT_SIZE))
         self.collection_target_status = self._storage_note('')
         self.collection_storage_status = self._storage_note('')
         self.collection_copy = self._storage_button('Copy and switch', self.change_collection_storage, primary=True)
@@ -231,7 +232,7 @@ class StorageUI:
 
         drives = dict(self.collection_drives)
         picker = toga.Selection(items=list(drives), value=selected,
-                               style=Pack(height=48, font_size=OPTION_FONT_SIZE, margin_bottom=12))
+                               style=Pack(height=BUTTON_HEIGHT, font_size=OPTION_FONT_SIZE, margin_bottom=12))
         result = self._storage_note('')
         box = toga.Box(style=Pack(direction=COLUMN, margin=20))
 
@@ -332,7 +333,7 @@ class StorageUI:
         previous = self._collection_target_details
         if previous is not None:
             detach(previous)
-        details = toga.Box(style=Pack(direction=COLUMN, margin_top=16))
+        details = toga.Box(style=Pack(direction=COLUMN, margin_top=SECTION_GAP))
         self._collection_target_details = details
         box.add(details)
         if action == 'wipe':

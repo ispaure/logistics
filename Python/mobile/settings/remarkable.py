@@ -18,6 +18,7 @@ import asyncio
 from dataclasses import replace
 
 import toga
+from mobile.ui_metrics import BUTTON_HEIGHT
 from toga.style import Pack
 from toga.style.pack import COLUMN
 
@@ -32,7 +33,7 @@ PASSWORD_HELP = ('Find the root password on the tablet under Settings → Help �
 def remarkable(app):
     box = page('reMarkable')
     box.add(page_button('Tablets & passwords…', on_press=lambda widget=None, **kw: show_tablets(app),
-                        style=Pack(height=48)),
+                        style=Pack(height=BUTTON_HEIGHT)),
             SettingsLabel('Set the tablet address and SSH port, and save the root password of each tablet you use. '
                           'Workspaces → Server → reMarkable connects with these settings.'))
     return box
@@ -69,15 +70,15 @@ class TabletSettingsPage:
     def __init__(self, app):
         self.app = app
         self.settings = None
-        self.host = toga.TextInput(placeholder='10.11.99.1', style=Pack(height=44))
-        self.port = toga.TextInput(placeholder='22', style=Pack(height=44))
+        self.host = toga.TextInput(placeholder='10.11.99.1', style=Pack(height=BUTTON_HEIGHT))
+        self.port = toga.TextInput(placeholder='22', style=Pack(height=BUTTON_HEIGHT))
         self.rows = toga.Box(style=Pack(direction=COLUMN))
         self.status = connection_note('')
-        save = toga.Button('Save address and port', on_press=self.save_endpoint, style=Pack(height=44))
-        defaults = toga.Button('Use USB defaults', on_press=self.use_defaults, style=Pack(height=44))
-        add = toga.Button('Add tablet…', on_press=lambda widget=None, **kw: self.show_tablet(None), style=Pack(height=48))
-        test = toga.Button('Test connection', on_press=self.test, style=Pack(height=44))
-        forget = toga.Button('Forget all saved tablets', on_press=self.forget_all, style=Pack(height=44))
+        save = toga.Button('Save address and port', on_press=self.save_endpoint, style=Pack(height=BUTTON_HEIGHT))
+        defaults = toga.Button('Use USB defaults', on_press=self.use_defaults, style=Pack(height=BUTTON_HEIGHT))
+        add = toga.Button('Add tablet…', on_press=lambda widget=None, **kw: self.show_tablet(None), style=Pack(height=BUTTON_HEIGHT))
+        test = toga.Button('Test connection', on_press=self.test, style=Pack(height=BUTTON_HEIGHT))
+        forget = toga.Button('Forget all saved tablets', on_press=self.forget_all, style=Pack(height=BUTTON_HEIGHT))
         troubleshooting, _ = connection_disclosure('Advanced & troubleshooting', [
             connection_group([test]),
             connection_note('Test reaches the tablet and shows its SSH fingerprint and which saved tablet matches. '
@@ -196,12 +197,12 @@ class TabletPage:
     def __init__(self, owner, label):
         self.owner, self.app = owner, owner.app
         self.saved = next((item for item in owner.settings.tablets if item.label == label), None)
-        self.name = toga.TextInput(value=label or '', placeholder='e.g. My reMarkable', style=Pack(height=44))
+        self.name = toga.TextInput(value=label or '', placeholder='e.g. My reMarkable', style=Pack(height=BUTTON_HEIGHT))
         self.password = PasswordInput(placeholder='Saved — leave blank to keep' if self.saved else 'Root password',
-                                      style=Pack(height=44))
+                                      style=Pack(height=BUTTON_HEIGHT))
         self.status = connection_note(_status(self.saved) if self.saved else '')
-        verify = toga.Button('Verify & save', on_press=self.verify, style=Pack(height=44))
-        save = toga.Button('Save without verifying', on_press=self.save, style=Pack(height=44))
+        verify = toga.Button('Verify & save', on_press=self.verify, style=Pack(height=BUTTON_HEIGHT))
+        save = toga.Button('Save without verifying', on_press=self.save, style=Pack(height=BUTTON_HEIGHT))
         children = [
             connection_group([connection_field('Name', self.name), connection_field('Root password', self.password)]),
             connection_note(PASSWORD_HELP), connection_group([verify, save]),
@@ -210,7 +211,7 @@ class TabletPage:
                             'by Workspaces.'),
             self.status]
         if self.saved is not None:
-            remove = toga.Button('Remove this tablet', on_press=self.remove, style=Pack(height=44))
+            remove = toga.Button('Remove this tablet', on_press=self.remove, style=Pack(height=BUTTON_HEIGHT))
             children[3:3] = [connection_heading('Removal'), connection_group([remove])]
         self.view = ConnectionSettingsPage(self.app, label or 'Add tablet', '', children)
 

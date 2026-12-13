@@ -10,6 +10,7 @@ __email__ = "marcandre.voyer@gmail.com"
 __status__ = "Production"
 
 import toga
+from mobile.ui_metrics import BUTTON_HEIGHT
 from toga.style import Pack
 
 from .forms import page, save_boolean_switch, switch_row
@@ -19,7 +20,7 @@ def video(app):
     box = page('Video')
     key = 'native_video_airplay'
     title = 'Native AirPlay video'
-    switch = toga.Switch(title, value=app.preferences.values[key] == 'true', style=Pack(height=48))
+    switch = toga.Switch(title, value=app.preferences.values[key] == 'true', style=Pack(height=BUTTON_HEIGHT))
 
     def changed(widget, *args, **kwargs):
         if save_boolean_switch(app.preferences, widget, key, changed, app.settings_status):

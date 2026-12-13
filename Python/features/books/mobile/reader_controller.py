@@ -11,6 +11,7 @@ __status__ = "Production"
 
 import asyncio
 import toga
+from services.mobile_sizes import COMPACT_BUTTON_HEIGHT
 from toga.style import Pack
 from toga.style.pack import COLUMN
 from features.books.locations import link_destination
@@ -120,7 +121,7 @@ class EpubController:
         self.epub_query = toga.TextInput(
             placeholder="Find in this chapter…",
             on_confirm=self.find_epub_next,
-            style=Pack(height=44),
+            style=Pack(height=COMPACT_BUTTON_HEIGHT),
         )
         self.epub_search_status = toga.Label(
             "Search ignores case and wraps\nwithin this chapter."
@@ -129,13 +130,13 @@ class EpubController:
             children=[
                 self.epub_query,
                 toga.Button(
-                    "Find next", on_press=self.find_epub_next, style=Pack(height=44)
+                    "Find next", on_press=self.find_epub_next, style=Pack(height=COMPACT_BUTTON_HEIGHT)
                 ),
                 self.epub_search_status,
                 toga.Button(
                     "Return to reading",
                     on_press=self.show_library,
-                    style=Pack(height=44),
+                    style=Pack(height=COMPACT_BUTTON_HEIGHT),
                 ),
             ],
             style=Pack(direction=COLUMN, margin=12),

@@ -10,6 +10,7 @@ __email__ = "marcandre.voyer@gmail.com"
 __status__ = "Production"
 
 import toga
+from mobile.ui_metrics import BUTTON_HEIGHT
 from toga.style import Pack
 from services.mobile_features import enabled
 
@@ -39,7 +40,7 @@ def controls(app, box):
 
 
 def add_switch(app, box, status, key, title):
-    switch = toga.Switch(title, value=app.preferences.values[key] == 'true', style=Pack(height=48))
+    switch = toga.Switch(title, value=app.preferences.values[key] == 'true', style=Pack(height=BUTTON_HEIGHT))
 
     def save(widget, **kwargs):
         if save_boolean_switch(app.preferences, widget, key, save, status):

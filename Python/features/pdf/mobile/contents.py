@@ -11,6 +11,7 @@ __status__ = "Production"
 
 import asyncio
 import toga
+from services.mobile_sizes import BUTTON_HEIGHT
 from toga.style import Pack
 from toga.style.pack import COLUMN
 from commonUtils.ui.native.presentation import HierarchyList
@@ -20,7 +21,7 @@ class PDFContents(toga.Box):
     def __init__(self, document, *, on_page, alive, row_style=None):
         self.document, self.on_page, self.alive = document, on_page, alive
         self.row_style, self.tree, self.busy = row_style, None, False
-        self.button = toga.Button('Document contents', on_press=self.toggle, style=Pack(height=48))
+        self.button = toga.Button('Document contents', on_press=self.toggle, style=Pack(height=BUTTON_HEIGHT))
         self.notice = toga.Label('')
         super().__init__(children=[self.button, self.notice], style=Pack(direction=COLUMN))
 

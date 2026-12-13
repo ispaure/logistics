@@ -19,6 +19,10 @@ from functools import wraps
 
 from commonUtils.ui.native.presentation import TOUCH_TARGET as TOUCH_TARGET
 from commonUtils.ui.native.text_size import native_backend
+# Control heights and gaps: one knob for every mobile screen (see services/mobile_sizes.py).
+from services.mobile_sizes import (BUTTON_HEIGHT as BUTTON_HEIGHT,
+                                   COMPACT_BUTTON_HEIGHT as COMPACT_BUTTON_HEIGHT,
+                                   ROW_GAP as ROW_GAP, SECTION_GAP as SECTION_GAP)
 
 BODY_TEXT = 17
 CONTROL_TEXT = 16

@@ -21,6 +21,7 @@ from .markdown_speech import MarkdownSpeech
 from .browser_ui import entry_icon, middle_filename
 from .appearance import accessible_name, hierarchy_row_style
 import toga
+from mobile.ui_metrics import BUTTON_HEIGHT
 from toga.style import Pack
 from toga.style.pack import CENTER, COLUMN, ROW
 
@@ -113,7 +114,7 @@ class DocumentationReader(MarkdownWikiView):
         self.view._native_reader_toolbar = self.navigation
         # History and reading tools keep full touch targets without consuming
         # the document title's horizontal space in the native navigation bar.
-        self.commands = toga.Box(style=Pack(direction=ROW, height=48, gap=4))
+        self.commands = toga.Box(style=Pack(direction=ROW, height=BUTTON_HEIGHT, gap=4))
         for button in (self.back_button, self.forward_button):
             if button.parent is not None:
                 button.parent.remove(button)

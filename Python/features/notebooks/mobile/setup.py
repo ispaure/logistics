@@ -14,6 +14,7 @@ from functools import lru_cache
 import logging
 
 import toga
+from services.mobile_sizes import BUTTON_HEIGHT
 from toga.style import Pack
 from toga.style.pack import CENTER, COLUMN, NONE, ROW
 from commonUtils.ui.native.forms import FittedLabel, fit_text
@@ -40,19 +41,19 @@ class NotebookTemplateChoices(toga.Box):
         self._preview_task = None
         self._preview_choice = None
         self._highlighted = None
-        self.template = toga.Selection(items=list(CATALOG.values()), style=Pack(height=48))
+        self.template = toga.Selection(items=list(CATALOG.values()), style=Pack(height=BUTTON_HEIGHT))
         self.template_rows = {}
         rows = toga.Box(style=Pack(direction=COLUMN, gap=4))
         from services.documents.mobile_notebooks import style_notebook_template_row
         for key, label in CATALOG.items():
             def select(widget, label=label, **kwargs):
                 self.template.value = label
-            row = toga.Button(label, on_press=select, style=Pack(height=48))
+            row = toga.Button(label, on_press=select, style=Pack(height=BUTTON_HEIGHT))
             style_notebook_template_row(row)
             self.template_rows[key] = row
             rows.add(row)
         self.template_list = toga.ScrollContainer(content=rows, horizontal=False, style=Pack(height=260))
-        self.paper_format = toga.Selection(items=list(FORMATS.values()), style=Pack(height=48))
+        self.paper_format = toga.Selection(items=list(FORMATS.values()), style=Pack(height=BUTTON_HEIGHT))
         self.preview = toga.ImageView(style=Pack(height=138, background_color='white'))
         self.preview_frame = toga.Box(children=[toga.Box(style=Pack(flex=1)), self.preview, toga.Box(style=Pack(flex=1))],
             style=Pack(direction=ROW, align_items=CENTER, margin_top=8, background_color='#e5e5e5'))
@@ -201,8 +202,8 @@ async def choose_new_notebook(panel, *, name='Notebook'):
             choice = None
         decision.set_result(choice)
 
-    create = toga.Button('Create notebook', on_press=finish, style=Pack(height=48, flex=1))
-    actions = toga.Box(children=[toga.Button('Cancel', on_press=finish, style=Pack(height=48)), create],
+    create = toga.Button('Create notebook', on_press=finish, style=Pack(height=BUTTON_HEIGHT, flex=1))
+    actions = toga.Box(children=[toga.Button('Cancel', on_press=finish, style=Pack(height=BUTTON_HEIGHT)), create],
                        style=Pack(direction=ROW, margin=12))
     fields = toga.Box(children=[toga.Label('New notebook'), controls],
                       style=Pack(direction=COLUMN, margin=16))

@@ -10,6 +10,7 @@ __email__ = "marcandre.voyer@gmail.com"
 __status__ = "Production"
 
 import asyncio
+from mobile.ui_metrics import SECTION_GAP
 from contextlib import contextmanager
 from pathlib import Path
 from services.documents.mobile_reading import reading_capabilities
@@ -133,7 +134,7 @@ def opening_status(app, source, *, destination=None):
     from toga.style.pack import COLUMN, CENTER
     from .browser_ui import BrowserStatusLabel, entry_icon
     name = Path(source.get('path') or source.get('key') or 'File').name
-    label = BrowserStatusLabel(name, style=Pack(font_size=18, text_align=CENTER, margin_top=16))
+    label = BrowserStatusLabel(name, style=Pack(font_size=18, text_align=CENTER, margin_top=SECTION_GAP))
     label.style.margin_left = label.style.margin_right = 0
     image = entry_icon(False)
     image.style.width = image.style.height = 64

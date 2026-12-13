@@ -11,6 +11,7 @@ __status__ = "Production"
 
 import asyncio
 import toga
+from mobile.ui_metrics import BUTTON_HEIGHT
 from toga.style import Pack
 from services.mobile_busy import busy_spinner
 from toga.style.pack import COLUMN
@@ -23,7 +24,7 @@ def speech_voice_setting(app):
     system = 'System default'
     saved = app.preferences.values['speech_voice']
     choice = toga.Selection(items=[system] + ([saved] if saved else []),
-                            value=saved or system, style=Pack(height=48))
+                            value=saved or system, style=Pack(height=BUTTON_HEIGHT))
     status = SettingsLabel('Loading installed voices…', style=Pack(font_size=12))
     spinner = busy_spinner()
 
@@ -85,7 +86,7 @@ def speech_voice_setting(app):
         return task
 
     choice.on_change = save
-    refresh = toga.Button('Refresh voices', on_press=start, style=Pack(height=48))
+    refresh = toga.Button('Refresh voices', on_press=start, style=Pack(height=BUTTON_HEIGHT))
     app.speech_voice_choice = choice
     box = toga.Box(children=[toga.Label('Read-aloud voice'), choice, refresh, spinner, status],
                    style=Pack(direction=COLUMN))

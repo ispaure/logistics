@@ -14,6 +14,7 @@ import asyncio
 import inspect
 import time
 import toga
+from services.mobile_sizes import BUTTON_HEIGHT
 from toga.style import Pack
 from toga.style.pack import COLUMN, ROW, END, NONE, PACK
 
@@ -74,7 +75,7 @@ class ChatUI(ChatSettingsPanel):
     def _build_chat_controls(self):
         """Build retained input controls before assembling the Chat views."""
         self._build_chat_connection_controls()
-        self.chat_selector = toga.Selection(on_change=self.select_chat, style=Pack(height=48))
+        self.chat_selector = toga.Selection(on_change=self.select_chat, style=Pack(height=BUTTON_HEIGHT))
         self.transcript.ready = False
         self.transcript.revision = 0
         self.transcript.generation = 0
@@ -91,7 +92,7 @@ class ChatUI(ChatSettingsPanel):
         self.presentation.bind_font(self.chat_prompt, 'markdown')
         self.chat_send = self.presentation.icon_button('up', 'Send', on_press=self.chat_primary_action)
         self.chat_send.style.margin = 6
-        self.chat_export = toga.Button('Export conversation…', on_press=self.export_chat, style=Pack(height=48))
+        self.chat_export = toga.Button('Export conversation…', on_press=self.export_chat, style=Pack(height=BUTTON_HEIGHT))
 
     def _build_chat_workspace(self):
         """Assemble the retained header, conversation drawer and message workspace."""
@@ -125,7 +126,7 @@ class ChatUI(ChatSettingsPanel):
             style=Pack(direction=ROW, align_items=END, margin_top=6))
         self.presentation.surface(self.chat_composer, radius=16, background='surface', outlined=True)
         self.chat_setup = self.presentation.action_button(toga.Button('Set up chat', on_press=self.show_chat_configuration,
-                                                    style=Pack(height=48)))
+                                                    style=Pack(height=BUTTON_HEIGHT)))
         self.chat_setup_box = toga.Box(style=Pack(direction=COLUMN))
         self.chat_conversation_heading = toga.Box(children=[self.chat_title, self.chat_model_label],
             style=Pack(direction=COLUMN, margin=(4, 8, 6)))
@@ -349,7 +350,7 @@ class ChatUI(ChatSettingsPanel):
                 self.show_chat()
                 self.chat_actions.invoke(target)
             return press
-        box = toga.Box(children=[toga.Button(title, on_press=command(callback), style=Pack(height=48))
+        box = toga.Box(children=[toga.Button(title, on_press=command(callback), style=Pack(height=BUTTON_HEIGHT))
                                  for title, callback in self.chat_actions.actions],
                        style=Pack(direction=COLUMN, margin=12))
         self.show_view(box, destination='chat', route='chat-actions', title='Conversation')

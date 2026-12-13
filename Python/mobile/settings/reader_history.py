@@ -13,6 +13,7 @@ from services.mobile_prompts import confirm as prompt_confirm, message as prompt
 
 import asyncio
 import toga
+from mobile.ui_metrics import BUTTON_HEIGHT
 from toga.style import Pack
 
 from .forms import SettingsLabel
@@ -20,7 +21,7 @@ from .forms import SettingsLabel
 
 def controls(app, box):
     for title, handler, description in actions(app):
-        button = toga.Button(title, on_press=handler, style=Pack(height=48))
+        button = toga.Button(title, on_press=handler, style=Pack(height=BUTTON_HEIGHT))
         button._settings_destructive = True
         box.add(button, SettingsLabel(description))
 
@@ -88,7 +89,7 @@ def migration_controls(app, box):
     from commonUtils.ui.native.password_input import PasswordInput
 
     password = PasswordInput(
-        placeholder="Previous credential ZIP password", style=Pack(height=48)
+        placeholder="Previous credential ZIP password", style=Pack(height=BUTTON_HEIGHT)
     )
     migration = toga.Box(style=Pack(direction="column"))
 
@@ -123,7 +124,7 @@ def migration_controls(app, box):
     migration.add(password)
     migration.add(
         toga.Button(
-            "Migrate protected reader history…", on_press=restore, style=Pack(height=48)
+            "Migrate protected reader history…", on_press=restore, style=Pack(height=BUTTON_HEIGHT)
         )
     )
     box.add(migration)

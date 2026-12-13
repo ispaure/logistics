@@ -10,6 +10,7 @@ __email__ = "marcandre.voyer@gmail.com"
 __status__ = "Production"
 
 import toga
+from mobile.ui_metrics import BUTTON_HEIGHT
 from toga.style import Pack
 from toga.style.pack import COLUMN
 
@@ -43,7 +44,7 @@ class AccentControls(toga.Box):
             slider.on_press = self.begin_drag
             slider.on_change = self.changed
             slider.on_release = self.save
-        self.add(surface(toga.Button('Reset to Default Accent Color', on_press=self.reset, style=Pack(height=48)),
+        self.add(surface(toga.Button('Reset to Default Accent Color', on_press=self.reset, style=Pack(height=BUTTON_HEIGHT)),
                          foreground='accent'))
         self.preview_color()
 

@@ -10,6 +10,7 @@ __email__ = "marcandre.voyer@gmail.com"
 __status__ = "Production"
 
 from .appearance import surface as app_surface
+from mobile.ui_metrics import BUTTON_HEIGHT
 from .ui_metrics import TOUCH_TARGET, BODY_TEXT
 
 SOURCE_LABELS = {'Local': 'Local', 'rclone': 'Cloud', 'Network shares': 'Server'}
@@ -127,7 +128,7 @@ def source_tab(button, selected, *, quiet=False):
         button._impl.native.setSelected(selected)
 
 
-def compact_icon(button, *, width=24, height=48, size=17, background='transparent', foreground='muted'):
+def compact_icon(button, *, width=24, height=BUTTON_HEIGHT, size=17, background='transparent', foreground='muted'):
     """Small symbols within a full-height, tappable folder row."""
     button.style.width, button.style.height = width, height
     surface(button, radius=0, background=background, foreground=foreground, outlined=False)

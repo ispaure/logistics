@@ -14,6 +14,7 @@ from pathlib import PurePosixPath
 from uuid import uuid4
 
 import toga
+from services.mobile_sizes import COMPACT_BUTTON_HEIGHT
 from toga.style import Pack
 from toga.style.pack import COLUMN, NONE, PACK, ROW
 
@@ -114,7 +115,7 @@ class PlaylistPanel:
                                     style=Pack(direction=ROW))
 
     def button(self, label, handler, *, flex=0):
-        return toga.Button(label, on_press=handler, style=Pack(height=44, flex=flex))
+        return toga.Button(label, on_press=handler, style=Pack(height=COMPACT_BUTTON_HEIGHT, flex=flex))
 
     def icon_button(self, icon, label, handler):
         presentation = self.owner.host.presentation
@@ -429,7 +430,7 @@ class PlaylistPanel:
             return
         playlist = self.playlist
         self.naming = True
-        field = toga.TextInput(value=playlist.name if playlist else '', placeholder='Playlist name', style=Pack(height=44))
+        field = toga.TextInput(value=playlist.name if playlist else '', placeholder='Playlist name', style=Pack(height=COMPACT_BUTTON_HEIGHT))
         self.owner.host.presentation.accessible_name(field, 'Playlist name')
 
         async def save(widget, **kwargs):

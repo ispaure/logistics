@@ -10,6 +10,7 @@ __email__ = "marcandre.voyer@gmail.com"
 __status__ = "Production"
 
 from services.mobile_prompts import message as prompt_message
+from mobile.ui_metrics import BUTTON_HEIGHT
 
 
 from services.workflow_host import HostService
@@ -26,7 +27,7 @@ def show_archive_unlock(app, copies, key, error, *, destination, privacy_gate, e
     from services.documents.storage import FileItem
     from .routes import contains, dismiss_scoped_form
 
-    field = PasswordInput(placeholder='Inner archive password', style=Pack(height=48))
+    field = PasswordInput(placeholder='Inner archive password', style=Pack(height=BUTTON_HEIGHT))
     status = toga.Label(str(error), style=Pack(margin_bottom=8))
     provider = getattr(copies, 'provider', None)
     item = FileItem(provider, key, getattr(error, 'document_revision', None)) if provider is not None else None
@@ -59,8 +60,8 @@ def show_archive_unlock(app, copies, key, error, *, destination, privacy_gate, e
 
     field.on_confirm = unlock
     view = toga.Box(children=[toga.Label(PurePosixPath(key).name), status, field,
-                             toga.Button('Unlock', on_press=unlock, style=Pack(height=48)),
-                             toga.Button('Cancel', on_press=cancel, style=Pack(height=48))],
+                             toga.Button('Unlock', on_press=unlock, style=Pack(height=BUTTON_HEIGHT)),
+                             toga.Button('Cancel', on_press=cancel, style=Pack(height=BUTTON_HEIGHT))],
                     style=Pack(direction=COLUMN, flex=1, margin=12))
     if app.show_view(view, destination=destination, route='provider-archive-unlock', title='Unlock archive'):
         field.focus()

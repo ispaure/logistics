@@ -11,6 +11,7 @@ __status__ = "Production"
 
 import asyncio
 import toga
+from mobile.ui_metrics import BUTTON_HEIGHT
 from toga.style import Pack
 from .forms import page, SettingsLabel, page_button
 from .information import build_information
@@ -20,12 +21,12 @@ def help(app):
     box = page('Help')
     from ..documentation_ui import show_documentation
     box.add(page_button('Mobile documentation', on_press=lambda widget, **kw: show_documentation(app),
-                        style=Pack(height=48)))
-    box.add(page_button('About', on_press=lambda widget, **kw: show_about(app), style=Pack(height=48)))
+                        style=Pack(height=BUTTON_HEIGHT)))
+    box.add(page_button('About', on_press=lambda widget, **kw: show_about(app), style=Pack(height=BUTTON_HEIGHT)))
     if type(app._impl).__module__.startswith('toga_android.'):
         from .forms import connection_disclosure, settings_presentation, fit_section
         developer = toga.Button('Android Developer Settings…',
-            on_press=app.open_android_developer_settings, style=Pack(height=48))
+            on_press=app.open_android_developer_settings, style=Pack(height=BUTTON_HEIGHT))
         more, _ = connection_disclosure('More', [developer],
             on_toggle=lambda panel: fit_section(panel, app.settings_navigation.detail_width - 32))
         settings_presentation(developer.parent)
@@ -62,5 +63,5 @@ def about(app):
     app.build_information_task = app.loop.create_task(load_information())
     from .licenses import show_licenses
     box.add(page_button('Open-source licenses', on_press=lambda widget, **kw: show_licenses(app),
-                        style=Pack(height=48)))
+                        style=Pack(height=BUTTON_HEIGHT)))
     return box

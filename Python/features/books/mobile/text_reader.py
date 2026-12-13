@@ -12,6 +12,7 @@ __status__ = "Production"
 from bisect import bisect_left
 from array import array
 import toga
+from services.mobile_sizes import COMPACT_BUTTON_HEIGHT
 from toga.style import Pack
 from toga.style.pack import COLUMN, ROW
 from features.books.locations import ChapterText, contents, utf16_length, link_destination
@@ -36,17 +37,17 @@ class TextBookView(toga.Box):
         self.loading = True
         selected = next((label for label, entry in self.choices.items() if entry.index == index), None)
         self.toc = toga.Selection(items=list(self.choices), value=selected, on_change=self.choose,
-                                  style=Pack(height=44))
+                                  style=Pack(height=COMPACT_BUTTON_HEIGHT))
         self.link_choices = {f'{n+1}. {label or href}': href for n, (href, label) in enumerate(self.chapter.links)}
         self.link_selector = toga.Selection(items=['Links…'] + list(self.link_choices),
-            on_change=self.choose_link, style=Pack(height=44))
+            on_change=self.choose_link, style=Pack(height=COMPACT_BUTTON_HEIGHT))
         self.query = toga.TextInput(placeholder='Find in chapter…', on_confirm=self.find,
-                                    style=Pack(height=44, flex=1))
+                                    style=Pack(height=COMPACT_BUTTON_HEIGHT, flex=1))
         self.status = toga.Label('')
         self.text = toga.MultilineTextInput(readonly=True, style=Pack(flex=1, font_size=font_size))
         self.loading = False
         self.tools = ChapterTools([self.toc, self.link_selector,
-            toga.Box(children=[self.query, toga.Button('Find next', on_press=self.find, style=Pack(height=44))],
+            toga.Box(children=[self.query, toga.Button('Find next', on_press=self.find, style=Pack(height=COMPACT_BUTTON_HEIGHT))],
                      style=Pack(direction=ROW)), self.status])
         super().__init__(children=[self.tools.widget, self.text], style=Pack(direction=COLUMN, flex=1))
         self.seek(offset)

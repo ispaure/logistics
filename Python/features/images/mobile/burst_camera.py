@@ -8,6 +8,7 @@ __license__ = "MIT License"
 __maintainer__ = "Marc-André Voyer"
 __email__ = "marcandre.voyer@gmail.com"
 __status__ = "Production"
+from services.mobile_sizes import BUTTON_HEIGHT
 
 
 def available(app):
@@ -88,8 +89,8 @@ def settings_controls(app, box):
     labels = {key: CAMERAS[key] for key in keys}
     if saved not in labels:
         labels[saved] = CAMERAS[saved] + ' (unavailable)'
-    camera = toga.Selection(items=list(labels.values()), value=labels[saved], style=Pack(height=48))
-    rate = toga.Selection(items=RATES, value=app.preferences.values['burst_photos_per_second'], style=Pack(height=48))
+    camera = toga.Selection(items=list(labels.values()), value=labels[saved], style=Pack(height=BUTTON_HEIGHT))
+    rate = toga.Selection(items=RATES, value=app.preferences.values['burst_photos_per_second'], style=Pack(height=BUTTON_HEIGHT))
     status = SettingsLabel('Saved automatically. Shared with the controls in Burst camera.', style=Pack(font_size=12))
     box.add(toga.Label('Camera'))
     box.add(camera)

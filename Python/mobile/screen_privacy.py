@@ -14,6 +14,7 @@ __email__ = "marcandre.voyer@gmail.com"
 __status__ = "Production"
 
 import logging
+from mobile.ui_metrics import BUTTON_HEIGHT, SECTION_GAP
 from weakref import WeakSet
 
 from commonUtils.ui.native.password_input import PasswordInput
@@ -528,17 +529,17 @@ class ScreenPrivacy:
                 self.lock_icon = toga.Label('🔒', style=Pack(font_size=40, text_align=CENTER, margin_bottom=12))
                 from .settings.forms import SettingsLabel
                 self.lock_title = SettingsLabel('Welcome back', style=Pack(font_size=24, font_weight='bold', margin_bottom=8))
-                self.lock_credential = SettingsLabel('', style=Pack(font_size=16, font_weight='bold', margin_top=16, margin_bottom=12))
+                self.lock_credential = SettingsLabel('', style=Pack(font_size=16, font_weight='bold', margin_top=SECTION_GAP, margin_bottom=12))
                 self.lock_hint = SettingsLabel('Enter the session password to resume.')
                 self.lock_password = PasswordInput(placeholder='Session password',
-                    on_confirm=self.unlock, style=Pack(height=48))
+                    on_confirm=self.unlock, style=Pack(height=BUTTON_HEIGHT))
                 self.lock_confirmation = PasswordInput(placeholder='Confirm new lock password',
-                    style=Pack(height=48))
+                    style=Pack(height=BUTTON_HEIGHT))
                 from .keyboard import prepare_picker_input
                 prepare_picker_input(self.lock_password.field)
                 prepare_picker_input(self.lock_confirmation.field)
                 self.lock_status = SettingsLabel('', style=Pack(margin_top=12))
-                self.lock_button = action_button(toga.Button('Unlock', on_press=self.unlock, style=Pack(height=48, margin_top=16)))
+                self.lock_button = action_button(toga.Button('Unlock', on_press=self.unlock, style=Pack(height=BUTTON_HEIGHT, margin_top=SECTION_GAP)))
                 self.lock_fields = toga.Box(children=[self.lock_title, self.lock_hint,
                     self.lock_credential, self.lock_password, self.lock_button, self.lock_status],
                     style=Pack(direction=COLUMN, flex=1))

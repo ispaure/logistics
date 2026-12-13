@@ -12,6 +12,7 @@ __status__ = "Production"
 import asyncio
 import textwrap
 import toga
+from services.mobile_sizes import COMPACT_BUTTON_HEIGHT
 from toga.style import Pack
 from toga.style.pack import COLUMN, ROW
 from features.pdf.search import search_pdf
@@ -25,9 +26,9 @@ class PDFSearchBar(toga.Box):
         self.controller = PDFSearchController()
         self.navigating = False
         self.input = toga.TextInput(placeholder='Find in PDF…', on_confirm=self.next_match,
-                                   on_change=self.changed, style=Pack(flex=1, height=44))
-        self.previous = toga.Button('Previous match', on_press=self.previous_match, style=Pack(flex=1, height=44))
-        self.following = toga.Button('Next match', on_press=self.next_match, style=Pack(flex=1, height=44))
+                                   on_change=self.changed, style=Pack(flex=1, height=COMPACT_BUTTON_HEIGHT))
+        self.previous = toga.Button('Previous match', on_press=self.previous_match, style=Pack(flex=1, height=COMPACT_BUTTON_HEIGHT))
+        self.following = toga.Button('Next match', on_press=self.next_match, style=Pack(flex=1, height=COMPACT_BUTTON_HEIGHT))
         self.status = toga.Label('')
         super().__init__(children=[self.input,
             toga.Box(children=[self.previous, self.following], style=Pack(direction=ROW)), self.status],

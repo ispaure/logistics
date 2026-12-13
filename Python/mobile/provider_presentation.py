@@ -14,6 +14,7 @@ __email__ = "marcandre.voyer@gmail.com"
 __status__ = "Production"
 
 import toga
+from mobile.ui_metrics import BUTTON_HEIGHT
 from toga.style import Pack
 from toga.style.pack import COLUMN, ROW
 from .control_icons import icon_button
@@ -233,9 +234,9 @@ def _mount_reader(self, view, controls, comic, neighbors):
         view.page_footer.chapter_progress(panel.index, len(view.crypt_reader.labels), panel.offset, panel.chapter.length)
     footer = view.page_footer.widget
     if view.crypt_reader.book is not None:
-        view.crypt_title.style.update(flex=1, width=1, height=48, margin=0)
+        view.crypt_title.style.update(flex=1, width=1, height=BUTTON_HEIGHT, margin=0)
     view.reader_restore = (toga.Button('Show reading controls', on_press=self.toggle_private_reading_mode,
-                                     style=Pack(height=48)) if view.crypt_reader.book is not None or view.crypt_reader.kind == '.pdf' else None)
+                                     style=Pack(height=BUTTON_HEIGHT)) if view.crypt_reader.book is not None or view.crypt_reader.kind == '.pdf' else None)
     image = getattr(view.crypt_reader, 'image_document', False)
     reader_controls = [header] if image else [header, footer]
     if view.crypt_reader.kind == '.pdf':
@@ -304,7 +305,7 @@ def _mount_editor(self, view, controls):
         view.crypt_view._native_reader_toolbar = view.reader_toolbar
         view.crypt_view._native_reader_status = view.crypt_title
         view.crypt_view._native_reader_buttons = lambda: view._native_reading_buttons
-        view.crypt_title.style.update(flex=1, width=1, height=48, margin=0)
+        view.crypt_title.style.update(flex=1, width=1, height=BUTTON_HEIGHT, margin=0)
         self.refresh_private_text_controls(view=view)
     else:
         from .control_icons import apply_icon

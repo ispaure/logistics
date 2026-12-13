@@ -10,6 +10,7 @@ __email__ = "marcandre.voyer@gmail.com"
 __status__ = "Production"
 
 import toga
+from services.mobile_sizes import BUTTON_HEIGHT, ROW_GAP
 from toga.style import Pack
 from toga.style.pack import COLUMN
 
@@ -26,11 +27,11 @@ class ChatSettingsPanel:
 
     def _build_chat_connection_controls(self):
         self.chat_url = toga.TextInput(value=self.chat_profile['base_url'],
-            placeholder='e.g. http://192.168.1.10:1234', style=Pack(height=48))
-        self.chat_key = PasswordInput(placeholder='API key (session only)', style=Pack(height=48))
-        self.chat_model = toga.TextInput(value=self.chat_profile['model'], placeholder='Exact model ID', style=Pack(height=48))
-        self.chat_models = toga.Selection(on_change=self.select_chat_model, style=Pack(height=48))
-        self.chat_refresh = toga.Button('Connect & load models', on_press=self.refresh_chat_models, style=Pack(height=48))
+            placeholder='e.g. http://192.168.1.10:1234', style=Pack(height=BUTTON_HEIGHT))
+        self.chat_key = PasswordInput(placeholder='API key (session only)', style=Pack(height=BUTTON_HEIGHT))
+        self.chat_model = toga.TextInput(value=self.chat_profile['model'], placeholder='Exact model ID', style=Pack(height=BUTTON_HEIGHT))
+        self.chat_models = toga.Selection(on_change=self.select_chat_model, style=Pack(height=BUTTON_HEIGHT))
+        self.chat_refresh = toga.Button('Connect & load models', on_press=self.refresh_chat_models, style=Pack(height=BUTTON_HEIGHT))
 
     def _build_chat_configuration(self):
         """Build session-key and generation settings without contacting the server."""
@@ -43,15 +44,15 @@ class ChatSettingsPanel:
             choices.append(MODELS[provider])
         self._selected_chat_provider = provider
         self.chat_provider = toga.Selection(items=choices,
-            value=MODELS.get(provider, choices[0]), on_change=self.select_chat_provider, style=Pack(height=48))
+            value=MODELS.get(provider, choices[0]), on_change=self.select_chat_provider, style=Pack(height=BUTTON_HEIGHT))
         contexts = sorted({'2048', '3072', '4096', '8192', '16384', '32768', str(self.chat_profile['settings']['context_tokens'])}, key=int)
         replies = sorted({'256', '512', '1024', '2048', '4096', str(self.chat_profile['settings']['max_tokens'])}, key=int)
         self.chat_context = toga.Selection(items=contexts,
-            value=str(self.chat_profile['settings']['context_tokens']), style=Pack(height=48))
+            value=str(self.chat_profile['settings']['context_tokens']), style=Pack(height=BUTTON_HEIGHT))
         self.chat_max_tokens = toga.Selection(items=replies,
-            value=str(self.chat_profile['settings']['max_tokens']), style=Pack(height=48))
-        self.chat_status = toga.MultilineTextInput(readonly=True, style=Pack(height=48, font_size=12))
-        self.chat_config_status = toga.MultilineTextInput(readonly=True, style=Pack(height=48, font_size=12))
+            value=str(self.chat_profile['settings']['max_tokens']), style=Pack(height=BUTTON_HEIGHT))
+        self.chat_status = toga.MultilineTextInput(readonly=True, style=Pack(height=BUTTON_HEIGHT, font_size=12))
+        self.chat_config_status = toga.MultilineTextInput(readonly=True, style=Pack(height=BUTTON_HEIGHT, font_size=12))
         self.presentation.surface(self.chat_config_status, radius=0, background='settings_group',
                                   foreground='muted', outlined=False, eink_outlined=False)
         self.chat_config_status_box = toga.Box(style=Pack(direction=COLUMN))
@@ -72,23 +73,23 @@ class ChatSettingsPanel:
             return group_rows(rows, surface=self.presentation.surface,
                               background='settings_group', separator='settings_separator')
 
-        self.chat_config_back = toga.Button('Back', on_press=lambda widget, **kw: self.routes.back(), style=Pack(height=48))
+        self.chat_config_back = toga.Button('Back', on_press=lambda widget, **kw: self.routes.back(), style=Pack(height=BUTTON_HEIGHT))
         self.chat_config_save = self.presentation.action_button(toga.Button('Save settings',
-            on_press=self.save_chat_configuration, style=Pack(height=48)))
+            on_press=self.save_chat_configuration, style=Pack(height=BUTTON_HEIGHT)))
         self.chat_server_section = toga.Box(children=[label('Connection', heading=True), group(
             field('Server address', self.chat_url, 'Enter the server’s address and port. /v1 is added automatically.'),
             field('API key (optional)', self.chat_key, 'The key is kept for this app session.'),
-        )], style=Pack(direction=COLUMN, gap=8))
+        )], style=Pack(direction=COLUMN, gap=ROW_GAP))
         self.chat_device_note = label('')
         self.chat_device_section = toga.Box(children=[label('On-device model', heading=True), self.chat_device_note],
-                                              style=Pack(direction=COLUMN, gap=8))
+                                              style=Pack(direction=COLUMN, gap=ROW_GAP))
         self.chat_connection_feedback = toga.Box(children=[self.chat_refresh, self.chat_config_status_box],
             style=Pack(direction=COLUMN))
         self.chat_connection_actions = group(self.chat_connection_feedback)
         self.chat_save_feedback = toga.Box(style=Pack(direction=COLUMN))
         self.chat_manual_box = toga.Box(style=Pack(direction=COLUMN))
         self.chat_manual_toggle = toga.Button('Enter model ID manually',
-            on_press=self.toggle_chat_manual_model, style=Pack(height=48))
+            on_press=self.toggle_chat_manual_model, style=Pack(height=BUTTON_HEIGHT))
         if self.chat_profile.get('provider', 'server') == 'server' and self.chat_model.value:
             self.chat_manual_box.add(self.chat_model)
             self.chat_manual_toggle.text = 'Hide manual model ID'
@@ -100,15 +101,15 @@ class ChatSettingsPanel:
             field('Maximum reply tokens', self.chat_max_tokens, 'Limits the length of each reply.'),
         )], style=Pack(direction=COLUMN))
         self.chat_generation_toggle = toga.Button('Generation limits…',
-            on_press=self.toggle_chat_generation, style=Pack(height=48))
+            on_press=self.toggle_chat_generation, style=Pack(height=BUTTON_HEIGHT))
         self.chat_model_section = toga.Box(children=[label('Model', heading=True),
             group(self.chat_model_choices, self.chat_manual_toggle, self.chat_manual_box),
             label('Generation', heading=True), self.chat_generation_toggle, self.chat_generation_box],
             style=Pack(direction=COLUMN, gap=6))
         accessible_name(self.chat_models, 'Available models')
         accessible_name(self.chat_model, 'Exact model ID')
-        self.chat_provider_content = toga.Box(style=Pack(direction=COLUMN, gap=8))
-        self.chat_config_content = toga.Box(style=Pack(direction=COLUMN, margin=16, gap=8))
+        self.chat_provider_content = toga.Box(style=Pack(direction=COLUMN, gap=ROW_GAP))
+        self.chat_config_content = toga.Box(style=Pack(direction=COLUMN, margin=16, gap=ROW_GAP))
         self.chat_config_title = label('Chat settings', heading=True)
         self.chat_config_title.style.margin_top = 0
         self.chat_config_title._settings_page_title = 'Chat settings'

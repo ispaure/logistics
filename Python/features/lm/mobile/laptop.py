@@ -10,6 +10,7 @@ __email__ = "marcandre.voyer@gmail.com"
 __status__ = "Production"
 
 import toga
+from services.mobile_sizes import COMPACT_BUTTON_HEIGHT
 from toga.style import Pack
 from toga.style.pack import COLUMN, ROW
 
@@ -84,7 +85,7 @@ class LaptopChat:
         self.gap = toga.Box(style=Pack(height=0))
         self.space = toga.Box(style=Pack(flex=1))
         self.deck = toga.Box(style=Pack(direction=COLUMN))
-        self.history = toga.Button('Conversations', on_press=owner.toggle_chat_conversations, style=Pack(flex=1, height=44))
+        self.history = toga.Button('Conversations', on_press=owner.toggle_chat_conversations, style=Pack(flex=1, height=COMPACT_BUTTON_HEIGHT))
         self.tools = toga.Box(children=[self.history,
             owner.presentation.icon_button('compose', 'New conversation', on_press=owner.new_chat),
             owner.presentation.icon_button('preferences', 'Chat settings', on_press=owner.show_chat_configuration)],

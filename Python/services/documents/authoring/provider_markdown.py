@@ -15,6 +15,7 @@ from typing import Callable
 from uuid import uuid4
 
 import toga
+from services.mobile_sizes import BUTTON_HEIGHT
 from commonUtils.ui.native.inline_html import set_inline_html
 from toga.style import Pack
 from commonUtils.ui.native.markdown_search import MarkdownPageSearch
@@ -74,7 +75,7 @@ class ProviderMarkdown:
         self.initializing = True
         if not read_only:
             self.edit_mode = toga.Selection(items=['Formatted', 'Source'], on_change=self.edit_mode_changed,
-                                            style=Pack(flex=1, height=44))
+                                            style=Pack(flex=1, height=BUTTON_HEIGHT))
         self.initializing = False
         self.native_buttons = [self.preview_button, actions]
 
@@ -387,7 +388,7 @@ class ProviderMarkdown:
                 if self.host.valid(reader):
                     self.toggle_preview(initial=True)
         panel = toga.Box(children=[toga.Label('Preparing for editing…'),
-            toga.Button('Cancel', on_press=cancel, style=Pack(height=48))],
+            toga.Button('Cancel', on_press=cancel, style=Pack(height=BUTTON_HEIGHT))],
             style=Pack(direction='column', margin=16))
         self.content.clear()
         self.content.add(panel)

@@ -12,6 +12,7 @@ __status__ = "Production"
 from services.mobile_prompts import confirm as prompt_confirm, set_window_available
 
 import toga
+from mobile.ui_metrics import BUTTON_HEIGHT
 from toga.style import Pack
 from toga.style.pack import COLUMN
 
@@ -30,9 +31,9 @@ class ResetUI:
         from .appearance import surface
         app = self.app
         ios = is_ios(app)
-        self.reset_phrase = toga.TextInput(placeholder='ERASE', on_change=self.reset_phrase_changed, style=Pack(height=48))
+        self.reset_phrase = toga.TextInput(placeholder='ERASE', on_change=self.reset_phrase_changed, style=Pack(height=BUTTON_HEIGHT))
         self.reset_button = toga.Button('Erase on next launch…' if ios else 'Erase all app data…',
-            enabled=False, on_press=self.confirm_app_reset, style=Pack(height=48))
+            enabled=False, on_press=self.confirm_app_reset, style=Pack(height=BUTTON_HEIGHT))
         self.reset_status = connection_note('')
         children = [
             connection_heading('Deleted'),

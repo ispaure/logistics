@@ -11,6 +11,7 @@ __status__ = "Production"
 
 from commonUtils.ui.native.event_loop import DebouncedCallback
 import toga
+from mobile.ui_metrics import BUTTON_HEIGHT
 import json
 from toga.platform import get_current_platform
 from toga.style import Pack
@@ -58,7 +59,7 @@ def show_licenses(app, widget=None, **kwargs):
         matches = [notice for notice in notices if query in notice.content.casefold()]
         for notice in matches:
             rows.add(page_button(notice.title, on_press=lambda widget, notice=notice, **kw: show_notice(notice),
-                                 style=Pack(height=48)))
+                                 style=Pack(height=BUTTON_HEIGHT)))
         if not rows.children:
             rows.add(SettingsLabel('No matching components.'))
         settings_presentation(rows)

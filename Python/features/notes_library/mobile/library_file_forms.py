@@ -14,6 +14,7 @@ from pathlib import PurePosixPath
 from textwrap import fill
 
 import toga
+from services.mobile_sizes import BUTTON_HEIGHT
 from toga.style import Pack
 from toga.style.pack import COLUMN
 
@@ -45,7 +46,7 @@ class LibraryFileForms:
         suffix = PurePosixPath(filename).suffix
         suffix = suffix if suffix.lower() in suffixes else '.' + stored
         name = self.host.presentation.filename_input(
-            value=filename, extension=suffix, placeholder='Untitled', style=Pack(height=48))
+            value=filename, extension=suffix, placeholder='Untitled', style=Pack(height=BUTTON_HEIGHT))
         status = toga.Label('')
 
         async def next_step(widget=None, **kwargs):
@@ -60,8 +61,8 @@ class LibraryFileForms:
                 status.text = str(error)
         form = toga.Box(children=[toga.Label('Name your document', style=Pack(font_size=20)),
             toga.Label(DOCUMENT_LABELS[extension]), name, status,
-            toga.Button('Choose location', on_press=next_step, style=Pack(height=48)),
-            toga.Button('Cancel', on_press=lambda widget: self.return_from_file_action(view=form), style=Pack(height=48))],
+            toga.Button('Choose location', on_press=next_step, style=Pack(height=BUTTON_HEIGHT)),
+            toga.Button('Cancel', on_press=lambda widget: self.return_from_file_action(view=form), style=Pack(height=BUTTON_HEIGHT))],
             style=Pack(direction=COLUMN, margin=16))
         return self.show_file_action(form, title='New document', route='notes-new', return_side=return_side)
 
@@ -96,11 +97,11 @@ class LibraryFileForms:
         title = 'Rename' if move else 'New folder'
         initial = PurePosixPath(source).name if move else ''
         directory = not move or self.library.provider.entry(source)['directory']
-        name = self.host.presentation.filename_input(value=initial, directory=directory, style=Pack(height=48))
+        name = self.host.presentation.filename_input(value=initial, directory=directory, style=Pack(height=BUTTON_HEIGHT))
         status = toga.Label('Links are not rewritten.' if move else '')
-        submit_button = toga.Button('Rename' if move else 'Create folder', style=Pack(height=48))
+        submit_button = toga.Button('Rename' if move else 'Create folder', style=Pack(height=BUTTON_HEIGHT))
         cancel = toga.Button('Cancel', on_press=lambda widget: self.return_from_file_action(view=action_view),
-                             style=Pack(height=48))
+                             style=Pack(height=BUTTON_HEIGHT))
         parent = self.selected_parent()
 
         async def submit(widget=None, **kwargs):

@@ -14,6 +14,7 @@ import math
 import textwrap
 from contextlib import nullcontext
 import toga
+from services.mobile_sizes import COMPACT_BUTTON_HEIGHT, ROW_GAP
 from toga.style import Pack
 from toga.style.pack import COLUMN, ROW, CENTER
 from .speech import PlaybackTimer, SpeechSession
@@ -64,11 +65,11 @@ class ReadAloudPanel(toga.Box):
         self.session = SpeechSession(self.engine, on_range=on_range, on_state=self.state)
         self.session.on_finished = self.finished
         self.timer_choice = toga.Selection(items=['Off', '15 min', '30 min', '45 min', '1 hr'],
-            value='Off', style=Pack(height=44, flex=1))
+            value='Off', style=Pack(height=COMPACT_BUTTON_HEIGHT, flex=1))
         accessible_name(self.timer_choice, 'Sleep timer duration')
         self.timer_remaining = toga.Label('Timer off', style=Pack(height=22, font_size=13, font_weight='bold', margin_top=4))
         self.reset_timer_button = icon_button('reset', 'Reset timer', on_press=self.reset_timer, enabled=False)
-        self.reset_timer_button.style.update(width=44, height=44, margin_left=8)
+        self.reset_timer_button.style.update(width=COMPACT_BUTTON_HEIGHT, height=COMPACT_BUTTON_HEIGHT, margin_left=8)
         self.timer = PlaybackTimer(loop, changed=self.show_remaining, expired=self.timer_expired)
         self.playback_controls = toga.Box(children=[self.skip_back, self.play_button, self.skip_forward,
             icon_button('stop', 'Stop read-aloud', on_press=self.stop_playback)],
@@ -80,10 +81,10 @@ class ReadAloudPanel(toga.Box):
             toga.Box(children=[toga.Label('Speed', style=Pack(font_size=14, flex=1)), self.speed_value],
                      style=Pack(direction=ROW, height=22)),
             toga.Box(children=[self.speed_minimum, self.speed_track, self.speed_maximum],
-                     style=Pack(direction=ROW, align_items=CENTER, gap=8, height=44)),
+                     style=Pack(direction=ROW, align_items=CENTER, gap=ROW_GAP, height=COMPACT_BUTTON_HEIGHT)),
             toga.Box(children=[toga.Label('Sleep timer', style=Pack(font_size=14, flex=1)), self.timer_choice,
                                self.reset_timer_button],
-                     style=Pack(direction=ROW, align_items=CENTER, margin_top=8, height=44)),
+                     style=Pack(direction=ROW, align_items=CENTER, margin_top=8, height=COMPACT_BUTTON_HEIGHT)),
             self.timer_remaining, self.playback_controls, self.status],
             style=Pack(direction=COLUMN, margin=16))
         self.speed_choice.on_change = self.change_speed

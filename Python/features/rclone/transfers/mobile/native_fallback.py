@@ -13,6 +13,7 @@ from contextlib import ExitStack, contextmanager
 from datetime import datetime
 
 import toga
+from services.mobile_sizes import BUTTON_HEIGHT, ROW_GAP
 from toga.style import Pack
 from services.mobile_busy import busy_bar
 from toga.style.pack import CENTER, COLUMN, ROW
@@ -49,7 +50,7 @@ class NativeTransferFallback(toga.Box):
         self.amount = self.label('', size=36, bold=True)
         self.metrics = self.label('', size=14)
         self.paths = self.label('', size=13, muted=True)
-        self.stages = toga.Box(style=Pack(direction=ROW, gap=8))
+        self.stages = toga.Box(style=Pack(direction=ROW, gap=ROW_GAP))
         self.stage_labels = [self.label(name, size=12, bold=True, muted=True) for name in
                              ('Scan', 'Transfer', 'Verify')]
         self.stages.add(*self.stage_labels)
@@ -62,7 +63,7 @@ class NativeTransferFallback(toga.Box):
         self.file_heading = self.label('Copying now', size=17, bold=True)
         self.rows = toga.Box(style=Pack(direction=COLUMN, gap=9))
         self.file_group = toga.Box(children=[self.rows], style=Pack(direction=COLUMN, gap=12))
-        self.buttons = toga.Box(style=Pack(direction=COLUMN, gap=8, margin=12))
+        self.buttons = toga.Box(style=Pack(direction=COLUMN, gap=ROW_GAP, margin=12))
         self.row_signature = self.button_signature = None
         self._rendered_layout = None
         self.file_cells = []
@@ -72,20 +73,20 @@ class NativeTransferFallback(toga.Box):
         self._layout_subscription = None
         self.progress = busy_bar(max=100)
         self.summary = toga.Box(children=[self.title, self.status, self.metrics, self.paths],
-                                style=Pack(direction=COLUMN, margin=16, gap=8))
+                                style=Pack(direction=COLUMN, margin=16, gap=ROW_GAP))
         self.card = toga.Box(children=[self.summary], style=Pack(direction=COLUMN))
         if self.presentation:
             self.presentation.surface(self.card, radius=16, background='surface', eink_outlined=True)
             self.presentation.surface(self.amount, radius=0, background='transparent',
                                       foreground='accent', eink_outlined=False)
         self.review_page = self.label('', size=13, muted=True)
-        self.review_navigation = toga.Box(style=Pack(direction=ROW, gap=8))
+        self.review_navigation = toga.Box(style=Pack(direction=ROW, gap=ROW_GAP))
         self.finished_group = None
         self.finished_signature = None
         self.review_filters = None
         self.history_signature = None
         self.active_card = None
-        self.history = toga.Box(style=Pack(direction=COLUMN, gap=8))
+        self.history = toga.Box(style=Pack(direction=COLUMN, gap=ROW_GAP))
         self.body = toga.Box(children=[self.card, self.file_group],
                              style=Pack(direction=COLUMN, gap=12, margin=12))
         content = toga.Box(children=[self.body], style=Pack(direction=COLUMN, align_items=CENTER))
@@ -114,7 +115,7 @@ class NativeTransferFallback(toga.Box):
                         return
                     current_revision = self.surface.delivered_revision
                 await self.surface.dispatch(action, dict(args, revision=str(current_revision)))
-        control = toga.Button(title, enabled=enabled, on_press=press, style=Pack(height=48))
+        control = toga.Button(title, enabled=enabled, on_press=press, style=Pack(height=BUTTON_HEIGHT))
         if self.presentation:
             if action in ('approve', 'resume-download', 'downloads', 'start-review', 'background', 'open-transfer'):
                 self.presentation.action_button(control)
@@ -379,7 +380,7 @@ class NativeTransferFallback(toga.Box):
 
             self.finished_search.on_change = search_finished
             self.finished_group = toga.Box(children=[self.label('Finished copying', size=17, bold=True),
-                self.finished_search, self.finished_rows], style=Pack(direction=COLUMN, gap=8))
+                self.finished_search, self.finished_rows], style=Pack(direction=COLUMN, gap=ROW_GAP))
         signature = rows, page, count, query
         if signature == self.finished_signature:
             return
@@ -425,8 +426,8 @@ class NativeTransferFallback(toga.Box):
     def render_review_navigation(self, model):
         if self.review_filters is None:
             labels = dict(All='all', Add='add', Replace='replace', Delete='delete', Cleanup='cleanup')
-            kind = toga.Selection(items=list(labels), style=Pack(flex=1, height=48))
-            search = toga.TextInput(placeholder='Find a change', style=Pack(flex=2, height=48))
+            kind = toga.Selection(items=list(labels), style=Pack(flex=1, height=BUTTON_HEIGHT))
+            search = toga.TextInput(placeholder='Find a change', style=Pack(flex=2, height=BUTTON_HEIGHT))
             accessible_name(kind, 'Change type')
             accessible_name(search, 'Find a change')
 
@@ -435,7 +436,7 @@ class NativeTransferFallback(toga.Box):
                     await self.surface.dispatch('filter', dict(kind=labels[kind.value], query=search.value))
 
             kind.on_change = search.on_change = filter_rows
-            self.review_filters = toga.Box(children=[kind, search], style=Pack(direction=ROW, gap=8))
+            self.review_filters = toga.Box(children=[kind, search], style=Pack(direction=ROW, gap=ROW_GAP))
             self.body.insert(1, self.review_filters)
             self.body.insert(2, self.review_page)
             self.body.add(self.review_navigation)
@@ -606,7 +607,7 @@ class NativeTransferFallback(toga.Box):
             accessible_name(discard, 'Discard ' + job['name'])
             resume.style.flex = discard.style.flex = 1
             self.history.add(self.history_card(title, status,
-                toga.Box(children=[resume, discard], style=Pack(direction=ROW, gap=8))))
+                toga.Box(children=[resume, discard], style=Pack(direction=ROW, gap=ROW_GAP))))
         self.render_completed(completed, history_error, model)
 
     def render_completed(self, completed, history_error, model):

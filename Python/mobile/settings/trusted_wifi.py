@@ -13,6 +13,7 @@ from services.mobile_prompts import confirm as prompt_confirm, message as prompt
 
 import json
 import toga
+from mobile.ui_metrics import BUTTON_HEIGHT
 from toga.style import Pack
 from toga.style.pack import COLUMN, ROW
 from ..appearance import surface
@@ -23,13 +24,13 @@ from ..trusted_wifi import read_ssid, request_access, access_state, network_name
 
 def controls(app, box):
     choice = toga.Switch('Skip session password on trusted Wi-Fi',
-        value=app.preferences.values['session_trusted_wifi'] == 'true', style=Pack(height=48))
+        value=app.preferences.values['session_trusted_wifi'] == 'true', style=Pack(height=BUTTON_HEIGHT))
     box.add(switch_row(app, 'Skip session password on trusted Wi-Fi', choice,
         'Skip the repeat password prompt when you return from sleep or another app on a listed '
         'network. A password prompt that is already pending still requires your password. '
         'Network names can be copied, so list only networks you trust.'))
     manage = page_button('Trusted Wi-Fi networks…', enabled=choice.value,
-        on_press=lambda widget, **kwargs: show(app), style=Pack(height=48))
+        on_press=lambda widget, **kwargs: show(app), style=Pack(height=BUTTON_HEIGHT))
     management = toga.Box(style=Pack(direction=COLUMN))
     if choice.value:
         management.add(manage)
@@ -73,7 +74,7 @@ def show(app):
         'Other networks and cellular still require your session password. Names must match exactly, including case and spaces.'))
     status = SettingsLabel('')
     current = SettingsLabel('Current Wi-Fi: identification not enabled.')
-    entry = toga.TextInput(placeholder='Wi-Fi network name (SSID)', style=Pack(height=48))
+    entry = toga.TextInput(placeholder='Wi-Fi network name (SSID)', style=Pack(height=BUTTON_HEIGHT))
     rows = toga.Box(style=Pack(direction=COLUMN))
     allowed = False
     def fit():
@@ -159,10 +160,10 @@ def show(app):
             if ssid:
                 add(ssid)
     add_button = toga.Button('Add current network', on_press=add_current,
-        enabled=False, style=Pack(height=48))
+        enabled=False, style=Pack(height=BUTTON_HEIGHT))
     box.add(add_button)
     box.add(entry)
-    box.add(toga.Button('Add network name', on_press=lambda widget, **kwargs: add(entry.value), style=Pack(height=48)))
+    box.add(toga.Button('Add network name', on_press=lambda widget, **kwargs: add(entry.value), style=Pack(height=BUTTON_HEIGHT)))
     box.add(rows)
     box.add(status)
     render()

@@ -14,6 +14,7 @@ from functools import partial
 from pathlib import Path
 
 import toga
+from mobile.ui_metrics import BUTTON_HEIGHT, ROW_GAP
 from toga.style import Pack
 from services.mobile_busy import busy_bar
 from toga.style.pack import COLUMN, ROW, NONE
@@ -68,12 +69,12 @@ class DestinationForm:
         action = getattr(destination_action, 'kind', '')
         self._folder_move = action in {'move', 'move-selection'}
         name_label = 'Library folder name' if mode == 'folder' else 'File name'
-        self.save_as_storage = toga.Selection(items=roots, style=Pack(height=48))
-        self.picker_folder = toga.TextInput(placeholder='Folder within storage', style=Pack(height=48))
+        self.save_as_storage = toga.Selection(items=roots, style=Pack(height=BUTTON_HEIGHT))
+        self.picker_folder = toga.TextInput(placeholder='Folder within storage', style=Pack(height=BUTTON_HEIGHT))
         if source_label is not None:
             self.save_as_storage.value = source_label
             self.picker_folder.value = source_folder
-        self.picker_entries = toga.Selection(style=Pack(height=48))
+        self.picker_entries = toga.Selection(style=Pack(height=BUTTON_HEIGHT))
         from .browser_ui import FileBrowser as NativeBrowser
         self.editor_browser = NativeBrowser(
             folder_visible=self.folder_path_visible, selected=self.browser_editor_selected,
@@ -84,7 +85,7 @@ class DestinationForm:
         directory = mode in ('open', 'folder') or getattr(destination_action, 'kind', '') in (
             'archive-create', 'archive-extract', 'archive-add')
         self.save_as_name = FilenameInput(value=name, directory=directory,
-                                           placeholder=name_label, style=Pack(height=48))
+                                           placeholder=name_label, style=Pack(height=BUTTON_HEIGHT))
         self.creation_type = None
         if creation is not None:
             self._build_creation_type(name)
@@ -112,7 +113,7 @@ class DestinationForm:
         else:
             self.picker_new_folder = button_icons(destination_button('New folder', self.toggle_editor_new_folder),
                                                   [('folder_add', '')])
-        self.new_folder_name = toga.TextInput(placeholder='New folder name', style=Pack(height=48, flex=0 if creation is not None else 1))
+        self.new_folder_name = toga.TextInput(placeholder='New folder name', style=Pack(height=BUTTON_HEIGHT, flex=0 if creation is not None else 1))
         from .keyboard import prepare_picker_input
         for control in (self.save_as_name, self.new_folder_name):
             prepare_picker_input(control)
@@ -126,7 +127,7 @@ class DestinationForm:
             name_fields[0].text = 'Select an item or enter its name'
         if action == 'archive-create':
             from .archive_operations import FORMATS
-            self.archive_format = toga.Selection(items=list(FORMATS), style=Pack(height=48))
+            self.archive_format = toga.Selection(items=list(FORMATS), style=Pack(height=BUTTON_HEIGHT))
             name_fields += [self.archive_format]
         # The selector and folder header already name the location. Only the
         # creation summary keeps a destination line below the browser.
@@ -157,7 +158,7 @@ class DestinationForm:
         if self._folder_move:
             self.save_as_storage.style.flex = 1
             storage_row = toga.Box(children=[self.save_as_storage, self.picker_new_folder],
-                                   style=Pack(direction=ROW, gap=8, margin_left=12, margin_right=12))
+                                   style=Pack(direction=ROW, gap=ROW_GAP, margin_left=12, margin_right=12))
         elif creation is not None and not type(self.save_as_storage._impl).__module__.startswith('toga_iOS.'):
             self.save_as_storage.style.flex = 1
             storage_row = toga.Box(children=[self.save_as_storage], style=Pack(direction=ROW))
@@ -205,7 +206,7 @@ class DestinationForm:
     def _build_creation_type(self, name):
         from .document_choices import available_choices
         choices = self.creation_choices = available_choices(self.app)
-        self.creation_type = toga.Selection(items=[label for label, _ in choices], style=Pack(height=48))
+        self.creation_type = toga.Selection(items=[label for label, _ in choices], style=Pack(height=BUTTON_HEIGHT))
         suffix = Path(name).suffix.lower().removeprefix('.')
         if suffix == 'markdown':
             suffix = 'md'
@@ -221,15 +222,15 @@ class DestinationForm:
         if any(extension == 'rmdoc' for _, extension in self.creation_choices):
             from features.notebooks.mobile.setup import NotebookTemplateChoices
             self.notebook_template_button = toga.Button('First page template', on_press=self.show_notebook_template_panel,
-                style=Pack(height=48, margin_top=8))
+                style=Pack(height=BUTTON_HEIGHT, margin_top=8))
             self.notebook_templates = NotebookTemplateChoices(partial(self.select_notebook_template, operation))
             self.sync_notebook_templates()
         self.creation_formats = CreationFormats(self)
         self.name_form = CreationNameForm(content=self.name_view, horizontal=False, style=Pack(flex=1))
         self.next_button = toga.Button('Next', on_press=self.choose_creation_location,
-                                       style=Pack(height=48, flex=1), enabled=self._creation_name_valid)
+                                       style=Pack(height=BUTTON_HEIGHT, flex=1), enabled=self._creation_name_valid)
         self.name_actions = toga.Box(children=[
-            toga.Button('Cancel', on_press=self.cancel_text_destination, style=Pack(height=48)),
+            toga.Button('Cancel', on_press=self.cancel_text_destination, style=Pack(height=BUTTON_HEIGHT)),
             self.next_button], style=Pack(direction=ROW, margin_left=12, margin_right=12, margin_bottom=12))
         self.name_content = toga.Box(children=[self.name_form], style=Pack(direction=COLUMN, flex=1))
         self.creation_formats.fit(False, 0, self.app.main_window.size.width)

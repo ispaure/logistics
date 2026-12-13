@@ -10,6 +10,7 @@ __email__ = "marcandre.voyer@gmail.com"
 __status__ = "Production"
 
 import toga
+from mobile.ui_metrics import BUTTON_HEIGHT
 from toga.style import Pack
 from toga.style.pack import COLUMN, ROW
 from .control_icons import icon_button, apply_icon
@@ -52,7 +53,7 @@ def provider_comic_path(copies, reader):
 def comic_pages(selector, back):
     return toga.ScrollContainer(horizontal=False, content=toga.Box(children=[
         toga.Label('Comic pages', style=Pack(font_size=20, margin_bottom=8)), selector,
-        toga.Button('Return to reading', on_press=back, style=Pack(height=48))],
+        toga.Button('Return to reading', on_press=back, style=Pack(height=BUTTON_HEIGHT))],
         style=Pack(direction=COLUMN, margin=12)), style=Pack(flex=1))
 
 

@@ -14,6 +14,7 @@ from pathlib import Path
 from weakref import WeakSet, ref
 
 import toga
+from mobile.ui_metrics import BUTTON_HEIGHT, SECTION_GAP
 from toga.style import Pack
 from toga.style.pack import CENTER, COLUMN, ROW
 
@@ -357,7 +358,7 @@ def document_groups(items):
             yield title, group
 
 def heading(text):
-    return toga.Label(text, style=Pack(font_size=19, font_weight='bold', margin_top=16, margin_bottom=8))
+    return toga.Label(text, style=Pack(font_size=19, font_weight='bold', margin_top=SECTION_GAP, margin_bottom=8))
 
 def status_badges(details, *, currently_open=False, icon_count=0):
     """One quiet summary, retaining warnings and the platform's default font."""
@@ -451,7 +452,7 @@ def panel(title, detail, glyph, actions):
         box.add(toga.Label(detail, style=Pack(font_size=12, margin_bottom=4)))
     buttons = toga.Box(style=Pack(direction=ROW))
     for label, action in actions:
-        buttons.add(toga.Button(label, on_press=action, style=Pack(height=48, flex=1)))
+        buttons.add(toga.Button(label, on_press=action, style=Pack(height=BUTTON_HEIGHT, flex=1)))
     box.add(buttons)
     return surface(toga.Box(children=[box], style=Pack(direction=COLUMN, margin_bottom=12)))
 

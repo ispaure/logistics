@@ -10,6 +10,7 @@ __email__ = "marcandre.voyer@gmail.com"
 __status__ = "Production"
 
 import toga
+from mobile.ui_metrics import BUTTON_HEIGHT
 from toga.style import Pack
 from toga.style.pack import COLUMN, ROW
 from .forms import SettingsLabel, settings_presentation, fit_section
@@ -41,7 +42,7 @@ def controls(app, box):
                 except (OSError, ValueError) as error:
                     status.text = str(error)
             row = toga.Box(children=[SettingsLabel(name + ' · ' + identity[:8], style=Pack(flex=1)),
-                toga.Button('Remove', on_press=remove, style=Pack(width=88, height=48))], style=Pack(direction=ROW))
+                toga.Button('Remove', on_press=remove, style=Pack(width=88, height=BUTTON_HEIGHT))], style=Pack(direction=ROW))
             row._settings_action_row = True
             rows.add(row)
         if not rows.children:
@@ -66,8 +67,8 @@ def controls(app, box):
         status.text = 'Playback remains paused. Press Play in the player when ready.'
         render()
     box.add(current)
-    box.add(toga.Button('Refresh output and approvals', on_press=render, style=Pack(height=48)))
-    box.add(toga.Button('Approve current output…', on_press=approve, style=Pack(height=48)))
+    box.add(toga.Button('Refresh output and approvals', on_press=render, style=Pack(height=BUTTON_HEIGHT)))
+    box.add(toga.Button('Approve current output…', on_press=approve, style=Pack(height=BUTTON_HEIGHT)))
     box.add(rows)
     box.add(status)
     render()

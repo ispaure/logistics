@@ -12,6 +12,7 @@ __status__ = "Production"
 from commonUtils.ui.native.password_input import PasswordInput
 import asyncio
 import toga
+from services.mobile_sizes import BUTTON_HEIGHT
 from toga.style import Pack
 from features.rclone.localcrypt.mobile.copies import LocalCryptCopies
 from features.rclone.localcrypt.mobile.locations import OfflineCryptLocation
@@ -23,11 +24,11 @@ class LocalCryptUI:
         self.crypt_copies = LocalCryptCopies(self.private_root / 'LocalCrypt', self.cloud_client)
         self._crypt_cancel = None
         self.crypt_labels = {}
-        self.crypt_selector = toga.Selection(style=Pack(height=44))
-        self.crypt_refresh = toga.Button('Refresh encrypted copies', on_press=self.refresh_crypt, style=Pack(height=44))
-        self.crypt_open = toga.Button('Read encrypted copy', on_press=self.open_crypt, style=Pack(height=44))
-        self.crypt_password = PasswordInput(placeholder='Inner ZIP password (if needed)', style=Pack(height=44))
-        self.crypt_resume = toga.Button('Return to private reader/editor', on_press=self.resume_crypt, style=Pack(height=44))
+        self.crypt_selector = toga.Selection(style=Pack(height=BUTTON_HEIGHT))
+        self.crypt_refresh = toga.Button('Refresh encrypted copies', on_press=self.refresh_crypt, style=Pack(height=BUTTON_HEIGHT))
+        self.crypt_open = toga.Button('Read encrypted copy', on_press=self.open_crypt, style=Pack(height=BUTTON_HEIGHT))
+        self.crypt_password = PasswordInput(placeholder='Inner ZIP password (if needed)', style=Pack(height=BUTTON_HEIGHT))
+        self.crypt_resume = toga.Button('Return to private reader/editor', on_press=self.resume_crypt, style=Pack(height=BUTTON_HEIGHT))
         return [toga.Label('Encrypted Copies'),
                 self.crypt_selector, self.crypt_refresh, self.crypt_password, self.crypt_open, self.crypt_resume, self.build_file_manager()]
 

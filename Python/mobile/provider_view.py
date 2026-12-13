@@ -12,6 +12,7 @@ __status__ = "Production"
 from pathlib import Path
 import logging
 import toga
+from mobile.ui_metrics import BUTTON_HEIGHT
 from toga.style import Pack
 from toga.style.pack import COLUMN
 from .provider_ui import private_label, _MarkdownState
@@ -79,18 +80,18 @@ class ProviderDocumentView:
         view.crypt_reader = reader
         view._crypt_reader_store = copies
         view.crypt_title = toga.Label(private_label(Path(reader.name).name), style=Pack(font_size=18))
-        view.crypt_page = toga.Selection(items=reader.labels, style=Pack(height=44))
+        view.crypt_page = toga.Selection(items=reader.labels, style=Pack(height=BUTTON_HEIGHT))
         view.crypt_page.value = reader.labels[0]
-        view.crypt_read_page = toga.Button('Read selected page', on_press=owner.read_crypt_page, style=Pack(height=44))
+        view.crypt_read_page = toga.Button('Read selected page', on_press=owner.read_crypt_page, style=Pack(height=BUTTON_HEIGHT))
         view.crypt_bookmarks = set()
         view.epub_session_bookmarks = set()
         if progress is not None:
             view._provider_progress = progress
             progress.restore(view)
         view.crypt_bookmark_button = toga.Button('Bookmark', on_press=owner.toggle_private_bookmark,
-                                                enabled=not reader.editable, style=Pack(height=44))
+                                                enabled=not reader.editable, style=Pack(height=BUTTON_HEIGHT))
         view.crypt_bookmark_selector = toga.Selection(items=['Bookmarks…'],
-            on_change=owner.select_private_bookmark, enabled=not reader.editable, style=Pack(height=44))
+            on_change=owner.select_private_bookmark, enabled=not reader.editable, style=Pack(height=BUTTON_HEIGHT))
         from commonUtils.ui.native.code_input import CodeInput
         from .font_scaling import bind, font_size
         view.crypt_text = CodeInput(loop=owner.loop, filename=reader.name, readonly=not reader.editable,
@@ -115,18 +116,18 @@ class ProviderDocumentView:
         bind(owner, view.crypt_image)
         view.crypt_content = toga.Box(style=Pack(direction=COLUMN, flex=1))
         owner._show_crypt_content(kind, content, view=view)
-        view.crypt_save = toga.Button('Save', on_press=owner.save_crypt, enabled=reader.editable and not getattr(reader, 'read_only', False), style=Pack(height=44))
+        view.crypt_save = toga.Button('Save', on_press=owner.save_crypt, enabled=reader.editable and not getattr(reader, 'read_only', False), style=Pack(height=BUTTON_HEIGHT))
         view.crypt_read_page.enabled = not reader.editable
         view.crypt_tools_view = None
         if reader.editable and not getattr(reader, 'read_only', False):
             actions = toga.Box(children=[
-                toga.Button('Save As…', on_press=owner.show_crypt_save_as, style=Pack(height=44)),
-                toga.Button('Open…', on_press=owner.show_editor_open, style=Pack(height=44)),
+                toga.Button('Save As…', on_press=owner.show_crypt_save_as, style=Pack(height=BUTTON_HEIGHT)),
+                toga.Button('Open…', on_press=owner.show_editor_open, style=Pack(height=BUTTON_HEIGHT)),
                 toga.Label(private_label('Edits stay in memory until saved to the selected local file.')),
-                toga.Button('Cancel request', on_press=owner.cancel_cloud, style=Pack(height=44)),
-                toga.Button('Discard changes and close', on_press=owner.discard_crypt, style=Pack(height=44)),
-                toga.Button('Close private reader', on_press=owner.close_crypt, style=Pack(height=44)),
-                toga.Button('Return to private document', on_press=owner.resume_crypt, style=Pack(height=44))],
+                toga.Button('Cancel request', on_press=owner.cancel_cloud, style=Pack(height=BUTTON_HEIGHT)),
+                toga.Button('Discard changes and close', on_press=owner.discard_crypt, style=Pack(height=BUTTON_HEIGHT)),
+                toga.Button('Close private reader', on_press=owner.close_crypt, style=Pack(height=BUTTON_HEIGHT)),
+                toga.Button('Return to private document', on_press=owner.resume_crypt, style=Pack(height=BUTTON_HEIGHT))],
                 style=Pack(direction=COLUMN, flex=1, margin=12))
             view.crypt_tools_view = toga.ScrollContainer(horizontal=False, content=actions, style=Pack(flex=1))
         owner.compact_private_view(view)

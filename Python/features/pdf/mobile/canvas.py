@@ -12,6 +12,7 @@ __status__ = "Production"
 import asyncio
 
 import toga
+from services.mobile_sizes import COMPACT_BUTTON_HEIGHT
 from toga.style import Pack
 from toga.style.pack import COLUMN
 from commonUtils.ui.native.image_canvas import ImageCanvas
@@ -144,7 +145,7 @@ class PDFReaderCanvas(toga.Box):
         await owner.move_private_page(index)
         if self.active() and self.reader.pdf_navigation.index == index and index != previous:
             self.return_page = previous, index
-            self.return_box.add(toga.Button('Undo page jump', on_press=self.undo_link, style=Pack(height=44)))
+            self.return_box.add(toga.Button('Undo page jump', on_press=self.undo_link, style=Pack(height=COMPACT_BUTTON_HEIGHT)))
             self.return_timer = owner.loop.call_later(3, self.clear_return)
 
     async def link_ready(self):
@@ -182,7 +183,7 @@ class PDFTools:
         from toga.style import Pack
         from toga.style.pack import CENTER, COLUMN, ROW
         self.panel = toga.Box(children=controls, style=Pack(direction=COLUMN, margin_top=8))
-        self.button = toga.Button('Pages & search', on_press=self.toggle, style=Pack(height=44))
+        self.button = toga.Button('Pages & search', on_press=self.toggle, style=Pack(height=COMPACT_BUTTON_HEIGHT))
         row = [self.button]
         if page_bar is not None:
             row += [toga.Box(style=Pack(flex=1)), page_bar]

@@ -15,6 +15,7 @@ from threading import Event
 from weakref import ref
 
 import toga
+from mobile.ui_metrics import ROW_GAP
 from toga.style import Pack
 from toga.style.pack import CENTER, COLUMN, ROW
 
@@ -145,7 +146,7 @@ class FileDetailsPanel(toga.Box):
         from commonUtils.ui.native.forms import FittedLabel, fit_section
         from .speech_overlay import SpeechOverlay
 
-        super().__init__(style=Pack(direction=COLUMN, margin=16, flex=1, gap=8))
+        super().__init__(style=Pack(direction=COLUMN, margin=16, flex=1, gap=ROW_GAP))
         self.browser = ref(browser)
         app = browser._app
         self.overlay = None

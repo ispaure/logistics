@@ -10,6 +10,7 @@ __email__ = "marcandre.voyer@gmail.com"
 __status__ = "Production"
 
 import toga
+from mobile.ui_metrics import BUTTON_HEIGHT
 from toga.style import Pack
 from toga.style.pack import ROW, CENTER
 from ..preferences import DEFAULTS
@@ -23,7 +24,7 @@ def text_size(app, title, key, *, register=True, status=None):
     from ..control_icons import icon_button
     box.add(SettingsLabel(title + ' font size', style=Pack(font_weight='bold')))
     choice = toga.Selection(items=[str(size) for size in range(12, 33)],
-        value=app.preferences.values[key], style=Pack(height=48))
+        value=app.preferences.values[key], style=Pack(height=BUTTON_HEIGHT))
     if register:
         setattr(app, key + '_choice', choice)
     box.font_choice = choice
@@ -60,7 +61,7 @@ def text_size(app, title, key, *, register=True, status=None):
     box.add(SettingsLabel('Pinch while reading to change this size.'))
     if title in {'Markdown', 'EPUB'}:
         justify_key = title.lower() + '_justify'
-        justify = toga.Switch('Justify text', value=app.preferences.values[justify_key] == 'true', style=Pack(height=48))
+        justify = toga.Switch('Justify text', value=app.preferences.values[justify_key] == 'true', style=Pack(height=BUTTON_HEIGHT))
         if register:
             setattr(app, justify_key + '_choice', justify)
         box.justify_choice = justify
@@ -79,7 +80,7 @@ def text_size(app, title, key, *, register=True, status=None):
         choices = {'Always Ask': 'ask', 'Notes Library': 'notes', 'Regular Viewer': 'viewer'}
         labels = {value: label for label, value in choices.items()}
         opening = toga.Selection(items=list(choices), value=labels[app.preferences.values['notes_search_open']],
-                                 style=Pack(height=48, font_size=OPTION_FONT_SIZE))
+                                 style=Pack(height=BUTTON_HEIGHT, font_size=OPTION_FONT_SIZE))
 
         def save_opening(widget, **kwargs):
             value = choices[widget.value]

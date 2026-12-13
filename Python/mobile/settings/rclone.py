@@ -8,6 +8,7 @@ __email__ = "marcandre.voyer@gmail.com"
 __status__ = "Production"
 
 import toga
+from mobile.ui_metrics import BUTTON_HEIGHT
 from toga.style import Pack
 
 from .forms import SettingsLabel, page, page_button, save_boolean_switch, switch_row
@@ -17,7 +18,7 @@ def rclone(app):
     box = page('rclone')
     key = 'rclone_parallel_folder_downloads'
     title = 'Parallel folder downloads'
-    switch = toga.Switch(title, value=app.preferences.values[key] == 'true', style=Pack(height=48))
+    switch = toga.Switch(title, value=app.preferences.values[key] == 'true', style=Pack(height=BUTTON_HEIGHT))
     status = SettingsLabel('')
 
     def changed(widget, *args, **kwargs):
@@ -35,7 +36,7 @@ def rclone(app):
 
     switch.on_change = changed
     box._settings_on_open = refresh
-    box.add(page_button('rclone connections…', on_press=app.show_cloud_connections, style=Pack(height=48)),
+    box.add(page_button('rclone connections…', on_press=app.show_cloud_connections, style=Pack(height=BUTTON_HEIGHT)),
             switch_row(app, title, switch,
                 'Copy up to 10 files at once when downloading a folder that supports resume. '
                 'Turn this off to copy one file at a time and keep resume available. '

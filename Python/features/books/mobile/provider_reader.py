@@ -10,6 +10,7 @@ __email__ = "marcandre.voyer@gmail.com"
 __status__ = "Production"
 
 import toga
+from services.mobile_sizes import BUTTON_HEIGHT, COMPACT_BUTTON_HEIGHT
 from toga.style import Pack
 from toga.style.pack import COLUMN, ROW
 from features.books.locations import ChapterText, contents, link_destination
@@ -36,8 +37,8 @@ class RichBookView(toga.Box):
                         for n, entry in enumerate(contents(book))}
         selected = next((label for label, entry in self.choices.items() if entry.index == index), None)
         self.toc = toga.Selection(items=list(self.choices), value=selected,
-            on_change=self.choose, style=Pack(height=44))
-        self.query = toga.TextInput(placeholder='Find in chapter…', on_confirm=self.find, style=Pack(height=44, flex=1))
+            on_change=self.choose, style=Pack(height=COMPACT_BUTTON_HEIGHT))
+        self.query = toga.TextInput(placeholder='Find in chapter…', on_confirm=self.find, style=Pack(height=COMPACT_BUTTON_HEIGHT, flex=1))
         self.status = toga.Label('Private reader · password-protected\nhistory when available')
         self.webview = chapter_view(content, PrivateWebView(style=Pack(flex=1)), offset=self.offset,
             on_event=self.event, on_link=self.link, motion_enabled=motion_enabled)
@@ -56,8 +57,8 @@ class RichBookView(toga.Box):
         self.tools.close = self.sidebar.show_detail
         super().__init__(children=[self.sidebar.view], style=Pack(direction=COLUMN, flex=1))
         self.find_box = toga.Box(children=[
-            toga.Box(children=[self.query, toga.Button('Find next', on_press=self.find, style=Pack(height=48)),
-                toga.Button('Close', on_press=self.close_find, style=Pack(height=48))], style=Pack(direction=ROW)),
+            toga.Box(children=[self.query, toga.Button('Find next', on_press=self.find, style=Pack(height=BUTTON_HEIGHT)),
+                toga.Button('Close', on_press=self.close_find, style=Pack(height=BUTTON_HEIGHT))], style=Pack(direction=ROW)),
             self.status], style=Pack(direction=COLUMN))
         self.loading = False
 

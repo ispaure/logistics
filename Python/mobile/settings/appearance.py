@@ -10,6 +10,7 @@ __email__ = "marcandre.voyer@gmail.com"
 __status__ = "Production"
 
 import toga
+from mobile.ui_metrics import BUTTON_HEIGHT
 from toga.style import Pack
 from .forms import page, switch_row
 
@@ -20,14 +21,14 @@ def appearance(app):
     app.accent_controls = AccentControls(app)
     box.add(app.accent_controls)
     app.snow_choice = toga.Switch('Seasonal snow',
-        value=app.preferences.values['seasonal_snow'] == 'true', style=Pack(height=48))
+        value=app.preferences.values['seasonal_snow'] == 'true', style=Pack(height=BUTTON_HEIGHT))
     box.add(switch_row(app, 'Seasonal snow', app.snow_choice,
         'Show falling snow from December 15 to January 2. Hidden in high-contrast / E Ink mode.'))
     app.snow_choice.on_change = app.change_seasonal_snow
     if not type(app._impl).__module__.startswith('toga_android.'):
         return box
     app.android_eink_choice = toga.Switch('High contrast / E Ink',
-        value=app.preferences.values['android_eink'] == 'true', style=Pack(height=48))
+        value=app.preferences.values['android_eink'] == 'true', style=Pack(height=BUTTON_HEIGHT))
     box.add(switch_row(app, 'High contrast / E Ink', app.android_eink_choice,
         'Use black text on white, simpler panels, and clearer controls and selections. '
         'Overrides dark mode and reader colors. Images stay unchanged.'))

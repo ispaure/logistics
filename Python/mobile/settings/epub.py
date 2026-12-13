@@ -12,6 +12,7 @@ __status__ = "Production"
 import sys
 
 import toga
+from mobile.ui_metrics import BUTTON_HEIGHT
 from toga.style import Pack
 
 from features.books.mobile.typography import THEMES, font_families
@@ -61,7 +62,7 @@ def epub(app, *, from_reader=False):
         updates[key] = (control, decode)
 
     def select(label, key, items):
-        add(label, key, toga.Selection(items=list(items), value=values[key], style=Pack(height=48)))
+        add(label, key, toga.Selection(items=list(items), value=values[key], style=Pack(height=BUTTON_HEIGHT)))
 
     def whole(value):
         if value is None or value != int(value):
@@ -72,11 +73,11 @@ def epub(app, *, from_reader=False):
                'epub_justify': (box.justify_choice, lambda value: value == 'true')}
     select('Reading font', 'reading_font', sorted(set(font_families()) | {values['reading_font']}, key=str.casefold))
     add('Line spacing (%)', 'line_spacing', toga.NumberInput(min=100, max=220, step=5,
-        value=int(values['line_spacing']), style=Pack(height=48)), int, whole)
+        value=int(values['line_spacing']), style=Pack(height=BUTTON_HEIGHT)), int, whole)
     def width(value):
         return 0 if value == 'auto' else int(value)
     add('Maximum width (480–1400, or 0 for automatic)', 'reading_width', toga.NumberInput(min=0, max=1400, step=20,
-        value=width(values['reading_width']), style=Pack(height=48)), width,
+        value=width(values['reading_width']), style=Pack(height=BUTTON_HEIGHT)), width,
         lambda value: 'auto' if value == 0 else whole(value))
     select('Page margins', 'reading_margin', ('8', '16', '24', '32'))
     select('Theme (system follows device)', 'reading_theme', THEMES)
@@ -84,7 +85,7 @@ def epub(app, *, from_reader=False):
     if sys.platform == 'android':
         key = 'epub_volume_pages'
         switch = box.volume_pages = toga.Switch('Volume buttons turn pages',
-            value=values[key] == 'true', style=Pack(height=48))
+            value=values[key] == 'true', style=Pack(height=BUTTON_HEIGHT))
 
         def save_volume(widget, **kwargs):
             if save_boolean_switch(app.preferences, widget, key, save_volume, status):

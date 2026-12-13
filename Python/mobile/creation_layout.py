@@ -10,6 +10,7 @@ __email__ = "marcandre.voyer@gmail.com"
 __status__ = "Production"
 
 import toga
+from mobile.ui_metrics import BUTTON_HEIGHT, ROW_GAP, SECTION_GAP
 from toga.style import Pack
 from toga.style.pack import COLUMN, ROW, NONE
 
@@ -50,15 +51,15 @@ class CreationLocation:
         self.picker = picker
         self.title = toga.Label('Choose a folder', style=Pack(flex=1, font_size=18))
         self.heading = toga.Box(children=[self.title], style=Pack(direction=ROW,
-            align_items='center', height=48, margin_left=12, margin_right=12))
-        picker.edit_name = toga.Button('Back', on_press=picker.show_creation_name, style=Pack(height=44))
+            align_items='center', height=BUTTON_HEIGHT, margin_left=12, margin_right=12))
+        picker.edit_name = toga.Button('Back', on_press=picker.show_creation_name, style=Pack(height=BUTTON_HEIGHT))
         picker.picker_new_folder.text = '+ New folder'
         picker.save_as_storage.style.flex = 1
         self.storage = toga.Box(children=[picker.save_as_storage, picker.picker_new_folder],
             style=Pack(direction=ROW, margin_left=12, margin_right=12))
         self.crumbs = toga.Box(style=Pack(direction=ROW))
         self.path = CreationNameForm(content=self.crumbs, horizontal=True, vertical=False,
-            style=Pack(height=44, flex=1))
+            style=Pack(height=BUTTON_HEIGHT, flex=1))
         self.header = toga.Box(children=[picker.picker_header], style=Pack(direction=COLUMN))
         self.caption_index = list(picker.picker_header.children).index(picker.picker_header.caption)
 
@@ -84,7 +85,7 @@ class CreationLocation:
                 self.crumbs.add(toga.Label('›', style=Pack(margin_left=2, margin_right=2, margin_top=12)))
             async def navigate(widget, target=(label, path), **kwargs):
                 await p.browser_editor_location(target)
-            button = toga.Button(caption, on_press=navigate, style=Pack(height=44))
+            button = toga.Button(caption, on_press=navigate, style=Pack(height=BUTTON_HEIGHT))
             button.enabled = i < len(targets) - 1
             button._creation_parent_link = i < len(targets) - 1
             self.crumbs.add(button)
@@ -122,9 +123,9 @@ class CreationFormats:
         self.tabbed = False
         from commonUtils.ui.native.forms import FittedLabel
         self.summary = FittedLabel('', style=Pack(flex=1, font_size=13))
-        self.change = toga.Button('Change', on_press=self.expand, style=Pack(height=44))
+        self.change = toga.Button('Change', on_press=self.expand, style=Pack(height=BUTTON_HEIGHT))
         self.row = toga.Box(children=[self.summary], style=Pack(direction=ROW, align_items='center',
-            margin_left=20, margin_right=20, height=44))
+            margin_left=20, margin_right=20, height=BUTTON_HEIGHT))
         if len(picker.creation_choices) > 1:
             self.row.add(self.change)
         self.cards = toga.Box(style=Pack(direction=COLUMN, margin_top=8))
@@ -133,7 +134,7 @@ class CreationFormats:
         # Tabs sit in rows of TAB_ROW so labels never break mid-word on a phone.
         self.tabs = toga.Box(style=Pack(direction=COLUMN, height=52, margin_left=12, margin_right=12))
         self.tab_rows = []
-        self.label = toga.Label('Format', style=Pack(font_size=13, margin_top=16, margin_bottom=8))
+        self.label = toga.Label('Format', style=Pack(font_size=13, margin_top=SECTION_GAP, margin_bottom=8))
         from .appearance import described_button
         for title, extension in picker.creation_choices:
             def select(widget, label=title, **kwargs):
@@ -144,7 +145,7 @@ class CreationFormats:
             self.cards.add(button)
             self.buttons[title] = button
             tab = toga.Button(self.tab_titles[extension], on_press=select,
-                style=Pack(flex=self.tab_weights[extension], height=48, font_size=13, margin=2))
+                style=Pack(flex=self.tab_weights[extension], height=BUTTON_HEIGHT, font_size=13, margin=2))
             if not self.tab_rows or len(self.tab_rows[-1].children) == self.TAB_ROW:
                 self.tab_rows.append(toga.Box(style=Pack(direction=ROW, align_items='center')))
                 self.tabs.add(self.tab_rows[-1])
@@ -292,8 +293,8 @@ class CreationLayout(toga.Box):
         controls = p.notebook_templates
         self.template_original = p.operation.notebook_template, p.operation.notebook_format
         finish = toga.Button('Use template', on_press=lambda *_: self.close_templates(apply=True),
-                             style=Pack(height=48))
-        cancel = toga.Button('Cancel', on_press=lambda *_: self.close_templates(), style=Pack(height=48))
+                             style=Pack(height=BUTTON_HEIGHT))
+        cancel = toga.Button('Cancel', on_press=lambda *_: self.close_templates(), style=Pack(height=BUTTON_HEIGHT))
         self.template_fields = toga.Box(style=Pack(direction=COLUMN, margin=16))
         if not self.apple:
             self.template_fields.add(toga.Label('Choose a template', style=Pack(font_size=20)))
@@ -306,7 +307,7 @@ class CreationLayout(toga.Box):
             self.template_toolbar = finish, cancel
         else:
             self.template_panel.add(toga.Box(children=[cancel, finish],
-                style=Pack(direction=ROW, justify_content='end', gap=8, margin=12)))
+                style=Pack(direction=ROW, justify_content='end', gap=ROW_GAP, margin=12)))
         controls.set_preview_active(True)
         self.reflow()
 

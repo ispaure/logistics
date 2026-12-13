@@ -13,6 +13,7 @@ import asyncio
 import textwrap
 from pathlib import Path
 import toga
+from mobile.ui_metrics import BUTTON_HEIGHT
 from toga.style import Pack
 from toga.style.pack import COLUMN
 from services.documents import status_text
@@ -221,11 +222,11 @@ class ProviderUI(FilesUI):
         children = [toga.Label(private_label('Edit metadata: ' + Path(reader.name).name)), self.crypt_metadata_status]
         for key, field in self.crypt_metadata_fields.items():
             children.extend([toga.Label(key), field])
-        self.crypt_metadata_save = toga.Button('Save encrypted metadata', on_press=self.save_crypt_metadata, style=Pack(height=44))
+        self.crypt_metadata_save = toga.Button('Save encrypted metadata', on_press=self.save_crypt_metadata, style=Pack(height=BUTTON_HEIGHT))
         children.extend([self.crypt_metadata_save,
-            toga.Button('Cancel request', on_press=self.cancel_cloud, style=Pack(height=44)),
-            toga.Button('Back to reader', on_press=self.resume_crypt, style=Pack(height=44)),
-            toga.Button('Discard changes and close', on_press=self.discard_crypt, style=Pack(height=44))])
+            toga.Button('Cancel request', on_press=self.cancel_cloud, style=Pack(height=BUTTON_HEIGHT)),
+            toga.Button('Back to reader', on_press=self.resume_crypt, style=Pack(height=BUTTON_HEIGHT)),
+            toga.Button('Discard changes and close', on_press=self.discard_crypt, style=Pack(height=BUTTON_HEIGHT))])
         self.crypt_metadata_view = toga.ScrollContainer(horizontal=False, content=toga.Box(children=children, style=Pack(direction=COLUMN, margin=12)), style=Pack(flex=1))
         # Like the other metadata forms: Save and Back go to the iOS top bar. Cancel
         # request and Discard stay in the body as deliberate decision choices.

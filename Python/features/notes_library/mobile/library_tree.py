@@ -16,6 +16,7 @@ from pathlib import PurePosixPath
 import posixpath
 
 import toga
+from services.mobile_sizes import BUTTON_HEIGHT
 from toga.style import Pack
 from toga.style.pack import CENTER, ROW
 
@@ -246,7 +247,7 @@ def _widget_row_footer(owner, total, message):
                 owner.shown += 50
                 owner.render_tree()
 
-            owner._more_rows = toga.Button('Show more notes', on_press=more, style=Pack(height=48))
+            owner._more_rows = toga.Button('Show more notes', on_press=more, style=Pack(height=BUTTON_HEIGHT))
         yield owner._more_rows
     if message:
         if not hasattr(owner, '_rows_message'):
@@ -287,7 +288,7 @@ def _make_widget_row(owner, row):
             await owner.open_selected_note(row.path)
 
     button = host.list_button(toga.Button(row.label, on_press=choose,
-        style=Pack(height=48, flex=1, font_size=host.style_font(FILENAME_SIZE))))
+        style=Pack(height=BUTTON_HEIGHT, flex=1, font_size=host.style_font(FILENAME_SIZE))))
     host.middle_filename(button)
     compact_file_row_padding(button)
     button.vault_path = row.path

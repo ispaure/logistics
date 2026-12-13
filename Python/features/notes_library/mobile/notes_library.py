@@ -22,6 +22,7 @@ from time import monotonic
 from dataclasses import dataclass
 from typing import Callable
 import toga
+from services.mobile_sizes import BUTTON_HEIGHT, COMPACT_BUTTON_HEIGHT
 from toga.style import Pack
 from services.mobile_busy import busy_spinner
 from toga.style.pack import COLUMN, ROW, CENTER
@@ -166,7 +167,7 @@ class VaultBrowser(LibraryFileForms, LibraryPanels):
             def select(widget=None, key=key, **kwargs):
                 self.select_links_tab(key)
             button = toga.Button(title, on_press=select,
-                style=Pack(flex=1, height=48, font_size=host.style_font(TAB_SIZE)))
+                style=Pack(flex=1, height=BUTTON_HEIGHT, font_size=host.style_font(TAB_SIZE)))
             self.link_tab_buttons[key] = button
             tabs.add(button)
         self.select_links_tab('outgoing')
@@ -222,9 +223,9 @@ class VaultBrowser(LibraryFileForms, LibraryPanels):
         self.search = toga.TextInput(
             placeholder="Search Notes Library",
             on_change=self.search_changed,
-            style=Pack(height=48),
+            style=Pack(height=BUTTON_HEIGHT),
         )
-        self.search_mode = toga.Selection(items=["Names only", "Documents"], style=Pack(height=48))
+        self.search_mode = toga.Selection(items=["Names only", "Documents"], style=Pack(height=BUTTON_HEIGHT))
         self.search_mode.on_change = self.search_changed
         self.tree.insert(2, self.search)
         self.tree.insert(3, self.search_mode)
@@ -294,7 +295,7 @@ class VaultBrowser(LibraryFileForms, LibraryPanels):
         self.breadcrumbs = toga.Box(style=Pack(direction=ROW, align_items=CENTER, justify_content=CENTER))
         from .breadcrumbs import BreadcrumbScroll
         self.breadcrumb_scroll = BreadcrumbScroll(content=self.breadcrumbs, horizontal=True,
-            vertical=False, style=Pack(flex=1, height=44))
+            vertical=False, style=Pack(flex=1, height=COMPACT_BUTTON_HEIGHT))
         self.secondary.insert(2, self.breadcrumb_scroll)
         self.sidebar.breadcrumb_scroll = self.breadcrumb_scroll
         self.breadcrumb_font = host.style_font(PATH_SIZE)
@@ -320,8 +321,8 @@ class VaultBrowser(LibraryFileForms, LibraryPanels):
         self.sidebar.opening_surface = self.welcome
         self.welcome_content = toga.Box(style=Pack(direction=COLUMN, width=280))
         welcome_body.add(self.welcome_content)
-        self.open_card = toga.Button('Open Document', on_press=lambda widget: self.sidebar.show_sidebar(), style=Pack(height=48, margin_top=20))
-        self.new_card = toga.Button('New Document', on_press=self.new_note, style=Pack(height=48, margin_top=8))
+        self.open_card = toga.Button('Open Document', on_press=lambda widget: self.sidebar.show_sidebar(), style=Pack(height=BUTTON_HEIGHT, margin_top=20))
+        self.new_card = toga.Button('New Document', on_press=self.new_note, style=Pack(height=BUTTON_HEIGHT, margin_top=8))
         host.presentation.surface(self.open_card, radius=12)
         host.presentation.surface(self.new_card, radius=12)
         self.welcome_content.add(
@@ -591,7 +592,7 @@ class VaultBrowser(LibraryFileForms, LibraryPanels):
                 else:
                     await self.reveal_folder(folder)
             button = self.host.list_button(toga.Button(name, on_press=open_folder,
-                style=Pack(height=44, width=max(44, measure(name) + 12),
+                style=Pack(height=COMPACT_BUTTON_HEIGHT, width=max(44, measure(name) + 12),
                            font_size=self.breadcrumb_font)))
             button._impl._content_inset = 0
             self.host.presentation.surface(button, radius=0, background='transparent', foreground='muted', outlined=False)
@@ -1162,7 +1163,7 @@ class VaultBrowser(LibraryFileForms, LibraryPanels):
                 await self.open_note(target)
             relative = PurePosixPath(target).relative_to(self.root or '.')
             button = self.host.list_button(toga.Button(relative.name, on_press=choose,
-                style=Pack(height=48, font_size=self.host.style_font(FILENAME_SIZE))))
+                style=Pack(height=BUTTON_HEIGHT, font_size=self.host.style_font(FILENAME_SIZE))))
             accessible_name(button, str(relative))
             rows.add(button)
             if names[relative.name.casefold()] > 1:

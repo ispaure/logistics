@@ -13,6 +13,7 @@ from services.mobile_prompts import confirm as prompt_confirm
 
 import asyncio
 import toga
+from mobile.ui_metrics import BUTTON_HEIGHT
 from toga.style import Pack
 from commonUtils.filesystem import format_size
 from services.workflow_host import HostService
@@ -51,7 +52,7 @@ class SavedFilesController:
         self.saved_files_status = connection_note(getattr(self, 'saved_files_message', ''))
         children = [self.saved_files_status, self.saved_files_summary]
         if items:
-            clear = toga.Button('Clear redundant copies…', on_press=self.delete_all_saved_files, style=Pack(height=48))
+            clear = toga.Button('Clear redundant copies…', on_press=self.delete_all_saved_files, style=Pack(height=BUTTON_HEIGHT))
             group = connection_group([clear])
             surface(clear, radius=0, background='transparent', foreground='destructive',
                     outlined=False, eink_outlined=False)

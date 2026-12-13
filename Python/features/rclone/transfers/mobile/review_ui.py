@@ -15,6 +15,7 @@ import asyncio
 from typing import Protocol
 
 import toga
+from services.mobile_sizes import BUTTON_HEIGHT
 from toga.style import Pack
 from toga.style.pack import COLUMN, ROW
 
@@ -273,8 +274,8 @@ class TransferReviewUI:
         box.add(toga.Label('Transfer settings', style=Pack(font_size=22)), rename,
                 toga.Label('Bandwidth limit (MB/s)'), bandwidth,
                 toga.Label('Push exclusions (one pattern per line)'), excludes, status,
-                toga.Button('Save settings', on_press=save, style=Pack(height=44)),
-                toga.Button('Cancel', on_press=lambda widget, **kw: self.routes.back(), style=Pack(height=44)))
+                toga.Button('Save settings', on_press=save, style=Pack(height=BUTTON_HEIGHT)),
+                toga.Button('Cancel', on_press=lambda widget, **kw: self.routes.back(), style=Pack(height=BUTTON_HEIGHT)))
         self.show_view(box, route='transfer-settings', title='Transfer settings')
 
     def begin_transfer_review(self, key=None, *, push=False, remote=None, folder='', storage=None, local_folder=None, specific=False):

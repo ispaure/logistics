@@ -13,6 +13,7 @@ import json
 from datetime import date, datetime
 from textwrap import fill, shorten
 import toga
+from services.mobile_sizes import BUTTON_HEIGHT
 from toga.style import Pack
 from toga.style.pack import COLUMN
 from commonUtils.formats.markdown import (
@@ -170,12 +171,12 @@ class LibraryTools:
                     return await self.edit_yaml()
                 self.property_form(original, name, value)
             button = toga.Button(shorten(f'{name}: {value}', width=36, placeholder='…'),
-                                 on_press=edit, style=Pack(height=48))
+                                 on_press=edit, style=Pack(height=BUTTON_HEIGHT))
             button.accessible_name = f'{name}: {value}'
             rows.add(button)
-        rows.add(toga.Button('Add property…', on_press=lambda w: self.property_form(original), style=Pack(height=48)),
-            toga.Button('Edit YAML…', on_press=self.edit_yaml, style=Pack(height=48)),
-            toga.Button('Done', on_press=lambda w: self.library.present(), style=Pack(height=48)))
+        rows.add(toga.Button('Add property…', on_press=lambda w: self.property_form(original), style=Pack(height=BUTTON_HEIGHT)),
+            toga.Button('Edit YAML…', on_press=self.edit_yaml, style=Pack(height=BUTTON_HEIGHT)),
+            toga.Button('Done', on_press=lambda w: self.library.present(), style=Pack(height=BUTTON_HEIGHT)))
         self.show_tool('Properties', rows)
 
     def show_tool(self, title, content):
@@ -190,12 +191,12 @@ class LibraryTools:
             route='notes-properties', title=title)
 
     def property_form(self, original, name='', value=''):
-        field = toga.TextInput(value=name, readonly=bool(name), placeholder='Property name', style=Pack(height=48))
+        field = toga.TextInput(value=name, readonly=bool(name), placeholder='Property name', style=Pack(height=BUTTON_HEIGHT))
         types = ['Text', 'Number', 'Checkbox', 'Date', 'Date & time', 'List', 'Tags']
         kind = ('Checkbox' if isinstance(value, bool) else 'Date & time' if isinstance(value, datetime)
                 else 'Date' if isinstance(value, date) else 'Number' if isinstance(value, (int, float))
                 else 'List' if isinstance(value, list) else 'Text')
-        selection = toga.Selection(items=types, value=kind, style=Pack(height=48))
+        selection = toga.Selection(items=types, value=kind, style=Pack(height=BUTTON_HEIGHT))
         text = ('\n'.join(map(str, value)) if isinstance(value, list) else
                 str(value).lower() if isinstance(value, bool) else str(value))
         entry = toga.MultilineTextInput(value=text, style=Pack(height=140))
@@ -227,10 +228,10 @@ class LibraryTools:
             except ValueError as error:
                 status.text = fill(str(error), width=36)
         rows = toga.Box(children=[field, selection, entry, status,
-            toga.Button('Apply', on_press=apply, style=Pack(height=48))], style=Pack(direction=COLUMN))
+            toga.Button('Apply', on_press=apply, style=Pack(height=BUTTON_HEIGHT))], style=Pack(direction=COLUMN))
         if name:
-            rows.add(toga.Button('Remove property', on_press=lambda w: apply(remove=True), style=Pack(height=48)))
-        rows.add(toga.Button('Cancel', on_press=lambda w: self.library.present(), style=Pack(height=48)))
+            rows.add(toga.Button('Remove property', on_press=lambda w: apply(remove=True), style=Pack(height=BUTTON_HEIGHT)))
+        rows.add(toga.Button('Cancel', on_press=lambda w: self.library.present(), style=Pack(height=BUTTON_HEIGHT)))
         self.show_tool('Edit property' if name else 'Add property', rows)
 
     async def edit_yaml(self, widget=None, **kwargs):
@@ -246,6 +247,6 @@ class LibraryTools:
             except ValueError as error:
                 status.text = fill(str(error), width=36)
         self.show_tool('Edit YAML', toga.Box(children=[source, status,
-            toga.Button('Apply', on_press=apply, style=Pack(height=48)),
-            toga.Button('Cancel', on_press=lambda w: self.library.present(), style=Pack(height=48))],
+            toga.Button('Apply', on_press=apply, style=Pack(height=BUTTON_HEIGHT)),
+            toga.Button('Cancel', on_press=lambda w: self.library.present(), style=Pack(height=BUTTON_HEIGHT))],
             style=Pack(direction=COLUMN)))

@@ -14,6 +14,7 @@ from dataclasses import dataclass
 from services.mobile_prompts import message as prompt_message
 
 import toga
+from mobile.ui_metrics import BUTTON_HEIGHT
 from .control_icons import icon_button
 from toga.style import Pack
 from toga.style.pack import COLUMN, ROW
@@ -204,8 +205,8 @@ class ReaderChrome:
                                       app=self.app, destination=self.presentation_destination)
         self.reader_footer = self.page_footer.widget
         if not comic:
-            self.book_status.style.update(flex=1, width=1, height=48, margin_top=0)
-        self.reader_restore = toga.Button('Show reading controls', on_press=self.toggle_reading_mode, style=Pack(height=48))
+            self.book_status.style.update(flex=1, width=1, height=BUTTON_HEIGHT, margin_top=0)
+        self.reader_restore = toga.Button('Show reading controls', on_press=self.toggle_reading_mode, style=Pack(height=BUTTON_HEIGHT))
         self.book_status.style.font_size = 12
         if comic:
             self.book_status.style.text_align = 'center'

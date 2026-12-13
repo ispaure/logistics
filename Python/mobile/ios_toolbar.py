@@ -14,6 +14,7 @@ __email__ = "marcandre.voyer@gmail.com"
 __status__ = "Production"
 
 import weakref
+from mobile.ui_metrics import BUTTON_HEIGHT
 
 
 def vertical_edge(controller):
@@ -130,7 +131,7 @@ def inline_action_group(buttons):
     import toga
     from toga.style import Pack
     from toga.style.pack import CENTER, ROW
-    group = toga.Box(children=buttons, style=Pack(direction=ROW, align_items=CENTER, height=48))
+    group = toga.Box(children=buttons, style=Pack(direction=ROW, align_items=CENTER, height=BUTTON_HEIGHT))
     if type(group._impl).__module__.startswith('toga_iOS.'):
         from rubicon.objc import ObjCClass
         try:

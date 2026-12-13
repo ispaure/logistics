@@ -81,6 +81,7 @@
     "mobile_features.py",
     "mobile_presentation.py",
     "mobile_prompts.py",
+    "mobile_sizes.py",
     "open_source.py",
     "protection.py",
     "seasonal.py",

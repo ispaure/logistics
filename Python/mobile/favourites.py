@@ -14,6 +14,7 @@ from services.mobile_prompts import message as prompt_message
 import asyncio
 from pathlib import Path
 import toga
+from mobile.ui_metrics import BUTTON_HEIGHT
 from toga.style import Pack
 from toga.style.pack import COLUMN, ROW
 from services.documents.catalog import DocumentCatalog
@@ -303,7 +304,7 @@ def populate(app, container, *, heading=True, row_font=None, allow_remove=False,
             except (OSError, ValueError, PermissionError) as error:
                 await prompt_message(app.main_window, 'Remove favourite', str(error))
         opener = toga.Button(row['title'], on_press=open_row,
-                             style=Pack(height=48, flex=1))
+                             style=Pack(height=BUTTON_HEIGHT, flex=1))
         controls = [opener]
         if row_font is not None:
             from .appearance import list_button

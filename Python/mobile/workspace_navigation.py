@@ -17,6 +17,7 @@ from typing import NamedTuple
 import weakref
 
 import toga
+from mobile.ui_metrics import BUTTON_HEIGHT
 from toga.style import Pack
 from toga.style.pack import CENTER, COLUMN, ROW
 from .appearance import list_button
@@ -457,7 +458,7 @@ class WorkspaceNavigation(AdaptiveWorkspace):
             return
         detach(drawer.widget)
         box = toga.Box(children=[toga.Button('Close file browser', on_press=lambda widget, **kw:
-            self.app.routes.back(), style=Pack(height=48)), drawer.widget],
+            self.app.routes.back(), style=Pack(height=BUTTON_HEIGHT)), drawer.widget],
             style=Pack(direction=COLUMN, flex=1, margin=12))
         self.app.show_view(box, destination=destination, route='workspace-browser', title='Browse files')
         drawer.schedule_refresh()
@@ -482,15 +483,15 @@ class WorkspaceNavigation(AdaptiveWorkspace):
                 self.pinned = current
                 self.menu_open['documents'] = False
                 self.app.session_opener(selected)()
-            box.add(list_button(toga.Button(title, on_press=choose, style=Pack(height=48))))
+            box.add(list_button(toga.Button(title, on_press=choose, style=Pack(height=BUTTON_HEIGHT))))
         if len(box.children) == 1:
             box.add(toga.Label('Open another text or Markdown file first.'))
         def browse(widget=None, **kwargs):
             self.pinned = current
             self.app.session_opener(current)()
             self.show_browser('documents')
-        box.add(toga.Button('Browse for another file…', on_press=browse, style=Pack(height=48)))
-        box.add(toga.Button('Use one document', on_press=self.unpin, style=Pack(height=48)))
+        box.add(toga.Button('Browse for another file…', on_press=browse, style=Pack(height=BUTTON_HEIGHT)))
+        box.add(toga.Button('Use one document', on_press=self.unpin, style=Pack(height=BUTTON_HEIGHT)))
         self.app.show_view(toga.ScrollContainer(horizontal=False, content=box, style=Pack(flex=1)),
                            destination='documents', route='pair-document', title='Two documents')
 
@@ -656,7 +657,7 @@ class WorkspaceFrame:
         if self.compact_toolbar is not None:
             self.header.insert(0, self.menu)
         if destination == 'documents':
-            self.pair = toga.Button('Split', on_press=navigation.show_pair_picker, style=Pack(height=48))
+            self.pair = toga.Button('Split', on_press=navigation.show_pair_picker, style=Pack(height=BUTTON_HEIGHT))
             self.header.add(self.pair)
         self.row = toga.Box(children=[self.main], style=Pack(direction=ROW, flex=1))
         if destination != 'files' and self.compact_toolbar is None:

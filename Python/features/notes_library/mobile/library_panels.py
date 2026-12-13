@@ -18,6 +18,7 @@ from datetime import date
 from dataclasses import dataclass
 from pathlib import PurePosixPath
 import toga
+from services.mobile_sizes import BUTTON_HEIGHT, COMPACT_BUTTON_HEIGHT, SECTION_GAP
 from toga.style import Pack
 from services.mobile_busy import busy_bar
 from toga.style.pack import COLUMN, ROW
@@ -129,7 +130,7 @@ class LibraryPanels:
         self._search_interfaces = {
             _FILE_NAMES_SCOPE: _search_interface_state(self.search),
             _DOCUMENTS_SCOPE: _search_interface_state(toga.TextInput(
-                placeholder='Search in documents', on_change=self.search_changed, style=Pack(height=48))),
+                placeholder='Search in documents', on_change=self.search_changed, style=Pack(height=BUTTON_HEIGHT))),
         }
         self.search.placeholder = 'Search file names'
         self.search_scope = toga.Box(style=Pack(direction=ROW))
@@ -138,7 +139,7 @@ class LibraryPanels:
             def choose(widget=None, value=value, **kwargs):
                 self.search_mode.value = value
             button = toga.Button(label, on_press=choose,
-                style=Pack(flex=1, height=44, font_size=self.host.style_font(TAB_SIZE)))
+                style=Pack(flex=1, height=COMPACT_BUTTON_HEIGHT, font_size=self.host.style_font(TAB_SIZE)))
             self.search_scope_buttons[value] = button
             self.search_scope.add(button)
         self.search_content = toga.Box(children=[self.search, self.search_scope, filename_scroll],
@@ -526,7 +527,7 @@ class LibraryPanels:
         message = _CALENDAR_LOADING if self.calendar_entries is None else '• Daily note exists · tap to open'
         self.calendar_content.add(grid,
             toga.Label(status or message, style=Pack(font_size=CAPTION_FONT)),
-            toga.Button('Refresh daily notes', on_press=self.refresh_calendar, style=Pack(height=48)))
+            toga.Button('Refresh daily notes', on_press=self.refresh_calendar, style=Pack(height=BUTTON_HEIGHT)))
         self.sidebar.refresh_gestures()
 
     def _calendar_navigation(self, month):
@@ -568,7 +569,7 @@ class LibraryPanels:
 
         button = toga.Button(str(day) + ('•' if exists else ''), on_press=choose,
             enabled=self.calendar_entries is not None and not self.file_command_busy,
-            style=Pack(flex=1, height=44, font_size=CAPTION_FONT,
+            style=Pack(flex=1, height=COMPACT_BUTTON_HEIGHT, font_size=CAPTION_FONT,
                        font_weight='bold' if key == date.today().isoformat() else 'normal'))
         button.daily_date = key
         return button
@@ -822,9 +823,9 @@ class LibraryPanels:
     def copy_entry_form(self, path, *, return_side=None):
         from services.documents.mutations import copy_path
         default = posixpath.relpath(copy_path(path, directory=self.library.provider.entry(path)['directory']), self.root or '.')
-        name = self.host.presentation.filename_input(value=default, directory=self.library.provider.entry(path)['directory'], style=Pack(height=48))
+        name = self.host.presentation.filename_input(value=default, directory=self.library.provider.entry(path)['directory'], style=Pack(height=BUTTON_HEIGHT))
         status = toga.Label('Copy beside the source, or choose another path. Existing files are kept.')
-        button = toga.Button('Copy', style=Pack(height=48))
+        button = toga.Button('Copy', style=Pack(height=BUTTON_HEIGHT))
         async def submit(widget=None, **kw):
             if self.file_command_busy or not self.file_action_current(form):
                 return
@@ -846,7 +847,7 @@ class LibraryPanels:
                 button.enabled = True
         button.on_press = submit
         form = toga.Box(children=[toga.Label('Copy ' + PurePosixPath(path).name), name, status, button,
-            toga.Button('Cancel', on_press=lambda w: self.return_from_file_action(view=form), style=Pack(height=48))],
+            toga.Button('Cancel', on_press=lambda w: self.return_from_file_action(view=form), style=Pack(height=BUTTON_HEIGHT))],
             style=Pack(direction=COLUMN, margin=16))
         self.show_file_action(form, route='notes-copy', title='Copy', return_side=return_side)
 
@@ -968,7 +969,7 @@ class LibraryOpening:
             self.filename,
             self.spinner,
             self.status,
-            toga.Button('Cancel', on_press=self.cancel, style=Pack(height=48, margin_top=16))],
+            toga.Button('Cancel', on_press=self.cancel, style=Pack(height=BUTTON_HEIGHT, margin_top=SECTION_GAP))],
             style=Pack(direction=COLUMN, margin=32))
         self.panel = toga.Box(children=[toga.Box(style=Pack(flex=1)), content,
             toga.Box(style=Pack(flex=1))], style=Pack(direction=COLUMN, flex=1))

@@ -11,6 +11,7 @@ __status__ = "Production"
 
 import asyncio
 import toga
+from services.mobile_sizes import BUTTON_HEIGHT
 from toga.style import Pack
 from .library_text import LibraryText
 from services.documents.authoring.markdown_editor import FormattedMarkdownInput, prepare_editor
@@ -81,7 +82,7 @@ class LibraryMarkdown(LibraryText):
                     if panel in self.view.children:
                         self.view.remove(panel)
                 panel = toga.Box(children=[toga.Label('Preparing for editing…'),
-                    toga.Button('Cancel', on_press=cancel, style=Pack(height=48))],
+                    toga.Button('Cancel', on_press=cancel, style=Pack(height=BUTTON_HEIGHT))],
                     style=Pack(direction='column'))
                 self.view.insert(0, panel)
                 text = self.text

@@ -16,6 +16,7 @@ __status__ = "Production"
 from dataclasses import dataclass
 
 import toga
+from mobile.ui_metrics import BUTTON_HEIGHT
 from toga.style import Pack
 from services.mobile_features import enabled
 
@@ -55,7 +56,7 @@ class SettingsCategories:
             return box
         preview = toga.Switch('Notebooks: muted Paper Pro colors',
             value=self.app.preferences.values['notebook_paper_preview'] == 'true',
-            style=Pack(height=48))
+            style=Pack(height=BUTTON_HEIGHT))
         def changed(widget, **kw):
             self.app.preferences.save(notebook_paper_preview='true' if widget.value else 'false')
 
@@ -124,7 +125,7 @@ class SettingsCategories:
         app = self.app
         box = self.category('LM Chat')
         box.add(page_button('Server & generation settings…', on_press=lambda widget, **kw:
-            app.show_chat_configuration(destination='settings'), style=Pack(height=48)))
+            app.show_chat_configuration(destination='settings'), style=Pack(height=BUTTON_HEIGHT)))
         return box
 
 
@@ -141,13 +142,13 @@ class SettingsCategories:
         box = self.category('Reset')
         from .saved_data import TITLE as saved_data_title, show as show_saved_data
         box.add(page_button(saved_data_title, on_press=lambda widget, **kw: show_saved_data(app),
-                            style=Pack(height=48)))
+                            style=Pack(height=BUTTON_HEIGHT)))
         box.add(SettingsLabel('Graphs, reading positions, bookmarks, recent files, favourites and playlists for each '
                               'location. Delete them for one location or all of them, without a password.'))
-        box.add(page_button('Cached documents', on_press=app.show_saved_files, style=Pack(height=48)))
+        box.add(page_button('Cached documents', on_press=app.show_saved_files, style=Pack(height=BUTTON_HEIGHT)))
         box.add(SettingsLabel('Copies of imported books, comics and text documents. Clear the ones identical to '
                               'their original to free space.'))
-        box.add(page_button('Erase all app data…', destructive=True, on_press=app.show_app_reset, style=Pack(height=48)))
+        box.add(page_button('Erase all app data…', destructive=True, on_press=app.show_app_reset, style=Pack(height=BUTTON_HEIGHT)))
         box.add(SettingsLabel('Start over: deletes every app file, draft, setting, history and saved credential on '
                               'this device. You review everything it covers before confirming.'))
         return box

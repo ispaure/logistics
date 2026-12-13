@@ -14,6 +14,7 @@ from services.mobile_prompts import message as prompt_message
 from pathlib import Path
 
 import toga
+from mobile.ui_metrics import BUTTON_HEIGHT
 from toga.style import Pack
 from toga.style.pack import COLUMN, ROW, CENTER
 
@@ -359,7 +360,7 @@ class HubUI(HomeScreen, DocumentsHub):
         # One compact row per item; names are the primary navigation target.
         box = toga.Box(style=Pack(direction=COLUMN, margin_bottom=8))
         box.session_id = session.id
-        button = list_button(toga.Button(title, on_press=self.session_opener(session.id), style=Pack(height=48, flex=1)))
+        button = list_button(toga.Button(title, on_press=self.session_opener(session.id), style=Pack(height=BUTTON_HEIGHT, flex=1)))
         from .browser_ui import middle_filename
         middle_filename(button)
         self.document_button_icons(button, session)

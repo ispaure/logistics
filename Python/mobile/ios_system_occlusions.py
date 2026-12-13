@@ -10,6 +10,7 @@ __email__ = "marcandre.voyer@gmail.com"
 __status__ = "Production"
 
 from weakref import ref
+from mobile.ui_metrics import ROW_GAP
 
 
 def native_geometry(native):
@@ -174,7 +175,7 @@ def observe_window_occlusions(app, native, *, fallback=None):
     app.loop.call_soon(refresh)
 
 
-def control_top_clearance(regions, left, right, safe_top, *, target=44, gap=8):
+def control_top_clearance(regions, left, right, safe_top, *, target=44, gap=ROW_GAP):
     """Reserve the full top cluster intersecting a column of touch targets.
 
     Include detached activity bubbles as well as the camera region. The next

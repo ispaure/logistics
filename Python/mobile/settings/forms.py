@@ -15,6 +15,7 @@ import sys
 from collections.abc import Mapping
 
 import toga
+from mobile.ui_metrics import BUTTON_HEIGHT, SECTION_GAP
 from toga.style import Pack
 from toga.style.pack import COLUMN, ROW, CENTER
 from services.build_version import BuildVersion, installed_build
@@ -193,7 +194,7 @@ def credential_package_row(name, status, on_press, *, icon='archive', opens_page
 
 def connection_heading(text):
     from ..appearance import surface
-    return surface(SettingsLabel(text, style=Pack(font_size=NOTE_FONT_SIZE, font_weight='bold', margin_top=16, margin_bottom=8)),
+    return surface(SettingsLabel(text, style=Pack(font_size=NOTE_FONT_SIZE, font_weight='bold', margin_top=SECTION_GAP, margin_bottom=8)),
                    radius=0, background='transparent', foreground='muted', outlined=False, eink_outlined=False)
 
 
@@ -315,7 +316,7 @@ class CredentialStorageContent(toga.Box):
             style=Pack(direction=COLUMN))
         scroll = toga.ScrollContainer(content=self.body, horizontal=False, style=Pack(flex=1))
         self.cancel = surface(toga.Button('Cancel', on_press=lambda widget, **kw: finish(None),
-                                         style=Pack(height=48, margin_top=12)),
+                                         style=Pack(height=BUTTON_HEIGHT, margin_top=12)),
                               radius=8, foreground='text', outlined=True)
         super().__init__(children=[scroll, self.cancel], style=Pack(direction=COLUMN, flex=1, margin=20))
         for widget in (self, self.body, scroll):

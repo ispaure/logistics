@@ -11,6 +11,7 @@ from collections import OrderedDict
 from pathlib import PurePosixPath
 
 import toga
+from mobile.ui_metrics import BUTTON_HEIGHT
 from toga.style import Pack
 from toga.style.pack import CENTER, COLUMN, ROW
 
@@ -272,7 +273,7 @@ class DocumentSearchView:
 
         self.app = app
         self.input = toga.TextInput(placeholder='Search local documents', on_change=on_change,
-                                    style=Pack(height=48, flex=1))
+                                    style=Pack(height=BUTTON_HEIGHT, flex=1))
         self.results = toga.Box(style=Pack(direction=COLUMN))
         self.location = empty_document_row('')
         self.location.style.margin_bottom = 2

@@ -10,6 +10,7 @@ __email__ = "marcandre.voyer@gmail.com"
 __status__ = "Production"
 
 import asyncio
+from services.mobile_sizes import BUTTON_HEIGHT
 import json
 from traceback import extract_tb
 import weakref
@@ -120,13 +121,13 @@ class NativeDrawingTools:
         if before is None:
             header.style.direction = ROW
             header.style.align_items = 'center'
-            header._title_content = toga.Box(style=Pack(flex=1, height=48, margin_left=8, margin_right=8))
+            header._title_content = toga.Box(style=Pack(flex=1, height=BUTTON_HEIGHT, margin_left=8, margin_right=8))
             self.title_spacers = (toga.Box(), toga.Box())
-        self.strip = toga.Box(style=Pack(direction=ROW, height=48))
+        self.strip = toga.Box(style=Pack(direction=ROW, height=BUTTON_HEIGHT))
         for name in names:
             async def click(widget=None, name=name, **kwargs):
                 await self.activate(name)
-            button = toga.Button(on_press=click, enabled=False, style=Pack(width=44, height=48))
+            button = toga.Button(on_press=click, enabled=False, style=Pack(width=44, height=BUTTON_HEIGHT))
             if name.startswith('preset-'):
                 panel.app.presentation.bind_apple_hold(button, button._impl.native, lambda _, name=name:
                                 panel.app.loop.create_task(self.activate(name, hold=True)))

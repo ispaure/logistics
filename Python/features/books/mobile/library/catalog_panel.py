@@ -12,6 +12,7 @@ __status__ = "Production"
 from types import SimpleNamespace
 
 import toga
+from services.mobile_sizes import BUTTON_HEIGHT, SECTION_GAP
 from toga.style import Pack
 from toga.style.pack import COLUMN, ROW
 
@@ -34,7 +35,7 @@ class LibraryCatalogPanel:
             children=[
                 toga.Label(
                     "No configured library folders.",
-                    style=Pack(font_size=18, margin_top=16, margin_bottom=8),
+                    style=Pack(font_size=18, margin_top=SECTION_GAP, margin_bottom=8),
                 ),
                 toga.Label(
                     "Import an EPUB or comic, or browse\na folder in Local or LocalCrypt.",
@@ -44,13 +45,13 @@ class LibraryCatalogPanel:
                     toga.Button(
                         "Import a book or comic…",
                         on_press=self.import_book,
-                        style=Pack(height=48),
+                        style=Pack(height=BUTTON_HEIGHT),
                     )
                 ),
                 toga.Button(
                     "Open Workspaces",
                     on_press=self.library_host.show_locations,
-                    style=Pack(height=48),
+                    style=Pack(height=BUTTON_HEIGHT),
                 ),
             ],
             style=Pack(direction=COLUMN),
@@ -66,7 +67,7 @@ class LibraryCatalogPanel:
                         toga.Button(
                             "Refresh",
                             on_press=self.refresh_library,
-                            style=Pack(height=48, flex=1),
+                            style=Pack(height=BUTTON_HEIGHT, flex=1),
                         ),
                         self.book_import,
                     ],

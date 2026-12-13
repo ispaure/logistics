@@ -10,6 +10,7 @@ __email__ = "marcandre.voyer@gmail.com"
 __status__ = "Production"
 
 from commonUtils.ui.native.presentation import HierarchyList
+from services.mobile_sizes import COMPACT_BUTTON_HEIGHT
 
 
 def chapter_labels(book):
@@ -27,7 +28,7 @@ class ChapterTools:
         from toga.style import Pack
         from toga.style.pack import COLUMN
         self.panel = toga.Box(children=controls, style=Pack(direction=COLUMN, margin=8))
-        self.button = toga.Button('Contents & search', on_press=self.toggle, style=Pack(height=44))
+        self.button = toga.Button('Contents & search', on_press=self.toggle, style=Pack(height=COMPACT_BUTTON_HEIGHT))
         self.widget = toga.Box(children=[self.button], style=Pack(direction=COLUMN))
 
     def toggle(self, widget=None, **kwargs):

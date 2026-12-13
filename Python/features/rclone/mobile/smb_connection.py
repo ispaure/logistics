@@ -13,6 +13,7 @@ import asyncio
 from dataclasses import dataclass, field
 from typing import Any, Protocol
 import toga
+from services.mobile_sizes import BUTTON_HEIGHT
 from toga.style import Pack
 from toga.style.pack import COLUMN
 from commonUtils.ui.native.password_input import PasswordInput
@@ -73,16 +74,16 @@ class SMBConnection:
         if cloud.cloud_busy:
             return
         if not hasattr(form, 'smb_view'):
-            form.smb_name = toga.TextInput(placeholder='Connection name (e.g. Home Mac)', style=Pack(height=44))
-            form.smb_host = toga.TextInput(placeholder='Server IP or hostname (e.g. 192.168.1.10)', style=Pack(height=44))
-            form.smb_user = toga.TextInput(placeholder='Your server account', style=Pack(height=44))
-            form.smb_password = PasswordInput(placeholder='Share password', style=Pack(height=44))
-            form.smb_domain = toga.TextInput(value='WORKGROUP', style=Pack(height=44))
-            form.smb_port = toga.TextInput(value='445', style=Pack(height=44))
-            form.smb_remember = toga.Switch('Save credentials on this device', value=True, style=Pack(height=44))
+            form.smb_name = toga.TextInput(placeholder='Connection name (e.g. Home Mac)', style=Pack(height=BUTTON_HEIGHT))
+            form.smb_host = toga.TextInput(placeholder='Server IP or hostname (e.g. 192.168.1.10)', style=Pack(height=BUTTON_HEIGHT))
+            form.smb_user = toga.TextInput(placeholder='Your server account', style=Pack(height=BUTTON_HEIGHT))
+            form.smb_password = PasswordInput(placeholder='Share password', style=Pack(height=BUTTON_HEIGHT))
+            form.smb_domain = toga.TextInput(value='WORKGROUP', style=Pack(height=BUTTON_HEIGHT))
+            form.smb_port = toga.TextInput(value='445', style=Pack(height=BUTTON_HEIGHT))
+            form.smb_remember = toga.Switch('Save credentials on this device', value=True, style=Pack(height=BUTTON_HEIGHT))
             ui = cloud.rclone_ui
             form.smb_status = ui.settings.note('')
-            form.smb_guest = toga.Switch('Connect as guest', value=False, on_change=self.change_smb_guest, style=Pack(height=44))
+            form.smb_guest = toga.Switch('Connect as guest', value=False, on_change=self.change_smb_guest, style=Pack(height=BUTTON_HEIGHT))
             form.smb_account = toga.Box(children=[ui.settings.field('Username', form.smb_user),
                 ui.settings.field('Password', form.smb_password)], style=Pack(direction=COLUMN))
             form.smb_signin = ui.settings.group([form.smb_guest, form.smb_account])
@@ -90,7 +91,7 @@ class SMBConnection:
                 ui.settings.group([ui.settings.field('Domain', form.smb_domain), ui.settings.field('Port', form.smb_port)])])
             help_box, form.smb_help_toggle = ui.settings.disclosure('Need help connecting?', [
                 ui.settings.note('Use the same network or VPN. On a Mac, enable File Sharing, turn on SMB, and allow your account. Use a hostname or IP without smb:// or a share path.')])
-            form.smb_connect = toga.Button('Connect & browse shares', on_press=self.connect_smb, style=Pack(height=48))
+            form.smb_connect = toga.Button('Connect & browse shares', on_press=self.connect_smb, style=Pack(height=BUTTON_HEIGHT))
             form.smb_view = ui.settings.page('SMB shares', 'Connect to a Mac, PC, or NAS on your network.', [
                 ui.settings.heading('NEW CONNECTION'),
                 ui.settings.group([ui.settings.field('Connection name', form.smb_name), ui.settings.field('Server address', form.smb_host)]),
@@ -201,11 +202,11 @@ class SMBSettings:
         if self.list_view is None:
             self.list_box = toga.Box(style=Pack(direction=COLUMN))
             self.status = ui.settings.note('')
-            add = toga.Button('Add SMB connection…', on_press=cloud.show_smb_connection, style=Pack(height=48))
-            lock = toga.Button('Lock credential session', on_press=self._lock, style=Pack(height=44))
-            reload = toga.Button('Reload saved connections', on_press=self._reload, style=Pack(height=44))
-            probe = toga.Button('Check rclone engine', on_press=self._probe, style=Pack(height=44))
-            forget = toga.Button('Forget all SMB connections', on_press=self.forget_all, style=Pack(height=44))
+            add = toga.Button('Add SMB connection…', on_press=cloud.show_smb_connection, style=Pack(height=BUTTON_HEIGHT))
+            lock = toga.Button('Lock credential session', on_press=self._lock, style=Pack(height=BUTTON_HEIGHT))
+            reload = toga.Button('Reload saved connections', on_press=self._reload, style=Pack(height=BUTTON_HEIGHT))
+            probe = toga.Button('Check rclone engine', on_press=self._probe, style=Pack(height=BUTTON_HEIGHT))
+            forget = toga.Button('Forget all SMB connections', on_press=self.forget_all, style=Pack(height=BUTTON_HEIGHT))
             troubleshooting, _ = ui.settings.disclosure('Advanced & troubleshooting', [
                 ui.settings.group([reload, probe]),
                 ui.settings.note('Reload re-reads connections saved on this device. Check confirms the '
@@ -275,9 +276,9 @@ class SMBSettings:
                 feedback.text = self.status.text
 
         view = ui.settings.page(name, '', [
-            ui.settings.note(status), ui.settings.group([toga.Button('Browse shares', on_press=browse, style=Pack(height=44))]),
+            ui.settings.note(status), ui.settings.group([toga.Button('Browse shares', on_press=browse, style=Pack(height=BUTTON_HEIGHT))]),
             ui.settings.heading('Connection removal'),
-            ui.settings.group([toga.Button('Remove this connection', on_press=remove, style=Pack(height=44))]),
+            ui.settings.group([toga.Button('Remove this connection', on_press=remove, style=Pack(height=BUTTON_HEIGHT))]),
             ui.settings.note('Removes this connection and its saved password from this device. '
                              'To change the address or password, remove it and add it again.'),
             feedback])

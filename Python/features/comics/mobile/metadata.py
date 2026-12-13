@@ -8,6 +8,7 @@ __license__ = "MIT License"
 __maintainer__ = "Marc-André Voyer"
 __email__ = "marcandre.voyer@gmail.com"
 __status__ = "Production"
+from services.mobile_sizes import BUTTON_HEIGHT
 
 
 def values(document):
@@ -39,7 +40,7 @@ def batch_form(documents, *, save, back, cancel, choices=None, width=None):
     status = toga.Label('Only checked fields are applied.\nChecked empty fields are cleared.')
     children.append(status)
     for key, entry in state.fields.items():
-        switches[key] = toga.Switch('Apply ' + key, value=False, style=Pack(height=44))
+        switches[key] = toga.Switch('Apply ' + key, value=False, style=Pack(height=BUTTON_HEIGHT))
         inputs[key] = toga.MultilineTextInput(value=entry.baseline,
             placeholder='Mixed values — keep unless checked' if entry.mixed else '', style=Pack(height=80))
         children.extend([switches[key], inputs[key]])
@@ -77,10 +78,10 @@ def batch_form(documents, *, save, back, cancel, choices=None, width=None):
                 picker.enabled = True
             for switch in switches.values():
                 switch.enabled = True
-    apply_button = toga.Button('Apply selected fields', on_press=apply, style=Pack(height=44))
+    apply_button = toga.Button('Apply selected fields', on_press=apply, style=Pack(height=BUTTON_HEIGHT))
     children.extend([apply_button,
-        toga.Button('Cancel after current comic', on_press=cancel, style=Pack(height=44)),
-        toga.Button('Back to library', on_press=back, style=Pack(height=44))])
+        toga.Button('Cancel after current comic', on_press=cancel, style=Pack(height=BUTTON_HEIGHT)),
+        toga.Button('Back to library', on_press=back, style=Pack(height=BUTTON_HEIGHT))])
     content_style = Pack(direction=COLUMN, margin=12)
     if width is not None:
         content_style.width = width
@@ -116,7 +117,7 @@ def suggestion_picker(key, field, choices, *, switch=None):
     import toga
     from toga.style import Pack
     from features.comics.catalog_values import LIST_FIELDS, split_values
-    selector = toga.Selection(items=['Suggestions…', *choices], value='Suggestions…', style=Pack(height=44, width=250))
+    selector = toga.Selection(items=['Suggestions…', *choices], value='Suggestions…', style=Pack(height=BUTTON_HEIGHT, width=250))
     def choose(widget, **kwargs):
         if not widget.enabled:
             return

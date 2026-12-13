@@ -10,6 +10,7 @@ __email__ = "marcandre.voyer@gmail.com"
 __status__ = "Production"
 
 import toga
+from mobile.ui_metrics import BUTTON_HEIGHT
 from toga.style import Pack
 from .forms import page, SettingsLabel
 from ..appearance import accessible_name
@@ -24,7 +25,7 @@ def application(app):
     }
     modes = {label: mode for mode, label in labels.items()}
     choice = toga.Selection(items=list(labels.values()),
-        value=labels[app.preferences.values['document_restart']], style=Pack(height=48))
+        value=labels[app.preferences.values['document_restart']], style=Pack(height=BUTTON_HEIGHT))
     accessible_name(choice, 'On restart')
     box.restart_choice = choice
 
@@ -47,12 +48,12 @@ def application(app):
     manager = app.scene_manager
     if manager.workspace_device:
         button = toga.Button('New window', on_press=lambda widget, **kw: manager.new_window(origin=app),
-                             style=Pack(height=48))
+                             style=Pack(height=BUTTON_HEIGHT))
         app._new_window_button = button
         box.add(button)
         manager.refresh_command(app)
         box._settings_on_open = lambda: manager.refresh_command(app)
     if app.window_id != 'primary':
         box.add(toga.Button('Close window', on_press=lambda widget, **kw:
-            manager.close_window(app), style=Pack(height=48)))
+            manager.close_window(app), style=Pack(height=BUTTON_HEIGHT)))
     return box

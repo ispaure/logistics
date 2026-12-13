@@ -10,6 +10,7 @@ __email__ = "marcandre.voyer@gmail.com"
 __status__ = "Production"
 
 import toga
+from services.mobile_sizes import BUTTON_HEIGHT
 from toga.style import Pack
 from toga.style.pack import COLUMN, ROW
 from services.documents.names import document_name
@@ -40,8 +41,8 @@ class TextEditorView:
         self.loading = True
         self.formatted = None
         self.preview = self.preview_box = None
-        self.selector = toga.Selection(on_change=self.selected, style=Pack(flex=1, height=48))
-        self.name = toga.TextInput(placeholder='Document name', on_change=self.name_changed, style=Pack(flex=1, height=48))
+        self.selector = toga.Selection(on_change=self.selected, style=Pack(flex=1, height=BUTTON_HEIGHT))
+        self.name = toga.TextInput(placeholder='Document name', on_change=self.name_changed, style=Pack(flex=1, height=BUTTON_HEIGHT))
         self.editor = CodeInput(loop=app.loop, on_change=self.text_changed,
             highlighting=app.preferences.values.get('android_eink') != 'true',
             style=Pack(flex=1, font_size=app.presentation.font_size('text'), margin_top=4))
@@ -56,23 +57,23 @@ class TextEditorView:
                 if native.respondsToSelector(SEL(edge)):
                     getattr(native, edge).hidden = True
         self.language_choice = toga.Selection(items=LANGUAGE_CHOICES.labels,
-            on_change=self.language_changed, style=Pack(flex=1, height=48))
+            on_change=self.language_changed, style=Pack(flex=1, height=BUTTON_HEIGHT))
         self.line_count = toga.Label('1 line', style=Pack(margin=8))
         self.edit_mode = toga.Selection(items=['Formatted', 'Source'], on_change=self.mode_changed,
-            style=Pack(flex=1, height=48))
+            style=Pack(flex=1, height=BUTTON_HEIGHT))
         self.status = toga.Label('', style=Pack(font_size=12, margin_top=4))
         self.recovery_notice = toga.Label('', style=Pack(font_size=12))
         # Import/Export are commands in the shared ⋯ menu (action_items below). These two
         # buttons are never mounted: managed_documents uses them as busy flags only.
         # "Save a copy…" is a body button on purpose: it is the recovery choice after a conflict.
-        self.import_button = toga.Button('Import…', on_press=app.import_document, style=Pack(flex=1, height=48))
+        self.import_button = toga.Button('Import…', on_press=app.import_document, style=Pack(flex=1, height=BUTTON_HEIGHT))
         self.save_button = icon_button('save', 'Save document', on_press=app.save_document)
-        self.export_button = toga.Button('Export…', on_press=app.export_document, style=Pack(flex=1, height=48))
+        self.export_button = toga.Button('Export…', on_press=app.export_document, style=Pack(flex=1, height=BUTTON_HEIGHT))
         box = self.document_view = toga.Box(style=Pack(direction=COLUMN, flex=1, margin=12))
         self.actions_button = icon_button('more', 'Document actions')
         self.conflict_actions = toga.Box(style=Pack(direction=COLUMN))
         self.conflict_copy = toga.Button('Save a copy…',
-            on_press=lambda widget, **kw: self.actions.invoke(app.save_copy), style=Pack(height=48))
+            on_press=lambda widget, **kw: self.actions.invoke(app.save_copy), style=Pack(height=BUTTON_HEIGHT))
         self.action_items = [
             ('Find and replace…', self.toggle_search),
             ('Formatted editing', lambda: self.choose_mode('Formatted')),
@@ -168,7 +169,7 @@ class TextEditorView:
             self.status.text = str(error)
 
     def rename_document(self, widget=None, **kwargs):
-        name = toga.TextInput(value=self.document.name, style=Pack(height=48))
+        name = toga.TextInput(value=self.document.name, style=Pack(height=BUTTON_HEIGHT))
         status = toga.Label('')
         def apply(widget=None, **kwargs):
             try:
@@ -179,7 +180,7 @@ class TextEditorView:
             self.name.value = value
             self.app.show_documents(edit=True, destination='documents')
         content = toga.Box(children=[toga.Label('Document name'), name, status,
-            toga.Button('Apply name', on_press=apply, style=Pack(height=48))],
+            toga.Button('Apply name', on_press=apply, style=Pack(height=BUTTON_HEIGHT))],
             style=Pack(direction=COLUMN, margin=12))
         self.app.show_view(content, destination='documents', route='document-name', title='Rename document')
 
