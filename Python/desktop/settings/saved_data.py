@@ -18,10 +18,12 @@ __status__ = "Production"
 from dataclasses import dataclass, field
 import os
 from pathlib import Path
+import sqlite3
 
 from shiboken6 import isValid
 
 from commonUtils.filesystem import format_size
+from commonUtils.runtime.operations import OperationCancelled
 from commonUtils.ui import pyside as qt
 from services import location_data
 from services.location_cache import LocationCache
@@ -368,13 +370,24 @@ class SavedDataPanel(qt.QWidget):
                     parent.setFlags(parent.flags() | qt.Qt.ItemFlag.ItemIsAutoTristate)
                     parent.setExpanded(len(place.graphs) <= 12)
                 elif store.key == FileIndex.key:
-                    parent = self._row(None, 'File index', f'{count:,} folder' + ('' if count == 1 else 's'),
-                                       ('store', FileIndex.key), checked)
-                    for root, name in place.folders:
-                        child = self._row(parent, name, '', ('folder', root), checked)
-                        child.setToolTip(0, root)
-                    parent.setFlags(parent.flags() | qt.Qt.ItemFlag.ItemIsAutoTristate)
-                    parent.setExpanded(len(place.folders) <= 12)
+                    # The whole-disk and home indexes take hours to rebuild:
+                    # they are listed apart and only "Delete entire file index" removes them.
+                    kept = [name for root, name in place.folders if file_index.protected(root)]
+                    folders = [(root, name) for root, name in place.folders if not file_index.protected(root)]
+                    if folders:
+                        parent = self._row(None, 'File index',
+                                           f'{len(folders):,} folder' + ('' if len(folders) == 1 else 's'),
+                                           ('store', FileIndex.key), checked)
+                        for root, name in folders:
+                            child = self._row(parent, name, '', ('folder', root), checked)
+                            child.setToolTip(0, root)
+                        parent.setFlags(parent.flags() | qt.Qt.ItemFlag.ItemIsAutoTristate)
+                        parent.setExpanded(len(folders) <= 12)
+                    if kept:
+                        row = qt.QTreeWidgetItem(['Kept file index', ', '.join(kept)])
+                        row.setFlags(qt.Qt.ItemFlag.ItemIsEnabled)
+                        row.setToolTip(0, 'Delete entire file index removes these.')
+                        self.detail.addTopLevelItem(row)
                 else:
                     self._row(None, store.title, f'{count:,}', ('store', store.key), checked)
             self.detail.resizeColumnToContents(0)
@@ -389,6 +402,8 @@ class SavedDataPanel(qt.QWidget):
         keys, graphs, folders, whole = set(), [], [], False
         for index in range(self.detail.topLevelItemCount()):
             row = self.detail.topLevelItem(index)
+            if row.data(0, _ROLE) is None:
+                continue  # The kept file index: listed, never deleted here.
             kind, value = row.data(0, _ROLE)
             if kind == 'all':
                 whole = whole or row.checkState(0) == qt.Qt.CheckState.Checked
@@ -407,8 +422,20 @@ class SavedDataPanel(qt.QWidget):
         if place is None or chosen is None:
             return
         keys, graphs, folders, whole = chosen
-        parts = [self.detail.topLevelItem(index).text(0).lower() for index in range(self.detail.topLevelItemCount())
-                 if self.detail.topLevelItem(index).checkState(0) != qt.Qt.CheckState.Unchecked]
+        parts = []
+        for index in range(self.detail.topLevelItemCount()):
+            row = self.detail.topLevelItem(index)
+            if row.data(0, _ROLE) is None or row.checkState(0) == qt.Qt.CheckState.Unchecked:
+                continue
+            ticked = [row.child(child) for child in range(row.childCount())
+                      if row.child(child).checkState(0) == qt.Qt.CheckState.Checked]
+            if len(ticked) == 1:
+                parts.append(f'{row.text(0).lower()} of {ticked[0].text(0)}')
+            elif ticked:
+                parts.append(f'{row.text(0).lower()} of {len(ticked)} '
+                             + ('folders' if row.data(0, _ROLE)[1] == FileIndex.key else 'libraries'))
+            else:
+                parts.append(row.text(0).lower())
         if not self._confirm('Delete saved data?',
                              f'Delete {", ".join(parts)} for {place.title}? No password is needed and your '
                              'files are not changed.'):
@@ -435,7 +462,7 @@ class SavedDataPanel(qt.QWidget):
     def _run(self, work, done):
         try:
             work()
-        except (OSError, ValueError, RuntimeError) as error:
+        except (OSError, ValueError, RuntimeError, sqlite3.Error, OperationCancelled) as error:
             self.status.setText(f'Some saved data could not be deleted: {error}')
         else:
             self.status.setText(done)

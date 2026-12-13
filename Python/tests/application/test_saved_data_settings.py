@@ -101,8 +101,8 @@ class SavedDataSettingsTests(QtTestCase):
         # each hold their own graphs and indexed folders.
         self.assertEqual(self.rows(), [('On this computer', ['This computer', 'Books']), ('LocalCrypt', ['Vault'])])
         self.assertEqual(self.panel.detail_title.text(), 'This computer', 'The first location is shown')
-        self.assertEqual(self.detail(), {'Saved graphs': ['Notes'],
-                                         'File index': ['Entire disk', 'Home folder', '/Volumes/Photos', 'Notes']})
+        self.assertEqual(self.detail(), {'Saved graphs': ['Notes'], 'File index': ['/Volumes/Photos', 'Notes'],
+                                         'Kept file index': []})
         self.panel.select_place('Books')
         self.assertEqual(self.detail(), {'Saved graphs': ['Comics'], 'File index': ['Comics']})
         self.assertTrue(self.panel.delete_all_index.isEnabled())
@@ -117,6 +117,39 @@ class SavedDataSettingsTests(QtTestCase):
         # disk and home folders that held the deleted folder.
         for kept in ('/', str(self.home), '/Volumes/Photos'):
             self.assertIn(kept, self.indexed())
+
+    def test_ticking_the_whole_file_index_keeps_the_disk_and_home_indexes(self):
+        self.panel.select_place('This computer')
+        tree = self.panel.detail
+        group = next(tree.topLevelItem(i) for i in range(tree.topLevelItemCount())
+                     if tree.topLevelItem(i).text(0) == 'File index')
+        kept = next(tree.topLevelItem(i) for i in range(tree.topLevelItemCount())
+                    if tree.topLevelItem(i).text(0) == 'Kept file index')
+        self.assertEqual(kept.text(1), 'Entire disk, Home folder')
+        self.assertFalse(kept.flags() & qt.Qt.ItemFlag.ItemIsUserCheckable)
+        group.setCheckState(0, qt.Qt.CheckState.Checked)
+        self.panel.delete_checked()
+        self.assertIn('file index of 2 folders', self.answer.call_args.args[2])
+        self.panel.wait_for_counts()
+        roots = self.indexed()
+        for gone in ('/Volumes/Photos', str(self.home / 'Notes')):
+            self.assertNotIn(gone, roots)
+        for still in ('/', str(self.home)):
+            self.assertIn(still, roots, 'Only Delete entire file index removes these')
+        from services.location_cache.file_index import FileIndex
+        from services.location_cache import LocationCache
+        cache = LocationCache(self.root, self.history, mobile=False, database=self.database)
+        cache.store(FileIndex.key).delete_folders(cache, ['/', str(self.home)])
+        self.assertIn('/', self.indexed())
+
+    def test_a_link_to_a_drive_that_is_away_keeps_its_index(self):
+        from services.location_cache.file_index import dead
+        link = self.home / 'Projects'
+        link.symlink_to(self.base / 'drive-away' / 'Projects')
+        self.assertFalse(dead(str(link)))
+        self.assertFalse(dead(str(link / 'Deeper')))
+        self.assertFalse(dead('/run/user/1000/gvfs/smb-share:server=nas/Media'))
+        self.assertTrue(dead(str(self.gone)))
 
     def test_deleting_one_indexed_folder_keeps_the_folders_around_it(self):
         self.panel.select_place('This computer')

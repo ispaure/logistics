@@ -39,9 +39,12 @@ On desktop, open **Settings → Saved data & caches**:
   the folder's path from there) and, for LocalCrypt, its encrypted folder listings.
   Tick what to delete, a whole kind or single graphs and folders, and choose
   **Delete…**. Nothing starts ticked. Deleting one folder from the file index keeps
-  the index of the folders around it.
+  the index of the folders around it. **Entire disk** and **Home folder** take
+  hours to index again, so they are listed under **Kept file index** and only
+  **Delete entire file index…** removes them.
 - Folders that no longer exist are removed from the file index each time
-  Logistics starts. A folder on a drive that is not connected is kept.
+  Logistics starts. A folder on a drive that is not connected, or reached
+  through a link to one, is kept.
 - **All locations**: **Delete all graphs…** removes every saved graph, and
   **Delete entire file index…** the whole index.
 - A session-only connection's recent files and favourites are encrypted with

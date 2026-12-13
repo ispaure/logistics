@@ -66,6 +66,11 @@ def unavailable(path):
         return False
     if path.anchor and _missing(path.anchor):
         return True  # A Windows drive letter or network share that is absent.
+    for candidate in (path, *path.parents):
+        if os.path.islink(candidate) and _missing(candidate):
+            return True  # A link to a drive or folder that is away.
+    if path.as_posix().startswith('/run/user/') and '/gvfs/' in path.as_posix() + '/':
+        return True  # A desktop network mount, gone while disconnected.
     ancestor = path.parent
     while ancestor != ancestor.parent and _missing(ancestor):
         ancestor = ancestor.parent
@@ -104,6 +109,12 @@ def place_of(path, shares=None):
     if relative is not None and relative.parts:
         return location_data.LOCAL, relative.parts[0]
     return location_data.LOCAL, location_data.DEVICE_LABEL
+
+
+def protected(path):
+    """The whole-disk and home indexes take hours to rebuild: only "Delete entire file index" removes them."""
+    path = PurePath(path)
+    return str(path) == path.anchor or path == PurePath(Path.home())
 
 
 def name_of(path, shares=None):
@@ -163,11 +174,15 @@ class FileIndex(Store):
         return counts
 
     def delete(self, cache, item):
-        _forget(self.folders(cache, (item.kind, item.label)), cache.options.get('database'))
+        _forget([root for root in self.folders(cache, (item.kind, item.label)) if not protected(root)],
+                cache.options.get('database'))
 
     def delete_folders(self, cache, roots):
-        """Forget exactly these folders; folders above and below keep their index."""
-        return _forget(list(roots), cache.options.get('database'))
+        """Forget exactly these folders; folders above and below keep their index.
+
+        The whole-disk and home indexes are never forgotten here (see ``protected``).
+        """
+        return _forget([root for root in roots if not protected(root)], cache.options.get('database'))
 
     def delete_all(self, cache):
         from services.directory_index import cache_for
