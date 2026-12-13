@@ -620,9 +620,9 @@ function isEmbedded(n) {
     return n?.type === 'file' && n.source === 'board';
 }
 // Notebooks stored inside the board open in the notebook editor; Save writes them back.
-// (Desktop opens them in a notebook window; on mobile, Move to library first.)
+// (A library tab or window on desktop; on mobile it replaces the board, and Back returns.)
 function isEmbeddedNotebook(n) {
-    return !board.mobile && isEmbedded(n) && n.file.toLowerCase().endsWith('.rmdoc');
+    return isEmbedded(n) && n.file.toLowerCase().endsWith('.rmdoc');
 }
 function isEmbeddedNote(n) {
     return isEmbedded(n) && n.file.startsWith('notes/');

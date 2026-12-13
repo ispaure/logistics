@@ -26,6 +26,7 @@ from toga.style.pack import COLUMN
 from commonUtils.runtime.operations import OperationCancelled, check_cancelled
 from commonUtils.ui.native.inline_html import set_inline_html
 from ..kanban.board import is_kanban
+from ..better_canvas.members import split_board_path
 from ..notes import MAX_PREVIEW_HTML, MARKDOWN, document_kind
 from ..dataview import ViewPlan, view_plan
 from ..dataview_script import worker_policy
@@ -269,7 +270,9 @@ class LibraryDocuments:
 
     async def open_note(self, path, *, epoch, remember=True, fragment="", resolve_link=False):
         try:
-            release = self.browser.host.hold_document(self.browser.provider, self.browser.contained(path)) if not resolve_link else None
+            # A notebook stored in a board holds the board file it is saved into.
+            release = self.browser.host.hold_document(
+                self.browser.provider, self.browser.contained(split_board_path(path)[0])) if not resolve_link else None
         except (ValueError, OSError) as error:
             await self.document_error('Could not open document', error)
             return False
@@ -653,7 +656,7 @@ class LibraryDocuments:
         release = None
         try:
             path = self.browser.contained(path)
-            release = self.browser.host.hold_document(self.browser.provider, path)
+            release = self.browser.host.hold_document(self.browser.provider, split_board_path(path)[0])
             self.page_loading.start(path)
             pages = await self.browser.breadcrumb_pages(path, lambda: not self.accepts(epoch))
             if not self.accepts(epoch):

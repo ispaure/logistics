@@ -297,12 +297,16 @@ class NotesLibraryWindow(LibraryPanels, DocumentPresentation, qt.QMainWindow):
             item.addChild(child)
 
     def open_board_member(self, board, member):
-        """Show a note or file stored in a board: the board opens (in its own
-        tab, or the tab already showing it) with that card selected."""
+        """Open a note or file stored in a board in the current tab, like any
+        other document: a notebook opens in the notebook editor (its breadcrumb
+        showing the board), anything else opens the board with its card selected."""
+        from ..better_canvas.members import split_member_path
+        if split_member_path(board + '/' + member)[1]:
+            return self.open_note(board + '/' + member)
         tabs = getattr(self, 'document_tabs', None)
         if tabs is None:
             return self.show_board_member(board, member)
-        child = tabs.open(board)
+        child = self.open_note(board)
         if child is not None:
             child.show_board_member(board, member, load=False)
         return child

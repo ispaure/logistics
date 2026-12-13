@@ -27,6 +27,7 @@ from toga.style.pack import COLUMN, ROW, CENTER
 from features.notes_library.notes import NotesLibrary, MARKDOWN, document_kind
 from features.notes_library import library_files
 from ..notes import GRAPH_ENTRY, GRAPH_TITLE, breadcrumb_folders
+from ..better_canvas.members import is_board_path, split_board_path, split_member_path
 from ..navigation import MutationResult
 from commonUtils.runtime.operations import OperationCancelled
 from commonUtils.search.names import search_terms
@@ -119,6 +120,8 @@ class VaultBrowser(LibraryFileForms, LibraryPanels):
         self.access = host.storage(provider)
         self.cancelled = Event()
         self.folders, self.expanded, self.loading = {}, {self.root}, set()
+        # Expanded boards: board path -> the notes and files stored in it.
+        self.boards = {}
         self.folder_pages = {}
         self.selected_path = None
         self._document_return_side = None
@@ -406,6 +409,9 @@ class VaultBrowser(LibraryFileForms, LibraryPanels):
             return False
         if path == GRAPH_ENTRY:
             return self.open_graph(remember=remember)
+        board, member = split_board_path(path)
+        if member is not None and split_member_path(path)[1] is None:
+            return await self.open_board_member(board, member, remember=remember)
         leaving_graph = self.graph is not None
         if leaving_graph:
             # Restore the replaced page first; a failed open keeps it showing.
@@ -426,6 +432,45 @@ class VaultBrowser(LibraryFileForms, LibraryPanels):
             self._search_return = search_return if self._document_return_side == 'files' else None
         self.host.remember_document(self)
         return True
+
+    async def open_board_member(self, board, member, *, remember=True):
+        """A note or file stored in a board opens the board, its card selected.
+
+        Notebooks stored in a board open as themselves (``Board.bettercanvas/assets/…``).
+        """
+        embedded = self.document.embedded
+        if self.path != board or not hasattr(embedded, 'show_member'):
+            if not await self._open_note(board, remember=remember):
+                return False
+            embedded = self.document.embedded
+        if self.path == board and hasattr(embedded, 'show_member'):
+            embedded.show_member(member)
+        return True
+
+    async def toggle_board(self, path):
+        """Show or hide the notes and files stored in a board, like a folder."""
+        if not self.valid():
+            return
+        self.selected_path = path
+        if path in self.boards:
+            del self.boards[path]
+        else:
+            from ..better_canvas.package import board_contents
+            try:
+                rows = await asyncio.to_thread(board_contents, self.library, path,
+                                               cancelled=lambda: not self.valid())
+            except OperationCancelled:
+                return
+            except (OSError, ValueError) as error:
+                if self.valid():
+                    self.notice.text = fill('Could not open board: ' + str(error)[:120], width=28)
+                return
+            if not self.valid():
+                return
+            self.boards[path] = [dict(path=path + '/' + member, name=label, directory=False, member=member)
+                                 for member, label in rows]
+        self.render_tree()
+        self.refresh_reader_actions()
 
     def publish_document(self, path, pages, *, remember):
         if remember and (self.history_index < 0 or self.history[self.history_index] != path):
@@ -514,7 +559,9 @@ class VaultBrowser(LibraryFileForms, LibraryPanels):
             self._breadcrumb_key = None
             return
         folders = breadcrumb_folders(self.root, self.path)
-        entries = [(PurePosixPath(folder).name, self.folder_pages.get(folder), folder)
+        # A board holding the open notebook opens the board itself.
+        entries = [(PurePosixPath(folder).name,
+                    folder if is_board_path(folder) else self.folder_pages.get(folder), folder)
                    for folder in folders]
         key = (self.path, tuple(entries), self._breadcrumb_width)
         if key == self._breadcrumb_key:
@@ -900,8 +947,11 @@ class VaultBrowser(LibraryFileForms, LibraryPanels):
 
     async def _frame_note(self, path):
         # Notes opened from Recent may have no loaded or expanded ancestors.
+        # A notebook stored in a board frames the board (or its row under it).
+        board = split_board_path(path)[0]
+        row = path if path in (entry['path'] for entry in self.boards.get(board, ())) else board
         folder = self.root
-        for part in PurePosixPath(path).relative_to(self.root or ".").parts[:-1]:
+        for part in PurePosixPath(board).relative_to(self.root or ".").parts[:-1]:
             self.expanded.add(folder)
             if folder not in self.folders and not await self.load_folder(folder):
                 return
@@ -915,11 +965,11 @@ class VaultBrowser(LibraryFileForms, LibraryPanels):
             self.selected_path = None
             self.update_tree_selection()
             self.refresh_reader_actions()
-        self.render_tree(reveal=path, center=True)
+        self.render_tree(reveal=row, center=True)
         # A drawer that just slid in may not have its final height yet.
         await asyncio.sleep(.3)
         if self.valid() and self.path == path and self.panel_tab == 'Files' and self.tree_task_idle():
-            center_tree_path(self, path)
+            center_tree_path(self, row)
 
     def tree_task_idle(self):
         task = getattr(self, 'tree_task', None)
@@ -1052,7 +1102,8 @@ class VaultBrowser(LibraryFileForms, LibraryPanels):
 
     async def browse_parent(self, widget=None, **kwargs):
         if self.path is not None:
-            await self.reveal_folder(posixpath.dirname(self.path))
+            # A notebook stored in a board shows the board's folder.
+            await self.reveal_folder(posixpath.dirname(split_board_path(self.path)[0]))
 
     def present(self, *, destination=None):
         if self.valid() and self.session is not None:

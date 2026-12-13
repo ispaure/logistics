@@ -64,7 +64,11 @@ def breadcrumb_folders(root, path):
     while parent != boundary:
         folders.append(parent.as_posix())
         parent = parent.parent
-    return list(reversed(folders))
+    folders.reverse()
+    # A notebook stored in a board shows the board as its folder.
+    board = next((index for index, folder in enumerate(folders)
+                  if folder.lower().endswith('.bettercanvas')), None)
+    return folders if board is None else folders[:board + 1]
 
 
 def fit_breadcrumbs(labels, width, measure=len, *, minimum=0, padding=0):

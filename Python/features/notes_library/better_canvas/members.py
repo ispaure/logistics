@@ -212,6 +212,24 @@ class AttachmentResource:
         self.close()
 
 
+def is_board_path(path):
+    return str(path).lower().endswith(".bettercanvas")
+
+
+def split_board_path(path):
+    """``("Trip.bettercanvas", "notes/plan.md")`` for any note or file stored in
+    a board (as listed under the board in Files), else ``(path, None)``."""
+    text = str(path)
+    at = text.lower().find(".bettercanvas/")
+    if at < 0:
+        return path, None
+    board, member = text[:at + len(".bettercanvas")], text[at + len(".bettercanvas/"):]
+    try:
+        return board, check_member(member)
+    except ValueError:
+        return path, None
+
+
 def split_member_path(path):
     """``("Trip.bettercanvas", "assets/x.rmdoc")`` for a notebook stored in a
     board and opened in a tab, else ``(path, None)``."""

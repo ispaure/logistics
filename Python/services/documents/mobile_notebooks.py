@@ -651,7 +651,7 @@ async def notes_editor(app, library, path):
         raise ValueError('Enable Notebooks to edit Remarkable Documents.')
     from features.notebooks.notebook import Notebook, MAX_ARCHIVE
     from features.notebooks.storage import NotebookDocument
-    from .storage import DocumentResource
+    from .storage import DocumentPolicy, DocumentResource
 
     class LibraryPanel(NotebookPanel):
         async def canvas_loaded(self, widget=None, **kwargs):
@@ -662,7 +662,7 @@ async def notes_editor(app, library, path):
         def state(self):
             state = super().state()
             state.update(native_close=True, native_actions=False, notes_library=True,
-                         has_source=True, can_delete=library.library.supports('delete'))
+                         has_source=True, can_delete=library.library.supports('delete') and not member)
             return state
 
         async def perform(self, action, **options):
@@ -763,7 +763,16 @@ async def notes_editor(app, library, path):
             self.panel.dispose()
 
     provider = library.provider
-    resource = DocumentResource(provider, path, max_bytes=MAX_ARCHIVE)
+    # A notebook stored in a board (``Board.bettercanvas/assets/…``) saves into
+    # its own member of the board package.
+    from features.notes_library.better_canvas.members import AttachmentResource, split_member_path
+    board, member = split_member_path(path)
+    if member:
+        resource = AttachmentResource(provider, board, member, writable=library.library.writable)
+        persistent = DocumentPolicy.for_provider(provider).persistent
+    else:
+        resource = DocumentResource(provider, path, max_bytes=MAX_ARCHIVE)
+        persistent = resource.policy.persistent
     panel = LibraryPanel(app, library=False)
     epoch = library.epoch
     try:
@@ -773,8 +782,8 @@ async def notes_editor(app, library, path):
             raise ValueError('Notes Library closed.')
         document = NotebookDocument(book, resource=resource, changed=lambda doc: setattr(library.session, 'dirty', doc.dirty)
                                     if library.session is not None else None)
-        if not resource.policy.persistent:
-            panel.privacy_gate = getattr(resource.provider, 'privacy_gate', None)
+        if not persistent:
+            panel.privacy_gate = getattr(provider, 'privacy_gate', None)
             from mobile.protection import for_app
             for_app(app).changed()
         panel.open_resource(document, mount=False)

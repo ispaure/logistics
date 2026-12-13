@@ -96,7 +96,10 @@ class NotesBreadcrumbs(qt.QLabel):
             self.folders, self.entries = [], [(GRAPH_TITLE, None)]
         else:
             self.folders = breadcrumb_folders(self.owner.library.root, path)
-            self.entries = [(PurePosixPath(folder).name, self.owner.folder_pages.get(folder))
+            # A board holding the open notebook opens the board itself.
+            self.entries = [(PurePosixPath(folder).name,
+                             folder if folder.lower().endswith('.bettercanvas')
+                             else self.owner.folder_pages.get(folder))
                             for folder in self.folders]
             self.entries.append((PurePosixPath(path).name, None))
         self.setToolTip(' > '.join(label for label, _ in self.entries))

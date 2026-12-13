@@ -130,12 +130,15 @@ class NativeTreeRows:
             await self.owner.open_selected_note(row.path)
 
     def toggle(self, row):
-        if self.current(row) and row.folder and row.tree_expanded is not None:
+        board = getattr(row, 'board', False)
+        if self.current(row) and (row.folder or board) and row.tree_expanded is not None:
             self.spawn(self.expand(row))
 
     async def expand(self, row):
         if self.current(row):
-            await self.owner.toggle_folder(row.path)
+            # A board opens like a folder, listing the notes and files stored in it.
+            toggle = self.owner.toggle_board if getattr(row, 'board', False) else self.owner.toggle_folder
+            await toggle(row.path)
 
     def context(self, widget, row, **kwargs):
         if self.current(row):
@@ -146,7 +149,8 @@ class NativeTreeRows:
             await self.owner.file_actions(row.path)
 
     def start_drag(self, row):
-        return bool(self.current(row) and self.drag_token and self.owner.file_drag.start(row.path))
+        return bool(self.current(row) and not getattr(row, 'member', False) and self.drag_token
+                    and self.owner.file_drag.start(row.path))
 
     def can_drop(self, row):
         return bool(self.current(row) and row.folder and self.drag_token

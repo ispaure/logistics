@@ -23,6 +23,7 @@ from toga.style.pack import COLUMN, ROW
 from commonUtils.runtime.operations import OperationCancelled
 from features.notes_library import library_files
 from ..navigation import PathChange
+from ..better_canvas.members import split_board_path
 from .library_destination import LibraryDestination
 from .playlist_panel import PlaylistPanel
 from services.documents.authoring.document_dialogs import DocumentDialog, DocumentTypeDialog
@@ -358,6 +359,7 @@ class LibraryPanels:
         if not self.valid():
             return
         self.expanded = {self.root}
+        self.boards = {}
         self.render_tree()
 
     def expand_folders(self, widget=None, **kwargs):
@@ -432,7 +434,7 @@ class LibraryPanels:
         if self.panel_tab == 'Search' and self.sidebar.side == 'files' and not self.sidebar.expanded:
             context = SearchReturn(self._search_scope, self.search.value or '', row_path or path,
                                    self.search_position())
-        if await self.playlist_panel.choose_note(path):
+        if split_board_path(path)[1] is None and await self.playlist_panel.choose_note(path):
             return
         if context is not None:
             self.release_search_focus()
@@ -698,6 +700,8 @@ class LibraryPanels:
     async def file_actions(self, path):
         if not self.valid() or self.file_command_busy or self.sidebar.action_choice is not None:
             return
+        if split_board_path(path)[1] is not None:
+            return  # Notes and files stored in a board are managed on the board.
         if not await self.validate_search_entry(path):
             return
         request = self.file_action_request = getattr(self, 'file_action_request', 0) + 1

@@ -30,7 +30,7 @@ class LibraryCanvas:
         self.browser, self.resource, self.path = browser, result.resource, result.path
         self.snapshot, self.source = result.snapshot, result.rendered
         self.closed = self.busy = self.ready = self.dirty = self.quiet = False
-        self.worker = None
+        self.worker = self.focus_member = None
         self.token = uuid4().hex
         self.base = "https://canvas.invalid/" + self.token + "/"
         self.serial = asyncio.Lock()
@@ -140,6 +140,38 @@ class LibraryCanvas:
                     self.browser.notice.text = "Canvas could not load."
                 elif self.browser.notice.text == "Canvas could not load.":
                     self.browser.notice.text = ""
+                member, self.focus_member = self.focus_member, None
+                if self.ready and member:
+                    try:
+                        await self.call("focusMember", member)
+                    except ValueError as error:
+                        self.browser.notice.text = str(error)
+
+    def show_member(self, member):
+        """Select the card showing a note or file stored in this board (chosen in Files)."""
+        if not self.ready:
+            self.focus_member = member
+            return
+
+        async def focus():
+            try:
+                await self.call("focusMember", member)
+            except ValueError as error:
+                if self.active():
+                    self.browser.notice.text = str(error)
+        self.browser.host.loop.create_task(focus())
+
+    async def edit_embedded(self, name):
+        """Open a notebook stored in this board in place of the board.
+
+        It saves into its own member of the board package; Back returns here.
+        """
+        if not getattr(self.snapshot, "container", False) or not name.lower().endswith(".rmdoc"):
+            return
+        if name not in self.snapshot.archive.members:
+            self.browser.notice.text = "Save the board first, then edit this notebook."
+            return
+        await self.browser.open_note(self.path + "/" + name)
 
     async def call(self, name, *args):
         if self.active():
@@ -181,6 +213,8 @@ class LibraryCanvas:
                         self.mark(bool(request["dirty"]), request.get("quiet"))
                     elif op == "save":
                         await self.save()
+                    elif op == "editEmbedded":
+                        await self.edit_embedded(str(request.get("name", "")))
                     elif slow_request(request):
                         # The page asks again after 15 seconds; one query is enough.
                         if request.get("key") not in self.slow_keys:

@@ -383,9 +383,13 @@ class BoardHostTests(QtTestCase):
             root = Path(directory)
             note = dict(id="n", type="file", file="notes/plan.md", x=0, y=0, width=200, height=120)
             image = dict(id="i", type="file", file="assets/0a1b2c3d-map.png", x=300, y=0, width=200, height=120)
+            from features.notebooks.notebook import Notebook
+            from features.notebooks.remarkable_export import save_rmdoc
+            sketch = "assets/ab12cd34-Sketch.rmdoc"
             (root / "Trip.bettercanvas").write_bytes(archive({
                 BOARD: board(note, image), "notes/plan.md": b"# Packing plan\n- tent",
-                "assets/0a1b2c3d-map.png": b"png"}))
+                "assets/0a1b2c3d-map.png": b"png", sketch: save_rmdoc(Notebook.new("Sketch"))}))
+            (root / "Other.md").write_text("# Other")
             owner = TabbedNotesLibrary(lambda: LocalFiles(root), "Board tests")
             owner.resize(980, 720)
             owner.show()
@@ -397,14 +401,28 @@ class BoardHostTests(QtTestCase):
             self.assertEqual(row.childIndicatorPolicy(), qt.QTreeWidgetItem.ChildIndicatorPolicy.ShowIndicator)
             row.setExpanded(True)
             labels = [row.child(i).text(0) for i in range(row.childCount())]
-            self.assertEqual(labels, ["Packing plan", "map.png"])
+            self.assertEqual(labels, ["Packing plan", "map.png", "Sketch.rmdoc"])
+            # Like any other document, a stored file takes over the current tab.
+            pane = owner.open_note("Other.md")
+            self.wait_until(lambda: not pane.progress.busy and pane.history, timeout=15)
+            tabs = len(owner.document_tabs.documents)
             owner.choose(row.child(1))
-            pane = owner.document_tabs.current
+            self.assertIs(owner.document_tabs.current, pane)
+            self.assertEqual(len(owner.document_tabs.documents), tabs)
             self.wait_until(lambda: bool(pane.structured_editors.get("canvas"))
                             and pane.structured_editors["canvas"].ready, timeout=15)
             js = self.js_runner(pane.structured_editors["canvas"])
             self.wait_until(lambda: js("JSON.stringify([...board.selected])") == '["i"]')
             self.assertEqual(row.child(0).data(0, BOARD_MEMBER_ROLE), "notes/plan.md")
+            # A stored notebook opens as itself in the same tab, under its board.
+            owner.choose(row.child(2))
+            self.assertIs(owner.document_tabs.current, pane)
+            self.wait_until(lambda: pane.history[pane.index] == "Trip.bettercanvas/" + sketch
+                            and pane.canvas is not None and pane.document_stack.currentWidget() is pane.canvas,
+                            timeout=15)
+            self.assertEqual(len(owner.document_tabs.documents), tabs)
+            self.assertEqual(pane.breadcrumbs.folders, ["Trip.bettercanvas"])
+            self.assertEqual(pane.breadcrumbs.entries[0], ("Trip.bettercanvas", "Trip.bettercanvas"))
             pane.retire()
 
     def js_runner(self, editor):
