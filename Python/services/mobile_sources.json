@@ -73,6 +73,8 @@
     "location_cache/__init__.py",
     "location_cache/manager.py",
     "location_cache/store.py",
+    "location_cache/file_index.py",
+    "location_cache/sealing.py",
     "mobile_features.py",
     "mobile_presentation.py",
     "mobile_prompts.py",
