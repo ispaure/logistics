@@ -21,6 +21,7 @@ function checkTouchNavigation(sources) {
   const context={console,Math,Map,Set,innerWidth:400,innerHeight:600,devicePixelRatio:1,
     document:{...eventTarget('document'),body:{append(){},classList:{contains:x=>x==='notebook-mobile'}},createElement:()=>new Node('new'),elementFromPoint:()=>canvas,hidden:false},
     window:{...eventTarget('window'),notebookUpdate(next){context.state=next;context.queue.shift();context.busy=false}},
+    addEventListener(type,fn){(listeners.window[type]??=[]).push(fn)},
     navigator:{platform:'MacIntel'},performance:{now:()=>now},$: $,canvas,ctx:{},
     backgroundContentBounds:()=>({x:0,y:0,width:context.state.width,height:context.state.height}),
     state:{index:0,count:3,width:1000,height:1500,layers:[['L','Ink',true]],strokes:[],links:[]},
@@ -133,4 +134,4 @@ function checkTouchNavigation(sources) {
   return {success:true,checks}
 }
 module.exports={checkTouchNavigation};
-if(require.main===module){const fs=require('node:fs'),path=require('node:path');const root=path.resolve(__dirname,'../../features/notebooks/assets');console.log(JSON.stringify(checkTouchNavigation(['palm.js','input.js','zoom.js','links.js','touch_navigation.js'].map(name=>fs.readFileSync(path.join(root,name),'utf8')))))}
+if(require.main===module){const fs=require('node:fs'),path=require('node:path');const root=path.resolve(__dirname,'../../features/notebooks/assets');const {smoothZoomSource}=require('./smooth_zoom_source.js');console.log(JSON.stringify(checkTouchNavigation([smoothZoomSource(),...['palm.js','input.js','zoom.js','links.js','touch_navigation.js'].map(name=>fs.readFileSync(path.join(root,name),'utf8'))])))}

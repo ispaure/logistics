@@ -3,7 +3,9 @@
 
 // Exercise production zoom functions with a deterministic clock, without a GUI.
 const assert = require('node:assert/strict'), fs = require('node:fs'), vm = require('node:vm'), path = require('node:path');
-const source = fs.readFileSync(process.argv[2] || path.resolve(__dirname, '../../features/notebooks/assets/zoom.js'), 'utf8');
+const {smoothZoomSource} = require('./smooth_zoom_source.js');
+// The page loads the shared smooth-zoom script ahead of zoom.js (features/notebooks/canvas.py).
+const source = smoothZoomSource() + '\n' + fs.readFileSync(process.argv[2] || path.resolve(__dirname, '../../features/notebooks/assets/zoom.js'), 'utf8');
 let checks = 0;
 function fixture(mobile = true) {
   const nodes = new Map(), listeners = new Map(), timers = new Map(), frames = new Map();
@@ -22,7 +24,7 @@ function fixture(mobile = true) {
     document:{body:{classList:{contains:name=>classes.has(name)}},createElement:()=>node('new'),head:{append(){}},elementFromPoint:()=>$('paper')},
     getComputedStyle:()=>({paddingLeft:'0px',paddingRight:'0px'}),
     pageViewportSpace:()=>({width:400,height:600}),paperBounds:()=>({width:1000,height:1500}),
-    window:{addEventListener(){}},canvas:$('paper'),state:{width:1000,height:1500},active:null,pan:null,paperView:'pro',
+    window:{addEventListener(){}},addEventListener(){},performance:{now:()=>now},canvas:$('paper'),state:{width:1000,height:1500},active:null,pan:null,paperView:'pro',
     resize(){const value=$('zoom').value;scale=['page','fit'].includes(value)?1:Number(value);vm.runInContext('updateZoomChrome()',c)},
     setTimeout(fn,delay){const id=++serial;timers.set(id,{fn,deadline:now+delay});return id},clearTimeout:id=>timers.delete(id),
     requestAnimationFrame(fn){const id=++serial;frames.set(id,fn);return id},cancelAnimationFrame:id=>frames.delete(id),
