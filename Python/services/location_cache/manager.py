@@ -19,10 +19,34 @@ __status__ = "Production"
 
 from dataclasses import replace
 from pathlib import Path
+import shutil
 
 from services import location_data
 
 from .store import stores
+
+
+LEGACY_PLAYLISTS = 'NotesPlaylists'
+
+
+def retire_app_playlists(history_root):
+    """Delete playlists earlier versions kept in app storage; returns whether any were.
+
+    Playlists now live in each library's .noteslibrary/playlists folder. None
+    were in use, so the old records are removed rather than moved.
+    """
+    folder = Path(history_root) / LEGACY_PLAYLISTS
+    try:
+        if folder.is_symlink():
+            folder.unlink()
+            return True
+        if not folder.is_dir():
+            return False
+        shutil.rmtree(folder)
+    except OSError as error:
+        location_data.note(f'Playlists from earlier versions: not removed: {error}')
+        return False
+    return True
 
 
 class LocationCache:
@@ -134,6 +158,8 @@ class LocationCache:
         """Launch migration for every store (a background thread or startup job)."""
         result = location_data.run_migration(cache_directory=cache_directory, root=self.root,
                                              history_root=self.history_root)
+        if self.history_root is not None and retire_app_playlists(self.history_root):
+            result['playlists'] = 1
         if copies_root is not None:
             try:
                 result['copies'] = location_data.sort_copy_history(self.root, self.history_root, copies_root)

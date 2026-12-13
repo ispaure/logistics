@@ -454,12 +454,6 @@ def _render(app, status, counts, *, counting, refresh=False):
     children += [connection_heading('All locations'), _destructive_group(actions),
                  connection_note(note + ' Bookmarks, favourites and your files are kept.')]
 
-    from .playlists import actions as playlist_actions
-    children += [connection_heading('Notes Library playlists'),
-                 _destructive_group([(title, handler) for title, handler, _ in playlist_actions(app)]),
-                 connection_note('Deleting a playlist also removes its playback position. Unlock protected storage '
-                                 'to list its playlists. Source notes are kept.')]
-
     def everything():
         from services.documents.history_controls import clear_recent_files, clear_saved_positions
         cache.delete_all({'graphs', 'listings'})

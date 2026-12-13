@@ -226,3 +226,24 @@ class LocalCryptStorageTests(LocalCryptCase):
                 with f.provider.operation(lambda: True):
                     f.provider.read_bytes('note.md')
             self.assertEqual(f.provider.read_bytes('note.md'), f.original)
+
+    def test_notes_library_playlists_are_saved_encrypted_inside_the_connection(self):
+        from features.notes_library.notes import NotesLibrary
+        from features.notes_library.playlists import PlaylistStore
+
+        with TemporaryDirectory() as directory, crypt_fixture(directory, self.binary, pull=False) as f:
+            library = NotesLibrary(f.provider)
+            self.addCleanup(library.close)
+            store = PlaylistStore(f.root / 'settings')
+            catalog = store.for_library(library)
+            self.assertFalse(catalog.session_only)
+            record = catalog.add(catalog.create('Confidential reading').id, 'note.md')
+            names = {row['name'] for row in f.provider.list('.noteslibrary/playlists')}
+            self.assertEqual(names, {record.id + '.json'})
+            stored = b''.join(p.read_bytes() for p in f.item.data.rglob('*') if p.is_file())
+            self.assertNotIn(b'Confidential reading', stored)
+            self.assertNotIn(record.id.encode(), stored, 'File names are encrypted too')
+            self.assertFalse((f.root / 'settings').exists(), 'Nothing is kept in app storage')
+            reopened = store.for_library(NotesLibrary(f.provider))
+            self.assertEqual([(row.name, row.entries) for row in reopened.list()],
+                             [('Confidential reading', record.entries)])

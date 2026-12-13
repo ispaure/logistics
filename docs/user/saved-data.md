@@ -52,10 +52,10 @@ On desktop, open **Settings → Saved data & caches**:
   starts; encrypted data is sorted when you next open those documents or browse
   that connection. Select the row to delete what is left.
 - **Reading history for every location** clears all saved positions, all recent
-  files or all favourites at once, migrates protected history after a password change, and manages
-  Notes Library playlists. See [reader history and saved positions](reader-history.md).
+  files or all favourites at once, migrates protected history after a password change. See [reader history and saved positions](reader-history.md).
 - **Delete all saved data…** removes graphs, the file index, saved positions and
-  recent files. Settings, bookmarks, favourites, playlists and credentials are kept.
+  recent files. Settings, bookmarks, favourites and credentials are kept. Notes Library
+  playlists are saved in their libraries, not here.
 
 On mobile, open **Settings → Reset → Saved data & caches** and tap a location to
 open its page of switches and **Delete…**. Besides graphs, history and lists, a
@@ -65,8 +65,8 @@ plain listings; a LocalCrypt connection keeps its own, encrypted with its
 password, so their names never reach the plain listings. Unlocking a connection sorts its data from earlier versions
 to it straight away. The main page holds the actions for
 every location: clearing saved positions and recent files, **Delete all
-graphs…**, session-only lists, data from earlier versions, the playlist
-controls and **Delete all saved data…**.
+graphs…**, session-only lists, data from earlier versions and **Delete all saved
+data…**.
 
 Open readers of a location you clear stop saving their old position; reopen them
 to start again.

@@ -851,7 +851,11 @@ class NotesLibraryTests(unittest.TestCase):
         from mobile.notes_discovery import find_libraries
         (self.root / 'One/Two').mkdir(parents=True)
         (self.root / 'One/Two/.noteslibrary').touch()
-        (self.root / 'WrongType/.noteslibrary').mkdir(parents=True)
+        # .noteslibrary is a marker file in older libraries and a settings folder
+        # (playlists) in newer ones; .obsidian only counts as a folder.
+        (self.root / 'Settings/.noteslibrary').mkdir(parents=True)
+        (self.root / 'WrongType').mkdir()
+        (self.root / 'WrongType/.obsidian').touch()
         (self.root / 'One/Two/TooDeep/.obsidian').mkdir(parents=True)
         (self.root / 'Other/Two/Three/.obsidian').mkdir(parents=True)
         (self.root / '.hidden/.obsidian').mkdir(parents=True)
@@ -861,6 +865,7 @@ class NotesLibraryTests(unittest.TestCase):
             found = find_libraries(provider)
         self.assertIn('Vault', found)
         self.assertIn('One/Two', found)
+        self.assertIn('Settings', found)
         self.assertNotIn('One/Two/TooDeep', found)
         self.assertNotIn('WrongType', found)
         self.assertNotIn('.hidden', found)

@@ -39,8 +39,7 @@ controls clear application history, not filesystem backups or external snapshots
 
 ## Notes Library playlists
 
-The same Settings pages include **Notes Library playlists**. **Delete a playlist…**
-removes a chosen playlist and its saved playback position after confirmation.
-Unlock protected storage to see its playlists. **Clear locked playlists…** removes
-encrypted playlist records whose credentials are locked or unreadable, while
-keeping currently readable playlists. Both actions keep source notes.
+Playlists are not reading history: each is saved inside its library, in the
+library's `.noteslibrary/playlists` folder, so it moves, syncs and is encrypted
+with the library. Delete a playlist from **Playlist actions** in its library. See
+[Notes Library playlists](../features/notes_library/user/user.md#playlists).

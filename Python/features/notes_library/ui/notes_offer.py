@@ -70,7 +70,7 @@ class NotesFolderOffer(qt.QWidget):
         # The local browser already stats paths during navigation. Avoid a
         # worker/listing for ordinary folders; provider paths must stay decoded.
         if (not self.enabled or location == self.accepted or (provider is not None and not local_library(provider))
-                or (provider is None and not ((location / LIBRARY_MARKER).is_file()
+                or (provider is None and not ((location / LIBRARY_MARKER).exists()
                                               or (location / '.obsidian').is_dir()))):
             self.resume = None
             self.progress.request_cancel()

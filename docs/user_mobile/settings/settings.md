@@ -189,8 +189,7 @@ reading positions, bookmarks, recent files, favourites and folder listings
 (encrypted for LocalCrypt), with switches and **Delete…**. No password is needed, even for a
 locked location.
 The main page holds the actions for every location: clearing saved positions,
-recent files and favourites, **Delete all graphs…**, session-only lists, the playlist controls
-and **Delete all saved data…**. With **Workspaces → Show Legacy** on, legacy
+recent files and favourites, **Delete all graphs…**, session-only lists and **Delete all saved data…**. With **Workspaces → Show Legacy** on, legacy
 connections are listed and **From earlier versions** appears while encrypted
 data saved by an earlier version is not sorted by location yet. Unlocking a
 connection, or opening Saved data, sorts it for every connection that is unlocked
@@ -248,10 +247,6 @@ Open **Settings → Reset** and choose the scope to clear.
   positions or recent-file lists, for one location or all of them. Files are kept.
   See [saved data and caches](../../user/saved-data.md) and
   [reader history](../../user/reader-history.md).
-- On that page, **Notes Library playlists** offers **Delete a playlist…** for a chosen playlist
-  and its saved playback position. Unlock protected storage to list its playlists.
-  **Clear locked playlists…** removes records whose credentials are locked or
-  unreadable. Both keep source notes; clearing locked records keeps readable playlists.
 - **Cached documents** opens a review of legacy imports. Tap a copy to clear it
   on its own. **Clear redundant
   copies…** removes verified duplicates and their import reading records. It

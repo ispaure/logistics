@@ -198,11 +198,26 @@ Desktop and mobile `playlist_panel.py` keep playlist commands in a top icon tool
 
 `dataview.py` discovers top-level fences and brokers bounded read-only requests. `dataview_script.py` implements an independent API subset in a disposable worker without network or writes. Trust defaults on. Generated content stays outside source/save baselines. Navigation retires workers. `test_text_editor_dataview.py` checks Chromium execution and source preservation. [Supported script surface](../user/user.md#json-data-views-in-notes-library)
 
-`playlists.py` scopes stable entry IDs and positions to provider identity and library root. Credential-bound buckets are encrypted, with session memory for providers without a persistent key. Preserve unreadable buckets for recovery. Remove/repair stops an active entry. Locked continuation uses bounded prepared passages, a generic title and zero provider reads. Unlock and press Play to resume after exhaustion. `test_playlist_speech.py` checks locked seeking.
+`playlists.py` saves each playlist, with its playback checkpoint, as
+`.noteslibrary/playlists/<id>.json` inside the library, through the library's own
+provider (`DocumentResource.publish` with the read revision, `delete_document_tree`).
+Entry paths are stored relative to the library root, so playlists follow the library
+when it is moved, synced or copied, and a LocalCrypt library encrypts them, names
+included, like its notes. Nothing is kept in app storage. `.noteslibrary` is the
+library's settings folder: older libraries have an empty `.noteslibrary` marker file,
+which the first save replaces with the folder, and an Obsidian vault without a marker
+gains the folder; `.obsidian` is never read or changed. A marker file with content is
+left alone and the save fails. Library detection (`vault_root`, `notes_offer`,
+`mobile_layout`) accepts the marker as a file or a folder. A library whose provider
+lacks create, rename, delete or replace keeps **This session** playlists in memory
+until its access ends. Damaged files are skipped and kept. Remove/repair stops an
+active entry. Locked continuation uses bounded prepared passages, a generic title and
+zero provider reads. Unlock and press Play to resume after exhaustion.
+`test_notes_playlists.py` covers the folder, the marker, moving, `.obsidian`,
+read-only libraries and the legacy cleanup; `test_local_crypt_storage.py` checks that
+a LocalCrypt playlist is encrypted; `test_playlist_speech.py` checks locked seeking.
 
-Desktop `desktop/settings/playlists.py` and mobile `mobile/settings/playlists.py`
-use the same store for confirmed deletion across libraries and clearing locked
-records. Both refresh unlocked credentials before deleting and keep source notes.
-`test_notes_library_settings.py` covers cancellation, duplicate names, session-only
-queues and credentials changing during confirmation; `test_settings_ui.py` covers
-the mobile actions and privacy dismissal.
+Earlier versions kept playlists in app storage (`NotesPlaylists`); none were in use,
+so `LocationCache.migrate` deletes that folder at launch (`retire_app_playlists`)
+instead of moving it. Playlists are not cache, so Saved data has no playlist actions;
+a playlist is deleted from its library's **Playlist actions** menu.

@@ -140,7 +140,8 @@ def vault_root(provider, directory, rows):
     directory = provider.relative(directory)
     marker = posixpath.join(directory, LIBRARY_MARKER)
     obsidian = posixpath.join(directory, '.obsidian')
-    if any(row['path'] == (obsidian if row['directory'] else marker) for row in rows):
+    # .noteslibrary is a marker file in older libraries and a settings folder in newer ones.
+    if any(row['path'] == marker or (row['directory'] and row['path'] == obsidian) for row in rows):
         return directory
     return None
 

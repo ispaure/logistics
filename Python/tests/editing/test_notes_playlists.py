@@ -1,4 +1,4 @@
-"""Playlist references, independently restored checkpoints and secure lifetime."""
+"""Playlists live in their library's .noteslibrary folder and restore their checkpoints."""
 
 # AUTHORSHIP INFORMATION
 
@@ -9,20 +9,22 @@ __maintainer__ = "Marc-André Voyer"
 __email__ = "marcandre.voyer@gmail.com"
 __status__ = "Production"
 
+import json
+import shutil
 import tempfile
 import unittest
+from dataclasses import replace
 from pathlib import Path
 from time import time_ns
 from unittest.mock import Mock, patch
 
-import pyzipper
 from commonUtils.runtime.resources.local import LocalFiles
+from commonUtils.runtime.resources.provider import ResourceCapabilities
 from commonUtils.testing.stages import TestStage
 
-from features.notes_library.notes import NotesLibrary
+from features.notes_library.notes import NotesLibrary, vault_root
 from features.notes_library.playlist_queue import PlaylistQueue
 from features.notes_library.playlists import PlaylistStore
-from services.documents.credential_state import DesktopCredentialCipher
 
 TEST_STAGE = TestStage.REGRESSION
 
@@ -31,13 +33,20 @@ class PlaylistTests(unittest.TestCase):
     def setUp(self):
         temporary = tempfile.TemporaryDirectory()
         self.addCleanup(temporary.cleanup)
-        root = Path(temporary.name)
-        self.notes = root / 'notes'
+        self.base = Path(temporary.name)
+        self.notes = self.base / 'notes'
         self.notes.mkdir()
-        self.store = PlaylistStore(root / 'settings')
-        self.library = NotesLibrary(LocalFiles(self.notes))
+        self.store = PlaylistStore(self.base / 'settings')
+        self.library = self.open(self.notes)
         self.catalog = self.store.for_library(self.library)
-        self.addCleanup(self.library.close)
+
+    def open(self, folder, provider=None):
+        library = NotesLibrary(provider or LocalFiles(folder))
+        self.addCleanup(library.close)
+        return library
+
+    def saved(self, folder=None):
+        return sorted((folder or self.notes).glob('.noteslibrary/playlists/*.json'))
 
     def test_folder_note_action_resolves_only_its_same_named_markdown(self):
         (self.notes / 'Topic').mkdir()
@@ -64,58 +73,109 @@ class PlaylistTests(unittest.TestCase):
         self.catalog.checkpoint(second.id, b, 24, 'b' * 64, time_ns())
         self.catalog.move(first.id, a.id, 1)
 
-        reopened = PlaylistStore(self.store.root.parent).for_library(NotesLibrary(LocalFiles(self.notes)))
+        reopened = PlaylistStore(self.store.root).for_library(self.open(self.notes))
         self.assertEqual([(r.name, r.active_id, r.position) for r in reopened.list()],
                          [('First', a.id, 35), ('Second', b.id, 24)])
         self.assertEqual(reopened.get(first.id).entries, (other, a))
         self.catalog.remove(first.id, a.id)
         self.assertEqual(reopened.get(first.id).active_id, other.id)
         self.assertEqual(reopened.get(first.id).position, 0)
-        self.store.delete_record(reopened.get(second.id))
+        record = reopened.get(second.id)
+        reopened.delete(second.id)
+        self.assertFalse(self.catalog.still_saved(record))
         self.catalog.checkpoint(second.id, b, 45, 'b' * 64, time_ns())
-        self.assertIsNone(reopened.get(second.id))
+        self.assertIsNone(reopened.get(second.id), 'A checkpoint never recreates a deleted playlist')
 
-    def test_encrypted_resume_locked_clear_and_memory_without_a_zip_key(self):
+    def test_saved_as_one_file_each_in_the_library_settings_folder(self):
+        (self.notes / '.noteslibrary').write_bytes(b'')  # The marker file of earlier libraries.
+        (self.notes / 'Folder').mkdir()
+        record = self.catalog.add(self.catalog.create('Morning').id, 'Folder/a.md')
+        self.assertTrue((self.notes / '.noteslibrary').is_dir(), 'The empty marker became the settings folder')
+        path, = self.saved()
+        self.assertEqual(path.name, record.id + '.json')
+        saved = json.loads(path.read_text())
+        self.assertEqual((saved['name'], saved['entries'][0]['path']), ('Morning', 'Folder/a.md'))
+        # Still recognised as a library, and its settings folder is not a note.
+        rows = [self.library.provider.entry('.noteslibrary')]
+        self.assertEqual(vault_root(self.library.provider, '', rows), '')
+        self.assertNotIn('.noteslibrary', [row['name'] for row in self.library.folders('')])
+
+    def test_a_library_inside_a_folder_saves_paths_from_its_own_root(self):
+        (self.base / 'outer').mkdir()
+        shutil.move(self.notes, self.base / 'outer' / 'notes')
+        provider = LocalFiles(self.base / 'outer')
+        library = NotesLibrary(provider, root='notes')
+        self.addCleanup(library.close)
+        catalog = self.store.for_library(library)
+        record = catalog.add(catalog.create('Nested').id, 'notes/a.md')
+        self.assertEqual(record.entries[0].path, 'notes/a.md')
+        path, = self.saved(self.base / 'outer' / 'notes')
+        self.assertEqual(json.loads(path.read_text())['entries'][0]['path'], 'a.md')
+
+    def test_playlists_follow_the_library_when_it_moves(self):
+        record = self.catalog.add(self.catalog.create('Travel').id, 'a.md')
+        moved = self.base / 'elsewhere'
+        shutil.move(self.notes, moved)
+        catalog = self.store.for_library(self.open(moved))
+        self.assertEqual([(row.name, [entry.path for entry in row.entries]) for row in catalog.list()],
+                         [('Travel', ['a.md'])])
+        self.assertEqual(catalog.get(record.id).entries, record.entries)
+
+    def test_an_obsidian_vault_gains_a_settings_folder_and_its_obsidian_folder_is_untouched(self):
+        obsidian = self.notes / '.obsidian'
+        obsidian.mkdir()
+        (obsidian / 'app.json').write_text('{"theme": "dark"}')
+        before = sorted((path.relative_to(obsidian).as_posix(), path.read_bytes())
+                        for path in obsidian.rglob('*') if path.is_file())
+        self.catalog.create('Vault list')
+        self.assertEqual(len(self.saved()), 1)
+        after = sorted((path.relative_to(obsidian).as_posix(), path.read_bytes())
+                       for path in obsidian.rglob('*') if path.is_file())
+        self.assertEqual(after, before)
+
+    def test_a_marker_file_with_content_is_kept_and_nothing_is_saved(self):
+        (self.notes / '.noteslibrary').write_text('keep me')
+        with self.assertRaises(ValueError):
+            self.catalog.create('Blocked')
+        self.assertEqual((self.notes / '.noteslibrary').read_text(), 'keep me')
+
+    def test_a_read_only_library_keeps_playlists_for_this_session(self):
         provider = LocalFiles(self.notes)
-        provider.private = True
+        provider.capabilities = ResourceCapabilities()
         revoked = Mock(return_value=False)
-        cipher = DesktopCredentialCipher(provider)
-        key = lambda: ('a' * 64, bytearray(b'correct password'))
-        credential = Mock(side_effect=key)
-        with patch('features.notes_library.playlists._credential_revocation', return_value=revoked), \
-                patch('services.documents.progress_identity.credential_authority', return_value='fixture'), \
-                patch.object(DesktopCredentialCipher, 'credentials', side_effect=credential):
-            catalog = self.store.for_library(NotesLibrary(provider))
-            protected = catalog.create('Secret playlist')
-            entry = catalog.add(protected.id, 'private.md').entries[0]
-            catalog.checkpoint(protected.id, entry, 17, 'a' * 64, time_ns())
-            path = self.store.root / ('a' * 64 + '.zip')
-            original = path.read_bytes()
-            self.assertNotIn(b'Secret playlist', original)
-            self.assertNotIn(b'private.md', original)
-            with pyzipper.AESZipFile(path) as archive:
-                archive.setpassword(b'correct password')
-                self.assertIn(b'Secret playlist', archive.read('state.json'))
-
-            credential.side_effect = PermissionError
-            self.assertFalse(catalog.list())
-            self.assertEqual(self.store.locked_count(), 1)
-            memory = catalog.create('This session')
-            self.assertTrue(memory.session_only)
-            self.assertEqual(path.read_bytes(), original)
-            self.assertFalse((self.store.root / 'local.json').exists())
+        with patch('features.notes_library.playlists._credential_revocation', return_value=revoked):
+            catalog = self.store.for_library(self.open(self.notes, provider))
+            self.assertTrue(catalog.session_only)
+            record = catalog.add(catalog.create('This session').id, 'a.md')
+            self.assertTrue(record.session_only)
+            self.assertEqual([row.id for row in catalog.list()], [record.id])
+            self.assertFalse((self.notes / '.noteslibrary').exists())
             revoked.return_value = True
-            self.assertFalse(self.store.all())
-
-            credential.side_effect = key
+            with self.assertRaises(PermissionError):
+                catalog.list()
             revoked.return_value = False
-            restored = self.store.for_library(NotesLibrary(provider)).get(protected.id)
-            self.assertEqual((restored.active_id, restored.position), (entry.id, 17))
-            self.assertEqual(self.store.locked_count(ciphers=(cipher,)), 0)
-            self.store.clear_locked()
-            self.assertFalse(path.exists())
-            catalog.checkpoint(protected.id, entry, 34, 'a' * 64, time_ns())
-            self.assertFalse(path.exists())
+            self.assertEqual(catalog.list(), (), 'Session playlists end with their access')
+
+    def test_damaged_files_are_skipped_and_kept(self):
+        good = self.catalog.create('Good')
+        broken = self.notes / '.noteslibrary' / 'playlists' / ('f' * 32 + '.json')
+        broken.write_text('{not json')
+        self.assertEqual([row.id for row in self.catalog.list()], [good.id])
+        self.assertTrue(broken.exists())
+        tampered = self.saved()[-1] if self.saved()[-1] != broken else self.saved()[0]
+        data = json.loads(tampered.read_text())
+        data['entries'] = [dict(id='a' * 32, path='../outside.md')]
+        tampered.write_text(json.dumps(data))
+        self.assertEqual(self.catalog.list(), (), 'Paths outside the library are refused')
+
+    def test_launch_migration_removes_app_storage_playlists(self):
+        from services.location_cache.manager import retire_app_playlists
+        legacy = self.base / 'settings' / 'NotesPlaylists'
+        legacy.mkdir(parents=True)
+        (legacy / 'local.json').write_text('{}')
+        self.assertTrue(retire_app_playlists(self.base / 'settings'))
+        self.assertFalse(legacy.exists())
+        self.assertFalse(retire_app_playlists(self.base / 'settings'))
 
     def test_sequence_carries_both_directions_and_skips_empty_markdown(self):
         record = self.catalog.create('Walk')

@@ -147,7 +147,7 @@ def _plan(private_root, base, phone, *, old_copies):
 
     def library(folder):
         marker, obsidian = folder / LIBRARY_MARKER, folder / '.obsidian'
-        return ((marker.is_file() and not marker.is_symlink())
+        return ((marker.exists() and not marker.is_symlink())
                 or (obsidian.is_dir() and not obsidian.is_symlink()))
 
     if received.exists():
@@ -163,7 +163,7 @@ def _plan(private_root, base, phone, *, old_copies):
             for child in sorted(legacy.iterdir()):
                 if child.name.casefold() not in mapped and not child.is_symlink() and (
                     child.is_file() and not child.name.startswith('.') or
-                    child.is_dir() and (child / LIBRARY_MARKER).is_file() and not (child / LIBRARY_MARKER).is_symlink()
+                    child.is_dir() and (child / LIBRARY_MARKER).exists() and not (child / LIBRARY_MARKER).is_symlink()
                 ):
                     plan_child(child, 'local')
         moves[old_copies] = dict(to=COPIES, stat=_stat(legacy))

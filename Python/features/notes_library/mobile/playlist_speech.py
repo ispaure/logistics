@@ -457,7 +457,7 @@ class PlaylistSpeech:
     def edited(self):
         if self.panel is None or self.queue.record is None:
             return
-        if not self.catalog.has_protected_bucket(self.queue.record):
+        if not self.catalog.still_saved(self.queue.record):
             self._retire_panel()
             self.changed()
         elif self.can_read():
