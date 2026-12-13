@@ -16,6 +16,7 @@ import json
 import re
 import stat
 from commonUtils.ui import pyside as qt
+from commonUtils.ui.settings.forms import settings_form
 from commonUtils.ui.appearance.status_line import StatusLine
 from commonUtils.ui.tasks.operation_progress import OperationProgress
 from commonUtils.ui.file_browser.controls import navigation_button
@@ -213,7 +214,7 @@ class BulkRenameWidget(qt.QWidget):
         scope_button.setPopupMode(qt.QToolButton.ToolButtonPopupMode.InstantPopup)
         scope_menu = qt.QMenu(scope_button)
         scope_widget = qt.QWidget(scope_menu)
-        scope_layout = qt.QFormLayout(scope_widget)
+        scope_layout = settings_form(scope_widget)
         for control in (self.include_files, self.include_folders, self.include_hidden, self.recursive):
             scope_layout.addRow(control)
         scope_layout.addRow('Depth', self.depth)

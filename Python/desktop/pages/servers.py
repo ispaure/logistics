@@ -13,6 +13,7 @@ __status__ = "Production"
 
 from commonUtils.ui.appearance.typography import point_size, setting_size
 from commonUtils.ui import pyside
+from commonUtils.ui.settings.forms import settings_form
 
 from features.application import registry
 from features.contributions import UIAction
@@ -223,7 +224,7 @@ class ServersPage(pyside.QWidget):
         provider = registered.contribution
 
         group = pyside.QGroupBox('Server')
-        layout = pyside.QFormLayout(group)
+        layout = settings_form(group)
 
         provider_label = pyside.QLabel(provider.name)
         provider_label.setTextFormat(pyside.Qt.TextFormat.PlainText)

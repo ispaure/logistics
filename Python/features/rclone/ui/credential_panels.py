@@ -10,6 +10,7 @@ __email__ = "marcandre.voyer@gmail.com"
 __status__ = "Production"
 
 from commonUtils.ui import pyside
+from commonUtils.ui.settings.forms import settings_form, GROW
 from commonUtils.ui.appearance.typography import point_size, setting_size
 
 
@@ -92,12 +93,9 @@ class CredentialPanels:
         name_font.setBold(True)
         self.package_name.setFont(name_font)
 
-        package_form = pyside.QFormLayout()
-        package_form.setFieldGrowthPolicy(
-            pyside.QFormLayout.FieldGrowthPolicy.AllNonFixedFieldsGrow
-        )
+        package_form = settings_form(fields=GROW)
         self.package_details = pyside.QWidget()
-        detail_form = pyside.QFormLayout(self.package_details)
+        detail_form = settings_form(self.package_details)
         detail_form.setContentsMargins(0, 0, 0, 0)
         detail_form.addRow('Import folder:', self.package_directory)
         detail_form.addRow('ZIP:', self.package_path)
@@ -129,7 +127,7 @@ class CredentialPanels:
         global_layout = pyside.QVBoxLayout(global_group)
         global_layout.setSpacing(10)
 
-        config_form = pyside.QFormLayout()
+        config_form = settings_form()
         config_form.addRow('Folder:', self.config_directory)
 
         clear_help = pyside.QLabel(

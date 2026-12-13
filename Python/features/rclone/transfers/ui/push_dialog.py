@@ -16,6 +16,7 @@ from pathlib import Path
 
 from commonUtils import ui
 from commonUtils.ui import pyside
+from commonUtils.ui.settings.forms import settings_form
 
 from features.rclone import actions
 from models.folder_entry import FolderEntry
@@ -153,7 +154,7 @@ class RclonePushDialog(pyside.QDialog):
 
     def _create_result_group(self):
         group = pyside.QGroupBox('Resulting Sync')
-        layout = pyside.QFormLayout(group)
+        layout = settings_form(group)
 
         layout.addRow('Local source:', self.result_source)
         layout.addRow('Remote destination:', self.result_destination)

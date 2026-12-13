@@ -11,6 +11,7 @@ __status__ = "Production"
 
 from commonUtils.filesystem.rename import RenameRules
 from commonUtils.ui import pyside as qt
+from commonUtils.ui.settings.forms import settings_form
 
 
 class RenameRuleControls(qt.QWidget):
@@ -63,7 +64,7 @@ class RenameRuleControls(qt.QWidget):
         ]
         for index, (title, fields) in enumerate(sections):
             box = qt.QGroupBox(title)
-            form = qt.QFormLayout(box)
+            form = settings_form(box)
             form.setContentsMargins(6, 4, 6, 4)
             form.setVerticalSpacing(3)
             form.setHorizontalSpacing(6)

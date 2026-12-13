@@ -10,6 +10,7 @@ __email__ = "marcandre.voyer@gmail.com"
 __status__ = "Production"
 
 from commonUtils.ui import pyside as qt
+from commonUtils.ui.settings.forms import settings_form
 from ..notebook import DESKTOP_MAX_ARCHIVE, Notebook
 from ..templates import CATALOG, FORMATS, TEMPLATE_NOTICE, TemplatePDF, catalog_artwork, description, preview_svg
 
@@ -20,7 +21,7 @@ class NotebookSetup(qt.QDialog):
         self.setWindowTitle('New notebook')
         self.setMinimumWidth(390)
         layout = qt.QVBoxLayout(self)
-        form = qt.QFormLayout()
+        form = settings_form()
         self.name = qt.QLineEdit(name)
         self.name.setMaxLength(120)
         self.name.setReadOnly(fixed_name)

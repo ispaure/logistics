@@ -16,6 +16,7 @@ from pathlib import Path
 
 from commonUtils import ui
 from commonUtils.ui import pyside
+from commonUtils.ui.settings.forms import settings_form
 from commonUtils.ui.tasks.operation_progress import OperationProgress
 
 from features.application import registry
@@ -90,7 +91,7 @@ class YouTubeDownloaderDialog(pyside.QDialog):
 
     def _create_configuration_group(self):
         group = pyside.QGroupBox('Configuration')
-        layout = pyside.QFormLayout(group)
+        layout = settings_form(group)
 
         folder_label = self._selectable_label(str(self.folder.path))
         config_label = self._selectable_label(str(self.config_path))

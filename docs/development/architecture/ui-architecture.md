@@ -117,7 +117,9 @@ managed `rclone-transfer` probe checks WebView layout at larger text sizes.
    `preferences.py`, and register new mobile files in the owning source manifest.
 3. Add desktop application panels in `desktop/settings/` and wire `SettingsPage`.
    Feature panels use [SettingsContribution](extension-points.md#feature-settings).
-   Preserve scope, close vetoes and the `CommonUtilsPanel` alias.
+   Preserve scope, close vetoes and the `CommonUtilsPanel` alias. Lay out
+   labelled rows with commonUtils `ui/settings/forms.py:settings_form`, not a
+   bare `QFormLayout`; store-backed panels use `LayeredSettingsEditor`.
 4. Run `python3 dev.py test mobile 'test_settings*.py'`,
    `python3 dev.py test desktop test_settings_page.py` or
    `python3 dev.py test desktop test_mobile_packaging.py` for the affected panel

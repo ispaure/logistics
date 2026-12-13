@@ -13,6 +13,7 @@ from pathlib import Path
 from configparser import Error as ConfigError
 
 from commonUtils.ui import pyside as qt
+from commonUtils.ui.settings.forms import settings_form
 from commonUtils.runtime.operations import check_cancelled
 from commonUtils.ui.tasks.operation_progress import OperationProgress
 from features.blender.addons.scanning import inspect_addons, scan_preset
@@ -434,7 +435,7 @@ class BlenderPage(qt.QWidget, PresetAddonPresentation):
     def _preset_details(self):
         dialog = qt.QDialog(self)
         dialog.setWindowTitle('New Blender Preset')
-        form = qt.QFormLayout(dialog)
+        form = settings_form(dialog)
         version = qt.QComboBox(dialog)
         version.addItems([release.version for release in self.releases])
         version.setCurrentText(self.version.currentText())

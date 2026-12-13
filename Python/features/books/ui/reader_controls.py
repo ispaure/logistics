@@ -11,6 +11,7 @@ __status__ = "Production"
 
 from commonUtils.ui.appearance.typography import point_size
 from commonUtils.ui import pyside as qt
+from commonUtils.ui.settings.forms import settings_form
 from commonUtils.ui.readers.reader_menus import ReaderMenus
 from commonUtils.ui.readers.reader_chrome import ReaderLabel, ReaderFullscreen, reader_button, READER_MARGINS, READER_SPACING, reading_spin
 from features.books.preferences import THEMES
@@ -96,7 +97,7 @@ def _build_reader_header(page, layout):
 def _build_reading_appearance(page):
     page.appearance = qt.QDialog(page, qt.Qt.WindowType.Popup)
     page.appearance.setWindowTitle('Reading appearance')
-    form = qt.QFormLayout(page.appearance)
+    form = settings_form(page.appearance)
     form.setContentsMargins(16, 16, 16, 16)
     form.setHorizontalSpacing(16)
     form.setVerticalSpacing(12)

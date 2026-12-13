@@ -16,6 +16,7 @@ from pathlib import Path
 
 from commonUtils import ui
 from commonUtils.ui import pyside
+from commonUtils.ui.settings.forms import settings_form
 from commonUtils.ui.tasks.operation_progress import OperationProgress
 
 
@@ -55,7 +56,7 @@ class ToolDialog(pyside.QDialog):
         description_label = pyside.QLabel(description)
         description_label.setWordWrap(True)
 
-        self.form = pyside.QFormLayout()
+        self.form = settings_form()
         self.form.setHorizontalSpacing(12)
         self.form.setVerticalSpacing(10)
 

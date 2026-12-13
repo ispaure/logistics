@@ -11,6 +11,7 @@ __status__ = "Production"
 
 from commonUtils.ui.pyside.passwords import password_field
 from commonUtils.ui import pyside as qt
+from commonUtils.ui.settings.forms import settings_form
 from commonUtils.ui.appearance.status_line import StatusFooter
 from .composer import Composer, SamplingSpin
 from .conversation_view import ConversationView
@@ -110,7 +111,7 @@ def _build_sidebar(page, splitter):
 
 def _build_session_controls(page, body):
     page.connection_box = qt.QWidget()
-    connection = qt.QFormLayout(page.connection_box)
+    connection = settings_form(page.connection_box)
     connection.setContentsMargins(0, 0, 0, 0)
     row = qt.QHBoxLayout()
     page.profile = qt.QComboBox()
@@ -159,7 +160,7 @@ def _build_session_controls(page, body):
     options.addWidget(page.auth_toggle)
     body.addLayout(options)
     page.settings_box = qt.QWidget()
-    settings = qt.QFormLayout(page.settings_box)
+    settings = settings_form(page.settings_box)
     page.temperature = SamplingSpin()
     page.temperature.setRange(-1, 2)
     page.temperature.setSingleStep(.1)

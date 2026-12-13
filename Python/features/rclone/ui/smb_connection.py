@@ -10,6 +10,7 @@ __email__ = "marcandre.voyer@gmail.com"
 __status__ = "Production"
 
 from commonUtils.ui import pyside as qt
+from commonUtils.ui.settings.forms import settings_form
 from commonUtils.ui.pyside.passwords import password_field
 from commonUtils.ui.tasks.operation_progress import OperationProgress
 from features.rclone.credential_loading import CredentialContext
@@ -32,7 +33,7 @@ class ServerConnectionDialog(qt.QDialog):
         layout.addWidget(title)
         self.fields = qt.QWidget(self)
         layout.addWidget(self.fields)
-        form = qt.QFormLayout(self.fields)
+        form = settings_form(self.fields)
 
         if not self.saved:
             self.host = qt.QLineEdit(placeholderText='Hostname or IP address')

@@ -12,6 +12,7 @@ __status__ = "Production"
 from pathlib import Path
 
 from commonUtils.ui import pyside as qt
+from commonUtils.ui.settings.forms import settings_form, NATURAL
 from commonUtils.ui.appearance.typography import point_size, setting_size
 
 
@@ -177,8 +178,7 @@ class RemarkablePanel(qt.QWidget):
                     'The tablet Logistics connects to over SSH. Over USB the tablet is at 10.11.99.1. '
                     'For Wi-Fi, enter the IP address shown under the tablet’s Settings › Help › Copyrights and licenses. '
                     'OpenSSH handles keys and password prompts, so no password is stored here.')
-        form = qt.QFormLayout()
-        form.setFieldGrowthPolicy(qt.QFormLayout.FieldGrowthPolicy.FieldsStayAtSizeHint)
+        form = settings_form(fields=NATURAL)
         self.address = qt.QLineEdit()
         self.address.setMinimumWidth(260)
         self.address.setAccessibleName('Tablet address')

@@ -10,6 +10,7 @@ __email__ = "marcandre.voyer@gmail.com"
 __status__ = "Production"
 
 from commonUtils.ui import pyside as qt
+from commonUtils.ui.settings.forms import settings_form
 from features.ide.ui.project_interpreter import ProjectInterpreter
 from features.ide.ui.project_structure import ProjectStructure
 
@@ -21,7 +22,7 @@ class ProjectSettings(qt.QDialog):
         self.resize(880, 610)
         layout = qt.QVBoxLayout(self)
 
-        general = qt.QFormLayout()
+        general = settings_form()
         self.name = qt.QLineEdit(project.name)
         general.addRow('Display name', self.name)
         self.column_guide = qt.QSpinBox()

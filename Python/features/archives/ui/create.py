@@ -11,6 +11,7 @@ __status__ = "Production"
 
 from pathlib import Path
 from commonUtils.ui import pyside as qt
+from commonUtils.ui.settings.forms import settings_form
 from services.documents.ui.password_prompt import confirmed_password
 
 
@@ -52,7 +53,7 @@ class NewArchiveDialog(qt.QDialog):
         browse = qt.QPushButton('Browse…')
         browse.clicked.connect(self._destination)
         destination_row.addWidget(browse)
-        form = qt.QFormLayout()
+        form = settings_form()
         form.addRow('Format', self.format)
         form.addRow('ZIP compression', self.level)
         form.addRow('Destination', destination_row)

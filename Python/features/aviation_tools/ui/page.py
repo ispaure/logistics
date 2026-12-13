@@ -12,9 +12,10 @@ __status__ = "Production"
 import math
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
-    QWidget, QVBoxLayout, QFormLayout, QLineEdit, QComboBox, QPushButton,
+    QWidget, QVBoxLayout, QLineEdit, QComboBox, QPushButton,
     QLabel, QDialog, QGridLayout,
 )
+from commonUtils.ui.settings.forms import settings_form
 from ..mathUtils import flightUtils as flight
 from ..plane import planeUtils
 from ..location import locationUtils
@@ -43,7 +44,7 @@ class Calculator(QWidget):
         description_label = QLabel(description)
         description_label.setWordWrap(True)
         layout.addWidget(description_label)
-        form = QFormLayout()
+        form = settings_form()
         for key, label, default, converter in fields:
             if isinstance(default, tuple):
                 widget = QComboBox()

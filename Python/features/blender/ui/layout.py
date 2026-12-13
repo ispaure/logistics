@@ -10,6 +10,7 @@ __email__ = "marcandre.voyer@gmail.com"
 __status__ = "Production"
 
 from commonUtils.ui import pyside as qt
+from commonUtils.ui.settings.forms import settings_form
 from commonUtils.ui.appearance.typography import point_size, setting_size
 from commonUtils.ui.appearance.status_line import StatusLine
 
@@ -114,7 +115,7 @@ def _build_configuration_controls(page, settings_mode, manage_layout):
     page.controls = qt.QWidget()
     controls = qt.QVBoxLayout(page.controls)
     controls.setContentsMargins(0, 0, 0, 0)
-    selection = qt.QFormLayout()
+    selection = settings_form()
     page.version = qt.QComboBox()
     page.preset = qt.QComboBox()
     page.preset_version_label = qt.QLabel()

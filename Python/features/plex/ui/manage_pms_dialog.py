@@ -17,6 +17,7 @@ from pathlib import Path
 from commonUtils import ui
 from commonUtils.runtime.platform import OS, get_os
 from commonUtils.ui import pyside
+from commonUtils.ui.settings.forms import settings_form
 
 from features.plex import actions, detection
 from features.plex.package_publication import PackageRecoveryRequired
@@ -88,7 +89,7 @@ class PlexManagePMSDialog(pyside.QDialog):
         layout = pyside.QVBoxLayout(group)
         layout.setSpacing(10)
 
-        form = pyside.QFormLayout()
+        form = settings_form()
 
         pms_path = str(self.pms_data_path) if self.pms_data_path is not None else 'Unavailable'
         local_package_path = str(self.local_pmsdata.path)

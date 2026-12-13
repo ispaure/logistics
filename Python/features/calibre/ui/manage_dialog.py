@@ -14,6 +14,7 @@ __status__ = "Production"
 from commonUtils.ui.appearance.typography import point_size, setting_size
 from commonUtils import ui
 from commonUtils.ui import pyside
+from commonUtils.ui.settings.forms import settings_form
 
 from features.calibre import actions
 from models.local_folder import LocalFolder
@@ -114,7 +115,7 @@ class CalibreManageDialog(pyside.QDialog):
         self.library_name.setFont(name_font)
 
         path_group = pyside.QGroupBox('Library')
-        path_layout = pyside.QFormLayout(path_group)
+        path_layout = settings_form(path_group)
         path_layout.addRow('Path:', self.library_path)
 
         actions_group = pyside.QGroupBox('Actions')

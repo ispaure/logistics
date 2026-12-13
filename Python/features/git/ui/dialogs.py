@@ -10,6 +10,7 @@ __email__ = "marcandre.voyer@gmail.com"
 __status__ = "Production"
 
 from commonUtils.ui import pyside as qt
+from commonUtils.ui.settings.forms import settings_form
 
 
 class FormDialog(qt.QDialog):
@@ -23,7 +24,7 @@ class FormDialog(qt.QDialog):
             label.setWordWrap(True)
             label.setTextFormat(qt.Qt.TextFormat.PlainText)
             layout.addWidget(label)
-        self.form = qt.QFormLayout()
+        self.form = settings_form()
         if scope is None:
             layout.addLayout(self.form)
         else:

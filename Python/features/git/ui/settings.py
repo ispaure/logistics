@@ -10,6 +10,7 @@ __email__ = "marcandre.voyer@gmail.com"
 __status__ = "Production"
 
 from commonUtils.ui import pyside as qt
+from commonUtils.ui.settings.forms import settings_form
 from .chrome import action_icon
 from .dialogs import FormDialog
 
@@ -112,7 +113,7 @@ class RepositorySettingsDialog(qt.QDialog):
 
     def _security(self):
         layout = self._tab('Security', 'security')
-        form = qt.QFormLayout()
+        form = settings_form()
         layout.addLayout(form)
         effective = self.settings['effective']
         self.signing = qt.QComboBox()
@@ -136,7 +137,7 @@ class RepositorySettingsDialog(qt.QDialog):
         self.inherit_identity = qt.QCheckBox('Use inherited author identity')
         self.inherit_identity.setChecked(all(self.settings['local'][key] is None for key in ('user.name', 'user.email')))
         layout.addWidget(self.inherit_identity)
-        form = qt.QFormLayout()
+        form = settings_form()
         self.author = qt.QLineEdit(self.settings['effective']['user.name'] or '')
         self.email = qt.QLineEdit(self.settings['effective']['user.email'] or '')
         form.addRow('Name', self.author)

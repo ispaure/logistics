@@ -15,6 +15,7 @@ import json
 from pathlib import Path
 import sys
 from commonUtils.ui import pyside as qt
+from commonUtils.ui.settings.forms import settings_form
 from .dialogs import FormDialog
 from ..options import validate_options, validate_account
 
@@ -110,7 +111,7 @@ class GitPreferencesForm(qt.QWidget):
         box = self.page('General')
         self.modify_global = qt.QCheckBox('Allow Logistics to update global Git author identity')
         box.addWidget(self.modify_global)
-        form = qt.QFormLayout()
+        form = settings_form()
         box.addLayout(form)
         self.author = qt.QLineEdit(self.global_identity.get('user.name') or '')
         form.addRow('Full name', self.author)
@@ -242,7 +243,7 @@ class GitPreferencesForm(qt.QWidget):
         self.note(box, 'Selection does not stage files. Commit always uses the index.')
         self.check(box, 'push_after_commit', 'Default to pushing to origin after committing')
         self.check(box, 'fixed_commit_font', 'Use a fixed-width font for commit messages')
-        form = qt.QFormLayout()
+        form = settings_form()
         box.addLayout(form)
         self.number(form, 'commit_guide', 'Message column guide', 20, 200)
         self.note(box, 'Default message template. An explicit repository template or “None” overrides it. Existing drafts are kept.')
@@ -261,7 +262,7 @@ class GitPreferencesForm(qt.QWidget):
 
     def diff(self):
         box = self.page('Diff')
-        form = qt.QFormLayout()
+        form = settings_form()
         box.addLayout(form)
         self.font_button = qt.QPushButton('Shared code font in Logistics Settings…')
         def choose_font():
@@ -304,7 +305,7 @@ class GitPreferencesForm(qt.QWidget):
 
     def git(self):
         box = self.page('Git')
-        form = qt.QFormLayout()
+        form = settings_form()
         box.addLayout(form)
         self.executable = qt.QLineEdit(self.preferences.executable)
         form.addRow('Git executable', self.executable)
@@ -388,7 +389,7 @@ class GitPreferencesForm(qt.QWidget):
 
     def advanced(self):
         box = self.page('Advanced')
-        form = qt.QFormLayout()
+        form = settings_form()
         box.addLayout(form)
         self.check(box, 'keep_backups', 'Keep file backups before discarding changes')
         self.check(box, 'full_output', 'Always show the operation log')

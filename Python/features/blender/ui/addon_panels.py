@@ -13,6 +13,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from commonUtils.ui import pyside as qt
+from commonUtils.ui.settings.forms import settings_form
 from features.blender.addons import bluehole
 from features.blender.addons.library import version_tuple
 from features.blender.addons.ui.page import source_label
@@ -38,7 +39,7 @@ def build_addon_selection(page, controls, manage_layout):
     page.catalog_warning.hide()
     selection_layout.addWidget(page.catalog_warning)
     page.bluehole_group = qt.QGroupBox('Blue Hole')
-    bluehole_form = qt.QFormLayout(page.bluehole_group)
+    bluehole_form = settings_form(page.bluehole_group)
     page.bluehole_enabled = qt.QCheckBox('Enable Blue Hole')
     page.bluehole_source = qt.QComboBox()
     page.bluehole_source.addItems(['GitHub', 'Local'])
