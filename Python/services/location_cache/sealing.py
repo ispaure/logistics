@@ -105,10 +105,14 @@ def keeping_for(provider=None, *, source=None, app=None, client=None, required=F
     return keep
 
 
-def unlocked(app=None):
-    """Sealed keepings for every unlocked session-only credential, one per key."""
+def unlocked(app=None, *, contexts=()):
+    """Sealed keepings for every unlocked session-only credential, one per key.
+
+    Mobile reads the app's credential records; desktop passes its session's
+    credential ``contexts`` (``features.rclone.session.paths()``).
+    """
     found, seen = [], set()
-    for protected in _session_sources(app):
+    for protected in _session_sources(app, contexts):
         keep = keeping(protected, app=app)
         if not keep.sealed:
             continue
@@ -125,11 +129,10 @@ def _mobile_source(source, app):
                            remote=source.get('remote'), identity=source.get('identity'))
 
 
-def _session_sources(app):
+def _session_sources(app, contexts=()):
     from types import SimpleNamespace
     if app is None:
-        from features.rclone import session
-        for context in session.paths():
+        for context in contexts:
             yield SimpleNamespace(context=context)
         return
     client = getattr(app, 'cloud_client', None)

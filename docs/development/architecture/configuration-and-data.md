@@ -238,7 +238,7 @@ never written unsealed. It also decides which sources are session-only:
 `session_only(provider, source=, app=)` (desktop providers say so; on mobile a remote
 without its matching saved connection), and `keeping_for(provider, source=, app=,
 required=)` combines both; `required=True` raises PermissionError instead of answering
-memory-only. `unlocked(app=None)` lists one sealed keeping per unlocked session-only
+memory-only. `unlocked(app=None, contexts=)` lists one sealed keeping per unlocked session-only
 credential. Recent, favourites, download records and password migration ask these.
 `cipher_for(source, app=, client=)` hands a connection's key only to stores that seal
 everything they hold (encrypted reading state, LocalCrypt names, Saved data's sealed-list

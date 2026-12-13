@@ -29,7 +29,8 @@ def catalog(*, recent=False):
 
 def unlocked_ciphers():
     """The key of every unlocked session-only credential (the cache manager decides)."""
-    return [keep.cipher for keep in unlocked()]
+    from features.rclone import session
+    return [keep.cipher for keep in unlocked(contexts=session.paths())]
 
 
 def source_reference(path, provider=None):
