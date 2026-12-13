@@ -175,6 +175,7 @@ def notes_host(app):
         playlist_speech=partial(_playlist_speech, app),
         preferences=lambda: getattr(app, "preferences", None),
         graph_cache=partial(_graph_cache, app),
+        sync_document_bar=partial(_sync_document_bar, app),
         audio_output=lambda: for_app(app),
         folder_browser=folder_browser,
         destination_panel=FolderDestinationPanel,
@@ -222,6 +223,13 @@ def notes_host(app):
         highlight_entry=highlight_entry,
         preview=preview,
     )
+
+
+def _sync_document_bar(app, view):
+    # Redraw the shown document's system bar buttons (UIKit or Android ActionBar).
+    if view in app.routes.body().children:
+        from ..workspace_navigation import sync_reader_toolbar
+        sync_reader_toolbar(app, view)
 
 
 def _choose_pdf_paper(app):

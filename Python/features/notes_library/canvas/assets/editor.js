@@ -37,8 +37,9 @@ const board = window.board = {
         this.trail = options.trail || [];
         // Notebook and PDF cards follow the app-wide paper choice for their type.
         this.paper = {notebook: 'system', pdf: 'system', ...(options.paper || {})};
-        // A board in a library saves itself; Ctrl+S still saves at once.
-        $('save').hidden = !!options.autosaves;
+        // E-ink screens (and reduced motion) get a still loading placeholder.
+        this.stillHost = !!options.still;
+        this.still = this.stillHost || REDUCED_MOTION.matches;
         if (mobile) {
             // Mobile editors finish with a checkmark; desktop keeps the save icon.
             $('save').querySelector('svg').innerHTML = '<path d="M4 10.5l4 4 8-9"/>';
@@ -54,6 +55,9 @@ const board = window.board = {
         }
         $('add').hidden = !writable;
         document.querySelectorAll('.editTool').forEach(el => el.hidden = !writable);
+        // After the edit tools, which Save is one of. The host decides with the shared
+        // save rule (hidden where the library saves the board itself); Ctrl+S still saves.
+        $('save').hidden = !(options.showSave ?? writable);
         document.querySelectorAll('.boardTool').forEach(el => el.hidden = !writable || !this.container);
         fitTools();
         this.fit();
@@ -79,6 +83,8 @@ const board = window.board = {
         for (const key of ['paper', 'surface', 'ink', 'line', 'grid', 'muted', 'accent', 'selection'])
             this.palette[key] = style.getPropertyValue('--' + key).trim();
         this.dark = isDark(this.palette.paper);
+        // Open drawing controls show black and white swapped on dark boards.
+        this.inkTheme?.();
         this.draw();
     },
     draw() {
@@ -91,6 +97,12 @@ const board = window.board = {
             placePlayers();
             placeCardBar();
             placeInPlace();
+            // Cards still waiting for a picture keep their placeholder moving.
+            if (this.loadingInView && !this.still && !this.loadingTick)
+                this.loadingTick = setTimeout(() => {
+                    this.loadingTick = 0;
+                    this.draw();
+                }, LOADING_FRAME);
         });
     },
     geometry(n) {
@@ -170,7 +182,7 @@ const board = window.board = {
         if (isEmbeddedNote(n))
             return {text: this.notes.get(n.file) ?? 'This note is missing from the board.'};
         if (--this.previewBudget < 0)
-            return null;
+            return PREVIEW_QUEUED;
         const embedded = isEmbedded(n);
         const name = n.type === 'group' ? n.background : n.file;
         const subpath = n.type === 'group' ? '' : (n.subpath || '');
@@ -197,8 +209,8 @@ const board = window.board = {
                 {op: 'preview', name, subpath, key, dark};
             this.send(paged ? {...request, page, edge} : request);
         }
-        // Until then, the same page at another size.
-        return this.lastPictures.get(base) || (paged && page ? {text: 'Loading page ' + (page + 1) + '…'} : null);
+        // Until then, the same page at another size, or the loading placeholder.
+        return this.lastPictures.get(base) || PREVIEW_LOADING;
     },
     // An embedded file changed outside the board (an edited notebook): drop its pictures.
     refreshEmbedded(name) {
@@ -232,8 +244,16 @@ const board = window.board = {
             // white paper, inverted on dark paper as notebooks invert a PDF
             // behind their ink. Notebooks arrive already drawn for it.
             const pdf = /\.pdf$/i.test(parts[1] || '');
+            // The card keeps its loading placeholder until the picture decodes.
+            value.loading = true;
             img.onload = () => {
                 value.bitmap = pdf ? paperPage(img, parts[3] === true) : img;
+                delete value.loading;
+                this.draw();
+            };
+            img.onerror = () => {
+                delete value.loading;
+                value.text = 'No preview for this file.';
                 this.draw();
             };
             img.src = value.image;
@@ -991,6 +1011,11 @@ for (const b of document.querySelectorAll('#tools button, #inkPen, #inkSelect, #
         b.title = label || '';
 }
 matchMedia('(prefers-color-scheme:dark)').addEventListener('change', () => board.theme());
+// The trail and notices sit below the drawing options while those show.
+new ResizeObserver(() => {
+    const bar = $('context');
+    $('stage').style.setProperty('--context-space', bar.hidden ? '0px' : bar.offsetHeight + 8 + 'px');
+}).observe($('context'));
 
 // A page picture on paper; dark paper turns white black and black text white.
 function paperPage(img, dark) {

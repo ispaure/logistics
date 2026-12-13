@@ -361,11 +361,15 @@ class DocumentPresentation:
         self.document_stack.currentChanged.connect(self.leave_graph)
         self.document_stack.currentChanged.connect(self.place_navigation)
         self.document_stack.currentChanged.connect(self.commands_changed)
+        self.document_stack.currentChanged.connect(lambda *_: self.refresh_save())
         controls.addStretch()
-        self.save_drawing = qt.QPushButton('Save')
-        self.save_drawing.setVisible(False)
-        self.save_drawing.clicked.connect(lambda: self.canvas.save_document() if self.canvas is not None else None)
-        controls.addWidget(self.save_drawing)
+        # One Save for the document in front (notebooks, Markdown, bases and
+        # Kanban); refresh_save shows it only where the shared rule says so.
+        self.save_button = qt.QPushButton('Save')
+        self.save_button.setVisible(False)
+        self.save_button.clicked.connect(self.save_current_document)
+        controls.addWidget(self.save_button)
+        self.viewer.edit_button.toggled.connect(lambda *_: self.refresh_save())
         self.save_action = qt.QAction('Save document', self)
         self.save_action.setShortcut(qt.QKeySequence.StandardKey.Save)
         self.save_action.triggered.connect(self.save_current_document)
@@ -438,7 +442,7 @@ class DocumentPresentation:
             self.document_controls.insertWidget(0, self.navigation, 1)
         graph = self.graph_page
         if graph is not None and self.document_stack.currentWidget() is graph:
-            self.document_controls.insertWidget(self.document_controls.indexOf(self.save_drawing), graph.controls)
+            self.document_controls.insertWidget(self.document_controls.indexOf(self.save_button), graph.controls)
             graph.controls.show()
 
 
@@ -595,7 +599,8 @@ class DocumentPresentation:
         if self.canvas.busy:
             return False
         if self.canvas.document is not None and self.canvas.document.dirty:
-            if self.canvas.document.can_autosave:
+            from .autosave import autosaves
+            if autosaves(self) and self.canvas.document.can_autosave:
                 self.canvas.save_document()
                 return False
             answer = ask_to_save(self, 'Unsaved document changes', 'Save changes before leaving?')
@@ -624,6 +629,28 @@ class DocumentPresentation:
                 or bool(self.text_document and self.text_document.busy)
                 or any(editor.busy for editor in self.structured_editors.values()))
 
+
+    def refresh_save(self):
+        """Show Save for the document in front by the shared save rule
+        (``autosave.shows_save``): hidden where the library saves it itself.
+        Text and board pages draw their own Save; files and the graph have none."""
+        if getattr(self, 'save_button', None) is None:
+            return
+        from .autosave import autosaves, shows_save
+        current = self.document_stack.currentWidget()
+        board = self.structured_editors.get('canvas')
+        if current is self.canvas and self.canvas is not None and self.canvas.document is not None:
+            from services.documents.storage import shows_save as rule
+            document = self.canvas.document
+            shown = rule(writable=document.writable, autosaves=autosaves(self) and document.can_autosave)
+        elif current in self.structured_editors.values() and current is not board:
+            shown = shows_save(self, writable=bool(getattr(current, 'writable', False)))
+        elif current is self.viewer:
+            # Markdown shows Save while it is being edited.
+            shown = shows_save(self, writable=self.viewer.allow_edit and self.viewer.edit_button.isChecked())
+        else:
+            shown = False
+        self.save_button.setVisible(shown)
 
     def save_current_document(self):
         current = self.document_stack.currentWidget()
@@ -675,10 +702,10 @@ class DocumentPresentation:
             self.operation_footer.layout().addWidget(self.text_document.status, 1)
             self.document_stack.addWidget(self.text_document)
         self.text_document.load(resource, snapshot, writable=self.library.writable)
-        from .autosave import autosaves
-        self.text_document.save_button.setVisible(not autosaves(self))
+        from .autosave import shows_save
+        self.text_document.save_button.setVisible(shows_save(self))
         self.document_stack.setCurrentWidget(self.text_document)
-        self.save_drawing.hide()
+        self.refresh_save()
 
 
     def clear_structured(self):
@@ -709,6 +736,7 @@ class DocumentPresentation:
         self.document_resource_path = self.provider.root / result.path
         self.document_provider = self.provider
         self.document_stack.setCurrentWidget(editor)
+        self.refresh_save()
         self.refresh_breadcrumb_path()
         # A note or file chosen inside a board in Files: select its card.
         pending, self.pending_member = getattr(self, 'pending_member', None), None
@@ -805,10 +833,7 @@ class DocumentPresentation:
             self.canvas.dispose()
         self.canvas.open_resource(document)
         self.document_stack.setCurrentWidget(self.canvas)
-        # Library notebooks save themselves; Save shows only where they cannot.
-        from .autosave import autosaves
-        self.save_drawing.setVisible(not (autosaves(self) and document.can_autosave))
-        self.save_drawing.setEnabled(document.writable)
+        self.refresh_save()
 
 
     def resource_provider(self):
@@ -870,7 +895,7 @@ class DocumentPresentation:
         self.viewer.editor.clear()
         self.viewer.formatted_editor.clear()
         self.document_stack.setCurrentWidget(self.welcome)
-        self.save_drawing.hide()
+        self.refresh_save()
 
 
     def request_close(self):
@@ -971,7 +996,6 @@ class DocumentPresentation:
             self.file_preview.clear()
         self.clear_structured()
         self.document_stack.setCurrentWidget(self.viewer)
-        self.save_drawing.setVisible(False)
         self.viewer.clear_data_views()
         self.storage.path = (self.provider.root / path).resolve()
         self.document_resource_path = self.provider.root / path
@@ -989,6 +1013,7 @@ class DocumentPresentation:
         if getattr(self, 'edit_created', None) == path:
             self.edit_created = None
             self.viewer.set_editing(True)
+        self.refresh_save()
         if not fragment:
             self.restore_position(path)
         self.back.setEnabled(self.index > 0)

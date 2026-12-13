@@ -306,6 +306,9 @@ def remember_notebook(app, panel, *, replacing=None):
     resource = document.resource if document is not None else None
     if document is not None:
         session.dirty = document.dirty
+    refresh = getattr(panel, 'refresh_save', None)
+    if refresh is not None:
+        refresh()
     if session.transient:
         return
     if resource is not None:
@@ -539,8 +542,25 @@ def install_notebook_controls(panel):
             ('Delete document…', 'delete-file'),
         )], action('document'))
     buttons.append(more)
+    # The checkmark: pinned in the system bar once a notebook opened on its own
+    # has unsaved changes (the shared save rule; it never saves itself there).
+    # Library notebooks use the library's checkmark instead.
+    save = icon_button('save', 'Save notebook', on_press=action('save'))
+
+    def refresh_save():
+        from services.documents.storage import shows_save
+        document = panel.document
+        shown = (hasattr(panel, 'session') and document is not None and not panel.closed
+                 and shows_save(writable=document.writable, dirty=document.dirty))
+        if shown != getattr(panel, 'save_shown', False):
+            panel.save_shown = shown
+            from mobile.workspace_navigation import sync_reader_toolbar
+            if panel.view in panel.app.routes.body().children:
+                sync_reader_toolbar(panel.app, panel.view)
+
+    panel.refresh_save = refresh_save
     panel.view._native_reader_toolbar = toga.Box(children=buttons)
-    panel.view._native_reader_buttons = lambda: buttons
+    panel.view._native_reader_buttons = lambda: ([save] if getattr(panel, 'save_shown', False) else []) + buttons
     # Drawing controls stay in the canvas, including beside its filename.
     # The native host owns only navigation and notebook actions.
 
@@ -789,6 +809,8 @@ async def notes_editor(app, library, path):
             doc.edited_at = monotonic()
             if library.session is not None:
                 library.session.dirty = doc.dirty
+            from features.notes_library.mobile.autosave import refresh_save
+            refresh_save(library)
         document = NotebookDocument(book, resource=resource, changed=changed)
         if not persistent:
             panel.privacy_gate = getattr(provider, 'privacy_gate', None)

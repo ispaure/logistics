@@ -94,7 +94,9 @@ class ProviderMarkdown:
         if reader is None:
             return
         read_only = getattr(reader, 'read_only', False)
-        dirty = self.source.value != reader.text and not read_only
+        # The shared save rule: the checkmark shows once there is an edit to save.
+        from services.documents.storage import shows_save
+        dirty = shows_save(writable=not read_only, dirty=self.source.value != reader.text)
         self.save.enabled = dirty and not self.host.busy()
         native_toolbar = type(self.toolbar._impl).__module__.startswith('toga_iOS.')
         if dirty and not native_toolbar and self.save not in self.toolbar.children:

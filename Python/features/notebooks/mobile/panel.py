@@ -992,6 +992,9 @@ class NotebookPanel:
             return
         if hasattr(self, 'session') and self.document is not None:
             self.session.dirty = self.document.dirty
+            refresh = getattr(self, 'refresh_save', None)
+            if refresh is not None:
+                refresh()
         if not self.closed and self.app.active_host and web in self.view.children:
             try:
                 if action['op'] == 'stroke' and not error:

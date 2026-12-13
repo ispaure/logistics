@@ -991,6 +991,35 @@ class NotesLibraryDesktopTests(QtTestCase):
             self.assertEqual(window.history[window.index], 'Other.md')
             window.close()
 
+    def test_save_shows_only_where_documents_do_not_save_themselves(self):
+        from features.notes_library.ui import autosave
+        with self.temporary_directory() as directory:
+            root = Path(directory)
+            (root / 'Home.md').write_text('# Home')
+            (root / 'Plan.base').write_text('views:\n  - type: table\n    name: All\n')
+            window = self.open_library(root)
+            window.open_note('Home.md')
+            self.wait_until(lambda: not window.progress.busy)
+            # Local storage saves itself: Markdown shows no Save, even while edited.
+            window.viewer.set_editing(True)
+            self.assertTrue(window.save_button.isHidden())
+            window.viewer.set_editing(False)
+            # Storage that cannot save itself shows Save while Markdown is edited.
+            with patch.object(autosave, 'autosaves', return_value=False):
+                window.refresh_save()
+                self.assertTrue(window.save_button.isHidden())
+                window.viewer.set_editing(True)
+                self.assertFalse(window.save_button.isHidden())
+                window.viewer.set_editing(False)
+                self.assertTrue(window.save_button.isHidden())
+                # A base shows the same Save, which saves it.
+                window.open_note('Plan.base')
+                self.wait_until(lambda: not window.progress.busy)
+                self.assertFalse(window.save_button.isHidden())
+            window.refresh_save()
+            self.assertTrue(window.save_button.isHidden())
+            window.close()
+
     def test_library_notes_and_text_save_themselves(self):
         from features.notes_library.ui import autosave
         with self.temporary_directory() as directory:
@@ -1566,7 +1595,7 @@ class NotesLibraryDesktopTests(QtTestCase):
             self.assertTrue(window.canvas.document.dirty)
             # Library notebooks on local storage save themselves: no Save button,
             # and the change is written once input has paused.
-            self.assertFalse(window.save_drawing.isVisible())
+            self.assertFalse(window.save_button.isVisible())
             from features.notes_library.ui import autosave
             with patch.object(autosave, 'QUIET_MS', 0):
                 window.autosave.check()

@@ -94,3 +94,55 @@ class MobileAutosaveTests(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class MobileSaveCheckmarkTests(unittest.TestCase):
+    """The library's Save checkmark follows the shared save rule."""
+
+    def browser(self, embedded, *, persistent=False, writable=True):
+        from features.notes_library.mobile.notes_library import VaultBrowser
+        synced = []
+        fake = SimpleNamespace(
+            library=SimpleNamespace(writable=writable),
+            access=SimpleNamespace(policy=SimpleNamespace(persistent=persistent)),
+            embedded=embedded, valid=lambda: True, graph_showing=False,
+            save_button=SimpleNamespace(enabled=False), view=object(),
+            host=SimpleNamespace(sync_document_bar=synced.append))
+        fake.save_shown = lambda: VaultBrowser.save_shown(fake)
+        fake.refresh_save = lambda: VaultBrowser.refresh_save(fake)
+        fake.native_note_buttons = lambda: VaultBrowser.native_note_buttons(fake)
+        fake.host.apple, fake.links_button = True, 'links'
+        return fake, synced
+
+    def test_checkmark_shows_once_edited_where_the_library_does_not_save_itself(self):
+        editor = Editor()
+        editor.browser = None
+        browser, synced = self.browser(editor)
+        editor.browser = browser
+        browser.refresh_save()
+        self.assertEqual(browser.native_note_buttons(), [])
+        editor.edit()   # mark_edited refreshes at once
+        self.assertEqual(browser.native_note_buttons(), [browser.save_button])
+        self.assertTrue(browser.save_button.enabled)
+        self.assertEqual(len(synced), 1)
+        editor.dirty = False
+        browser.refresh_save()
+        self.assertEqual(browser.native_note_buttons(), [])
+        self.assertEqual(len(synced), 2)
+
+    def test_no_checkmark_where_documents_save_themselves_or_cannot_be_written(self):
+        for options in (dict(persistent=True), dict(writable=False)):
+            editor = Editor()
+            editor.dirty = True
+            browser, synced = self.browser(editor, **options)
+            browser.refresh_save()
+            self.assertEqual(browser.native_note_buttons(), [], options)
+            self.assertEqual(synced, [], options)
+
+    def test_page_turns_alone_and_file_previews_show_no_checkmark(self):
+        quiet = Editor()
+        quiet.dirty, quiet.quiet = True, True
+        preview = SimpleNamespace(kind='file', dirty=True)
+        for embedded in (quiet, preview, None):
+            browser, _ = self.browser(embedded)
+            self.assertFalse(browser.save_shown())

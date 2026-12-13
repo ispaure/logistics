@@ -263,5 +263,5 @@ def video_url(library, canvas_path, request, snapshot, *, visible, cancelled):
 def saves_on_leave(resource, writable):
     """Library documents on lasting, writable storage save themselves when you
     move to another document, as notebooks do; elsewhere leaving asks first."""
-    policy = getattr(resource, "policy", None)
-    return bool(writable and policy is not None and policy.persistent)
+    from services.documents.storage import saves_itself
+    return saves_itself(getattr(resource, "policy", None), writable=writable)

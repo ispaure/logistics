@@ -49,6 +49,42 @@ class DocumentPolicy:
         return not self.persistent and destination.persistent
 
 
+# Save controls. Every editor asks these two questions instead of deciding on
+# its own, so a new document type follows the same rule on desktop and mobile.
+
+def saves_itself(policy, *, writable=True, hosted=True, locked=False):
+    """Whether a document saves itself while edited and when left.
+
+    ``policy`` is the document's ``DocumentPolicy`` (or any object with
+    ``persistent``), or None when unknown. Only lasting, writable storage in a
+    host that runs autosave (``hosted``: a Notes Library page) qualifies;
+    session-only, cloud, read-only and locked documents keep asking."""
+    return bool(hosted and writable and not locked
+                and policy is not None and getattr(policy, 'persistent', False))
+
+
+def shows_save(*, writable, autosaves=False, dirty=None):
+    """Whether an editor shows its Save control: the desktop Save button, or
+    the mobile checkmark (a native bar button on iPhone and iPad).
+
+    ``autosaves`` is the host's answer from ``saves_itself`` (a Notes Library
+    page's ``autosaves``; False outside a library). Save is hidden where the
+    document cannot be written or saves itself; Ctrl+S and menu Save still
+    work there. Editors whose Save appears only after an edit pass ``dirty``;
+    others leave it None."""
+    if not writable or autosaves:
+        return False
+    return True if dirty is None else bool(dirty)
+
+
+def provider_policy(provider):
+    """The provider's ``DocumentPolicy``, or None when it cannot be read."""
+    try:
+        return DocumentPolicy.for_provider(provider)
+    except (AttributeError, OSError, ValueError):
+        return None
+
+
 def document_sources(*sources):
     """Walk host wrappers without letting a local cache hide remote policy."""
     seen = set()

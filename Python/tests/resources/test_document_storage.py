@@ -172,3 +172,23 @@ class DocumentStorageTests(unittest.TestCase):
         self.assertTrue(private.confirm_plaintext(local))
         self.assertFalse(local.confirm_plaintext(private))
         self.assertFalse(private.confirm_plaintext(private))
+
+    def test_documents_save_themselves_only_on_lasting_writable_hosted_storage(self):
+        from services.documents.storage import saves_itself
+        lasting, session = DocumentPolicy(True, True), DocumentPolicy(False, True)
+        self.assertTrue(saves_itself(lasting))
+        self.assertFalse(saves_itself(session))
+        self.assertFalse(saves_itself(None))
+        self.assertFalse(saves_itself(lasting, writable=False))
+        self.assertFalse(saves_itself(lasting, hosted=False))
+        self.assertFalse(saves_itself(lasting, locked=True))
+
+    def test_save_shows_only_where_the_document_can_write_and_does_not_save_itself(self):
+        from services.documents.storage import shows_save
+        self.assertTrue(shows_save(writable=True))
+        self.assertFalse(shows_save(writable=True, autosaves=True))
+        self.assertFalse(shows_save(writable=False))
+        # Editors whose Save appears after an edit.
+        self.assertFalse(shows_save(writable=True, dirty=False))
+        self.assertTrue(shows_save(writable=True, dirty=True))
+        self.assertFalse(shows_save(writable=True, autosaves=True, dirty=True))

@@ -33,7 +33,8 @@ class NotebookDocument:
 
     @property
     def can_autosave(self):
-        return self.resource is not None and self.resource.policy.persistent and self.writable
+        from services.documents.storage import saves_itself
+        return self.resource is not None and saves_itself(self.resource.policy, writable=self.writable)
 
     @property
     def deletion_started(self):

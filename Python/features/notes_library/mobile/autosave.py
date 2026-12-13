@@ -25,16 +25,37 @@ CHECK = 0.75
 
 def mark_edited(target):
     target.edited_at = monotonic()
+    refresh_save(getattr(target, 'browser', None) or getattr(target, 'library', None))
+
+
+def refresh_save(browser):
+    """Show or hide the library's Save checkmark for the current document."""
+    refresh = getattr(browser, 'refresh_save', None)
+    if refresh is not None:
+        refresh()
 
 
 def autosaves(browser):
+    """Whether documents in this library save themselves."""
+    from services.documents.storage import saves_itself
     library, access = getattr(browser, 'library', None), getattr(browser, 'access', None)
-    if library is None or access is None or not library.writable:
+    if library is None or access is None:
         return False
     try:
-        return bool(access.policy.persistent)
+        policy = access.policy
     except (AttributeError, OSError, ValueError):
         return False
+    return saves_itself(policy, writable=library.writable)
+
+
+def shows_save(browser, *, writable=True, dirty=None):
+    """Whether an editor in this library shows Save (the checkmark): hidden
+    where the library saves documents itself. See
+    ``services.documents.storage.shows_save``."""
+    from services.documents.storage import shows_save as rule
+    library = getattr(browser, 'library', None)
+    return rule(writable=writable and library is not None and library.writable,
+                autosaves=autosaves(browser), dirty=dirty)
 
 
 async def autosave_while_shown(document, editor):
@@ -43,7 +64,11 @@ async def autosave_while_shown(document, editor):
     dirty_since = failed = None
     while document.embedded is editor and browser.valid():
         await asyncio.sleep(CHECK)
-        if document.embedded is not editor or not browser.valid() or not autosaves(browser):
+        if document.embedded is not editor or not browser.valid():
+            continue
+        # Edits, saves and failures all change whether the checkmark shows.
+        refresh_save(browser)
+        if not autosaves(browser):
             continue
         try:
             dirty = bool(editor.dirty)

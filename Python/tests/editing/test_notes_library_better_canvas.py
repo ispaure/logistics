@@ -256,6 +256,8 @@ class BoardHostTests(QtTestCase):
             self.wait_until(lambda: bool(pane.structured_editors.get("canvas"))
                             and pane.structured_editors["canvas"].ready, timeout=15)
             js = self.js_runner(pane.structured_editors["canvas"])
+            # Local storage autosaves, so the board shows no Save, even though Save is an edit tool.
+            self.assertTrue(js("$('save').hidden"))
             js("board.camera = {x: 0, y: 0, z: 1};"
                "const line = (y) => ({tool: 15, color: 0, width: 2, world: [[100, y, 2], [200, y, 2]]});"
                "board.editRows([['ink', drawingFromWorld('ink', [line(100), line(160)])]]); 1")
@@ -271,6 +273,15 @@ class BoardHostTests(QtTestCase):
             # Selected ink can be dragged; the rest still lets drags through.
             self.assertEqual(js("hit({x: 150, y: 160}).id"), picked[0])
             self.assertEqual(js("String(hit({x: 150, y: 100}).id)"), "null")
+            # Open color swatches follow a light/dark switch, as the ink they paint does.
+            swatch = "document.querySelector('#inkColors .swatch.chosen').style.background"
+            light = js(f"setInkMode('pen'); ink.tool = 15; ink.color = 0; renderInkTools(); {swatch}")
+            dark = js("document.documentElement.style.setProperty('--paper', '#111111'); board.theme();"
+                      f"[{swatch}, inkRgba({{tool: 15, color: 0}}, true)].join('|')").split("|")
+            self.assertNotEqual(dark[0], light)
+            self.assertEqual(js(f"const probe = document.createElement('i'); probe.style.background = '{dark[1]}';"
+                                "probe.style.background"), dark[0])
+            js("document.documentElement.style.removeProperty('--paper'); board.theme(); 1")
             js("setDrawing(false); 1")
             self.assertEqual(js("board.selected.size"), 0)
             pane.retire()
@@ -480,6 +491,11 @@ class StandaloneTests(QtTestCase):
             window.show()
             editor = window.editor
             self.wait_until(lambda: editor.ready, timeout=15)
+            # On its own a board does not save itself, so its page shows Save.
+            hidden = []
+            editor.web.page().runJavaScript("$('save').hidden", 0, hidden.append)
+            self.wait_until(lambda: bool(hidden), timeout=5)
+            self.assertIs(hidden[0], False)
             menus = window.command_menus
             self.wait_until(lambda: "Draw" in [a.text() for a in menus.menus["Insert"].actions()])
             editor.web.page().runJavaScript("board.pick('a'); board.move(5,0)")

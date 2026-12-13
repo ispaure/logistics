@@ -149,9 +149,12 @@ class LibraryCanvas:
                 pens = self.pens()
                 options["pens"] = pens.load() if pens else []
                 options["paper"] = self.paper_appearances()
-                # The library saves the board itself, so its page shows no Save button.
-                from .autosave import autosaves
-                options["autosaves"] = autosaves(self.browser)
+                # E-ink screens show loading cards with a still placeholder.
+                from services.appearance_palette import eink_enabled
+                options["still"] = eink_enabled()
+                # Save is the system bar's checkmark here (VaultBrowser.refresh_save),
+                # as for every library document, so the page draws none of its own.
+                options["showSave"] = False
                 ok = await self.call("start", self.source.projection(),
                                      self.browser.library.writable, self.token, True, options)
             except (OSError, ValueError, RuntimeError):

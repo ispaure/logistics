@@ -71,6 +71,37 @@ separate admission check. Ordinary Local remains available with rclone disabled.
 Unknown compatibility adapters default to private and credential-bound.
 `document_source` dispatches optional provider hooks or the generic reader.
 
+## Save controls
+
+Every editor decides whether it saves itself and whether it shows Save with
+the same two rules in `services/documents/storage.py`, on desktop and mobile:
+
+- `saves_itself(policy, *, writable, hosted, locked)`: true only for lasting,
+  writable storage (`DocumentPolicy.persistent`) in a host that runs autosave,
+  such as a Notes Library page, and never for a locked one. Session-only,
+  cloud and read-only documents keep asking before you leave them.
+- `shows_save(*, writable, autosaves, dirty=None)`: whether the editor shows its
+  Save control. On desktop that is a Save button. On mobile it is the checkmark,
+  which iPhone and iPad put in the native bar when the control is an
+  `icon_button('save')` in `_native_reader_buttons` (`mobile/ios_toolbar.py`).
+  Save is hidden where the document cannot be written or saves itself; Ctrl+S
+  and menu Save still work. Editors whose Save appears only after an edit pass
+  `dirty`.
+
+Hosts wrap these with their own inputs, so editors never read storage policy
+themselves. Notes Library pages use `features/notes_library/ui/autosave.py` and
+`mobile/autosave.py` (`autosaves(page)` and `shows_save(page)`); a standalone
+document window counts as unhosted, so its Save shows whenever it can write.
+Notebooks' `can_autosave` and the library's `saves_on_leave` call
+`saves_itself`. The desktop library pane has one Save button for the document
+in front (`refresh_save`). On mobile, Save is always the system bar's
+checkmark, shown with `dirty`: the library's `VaultBrowser.refresh_save`, a
+notebook opened on its own (`install_notebook_controls`) and the text and
+Markdown editors. Web editors get the answer as a start option, as the board
+page's `showSave` does (always off on mobile, where the bar carries it). A new
+document type adds no Save logic of its own: it asks its host's `shows_save`
+and hides or shows its control from the answer.
+
 ## Independent text documents
 
 The QApplication-owned EditorService retains one window per document, even

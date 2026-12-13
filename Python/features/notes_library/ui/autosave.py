@@ -33,14 +33,23 @@ _INPUT = frozenset((
 
 def autosaves(page):
     """Whether documents in this library page save themselves."""
+    from services.documents.storage import provider_policy, saves_itself
+    library, provider = getattr(page, 'library', None), getattr(page, 'provider', None)
+    if library is None or provider is None:
+        return False
+    return saves_itself(provider_policy(provider), writable=library.writable,
+                        locked=getattr(page, 'locked', False))
+
+
+def shows_save(page, *, writable=True, dirty=None):
+    """Whether an editor in ``page`` shows Save: hidden where the library saves
+    documents itself. ``page`` may be a standalone document window, which
+    never autosaves. See ``services.documents.storage.shows_save``."""
+    from services.documents.storage import shows_save as rule
     library = getattr(page, 'library', None)
-    if library is None or not library.writable or getattr(page, 'locked', False):
-        return False
-    from services.documents.storage import DocumentPolicy
-    try:
-        return bool(DocumentPolicy.for_provider(page.provider).persistent)
-    except (AttributeError, OSError, ValueError):
-        return False
+    hosted = hasattr(page, 'document_stack')
+    return rule(writable=writable and (library is None or library.writable),
+                autosaves=hosted and autosaves(page), dirty=dirty)
 
 
 def unsaved(page):

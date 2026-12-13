@@ -720,7 +720,10 @@ class ProviderUI(FilesUI):
         toolbar = getattr(owner, 'reader_toolbar', None)
         if reader is None or toolbar is None or not reader.editable:
             return
-        dirty = owner.crypt_text.value != reader.text and not getattr(reader, 'read_only', False)
+        # The shared save rule: the checkmark shows once there is an edit to save.
+        from services.documents.storage import shows_save
+        dirty = shows_save(writable=not getattr(reader, 'read_only', False),
+                           dirty=owner.crypt_text.value != reader.text)
         owner.crypt_save.enabled = dirty and not self.cloud_busy
         native_toolbar = type(toolbar._impl).__module__.startswith('toga_iOS.')
         if dirty and not native_toolbar and owner.crypt_save not in toolbar.children:

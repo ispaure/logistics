@@ -98,6 +98,8 @@ class NotesHost:
     preferences: Callable = lambda: None
     # (Location Data folder, app) for the graph cache; False saves nothing.
     graph_cache: Callable = lambda: (False, None)
+    # Redraws the system bar buttons of a shown view after they change.
+    sync_document_bar: Callable = lambda view: None
 
 
 from .library_file_forms import LibraryFileForms
@@ -252,6 +254,11 @@ class VaultBrowser(LibraryFileForms, LibraryPanels):
         self.view._keyboard_actions_required = True
         self.reader_actions_button = self.host.presentation.icon_button(
             "more", "Note actions"
+        )
+        # The checkmark: its own pinned button in the system bar, shown by the
+        # shared save rule (refresh_save) where the library does not save itself.
+        self.save_button = self.host.presentation.icon_button(
+            "save", "Save document", on_press=self.save_shown_document
         )
         self.toolbar.remove(self.up_button)
         self.toolbar.remove(self.speech.button)
@@ -538,7 +545,39 @@ class VaultBrowser(LibraryFileForms, LibraryPanels):
         commands through the Note actions menu and the canvas toolbar row, so
         extra title buttons never push the row out of the Duo top band.
         """
-        return [] if self.host.apple else [self.links_button]
+        save = [self.save_button] if getattr(self, '_save_shown', False) else []
+        return ([] if self.host.apple else [self.links_button]) + save
+
+    def save_shown(self):
+        """Whether the document in front shows the Save checkmark, by the
+        shared save rule: once edited, where the library does not save it itself."""
+        embedded = self.embedded if self.valid() else None
+        if embedded is None or getattr(embedded, 'kind', None) == 'file' or getattr(self, 'graph_showing', False):
+            return False
+        try:
+            dirty = bool(embedded.dirty) and not getattr(embedded, 'quiet', False)
+        except (AttributeError, RuntimeError):
+            return False
+        from .autosave import shows_save
+        return shows_save(self, writable=bool(getattr(embedded, 'writable', self.library.writable)), dirty=dirty)
+
+    def refresh_save(self):
+        shown = self.save_shown()
+        self.save_button.enabled = not getattr(self.embedded, 'busy', False) if shown else False
+        if shown != getattr(self, '_save_shown', False):
+            self._save_shown = shown
+            self.host.sync_document_bar(self.view)
+
+    async def save_shown_document(self, widget=None, **kwargs):
+        embedded = self.embedded
+        if embedded is None:
+            return
+        flush = getattr(embedded, 'flush', None)
+        if flush is not None:
+            await flush()
+        if self.embedded is embedded:
+            await embedded.save()
+        self.refresh_save()
 
     async def breadcrumb_pages(self, path, cancelled):
         folders = breadcrumb_folders(self.root, path)

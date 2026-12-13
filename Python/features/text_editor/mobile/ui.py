@@ -14,7 +14,7 @@ from services.mobile_sizes import BUTTON_HEIGHT
 from toga.style import Pack
 from toga.style.pack import COLUMN, ROW
 from services.documents.names import document_name
-from services.documents.storage import DocumentPolicy
+from services.documents.storage import DocumentPolicy, shows_save
 from services.documents import status_text
 from commonUtils.ui.native.editor_search import EditorSearch
 from commonUtils.ui.native.code_input import CodeInput
@@ -106,7 +106,7 @@ class TextEditorView:
         box._native_reader_title = lambda: self.document.name if self.document else 'New document'
         box._document_path = lambda: app.managed_document_location(self)
         box._native_reader_buttons = lambda: [
-            self.save_button if self.document is not None and self.document.modified else
+            self.save_button if self.document is not None and self.shows_save() else
             self.preview_button if self.session is not None and self.session.kind == 'markdown' else self.find_button,
             self.actions_button]
         self.source_tools = toga.Box(children=[self.language_choice, self.line_count], style=Pack(direction=ROW))
@@ -200,11 +200,15 @@ class TextEditorView:
         self.refresh_status()
         self.loading = False
 
+    def shows_save(self):
+        # The shared save rule: managed documents show the checkmark once edited.
+        return shows_save(writable=True, dirty=self.document.modified)
+
     def refresh_status(self):
         status = document_status(self.document)
         if self.status.text != status:
             self.status.text = status
-        dirty = bool(self.document.modified)
+        dirty = self.shows_save()
         self.save_button.enabled = dirty
         folder_actions = self.app.presentation.folder_actions(self.session)
         markdown = self.session.kind == 'markdown'

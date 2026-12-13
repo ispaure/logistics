@@ -262,6 +262,46 @@ function pageBadge(c, n, preview, p, z) {
     c.fillStyle = p.ink;
     c.fillText(label, x + 6, y + 13);
 }
+// A card waiting for its picture (a file, a page turn or a group background)
+// shows a placeholder in the board's own ink, so it suits light and dark boards.
+const PREVIEW_LOADING = Object.freeze({loading: true});  // asked for, on its way
+const PREVIEW_QUEUED = Object.freeze({queued: true});    // waits its turn to be asked for
+const LOADING_FRAME = 40;                                // ms between placeholder frames
+const REDUCED_MOTION = matchMedia('(prefers-reduced-motion: reduce)');
+REDUCED_MOTION.addEventListener?.('change', () => {
+    board.still = board.stillHost || REDUCED_MOTION.matches;
+    board.draw();
+});
+function paintLoading(c, n, p, z, top, moving, dark) {
+    const x = n.x, y = n.y + top, w = n.width, h = Math.max(1, n.height - top);
+    const t = moving ? performance.now() / 1000 : 0;
+    c.save();
+    // A soft veil that breathes while the picture is on its way.
+    c.globalAlpha = (dark ? .08 : .05) * (moving ? 1 + .5 * Math.sin(t * 3.2) : 1);
+    c.fillStyle = p.ink;
+    c.fillRect(x, y, w, h);
+    c.restore();
+    // A turning arc over a faint ring, about the same size on screen at any zoom.
+    const r = Math.min(13 / z, w / 6, h / 6);
+    if (r * z < 4)
+        return;
+    const cx = x + w / 2, cy = y + h / 2;
+    c.save();
+    c.lineWidth = r * .26;
+    c.lineCap = 'round';
+    c.strokeStyle = p.line || p.ink;
+    c.globalAlpha = .6;
+    c.beginPath();
+    c.arc(cx, cy, r, 0, Math.PI * 2);
+    c.stroke();
+    c.globalAlpha = 1;
+    const start = moving ? t * Math.PI * 2.4 : -Math.PI / 2;
+    c.strokeStyle = p.accent || p.selection || p.ink;
+    c.beginPath();
+    c.arc(cx, cy, r, start, start + Math.PI * (moving ? .7 + .35 * Math.sin(t * 2.1) : .7));
+    c.stroke();
+    c.restore();
+}
 function arrow(ctx, start, end, size, color) {
     const ang = Math.atan2(end.y - start.y, end.x - start.x);
     ctx.fillStyle = color;
@@ -310,6 +350,7 @@ function paint(board) {
         if (n.type !== 'drawing' && visible(n) && ++inView > 80)
             break;
     board.busyPaint = inView > 80;
+    board.loadingInView = false;
     const drawCard = n => {
         if (!visible(n))
             return;
@@ -364,6 +405,12 @@ function paint(board) {
                 c.drawImage(
                     img, n.x + (n.width - iw) / 2, n.y + (group ? 0 : 32) + (contentH - ih) / 2, iw, ih);
             }
+        }
+        // Saved thumbnails leave waiting cards plain.
+        if (!detached && (preview?.loading || preview?.queued)) {
+            const moving = !!preview.loading && !board.still;
+            paintLoading(c, n, p, z, group ? 0 : 31, moving, board.dark);
+            board.loadingInView ||= moving;
         }
         if (detailed || active) {
             const title = group   ? (n.label || 'Group') :

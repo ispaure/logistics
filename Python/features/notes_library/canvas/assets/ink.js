@@ -512,6 +512,10 @@ function setDrawing(active) {
         renderInkTools();
     board.controls();
 }
+board.inkTheme = () => {
+    if (ink.active)
+        renderInkTools();
+};
 $('draw').onclick = () => setDrawing(!ink.active);
 $('inkBrush').onchange = ev => {
     ink.tool = Number(ev.target.value);

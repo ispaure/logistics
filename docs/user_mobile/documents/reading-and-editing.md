@@ -7,10 +7,13 @@ storage location, use [Documents and readers](documents.md).
 
 ## Saving
 
-Editors save with a checkmark: on iOS it is the highlighted checkmark in the
-toolbar, and Android and the board toolbar show the same checkmark. Documents
-in a Notes Library on your own storage save themselves a couple of seconds
-after you stop editing. With a hardware keyboard, Cmd/Ctrl+S saves at once.
+Editors save with a checkmark that appears once you have unsaved changes. On
+iOS it is the highlighted checkmark at the end of the top bar, and Android
+shows the same checkmark in its top bar. Notebooks opened on their own show it
+too. Documents in a Notes Library on your own storage save themselves a couple
+of seconds after you stop editing, so they show no checkmark. In session-only
+or cloud libraries, every library document shows it. With a hardware keyboard,
+Cmd/Ctrl+S saves at once.
 
 ## Reading and editing
 

@@ -243,6 +243,8 @@ class LibraryDocuments:
         self.editing = False
         if self.browser.session is not None:
             self.browser.session.dirty = False
+        from .autosave import refresh_save
+        refresh_save(self.browser)
 
 
     def mark_open_timing(self, stage, epoch):
@@ -691,7 +693,8 @@ class LibraryDocuments:
         self.embedded = editor
         self.editing = True
         # Library documents save themselves after each pause in editing.
-        from .autosave import autosave_while_shown
+        from .autosave import autosave_while_shown, refresh_save
+        refresh_save(self.browser)
         self.browser.host.loop.create_task(autosave_while_shown(self, editor))
         # Retain the reusable reader, but retire its old DOM and media when a
         # source editor, drawing or file preview replaces the Markdown page.
