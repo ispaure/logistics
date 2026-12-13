@@ -108,12 +108,19 @@ class ZoomControls(QWidget):
         return fitted() if fitted else 1.0
 
     def zoom(self, factor):
-        self.view.setZoomMode(QPdfView.ZoomMode.Custom)
-        self.view.setZoomFactor(max(ZOOM_STEPS[0], min(ZOOM_STEPS[-1], factor)))
+        factor = max(ZOOM_STEPS[0], min(ZOOM_STEPS[-1], factor))
+        if hasattr(self.view, 'zoom_toward'):
+            # The continuous view eases there, like Ctrl+wheel.
+            self.view.zoom_toward(factor)
+        else:
+            self.view.setZoomMode(QPdfView.ZoomMode.Custom)
+            self.view.setZoomFactor(factor)
         self.sync()
 
     def step(self, direction):
-        current = self.factor()
+        # Repeated presses step on from where the easing is heading.
+        target = getattr(self.view, 'zoom_target', None)
+        current = target() if target else self.factor()
         steps = [s for s in ZOOM_STEPS if (s > current + 1e-3 if direction > 0 else s < current - 1e-3)]
         if steps:
             self.zoom(steps[0] if direction > 0 else steps[-1])

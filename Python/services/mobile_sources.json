@@ -84,6 +84,9 @@
     "session_auth.py",
     "transfer_notifications.py",
     "workflow_host.py",
-    "worker_retirement.py"
+    "worker_retirement.py",
+    "smooth_zoom.py",
+    "web_assets/__init__.py",
+    "web_assets/smooth_zoom.js"
   ]
 }

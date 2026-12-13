@@ -944,6 +944,13 @@ class NotebookTests(unittest.TestCase):
             encoded = re.split(r'let state\s*=\s*', html, maxsplit=1)[1].split(',bridge=', 1)[0]
             self.assertEqual(json.loads(encoded)['name'], title)
 
+    def test_notebook_page_carries_the_shared_smooth_zoom(self):
+        from features.notebooks.canvas import editor_html
+        for desktop in (False, True):
+            html = editor_html(self.editor.state(), 'logistics-notebook://fixture/', desktop=desktop)
+            self.assertEqual(html.count('function createSmoothZoom'), 1)
+            self.assertLess(html.index('function createSmoothZoom'), html.index('const pageZoom = createSmoothZoom'))
+
     def test_invalid_page_operations_do_not_partially_mutate_the_notebook(self):
         self.book.add_page()
         before = [p.id for p in self.book.pages]

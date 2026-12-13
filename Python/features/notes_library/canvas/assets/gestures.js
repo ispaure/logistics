@@ -1,6 +1,12 @@
 'use strict';
 const contacts = new Map();
 let pinch = null, drag = null, space = false, holdTimer = 0, lastTap = null, wheelLines = 0;
+// Wheel notches and zoom buttons ease to their level (services/web_assets/smooth_zoom.js).
+board.smooth = createSmoothZoom({
+    get: () => board.camera.z,
+    set: (z, p) => board.zoom(z, p ?? undefined),
+    min: 1e-14, max: 12,
+});
 // Connection dots sit in the middle of each side of the card under the mouse
 // (or the selected card on touch screens); drag from one to another card.
 const SIDES = ['top', 'right', 'bottom', 'left'];
@@ -321,7 +327,7 @@ canvas.addEventListener('wheel', ev => {
             return;
     }
     if (ev.ctrlKey || ev.metaKey || space)
-        board.zoom(board.camera.z * Math.exp(-ev.deltaY * mult * .007), point(ev));
+        board.smooth.wheel(ev, point(ev));
     else {
         board.camera.x -= (ev.shiftKey ? ev.deltaY : ev.deltaX) * mult;
         board.camera.y -= (ev.shiftKey ? 0 : ev.deltaY) * mult;
@@ -358,9 +364,9 @@ document.addEventListener('keydown', ev => {
         board.tell('');
         board.pick(null);
     } else if (key === '+' || key === '=')
-        board.zoom(board.camera.z * 1.3);
+        board.smooth.zoomIn();
     else if (key === '-')
-        board.zoom(board.camera.z / 1.3);
+        board.smooth.zoomOut();
     else if (key === '0')
         board.zoom(1);
     else if (key === 'f' || (ev.shiftKey && ev.code === 'Digit1'))

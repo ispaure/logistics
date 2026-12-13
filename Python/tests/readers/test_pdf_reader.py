@@ -208,6 +208,45 @@ class PDFReaderTests(QtTestCase):
         window.close()
         self.assertEqual(bytes(window.buffer.data()), b'')
 
+    def test_ctrl_wheel_eases_in_small_steps_around_the_pointer(self):
+        from features.pdf.ui.reader import PDFWindow
+        from PySide6.QtCore import QPoint, QPointF, Qt
+        from PySide6.QtGui import QWheelEvent
+        from PySide6.QtWidgets import QApplication
+        from services import smooth_zoom
+        window = PDFWindow('fixture.pdf', pdf_bytes())
+        window.resize(700, 600)
+        window.show()
+        pdf = window.view
+        pdf.zoom_now(1.0)
+        view = pdf.viewport()
+        point = QPointF(view.width() * .3, view.height() * .4)
+        bars = pdf.horizontalScrollBar(), pdf.verticalScrollBar()
+        spot = [(bar.value() + offset) / pdf.zoomFactor() for bar, offset in zip(bars, (point.x(), point.y()))]
+
+        def wheel(notch, pixels=QPoint()):
+            QApplication.sendEvent(view, QWheelEvent(
+                point, QPointF(view.mapToGlobal(point.toPoint())), pixels, QPoint(0, notch),
+                Qt.MouseButton.NoButton, Qt.KeyboardModifier.ControlModifier, Qt.ScrollPhase.NoScrollPhase, False))
+
+        wheel(120)
+        self.assertGreater(pdf.zoomFactor(), 1.0)
+        self.assertLess(pdf.zoomFactor(), smooth_zoom.NOTCH)
+        self.wait_until(lambda: not pdf._zoom_timer.isActive(), timeout=2)
+        self.assertAlmostEqual(pdf.zoomFactor(), smooth_zoom.NOTCH, places=3)
+        after = [(bar.value() + offset) / pdf.zoomFactor() for bar, offset in zip(bars, (point.x(), point.y()))]
+        for before, now in zip(spot, after):
+            self.assertAlmostEqual(before, now, delta=12)
+        # Buttons ease too, and a fit chosen mid-way wins.
+        from PySide6.QtPdfWidgets import QPdfView
+        window.zoom.step(1)
+        self.assertTrue(pdf._zoom_timer.isActive())
+        self.assertAlmostEqual(pdf.zoom_target(), 1.25)
+        pdf.setZoomMode(QPdfView.ZoomMode.FitToWidth)
+        self.assertFalse(pdf._zoom_timer.isActive())
+        self.assertEqual(pdf.zoomMode(), QPdfView.ZoomMode.FitToWidth)
+        window.close()
+
     def test_search_real_pdf_case_insensitive_matches_and_limits(self):
         from features.pdf.search import search_pdf, result_text
         results = search_pdf(pdf_bytes(), 'NEEDLE')

@@ -166,6 +166,12 @@ mobile PNGs for geometry changes and commit them with the source:
 .venv/bin/python mobile_build/build_support/generate_folder_icons.py --check
 ```
 
+## Smooth zoom in documents and boards
+
+Ctrl or Command with the mouse wheel zooms the same way in rmdoc pages, canvas and Better Canvas boards, the Notes graph and the desktop PDF viewer. `services/smooth_zoom.py` owns the curve. One wheel notch changes the zoom by `NOTCH` (10 %), and a fast flick moves at most `MAX_NOTCHES`. The view eases there over about `DURATION_MS`, keeping the point under the pointer still. A trackpad pinch follows the fingers directly. Zoom buttons and the plus and minus keys step by `BUTTON` and ease too. A fit, a pinch or a reset stops any easing still running.
+
+The web editors inline `services/web_assets/smooth_zoom.js` through `services.web_assets.smooth_zoom_script()`, which writes the Python constants into the script. Each editor creates one `createSmoothZoom({get, set, min, max})`, where `set` applies a zoom about an anchor in the editor's own coordinates. Its direct zoom function calls `stop()` unless `applying` is true. Qt views use `target_after_wheel()` and `eased()`; `ContinuousPDFView.zoom_toward()` is the PDF example. A new editor with Ctrl+wheel zoom should use the same owner rather than its own factor.
+
 ## Check appearance changes
 
 Use disposable preferences and synthetic content. Separate time in Settings

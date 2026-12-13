@@ -241,7 +241,7 @@ window.notebookUI = (name, value) => {
     return
   }
   if (name === 'zoom-in' || name === 'zoom-out') {
-    zoomBy(name === 'zoom-in' ? 1.2 : 1 / 1.2);
+    name === 'zoom-in' ? pageZoom.zoomIn() : pageZoom.zoomOut();
     return
   }
   if (['grayscale', 'finger'].includes(name)) {
@@ -285,7 +285,7 @@ document.addEventListener('keydown', e => {
   if (command && !e.altKey && ['+', '=', '-', '0'].includes(key)) {
     e.preventDefault();
     if (key === '0') setZoom('page');
-    else zoomBy(key === '-' ? 1 / 1.2 : 1.2);
+    else key === '-' ? pageZoom.zoomOut() : pageZoom.zoomIn();
     return
   }
   if (e.target.closest?.('input,select,textarea,[contenteditable=true]')) {

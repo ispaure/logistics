@@ -274,7 +274,18 @@ function cameraMoved() {
   cameraTimer = setTimeout(() => { cameraTimer = null; repaint(); }, 200);
   repaint();
 }
+// Wheel notches, keys and buttons ease to their level; pinches and the
+// two-finger touch zoom call zoom() directly.
+const smoothZoom = createSmoothZoom({
+  get: () => cam.z,
+  set: (z, at) => applyZoom(z / cam.z, ...(at || [0, 0])),
+  min: .025, max: 20,
+});
 function zoom(factor, x = 0, y = 0) {
+  smoothZoom.stop();
+  applyZoom(factor, x, y);
+}
+function applyZoom(factor, x, y) {
   const next = Math.max(.025, Math.min(20, cam.z * factor)), ratio = next / cam.z;
   cam.x = x + (cam.x - x) * ratio;
   cam.y = y + (cam.y - y) * ratio;
@@ -375,6 +386,7 @@ function startWorker() {
                     (canvas.clientHeight - 55) / Math.max(40, bottom - top))));
         const to = {x: -(right + left) * z / 2, y: -(bottom + top) * z / 2, z};
         fittedZoom = z;
+        smoothZoom.stop();
         if (glideFit && !latest?.reduced && graphics)
           fitTween = {from: {...cam}, to, start: performance.now(), duration: 420};
         else {
@@ -551,8 +563,8 @@ $("find").oninput = () => {
   offset = 0;
   list();
 };
-$("plus").onclick = () => zoom(1.25);
-$("minus").onclick = () => zoom(.8);
+$("plus").onclick = () => smoothZoom.zoomIn();
+$("minus").onclick = () => smoothZoom.zoomOut();
 $("fit").onclick = () => send("fit");
 function coordinate(e) {
   const r = canvas.getBoundingClientRect();
@@ -684,9 +696,7 @@ canvas.addEventListener("wheel", e => {
   // documents.
   const unit = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? canvas.clientHeight : 1;
   if (e.ctrlKey || e.metaKey) {
-    const pinch = e.ctrlKey && e.deltaMode === 0 && Math.abs(e.deltaY) < 50;
-    zoom(Math.exp(-Math.max(-130, Math.min(130, e.deltaY * unit)) * (pinch ? .01 : .002)),
-         ...coordinate(e));
+    smoothZoom.wheel(e, coordinate(e));
     return;
   }
   const sideways = e.shiftKey && !e.deltaX;
@@ -708,10 +718,10 @@ document.onkeydown = e => {
   switch (e.key) {
     case "+":
     case "=":
-      zoom(1.2);
+      smoothZoom.zoomIn();
       break;
     case "-":
-      zoom(1 / 1.2);
+      smoothZoom.zoomOut();
       break;
     case "Home":
       send("fit");

@@ -3,6 +3,12 @@
 
 // All zoom paths resize the paper, never the toolbar or the document geometry.
 const minZoom = .1, maxZoom = 4;
+// Wheel notches and zoom buttons ease to their level (services/web_assets/smooth_zoom.js).
+const pageZoom = createSmoothZoom({
+  get: () => canvas.getBoundingClientRect().width / state.width,
+  set: (zoom, anchor) => setZoom(String(zoom), anchor),
+  min: minZoom, max: maxZoom,
+});
 let documentPaperView = null;
 let appliedZoom = $('zoom').value;
 let defaultViewportZoom = true, viewportZoomMemory = null, resetViewportPosition = true;
@@ -185,6 +191,8 @@ function setPageFraming(mode) {
   revealZoomControls()
 }
 function setZoom(value, anchor = null, paperPoint = null, touch = null) {
+  // A fit, pinch or typed zoom replaces any eased zoom still running.
+  if (!pageZoom.applying) pageZoom.stop();
   if (active !== null) {
     $('zoom').value = appliedZoom;
     return
@@ -223,11 +231,14 @@ function setZoom(value, anchor = null, paperPoint = null, touch = null) {
   rememberViewportZoom();
   if (zoomChanged) revealZoomControls()
 }
+// Buttons, keys and menus step the zoom and ease there.
 function zoomBy(factor, anchor = null) {
-  setZoom(canvas.getBoundingClientRect().width / state.width * factor, anchor)
+  pageZoom.by(factor, anchor)
 }
+// A native trackpad magnify follows the fingers directly.
 window.notebookNativeZoom = (factor, x, y) => {
-  if (document.elementFromPoint(x, y)?.closest('#viewport')) zoomBy(factor, {x, y})
+  if (document.elementFromPoint(x, y)?.closest('#viewport'))
+    setZoom(canvas.getBoundingClientRect().width / state.width * factor, {x, y})
 };
 function createZoomControls(container) {
   container.id = 'zoomControls';
@@ -244,8 +255,8 @@ function createZoomControls(container) {
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4H4v4m12-4h4v4M4 16v4h4m12-4v4h-4M8 8l-4-4m12 4 4-4M8 16l-4 4m12-4 4 4"/><rect x="9" y="9" width="6" height="6" rx="1"/></svg>
     </button>
     <button id="zoomFit" type="button" title="Reset zoom" aria-label="Reset zoom">Reset</button>`;
-  $('zoomOut').onclick = () => zoomBy(1 / 1.2);
-  $('zoomIn').onclick = () => zoomBy(1.2);
+  $('zoomOut').onclick = () => pageZoom.zoomOut();
+  $('zoomIn').onclick = () => pageZoom.zoomIn();
   $('zoomPageFit').onclick = () => setPageFraming('page');
   $('zoomPageFill').onclick = () => setPageFraming('fill');
   $('zoomFit').onclick = () => {
@@ -270,8 +281,7 @@ zoomViewport.addEventListener('wheel', event => {
   if (!(event.ctrlKey || event.metaKey) || !event.deltaY) return;
   event.preventDefault();
   if (trackpadGesture) return;
-  const delta = event.deltaY * (event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? zoomViewport.clientHeight : 1);
-  zoomBy(Math.exp(Math.max(-1, Math.min(1, -delta * .002))), {x: event.clientX, y: event.clientY})
+  pageZoom.wheel(event, {x: event.clientX, y: event.clientY})
 }, {passive: false});
 // Safari reports trackpad pinches as GestureEvents; Chromium uses Ctrl+wheel.
 zoomViewport.addEventListener('gesturestart', event => {

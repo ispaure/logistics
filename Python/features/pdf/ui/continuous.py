@@ -9,10 +9,14 @@ __maintainer__ = "Marc-André Voyer"
 __email__ = "marcandre.voyer@gmail.com"
 __status__ = "Production"
 
-from PySide6.QtCore import QBuffer, QByteArray, QIODevice, QPointF, Qt
+from PySide6.QtCore import QBuffer, QByteArray, QElapsedTimer, QIODevice, QPointF, Qt, QTimer
 from PySide6.QtPdf import QPdfDocument
 from PySide6.QtPdfWidgets import QPdfView
 from PySide6.QtWidgets import QScroller
+
+from services import smooth_zoom
+
+MIN_ZOOM, MAX_ZOOM = 0.25, 4.0
 
 
 class ContinuousPDFView(QPdfView):
@@ -22,15 +26,87 @@ class ContinuousPDFView(QPdfView):
         self.setPageSpacing(10)
         self.setZoomMode(QPdfView.ZoomMode.FitInView)
         QScroller.grabGesture(self.viewport(), QScroller.ScrollerGestureType.TouchGesture)
+        # Wheel notches and zoom buttons ease to their level with the same
+        # curve as the web editors (services.smooth_zoom).
+        self._zoom_target = self._zoom_anchor = None
+        self._zoom_applying = False
+        self._zoom_clock = QElapsedTimer()
+        self._zoom_timer = QTimer(self)
+        self._zoom_timer.setInterval(16)
+        self._zoom_timer.timeout.connect(self._zoom_frame)
+        # A fit chosen while easing wins over the rest of the animation.
+        self.zoomModeChanged.connect(self._zoom_mode_changed)
+
+    def current_factor(self):
+        return self.zoomFactor() if self.zoomMode() == QPdfView.ZoomMode.Custom else self.fitted_factor()
+
+    def zoom_toward(self, factor, anchor=None):
+        """Ease to ``factor``, keeping the viewport point ``anchor`` still (the centre by default)."""
+        self._zoom_target = max(MIN_ZOOM, min(MAX_ZOOM, factor))
+        self._zoom_anchor = anchor
+        if not self._zoom_timer.isActive():
+            self._zoom_clock.start()
+            self._zoom_frame(first=True)
+            if self._zoom_target is not None:
+                self._zoom_timer.start()
+
+    def zoom_now(self, factor, anchor=None):
+        self.stop_zoom()
+        self._set_factor(max(MIN_ZOOM, min(MAX_ZOOM, factor)), anchor)
+
+    def stop_zoom(self):
+        self._zoom_timer.stop()
+        self._zoom_target = self._zoom_anchor = None
+
+    def zoom_target(self):
+        return self._zoom_target if self._zoom_target is not None else self.current_factor()
+
+    def _zoom_frame(self, first=False):
+        if self._zoom_target is None:
+            self._zoom_timer.stop()
+            return
+        elapsed = 16 if first else self._zoom_clock.restart()
+        target, anchor = self._zoom_target, self._zoom_anchor
+        step = smooth_zoom.eased(self.current_factor(), target, elapsed)
+        if step == target:
+            self.stop_zoom()
+        self._set_factor(step, anchor)
+
+    def _set_factor(self, factor, anchor):
+        viewport = self.viewport()
+        point = anchor if anchor is not None else QPointF(viewport.width() / 2, viewport.height() / 2)
+        before = self.current_factor()
+        horizontal, vertical = self.horizontalScrollBar(), self.verticalScrollBar()
+        across, down = horizontal.value() + point.x(), vertical.value() + point.y()
+        self._zoom_applying = True
+        try:
+            self.setZoomMode(QPdfView.ZoomMode.Custom)
+            self.setZoomFactor(factor)
+        finally:
+            self._zoom_applying = False
+        ratio = factor / before if before > 0 else 1
+        horizontal.setValue(round(across * ratio - point.x()))
+        vertical.setValue(round(down * ratio - point.y()))
+
+    def _zoom_mode_changed(self, mode):
+        if not self._zoom_applying and mode != QPdfView.ZoomMode.Custom:
+            self.stop_zoom()
 
     def wheelEvent(self, event):
         # Ctrl/Cmd+wheel zooms, as in the notebook editor; the wheel scrolls.
         if event.modifiers() & (Qt.KeyboardModifier.ControlModifier | Qt.KeyboardModifier.MetaModifier):
-            step = event.angleDelta().y() or event.pixelDelta().y()
-            if step:
-                factor = self.zoomFactor() if self.zoomMode() == QPdfView.ZoomMode.Custom else self.fitted_factor()
-                self.setZoomMode(QPdfView.ZoomMode.Custom)
-                self.setZoomFactor(max(0.25, min(4.0, factor * pow(1.0015, step))))
+            QScroller.scroller(self.viewport()).stop()
+            anchor = event.position()
+            if not event.pixelDelta().isNull():
+                # A trackpad follows the fingers directly.
+                self.zoom_now(smooth_zoom.target_after_wheel(
+                    self.current_factor(), -event.pixelDelta().y(), pinch=True,
+                    minimum=MIN_ZOOM, maximum=MAX_ZOOM), anchor)
+            elif event.angleDelta().y():
+                # 120 eighths of a degree make one notch.
+                pixels = -event.angleDelta().y() * smooth_zoom.NOTCH_PIXELS / 120
+                self.zoom_toward(smooth_zoom.target_after_wheel(
+                    self.zoom_target(), pixels, minimum=MIN_ZOOM, maximum=MAX_ZOOM), anchor)
             event.accept()
             return
         # Trackpads provide pixel deltas. Qt's standard scroll bar handles

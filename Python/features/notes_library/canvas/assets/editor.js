@@ -97,6 +97,9 @@ const board = window.board = {
         x: canvas.clientWidth / 2,
         y: canvas.clientHeight / 2
     }) {
+        // A fit, pinch or reset replaces any eased zoom still running.
+        if (this.smooth && !this.smooth.applying)
+            this.smooth.stop();
         const w = this.world(p);
         this.camera.z = Math.max(1e-14, Math.min(12, z));
         this.camera.x = p.x - w.x * this.camera.z;
@@ -288,7 +291,7 @@ const board = window.board = {
                     promoteDialog(n);
             },
             fit: () => this.fit(), fitSelection: () => this.fit(this.selected),
-            zoomIn: () => this.zoom(this.camera.z * 1.3), zoomOut: () => this.zoom(this.camera.z / 1.3),
+            zoomIn: () => this.smooth.zoomIn(), zoomOut: () => this.smooth.zoomOut(),
             actualSize: () => this.zoom(1), jump: () => jump(),
         };
         commands[name]?.();
@@ -910,8 +913,8 @@ $('uploadInput').onchange = ev => {
 $('save').onclick = () => board.send({op: 'save'});
 $('jump').onclick = () => jump();
 $('fit').onclick = () => board.fit();
-$('less').onclick = () => board.zoom(board.camera.z / 1.3);
-$('more').onclick = () => board.zoom(board.camera.z * 1.3);
+$('less').onclick = () => board.smooth.zoomOut();
+$('more').onclick = () => board.smooth.zoomIn();
 $('zoom').onclick = () => board.zoom(1);
 $('undo').onclick = () => board.history(false);
 $('redo').onclick = () => board.history(true);
