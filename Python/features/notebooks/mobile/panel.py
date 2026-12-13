@@ -813,6 +813,9 @@ class NotebookPanel:
             if appearance != previous:
                 from services.documents.mobile_notebooks import refresh_notebook_previews
                 refresh_notebook_previews(self.app)
+                # Boards with notebook cards redraw them on the new paper.
+                from services.documents.paper_appearance import notify
+                notify('notebook', appearance)
             await command.respond('window.notebookPaperAppearanceUpdate(' + json.dumps(appearance) + ', '
                                   + json.dumps(command.error) + ')', acknowledges=True)
             self._paper_appearance_sent = appearance

@@ -135,6 +135,91 @@ class MarkdownAttachments(unittest.TestCase):
             self.assertIsNone(media.relative_video(self.note, url))
 
 
+class PastedPictures(unittest.IsolatedAsyncioTestCase):
+    """A picture pasted into the formatted editor is read from the page, saved, then linked."""
+
+    def setUp(self):
+        home = TemporaryDirectory()
+        self.addCleanup(home.cleanup)
+        self.root = Path(home.name).resolve()
+        (self.root / 'Nested').mkdir()
+        (self.root / 'Nested/Note.md').write_text('Original')
+        self.provider = LocalFiles(self.root)
+
+    def editor(self, picture, paste_picture):
+        import base64
+        import json
+        from services.documents.authoring import markdown_editor
+        from services.documents.authoring.markdown_editor import FormattedMarkdownInput
+        encoded = base64.b64encode(picture[1]).decode()
+        calls = []
+
+        class Page:
+            async def evaluate_javascript(self, script):
+                calls.append(script)
+                if 'markdownPastedPicture' in script:
+                    start = int(script.rsplit('(', 1)[1].split(',')[1])
+                    return json.dumps({'type': picture[0], 'total': len(encoded),
+                                       'data': encoded[start:start + 7]})
+                return 'null'
+
+        editor = object.__new__(FormattedMarkdownInput)
+        editor.closed, editor.bridge, editor.view = False, 'logistics-editor://x/', Page()
+        editor.paste_picture, editor.inserted = paste_picture, []
+
+        async def capture(token):
+            return True
+
+        async def insert(token, asset):
+            editor.inserted.append(asset.markdown)
+            return True
+        editor.capture_attachment, editor.insert_attachment = capture, insert
+        patcher = patch.object(markdown_editor, 'PASTE_CHUNK', 7)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+        return editor, calls
+
+    async def test_pasted_picture_is_saved_next_to_the_note_and_linked(self):
+        revision = self.provider.entry('Nested/Note.md')['revision']
+
+        async def save(picture, refused=None):
+            return media.save_pasted(self.provider, 'Nested/Note.md', revision, picture, cancelled=lambda: False)
+        editor, calls = self.editor(('image/png', png()), save)
+        self.assertTrue(await editor.pasted(editor.bridge, 'paste1'))
+        [saved] = list((self.root / 'Nested').glob('Pasted image *.png'))
+        self.assertEqual(saved.read_bytes(), png())
+        self.assertEqual(editor.inserted, [f'![{saved.name}](./{saved.name.replace(" ", "%20")})'])
+        # The page forgets the picture once it is linked.
+        self.assertIn('markdownPastedDone', calls[-1])
+
+    async def test_unsupported_pictures_are_refused_with_a_reason(self):
+        refusals = []
+
+        async def save(picture, refused=None):
+            refusals.append(refused)
+        editor, calls = self.editor(('image/tiff', b'II*\x00'), save)
+        self.assertFalse(await editor.pasted(editor.bridge, 'paste2'))
+        self.assertIn('cannot be pasted', refusals[0])
+        self.assertEqual(editor.inserted, [])
+        self.assertIn('markdownPastedDone', calls[-1])
+
+
+    async def test_pasting_where_no_link_can_go_says_where_to_paste(self):
+        refusals = []
+
+        async def save(picture, refused=None):
+            refusals.append(refused)
+        editor, calls = self.editor(('image/png', png()), save)
+
+        async def no_caret(token):
+            return False
+        editor.capture_attachment = no_caret
+        self.assertFalse(await editor.pasted(editor.bridge, 'paste3'))
+        self.assertIn('outside code', refusals[0])
+        self.assertEqual(list((self.root / 'Nested').glob('Pasted image *')), [])
+        self.assertIn('markdownPastedDone', calls[-1])
+
+
 class PickerAttachmentAdmission(unittest.IsolatedAsyncioTestCase):
     def setUp(self):
         from types import SimpleNamespace

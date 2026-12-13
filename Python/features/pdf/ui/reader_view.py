@@ -70,6 +70,37 @@ class PDFReaderView(qt.QWidget):
         footer.addWidget(self.zoom)
         layout.addWidget(self.footer)
         self.view.pageNavigator().currentPageChanged.connect(self.sync_page)
+        # Paper appearance is one choice for every PDF; System follows the app.
+        from services.documents.paper_appearance import watch
+        watch(self)
+        qt.QApplication.instance().paletteChanged.connect(self.refresh_paper)
+        self.refresh_paper()
+
+    # --- Paper appearance -------------------------------------------------------------------------------------------
+
+    @staticmethod
+    def paper_appearance():
+        from services.documents.ui.paper_appearance import load_appearance
+        return load_appearance('pdf')
+
+    def refresh_paper(self, *_):
+        from services.documents.paper_appearance import dark_paper
+        palette = qt.QApplication.palette()
+        app_dark = palette.color(qt.QPalette.ColorRole.Window).lightness() < 128
+        self.view.set_dark_paper(dark_paper(self.paper_appearance(), app_dark=app_dark))
+
+    def paper_changed(self, kind, value):
+        if kind == 'pdf':
+            self.refresh_paper()
+
+    def set_paper_appearance(self, value):
+        """Save System, Light or Dark for every PDF; open readers follow."""
+        from services.documents.ui.paper_appearance import save_appearance
+        try:
+            save_appearance('pdf', value)
+        except (OSError, ValueError) as error:
+            qt.QMessageBox.warning(self.window(), 'Paper appearance', str(error))
+        self.refresh_paper()
 
     # --- Document ---------------------------------------------------------------------------------------------------
 
@@ -145,7 +176,17 @@ class PDFReaderView(qt.QWidget):
                     group="pages", scope="document"),
             Command("back-from-link", "Back to Previous Page", self.undo_link_jump, "View", None,
                     lambda: self.link_return is not None, group="pages"),
+            *self.paper_commands(),
         ]
+
+    def paper_commands(self):
+        """View > Paper Appearance: Follow system, Light or Dark, as for notebooks."""
+        from services.documents.ui.commands import Command
+        from services.documents.paper_appearance import CHOICES
+        labels = {'system': 'Follow System', 'light': 'Light', 'dark': 'Dark'}
+        return [Command("pdf-paper-" + value, labels[value], lambda value=value: self.set_paper_appearance(value),
+                        "View", None, checked=lambda value=value: self.paper_appearance() == value,
+                        group="paper", submenu="Paper Appearance") for value in CHOICES]
 
     # --- Navigation -------------------------------------------------------------------------------------------------
 

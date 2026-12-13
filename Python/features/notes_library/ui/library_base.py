@@ -72,6 +72,8 @@ class LibraryBaseEditor(qt.QWidget):
         profile = QWebEngineProfile(qt.QApplication.instance())
         self.page = page = BasePage(profile, self.web)
         page.destroyed.connect(profile.deleteLater)
+        from services.documents.ui.web_pages import match_theme
+        match_theme(page, self.web)
         self.web.setPage(page)
         for flag in (
             "LocalContentCanAccessRemoteUrls",

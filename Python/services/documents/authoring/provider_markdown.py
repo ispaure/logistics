@@ -47,6 +47,8 @@ class ProviderMarkdownHost:
     presentation: object = None
     attachment: Callable = None
     follow_attachment: Callable = None
+    # ``async paste_picture(picture, refused=None)``: see FormattedMarkdownInput.
+    paste_picture: Callable = None
 
 
 class ProviderMarkdown:
@@ -370,7 +372,7 @@ class ProviderMarkdown:
         try:
             formatted = FormattedMarkdownInput(changed, font_size=self.host.font_size(),
                 stylesheet=self.host.stylesheet(), image_source=lambda: self.host.image_source(self.host.reader()), private=self.private, presentation=self.host.presentation,
-                properties=True, on_save=self.press_save)
+                properties=True, on_save=self.press_save, paste_picture=self.host.paste_picture)
         except ValueError as error:
             self.host.error(str(error))
             if self.edit_mode is not None:

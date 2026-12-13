@@ -38,12 +38,30 @@ const scroll = new Element(), pages = new Element(), lens = new Element();
 for (let i = 0; i < 2; i++) lens.append(new Element());
 Object.assign(scroll, {clientWidth: 0, clientHeight: 0, scrollTop: 0, scrollLeft: 0});
 const window = {};
+const classes = new Set();
+const body = {classList: {toggle: (name, on) => on ? classes.add(name) : classes.delete(name)}};
+const systemPaper = new Element();
+systemPaper.matches = true;
 const document = {
+    body,
     getElementById: id => ({scroll, pages, lens})[id],
     createElement: () => new Element(),
 };
-runInNewContext(readFileSync(0, 'utf8'), {window, document, setTimeout, clearTimeout});
+const matchMedia = () => systemPaper;
+runInNewContext(readFileSync(0, 'utf8'), {window, document, matchMedia, setTimeout, clearTimeout});
 const pdf = window.pdf;
+
+// Paper: the shell starts on System, which follows the dark app here.
+assert.equal(classes.has('dark-paper'), true);
+assert.equal(pdf.paper('light'), true);
+assert.equal(classes.has('dark-paper'), false);
+pdf.paper('system');
+systemPaper.matches = false;
+systemPaper.emit('change');
+assert.equal(classes.has('dark-paper'), false);
+pdf.paper('dark');
+assert.equal(classes.has('dark-paper'), true);
+pdf.paper('system');
 const touch = (name, points) => scroll.emit(name, {
     touches: points.map(([clientX, clientY]) => ({clientX, clientY})),
     cancelable: true,

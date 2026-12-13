@@ -44,7 +44,7 @@ class LibraryMarkdown(LibraryText):
             image_source=lambda: library.library.image_source(path), private=not library.access.policy.persistent,
             stylesheet=library.host.presentation.css_variables(), presentation=library.host.presentation,
             properties=True, property_types=getattr(library, 'property_types', None), open_link=self.open_link,
-            on_save=self.save)
+            on_save=self.save, paste_picture=self.paste_picture)
         self.formatted.scroll_top = library.positions.get(path, 0)
         library.host.presentation.bind_font(self.formatted.view, 'markdown', web=True, formatted=self.formatted)
         try:
@@ -53,6 +53,35 @@ class LibraryMarkdown(LibraryText):
         except ValueError as error:
             self.open_warning = str(error)
             self.view.add(self.source_input())
+
+    async def paste_picture(self, picture, refused=None):
+        """A picture pasted into the note: saved in the library's attachment folder, linked ``![[…]]``."""
+        from types import SimpleNamespace
+        from ..drops import link_label, prepare_drop
+        library, path = self.library, self.path
+        title = 'Picture Not Added'
+        if refused or self.closed or not library.valid():
+            if refused and not self.closed:
+                await library.host.show_error(title, refused)
+            return None
+        if not library.library.writable:
+            await library.host.show_error(title, 'This Notes Library is read-only.')
+            return None
+        try:
+            prepared = await asyncio.to_thread(prepare_drop, library.library, 'markdown', path, [picture],
+                                               local=True, cancelled=lambda: self.closed)
+        except (OSError, ValueError) as error:
+            if not self.closed:
+                await library.host.show_error(title, str(error))
+            return None
+        if self.closed or not library.valid():
+            return None
+        # Show the new file in Files.
+        import posixpath
+        await library.load_folder(posixpath.dirname(prepared.copied[0]))
+        library.refresh_library_indexes()
+        link = prepared.content[0]
+        return SimpleNamespace(markdown=link, label=link_label(link), image=True, url='#')
 
     def open_link(self, target):
         """Open a link tapped in Properties, resolving wiki names across the library."""

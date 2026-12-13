@@ -74,7 +74,7 @@ Writable persistent notebooks save when leaving. A failed save keeps the draft o
 
 Use **Aa → View and input → Notebook colors** or **Settings → Features → Notebook preview** for Muted or Vivid. The device preference changes display colors. Exports keep native colors.
 
-Use **Aa → View and input → Paper appearance** to choose Follow system (the default), Light or Dark for every notebook. The setting also applies to thumbnails in Files, Favourites, Recent and Pages Overview. Dark inverts the page background, swaps displayed black and white ink, and dims highlighter fills to keep white writing legible. Other colored ink and pasted images retain their own colors. Saves, exports and cutouts use the original colors.
+Use **Aa → View and input → Paper appearance** to choose Follow system (the default), Light or Dark for every notebook. The setting also applies to thumbnails in Files, Favourites, Recent and Pages Overview, and to notebook cards on boards. Dark inverts the page background, swaps displayed black and white ink, and dims highlighter fills to keep white writing legible. Other colored ink and pasted images retain their own colors. Saves, exports and cutouts use the original colors.
 
 ## Image cutouts and protected PDFs
 

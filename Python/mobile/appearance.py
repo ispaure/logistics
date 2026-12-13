@@ -23,6 +23,7 @@ _surfaces = weakref.WeakKeyDictionary()
 _template_icons = weakref.WeakSet()
 _android_boxes = weakref.WeakSet()
 _android_webviews = weakref.WeakSet()
+_android_backgrounds = weakref.WeakSet()
 _accent_controls = weakref.WeakSet()
 
 
@@ -32,6 +33,33 @@ _apple_accent = (LIGHT['accent'], DARK['accent'])
 
 def apple_color(role):
     return _apple_palette.color(role)
+
+
+def paint_webview_background(view):
+    """Show the window colour behind a web view until its page draws.
+
+    A new native web view is white until its first frame, which flashes on a
+    dark theme while a notebook, board or note is built.
+    """
+    impl = getattr(view, '_impl', None)
+    # Private and inline-video views subclass the platform's backend in our modules.
+    backend = view.factory.WebView.__module__ if impl is not None else ''
+    if backend.startswith('toga_iOS.'):
+        # A dynamic colour, so it follows light and dark by itself.
+        impl.native.opaque = False
+        impl.native.backgroundColor = apple_color('window')
+        impl.native.scrollView.backgroundColor = apple_color('window')
+    elif backend.startswith('toga_android.'):
+        _android_backgrounds.add(impl)
+        _paint_android_webview(impl)
+
+
+def _paint_android_webview(impl):
+    if eink_enabled():
+        impl.native.setBackgroundColor(argb('#ffffff'))
+    else:
+        dark = impl.native.getResources().getConfiguration().uiMode & 0x30 == 0x20
+        impl.native.setBackgroundColor(argb(android_palette(dark)['window']))
 
 
 def paint_accent_control(impl):
@@ -716,6 +744,9 @@ def refresh_appearance(app):
         argb(colors['window']), argb(colors['surface']), eink_enabled() or not dark)
     for impl in list(_android_boxes):
         impl.set_background_color(impl.interface.style.background_color)
+    for impl in list(_android_backgrounds):
+        if not getattr(impl.interface, '_document_retired', False):
+            _paint_android_webview(impl)
     for impl in list(_android_webviews):
         if not (getattr(impl.interface, 'private_closed', False)
                 or getattr(impl.interface, '_document_retired', False)):

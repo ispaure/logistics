@@ -121,7 +121,9 @@ def _private_actions(self, view, comic):
             if writable:
                 actions.append(('Edit metadata…', self.edit_crypt_metadata))
         elif view.crypt_reader.kind == '.pdf':
-            actions.append(('Pages and search', lambda: view.pdf_tools.toggle()))
+            from features.pdf.mobile.paper import choose_paper_appearance
+            actions.extend([('Pages and search', lambda: view.pdf_tools.toggle()),
+                            ('Appearance…', lambda: choose_paper_appearance(self))])
         elif getattr(view.crypt_reader, 'image_document', False):
             actions.append(('Fit image', self.fit_private_page))
         actions.append(('Close private document', self.close_crypt))

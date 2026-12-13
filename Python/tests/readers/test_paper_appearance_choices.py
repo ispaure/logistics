@@ -1,0 +1,121 @@
+"""Notebooks and PDFs keep separate app-wide paper choices that open views follow."""
+
+# AUTHORSHIP INFORMATION
+
+__author__ = "Marc-André Voyer"
+__copyright__ = "Copyright (C) 2026, Marc-André Voyer"
+__license__ = "MIT License"
+__maintainer__ = "Marc-André Voyer"
+__email__ = "marcandre.voyer@gmail.com"
+__status__ = "Production"
+
+import tempfile
+import unittest
+from pathlib import Path
+from types import SimpleNamespace
+from unittest.mock import patch
+
+from commonUtils.testing.stages import TestStage
+from services.documents import paper_appearance as paper
+from services.documents.ui import paper_appearance as desktop
+
+TEST_STAGE = TestStage.REGRESSION
+
+
+class Watcher:
+    def __init__(self):
+        self.changes = []
+
+    def paper_changed(self, kind, value):
+        self.changes.append((kind, value))
+
+
+class Preferences:
+    def __init__(self):
+        self.values = {}
+
+    def save(self, **changes):
+        self.values.update(changes)
+
+
+class PaperAppearanceChoiceTests(unittest.TestCase):
+    def test_desktop_keeps_one_choice_per_type_and_tells_open_views(self):
+        with tempfile.TemporaryDirectory() as directory:
+            with patch.object(desktop, 'desktop_path', lambda kind: Path(directory) / kind / 'paper.json'):
+                watcher = paper.watch(Watcher())
+                self.assertEqual(desktop.desktop_appearances(), {'notebook': 'system', 'pdf': 'system'})
+                desktop.save_appearance('pdf', 'dark')
+                self.assertEqual(desktop.desktop_appearances(), {'notebook': 'system', 'pdf': 'dark'})
+                desktop.save_appearance('notebook', 'light')
+                self.assertEqual(desktop.desktop_appearances(), {'notebook': 'light', 'pdf': 'dark'})
+                self.assertEqual(watcher.changes, [('pdf', 'dark'), ('notebook', 'light')])
+                with self.assertRaises(ValueError):
+                    desktop.save_appearance('pdf', 'sepia')
+                with self.assertRaises(ValueError):
+                    desktop.load_appearance('epub')
+
+    def test_mobile_choices_live_in_preferences(self):
+        preferences = Preferences()
+        wrapped = SimpleNamespace(feature_preferences=preferences)
+        watcher = paper.watch(Watcher())
+        self.assertEqual(paper.mobile_appearances(wrapped), {'notebook': 'system', 'pdf': 'system'})
+        self.assertEqual(paper.mobile_appearance(None, 'pdf'), 'system')
+        paper.save_mobile_appearance(wrapped, 'pdf', 'dark')
+        self.assertEqual(preferences.values, {'pdf_paper_appearance': 'dark'})
+        self.assertEqual(paper.mobile_appearances(wrapped), {'notebook': 'system', 'pdf': 'dark'})
+        self.assertEqual(watcher.changes, [('pdf', 'dark')])
+        preferences.values['pdf_paper_appearance'] = 'sepia'
+        self.assertEqual(paper.mobile_appearance(wrapped, 'pdf'), 'system')
+
+    def test_a_failing_view_does_not_stop_the_others(self):
+        class Broken:
+            def paper_changed(self, kind, value):
+                raise RuntimeError('closed')
+
+        broken, watcher = paper.watch(Broken()), paper.watch(Watcher())
+        paper.notify('pdf', 'light')
+        self.assertEqual(watcher.changes, [('pdf', 'light')])
+        del broken
+
+
+class DesktopPDFDarkPaperTests(unittest.TestCase):
+    def test_dark_paper_inverts_pages_and_keeps_the_gutter(self):
+        import io
+        from pypdf import PdfWriter
+        from commonUtils.ui import pyside as qt
+        app = qt.QApplication.instance() or qt.QApplication([])
+        from features.pdf.ui.reader_view import PDFReaderView
+        writer = PdfWriter()
+        writer.add_blank_page(200, 300)
+        data = io.BytesIO()
+        writer.write(data)
+        with tempfile.TemporaryDirectory() as directory:
+            with patch.object(desktop, 'desktop_path', lambda kind: Path(directory) / kind / 'paper.json'):
+                reader = PDFReaderView()
+                try:
+                    reader.open(data.getvalue())
+                    reader.resize(400, 500)
+
+                    def colours():
+                        app.processEvents()
+                        image = reader.view.viewport().grab().toImage()
+                        return (image.pixelColor(image.width() // 2, image.height() // 2).name(),
+                                image.pixelColor(2, 2).name())
+
+                    page, gutter = colours()
+                    self.assertEqual(page, '#ffffff')
+                    reader.set_paper_appearance('dark')
+                    self.assertEqual(colours(), ('#000000', gutter))
+                    checked = {command.id: command.checked() for command in reader.paper_commands()}
+                    self.assertEqual(checked, {'pdf-paper-system': False, 'pdf-paper-light': False,
+                                               'pdf-paper-dark': True})
+                    desktop.save_appearance('pdf', 'light')
+                    self.assertEqual(colours(), ('#ffffff', gutter))
+                finally:
+                    reader.close_document()
+                    reader.deleteLater()
+                    app.processEvents()
+
+
+if __name__ == '__main__':
+    unittest.main()

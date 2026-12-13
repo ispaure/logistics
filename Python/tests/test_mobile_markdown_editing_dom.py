@@ -140,6 +140,36 @@ class MobileMarkdownEditingDOMTests(QtTestCase):
         # A point outside the text leaves the caret where it was.
         self.assertFalse(self.evaluate('return markdownCaretAt(-50, -50)'))
 
+    def paste(self, picture=True, text=''):
+        self.evaluate(f"""const data = new DataTransfer();
+            if ({json.dumps(text)}) data.setData('text/plain', {json.dumps(text)});
+            if ({json.dumps(picture)}) data.items.add(new File([new Uint8Array([137, 80, 78, 71])], 'x.png',
+                                                              {{type: 'image/png'}}));
+            root.lastElementChild.dispatchEvent(new ClipboardEvent('paste', {{clipboardData: data, bubbles: true,
+                                                                             cancelable: true}}));""")
+
+    def test_pasted_picture_is_held_for_the_host(self):
+        # The page then asks the host with ``?paste=<token>`` (FormattedMarkdownInput.pasted).
+        held = 'return JSON.stringify([...pastedPictures.keys()])'
+        # Without a host that saves pictures, a picture pastes nothing.
+        self.paste()
+        self.assertEqual(json.loads(self.evaluate(held)), [])
+        self.evaluate('document.documentElement.dataset.pastePictures = "1"')
+        # Text copied with a picture (a web page selection) still pastes as text.
+        self.paste(text='words')
+        self.assertIn('words', self.source())
+        self.assertEqual(json.loads(self.evaluate(held)), [])
+        self.paste()
+        self.wait_until(lambda: json.loads(self.evaluate(held)), timeout=5)
+        [token] = json.loads(self.evaluate(held))
+        self.assertTrue(token.isalnum())
+        picture = json.loads(self.evaluate(f'return JSON.stringify(markdownPastedPicture("{token}", 0, 100))'))
+        self.assertEqual((picture['type'], picture['data'], picture['total']), ('image/png', 'iVBORw==', 8))
+        self.assertEqual(json.loads(self.evaluate(f'return JSON.stringify(markdownPastedPicture("{token}", 4, 2))'))
+                         ['data'], 'Rw')
+        self.evaluate(f'markdownPastedDone("{token}")')
+        self.assertEqual(self.evaluate(f'return JSON.stringify(markdownPastedPicture("{token}", 0, 100))'), 'null')
+
     def test_snapshot_rejects_previous_page_without_reading_its_draft(self):
         script = editor_runtime()['snapshot_script']
         self.evaluate('window.snapshotCalls=0;const original=window.markdownSnapshot;'

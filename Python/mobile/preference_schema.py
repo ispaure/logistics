@@ -35,6 +35,7 @@ _SIMPLE_PREFERENCES = {
     'playlist_speech_when_locked': ('false', _BOOLEAN_VALUES, 'Invalid speech lock-screen preference.'),
     'notebook_paper_preview': ('true', _BOOLEAN_VALUES, 'Invalid notebook preview preference.'),
     'notebook_paper_appearance': ('system', {'system', 'light', 'dark'}, 'Invalid notebook paper appearance.'),
+    'pdf_paper_appearance': ('system', {'system', 'light', 'dark'}, 'Invalid PDF paper appearance.'),
     'native_video_airplay': ('false', _BOOLEAN_VALUES, 'Invalid native video AirPlay preference.'),
     'seasonal_snow': ('true', _BOOLEAN_VALUES, 'Invalid seasonal snow preference.'),
     'android_eink': ('false', _BOOLEAN_VALUES, 'Invalid Android E Ink preference.'),

@@ -63,8 +63,10 @@ class LibraryFilePreview:
                 from features.pdf.mobile.continuous import PDFScroll
                 ratios, first = html
                 # Zoom floats at the bottom centre of the page, as in the mobile notebook editor.
+                from services.documents.paper_appearance import mobile_appearance
                 self.pdf = PDFScroll(self.web, preview.document, ratios, loop=library.host.loop,
-                                     active=self.active, on_position=self.position, zoom_controls=True)
+                                     active=self.active, on_position=self.position, zoom_controls=True,
+                                     paper=mobile_appearance(library.host.preferences(), 'pdf'))
                 self.pdf.jump(0, first)
                 self.position(0, None)
         except BaseException:

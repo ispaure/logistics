@@ -96,4 +96,5 @@ class PDFAnnotationTests(QtTestCase):
             path.write_bytes(pdf_bytes())
             context = SimpleNamespace(selection=[SimpleNamespace(path=path)])
             action, = annotation_actions(None, context)
-            self.assertEqual(action.title, LABEL)
+            # File browser menus use title case and an ellipsis for commands that open a dialog.
+            self.assertEqual(action.title, 'Duplicate as Notebook to Annotate…')

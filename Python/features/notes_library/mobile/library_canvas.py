@@ -53,6 +53,23 @@ class LibraryCanvas:
         except BaseException:
             self.dispose()
             raise
+        # Notebook and PDF cards draw their pages with the app-wide paper choices.
+        from services.documents.paper_appearance import watch
+        watch(self)
+
+    def paper_appearances(self):
+        from services.documents.paper_appearance import mobile_appearances
+        return mobile_appearances(self.browser.host.preferences())
+
+    def paper_changed(self, kind, value):
+        async def send():
+            try:
+                await self.call("setPaper", self.paper_appearances())
+            except ValueError:
+                pass  # A board that is closing redraws with the saved choices when it reopens.
+
+        if not self.closed and self.ready:
+            self.browser.host.loop.create_task(send())
 
     def edge_insets(self, insets):
         """Keep the board's bars clear of the rail it now extends beneath."""
@@ -131,6 +148,7 @@ class LibraryCanvas:
                 options = editor_options(self.snapshot, self.browser.library, self.path)
                 pens = self.pens()
                 options["pens"] = pens.load() if pens else []
+                options["paper"] = self.paper_appearances()
                 # The library saves the board itself, so its page shows no Save button.
                 from .autosave import autosaves
                 options["autosaves"] = autosaves(self.browser)

@@ -204,10 +204,23 @@ def prepare_editor(text, *, font_size=16, image_source=None, stylesheet='', prop
 from services.documents.mobile_views import markdown_webview
 
 
+# Pictures pasted into the page, read from it in base64 chunks of PASTE_CHUNK characters.
+PASTE_SUFFIXES = {'image/png': '.png', 'image/jpeg': '.jpg', 'image/gif': '.gif', 'image/webp': '.webp'}
+PASTE_LIMIT = 8 * 1024 * 1024
+PASTE_CHUNK = 512 * 1024
+
+
 class FormattedMarkdownInput:
     def __init__(self, changed, *, font_size=16, image_source=None, stylesheet='', private=False, presentation=None,
-                 properties=False, property_types=None, open_link=None, on_save=None):
+                 properties=False, property_types=None, open_link=None, on_save=None, paste_picture=None):
         self.changed, self.font_size = changed, font_size
+        # ``async paste_picture(picture, refused=None)`` saves a pasted picture
+        # (a ``PastedFile``) and returns the attachment to link (``markdown``,
+        # ``label``, ``image``, ``url``), or None after telling the user why not.
+        # It is called with ``picture=None`` and a ``refused`` message when the
+        # picture cannot be used. Without it, pictures are not pasted.
+        self.paste_picture = paste_picture
+        self.paste_task = None
         # Ctrl/Cmd+S in the page calls the host's Save (sync or async); None ignores it.
         self.on_save = on_save
         # Opt-in Properties panel: block 0 then owns the YAML frontmatter prefix.
@@ -266,6 +279,8 @@ class FormattedMarkdownInput:
                 self.geometry_subscription = self.presentation.register_layout(('markdown-fold', id(self)), self,
                     lambda owner, frame: owner.refresh_geometry())
             self.refresh_geometry()
+        if not self.closed and self.paste_picture is not None:
+            await self.view.evaluate_javascript('document.documentElement.dataset.pastePictures = "1"')
         if not self.closed and self.scroll_top:
             await self.view.evaluate_javascript('(function(){const root=document.getElementById("document");'
                 'if(root)root.scrollTop=' + json.dumps(self.scroll_top) + ';})()')
@@ -343,6 +358,17 @@ class FormattedMarkdownInput:
                 if self.open_link is not None:
                     self.open_link(values['open'][0])
                 return False
+            elif set(values) == {'paste'} and len(values['paste']) == 1:
+                token = values['paste'][0]
+                if self.paste_picture is not None and token.isalnum() and len(token) <= 64:
+                    import asyncio
+                    if self.paste_task is None or self.paste_task.done():
+                        self.paste_task = asyncio.ensure_future(self.pasted(self.bridge, token))
+                    else:
+                        # One picture at a time; the page forgets this one.
+                        asyncio.ensure_future(self.view.evaluate_javascript(
+                            'window.markdownPastedDone?.(' + json.dumps(token) + ')'))
+                return False
             elif set(values) == {'save'}:
                 if self.on_save is not None:
                     import asyncio
@@ -417,6 +443,63 @@ class FormattedMarkdownInput:
     async def insert_attachment(self, token, asset):
         return await self._attachment_bridge(self.bridge, 'markdownInsertAttachment',
                                              token, asset.markdown, asset.label, asset.image, asset.url)
+
+    async def read_pasted(self, bridge, token):
+        """The ``PastedFile`` the page holds for ``token``, read in base64 chunks.
+
+        Raises ``ValueError`` for a kind or size of picture that cannot be pasted.
+        """
+        import base64
+        from services.documents.dropped_files import PastedFile
+        chunks, start, total = [], 0, None
+        while total is None or start < total:
+            raw = await self.view.evaluate_javascript(
+                'JSON.stringify(document.documentElement.dataset.editorBridge === ' + json.dumps(bridge)
+                + ' ? window.markdownPastedPicture?.(' + json.dumps(token) + f', {start}, {PASTE_CHUNK}) ?? null : null)')
+            if self.closed or self.bridge != bridge:
+                return None
+            try:
+                part = json.loads(raw)
+                kind, total, data = str(part['type']), int(part['total']), str(part['data'])
+            except (ValueError, KeyError, TypeError):
+                return None
+            if kind not in PASTE_SUFFIXES:
+                raise ValueError('This kind of picture cannot be pasted. Copy it as a PNG or JPEG picture, '
+                                 'or save it and use Add image or video.')
+            if total > PASTE_LIMIT * 4 // 3 + 4:
+                raise ValueError(f'Pasted pictures are limited to {PASTE_LIMIT // (1024 * 1024)} MiB.')
+            if not data:
+                break
+            chunks.append(data)
+            start += len(data)
+        try:
+            data = base64.b64decode(''.join(chunks), validate=True)
+        except ValueError:
+            return None
+        return PastedFile.picture(data, PASTE_SUFFIXES[kind]) if data else None
+
+    async def pasted(self, bridge, token):
+        """A picture pasted into the page: save it through the host, then link it at the caret."""
+        try:
+            if not await self.capture_attachment(token):
+                if not self.closed and self.bridge == bridge:
+                    await self.paste_picture(None, refused='Place the cursor in ordinary text, outside code '
+                                             'and links, then paste the picture again.')
+                return False
+            try:
+                picture = await self.read_pasted(bridge, token)
+            except ValueError as error:
+                await self.paste_picture(None, refused=str(error))
+                return False
+            if picture is None or self.closed or self.bridge != bridge:
+                return False
+            asset = await self.paste_picture(picture)
+            if asset is None or self.closed or self.bridge != bridge:
+                return False
+            return await self.insert_attachment(token, asset)
+        finally:
+            if not self.closed and self.bridge == bridge:
+                await self.view.evaluate_javascript('window.markdownPastedDone?.(' + json.dumps(token) + ')')
 
     async def insert_link_at(self, x, y, markdown, label, image):
         """Insert ``markdown`` (shown as ``label``) at the page point ``(x, y)``.

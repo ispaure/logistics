@@ -35,6 +35,8 @@ const board = window.board = {
         this.folder = options.folder || '';
         this.notes = new Map(Object.entries(options.notes || {}));
         this.trail = options.trail || [];
+        // Notebook and PDF cards follow the app-wide paper choice for their type.
+        this.paper = {notebook: 'system', pdf: 'system', ...(options.paper || {})};
         // A board in a library saves itself; Ctrl+S still saves at once.
         $('save').hidden = !!options.autosaves;
         if (mobile) {
@@ -60,6 +62,18 @@ const board = window.board = {
         return true;
     },
     dark: false,
+    paper: {notebook: 'system', pdf: 'system'},
+    setPaper(paper) {
+        this.paper = {...this.paper, ...(paper || {})};
+        this.draw();
+    },
+    // Whether a notebook or PDF page is drawn on dark paper. System follows
+    // the board's own light or dark theme; other files follow the theme.
+    darkPaper(name) {
+        const kind = /\.rmdoc$/i.test(name || '') ? 'notebook' : /\.pdf$/i.test(name || '') ? 'pdf' : '';
+        const choice = kind ? this.paper[kind] : 'system';
+        return choice === 'dark' || (choice !== 'light' && this.dark);
+    },
     theme() {
         const style = getComputedStyle(document.documentElement);
         for (const key of ['paper', 'surface', 'ink', 'line', 'grid', 'muted', 'accent', 'selection'])
@@ -166,8 +180,9 @@ const board = window.board = {
         // Phones stop at 1600 pixels to keep memory down.
         const edge = paged ? Math.min(this.mobile ? 1600 : 2400,
             pageEdge(Math.max(n.width, n.height) * this.camera.z * (window.devicePixelRatio || 1))) : 0;
-        const base = JSON.stringify([embedded, name, subpath, this.dark, page]);
-        const key = JSON.stringify([embedded, name, subpath, this.dark, page, edge]);
+        const dark = this.darkPaper(name);
+        const base = JSON.stringify([embedded, name, subpath, dark, page]);
+        const key = JSON.stringify([embedded, name, subpath, dark, page, edge]);
         if (this.pictures.has(key))
             return this.pictures.get(key);
         // A request the host never answered (cancelled when the board
@@ -178,8 +193,8 @@ const board = window.board = {
                 this.outstanding.delete(waiting);
         if (!this.outstanding.has(key) && this.outstanding.size < 2) {
             this.outstanding.set(key, now);
-            const request = embedded ? {op: 'embeddedPreview', name, key, dark: this.dark} :
-                {op: 'preview', name, subpath, key, dark: this.dark};
+            const request = embedded ? {op: 'embeddedPreview', name, key, dark} :
+                {op: 'preview', name, subpath, key, dark};
             this.send(paged ? {...request, page, edge} : request);
         }
         // Until then, the same page at another size.
@@ -213,8 +228,12 @@ const board = window.board = {
             this.pictures.delete(this.pictures.keys().next().value);
         if (value.image) {
             const img = new Image();
+            // PDF pages can arrive with a transparent background: lay them on
+            // white paper, inverted on dark paper as notebooks invert a PDF
+            // behind their ink. Notebooks arrive already drawn for it.
+            const pdf = /\.pdf$/i.test(parts[1] || '');
             img.onload = () => {
-                value.bitmap = img;
+                value.bitmap = pdf ? paperPage(img, parts[3] === true) : img;
                 this.draw();
             };
             img.src = value.image;
@@ -972,6 +991,22 @@ for (const b of document.querySelectorAll('#tools button, #inkPen, #inkSelect, #
         b.title = label || '';
 }
 matchMedia('(prefers-color-scheme:dark)').addEventListener('change', () => board.theme());
+
+// A page picture on paper; dark paper turns white black and black text white.
+function paperPage(img, dark) {
+    const surface = document.createElement('canvas');
+    surface.width = img.naturalWidth || img.width;
+    surface.height = img.naturalHeight || img.height;
+    const c = surface.getContext('2d');
+    c.fillStyle = 'white';
+    c.fillRect(0, 0, surface.width, surface.height);
+    c.drawImage(img, 0, 0, surface.width, surface.height);
+    if (dark) {
+        c.globalCompositeOperation = 'difference';
+        c.fillRect(0, 0, surface.width, surface.height);
+    }
+    return surface;
+}
 
 // Whether a CSS color is dark enough that ink should switch to its dark-paper colors.
 function isDark(color) {

@@ -18,6 +18,7 @@
     "mobile/continuous.py",
     "mobile/copies.py",
     "mobile/page_bar.py",
+    "mobile/paper.py",
     "mobile/scroll_script.py",
     "mobile/search.py",
     "search.py",

@@ -48,6 +48,7 @@
     "documents/mutations.py",
     "documents/names.py",
     "documents/page_visits.py",
+    "documents/paper_appearance.py",
     "documents/progress.py",
     "documents/completion.py",
     "documents/help_history.py",

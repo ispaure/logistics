@@ -6,6 +6,10 @@ To annotate, choose **⋯ → Duplicate as .rmdoc to annotate**. This requires a
 
 PDFs are read-only and limited to 32 MiB. Decrypted bytes stay in memory until close or credential revocation. Encrypted PDFs require decryption elsewhere before opening.
 
+## Paper appearance
+
+**View → Paper Appearance** chooses **Follow System** (the default), **Light** or **Dark** paper for every PDF, in the PDF window and in Notes Library. Follow System matches the app's light or dark appearance. Dark inverts the page on screen, as notebooks show a PDF behind their ink: white paper turns black and black text turns white. Colors and pictures are inverted too. The file is unchanged. PDF cards on boards use the same choice; see [Notes Library](../../notes_library/user/user.md).
+
 ## Search
 
 Use **Find in PDF** or **Ctrl+F** (**⌘F** on macOS). Search matches literal text without case and requires a text layer. **Next match** and **Previous match** wrap. The limits are 256 characters per query, 1,000 results and 8 MiB of extracted text.

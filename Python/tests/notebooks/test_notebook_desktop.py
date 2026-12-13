@@ -258,6 +258,36 @@ class NotebookMenuTests(unittest.TestCase):
                 panel.deleteLater()
                 qt.QCoreApplication.sendPostedEvents(None, qt.QEvent.Type.DeferredDelete)
 
+    def test_page_starts_in_the_theme_colour(self):
+        # A web page is white until its first frame; in dark mode that flashed.
+        from commonUtils.ui import pyside as qt
+        from features.notebooks.notebook import Notebook
+        from features.notebooks.storage import NotebookDocument
+        from features.notebooks.ui.workspace import NotebookWorkspace
+        from tempfile import TemporaryDirectory
+        app = qt.QApplication.instance()
+        original = app.palette()
+        self.addCleanup(app.setPalette, original)
+        dark = qt.QPalette(original)
+        dark.setColor(qt.QPalette.ColorRole.Window, qt.QColor('#202124'))
+        app.setPalette(dark)
+        with TemporaryDirectory() as directory:
+            panel = NotebookWorkspace(root=directory, library=False)
+            try:
+                with patch.object(panel, 'load_progress', return_value=(None, {})):
+                    panel.open_resource(NotebookDocument(Notebook.new()))
+                self.assertEqual(panel.web.page().backgroundColor().name(), '#202124')
+                # Switching the app to light mode repaints it.
+                app.setPalette(original)
+                qt.QCoreApplication.processEvents()
+                self.assertEqual(panel.web.page().backgroundColor(),
+                                 original.color(qt.QPalette.ColorRole.Window))
+            finally:
+                panel.dispose()
+                panel.close()
+                panel.deleteLater()
+                qt.QCoreApplication.sendPostedEvents(None, qt.QEvent.Type.DeferredDelete)
+
     def test_standard_shortcuts_page_bounds_and_disabled_history(self):
         from commonUtils.ui import pyside as qt
         window = self.owner()
@@ -395,6 +425,33 @@ class NotebookAcknowledgementTests(unittest.TestCase):
                 self.assertTrue(owner.busy)
                 owner.web.page.assert_not_called()
                 owner.state.assert_not_called()
+
+    def test_command_during_host_save_runs_after_it_instead_of_being_dropped(self):
+        # Library autosave starts saves outside the page's queue. The page's
+        # in-flight stroke must be applied and answered once the save ends,
+        # and the save's own reply must not consume another queued command.
+        from features.notebooks.bridge import Bridge
+        from features.notebooks.notebook import Notebook
+        from features.notebooks.editor import Editor
+        from features.notebooks.ui.workspace import NotebookWorkspace
+        editor = Editor(Notebook.new())
+        bridge = Bridge()
+        owner = NS(busy=True, editor=editor, document=None, document_window=None, web=Mock(), progress=None,
+                   bridge=bridge, _pending_canvas=bridge, _pending_choice=None, _pending_operation=Mock(),
+                   operation=Mock(), state=Mock(side_effect=editor.state), acknowledge_stroke=Mock())
+        owner.perform = lambda action: NotebookWorkspace.perform(owner, action)
+        stroke = dict(op='stroke', points=[[20, 30, .5], [40, 50, .7]], tool=17, width=2)
+        NotebookWorkspace.perform(owner, stroke)
+        self.assertEqual(editor.notebook.page(0).strokes, [])
+        owner.acknowledge_stroke.assert_not_called()
+        NotebookWorkspace.saved(owner, None, '')
+        self.assertEqual(len(editor.notebook.page(0).strokes), 1)
+        owner.acknowledge_stroke.assert_called_once_with()
+        scripts = [call.args[0] for call in owner.web.page.return_value.runJavaScript.call_args_list]
+        self.assertFalse(any(script.startswith('window.notebookUpdate(') for script in scripts))
+        self.assertTrue(any('notebookPageAppended' in script for script in scripts))
+        self.assertFalse(owner.busy)
+        self.assertIsNone(owner._deferred_action)
 
     def test_stroke_delta_avoids_full_state_but_failure_resynchronizes(self):
         from features.notebooks.notebook import Notebook

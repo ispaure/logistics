@@ -643,6 +643,56 @@ class NotebookCardTests(QtTestCase):
             self.assertTrue(card["image"].startswith("data:image/png;base64,"))
 
 
+class PaperAppearanceCardTests(QtTestCase):
+    def test_pdf_cards_follow_the_pdf_paper_choice_live(self):
+        from pypdf import PdfWriter
+        from commonUtils.runtime.resources.selection import ResourceChoice
+        from features.notes_library.notes import standalone_root
+        from features.notes_library.preparation import prepare_document
+        from features.notes_library.ui.standalone_document import StandaloneDocumentWindow
+        from services.documents.ui import paper_appearance as paper
+
+        self.app = qt.QApplication.instance() or qt.QApplication([])
+        writer = PdfWriter()
+        writer.add_blank_page(200, 300)
+        pdf = BytesIO()
+        writer.write(pdf)
+        member = "assets/ab12cd34-Plan.pdf"
+        card = dict(id="p", type="file", file=member, source="board", x=0, y=0, width=260, height=360)
+        with self.temporary_directory() as directory:
+            root = Path(directory)
+            with patch.object(paper, "desktop_path", lambda kind: root / "prefs" / kind / "paper.json"):
+                paper.save_appearance("pdf", "dark")
+                path = root / "Trip.bettercanvas"
+                path.write_bytes(archive({BOARD: board(card), member: pdf.getvalue()}))
+                provider = LocalFiles(root)
+                library = NotesLibrary(provider, standalone_root(provider, "Trip.bettercanvas"))
+                window = StandaloneDocumentWindow(ResourceChoice(provider, "Trip.bettercanvas"), library,
+                                                  prepare_document(library, "Trip.bettercanvas"))
+                window.show()
+                try:
+                    editor = window.editor
+                    self.wait_until(lambda: editor.ready, timeout=15)
+                    js = BoardHostTests.js_runner(self, editor)
+                    # The page centre of the PDF picture: black on dark paper.
+                    centre = ("(() => { const p = [...board.pictures.entries()].find(([k, v]) => v.bitmap"
+                              " && JSON.parse(k)[3] === %s); if (!p) return null; const b = p[1].bitmap,"
+                              " c = document.createElement('canvas'); c.width = b.width; c.height = b.height;"
+                              " const x = c.getContext('2d'); x.drawImage(b, 0, 0);"
+                              " return JSON.stringify([...x.getImageData(b.width >> 1, b.height >> 1, 1, 1).data]"
+                              ".slice(0, 3)); })()")
+                    self.assertEqual(js("JSON.stringify(board.paper)"), '{"notebook":"system","pdf":"dark"}')
+                    self.wait_until(lambda: js(centre % "true"), timeout=15)
+                    self.assertEqual(js(centre % "true"), "[0,0,0]")
+                    paper.save_appearance("pdf", "light")
+                    self.wait_until(lambda: js("board.paper.pdf") == "light", timeout=5)
+                    self.wait_until(lambda: js(centre % "false"), timeout=15)
+                    self.assertEqual(js(centre % "false"), "[255,255,255]")
+                    self.assertIs(js("board.darkPaper('x.rmdoc') === board.dark"), True)
+                finally:
+                    window.close()
+
+
 class RichCardTests(TestCase):
     CARDS = [{"id": "h", "type": "heading", "text": "Plan", "x": 0, "y": 0, "width": 9, "height": 9},
              {"id": "t", "type": "todo", "label": "Pack", "items": "- [x] Passport\n- [ ] Charger",

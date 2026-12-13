@@ -29,6 +29,11 @@ html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; }
 #lens button { pointer-events: auto; position: absolute; left: 0; width: 36px; height: 36px;
     border: 0; border-radius: 50%; background: #222d; color: white; font-size: 20px; }
 #lens button + button { bottom: 0; }
+/* Dark paper inverts the page as notebooks invert a PDF behind their ink:
+   white turns black and black text turns white. The magnifier shows the same
+   page; its buttons invert twice, so they keep their own colours. */
+body.dark-paper .sheet, body.dark-paper #lens, body.dark-paper #lens button { filter: invert(1); }
+body.dark-paper #lens { background-color: white; box-shadow: 0 2px 10px #fff9; }
 /* Optional zoom pill, centred at the bottom as in the mobile notebook editor. */
 #zoombar { position: absolute; left: 50%; bottom: max(10px, env(safe-area-inset-bottom)); z-index: 3;
     transform: translateX(-50%); display: flex; align-items: center; gap: 4px; padding: 3px;
@@ -49,6 +54,15 @@ html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; }
 <script nonce="pdf-view">
 (() => {
     const ratios = PAGE_RATIOS;
+    const systemPaper = matchMedia('(prefers-color-scheme: dark)');
+    let paperAppearance = PAPER_APPEARANCE;
+    function applyPaper() {
+        // System follows the app's light or dark appearance.
+        document.body.classList.toggle('dark-paper', paperAppearance === 'dark'
+            || (paperAppearance === 'system' && systemPaper.matches));
+    }
+    applyPaper();
+    systemPaper.addEventListener('change', applyPaper);
     const scroll = document.getElementById('scroll'), pages = document.getElementById('pages');
     const lens = document.getElementById('lens');
     const nodes = new Map(), gap = 10, actions = [];
@@ -312,6 +326,11 @@ html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; }
         zoomControls(shown) {
             const bar = document.getElementById('zoombar');
             if (bar) bar.hidden = !shown;
+            return true;
+        },
+        paper(appearance) {
+            paperAppearance = appearance;
+            applyPaper();
             return true;
         },
         magnifier(enabled, percent) {

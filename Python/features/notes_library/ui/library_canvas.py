@@ -123,6 +123,14 @@ class LibraryCanvasEditor(qt.QWidget):
         from .library_drops import CanvasDrops
         enable_file_drops()
         self.drops = CanvasDrops(self)
+        # Notebook and PDF cards draw their pages with the app-wide paper choices.
+        from services.documents.paper_appearance import watch as watch_paper
+        watch_paper(self)
+
+    def paper_changed(self, kind, value):
+        if self.web is not None and getattr(self, "ready", False):
+            from services.documents.ui.paper_appearance import desktop_appearances
+            self.call("setPaper", desktop_appearances())
 
     def load(self, resource, snapshot, *, writable, source):
         self.clear()
@@ -131,6 +139,8 @@ class LibraryCanvasEditor(qt.QWidget):
         token = self.token = uuid4().hex
         self.web = QWebEngineView(self)
         page = BoardPage(self.web, token)
+        from services.documents.ui.web_pages import match_theme
+        match_theme(page, self.web)
         self.web.setPage(page)
         # Right-click shows the same selection commands as the menus.
         self.web.setContextMenuPolicy(qt.Qt.ContextMenuPolicy.CustomContextMenu)
@@ -159,6 +169,8 @@ class LibraryCanvasEditor(qt.QWidget):
             # Library windows can select a linked file in Files; a board window on its own cannot.
             options["reveals"] = hasattr(self.owner, "show_in_files")
             options["pens"] = desktop_pens().load()
+            from services.documents.ui.paper_appearance import desktop_appearances
+            options["paper"] = desktop_appearances()
             # In a library the board saves itself, so its page shows no Save button.
             from .autosave import autosaves
             options["autosaves"] = hasattr(self.owner, "document_stack") and autosaves(self.owner)

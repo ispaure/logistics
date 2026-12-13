@@ -96,6 +96,9 @@ class NotebookWorkspace(qt.QWidget):
         self.web = None
         self.busy = False
         qt.QApplication.instance().paletteChanged.connect(self.refresh_appearance)
+        # A paper choice made in any notebook window applies to every open notebook.
+        from services.documents.paper_appearance import watch
+        watch(self)
         self.layout = qt.QVBoxLayout(self)
         if library:
             self.library()
@@ -272,6 +275,8 @@ class NotebookWorkspace(qt.QWidget):
         self.web.setPage(page)
         self.web.installEventFilter(self)
         page.command.connect(lambda action: self.deliver(page, action))
+        from services.documents.ui.web_pages import match_theme
+        match_theme(page, self.web)
         page.loadFinished.connect(self.refresh_appearance)
         page.loadFinished.connect(self.install_gesture_filter)
         page.seed_canvas(self.state())
@@ -310,6 +315,10 @@ class NotebookWorkspace(qt.QWidget):
         from ..paper_appearance import save_appearance
         save_appearance(value)
         self.apply_paper_appearance()
+
+    def paper_changed(self, kind, value):
+        if kind == 'notebook':
+            self.apply_paper_appearance()
 
     def apply_paper_appearance(self):
         from ..paper_appearance import dark_paper, load_appearance

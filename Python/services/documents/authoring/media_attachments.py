@@ -175,6 +175,29 @@ def copy_attachment(provider, note, expected, selected, *, cancelled, folder=Non
         return attachment
 
 
+class _PastedPicker:
+    """The picker interface ``copy_attachment`` reads, over pasted bytes."""
+
+    def __init__(self, name, data):
+        self.name, self.data = name, data
+
+    def open(self, reference):
+        from contextlib import contextmanager
+        from io import BytesIO
+
+        @contextmanager
+        def opened():
+            yield self.name, BytesIO(self.data)
+        return opened()
+
+
+def save_pasted(provider, note, expected, picture, *, cancelled, folder=None):
+    """Save a pasted picture (a ``PastedFile``) like a picked one: staged, verified,
+    never replacing a file, next to the note or in ``folder``."""
+    return copy_attachment(provider, note, expected, (_PastedPicker(picture.name, picture.data), None),
+                           cancelled=cancelled, folder=folder)
+
+
 class AttachmentDraft:
     """Retain undo/redo assets until save or retirement, then relinquish ownership."""
 

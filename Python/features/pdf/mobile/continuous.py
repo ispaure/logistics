@@ -54,7 +54,7 @@ def render_page(document, index, *, links=False):
 
 class PDFScroll:
     def __init__(self, view, document, ratios, *, loop, active, on_position,
-                 on_action=None, on_image=None, zoom_controls=False):
+                 on_action=None, on_image=None, zoom_controls=False, paper='system'):
         self.view, self.document, self.loop = view, document, loop
         self.active, self.on_position = active, on_position
         self.on_action, self.on_image = on_action, on_image
@@ -73,8 +73,13 @@ class PDFScroll:
         self.last_position = None
         self.magnifier = None
         self.applied_magnifier = None
+        # Paper appearance (System, Light or Dark) is one choice for every PDF.
+        from services.documents.paper_appearance import CHOICES, watch
+        self.paper = self.applied_paper = paper if paper in CHOICES else 'system'
+        watch(self)
         view.on_navigation_starting = lambda widget, url, **kwargs: False
-        set_inline_html(view, 'https://pdf-view.invalid/', SHELL.replace('PAGE_RATIOS', dumps(ratios), 1))
+        set_inline_html(view, 'https://pdf-view.invalid/', SHELL.replace('PAGE_RATIOS', dumps(ratios), 1)
+                        .replace('PAPER_APPEARANCE', dumps(self.paper), 1))
 
     def jump(self, index, page, location=None):
         if self.closed:
@@ -102,6 +107,11 @@ class PDFScroll:
         setting = enabled, percent
         if setting != self.magnifier:
             self.magnifier = setting
+            self.wake.set()
+
+    def paper_changed(self, kind, value):
+        if kind == 'pdf' and not self.closed and value != self.paper:
+            self.paper = value
             self.wake.set()
 
     async def js(self, expression):
@@ -161,6 +171,12 @@ class PDFScroll:
             if not self.current(revision):
                 return False
             self.applied_magnifier = setting
+        if self.paper != self.applied_paper:
+            paper = self.paper
+            await self.js('JSON.stringify(window.pdf?.paper(' + dumps(paper) + ') || null)')
+            if not self.current(revision):
+                return False
+            self.applied_paper = paper
         index = state['page']
         changed = self.index != index
         location = {'zoom': round(state['zoom'], 3), 'offset': round(state['offset'], 5),

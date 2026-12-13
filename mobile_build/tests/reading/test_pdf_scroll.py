@@ -32,6 +32,7 @@ class PDFScrollShellTests(unittest.TestCase):
     def test_seek_resize_pinch_links_and_suspension(self):
         script = SHELL.split('<script nonce="pdf-view">', 1)[1].split('</script>', 1)[0]
         script = script.replace('PAGE_RATIOS', dumps([.6] * 8), 1)
+        script = script.replace('PAPER_APPEARANCE', dumps('system'), 1)
         driver = Path(__file__).with_name('pdf_scroll_shell.cjs')
         result = subprocess.run([NODE, str(driver)], input=script, text=True, capture_output=True, timeout=10)
         self.assertEqual(result.returncode, 0, result.stderr)
@@ -103,6 +104,34 @@ class PDFScrollTests(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(await asyncio.wait_for(commands.get(), 1), ('seek', [3, .4, .6, 2, 4]))
         self.assertEqual([index for index, _ in events], [0, 0, 3])
         self.assertEqual(events[-1][1], {'zoom': 2, 'offset': .4, 'center': [.6]})
+
+    async def test_paper_appearance_starts_in_the_page_and_follows_saved_choices(self):
+        pages = []
+        view = SimpleNamespace(set_content=lambda *args: pages.append(args), _impl=object(),
+                               evaluate_javascript=AsyncMock())
+        scroll = PDFScroll(view, object(), [.5], loop=asyncio.get_running_loop(), active=lambda: True,
+                           on_position=lambda *args: None, paper='dark')
+        self.assertIn('let paperAppearance = "dark";', ''.join(str(part) for part in pages[-1]))
+        self.assertNotIn('PAPER_APPEARANCE', ''.join(str(part) for part in pages[-1]))
+        scroll.jump(0, (b'pixels', []))
+        sent = []
+
+        async def sample(expression):
+            if '.paper(' in expression:
+                sent.append(loads(expression.split('.paper(', 1)[1].split(')', 1)[0]))
+                return True
+            return True if '.seek(' in expression else self.state(scroll)
+
+        scroll.js = AsyncMock(side_effect=sample)
+        await scroll.update()
+        self.assertEqual(sent, [])
+        from services.documents.paper_appearance import notify
+        notify('notebook', 'light')
+        notify('pdf', 'light')
+        await scroll.update()
+        self.assertEqual(sent, ['light'])
+        await scroll.update()
+        self.assertEqual(sent, ['light'])
 
     async def test_actions_can_run_without_duplicate_positions(self):
         scroll, events = self.surface()

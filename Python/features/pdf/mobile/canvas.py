@@ -45,9 +45,12 @@ class PDFReaderCanvas(toga.Box):
         self.return_box = toga.Box(style=Pack(direction=COLUMN))
         resource = SimpleNamespace(policy=DocumentPolicy(False, False)) if private_webview_supported() else None
         web = document_webview(resource, style=Pack(flex=1))
+        from services.documents.paper_appearance import mobile_appearance
+        app = getattr(owner, 'app', owner)
         self.scroll = PDFScroll(web, reader.pdf, reader.pdf_navigation.ratios, loop=owner.loop,
                                 active=self.active, on_position=self.scrolled,
-                                on_action=self.action, on_image=self.update_image)
+                                on_action=self.action, on_image=self.update_image,
+                                paper=mobile_appearance(getattr(app, 'preferences', None), 'pdf'))
         super().__init__(children=[web], style=Pack(direction=COLUMN, flex=1))
 
     @property

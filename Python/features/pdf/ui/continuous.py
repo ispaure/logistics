@@ -10,6 +10,7 @@ __email__ = "marcandre.voyer@gmail.com"
 __status__ = "Production"
 
 from PySide6.QtCore import QBuffer, QByteArray, QElapsedTimer, QIODevice, QPointF, Qt, QTimer
+from PySide6.QtGui import QColor, QPainter, QPalette
 from PySide6.QtPdf import QPdfDocument
 from PySide6.QtPdfWidgets import QPdfView
 from PySide6.QtWidgets import QScroller
@@ -36,6 +37,55 @@ class ContinuousPDFView(QPdfView):
         self._zoom_timer.timeout.connect(self._zoom_frame)
         # A fit chosen while easing wins over the rest of the animation.
         self.zoomModeChanged.connect(self._zoom_mode_changed)
+        self._dark_paper = False
+        self._applying_palette = False
+
+    # --- Dark paper ---------------------------------------------------------------------------------------------
+    # Dark paper inverts what Qt painted, as the notebook editor inverts a PDF
+    # page behind its ink: white paper turns black and black text turns white.
+    # The space between pages is painted pre-inverted, so it keeps its colour.
+
+    @property
+    def dark_paper(self):
+        return self._dark_paper
+
+    def set_dark_paper(self, dark):
+        dark = bool(dark)
+        if dark == self._dark_paper:
+            return
+        self._dark_paper = dark
+        self._apply_gutter()
+        self.viewport().update()
+
+    def _apply_gutter(self):
+        from PySide6.QtWidgets import QApplication
+        self._applying_palette = True
+        try:
+            if self._dark_paper:
+                palette = QApplication.palette(self)
+                color = palette.color(QPalette.ColorRole.Dark)
+                palette.setColor(QPalette.ColorRole.Dark, QColor(255 - color.red(), 255 - color.green(),
+                                                                 255 - color.blue()))
+                self.setPalette(palette)
+            else:
+                self.setPalette(QPalette())
+        finally:
+            self._applying_palette = False
+
+    def changeEvent(self, event):
+        super().changeEvent(event)
+        # A new app appearance brings a new gutter colour to invert.
+        if (event.type() in (event.Type.PaletteChange, event.Type.ApplicationPaletteChange)
+                and self._dark_paper and not self._applying_palette):
+            self._apply_gutter()
+
+    def paintEvent(self, event):
+        super().paintEvent(event)
+        if self._dark_paper:
+            painter = QPainter(self.viewport())
+            painter.setCompositionMode(QPainter.CompositionMode.CompositionMode_Difference)
+            painter.fillRect(event.rect(), Qt.GlobalColor.white)
+            painter.end()
 
     def current_factor(self):
         return self.zoomFactor() if self.zoomMode() == QPdfView.ZoomMode.Custom else self.fitted_factor()

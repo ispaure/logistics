@@ -239,10 +239,39 @@ window.markdownFold = height => {
     if (Number.isFinite(height)) document.body.style.setProperty('--writing-height', Math.max(44, height) + 'px');
     scheduleCaretReveal();
 };
+// A pasted picture (no text with it) is held here until the host has saved
+// it and inserts its link (see FormattedMarkdownInput.paste_picture).
+const pastedPictures = new Map();
+const PASTE_TYPES = ['image/png', 'image/jpeg', 'image/gif', 'image/webp'];
+function pastedPicture(data) {
+    if (document.documentElement.dataset.pastePictures !== '1' || data.getData('text/plain').trim()) return null;
+    return [...(data.items || [])].find(item => item.kind === 'file' && item.type.startsWith('image/'))?.getAsFile() || null;
+}
 root.addEventListener('paste', event => {
     event.preventDefault();
-    document.execCommand('insertText', false, event.clipboardData.getData('text/plain'));
+    const picture = pastedPicture(event.clipboardData);
+    if (!picture) {
+        document.execCommand('insertText', false, event.clipboardData.getData('text/plain'));
+        return;
+    }
+    const token = 'paste' + Date.now().toString(36) + Math.random().toString(36).slice(2);
+    if (!PASTE_TYPES.includes(picture.type)) {
+        pastedPictures.set(token, {type: picture.type, data: ''});
+        location.href = document.documentElement.dataset.editorBridge + '?paste=' + token;
+        return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => {
+        pastedPictures.set(token, {type: picture.type, data: String(reader.result).split(',', 2)[1] || ''});
+        location.href = document.documentElement.dataset.editorBridge + '?paste=' + token;
+    };
+    reader.readAsDataURL(picture);
 });
+window.markdownPastedPicture = (token, start, size) => {
+    const picture = pastedPictures.get(token);
+    return picture ? {type: picture.type, total: picture.data.length, data: picture.data.slice(start, start + size)} : null;
+};
+window.markdownPastedDone = token => pastedPictures.delete(token);
 let savedRange = null;
 function editableRange(range) {
     const element = node => node.nodeType === Node.ELEMENT_NODE ? node : node.parentElement;

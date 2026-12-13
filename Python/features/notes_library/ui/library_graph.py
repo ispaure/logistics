@@ -102,6 +102,8 @@ class GraphPage(qt.QWidget):
         profile = QWebEngineProfile(qt.QApplication.instance())
         self.page = Page(profile, self.web)
         self.page.destroyed.connect(profile.deleteLater)
+        from services.documents.ui.web_pages import match_theme
+        match_theme(self.page, self.web)
         for option in (
             "LocalContentCanAccessRemoteUrls",
             "LocalContentCanAccessFileUrls",

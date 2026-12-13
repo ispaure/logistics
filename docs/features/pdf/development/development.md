@@ -36,6 +36,16 @@ python3 dev.py test mobile --exact-file mobile_build/tests/reading/test_pdf_scro
 
 Use the managed `pdf_probe.py` for native raster and viewport acceptance.
 
+## Paper appearance
+
+`services/documents/paper_appearance.py` holds the System, Light or Dark choice shared by notebooks and PDFs: `dark_paper()`, the mobile preferences (`notebook_paper_appearance`, `pdf_paper_appearance`) and `watch()`/`notify()`, which send `paper_changed(kind, value)` to every open view. Desktop keeps each choice in a JSON file beside the preferences (`services/documents/ui/paper_appearance.py`).
+
+Dark PDF paper is the notebook editor's PDF-background inversion (`invertPaper`, a white `difference` pass). `ContinuousPDFView.paintEvent` paints that pass over what QPdfView drew and pre-inverts the gutter colour so it looks unchanged; `PDFReaderView.paper_commands()` adds **View → Paper Appearance**. On mobile, `scroll_script.py` inverts `.sheet` and the magnifier with a CSS filter; `PDFScroll` seeds the choice into the page and sends changes with `window.pdf.paper()`. `mobile/paper.py` asks for the choice from **⋯ → Appearance…**. Board cards: see the [Notes Library guide](../../notes_library/development/development.md).
+
+```sh
+python3 dev.py test desktop --exact-file Python/tests/readers/test_paper_appearance_choices.py
+```
+
 ## Links, search and annotation
 
 - `links.py` normalizes crop and rotation for up to 2,000 links per page. `contents.py` resolves bounded outline destinations to zero-based indices.

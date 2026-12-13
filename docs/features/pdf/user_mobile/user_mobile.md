@@ -8,6 +8,10 @@ Opening requires a readable, unprotected PDF up to 32 MiB and 10,000 pages. Byte
 
 In fullscreen, hold the page for about 400 ms and drag to move the magnifier. While holding, tap **+** or **−** with another finger to change zoom by 25 percentage points. Zoom ranges from 150% to 300%, shared with comics under **Settings → Books & Comics → Comic & PDF magnifier zoom**.
 
+## Paper appearance
+
+Choose **⋯ → Appearance…** to pick **Follow system** (the default), **Light** or **Dark** paper for every PDF, including PDFs in Notes Library and PDF cards on boards. Follow system matches the app's light or dark appearance. Dark inverts the page on screen, as notebooks show a PDF behind their ink, and the magnifier shows the same. Colors and pictures are inverted too. The file is unchanged.
+
 ## Document contents
 
 Use **Pages & search → Document contents** for embedded bookmarks. Tap the title to jump or the chevron to expand.

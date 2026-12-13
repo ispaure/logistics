@@ -325,6 +325,45 @@ def provider_markdown(owner, view, footer):
                                      source.expected, current=lambda: current() and not owner.cloud_busy
                                      and surface in workflow.content.children, **editor)
 
+    async def paste_picture(picture, refused=None):
+        """A picture pasted into a note outside a library: saved next to it, like Add image or video."""
+        from services.documents.authoring.media_attachments import save_pasted
+        from services.mobile_prompts import message
+        reader = owner.crypt_reader
+        if not shown(reader):
+            return None
+        navigation, access = app.navigation_generation, access_stamp()
+        def current():
+            return shown(reader) and app.navigation_generation == navigation and access_stamp() == access
+        source = getattr(reader, 'source', None)
+        provider = getattr(source, 'provider', None)
+        title = 'Picture Not Added'
+        if refused is None and getattr(reader, 'read_only', False):
+            refused = 'This document is read-only.'
+        elif refused is None and (provider is None or not writable_destination(provider)):
+            refused = ('Pasted pictures are saved next to the note, so it needs to be in a writable '
+                       'ordinary local folder.')
+        if refused is None and (workflow.attachments.busy or owner.cloud_busy):
+            refused = 'Wait for the current attachment to finish, then paste again.'
+        if refused is not None:
+            await message(app.main_window, title, refused, severity='error', valid=current)
+            return None
+        workflow.attachments.busy = True
+        try:
+            asset = await asyncio.to_thread(save_pasted, provider, source.path, source.expected, picture,
+                                            cancelled=lambda: not current())
+        except (OSError, RuntimeError, ValueError) as error:
+            await message(app.main_window, title, str(error), severity='error', valid=current)
+            return None
+        finally:
+            workflow.attachments.busy = False
+        if not current():
+            await asyncio.to_thread(asset.remove)
+            return None
+        # Kept until saved, like other attachments: removed again if the note is not saved with it.
+        workflow.attachments.pending.append(asset)
+        return asset
+
     def attachment_preview(reader, content, size, *, image_source):
         source = getattr(reader, 'source', None)
         provider = getattr(source, 'provider', None)
@@ -375,6 +414,7 @@ def provider_markdown(owner, view, footer):
         presentation=app.presentation,
         attachment=add_attachment,
         follow_attachment=follow_attachment,
+        paste_picture=paste_picture,
         loop=owner.loop,
         reader=lambda: owner.crypt_reader,
         valid=valid,
