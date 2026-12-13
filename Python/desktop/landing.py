@@ -13,6 +13,7 @@ from dataclasses import dataclass
 
 from commonUtils.ui.appearance.typography import point_size, setting_size
 from commonUtils.ui import pyside as qt
+from commonUtils.ui.appearance import spacing
 from commonUtils.ui.appearance.icons import set_painted_icon
 from desktop.sidebar import DestinationGlyph, DestinationIcon
 
@@ -49,14 +50,14 @@ class LaunchCard(qt.QPushButton):
         self.setMinimumHeight(88)
         self.setCursor(qt.Qt.CursorShape.PointingHandCursor)
         layout = qt.QHBoxLayout(self)
-        layout.setContentsMargins(20, 16, 20, 16)
+        layout.setContentsMargins(*spacing.margins(20, spacing.SECTION))
         layout.setSpacing(14)
         glyph = DestinationGlyph()
         glyph.setFixedSize(28, 28)
         set_painted_icon(glyph, DestinationIcon, icon)
         layout.addWidget(glyph)
         text = qt.QVBoxLayout()
-        text.setSpacing(4)
+        text.setSpacing(spacing.TIGHT)
         heading = qt.QLabel(title)
         heading.setObjectName('launchTitle')
         heading.setWordWrap(True)
@@ -104,7 +105,7 @@ class LandingPage(qt.QWidget):
             QPushButton#documentAction { min-height: 0px; padding: 2px 10px; }
         ''' % ('15px' if documents_only else f'{point_size(19.5)}pt'))
         outer = qt.QVBoxLayout(self)
-        outer.setContentsMargins(0, 0, 0, 0)
+        outer.setContentsMargins(*spacing.NO_MARGINS)
         # Reserve a stable gutter before the first layout. Native Windows
         # scrollbar admission otherwise changes wrapping after cards paint.
         scroll = self.scroll = qt.resizable_scroll_area(
@@ -126,8 +127,8 @@ class LandingPage(qt.QWidget):
         content.setMaximumWidth(1200 if not documents_only else 880)
         content.setSizePolicy(qt.QSizePolicy.Policy.Expanding, qt.QSizePolicy.Policy.Preferred)
         layout = qt.QVBoxLayout(content)
-        layout.setContentsMargins(0, 0, 0, 0)
-        layout.setSpacing(16)
+        layout.setContentsMargins(*spacing.NO_MARGINS)
+        layout.setSpacing(spacing.SECTION)
         if documents_only:
             heading = qt.QLabel('New / Open Document')
             font = heading.font()
@@ -141,21 +142,21 @@ class LandingPage(qt.QWidget):
             layout.addWidget(introduction)
         self.buttons = {}
         self.columns = qt.QGridLayout()
-        self.columns.setContentsMargins(0, 0, 0, 0)
+        self.columns.setContentsMargins(*spacing.NO_MARGINS)
         self.columns.setHorizontalSpacing(48)
         self.columns.setVerticalSpacing(24)
         layout.addLayout(self.columns)
         self.choices = qt.QWidget()
         choices_layout = qt.QVBoxLayout(self.choices)
-        choices_layout.setContentsMargins(0, 0, 0, 0)
-        choices_layout.setSpacing(16)
+        choices_layout.setContentsMargins(*spacing.NO_MARGINS)
+        choices_layout.setSpacing(spacing.SECTION)
         self.columns.addWidget(self.choices, 0, 0)
         if not documents_only:
             features_heading = qt.QLabel('Features')
             features_heading.setObjectName('sectionTitle')
             choices_layout.addWidget(features_heading)
             self.tool_grid = qt.QGridLayout()
-            self.tool_grid.setSpacing(16)
+            self.tool_grid.setSpacing(spacing.SECTION)
             choices_layout.addLayout(self.tool_grid)
             hint = qt.QLabel('Sidebar preference · Settings → Menus')
             hint.setToolTip('Settings → Appearance & shared controls → Menus → Launch with sidebar')
@@ -164,8 +165,8 @@ class LandingPage(qt.QWidget):
             choices_layout.addWidget(hint)
         self.document_section = qt.QWidget()
         self.document_grid = qt.QGridLayout(self.document_section)
-        self.document_grid.setContentsMargins(0, 0, 0, 0)
-        self.document_grid.setSpacing(16)
+        self.document_grid.setContentsMargins(*spacing.NO_MARGINS)
+        self.document_grid.setSpacing(spacing.SECTION)
         title = qt.QLabel('Read & edit')
         title.setObjectName('sectionTitle')
         if documents_only:
@@ -181,14 +182,14 @@ class LandingPage(qt.QWidget):
         signals.favourites_changed.connect(self.refresh_saved_lists)
         self.saved_files = qt.QWidget()
         saved_layout = qt.QVBoxLayout(self.saved_files)
-        saved_layout.setContentsMargins(0, 0, 0, 0)
-        saved_layout.setSpacing(16)
+        saved_layout.setContentsMargins(*spacing.NO_MARGINS)
+        saved_layout.setSpacing(spacing.SECTION)
         self.favourites_layout = qt.QVBoxLayout()
-        self.favourites_layout.setSpacing(12)
+        self.favourites_layout.setSpacing(spacing.GROUP)
         saved_layout.addLayout(self.favourites_layout)
         saved_layout.addSpacing(16 if not documents_only else 0)
         self.recent_layout = qt.QVBoxLayout()
-        self.recent_layout.setSpacing(12)
+        self.recent_layout.setSpacing(spacing.GROUP)
         saved_layout.addLayout(self.recent_layout)
         if not documents_only:
             saved_layout.addSpacing(16)
@@ -412,11 +413,11 @@ class LandingPage(qt.QWidget):
             card.setObjectName('documentCard')
             card.setAttribute(qt.Qt.WidgetAttribute.WA_Hover)
             layout = qt.QHBoxLayout(card)
-            layout.setContentsMargins(20, 16, 20, 16)
+            layout.setContentsMargins(*spacing.margins(20, spacing.SECTION))
             layout.setSpacing(14)
             card.setMinimumHeight(88)
             heading = qt.QVBoxLayout()
-            heading.setSpacing(4)
+            heading.setSpacing(spacing.TIGHT)
             glyph = DestinationGlyph()
             glyph.setFixedSize(28, 28)
             set_painted_icon(glyph, DestinationIcon, entry.icon or key)
@@ -430,7 +431,7 @@ class LandingPage(qt.QWidget):
             heading.addWidget(detail)
             layout.addLayout(heading, 1)
             actions = qt.QVBoxLayout()
-            actions.setSpacing(4)
+            actions.setSpacing(spacing.TIGHT)
             if entry.new_document:
                 new = qt.QPushButton('New')
                 new.setObjectName('documentAction')

@@ -11,6 +11,7 @@ __status__ = "Production"
 
 from commonUtils.ui.appearance.typography import point_size, setting_size
 from commonUtils.ui import pyside as qt
+from commonUtils.ui.appearance import spacing
 from commonUtils.ui.appearance.icons import set_painted_icon
 from .navigation.catalog import rail_entries
 
@@ -242,7 +243,7 @@ class DestinationRail(qt.QWidget):
         self.setAccessibleName('Main destinations')
         outer = qt.QVBoxLayout(self)
         outer.setContentsMargins(0, 0, 1, 0)  # Leave the edge hairline uncovered.
-        outer.setSpacing(0)
+        outer.setSpacing(spacing.NONE)
         icon_scroll = qt.resizable_scroll_area(
             self, framed=False, horizontal_policy=qt.Qt.ScrollBarPolicy.ScrollBarAlwaysOff,
         )
@@ -268,7 +269,7 @@ class DestinationRail(qt.QWidget):
         """)
         panel.resize(420, 420)
         panel_layout = qt.QVBoxLayout(panel)
-        panel_layout.setContentsMargins(12, 12, 12, 12)
+        panel_layout.setContentsMargins(*spacing.margins(spacing.GROUP))
         panel_layout.setSpacing(10)
         heading = qt.QHBoxLayout()
         title = qt.QLabel('Documents'); title.setObjectName('documentHeading')
@@ -292,7 +293,7 @@ class DestinationRail(qt.QWidget):
         self.editor_groups = {}
         layout = qt.QVBoxLayout(icons)
         layout.setContentsMargins(2, 10, 2, 10)
-        layout.setSpacing(6)
+        layout.setSpacing(spacing.NORMAL)
         self.home_button = self._button('home', 'Home — landing page')
         self.home_button.setCheckable(False)
         self.home_button.clicked.connect(self._home)
@@ -303,24 +304,24 @@ class DestinationRail(qt.QWidget):
             layout.addWidget(button)
             if key == 'actions':
                 self.sync_destinations = qt.QVBoxLayout()
-                self.sync_destinations.setContentsMargins(0, 0, 0, 0)
-                self.sync_destinations.setSpacing(6)
+                self.sync_destinations.setContentsMargins(*spacing.NO_MARGINS)
+                self.sync_destinations.setSpacing(spacing.NORMAL)
                 layout.addLayout(self.sync_destinations)
             if key == 'documents':
                 self.library_destinations = qt.QVBoxLayout()
-                self.library_destinations.setContentsMargins(0, 0, 0, 0)
-                self.library_destinations.setSpacing(6)
+                self.library_destinations.setContentsMargins(*spacing.NO_MARGINS)
+                self.library_destinations.setSpacing(spacing.NORMAL)
                 layout.addLayout(self.library_destinations)
                 self.workspace_destinations = qt.QVBoxLayout()
-                self.workspace_destinations.setContentsMargins(0, 0, 0, 0)
-                self.workspace_destinations.setSpacing(6)
+                self.workspace_destinations.setContentsMargins(*spacing.NO_MARGINS)
+                self.workspace_destinations.setSpacing(spacing.NORMAL)
                 layout.addLayout(self.workspace_destinations)
         self.bulk_rename_button = self._button('rename', 'Bulk Rename')
         layout.addWidget(self.bulk_rename_button)
         self.bulk_rename_button.clicked.connect(self._open_bulk_rename)
         self.feature_destinations = qt.QVBoxLayout()
-        self.feature_destinations.setContentsMargins(0, 0, 0, 0)
-        self.feature_destinations.setSpacing(6)
+        self.feature_destinations.setContentsMargins(*spacing.NO_MARGINS)
+        self.feature_destinations.setSpacing(spacing.NORMAL)
         layout.addLayout(self.feature_destinations)
         self.feature_buttons = set()
         # Retain the Misc/Tools menu and glyph for future nested destinations.
@@ -328,8 +329,8 @@ class DestinationRail(qt.QWidget):
         layout.addWidget(self._button('tools', 'Misc tools'))
         layout.addStretch()
         footer = qt.QVBoxLayout()
-        footer.setContentsMargins(2, 4, 2, 4)
-        footer.setSpacing(4)
+        footer.setContentsMargins(*spacing.margins(spacing.HAIRLINE, spacing.TIGHT))
+        footer.setSpacing(spacing.TIGHT)
         footer.addWidget(self._button('debug', 'Debug'))
         footer.addWidget(self._button('settings', 'Settings'))
         outer.addLayout(footer)
@@ -492,8 +493,8 @@ class DestinationRail(qt.QWidget):
             row.setAutoFillBackground(True)
             row.setBackgroundRole(qt.QPalette.ColorRole.Window)
             layout = qt.QHBoxLayout(row)
-            layout.setContentsMargins(4, 8, 4, 8)
-            layout.setSpacing(8)
+            layout.setContentsMargins(*spacing.margins(spacing.TIGHT, spacing.RELAXED))
+            layout.setSpacing(spacing.RELAXED)
             glyph = DestinationGlyph(); glyph.setFixedSize(24, 24)
             set_painted_icon(glyph, DestinationIcon, launcher.icon or key)
             layout.addWidget(glyph)
@@ -533,7 +534,7 @@ class DestinationRail(qt.QWidget):
             if detached:
                 back = qt.QToolButton(); back.setText('Bring back')
                 back.clicked.connect(lambda checked=False, view=window, buffer=tab: self._open_document(view, tab=buffer, attach=True))
-                row = qt.QWidget(); row.setAutoFillBackground(True); layout = qt.QHBoxLayout(row); layout.setContentsMargins(0, 0, 0, 0)
+                row = qt.QWidget(); row.setAutoFillBackground(True); layout = qt.QHBoxLayout(row); layout.setContentsMargins(*spacing.NO_MARGINS)
                 title = qt.QPushButton(label); title.setFlat(True)
                 title.clicked.connect(lambda checked=False, view=window, buffer=tab: self._open_document(view, tab=buffer))
                 layout.addWidget(title, 1); layout.addWidget(back)

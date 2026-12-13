@@ -10,6 +10,7 @@ __email__ = "marcandre.voyer@gmail.com"
 __status__ = "Production"
 
 from commonUtils.ui import pyside as qt
+from commonUtils.ui.appearance import spacing
 from datetime import datetime
 from html import escape
 import re
@@ -98,15 +99,15 @@ class HistoryPanel(qt.QWidget):
     def __init__(self, parent=None):
         super().__init__(parent)
         layout = qt.QVBoxLayout(self)
-        layout.setContentsMargins(0, 0, 0, 0)
-        layout.setSpacing(2)
+        layout.setContentsMargins(*spacing.NO_MARGINS)
+        layout.setSpacing(spacing.HAIRLINE)
         self.search = qt.QLineEdit()
         self.search.setPlaceholderText('Filter loaded commits by message, author, hash, or ref')
         self.search.setAccessibleName('Search loaded history')
         qt.connect_search(self.search, self._filter)
         filters = qt.QHBoxLayout()
-        filters.setContentsMargins(4,2,4,2)
-        filters.setSpacing(4)
+        filters.setContentsMargins(*spacing.margins(spacing.TIGHT, spacing.HAIRLINE))
+        filters.setSpacing(spacing.TIGHT)
         self.branch_filter = qt.QComboBox()
         self.branch_filter.addItems(['All branches','Current branch'])
         self.branch_filter.currentIndexChanged.connect(self._filter)
@@ -137,14 +138,14 @@ class HistoryPanel(qt.QWidget):
         self.details = qt.QSplitter(qt.Qt.Orientation.Vertical)
         file_host = qt.QWidget()
         files_layout = qt.QVBoxLayout(file_host)
-        files_layout.setContentsMargins(0,0,0,0)
-        files_layout.setSpacing(2)
+        files_layout.setContentsMargins(*spacing.NO_MARGINS)
+        files_layout.setSpacing(spacing.HAIRLINE)
         self.file_mode = qt.QComboBox()
         self.file_mode.addItems(['Changed files (first parent)','Full tree at commit'])
         self.file_mode.currentIndexChanged.connect(lambda: self.commit_selected.emit(self.selected_commit()) if self.selected_commit() else None)
         file_filters = qt.QHBoxLayout()
-        file_filters.setContentsMargins(2, 2, 2, 2)
-        file_filters.setSpacing(4)
+        file_filters.setContentsMargins(*spacing.margins(spacing.HAIRLINE))
+        file_filters.setSpacing(spacing.TIGHT)
         file_filters.addWidget(self.file_mode)
         self.file_search = qt.QLineEdit()
         self.file_search.setPlaceholderText('Search files by name or path')
@@ -352,7 +353,7 @@ def build_history(workspace):
     workspace.history_bottom.addWidget(workspace.history.details)
     workspace.history_preview_host = qt.QWidget()
     workspace.history_preview_layout = qt.QVBoxLayout(workspace.history_preview_host)
-    workspace.history_preview_layout.setContentsMargins(0, 0, 0, 0)
+    workspace.history_preview_layout.setContentsMargins(*spacing.NO_MARGINS)
     workspace.history_bottom.addWidget(workspace.history_preview_host)
     workspace.history_bottom.setSizes([450, 550])
     history_view.addWidget(workspace.history_bottom)

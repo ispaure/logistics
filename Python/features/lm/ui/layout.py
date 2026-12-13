@@ -11,6 +11,7 @@ __status__ = "Production"
 
 from commonUtils.ui.pyside.passwords import password_field
 from commonUtils.ui import pyside as qt
+from commonUtils.ui.appearance import spacing
 from commonUtils.ui.settings.forms import settings_form
 from commonUtils.ui.appearance.status_line import StatusFooter
 from .composer import Composer, SamplingSpin
@@ -27,15 +28,15 @@ def build_layout(page):
     page.setAcceptDrops(True)
     page.setProperty('navigation_position', 'workspace')
     layout = qt.QVBoxLayout(page)
-    layout.setContentsMargins(0, 0, 0, 0)
-    layout.setSpacing(0)
+    layout.setContentsMargins(*spacing.NO_MARGINS)
+    layout.setSpacing(spacing.NONE)
     splitter = qt.QSplitter()
     layout.addWidget(splitter, 1)
     _build_sidebar(page, splitter)
     right = page.chat_body = qt.QWidget()
     body = qt.QVBoxLayout(right)
-    body.setContentsMargins(8, 4, 4, 4)
-    body.setSpacing(6)
+    body.setContentsMargins(*spacing.margins(spacing.RELAXED, spacing.TIGHT, spacing.TIGHT, spacing.TIGHT))
+    body.setSpacing(spacing.NORMAL)
     _build_session_controls(page, body)
     _build_message_controls(page, body)
     page.content_splitter = qt.QSplitter()
@@ -53,7 +54,7 @@ def build_layout(page):
     page.status_bar = StatusFooter('Ready.', right)
     page.status = page.status_bar.message
     # Chat keeps its footer compact beneath the composer.
-    page.status.setContentsMargins(0, 0, 0, 0)
+    page.status.setContentsMargins(*spacing.NO_MARGINS)
     body.addWidget(page.status_bar)
     page.save_error = qt.QLabel()
     page.save_error.setWordWrap(True)
@@ -66,7 +67,7 @@ def build_layout(page):
 def _build_sidebar(page, splitter):
     left = page.sidebar = qt.QWidget()
     side = qt.QVBoxLayout(left)
-    side.setContentsMargins(8, 8, 8, 8)
+    side.setContentsMargins(*spacing.margins(spacing.RELAXED))
     side.setSpacing(10)
     page.mode = ModeTabs(left)
     side.addWidget(page.mode)
@@ -112,7 +113,7 @@ def _build_sidebar(page, splitter):
 def _build_session_controls(page, body):
     page.connection_box = qt.QWidget()
     connection = settings_form(page.connection_box)
-    connection.setContentsMargins(0, 0, 0, 0)
+    connection.setContentsMargins(*spacing.NO_MARGINS)
     row = qt.QHBoxLayout()
     page.profile = qt.QComboBox()
     page.profile.setMinimumContentsLength(12)
@@ -129,7 +130,7 @@ def _build_session_controls(page, body):
     body.addWidget(page.connection_box)
     page.project_box = qt.QWidget()
     project_row = qt.QHBoxLayout(page.project_box)
-    project_row.setContentsMargins(0, 0, 0, 0)
+    project_row.setContentsMargins(*spacing.NO_MARGINS)
     page.project_picker = qt.QComboBox()
     page.project_picker.setAccessibleName('IDE project')
     page.project_picker.setMinimumContentsLength(12)
@@ -200,8 +201,8 @@ def _build_message_controls(page, body):
     page.transcript.undo_requested.connect(page.undo_changes)
     page.message_surface = qt.QWidget()
     surface = qt.QGridLayout(page.message_surface)
-    surface.setContentsMargins(0, 0, 0, 0)
-    surface.setSpacing(0)
+    surface.setContentsMargins(*spacing.NO_MARGINS)
+    surface.setSpacing(spacing.NONE)
     surface.setColumnStretch(0, 1)
     # Leave the transcript's entire scrollbar accessible beside the floating draft.
     surface.setColumnMinimumWidth(1, page.transcript.verticalScrollBar().sizeHint().width() + 4)
@@ -209,8 +210,8 @@ def _build_message_controls(page, body):
     body.addWidget(page.message_surface, 1)
     page.composer_dock = qt.QWidget()
     dock = qt.QVBoxLayout(page.composer_dock)
-    dock.setContentsMargins(12, 6, 8, 12)
-    dock.setSpacing(6)
+    dock.setContentsMargins(*spacing.margins(spacing.GROUP, spacing.NORMAL, spacing.RELAXED, spacing.GROUP))
+    dock.setSpacing(spacing.NORMAL)
     surface.addWidget(page.composer_dock, 0, 0, qt.Qt.AlignmentFlag.AlignBottom)
     page.composer_dock.raise_()
     page.disclaimer = qt.QLabel('Language Models can make mistakes. Check important info.')
@@ -220,13 +221,13 @@ def _build_message_controls(page, body):
     dock.addWidget(page.disclaimer)
     page.image_drafts = qt.QWidget()
     page.image_draft_layout = qt.QHBoxLayout(page.image_drafts)
-    page.image_draft_layout.setContentsMargins(0, 0, 0, 0)
+    page.image_draft_layout.setContentsMargins(*spacing.NO_MARGINS)
     page.image_drafts.hide()
     page.composer_frame = qt.QFrame()
     page.composer_frame.setObjectName('lmComposerFrame')
     frame = qt.QVBoxLayout(page.composer_frame)
-    frame.setContentsMargins(8, 4, 8, 8)
-    frame.setSpacing(2)
+    frame.setContentsMargins(*spacing.margins(spacing.RELAXED, spacing.TIGHT, spacing.RELAXED, spacing.RELAXED))
+    frame.setSpacing(spacing.HAIRLINE)
     frame.addWidget(page.image_drafts)
     page.composer = Composer()
     page.composer.setPlaceholderText('Enter Message')
@@ -238,8 +239,8 @@ def _build_message_controls(page, body):
     frame.addWidget(page.composer)
     page.composer_toolbar = qt.QHBoxLayout()
     row = page.composer_toolbar
-    row.setContentsMargins(2, 0, 2, 0)
-    row.setSpacing(6)
+    row.setContentsMargins(*spacing.margins(spacing.HAIRLINE, spacing.NONE))
+    row.setSpacing(spacing.NORMAL)
     page.attach_button = qt.QToolButton(page.composer_frame)
     page.attach_button.setAutoRaise(True)
     set_chat_icon(page.attach_button, 'plus')

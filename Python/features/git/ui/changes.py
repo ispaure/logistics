@@ -10,6 +10,7 @@ __email__ = "marcandre.voyer@gmail.com"
 __status__ = "Production"
 
 from commonUtils.ui import pyside as qt
+from commonUtils.ui.appearance import spacing
 from .chrome import status_icon
 from ..models import status_label
 
@@ -52,8 +53,8 @@ class ChangesPanel(qt.QWidget):
     def __init__(self, parent=None):
         super().__init__(parent)
         layout = qt.QVBoxLayout(self)
-        layout.setContentsMargins(0, 0, 0, 0)
-        layout.setSpacing(0)
+        layout.setContentsMargins(*spacing.NO_MARGINS)
+        layout.setSpacing(spacing.NONE)
         self.filter = qt.QLineEdit()
         self.filter.setPlaceholderText('Filter pending files by path')
         qt.connect_search(self.filter, self._filter, pass_text=True)
@@ -66,8 +67,8 @@ class ChangesPanel(qt.QWidget):
         layout.addWidget(self.file_split, 1)
         self.composer = qt.QWidget()
         composer_layout = qt.QVBoxLayout(self.composer)
-        composer_layout.setContentsMargins(6, 4, 6, 4)
-        composer_layout.setSpacing(4)
+        composer_layout.setContentsMargins(*spacing.margins(spacing.NORMAL, spacing.TIGHT))
+        composer_layout.setSpacing(spacing.TIGHT)
         self.message = CommitMessage()
         self.message.setPlaceholderText('Commit message\n\nOptional description')
         self.message.setAccessibleName('Commit message')
@@ -103,11 +104,11 @@ class ChangesPanel(qt.QWidget):
     def _file_list(self, title, staged):
         host = qt.QWidget()
         layout = qt.QVBoxLayout(host)
-        layout.setContentsMargins(0,0,0,0)
-        layout.setSpacing(0)
+        layout.setContentsMargins(*spacing.NO_MARGINS)
+        layout.setSpacing(spacing.NONE)
         header = qt.QWidget()
         row = qt.QHBoxLayout(header)
-        row.setContentsMargins(6,2,6,2)
+        row.setContentsMargins(*spacing.margins(spacing.NORMAL, spacing.HAIRLINE))
         label = qt.QLabel(title); label.setObjectName('fileSection')
         row.addWidget(label,1)
         button = qt.QToolButton(); button.setText('Unstage all' if staged else 'Stage all')
@@ -249,14 +250,14 @@ def build_file_status(workspace):
     workspace.change_split.addWidget(workspace.changes)
     workspace.change_preview_host = qt.QWidget()
     workspace.change_preview_layout = qt.QVBoxLayout(workspace.change_preview_host)
-    workspace.change_preview_layout.setContentsMargins(0, 0, 0, 0)
+    workspace.change_preview_layout.setContentsMargins(*spacing.NO_MARGINS)
     workspace.change_preview_layout.addWidget(workspace.preview)
     workspace.change_split.addWidget(workspace.change_preview_host)
     workspace.change_split.setSizes([350, 650])
     change_view = qt.QWidget()
     change_layout = qt.QVBoxLayout(change_view)
-    change_layout.setContentsMargins(0, 0, 0, 0)
-    change_layout.setSpacing(0)
+    change_layout.setContentsMargins(*spacing.NO_MARGINS)
+    change_layout.setSpacing(spacing.NONE)
     change_layout.addWidget(workspace.change_split, 1)
     change_layout.addWidget(workspace.changes.composer)
     workspace.views.addTab(change_view, 'File status')
