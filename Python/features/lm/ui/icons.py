@@ -1,4 +1,4 @@
-"""Palette-aware chat action glyphs."""
+"""Palette-aware chat action glyphs, drawn through the shared icon painter."""
 
 # AUTHORSHIP INFORMATION
 
@@ -10,16 +10,21 @@ __email__ = "marcandre.voyer@gmail.com"
 __status__ = "Production"
 
 from commonUtils.ui import pyside as qt
+from commonUtils.ui.appearance.icons import painted_icon, set_painted_icon
+from commonUtils.ui.readers.reader_chrome import ReaderIcon
+
+# Chat buttons use 16 and 20 pixel icons.
+CHAT_ICON_SIZES = (16, 20, 24, 32)
 
 
-class ChatIcon(qt.QIconEngine):
-    def __init__(self, name, color=None):
-        super().__init__()
-        self.name = name
-        self.color = color
+class ChatIcon(ReaderIcon):
+    """Chat glyphs; the key is a name or ``(name, colour name)``."""
+    def __init__(self, key):
+        name, self.color = key if isinstance(key, tuple) else (key, None)
+        super().__init__(name)
 
     def clone(self):
-        return ChatIcon(self.name, self.color)
+        return ChatIcon((self.name, self.color))
 
     def paint(self, painter, rect, mode, state):
         painter.save()
@@ -82,26 +87,26 @@ class ChatIcon(qt.QIconEngine):
                 painter.drawEllipse(qt.QPointF(x, y), 2.5, 2.5)
         painter.restore()
 
-    def pixmap(self, size, mode, state):
-        result = qt.QPixmap(size)
-        if result.isNull():
-            return result
-        result.fill(qt.Qt.GlobalColor.transparent)
-        painter = qt.QPainter(result)
-        self.paint(painter, qt.QRect(qt.QPoint(), size), mode, state)
-        painter.end()
-        return result
+
+def _key(name, color):
+    return name if color is None else (name, qt.QColor(color).name(qt.QColor.NameFormat.HexArgb))
 
 
 def chat_icon(name, color=None):
-    return qt.QIcon(ChatIcon(name, color))
+    """Return the glyph for the current palette; prefer ``set_chat_icon`` for controls."""
+    return painted_icon(ChatIcon, _key(name, color), sizes=CHAT_ICON_SIZES)
+
+
+def set_chat_icon(target, name, color=None):
+    """Set a control's chat glyph and keep it in step with theme changes."""
+    set_painted_icon(target, ChatIcon, _key(name, color), sizes=CHAT_ICON_SIZES)
 
 
 def action_button(title, callback, icon, *, size=20, parent=None):
     """Consistent named, palette-aware controls for page and message actions."""
     button = qt.QToolButton(parent)
     button.setAutoRaise(True)
-    button.setIcon(chat_icon(icon))
+    set_chat_icon(button, icon)
     button.setIconSize(qt.QSize(size, size))
     button.setToolTip(title)
     button.setAccessibleName(title)

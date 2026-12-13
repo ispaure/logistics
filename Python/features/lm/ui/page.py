@@ -24,7 +24,7 @@ from .image_view import ScreenshotView
 from ..generation import GenerationCoordinator, GenerationInputs
 from .ide_context import registered_projects, editor_context
 from .project_edits import ProjectEditDispatcher
-from .icons import chat_icon, action_button
+from .icons import set_chat_icon, action_button
 from .layout import build_layout
 from .menus import build_menus
 from .attachments import AttachmentController
@@ -831,7 +831,7 @@ class LMPage(qt.QWidget):
         self.composer.setPlaceholderText('Enter Message')
         self.send_button.setEnabled(busy or editable)
         action = 'Stop generation / connection check' if busy else 'Send message'
-        self.send_button.setIcon(chat_icon('stop' if busy else 'send'))
+        set_chat_icon(self.send_button, 'stop' if busy else 'send')
         self.send_button.setToolTip(action)
         self.send_button.setAccessibleName(action)
         self.transcript.set_retry_enabled(editable and not busy)

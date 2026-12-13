@@ -18,7 +18,7 @@ from commonUtils.ui.appearance.styling import styling
 from commonUtils.ui.markdown.presentation import ACCENT, MarkdownBrowser, style_document, monospace_family, blend
 from .image_view import ScreenshotView
 from .changes import EditedFilesCard
-from .icons import action_button, chat_icon
+from .icons import action_button, set_chat_icon
 from .user_message import set_user_document
 from services.documents.ui.clipboard import clipboard_blocked, guarded
 
@@ -130,7 +130,7 @@ class MessageBrowser(MarkdownBrowser):
                 if not isinstance(frame, qt.QTextTable) and not frame.format().hasProperty(ACCENT):
                     button = action_button('Copy code', lambda checked=False, frame=frame: self.copy_code(frame),
                                            'copy', size=16, parent=self.viewport())
-                    button.setIcon(chat_icon('copy', message_palette(self.literal_prose).color(qt.QPalette.ColorRole.Text)))
+                    set_chat_icon(button, 'copy', message_palette(self.literal_prose).color(qt.QPalette.ColorRole.Text))
                     button.setAutoRaise(False)
                     button.adjustSize()
                     self.code_buttons.append((frame, button))
@@ -557,7 +557,7 @@ class ConversationView(qt.QScrollArea):
         for key, bubble in self.bubbles.items():
             reading = key == active
             bubble.speak_button.setChecked(reading)
-            bubble.speak_button.setIcon(chat_icon('speaker_stop' if reading else 'speaker'))
+            set_chat_icon(bubble.speak_button, 'speaker_stop' if reading else 'speaker')
             label = 'Stop reading answer' if reading else 'Read answer aloud'
             bubble.speak_button.setToolTip(label)
             bubble.speak_button.setAccessibleName(label)

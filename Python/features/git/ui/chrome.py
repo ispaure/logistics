@@ -1,4 +1,4 @@
-"""Feature-local toolbar drawing and workspace styling; no shared theme changes."""
+"""Git glyphs (drawn through the shared icon painter) and workspace styling; no shared theme changes."""
 
 # AUTHORSHIP INFORMATION
 
@@ -13,6 +13,8 @@ import re
 import math
 from urllib.parse import urlsplit, urlunsplit
 from commonUtils.ui import pyside as qt
+from commonUtils.ui.appearance.icons import painted_icon
+from commonUtils.ui.readers.reader_chrome import ReaderIcon
 
 # Keep the application's palette, native controls and theme; customize workspace density.
 WORKSPACE_STYLE = '''
@@ -34,49 +36,76 @@ QWidget#gitWorkspace QLabel#fileSection { font-weight: bold; }
 GRAPH_COLORS = ('#56B4E9', '#D55E00', '#F0E442', '#009E73', '#CC79A7', '#E69F00', '#0072B2')
 
 
-def status_icon(status):
-    code = status[:1]
-    color = {'A': '#009E73', '?': '#56B4E9', 'M': '#E69F00', 'D': '#D55E00',
-             'R': '#56B4E9', 'C': '#CC79A7', '!': '#D55E00', 'U': '#D55E00'}.get(code, '#8b96a5')
-    pixmap = qt.QPixmap(16, 16); pixmap.fill(qt.Qt.GlobalColor.transparent)
-    painter = qt.QPainter(pixmap)
-    painter.setRenderHint(qt.QPainter.RenderHint.Antialiasing)
-    painter.setPen(qt.Qt.PenStyle.NoPen); painter.setBrush(qt.QColor(color))
-    painter.drawRoundedRect(qt.QRectF(1, 1, 14, 14), 3, 3)
-    painter.setPen(qt.QColor('#101820'))
-    font = qt.QFont(); font.setPixelSize(11); font.setBold(True); painter.setFont(font)
-    mark = {'A': '+', 'D': '−', 'M': 'M', 'R': '→', 'C': 'C', 'U': '!'}.get(code, code or '·')
-    painter.drawText(qt.QRect(1, 0, 14, 16), qt.Qt.AlignmentFlag.AlignCenter, mark)
-    painter.end()
-    return qt.QIcon(pixmap)
+STATUS_ICON_SIZES = (16,)
+# Toolbar (28), settings tabs (24), file rows (16) and the sidebar (14).
+ACTION_ICON_SIZES = (14, 16, 24, 28)
 
 
+class _GitIcon(ReaderIcon):
+    """Shared painter base: draw on a fixed artboard, dimmed when disabled."""
+    artboard = 24
 
-def action_icon(name, count=0):
-    # Supply native-resolution artwork rather than enlarging a 28px bitmap on Retina.
-    icon = qt.QIcon()
-    palette = qt.QApplication.palette()
-    accent = palette.color(qt.QPalette.ColorRole.Highlight)
-    text = palette.color(qt.QPalette.ColorRole.HighlightedText)
-    for scale in (1, 2, 3, 4):
-        pixmap = qt.QPixmap(28 * scale, 28 * scale)
-        pixmap.setDevicePixelRatio(scale)
-        pixmap.fill(qt.Qt.GlobalColor.transparent)
-        painter = qt.QPainter(pixmap)
-        _draw_action(painter, name, accent)
-        if count:
-            label = str(count) if count < 100 else '99+'
+    def paint(self, painter, rect, mode, state):
+        painter.save()
+        painter.setRenderHint(qt.QPainter.RenderHint.Antialiasing)
+        painter.translate(rect.x(), rect.y())
+        painter.scale(rect.width() / self.artboard, rect.height() / self.artboard)
+        if mode == qt.QIcon.Mode.Disabled:
+            painter.setOpacity(.4)
+        self.draw(painter)
+        painter.restore()
+
+
+class GitStatusIcon(_GitIcon):
+    """A coloured file-status badge; the key is the status letter."""
+    artboard = 16
+
+    def draw(self, painter):
+        code = self.name
+        color = {'A': '#009E73', '?': '#56B4E9', 'M': '#E69F00', 'D': '#D55E00',
+                 'R': '#56B4E9', 'C': '#CC79A7', '!': '#D55E00', 'U': '#D55E00'}.get(code, '#8b96a5')
+        painter.setPen(qt.Qt.PenStyle.NoPen); painter.setBrush(qt.QColor(color))
+        painter.drawRoundedRect(qt.QRectF(1, 1, 14, 14), 3, 3)
+        painter.setPen(qt.QColor('#101820'))
+        font = qt.QFont(); font.setPixelSize(11); font.setBold(True); painter.setFont(font)
+        mark = {'A': '+', 'D': '−', 'M': 'M', 'R': '→', 'C': 'C', 'U': '!'}.get(code, code or '·')
+        painter.drawText(qt.QRectF(1, 0, 14, 16), qt.Qt.AlignmentFlag.AlignCenter, mark)
+
+
+class GitActionIcon(_GitIcon):
+    """Accent-coloured Git action glyphs; the key is ``(name, badge count)``."""
+    artboard = 28
+
+    def __init__(self, key):
+        name, self.count = key
+        super().__init__(name)
+
+    def clone(self):
+        return GitActionIcon((self.name, self.count))
+
+    def draw(self, painter):
+        palette = qt.QApplication.palette()
+        accent = palette.color(qt.QPalette.ColorRole.Highlight)
+        _draw_action(painter, self.name, accent)
+        if self.count:
+            label = str(self.count) if self.count < 100 else '99+'
             width = max(11, 5 * len(label) + 4)
             rect = qt.QRectF(28 - width, 0, width, 12)
             painter.setPen(qt.Qt.PenStyle.NoPen)
             painter.setBrush(accent)
             painter.drawRoundedRect(rect, 3, 3)
             font = qt.QFont(); font.setPixelSize(9); font.setBold(True)
-            painter.setFont(font); painter.setPen(text)
+            painter.setFont(font); painter.setPen(palette.color(qt.QPalette.ColorRole.HighlightedText))
             painter.drawText(rect, qt.Qt.AlignmentFlag.AlignCenter, label)
-        painter.end()
-        icon.addPixmap(pixmap)
-    return icon
+
+
+def status_icon(status):
+    return painted_icon(GitStatusIcon, status[:1], sizes=STATUS_ICON_SIZES)
+
+
+def action_icon(name, count=0):
+    # Rendered for the current palette; the workspace refreshes icons when the theme changes.
+    return painted_icon(GitActionIcon, (name, count), sizes=ACTION_ICON_SIZES)
 
 
 def _draw_action(painter, name, color):

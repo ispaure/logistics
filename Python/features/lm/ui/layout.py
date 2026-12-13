@@ -15,7 +15,7 @@ from commonUtils.ui.appearance.status_line import StatusFooter
 from .composer import Composer, SamplingSpin
 from .conversation_view import ConversationView
 from .conversation_tree import ConversationTree
-from .icons import chat_icon
+from .icons import set_chat_icon
 from .mode_tabs import ModeTabs
 from .changes import ChangesPane
 from .model_picker import ModelPicker
@@ -86,7 +86,7 @@ def _build_sidebar(page, splitter):
     page.refresh_button = page.icon_button('Refresh conversations', page.refresh, 'refresh', row)
     row.addStretch()
     page.more_button = qt.QToolButton()
-    page.more_button.setIcon(chat_icon('more'))
+    set_chat_icon(page.more_button, 'more')
     page.more_button.setIconSize(qt.QSize(20, 20))
     page.more_button.setAutoRaise(True)
     page.more_button.setToolTip('Conversation actions')
@@ -241,7 +241,7 @@ def _build_message_controls(page, body):
     row.setSpacing(6)
     page.attach_button = qt.QToolButton(page.composer_frame)
     page.attach_button.setAutoRaise(True)
-    page.attach_button.setIcon(chat_icon('plus'))
+    set_chat_icon(page.attach_button, 'plus')
     page.attach_button.setIconSize(qt.QSize(18, 18))
     page.attach_button.setAccessibleName('Attach files')
     page.attach_button.setToolTip('Attach text files or images')
