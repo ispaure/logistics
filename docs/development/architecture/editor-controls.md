@@ -1,0 +1,108 @@
+# Editor control placement
+
+Every editor and viewer places its controls by the same rules on desktop (Qt),
+iOS and Android, inside the Notes Library and in its own window. Source paths
+are relative to `Python/`.
+
+## Kinds of control
+
+| Kind | Examples | Owner |
+| --- | --- | --- |
+| Document | Close, Save, Share or Export, Save a copy, View/Edit, Formatted/Source, Find, Pages overview, ⋯ | The host. These act like system buttons and look the same in every editor |
+| View | Zoom −, level, +, Fit, Jump | The editor. They change how the document is shown, never the document |
+| History | Undo, Redo | The editor, next to the tools they undo |
+| Tool | Bold, Heading, Insert table, Add card, Brush, Colour, Width, Eraser | The editor |
+| Navigation | Back, Forward, Up, breadcrumbs | The host (Notes Library, readers) |
+
+Contextual actions are not a row. Examples are the canvas card bar, brush
+sheets and popups. They float beside what they act on.
+
+## Where each kind goes
+
+| Kind | Desktop | iOS | Android | Boox (no native bar) |
+| --- | --- | --- | --- | --- |
+| Document | Always in the menu bar (`CommandMenus`). Save also shows once on screen, at the end of the topmost row of the document area | Native navigation-bar items: Close leads, Save is the pinned checkmark, up to three grouped document buttons follow, and ⋯ comes last | Action bar, same order | In-page header row |
+| Tool and History | One docked row at the top of the document area, history first | Drawing and board editors (notebook, canvas): the top row. Typing editors (formatted Markdown): a tray at the bottom that rides above the virtual keyboard and stays at the bottom with a hardware keyboard | Same as iOS | Same as iOS |
+| View | A floating pill at the bottom centre over the document. Readers may keep a footer | A floating pill at the bottom centre | Same | Same |
+
+Save shows only by the shared rule `services/documents/storage.py:shows_save`.
+It is hidden where the library saves documents itself.
+
+## Notes Library rows
+
+The library stacks up to three rows above a document, the same way on desktop
+and mobile:
+
+1. **Title row.** Desktop: the document tabs. Mobile: the Files and Links pane
+   buttons, the file name and Close.
+2. **Navigation row.**
+   - Contents: Back, Forward and Up, then the breadcrumb. At the end come
+     **Edit/View** where it applies, **Save** (desktop, by the shared rule) and
+     **⋯** for document actions.
+   - Desktop ⋯: the editor's File commands, then the Files tree's Rename, Move
+     To, Copy To, reveal and Delete for this file (`DocumentPresentation.fill_document_menu`,
+     `LibraryPanels.add_entry_actions`). On Markdown, the viewer's own row is this
+     row, and Links stays at its far end beside the pane it opens.
+   - Mobile: `secondary` in `features/notes_library/mobile/notes_library.py` with
+     **Note actions**.
+3. **Document row.** The controls of that document type:
+   - a PDF's page field and Find (the PDF reader's own controls row);
+   - a board's tool row (in the page);
+   - a Kanban board's or base's header (in the page);
+   - the graph's filter, Nodes and Settings (desktop `tools_bar`, mobile
+     `document_row` in `features/notes_library/mobile/library_chrome.py`).
+
+   The graph is not a file, so it has no ⋯.
+
+## Look
+
+- **Docked rows have no fill, trim line or shadow of their own.** This covers
+  tool rows, trays, host rows and footers. They sit on the window colour. Short
+  vertical dividers between groups are fine.
+- **Floating pieces carry a surface:** the view pill, option palettes, card bars,
+  menus and sheets. They have a surface fill, a 1px control border, a 10px radius
+  and a soft shadow.
+- Buttons in a docked row show only their pressed and hover states. A row that
+  sits on the paper hovers with the palette `--hover`, not the paper colour.
+- A tool row stays on one line. The least-used tools move into an overflow
+  menu (the canvas's Add + menu) instead of wrapping.
+
+## Shared helpers
+
+| Helper | Use |
+| --- | --- |
+| `services/web_assets/editor_chrome.css` through `editor_chrome_css()` | Web editors inline it, like `smooth_zoom_script()`. Classes: `ec-dock` (flat container), `ec-row` (flat top row), `ec-tray` (flat bottom tray), `ec-group`, `ec-divider`, `ec-spacer`, `ec-float` (floating surface) and `ec-view` (bottom-centre pill that honours the `--edge-*` insets). The row classes set only the look; each page keeps its own layout, spacing and show/hide rules |
+| `services/editor_controls.py` | Portable declarations: `Control(id, label, kind, run, icon, group, shortcut, primary, menu_only, in_menu, visible, enabled, menu)` and `place(controls, touch=, typing=)`, which returns a `Placement` (leading, trailing, overflow, tools, view, navigation, `tools_at`) |
+| `mobile/document_chrome.py:DocumentChrome` | Turns declared document controls into the view's `_reader_close_button`, `_native_reader_buttons` and one ⋯ `FeatureCommands` menu, feeding `workspace_navigation.sync_reader_toolbar`. It keeps buttons per id and rebuilds the menu only when its entries change |
+| `services/documents/ui/commands.py:commands_from` | The same declarations as desktop `Command`s, in their kind's menu |
+| `services/documents/ui/commands.py:fill_command_menu` | Fills a row's ⋯ menu from `Command`s, grouped by separators |
+
+To add an editor, declare its document actions as `Control`s and hand them
+to `DocumentChrome` on mobile and to `commands_from` on desktop. Mark its web
+page's docked rows `ec-row`, `ec-dock` or `ec-tray` and its floating pieces `ec-float`,
+and drop any fill or border the page gave those rows.
+
+## Editors
+
+| Editor | State |
+| --- | --- |
+| Canvas and `.bettercanvas` | Flat `#bar` (`ec-dock`, `ec-row`). The view pill is `ec-float ec-view`. On desktop in the library, Save moves to the navigation row; a board window on its own keeps Save at the end of its row. **Deferred:** the mobile page keeps its checkmark, because it is the only visible Save in cloud libraries until the Notes Library uses native bar items |
+| Kanban, Bases | Flat headers and pager; the status lines have no trim. **Deferred:** a base window on its own has only File › Save; it needs a host row to show Save on screen |
+| Graph | The view pill floats at the bottom centre (`ec-float`). Desktop and mobile controls are on the document row |
+| Notebook (`.rmdoc`) | Desktop header and footer are flat; `theme.css` keeps the side-action title row flat on mobile. The standalone iOS and Android buttons are declared through `DocumentChrome` (`services/documents/mobile_notebooks.py:install_notebook_controls`). **Deferred:** restructuring the in-page tool rows, which another change to the notebook toolbar owns |
+| Markdown, mobile formatted editor | The bottom formatting tray is flat. It keeps its CSS in `markdown_style.py`, because the DOM tests load that module on its own. **Deferred:** moving the keyboard-following behaviour into a shared script |
+| Markdown, desktop viewer | Already flat. Lives in commonUtils. **Deferred:** splitting its single row into navigation and formatting rows |
+| PDF reader | Already flat. Desktop keeps its zoom footer. In the library, its controls row is the document row |
+| Text editor, provider Markdown (mobile) | Already flat. **Deferred:** declaring their native buttons through `DocumentChrome`. Their Save, Preview and Find swap with the editor state and the adaptive two-pane layout, so they move together in a later change |
+| Notes Library text page | Shares the navigation row's Save; Find stays in its own row |
+| Notes Library on iOS | The title row and navigation row stay in the content. **Deferred:** moving the document actions into native bar items. It touches the Duo top band and the breadcrumbs, so it needs a design of its own |
+
+## Checks
+
+- `tests/editing/test_editor_chrome.py` reads each assembled page and fails if a
+  docked row gets a fill, trim line or shadow.
+- `tests/editing/test_editor_controls.py` covers `place()` and `commands_from`.
+- `mobile_build/tests/native/test_document_chrome.py` covers the native adapter
+  with stand-in buttons and menus.
+- The Notes Library row placement is covered by `test_notes_library_tabs.py`
+  (desktop), `test_obsidian.py` and `test_notes_library_graph_mobile.py` (mobile).

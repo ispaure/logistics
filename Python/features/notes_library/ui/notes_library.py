@@ -170,6 +170,7 @@ class NotesLibraryWindow(LibraryPanels, DocumentPresentation, qt.QMainWindow):
         layout.setContentsMargins(0, 0, 0, 0)
         layout.setSpacing(0)
         layout.addWidget(self.controls_bar)
+        layout.addWidget(self.tools_bar)
         layout.addWidget(self.split, 1)
         layout.addWidget(self.operation_footer)
         self.setCentralWidget(body)

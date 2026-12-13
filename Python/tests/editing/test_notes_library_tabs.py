@@ -295,9 +295,10 @@ class NotesLibraryTabTests(QtTestCase):
                                 self.assertEqual(bar.value(), boundary - offset)
                             child.file_preview.show_page(0)
                             self.assertEqual(child.file_preview.index, 0)
-                            # The page field beside the breadcrumbs goes to a typed page.
+                            # The page field goes to a typed page.
                             pager = child.file_preview.pager
-                            self.assertIs(pager.parentWidget(), child.navigation)
+                            # The page field sits in the PDF's own row under the breadcrumbs (line 3).
+                            self.assertIs(pager.parentWidget(), child.file_preview.reader)
                             self.assertTrue(pager.isVisibleTo(child))
                             self.assertEqual((pager.number.text(), pager.total.text()), ('1', 'of 2'))
                             pager.number.setText('2')

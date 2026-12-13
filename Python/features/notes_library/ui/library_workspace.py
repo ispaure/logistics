@@ -291,6 +291,7 @@ class TabbedNotesLibrary(NotesLibraryWindow):
         self.viewer.status.clear()
         self.navigation.hide()
         self.controls_bar.hide()
+        self.tools_bar.hide()
         self.links_button.hide()
         self.navigation.set_shortcuts_enabled(False)
         self.save_action.setShortcuts([])

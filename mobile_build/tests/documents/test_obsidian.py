@@ -121,7 +121,9 @@ class ObsidianTests(unittest.TestCase):
             surface = owner.embedded
             scroll = surface.pdf
             self.assertEqual((surface.page_bar.label.text, int(surface.page_bar.number.value)), ('of 3', 1))
-            self.assertIs(surface.pager.parent, owner.secondary)
+            # The page field sits on line 3, under the breadcrumbs.
+            self.assertIs(surface.pager.parent, owner.document_row)
+            self.assertIs(owner.document_row.parent, owner.secondary.parent)
             self.assertFalse(surface.previous.enabled)
             scroll.location = {'zoom': 1.25}
             with patch('features.pdf.document.PDFDocument.page', side_effect=ValueError('Cannot render')) as render, \

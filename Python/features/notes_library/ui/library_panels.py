@@ -488,8 +488,14 @@ class LibraryPanels(LibraryConnections):
             return
         tree.setCurrentItem(item)
         path, directory = item.data(0, qt.Qt.ItemDataRole.UserRole)
-        from commonUtils.ui.menus import menu_group
         menu = qt.QMenu(self)
+        self.add_entry_actions(menu, path, directory, creates=creates)
+        if not menu.isEmpty():
+            menu.exec(tree.viewport().mapToGlobal(point))
+
+    def add_entry_actions(self, menu, path, directory, *, creates=False, new_tab=True):
+        """A file or folder's actions, shared by the Files tree and a document's ⋯ menu."""
+        from commonUtils.ui.menus import menu_group
         try:
             playlist_note = self.library.playlist_note(path)
         except (OSError, ValueError):
@@ -497,7 +503,7 @@ class LibraryPanels(LibraryConnections):
         with menu_group(menu):
             if directory and creates:
                 self.add_create_actions(menu)
-            if not directory and getattr(self, 'document_tabs', None) is not None:
+            if not directory and new_tab and getattr(self, 'document_tabs', None) is not None:
                 menu.addAction('Open in New Tab', lambda: self.open_note(path, new_tab=True))
             if playlist_note is not None:
                 def add():
@@ -518,8 +524,6 @@ class LibraryPanels(LibraryConnections):
         with menu_group(menu):
             if self.library.supports('delete'):
                 menu.addAction('Delete…', lambda: self.delete_entry(path))
-        if not menu.isEmpty():
-            menu.exec(tree.viewport().mapToGlobal(point))
 
     def rename_path(self, path):
         name, accepted = qt.QInputDialog.getText(self, 'Rename',

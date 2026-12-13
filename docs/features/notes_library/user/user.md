@@ -111,6 +111,8 @@ Workspaces offers **Open as Notes Library** for folders marked with `.noteslibra
 
 In writable libraries, use **New folder**, **F2** to rename, or right-click (or press **Shift+F10** on the selected entry) for **Rename…**, **Move…**, **Copy…** and **Delete…** (**Move To…** and **Copy To…** on desktop, where local libraries also offer **Reveal in Finder**). On desktop, right-click empty space in the sidebar for **New Folder…** and **New Document**, which lists every document type; they are created at the top of the library. A folder's right-click menu offers the same two commands, which create inside that folder. Drag an item onto a folder or empty sidebar space to move it. Moving resolves unsaved edits first and preserves history. Existing destinations are refused. Links keep their original paths. Renaming a folder also renames its matching landing note. Permanent deletion includes descendants and requires confirmation.
 
+Above an open document, the row with Back, Forward, Up and the breadcrumb ends with **Save**, shown only where the library does not save by itself, and **⋯**. **⋯** lists the document's own File commands, then the same **Rename…**, **Move To…**, **Copy To…**, reveal and **Delete…** actions as the Files tree. The controls of that kind of document sit in the row below: a PDF's page box and **Find in PDF**, a board's tools, a Kanban board's or base's header, or the graph's filter, **Nodes** and **Settings**.
+
 To favourite the open note on desktop, choose **File → Add to Favourites**. The favourite reopens the note inside this library rather than in the plain Markdown editor.
 
 ### Playlists

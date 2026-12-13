@@ -1,4 +1,11 @@
-"""Mount and fit the retained Notes Library title, actions and breadcrumbs."""
+"""Mount and fit the retained Notes Library title, actions and breadcrumbs.
+
+The rows follow docs/development/architecture/editor-controls.md: line 1 is the
+title row (panes, file name, Close); line 2 (``secondary``) is history, the
+breadcrumbs, Edit/View and the ⋯ document actions; line 3 (``document_row``)
+holds the controls of that document type, such as a PDF's page field or the
+graph's Nodes and Settings. Every row is flat: no fill or trim of its own.
+"""
 
 # AUTHORSHIP INFORMATION
 
@@ -36,7 +43,34 @@ def refresh_library_chrome(browser):
     browser.secondary.style.display = PACK if show else NONE
     _mount_article_chrome(browser, show)
     _refresh_actions(browser)
+    _mount_document_row(browser, show, left, right)
     _fit_breadcrumb_row(browser, article_width - left - right)
+
+
+def document_row(browser):
+    """Line 3: the document type's own controls, under the breadcrumbs."""
+    row = getattr(browser, 'document_row', None)
+    if row is None:
+        import toga
+        from toga.style import Pack
+        row = browser.document_row = toga.Box(style=Pack(direction='row', gap=4, margin_left=8, margin_right=8))
+    return row
+
+
+def _mount_document_row(browser, show, left, right):
+    row = document_row(browser)
+    if (row.style.margin_left, row.style.margin_right) != (left, right):
+        row.style.margin_left, row.style.margin_right = left, right
+    wanted = show and bool(row.children) and browser.secondary.parent is not None
+    if wanted:
+        parent = browser.secondary.parent
+        index = list(parent.children).index(browser.secondary) + 1
+        if row.parent is not parent or list(parent.children).index(row) != index:
+            if row.parent is not None:
+                row.parent.remove(row)
+            parent.insert(index, row)
+    elif row.parent is not None:
+        row.parent.remove(row)
 
 
 def _mount_article_chrome(browser, show):
@@ -66,13 +100,14 @@ def _mount_article_chrome(browser, show):
 
 
 def _graph_actions(browser):
-    """While the graph is the current entry, Nodes and Settings replace the
-    document actions beside the history buttons."""
+    """While the graph is the current entry, its Nodes and Settings fill line 3.
+    The graph is not a file, so line 2 has no ⋯ document actions meanwhile."""
     graph = browser.graph if getattr(browser, 'graph_showing', False) else None
+    row = document_row(browser)
     for pane in {id(p): p for p in (graph, getattr(browser, '_graph_in_header', None)) if p is not None}.values():
         for button in (pane.nodes_button, pane.settings_button):
-            if pane is not graph and button.parent is browser.secondary:
-                browser.secondary.remove(button)
+            if pane is not graph and button.parent is row:
+                row.remove(button)
     browser._graph_in_header = graph
     actions = browser.reader_actions_button
     if graph is not None:
@@ -80,10 +115,10 @@ def _graph_actions(browser):
             browser.secondary.remove(actions)
             browser._graph_took_actions = True
         for button in (graph.nodes_button, graph.settings_button):
-            if button.parent is not browser.secondary:
+            if button.parent is not row:
                 if button.parent is not None:
                     button.parent.remove(button)
-                browser.secondary.add(button)
+                row.add(button)
     elif getattr(browser, '_graph_took_actions', False):
         browser._graph_took_actions = False
         if actions.parent is None:
@@ -92,18 +127,18 @@ def _graph_actions(browser):
 
 
 def _page_controls(browser):
-    """A paged file (PDF) puts its "‹ [page] of N ›" field after the breadcrumbs."""
+    """A paged file (PDF) puts its "‹ [page] of N ›" field on line 3."""
     embedded = getattr(browser, 'embedded', None)
     pager = getattr(embedded, 'pager', None)
+    row = document_row(browser)
     shown = getattr(browser, '_pager_in_header', None)
-    if shown is not None and shown is not pager and shown.parent is browser.secondary:
-        browser.secondary.remove(shown)
+    if shown is not None and shown is not pager and shown.parent is row:
+        row.remove(shown)
     browser._pager_in_header = pager
-    if pager is not None and pager.parent is not browser.secondary:
+    if pager is not None and pager.parent is not row:
         if pager.parent is not None:
             pager.parent.remove(pager)
-        index = list(browser.secondary.children).index(browser.breadcrumb_scroll) + 1
-        browser.secondary.insert(index, pager)
+        row.insert(0, pager)
 
 
 def _refresh_actions(browser):
@@ -133,10 +168,8 @@ def _refresh_actions(browser):
 
 
 def _fit_breadcrumb_row(browser, available):
-    graph = getattr(browser, '_graph_in_header', None)
-    extra = (graph.nodes_button, graph.settings_button) if graph is not None else ()
     controls = [button for button in (browser.back_button, browser.forward_button, browser.edit,
-                                      browser.reader_actions_button, *extra)
+                                      browser.reader_actions_button)
                 if button.parent is browser.secondary]
     gap = browser.secondary.style.gap
     # Preserve a useful breadcrumb viewport without adding another toolbar row.

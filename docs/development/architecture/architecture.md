@@ -44,7 +44,8 @@ Use the [code map](code-map.md) when you know what behavior you want to find.
 For desktop navigation and open windows, start with [desktop startup and lifecycle](desktop-lifecycle.md).
 The [screen and panel map](ui-architecture.md) locates named controls, and
 [File Browser development](file-browser.md) explains how the browser wires up
-actions and works with different sources.
+actions and works with different sources. [Editor control placement](editor-controls.md)
+sets where every editor's buttons and extra rows go, on each platform and host.
 
 For mobile, use [the host runtime](mobile-runtime.md) for app and document
 lifetime, including [native startup progress](mobile-runtime.md#native-startup-progress).

@@ -84,12 +84,12 @@ class LibraryFilePreview(qt.QWidget):
         layout = qt.QVBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
         # The same reader as the PDF window (Find, link undo, drag to scroll,
-        # zoom along the bottom). The library's rule: the page field sits
-        # beside the breadcrumbs, where the document page places it.
+        # zoom along the bottom). Its controls row, with the page field and
+        # Find, is the document's own row under the breadcrumbs (line 3).
         from features.pdf.ui.reader_view import PDFReaderView
         self.browser = PreviewBrowser()
         layout.addWidget(self.browser, 1)
-        self.reader = PDFReaderView(pager_in_controls=False)
+        self.reader = PDFReaderView(pager_in_controls=True)
         self.reader.page_changed.connect(self.sync_page)
         self.browser.addWidget(self.reader)
         self.pager, self.pdf = self.reader.pager, self.reader.view

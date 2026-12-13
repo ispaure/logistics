@@ -171,9 +171,11 @@ class LibraryCanvasEditor(qt.QWidget):
             options["pens"] = desktop_pens().load()
             from services.documents.ui.paper_appearance import desktop_appearances
             options["paper"] = desktop_appearances()
-            # In a library the board saves itself, so its page shows no Save button.
+            # A board window on its own draws Save at the end of its row. In a library
+            # the pane's row above (line 2) shows Save where the library does not save it.
             from .autosave import shows_save
-            options["showSave"] = shows_save(self.owner, writable=writable)
+            options["showSave"] = (not hasattr(self.owner, "document_stack")
+                                   and shows_save(self.owner, writable=writable))
             page.runJavaScript(
                 script("start", source.projection(), writable, token, False, options), 0, started
             )

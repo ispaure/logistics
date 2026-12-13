@@ -369,6 +369,20 @@ class DocumentPresentation:
         self.save_button.setVisible(False)
         self.save_button.clicked.connect(self.save_current_document)
         controls.addWidget(self.save_button)
+        # Line 2 ends with the document's ⋯ menu, as on mobile: its own commands, then
+        # the file actions of the Files tree. Line 3 (tools_bar, or the editor's own
+        # row) holds the controls of that document type. See editor-controls.md.
+        from commonUtils.ui.readers.reader_chrome import reader_button
+        self.document_actions = reader_button(self, 'Document actions', text='⋯')
+        self.document_actions.setPopupMode(qt.QToolButton.ToolButtonPopupMode.InstantPopup)
+        self.document_menu = qt.QMenu(self.document_actions)
+        self.document_menu.aboutToShow.connect(self.fill_document_menu)
+        self.document_actions.setMenu(self.document_menu)
+        controls.addWidget(self.document_actions)
+        self.tools_bar = qt.QWidget()
+        self.document_tools = qt.QHBoxLayout(self.tools_bar)
+        self.document_tools.setContentsMargins(0, 0, 0, 0)
+        self.tools_bar.hide()
         self.viewer.edit_button.toggled.connect(lambda *_: self.refresh_save())
         self.save_action = qt.QAction('Save document', self)
         self.save_action.setShortcut(qt.QKeySequence.StandardKey.Save)
@@ -423,6 +437,32 @@ class DocumentPresentation:
             self.breadcrumbs.show_path(self.history[self.index])
 
 
+    def document_path(self):
+        """The library path of the document in front, or None (welcome page, graph)."""
+        current = self.document_stack.currentWidget()
+        if (self.library is None or self.index < 0 or current is self.welcome
+                or current is self.graph_page):
+            return None
+        return self.history[self.index]
+
+    def fill_document_menu(self):
+        """The ⋯ menu: the editor's File commands, then the Files tree's actions for this file."""
+        menu = self.document_menu
+        menu.clear()
+        path = self.document_path()
+        if path is None:
+            return
+        from services.documents.ui.commands import fill_command_menu
+        from .library_commands import document_commands
+        own = [command for command in document_commands(self) if command.menu == 'File']
+        fill_command_menu(menu, own)
+        owner = getattr(self, 'workspace', None) or self
+        add = getattr(owner, 'add_entry_actions', None)
+        if add is not None and not owner.progress.busy and not owner.locked:
+            if not menu.isEmpty():
+                menu.addSeparator()
+            add(menu, path, False, new_tab=False)
+
     def place_navigation(self, *args):
         markdown = self.document_stack.currentWidget() is self.viewer
         self.controls_bar.setVisible(not markdown and self.document_stack.currentWidget() is not self.welcome)
@@ -438,12 +478,25 @@ class DocumentPresentation:
                 if toolbar.itemAt(index).spacerItem() is not None:
                     toolbar.setStretch(index, 0)
             toolbar.setStretchFactor(self.navigation, 1)
+            # The Markdown viewer's row is line 2 here: Save and ⋯ end it too, before
+            # the Links toggle, which stays beside the pane it opens.
+            links = getattr(self, 'links_button', None)
+            at = toolbar.indexOf(links) if links is not None else -1
+            at = at if at >= 0 else toolbar.count()
+            toolbar.insertWidget(at, self.save_button)
+            toolbar.insertWidget(at + 1, self.document_actions)
         else:
             self.document_controls.insertWidget(0, self.navigation, 1)
+            self.document_controls.addWidget(self.save_button)
+            self.document_controls.addWidget(self.document_actions)
         graph = self.graph_page
-        if graph is not None and self.document_stack.currentWidget() is graph:
-            self.document_controls.insertWidget(self.document_controls.indexOf(self.save_button), graph.controls)
+        in_front = graph is not None and self.document_stack.currentWidget() is graph
+        if in_front:
+            # The graph's filter and panels are its own controls: line 3.
+            self.document_tools.addWidget(graph.controls)
             graph.controls.show()
+        self.tools_bar.setVisible(in_front)
+        self.document_actions.setVisible(self.document_path() is not None)
 
 
     def playlist_speech(self):
@@ -633,17 +686,18 @@ class DocumentPresentation:
     def refresh_save(self):
         """Show Save for the document in front by the shared save rule
         (``autosave.shows_save``): hidden where the library saves it itself.
-        Text and board pages draw their own Save; files and the graph have none."""
+        Boards and text pages share it; files and the graph have none."""
         if getattr(self, 'save_button', None) is None:
             return
         from .autosave import autosaves, shows_save
         current = self.document_stack.currentWidget()
-        board = self.structured_editors.get('canvas')
         if current is self.canvas and self.canvas is not None and self.canvas.document is not None:
             from services.documents.storage import shows_save as rule
             document = self.canvas.document
             shown = rule(writable=document.writable, autosaves=autosaves(self) and document.can_autosave)
-        elif current in self.structured_editors.values() and current is not board:
+        elif current in self.structured_editors.values():
+            shown = shows_save(self, writable=bool(getattr(current, 'writable', False)))
+        elif current is self.text_document and self.text_document is not None:
             shown = shows_save(self, writable=bool(getattr(current, 'writable', False)))
         elif current is self.viewer:
             # Markdown shows Save while it is being edited.
@@ -672,8 +726,6 @@ class DocumentPresentation:
             from .file_preview import LibraryFilePreview
             self.file_preview = LibraryFilePreview(self)
             self.document_stack.addWidget(self.file_preview)
-            # PDF page controls sit at the right of the breadcrumbs.
-            self.navigation.layout().addWidget(self.file_preview.pager, 0, qt.Qt.AlignmentFlag.AlignVCenter)
         self.file_preview.load(preview, content)
         self.document_resource_path = self.provider.root / preview.path
         self.document_provider = self.provider
@@ -696,14 +748,14 @@ class DocumentPresentation:
         if self.text_document is None:
             from .library_text import LibraryTextEditor
             self.text_document = LibraryTextEditor(self, status=NotesStatusLine())
+            # The pane's row above shows Save (line 2); the page keeps Find in its own row.
+            self.text_document.save_button.hide()
             self.text_document.saved.connect(self.text_saved)
             self.text_document.idle.connect(lambda: self.close_soon() if self.closing or self.locked else None)
             self.operation_footer.layout().addWidget(self.text_document.operation, 1)
             self.operation_footer.layout().addWidget(self.text_document.status, 1)
             self.document_stack.addWidget(self.text_document)
         self.text_document.load(resource, snapshot, writable=self.library.writable)
-        from .autosave import shows_save
-        self.text_document.save_button.setVisible(shows_save(self))
         self.document_stack.setCurrentWidget(self.text_document)
         self.refresh_save()
 
@@ -1042,6 +1094,7 @@ class NotesDocumentPane(LibraryConnections, DocumentPresentation, qt.QWidget):
         layout.setContentsMargins(0, 0, 0, 0)
         layout.setSpacing(0)
         layout.addWidget(self.controls_bar)
+        layout.addWidget(self.tools_bar)
         layout.addWidget(self.split, 1)
         layout.addWidget(self.operation_footer)
         self.place_navigation()
