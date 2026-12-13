@@ -20,12 +20,11 @@ def register():
     return Feature(id='archives', label='Archives',
                    document_launchers=[DocumentLauncherContribution('archive', 'Archives', launch, 'archives', 50, description='Browse, create and extract archives.')],
                    browser=BrowserExtension(actions=[
-        SelectionAction('manage_archive', 'Open archive manager…', (File,), _manage, order=40,
+        SelectionAction('manage_archive', 'Open in Archive Manager', (File,), _manage, order=40,
                         is_available=_can_manage),
-        SelectionAction('extract_archive', 'Extract archive…', (File,), _extract, order=42,
+        SelectionAction('extract_archive', 'Extract Archive…', (File,), _extract, order=42,
                         is_available=_can_manage),
-        SelectionAction('create_archive', 'Create archive…', (File, Directory), _new_archive, order=45),
-        SelectionAction('create_encrypted_zip', 'Create encrypted ZIP…', (File, Directory), _create_zip, order=50),
+        SelectionAction('create_archive', 'Create Archive…', (File, Directory), _new_archive, order=45),
     ], activation=[FileActivation(File, _manage, is_available=_can_activate)],
        create_controller=_create_browser_controller))
 
@@ -68,16 +67,6 @@ def _extract(context):
 
 def _new_archive(context):
     _controller(context).create(context.paths)
-
-
-def _create_zip(context):
-    from .ui.create_zip import CreateZipDialog
-    dialog = CreateZipDialog(context.paths, parent=context.host or context.browser)
-    try:
-        return dialog.exec()
-    finally:
-        dialog.deleteLater()
-        context.browser.refresh()
 
 
 def launch(parent):

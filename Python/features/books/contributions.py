@@ -44,8 +44,8 @@ def register():
     return Feature(id='books', label='Books & Comics',
                    document_launchers=[DocumentLauncherContribution('epub', 'EPUB Reader', launch, 'epub', 30, description='Read EPUB books and resume your progress.')], file_types=(FileType(kind, extensions='epub'),),
                    browser=BrowserExtension(
-                       actions=(SelectionAction('read', 'Read EPUB…', kind, read, is_available=single, order=5),
-                                SelectionAction('metadata', 'Edit metadata…',
+                       actions=(SelectionAction('read', 'Open in EPUB Reader', kind, read, is_available=single, category='open', order=5),
+                                SelectionAction('metadata', 'Edit Metadata…',
                                     (kind, 'features.comics.cbz:CBZFile', 'commonUtils.filesystem.directories:Directory'),
                                     edit, order=10, shared_key='books.edit_metadata')),
                        activation=(FileActivation(kind, read),), create_controller=create_controller),

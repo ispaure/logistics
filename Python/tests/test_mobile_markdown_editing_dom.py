@@ -123,6 +123,23 @@ class MobileMarkdownEditingDOMTests(QtTestCase):
             'return JSON.stringify(markdownInsertAttachment("stale", "discard", "discard", true, "./x.png"))'),
             'null')
 
+    def test_dropped_file_link_goes_where_it_was_dropped(self):
+        self.type("before after")
+        # A point just inside the left edge of the "a" of "after", then the caret elsewhere.
+        point = json.loads(self.evaluate("""const section=root.lastElementChild;
+            const range=document.createRange();range.setStart(...textPosition(section,8));
+            range.setEnd(...textPosition(section,9));
+            const box=range.getBoundingClientRect();return JSON.stringify([box.left + 1, box.top + box.height / 2]);"""))
+        self.select_offsets(0)
+        self.assertTrue(self.evaluate(f'return markdownCaretAt({point[0]}, {point[1]})'))
+        self.assertNotEqual(self.evaluate('return JSON.stringify(markdownCaptureAttachment("drop"))'), 'null')
+        args = json.dumps(["drop", "[[doc.pdf]]", "doc.pdf", False, "#"])
+        self.assertIn('revision', json.loads(self.evaluate(f'return JSON.stringify(markdownInsertAttachment(...{args}))')))
+        source = ''.join(value for _, value in json.loads(self.source())['changes'])
+        self.assertIn('before [[doc.pdf]]after', source)
+        # A point outside the text leaves the caret where it was.
+        self.assertFalse(self.evaluate('return markdownCaretAt(-50, -50)'))
+
     def test_snapshot_rejects_previous_page_without_reading_its_draft(self):
         script = editor_runtime()['snapshot_script']
         self.evaluate('window.snapshotCalls=0;const original=window.markdownSnapshot;'

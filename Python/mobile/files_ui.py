@@ -446,8 +446,8 @@ class FilesUI(FileSelectionUI):
     def file_browser_roots(self, location, provider):
         roots = self.ordinary_file_roots(include_collections=False)
         if local_read_available(self, private=True):
-            roots.update(self.existing_crypt_locations())
-            roots.update(self.linked_crypt_locations())
+            # The provider being opened is added back below even if it is hidden.
+            roots.update(self.visible_locations({**self.existing_crypt_locations(), **self.linked_crypt_locations()}))
         if provider is not None:
             label, folder = location
             # Use the admitted provider itself so the browser can adopt its lease.

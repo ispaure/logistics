@@ -36,6 +36,8 @@ def library_commands(window):
         Command("new-document", "New Document…", window.new_note, "File", KEYS.New, creatable, group="new"),
         Command("new-folder", "New Folder", lambda: window.new_entry(folder=True), "File", "Ctrl+Shift+N",
                 creatable, group="new"),
+        Command("library-settings", "Library Settings…", lambda: _library_settings(window), "File", None,
+                usable, group="settings"),
         Command("files-panel", "Files", lambda: window.panel_tabs.setCurrentWidget(window.files_panel), "View",
                 "Ctrl+Shift+E", usable, group="panels"),
         Command("search-panel", "Search Library", lambda: _show_search(window), "View", "Ctrl+Shift+F",
@@ -51,6 +53,11 @@ def library_commands(window):
         commands.append(Command("close-tab", "Close Tab", lambda: tabs.close_tab(tabs.current) if tabs.current else None,
                                 "File", KEYS.Close, lambda: tabs.current is not None, group="close"))
     return commands
+
+
+def _library_settings(window):
+    from .library_settings_dialog import open_library_settings
+    open_library_settings(window)
 
 
 def _show_search(window):

@@ -172,6 +172,9 @@ class LibraryDrag(NativeRowDrag):
         self.bindings = {}
         self.highlighted = None
         self.task = None
+        # While a file is dragged, the open document takes drops too.
+        from .library_drops import DocumentDrop
+        self.document_drop = DocumentDrop(owner, self)
 
     def start(self, path):
         if (not self.owner.valid() or self.owner.file_command_busy
@@ -181,6 +184,7 @@ class LibraryDrag(NativeRowDrag):
         if path == self.owner.root:
             return False
         self.source = path
+        self.document_drop.attach()
         return True
 
     def destination(self, target):
@@ -213,9 +217,11 @@ class LibraryDrag(NativeRowDrag):
     def end(self):
         self.source = None
         self.highlight(None)
+        self.document_drop.detach()
 
     def dispose(self):
         self.end()
+        self.document_drop.dispose()
         if self.task is not None and not self.task.done():
             self.task.cancel()
         for widget in list(self.bindings):

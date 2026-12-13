@@ -389,7 +389,7 @@ class DocumentsHub:
             rows = []
             for record in records:
                 location = record['location']
-                if not app.folder_path_visible(location[1]):
+                if not (app.location_visible(storage=location[0]) and app.folder_path_visible(location[1])):
                     continue
 
                 async def open_library(widget=None, record=record, location=location, **kwargs):

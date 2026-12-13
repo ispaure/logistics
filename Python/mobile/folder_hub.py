@@ -84,6 +84,16 @@ def folder_storage_label(entry):
     return ' · '.join(source for source in ('Local', 'LocalCrypt', 'Remote') if source in sources)
 
 
+def without_hidden_credentials(choices, hidden):
+    """Under All, leave out folders whose every remote copy comes from a hidden credential."""
+    result = {}
+    for name, entry in choices.items():
+        remotes = {copy.get('remote') for copy in [entry, *entry.get('copies', ())] if copy.get('remote')}
+        if entry.get('device_root') or not remotes or not remotes <= set(hidden):
+            result[name] = entry
+    return result
+
+
 def credential_choices(choices, remotes):
     """Keep all available copies of a folder owned by this credential."""
     scope = getattr(remotes, 'source_identity', None)

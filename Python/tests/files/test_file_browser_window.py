@@ -37,14 +37,12 @@ def _install_browser_extension(host):
 
 
 class BrowserWindowTests(QtTestCase):
-    def test_item_menu_drags_the_clicked_file_without_favourites(self):
+    def test_item_menu_has_no_drag_window_or_favourites(self):
         from desktop import document_catalog
-        from desktop.browser_export import PreparedFiles
         from services.documents.catalog import DocumentCatalog
 
         selected = self.root / 'selected.txt'
         selected.write_bytes(b'Exact clicked file')
-        original = self.path.read_bytes()
         store = DocumentCatalog(self.root / 'catalog')
         window = FileBrowserWindow(root_path=self.root)
         window.show()
@@ -56,17 +54,14 @@ class BrowserWindowTests(QtTestCase):
         with patch.object(document_catalog, 'catalog', return_value=store), \
                 patch.object(document_catalog, 'reference', side_effect=AssertionError('Do not use the open document')):
             menu = browser.context_menu_for(index)
-            actions = {action.text(): action for action in menu.actions()}
+            self.addCleanup(menu.deleteLater)
+            actions = {action.text() for action in menu.actions()}
             # Favourites are added only from an open viewer/editor, which knows the context.
             self.assertNotIn('Add to Favourites', actions)
             self.assertNotIn('Remove from Favourites', actions)
-            actions['Drag File to App…'].trigger()
-            widget, = browser.findChildren(PreparedFiles)
-            self.addCleanup(widget.window().close)
-            self.assertEqual(widget.paths, (selected,))
-            self.assertEqual(widget.paths[0].read_bytes(), b'Exact clicked file')
+            # Local rows are dragged directly to other apps; there is no handoff window.
+            self.assertFalse(any('Drag' in title for title in actions))
             self.assertEqual(store.entries(), [])
-        self.assertEqual(self.path.read_bytes(), original)
 
     def test_new_unconstrained_tab_starts_at_home_and_can_go_up(self):
         from desktop.file_browser import FileBrowserPage
@@ -274,10 +269,67 @@ class BrowserWindowTests(QtTestCase):
             self.assertEqual(mime.hasUrls(), publish_urls)
             return qt.Qt.DropAction.IgnoreAction
 
-        with patch.object(qt.QApplication, 'platformName', return_value='cocoa'), patch.object(qt.QDrag, 'exec', receive):
+        # Without an AppKit session (it could not start), Qt's drag keeps
+        # browser batches in the process.
+        with patch.object(qt.QApplication, 'platformName', return_value='cocoa'), patch.object(qt.QDrag, 'exec', receive), \
+             patch('desktop.cocoa_file_drag.start_native_file_drag', return_value=False):
             for expected, internal, publish_urls in ((paths, True, False), (paths[:1], True, True), (paths, False, True)):
                 with self.subTest(internal=internal, publish_urls=publish_urls):
                     start_file_drag(widget, expected, internal=internal)
+
+    def test_cocoa_batches_use_a_native_session_that_logistics_still_moves_internally(self):
+        from desktop.browser_drop import BrowserDropTargets
+        from desktop.native_file_drag import native_session_paths, start_file_drag
+
+        second = self.root / 'second.txt'
+        second.touch()
+        paths = (self.path, second)
+        widget = qt.QWidget()
+        self.addCleanup(widget.deleteLater)
+        sessions = []
+
+        def native(view, dragged, ended):
+            sessions.append(ended)
+            return True
+
+        with patch.object(qt.QApplication, 'platformName', return_value='cocoa'), \
+             patch('desktop.cocoa_file_drag.start_native_file_drag', side_effect=native), \
+             patch.object(qt.QDrag, 'exec', side_effect=AssertionError('Qt drag must not start')):
+            self.assertIsNone(start_file_drag(widget, paths, internal=True))
+            # A single file keeps Qt's native URL drag.
+            with patch.object(qt.QDrag, 'exec', return_value=qt.Qt.DropAction.CopyAction) as single:
+                start_file_drag(widget, paths[:1], internal=True)
+            single.assert_called_once()
+        self.assertEqual(len(sessions), 1)
+        self.assertTrue(native_session_paths(tuple(reversed(paths))))
+        self.assertFalse(native_session_paths(paths[:1]))
+
+        # The dropped URLs of that session count as a move inside Logistics.
+        target = self.root / 'Target'
+        target.mkdir()
+        window = self.window([])
+        browser = window.file_browser
+        controller = BrowserDropTargets.instance()
+        self.addCleanup(controller.clear)
+        view = browser.views.navigation_views[0]
+        self.wait_until(lambda: browser.model.browse_index(target).isValid())
+        index = browser.model.browse_index(target)
+        self.wait_until(lambda: not view.visualRect(index).isEmpty())
+        mime = qt.QMimeData()
+        mime.setUrls([qt.QUrl.fromLocalFile(str(path)) for path in paths])
+        received = []
+        with patch.object(controller, 'drop_event', side_effect=lambda *args: received.append(args) or True):
+            from PySide6.QtGui import QDragEnterEvent
+            event = QDragEnterEvent(view.visualRect(index).center(), qt.Qt.DropAction.CopyAction | qt.Qt.DropAction.MoveAction,
+                                    mime, qt.Qt.MouseButton.LeftButton, qt.Qt.KeyboardModifier.NoModifier)
+            controller.eventFilter(view.viewport(), event)
+            # Once AppKit ends the session, the same URLs from Finder are external.
+            sessions[0]()
+            self.assertFalse(native_session_paths(paths))
+            controller.eventFilter(view.viewport(), QDragEnterEvent(
+                view.visualRect(index).center(), qt.Qt.DropAction.CopyAction | qt.Qt.DropAction.MoveAction,
+                mime, qt.Qt.MouseButton.LeftButton, qt.Qt.KeyboardModifier.NoModifier))
+        self.assertEqual([args[-1] for args in received], [True, False])
 
     def test_file_drop_pulses_then_opens_folder_and_escape_cancels_pending_hover(self):
         from PySide6.QtGui import QDragEnterEvent, QKeyEvent
@@ -733,11 +785,11 @@ class BrowserWindowTests(QtTestCase):
         index = window.file_browser.model.index(str(self.path))
         menu = window.file_browser.context_menu_for(index)
         self.assertEqual([action.text() for action in menu.actions() if action.property('source') == 'Books & Comics'],
-                         ['Edit metadata…', 'Compress Comics…'])
+                         ['Edit Metadata…', 'Compress Comics…'])
         (self.root / 'remoteConfig.ini').write_text('[LogisticsZIP]\narchive_password=\n')
         configured_menu = window.file_browser.context_menu_for(index)
-        self.assertIn('Encrypt unencrypted comics…', [action.text() for action in configured_menu.actions()])
-        next(action for action in menu.actions() if action.text() == 'Edit metadata…').trigger()
+        self.assertIn('Encrypt Unencrypted Comics…', [action.text() for action in configured_menu.actions()])
+        next(action for action in menu.actions() if action.text() == 'Edit Metadata…').trigger()
         controller = window.extensions[0].controller
         editor = controller.metadata_windows[0]
         deadline = time.monotonic() + 5
@@ -848,7 +900,7 @@ class BrowserWindowTests(QtTestCase):
         self.assertEqual(window.file_browser.activation_handlers, other_handlers)
         self.assertEqual([action.text() for action in window.file_browser.context_menu_for(index).actions()
                           if action.property('source') == 'Archives'],
-                         ['Open archive manager…', 'Extract archive…', 'Create archive…', 'Create encrypted ZIP…'])
+                         ['Open in Archive Manager', 'Extract Archive…', 'Create Archive…'])
         self.assertEqual(window.file_browser.tabs.count(), 1)
         registry.set_feature_enabled('comics', True)
         self.wait(window)
@@ -892,11 +944,11 @@ class BrowserWindowTests(QtTestCase):
             return menu, actions
         menu, actions = archive_actions()
         self.assertEqual([action.text() for action in actions],
-                         ['Open archive manager…', 'Extract archive…', 'Create archive…', 'Create encrypted ZIP…'])
-        with patch('features.archives.ui.create_zip.CreateZipDialog') as dialog:
-            next(action for action in actions if action.text() == 'Create encrypted ZIP…').trigger()
-            self.assertEqual(dialog.call_args.args[0], (self.path,))
-            dialog.return_value.exec.assert_called_once()
+                         ['Open in Archive Manager', 'Extract Archive…', 'Create Archive…'])
+        # One creation command; its dialog offers password protection.
+        with patch('features.archives._controller') as controller:
+            next(action for action in actions if action.text() == 'Create Archive…').trigger()
+            controller.return_value.create.assert_called_once_with((self.path,))
         menu.deleteLater()
         registry.set_feature_enabled('archives', False)
         self.addCleanup(registry.set_feature_enabled, 'archives', True)
@@ -904,9 +956,9 @@ class BrowserWindowTests(QtTestCase):
         menu, actions = archive_actions()
         self.assertEqual(actions, [])
         menu.deleteLater()
-        self.assertIn('Edit metadata…', [action.text() for action in window.file_browser.context_menu_for(index).actions()])
+        self.assertIn('Edit Metadata…', [action.text() for action in window.file_browser.context_menu_for(index).actions()])
         registry.set_feature_enabled('archives', True)
         self.wait(window)
         menu, actions = archive_actions()
-        self.assertEqual(len(actions), 4)
+        self.assertEqual(len(actions), 3)
         menu.deleteLater()

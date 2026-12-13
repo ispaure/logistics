@@ -146,9 +146,12 @@ class EmbeddedContentTests(TestCase):
     def test_plain_canvas_refuses_board_requests(self):
         from features.notes_library.canvas.runtime import query
         plain = canvas_snapshot(board().encode(), "Map.canvas")
-        with self.assertRaises(ValueError):
-            query(None, "Map.canvas", {"op": "embed", "name": "a", "data": ""}, visible=None,
-                  cancelled=lambda: False, snapshot=plain)
+        # A plain canvas saves uploads as library attachments (test_notes_library_drops);
+        # stored files and sub-boards stay Better Canvas features.
+        for request in ({"op": "embed", "name": "a", "data": ""}, {"op": "embeddedPreview", "name": "a"},
+                        {"op": "newBoard"}):
+            with self.subTest(op=request["op"]), self.assertRaises(ValueError):
+                query(None, "Map.canvas", request, visible=None, cancelled=lambda: False, snapshot=plain)
 
     def test_promote_copies_into_the_library(self):
         import tempfile

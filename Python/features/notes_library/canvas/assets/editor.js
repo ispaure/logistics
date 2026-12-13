@@ -791,12 +791,10 @@ board.promoted = (id, path) => {
 const MAX_UPLOAD = 64 * 1024 * 1024;
 let uploads = 0;
 function embedFiles(files, point = board.center()) {
+    // Better Canvas boards store the files in themselves; a plain canvas has
+    // the host save them in the library's attachment folder ('linked').
     if (!board.model?.writable)
         return;
-    if (!board.container) {
-        board.tell('Only Better Canvas boards store files. Add a library file instead.');
-        return;
-    }
     let offset = 0;
     for (const file of files) {
         if (file.size > MAX_UPLOAD) {
@@ -816,6 +814,23 @@ function embedFiles(files, point = board.center()) {
 }
 board.embedded = (member, name, point) => {
     board.addNode('file', {file: member, source: 'board'}, point || board.center());
+};
+board.linked = (file, point) => {
+    board.addNode('file', {file}, point || board.center());
+};
+// Library files dropped on the board (from Files, or copied in from outside):
+// one file card each, centred where they were dropped, as one undo step.
+// x and y are page coordinates; the host sends them in CSS pixels.
+board.dropFiles = (files, x, y) => {
+    if (!board.model?.writable || !Array.isArray(files) || !files.length)
+        return [];
+    const r = canvas.getBoundingClientRect();
+    const point = board.world({x: x - r.left, y: y - r.top});
+    const rows = files.map((file, index) =>
+        board.newNode('file', {file: String(file)}, {x: point.x + index * 30, y: point.y + index * 30}));
+    board.editRows(rows.map(n => [n.id, n]));
+    board.pick(rows[rows.length - 1].id);
+    return rows.map(n => ({id: n.id, x: n.x, y: n.y, width: n.width, height: n.height}));
 };
 function pasteText(text, point = board.center()) {
     text = text.trim();
@@ -888,6 +903,8 @@ function add(point = board.center()) {
     if (board.container)
         types.push(['note', ['Note']], ['upload', ['Upload file']], ['board', ['Board']],
                    ...Object.entries(RICH_CARDS).map(([type, kind]) => [type, [kind.label]]));
+    else
+        types.push(['upload', ['Upload file']]);
     for (const [type, [label]] of types)
         $('fields').append(button(label, () => addCard(type, point)));
 }

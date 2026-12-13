@@ -86,7 +86,7 @@ class MirrorUI(TransferReviewUI):
         for job in store.jobs.values():
             if not job['crypt']:
                 continue
-            if folders is not None and not all(self.app.folder_path_visible(name)
+            if folders is not None and not all(self.app.location_visible(workspace=name.split('/', 1)[0])
                     for name in (job['remote'], job['target'])):
                 continue
             label = encrypted_copy_label(job['target'])
@@ -335,7 +335,8 @@ class MirrorUI(TransferReviewUI):
             self.transfer_message = 'Local folder deleted. Online files were kept.'
             if hasattr(self, 'files_view'):
                 self.file_roots = {**self.app.ordinary_file_roots(include_collections=False),
-                                   **self.existing_crypt_locations(), **self.linked_crypt_locations()}
+                                   **self.app.visible_locations({**self.existing_crypt_locations(),
+                                                                 **self.linked_crypt_locations()})}
                 self.file_provider = None
                 self.update_file_locations()
             self.show_transfers()

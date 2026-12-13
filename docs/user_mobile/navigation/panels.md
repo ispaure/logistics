@@ -30,6 +30,6 @@ matches. Manga mode reverses the page arrows. Drag and release the comic
 page slider to jump.
 
 If you leave a running transfer to browse ordinary files, tap the transfer
-indicator to return to its progress. On iOS and Android, **Settings →
-Workspaces → Show Legacy** reveals legacy folders and credential names until
-the next launch.
+indicator to return to its progress. **Settings → Workspaces → Show Legacy**
+reveals legacy folders, credential names and the folders those credentials
+provide until the next launch.

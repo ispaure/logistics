@@ -75,12 +75,16 @@ class NativeMenu(SharedNativeMenu):
             context = lambda: android_menu_context(original_context())
         super().__init__(button, actions, context=context, **kwargs)
         if self.actions and type(button._impl).__module__.startswith('toga_iOS.'):
-            for (title, _), action in zip(self.actions, button._impl.native.menu.children):
+            children = list(button._impl.native.menu.children)
+            for (title, _), action in zip(self.actions, children):
                 if command_icon(title):
                     action.image = apple_command_image(title)
+                if title.startswith('Delete'):
+                    action.attributes = 2  # UIMenuElementAttributesDestructive
+            button._impl.native.menu = apple_sectioned_menu(self.popup_groups(), children)
 
     def popup_groups(self):
-        return (self.actions,)
+        return file_command_groups(self.actions)
 
     def show(self, widget=None, **kwargs):
         if self.disposed:
@@ -157,6 +161,30 @@ def ios_menu_actions(actions, invoke, blocks):
     return children
 
 
+def apple_sectioned_menu(groups, children):
+    """One UIMenu whose groups render as inline sections divided by separators."""
+    from rubicon.objc import ObjCClass
+    UIMenu = ObjCClass('UIMenu')
+    groups = [group for group in groups if group]
+    if len(groups) < 2:
+        return UIMenu.menuWithTitle('', children=children)
+    sections, offset = [], 0
+    for group in groups:
+        sections.append(UIMenu.menuWithTitle('', image=None, identifier=None, options=1,
+                                             children=children[offset:offset + len(group)]))
+        offset += len(group)
+    return UIMenu.menuWithTitle('', children=sections)
+
+
+def ios_menu_sections(actions, invoke, blocks):
+    """Grouped file commands for deferred iOS menus, divided like Android popups."""
+    children = ios_menu_actions(actions, invoke, blocks)
+    groups = file_command_groups(actions)
+    if len(groups) < 2:
+        return children
+    return list(apple_sectioned_menu(groups, children).children)
+
+
 class WorkspaceMenu(NativeMenu):
     """Resolve workspace commands when opening, including current busy guards."""
     def __init__(self, button, load_actions, **kwargs):
@@ -167,7 +195,7 @@ class WorkspaceMenu(NativeMenu):
             def provide(completion):
                 self.blocks[:] = [provider]
                 actions = () if self.disposed else self.load_actions()
-                ObjCBlock(completion, None, objc_id)(ns_from_py(ios_menu_actions(actions, self.invoke, self.blocks)))
+                ObjCBlock(completion, None, objc_id)(ns_from_py(ios_menu_sections(actions, self.invoke, self.blocks)))
             provider = Block(provide, None, objc_id)
             self.blocks.append(provider)
             deferred = ObjCClass('UIDeferredMenuElement').elementWithUncachedProvider(provider)
@@ -313,6 +341,33 @@ def show_browser_actions(browser, actions):
     return menu
 
 
+# File and folder rows: open, organise, share and mark, archive, then remove.
+# Labels outside these groups (feature or view commands) stay with the group
+# before them, so callers keep their own order and only gain dividers.
+FILE_GROUPS = (
+    ('Open', 'Open folder', 'Open preview', 'Details', 'Info…', 'Show in folder', 'Show in parent folder',
+     'Show cached copy in folder', 'Refresh folder', 'List', 'Tiles'),
+    ('New folder…', 'Select items', 'Rename…', 'Move…', 'Copy…', 'Duplicate', 'Download locally…'),
+    (SEND, 'Add to Favourites', 'Remove from Favourites', 'Mark as Read', 'Mark as Unread',
+     'Mark as Watched', 'Mark as Unwatched', 'Add to playlist…'),
+    ('Manage archive…', 'Create archive…', 'Extract all…', 'Extract selected…', 'Add item…', 'Remove selected…'),
+    ('Delete…', 'Delete local folder…', 'Close archive'),
+)
+_FILE_GROUP = {title: group for group, titles in enumerate(FILE_GROUPS) for title in titles}
+
+
+def file_command_groups(actions):
+    """Split commands where their file group changes; keep the caller's order."""
+    groups, previous = [], None
+    for action in actions:
+        group = _FILE_GROUP.get(action[0], previous)
+        if not groups or group != previous:
+            groups.append([])
+            previous = group
+        groups[-1].append(action)
+    return groups
+
+
 # Reading, presentation, file operations, navigation, then destructive actions.
 DOCUMENT_GROUPS = (
     ('View document', 'View Markdown', 'Edit Markdown', 'View source text',
@@ -349,22 +404,6 @@ def can_pair_document(app, session):
 
 class DocumentNativeMenu(NativeMenu):
     """Present document command groups as native separators on each platform."""
-    def __init__(self, button, actions, **kwargs):
-        super().__init__(button, actions, **kwargs)
-        if type(button._impl).__module__.startswith('toga_iOS.'):
-            from rubicon.objc import ObjCClass
-            native = button._impl.native
-            children = list(native.menu.children)
-            for (title, _), action in zip(actions, children):
-                if title == 'Delete document…':
-                    action.attributes = 2  # UIMenuElementAttributesDestructive
-            sections, offset = [], 0
-            for group in command_groups(actions):
-                sections.append(ObjCClass('UIMenu').menuWithTitle('', image=None,
-                    identifier=None, options=1, children=children[offset:offset + len(group)]))
-                offset += len(group)
-            native.menu = ObjCClass('UIMenu').menuWithTitle('', children=sections)
-
     def popup_groups(self):
         return command_groups(self.actions)
 

@@ -127,6 +127,7 @@ def notes_host(app):
         return hold_document(app, provider, path, private=provider.private, **options)
 
     async def add_attachment(library):
+        import asyncio
         from ..pickers import add_markdown_media, attachment_edit_prompt
         from services.documents.authoring.media_attachments import LABEL, writable_destination
         from services.mobile_prompts import message
@@ -156,9 +157,17 @@ def notes_host(app):
                 surface, inputs = editor.source, dict(source=editor.source)
             mode = editor.mode_generation
             resource = editor.resource
+            # The library's attachment folder (Library settings), created when missing.
+            from features.notes_library.attachments import prepare_attachment_folder
+            try:
+                folder = await asyncio.to_thread(prepare_attachment_folder, library.library, path)
+            except (OSError, ValueError) as error:
+                await message(app.main_window, LABEL, str(error), valid=current)
+                return
             await add_markdown_media(app, editor.attachments, resource.provider, resource.path,
                 resource.revision, current=lambda: current() and library.embedded is editor and not editor.closed
-                and not editor.busy and editor.mode_generation == mode and surface in editor.view.children, **inputs)
+                and not editor.busy and editor.mode_generation == mode and surface in editor.view.children,
+                folder=folder, **inputs)
 
     return NotesHost(
         hold_document=reserve_document,

@@ -145,6 +145,41 @@ class NativeDocumentMenuTests(TestCase):
         menu.dispose()
         self.assertIsNone(native.menu)
 
+    def test_file_rows_divide_open_organise_share_archive_and_delete(self):
+        from mobile.action_menu import file_command_groups
+        from mobile.outbound_share import SEND
+        titles = ['Open', 'Details', 'Rename…', 'Move…', 'Duplicate', SEND, 'Mark as Read',
+                  'Manage archive…', 'Create archive…', 'Delete…']
+        groups = file_command_groups([(title, None) for title in titles])
+        self.assertEqual([[title for title, _ in group] for group in groups],
+                         [['Open', 'Details'], ['Rename…', 'Move…', 'Duplicate'], [SEND, 'Mark as Read'],
+                          ['Manage archive…', 'Create archive…'], ['Delete…']])
+        # Unknown feature commands stay beside the command before them, in caller order.
+        groups = file_command_groups([(title, None) for title in ('Browse Cloud', 'Pull…', 'Delete local folder…')])
+        self.assertEqual([[title for title, _ in group] for group in groups],
+                         [['Browse Cloud', 'Pull…'], ['Delete local folder…']])
+
+    def test_apple_deferred_file_menu_uses_inline_sections_and_destructive_delete(self):
+        from mobile.action_menu import ios_menu_sections
+        menu_class = SimpleNamespace(menuWithTitle=lambda title, **kwargs: SimpleNamespace(**kwargs))
+        action_class = SimpleNamespace(actionWithTitle=lambda title, **kwargs: SimpleNamespace(title=title, **kwargs))
+        classes = {'UIMenu': menu_class, 'UIAction': action_class,
+                   'UIImage': SimpleNamespace(systemImageNamed=lambda name: name)}
+        module = SimpleNamespace(ObjCClass=classes.__getitem__, Block=lambda callback, *args: callback, objc_id=object)
+        chosen = []
+        actions = [(title, lambda title=title: chosen.append(title)) for title in ('Open', 'Rename…', 'Delete…')]
+        with patch.dict('sys.modules', {'rubicon.objc': module}):
+            sections = ios_menu_sections(actions, lambda callback: callback(), [])
+        self.assertEqual([[action.title for action in section.children] for section in sections],
+                         [['Open'], ['Rename…'], ['Delete…']])
+        self.assertTrue(all(section.options == 1 for section in sections))
+        self.assertEqual(sections[-1].children[0].attributes, 2)
+        sections[1].children[0].handler(None)
+        self.assertEqual(chosen, ['Rename…'])
+        with patch.dict('sys.modules', {'rubicon.objc': module}):
+            [single] = ios_menu_sections(actions[:1], lambda callback: callback(), [])
+        self.assertEqual(single.title, 'Open')
+
     def test_android_groups_preserve_item_ids_and_dispatch_after_separators(self):
         impl = type('AndroidButton', (), {'__module__': 'toga_android.widgets.button'})()
         impl.native = object()

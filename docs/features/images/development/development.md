@@ -9,7 +9,7 @@ See the [desktop guide](../user/user.md) and [mobile guide](../user_mobile/user_
 
 ## Follow compression options
 
-The desktop folder action **Batch Compress Images to WEBP…** opens
+The desktop folder action **Compress Images to WebP…** opens
 `Python/features/images/ui/dialogs.py:ImageCompressDialog`. It captures options
 for the folder workflow and keeps results visible when work completes. The
 focused fixture uses disposable images to check that resize and recursion

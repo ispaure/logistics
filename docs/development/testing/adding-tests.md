@@ -31,6 +31,9 @@ reproduce the failure and verify the fix. Then preview the
 with `python3 dev.py test-owner images --dry-run`.
 
 For GUI cleanup use [QtTestCase](testing.md#correctness-checks-and-test-ownership).
+Answer prompts without showing them: patch the dialog's `exec`, press the
+button on the hidden dialog and return its `result()`. Calling the real `exec`
+shows a modal on the developer's screen when tests run on a native Qt platform.
 Synchronous Toga tests use `mobile_build/tests/support/app.py`'s `mobile_app()`
 context or `create_app(self)`. Keep storage alive until window and loop cleanup.
 Use the context inside a temporary-directory context so the app retires first.

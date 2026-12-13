@@ -37,15 +37,26 @@ in the desktop Workspace actions process view. Native local exports offer
 durable file URLs and leave file-manager transfer progress and conflict
 handling with the receiver. On Cocoa, Qt can return an ignored action after
 Finder completes a drop. Logistics reports an unknown outcome in that case.
+
+Qt's Cocoa drag can hang when it publishes several URL items, so a Cocoa drag
+of more than one local path uses AppKit's own dragging session
+(`desktop/cocoa_file_drag.py`, a ctypes bridge). It returns at once, offers
+Copy and Move, and lets the receiver perform the transfer. While the session
+lasts, `native_file_drag.native_session_paths` marks drops of exactly those
+URLs back into Logistics as internal moves. The session's end clears the mark,
+so a later Finder drag of the same files counts as external. If the session
+cannot start, the batch falls back to an in-process Qt drag between Logistics
+views. A headless probe can check the bridge's class, operation mask, end
+callback and drag items; the drag itself needs a real mouse.
 Logistics cannot reconcile Home references with an external move because the
 receiver does not report the final destination to the browser.
 
-LocalCrypt drag payloads stay inside Logistics. The explicit **Prepare
-Selected Items to Drag…** action in protected and remote tabs publishes
+LocalCrypt drag payloads stay inside Logistics. The explicit **Save Selected
+Items To…** and **Save a Copy To…** actions in protected and remote tabs publish
 user-approved readable copies in a chosen ordinary folder. Logistics owns the
 unpublished staging paths and removes them on normal cancellation or failure.
 The user owns the published files. Their locations stay valid for asynchronous
-file-manager reads. Drag preparation uses non-resumable rclone downloads and
+file-manager reads. Copy preparation uses non-resumable rclone downloads and
 the existing credential checks. A forced credential revocation can block
 provider cleanup and leave an encrypted temporary item in the provider.
 
@@ -186,10 +197,32 @@ to follow feature toggles and close to wait for retiring jobs.
 
 Workspaces mounts the same browser for selected local/private/remote sources with
 credential and generation checks. Its **Show Legacy (session only)** toggle is
-process-local and starts unchecked. Core Markdown activation enables editing.
+process-local and starts unchecked; see [Legacy locations](#legacy-locations).
+Core Markdown activation enables editing.
 Help uses preview by default, with Alt as the explicit edit path.
 [Folder source contract](features.md#remote-folder-source-context)
 
 Desktop regular and provider views share list, tile and column presentation.
 Logistics retains credential policy, reader routing and feature cover loaders.
 [Shared item presentation](../../../Python/commonUtils/docs/development/reference/ui/resource-providers.md?checkout#shared-item-presentation)
+
+## Legacy locations
+
+`services.folders.legacy` is the one rule for legacy names: a workspace named
+`Legacy-…`, a credential package named `Legacy…` (from a name, ZIP or path), a
+path with a `Legacy-…` folder, or a saved-data label starting with `Legacy`.
+Lists never test these prefixes themselves. Desktop asks
+`workspace_visibility().visible(workspace=…, credential=…, path=…, label=…)` or
+`.filter(items, workspace=lambda item: …)` and refreshes on its `changed`
+signal; mobile asks `app.location_visible(…)` or `app.folder_path_visible(path)`.
+Workspaces, the desktop credential and remote lists, Open Remote
+(`choose_remote`), Saved data and the Open, Save As and Choose folder storages
+(`choose_editor_resource`) follow it, as do mobile's
+browsers, storage pickers, credentials and Saved data. Under the **All**
+credential choice, workspaces that only a hidden credential provides are left
+out too (desktop `_hidden_credential_sources`, mobile
+`credential_hidden_remotes` with `folder_hub.without_hidden_credentials`).
+Mobile applies the setting on every backend, not only iOS and Android.
+A new list of locations passes its names here to follow **Show Legacy**.
+Check with `tests/files/test_legacy_visibility.py` and
+`tests/editing/test_editor_resource_picker.py`.

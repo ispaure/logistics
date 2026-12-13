@@ -43,7 +43,8 @@ def cancel_media_picker(window):
         cancel(window)
 
 
-async def add_markdown_media(app, draft, provider, note, revision, *, current, source=None, formatted=None):
+async def add_markdown_media(app, draft, provider, note, revision, *, current, source=None, formatted=None,
+                             folder=None):
     """Coordinate one picker result with the editing surface that invoked it."""
     import asyncio
     from threading import Event
@@ -133,7 +134,7 @@ async def add_markdown_media(app, draft, provider, note, revision, *, current, s
         if not valid():
             raise ValueError(STALE)
         asset = await wait(asyncio.create_task(asyncio.to_thread(
-            copy_attachment, provider, note, revision, selected, cancelled=stopped.is_set)))
+            copy_attachment, provider, note, revision, selected, cancelled=stopped.is_set, folder=folder)))
         if not valid() or provider.entry(note)['revision'] != revision:
             raise ValueError(STALE)
         if formatted is not None:

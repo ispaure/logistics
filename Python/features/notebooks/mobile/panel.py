@@ -545,6 +545,8 @@ class NotebookPanel:
         resource = self.document.resource if self.document else None
         self.web = document_webview(resource, on_navigation_starting=self.navigate,
                                     on_webview_load=self.canvas_loaded, style=Pack(flex=1))
+        web = self.web
+        web._on_content_terminated = lambda: self.canvas_terminated(web)
         if native_backend(self.web).startswith('toga_iOS.'):
             # The host reserves system/header clearance. A second WK inset
             # moves the canvas and breaks window-to-DOM pen coordinates.
@@ -592,6 +594,21 @@ class NotebookPanel:
         set_inline_html(self.web, 'https://logistics.invalid/notebooks/', mobile_editor_html(
             state, self.bridge.url, stylesheet=self.app.presentation.css_variables(),
             paper_preview=self._paper_preview_sent))
+
+    def canvas_terminated(self, web):
+        """Rebuild the canvas from the open notebook after iOS ended its page."""
+        if self.closed or self.editor is None or self.web is not web:
+            return
+
+        async def remount():
+            # Strokes are checkpointed by the editor; wait out any save first.
+            while self.busy and not self.closed and self.web is web:
+                await asyncio.sleep(.1)
+            if (not self.closed and self.editor is not None and self.web is web
+                    and web.parent is self.view and self.app.active_host):
+                self.mount_canvas()
+
+        self.app.loop.create_task(remount())
 
     async def canvas_loaded(self, widget=None, **kwargs):
         if widget is not self.web:

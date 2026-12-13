@@ -60,7 +60,7 @@ class ReadingFeatureTests(QtTestCase):
             context = SimpleNamespace(selection=(epub, cbz))
             actions = {action.key: action for binding in bindings for item in context.selection
                        for action in binding._actions_for(item, context)}
-            metadata = [action for action in actions.values() if action.title == 'Edit metadata…']
+            metadata = [action for action in actions.values() if action.title == 'Edit Metadata…']
             self.assertEqual(len(metadata), 1)
             from features.books.ui.metadata_actions import edit_metadata
             with patch.object(book_controller, 'open') as open_epub, \

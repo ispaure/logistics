@@ -53,6 +53,9 @@ class LogisticsMobile(ManagedDocumentWorkflows, ReaderLifecycle, ReaderWorkspace
     def __init__(self, *args, **kwargs):
         from .ui_metrics import install_font_units
         install_font_units()
+        # Before any document or reader WebView exists, including startup restore.
+        from .keyboard import install_editor_accessory_policy
+        install_editor_accessory_policy()
         super().__init__(*args, **kwargs)
         if type(self._impl).__module__.startswith('toga_iOS.'):
             from .window_scenes import SceneManager

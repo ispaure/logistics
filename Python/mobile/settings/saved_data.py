@@ -221,9 +221,9 @@ def locations(app, configured=None, cache=None):
     for kind, label in configured if configured is not None else configured_locations(app):
         items.setdefault((kind, label), _blank(kind, label))
     # Legacy folders and credentials follow Settings → Workspaces → Show Legacy.
-    visible = getattr(app, 'legacy_name_visible', None)
+    visible = getattr(app, 'location_visible', None)
     if visible is not None:
-        items = {key: item for key, item in items.items() if visible(item.label, prefix='legacy')}
+        items = {key: item for key, item in items.items() if visible(label=item.label)}
     order = {kind: index for index, kind in enumerate(location_data.KINDS)}
     return sorted(items.values(), key=lambda item: (order[item.kind], item.label != location_data.DEVICE_LABEL,
                                                     item.label.casefold()))

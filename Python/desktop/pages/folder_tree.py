@@ -84,9 +84,10 @@ class FolderTreePresentation:
                 unique[deduplication_key] = entry
             entries = list(unique.values())
 
-        if not page.visibility.show_legacy:
-            entries = [entry for entry in entries if not entry.name.casefold().startswith('legacy-')
-                       or page._entry_key(entry) in managed_server_keys]
+        # Show Legacy is about rclone remotes and their copies, not ordinary local folders.
+        entries = [entry for entry in entries if page._entry_key(entry) in managed_server_keys
+                   or (is_local and local_entry_category(entry, page._sources) != 'Rclone')
+                   or page.visibility.visible(workspace=entry.name)]
         entries.sort(key=lambda entry: (entry.name.casefold(), str(entry.remote_context)))
         return entries, entry_labels
 
@@ -96,6 +97,16 @@ class FolderTreePresentation:
         category = page.local_source_tabs.tabData(page.local_source_tabs.currentIndex())
         if category is not None:
             entries = [entry for entry in entries if local_entry_category(entry, page._sources) == category]
+
+        hidden = self._hidden_credential_sources()
+        if hidden and credential is None:
+            # Copies that only a hidden (legacy) credential owns follow Show Legacy too.
+            def paths(sources):
+                return {entry.local.path for source in sources
+                        for entry in remote_entries(source, page._local_folders) if entry.local is not None}
+            shown = [source for source in page._remote_sources if source not in hidden]
+            only_hidden = paths(hidden) - paths(shown)
+            entries = [entry for entry in entries if entry.local.path not in only_hidden]
 
         if category == 'Rclone' and credential is not None:
             credential_paths = set()
@@ -114,8 +125,11 @@ class FolderTreePresentation:
         page = self.page
         entries = []
         entry_labels = {}
+        hidden = self._hidden_credential_sources()
         for source in sources:
             if credential is not None and source.source.context != credential:
+                continue
+            if credential is None and source in hidden:
                 continue
 
             for entry in remote_entries(source, page._local_folders):
@@ -123,6 +137,12 @@ class FolderTreePresentation:
                 entry_labels[page._entry_key(entry)] = source.source.name
 
         return entries, entry_labels
+
+    def _hidden_credential_sources(self):
+        """Rclone credential sources hidden by Show Legacy, as in the Credential choices."""
+        page = self.page
+        return [source for source in page._remote_sources
+                if source.feature_name == 'rclone' and not page.visibility.visible(credential=source.source.name)]
 
     def _render_entries(self, entries, entry_labels):
         page = self.page

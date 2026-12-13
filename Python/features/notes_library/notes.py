@@ -539,6 +539,10 @@ class NotesLibrary:
             self.link(path, target, cancelled=cancelled, media_matches=matches if batch else None)[0],
             on_video=on_video)
 
+    def file_inventory(self, *, cancelled=lambda: False):
+        """Visible library files by name ({name: [paths]}), bounded like link lookups."""
+        return self._media_paths(cancelled)
+
     def _media_paths(self, cancelled):
         """Build one bounded, render-local inventory for multiple fallback links."""
         from commonUtils.runtime.operations import check_cancelled

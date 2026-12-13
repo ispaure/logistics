@@ -10,6 +10,40 @@ A note's leading YAML block appears as a **Properties** panel above the note. Wh
 
 A property's type applies to every note in the library. When the library has a `.obsidian/types.json` file, types come from that file, and choosing a type updates it while keeping other entries. Without that file, type choices last for the session and no file is created. Read-only libraries show the types without saving them.
 
+## Drop files into documents
+
+Drag a file from **Files**, or from your computer's file manager, onto the open document:
+
+- **Markdown note**: a link goes where you drop it. It uses the file's name, `[[report.pdf]]`, or the shortest part of its path that names only that file when another file has the same name, `[[2024/report.pdf]]`. Pictures are shown in place, `![[photo.png]]`, and notes are linked without `.md`, `[[Meeting]]`. Dropping on a note you are reading switches it to editing first. Links and pictures stay intact in **Formatted** editing too.
+- **Canvas**: a file card appears where you drop it. Several files are placed in a small stack.
+- **Better Canvas board**: files from **Files** become file cards. Files from your computer are stored in the board, as before.
+- **Notebook (`.rmdoc`)**: pictures (PNG, JPEG, GIF, BMP or WebP, up to 12 MiB) are converted to notebook pictures and placed where you drop them, the same way **Add image** does.
+
+A file from your computer is copied into the library first, into the library's attachment folder (see below). An existing file is never replaced: a copy gets a name such as `Scan (2).png`. The copy is shown in **Files**.
+
+If the document can't use a file, such as a folder or a PDF dropped on a notebook page, a message says it was not added. Canvases and boards opened on their own, outside a library window, take files from your computer the same way.
+
+### Paste pictures
+
+Paste a picture copied from a web page, a screenshot tool or an image editor into a note being edited. It is saved in the attachment folder as `Pasted image 20261213-090507.png` and embedded where the cursor is, `![[Pasted image 20261213-090507.png]]`. Copied files paste like dropped files. A picture copied together with text, such as a spreadsheet range, pastes as text.
+
+On a plain canvas, pasted pictures, files dropped from your computer and **Upload file** are also saved in the attachment folder and shown as file cards. A Better Canvas board keeps them inside the board instead.
+
+### Library settings: where attachments go
+
+Choose **File → Library Settings…** (on mobile, **Library settings…** in the document menu). Under **Pasted and dropped files**, choose:
+
+- **Next to the note they are added to**, or
+- **In one folder of the library**, such as `attachments`. Type the folder or use **Choose…**. A folder that doesn't exist yet is created when the first file is saved. Clear the name to use the top level of the library.
+
+The choice is saved with the library, in `.noteslibrary/settings.json`, so it travels with the library to your other devices. Until you choose, a vault's own attachment setting from `.obsidian/app.json` applies, and without one, files go next to the note. **Add image or video** on mobile uses the same folder.
+
+### Markdown files outside a library
+
+The Markdown editor also takes dropped and pasted files when a note is not in a library. There is no library to search for `[[name]]`, so links are ordinary relative paths that any Markdown reader understands: `![photo](media/photo.png)`, `[Report.pdf](../Report.pdf)`. A dropped file is linked where it is; nothing is copied.
+
+A pasted picture has no file yet, so a save dialog opens in the note's folder. A file on another drive can't be reached by a relative path, so the same dialog offers to save a copy where the note can reach it. If you choose a place the note still can't reach, a message explains why nothing was added. Save a new note first; until it has a file, dropped files can't be linked. Notes kept in private or online storage can't link files from your computer.
+
 ## Canvas documents
 
 Open a `.canvas` file from **Files**, or choose **New Document → Canvas**. A canvas also opens on its own, outside a library, from the file browser or **New Document** in any window. The toolbar above the board is one row of icons; hover over one to see its name. It holds undo and redo, the card types, **Draw** and **Save**. When the window is too narrow, the least-used card types move into the **+** menu, which lists every card type. Selecting a card, or turning on **Draw**, shows its options in a small bar just above the view controls. The view controls (**Jump**, **Fit**, zoom out, zoom percentage and zoom in) float at the bottom centre of the board.
@@ -75,7 +109,7 @@ Workspaces offers **Open as Notes Library** for folders marked with `.noteslibra
 - **Calendar** opens `YYYY-MM-DD.md` notes wherever they are stored. A missing day offers to create one at the root. Use **Refresh daily notes** after outside changes.
 - **Links** lists outgoing links, backlinks, unresolved links and counts. A link such as `[[Tech]]` checks the current folder and root before looking for a unique match within 10,000 entries. Use explicit paths for duplicates.
 
-In writable libraries, use **New folder**, **F2** to rename, or right-click (or press **Shift+F10** on the selected entry) for **Rename…**, **Move…**, **Copy…** and **Delete…**. On desktop, right-click empty space in the sidebar for **New folder…** and **New document**, which lists every document type; they are created at the top of the library. A folder's right-click menu offers the same two commands, which create inside that folder. Drag an item onto a folder or empty sidebar space to move it. Moving resolves unsaved edits first and preserves history. Existing destinations are refused. Links keep their original paths. Renaming a folder also renames its matching landing note. Permanent deletion includes descendants and requires confirmation.
+In writable libraries, use **New folder**, **F2** to rename, or right-click (or press **Shift+F10** on the selected entry) for **Rename…**, **Move…**, **Copy…** and **Delete…** (**Move To…** and **Copy To…** on desktop, where local libraries also offer **Reveal in Finder**). On desktop, right-click empty space in the sidebar for **New Folder…** and **New Document**, which lists every document type; they are created at the top of the library. A folder's right-click menu offers the same two commands, which create inside that folder. Drag an item onto a folder or empty sidebar space to move it. Moving resolves unsaved edits first and preserves history. Existing destinations are refused. Links keep their original paths. Renaming a folder also renames its matching landing note. Permanent deletion includes descendants and requires confirmation.
 
 To favourite the open note on desktop, choose **File → Add to Favourites**. The favourite reopens the note inside this library rather than in the plain Markdown editor.
 
@@ -122,4 +156,4 @@ Explore incoming and outgoing connections, filter by metadata and inspect a note
 
 ## Notes Library document groups
 
-Open a file with **Open in new tab** to keep the active document. Drag an inner tab to reorder or split into up to three groups. Tabs retain drafts and back/forward history. Save applies to the focused tab. **Links** visibility is remembered per document tab.
+Open a file with **Open in New Tab** to keep the active document. Drag an inner tab to reorder or split into up to three groups. Tabs retain drafts and back/forward history. Save applies to the focused tab. **Links** visibility is remembered per document tab.

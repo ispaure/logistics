@@ -23,7 +23,7 @@ from services.folders.labels import local_source_label, RCLONE_REMOTES
 from .appearance import accessible_name, batch_surfaces
 from .control_icons import apply_icon
 from .transfer_status import SyncButton
-from .folder_hub import credential_choices, source_choices
+from .folder_hub import credential_choices, source_choices, without_hidden_credentials
 from .folder_hub_style import (
     SOURCE_LABELS, compact_icon, folder_scroll, source_actions, source_tab, surface, toolbar_button,
 )
@@ -56,6 +56,7 @@ class _WorkspaceSources:
     credentials: dict
     loaded_remotes: set
     crypt_remotes: set
+    hidden_remotes: frozenset = frozenset()  # Only hidden (legacy) credentials provide these.
 
 
 class WorkspacesScreen:
@@ -243,7 +244,8 @@ class WorkspacesScreen:
         crypt_remotes.update(remote for package in packages
                              for remote in package.get('crypt_identities', {}))
         crypt_remotes.update(remote for package in associations for remote in package.get('crypt_remotes', ()))
-        return _WorkspaceSources(configured_sources, credentials, loaded_remotes, crypt_remotes)
+        hidden = frozenset(self.credential_hidden_remotes(loaded_remotes=loaded_remotes))
+        return _WorkspaceSources(configured_sources, credentials, loaded_remotes, crypt_remotes, hidden)
 
     def _sync_source_credentials(self, credentials):
         if credentials != self.folder_credentials:
@@ -278,6 +280,8 @@ class WorkspacesScreen:
         selected = metadata.credentials.get(credential)
         if credential_filter and selected is not None:
             visible = credential_choices(visible, selected)
+        elif credential_filter and metadata.hidden_remotes:
+            visible = without_hidden_credentials(visible, metadata.hidden_remotes)
         tablet = source == 'Network shares' and self.folder_server_group == 'reMarkable'
         panel = getattr(self, 'tablet_panel', None)
         if not tablet and panel is not None and panel.pending is not None:
@@ -288,9 +292,13 @@ class WorkspacesScreen:
             self._mount_tablet_source(panel)
             return
 
+        # Show Legacy is about rclone remotes and their copies, not ordinary folders.
+        def rclone(entry):
+            return bool(entry.get('remote') or any(copy.get('remote') for copy in entry.get('copies', ())))
         visible = {name: entry for name, entry in visible.items()
-                   if entry.get('device_root') or (self.folder_path_visible(name)
-                                                  and self.folder_path_visible(entry.get('remote') or ''))}
+                   if entry.get('device_root') or not rclone(entry)
+                   or (self.location_visible(workspace=name)
+                       and self.location_visible(workspace=entry.get('remote')))}
         self.folder_picker_choices = {**choices, **visible}
         # Discovery can change without changing the rows of the current source.
         self._render_folder_tab(visible, metadata.loaded_remotes, metadata.crypt_remotes)

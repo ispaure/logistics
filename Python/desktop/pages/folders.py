@@ -397,7 +397,7 @@ class FoldersPage(pyside.QWidget):
             if cloud or local_rclone:
                 for source in sources:
                     name = source.source.name
-                    if self.visibility.show_legacy or not name.casefold().startswith('legacy'):
+                    if self.visibility.visible(credential=name):
                         self.credential_combo.addItem(name, source.source.context)
             if selected_credential is not None:
                 for index in range(self.credential_combo.count()):

@@ -56,6 +56,17 @@ class NotesTree(FolderPageTree):
             event.modifiers() == qt.Qt.KeyboardModifier.NoModifier)
         super().mousePressEvent(event)
 
+    def mimeData(self, items):
+        """Dragged rows also carry their library paths, for drops on open documents."""
+        from services.documents.ui.file_drops import add_library_paths, library_token
+        mime = super().mimeData(items)
+        role = qt.Qt.ItemDataRole.UserRole
+        entries = [item.data(0, role) for item in items
+                   if item.data(0, BOARD_MEMBER_ROLE) is None and isinstance(item.data(0, role), (tuple, list))]
+        if mime is not None and entries and self.owner.library is not None:
+            add_library_paths(mime, library_token(self.owner), entries)
+        return mime
+
     def dropEvent(self, event):
         event.ignore()
         if event.source() is not self:
@@ -479,14 +490,22 @@ class NotesLibraryWindow(LibraryPanels, DocumentPresentation, qt.QMainWindow):
             self.publish_note(values, result)
         self.idle.emit()
 
-    def note_file_actions(self, menu, path):
-        from desktop.document_catalog import add_resource_menu
-        from services.documents.storage import FileItem
-        try:
-            row = FileItem(self.provider, path).validate()
-        except (OSError, ValueError):
+    def add_reveal_action(self, menu, path):
+        """Local libraries can show an entry in the system file manager."""
+        from commonUtils.ui import desktop_actions
+        from services.documents.storage import ordinary_local_path
+        target = ordinary_local_path(self.provider, path)
+        if target is None:
             return
-        add_resource_menu(self, menu, FileItem(self.provider, path, row['revision']))
+        menu.addAction(desktop_actions.reveal_label(), lambda: self.reveal_entry(target))
+
+    def reveal_entry(self, target):
+        from subprocess import SubprocessError
+        from commonUtils.ui import desktop_actions
+        try:
+            desktop_actions.reveal(target)
+        except (OSError, RuntimeError, SubprocessError) as error:
+            qt.QMessageBox.warning(self, desktop_actions.reveal_label(), str(error))
 
     def selected_parent(self):
         tree = self.search_results if self.panel_tabs.currentWidget() is self.search_panel else self.tree
@@ -522,8 +541,8 @@ class NotesLibraryWindow(LibraryPanels, DocumentPresentation, qt.QMainWindow):
         """New folder and New document › <type> for the selected location."""
         if self.library is None or not self.library.supports('create'):
             return
-        menu.addAction('New folder…', lambda: self.new_entry(folder=True))
-        self.add_document_types(menu.addMenu('New document'))
+        menu.addAction('New Folder…', lambda: self.new_entry(folder=True))
+        self.add_document_types(menu.addMenu('New Document'))
 
     def new_entry(self, *, folder=False, extension='md'):
         from features.application import registry

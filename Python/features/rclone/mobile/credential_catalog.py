@@ -54,6 +54,13 @@ class CredentialCatalog:
         return 'Loaded:\n' + '\n'.join(package.name + (' (Persistent save)' if package.saved else ' (Session-Only)')
                                       for package in self.packages)
 
+    def hidden_remotes(self, *, visible):
+        """Remotes that only hidden (legacy) packages provide, so All can leave them out."""
+        def shown(package):
+            return package.name in NETWORK_PACKAGES or visible(Path(package.name).name)
+        kept = {remote for package in self.packages if shown(package) for remote in package.remotes}
+        return {remote for package in self.packages if not shown(package) for remote in package.remotes} - kept
+
     def groups(self, available, *, visible):
         groups = {'All': None}
         available = set(available)

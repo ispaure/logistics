@@ -95,6 +95,8 @@ class EditorPicker(DestinationForm):
     existing_crypt_locations = HostService('existing_crypt_locations')
     linked_crypt_locations = HostService('linked_crypt_locations')
     folder_path_visible = HostService('folder_path_visible')
+    location_visible = HostService('location_visible')
+    visible_locations = HostService('visible_locations')
     storage_provider = HostService('storage_provider')
     set_cloud_busy = HostService('set_cloud_busy')
     provider_sessions = HostService('provider_sessions')
@@ -417,13 +419,15 @@ class EditorPicker(DestinationForm):
             self.add_local_copy_destinations(roots)
         if not include_encrypted:
             return
-        self.editor_storage_roots.update(self.existing_crypt_locations())
+        self.editor_storage_roots.update(self.visible_locations(self.existing_crypt_locations()))
         if action in MOVE_ACTIONS:
             self.editor_linked_roots = self.linked_crypt_locations(
                 folders=self.editor_storage_folders, locked=self.editor_locked_roots, include_missing_credentials=True)
         else:
             self.editor_linked_roots = self.linked_crypt_locations()
+        self.editor_linked_roots = self.visible_locations(self.editor_linked_roots)
         self.editor_storage_roots.update(self.editor_linked_roots)
+        self.editor_locked_roots = self.visible_locations(self.editor_locked_roots)
 
     def tablet_move_item(self, action):
         if not self.app.feature_enabled('notebooks') or getattr(self.app, 'ordinary_window', False):
@@ -514,16 +518,16 @@ class EditorPicker(DestinationForm):
             return
         self.add_local_copy_destinations(roots)
         if include_encrypted:
-            self.editor_storage_roots.update({
-                label: remote for label, remote in self.existing_crypt_locations().items()
-                if self.folder_path_visible(getattr(remote, 'remote', remote))})
-            self.editor_linked_roots = self.linked_crypt_locations(
-                folders=self.editor_storage_folders, locked=self.editor_locked_roots)
+            self.editor_storage_roots.update(self.visible_locations(self.existing_crypt_locations()))
+            self.editor_linked_roots = self.visible_locations(self.linked_crypt_locations(
+                folders=self.editor_storage_folders, locked=self.editor_locked_roots))
             self.editor_storage_roots.update(self.editor_linked_roots)
+            self.editor_locked_roots = self.visible_locations(self.editor_locked_roots)
 
     def add_local_copy_destinations(self, roots):
         from .local_sources import synced_local_folders
-        folders = synced_local_folders(self.app.mirror_store(), visible=self.folder_path_visible)
+        folders = synced_local_folders(self.app.mirror_store(),
+                                       visible=lambda name: self.location_visible(workspace=name.split('/', 1)[0]))
         self.editor_storage_folders.update(folders)
         self.editor_storage_roots.update(dict.fromkeys(folders, roots['Local files']))
 

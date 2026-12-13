@@ -115,6 +115,14 @@ def query(library, path, request, *, visible, cancelled, snapshot=None):
     """Return a host action or a call on the originating canvas surface."""
     op = request["op"]
     check_cancelled(cancelled)
+    if op == "embed" and not getattr(snapshot, "container", False):
+        # A plain canvas links files: they are saved in the attachment folder.
+        from ..attachments import save_attachment
+        from ..better_canvas.package import decode_upload
+        from ..drops import vault_path
+        target = save_attachment(library, path, request["name"], decode_upload(request["data"]),
+                                 cancelled=cancelled)
+        return "linked", (vault_path(library.root, target), request.get("point"), request.get("serial"))
     if op in ("embed", "embeddedPreview", "promote"):
         if not getattr(snapshot, "container", False):
             raise ValueError("Only Better Canvas boards embed files.")

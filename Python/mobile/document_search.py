@@ -36,14 +36,14 @@ def scan_local_documents(app, query, *, cancelled=lambda: False, progress=None, 
         elif scope == 'copies':
             roots = {'Local files': roots.get('Local files')}
         if scope != 'device' and local_read_available(app) and app.feature_enabled('rclone'):
-            roots.update(app.existing_crypt_locations())
+            roots.update(app.visible_locations(app.existing_crypt_locations()))
             linked = app.linked_crypt_locations()
             # Discovery opens these providers before traversal starts. Retire
             # even the unvisited providers when a query is cancelled early.
             for provider in linked.values():
                 if hasattr(provider, 'close'):
                     cleanup.callback(provider.close)
-            roots.update(linked)
+            roots.update(app.visible_locations(linked))  # Hidden ones are still closed above.
         return _scan_locations(app, roots, query, cancelled=cancelled, progress=progress, include_saved=scope is None)
 
 

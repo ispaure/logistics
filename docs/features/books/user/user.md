@@ -4,7 +4,7 @@ Read EPUBs and edit their metadata in Books & Comics. Use the [Comics guide](../
 
 ## Start reading
 
-Double-click an EPUB or choose **Read EPUB…** in File Browser. Use **Open documents** to switch readers or **Detach** and **Bring back** to move one between windows.
+Double-click an EPUB or choose **Open in EPUB Reader** in File Browser. Use **Open documents** to switch readers or **Detach** and **Bring back** to move one between windows.
 
 Use the chapter list, **Previous chapter** and **Next chapter** or **Alt+Left/Right**. Turn pages with arrows, Page Up/Page Down, Space/Shift+Space or the wheel. Wide panes show spreads. **Navigate → Go to page…** (**Ctrl/⌘+G**) jumps within the chapter. The footer track jumps within the whole book after counting finishes. Resizing follows your text position.
 
@@ -26,7 +26,7 @@ Disable `remember_position_bool` in Books & Comics settings to stop saving and r
 
 ## Edit the book's metadata
 
-Right-click an EPUB and choose **Edit metadata…**. Put each author and tag on a separate line and use language codes such as `en`. **Save** rewrites metadata in the EPUB and keeps `book.epub.bak`, then numbered backups. Reopen if another app changes the file. To restore a backup, close the reader, keep any current copy you need and rename the backup to the original EPUB filename.
+Right-click an EPUB and choose **Edit Metadata…**. Put each author and tag on a separate line and use language codes such as `en`. **Save** rewrites metadata in the EPUB and keeps `book.epub.bak`, then numbered backups. Reopen if another app changes the file. To restore a backup, close the reader, keep any current copy you need and rename the backup to the original EPUB filename.
 
 ## Supported books
 

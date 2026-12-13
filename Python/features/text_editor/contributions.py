@@ -65,10 +65,13 @@ def register():
                     File,
                     open_text,
                     is_available=text_selection,
+                    category="open",
                     order=5,
                 ),
                 SelectionAction(
-                    "force", "Force Open as Text…", File, force_text, order=90
+                    "force", "Open as Plain Text", File, force_text,
+                    is_available=lambda context: not text_selection(context),
+                    category="open", order=90
                 ),
             ),
             activation=(FileActivation(File, open_text, is_available=activate_text),),

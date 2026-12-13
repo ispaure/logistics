@@ -304,6 +304,31 @@ class ProjectBrowserTests(QtTestCase):
                                     and worktree.future is None)
             self.assertEqual(path.read_text(), 'fixture')
 
+    def test_context_menu_never_offers_rename_or_delete_for_the_project_root(self):
+        from commonUtils.ui.menus import action_titles
+        from commonUtils.ui.desktop_actions import reveal_label
+        with self.temporary_directory() as directory:
+            root = Path(directory).resolve()
+            (root / 'src').mkdir()
+            path = root / 'src' / 'file.py'
+            path.write_text('fixture')
+            owner = qt.QWidget()
+            browser = ProjectBrowser(Project('test', str(root), autosave='off'), owner)
+            browser.locate(path)
+            self.wait_until(lambda: browser.path() == path)
+            shown = []
+            for point in (browser.tree.visualRect(browser.tree.currentIndex()).center(), qt.QPoint(-50, -50)):
+                menu = browser.build_menu(point)
+                shown.append(action_titles(menu))
+                menu.deleteLater()
+            self.assertEqual(shown[0], ['Open', '---', 'New File…', 'New Folder…', '---', 'Copy Path',
+                                        'Copy Relative Path', '---', 'Rename', '---', reveal_label(),
+                                        '---', 'Delete…'])
+            self.assertEqual(shown[1], ['New File…', 'New Folder…', '---', 'Copy Path', '---',
+                                        reveal_label(), 'Refresh'])
+            browser.copy_path(path, relative=True)
+            self.assertEqual(qt.QApplication.clipboard().text(), 'src/file.py')
+
     def test_non_git_project_has_no_status_colors(self):
         from features.ide.ui import git_status
 

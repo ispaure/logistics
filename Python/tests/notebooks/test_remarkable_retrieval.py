@@ -419,14 +419,13 @@ class RemarkableRetrievalTests(QtTestCase):
             existing.mkdir()
             dialog = self.fake_dialog(tablet)
             self.select_mixed(dialog)
-            execute = remarkable_retrieval.DownloadDetails.exec
-
             def skip(preview):
                 preview.conflicts.setCurrentIndex(1)
                 self.assertIn('Notebooks 1 · Folders 0', preview.summary.text())
                 self.assertEqual(preview.paths.topLevelItem(0).text(2), 'Will skip')
-                qt.QTimer.singleShot(0, preview.download.click)
-                return execute(preview)
+                # Press Download on the hidden dialog; exec() would show it on screen.
+                preview.download.click()
+                return preview.result()
 
             with patch.object(qt.QFileDialog, 'getExistingDirectory', return_value=folder), \
                     patch.object(remarkable_retrieval.DownloadDetails, 'exec', skip):
@@ -500,16 +499,18 @@ class RemarkableRetrievalTests(QtTestCase):
         return dialog
 
     def confirmation(self, title, destination, button, *, collision=False):
-        execute = qt.QMessageBox.exec
-
+        # Answer the prompt without exec(): a real modal would appear on the
+        # developer's screen whenever tests run on a native Qt platform.
         def confirm(dialog):
             self.assertEqual(dialog.text(), f'Send “{title}” to {destination}?')
             buttons = {item.text(): item for item in dialog.buttons()}
             self.assertEqual(set(buttons), {'Keep both' if collision else 'Send', 'Cancel'})
             if collision:
                 self.assertEqual(dialog.defaultButton(), buttons['Cancel'])
-            qt.QTimer.singleShot(0, buttons[button].click)
-            return execute(dialog)
+            self.assertFalse(dialog.isVisible())
+            buttons[button].click()
+            self.assertIs(dialog.clickedButton(), buttons[button])
+            return dialog.result()
         return patch.object(qt.QMessageBox, 'exec', confirm)
 
     def send(self, dialog, path, destination, *, button='Send', collision=False):

@@ -19,7 +19,7 @@ Double-click a CBZ or choose **File → Open comic…**. Arrow keys, page button
 
 ## Edit metadata across a collection
 
-Select comics or folders and choose **Books & Comics → Edit metadata…**. Folders include descendants. Change only the fields you want to write. Editing a mixed list replaces it for each comic. Clear a field to remove it. **Apply** writes immediately. **OK** saves and closes.
+Select comics or folders and choose **Edit Metadata…** under **Books & Comics**. Folders include descendants. Change only the fields you want to write. Editing a mixed list replaces it for each comic. Clear a field to remove it. **Apply** writes immediately. **OK** saves and closes.
 
 Page bytes are preserved. Earlier successes remain if a later save fails. Reopen externally changed files and inspect errors before retrying. Keep original copies because these edits have neither Undo nor automatic backup.
 
@@ -40,7 +40,7 @@ Unlock with the ZIP password when prompted. Retry in the same prompt after an er
 archive_password = your-password
 ```
 
-Use **Books & Comics → Encrypt unencrypted comics…**. Each plain comic needs a configured password. Compression also needs that password in the INI. The INI stores plaintext and ZIP entry names stay visible. For a separate outer ZIP, use [Archives](../../archives/user/user.md).
+Use **Encrypt Unencrypted Comics…** under **Books & Comics**. Each plain comic needs a configured password. Compression also needs that password in the INI. The INI stores plaintext and ZIP entry names stay visible. For a separate outer ZIP, use [Archives](../../archives/user/user.md).
 
 ## More help
 

@@ -71,15 +71,40 @@ class LocalFileDrag(qt.QMimeData):
             self.setData(MIME, SESSION)
 
 
+_native_session = ()
+
+
+def native_session_paths(paths):
+    """True when local URLs came from Logistics' own native multi-item drag."""
+    return bool(paths) and set(paths) == set(_native_session)
+
+
 def start_file_drag(widget, paths, *, internal=False):
     """Start a local file drag. The receiver owns the transfer."""
+    global _native_session
     for path in paths:
         check_local_path(path, recursive=True)
         path.lstat()
-    # Qt's Cocoa session can hang when it publishes several native URL items.
-    # Keep browser-to-browser batches in the process while using the normal
-    # native URLs for single files and explicit file-manager exports.
-    internal_only = internal and len(paths) > 1 and qt.QApplication.platformName() == 'cocoa'
+    # Qt's Cocoa session can hang when it publishes several native URL items,
+    # so several files use AppKit's own dragging session. It returns at once
+    # and reaches Finder and other apps; drops back into Logistics arrive as
+    # local URLs that native_session_paths() recognises.
+    several = len(paths) > 1 and qt.QApplication.platformName() == 'cocoa'
+    if several:
+        from .cocoa_file_drag import start_native_file_drag
+        def ended():
+            global _native_session
+            _native_session = ()
+        _native_session = tuple(paths)
+        try:
+            started = start_native_file_drag(widget, paths, ended)
+        except OSError:
+            started = False
+        if started:
+            return None
+        _native_session = ()
+    # Without a native session, keep browser-to-browser batches in the process.
+    internal_only = internal and several
     mime = LocalFileDrag(paths, internal=internal, internal_only=internal_only)
     drag = qt.QDrag(widget)
     drag.setMimeData(mime)

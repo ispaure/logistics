@@ -15,13 +15,19 @@ _editor_accessory_installed = False
 
 
 def install_editor_accessory_policy():
-    """Keep WebKit's form navigation accessory out of document editors."""
+    """Install the app's iOS WebView class.
+
+    It keeps WebKit's form navigation accessory out of document editors and
+    redraws a page whose content process iOS terminated (under memory pressure,
+    usually while the app was in the background), which otherwise stays white.
+    """
     global _editor_accessory_installed
     from toga.platform import get_factory
     if _editor_accessory_installed or not get_factory().WebView.__module__.startswith('toga_iOS.'):
         return
     from rubicon.objc import ObjCInstance, objc_id, objc_method, send_super
     import toga_iOS.widgets.webview as webviews
+    from services.documents.mobile_views import remember_webview_content, webview_content_terminated
 
     class LogisticsEditorWebView(webviews.TogaWebView):
         @objc_method
@@ -31,9 +37,19 @@ def install_editor_accessory_policy():
             result = send_super(__class__, self, 'inputAccessoryView', restype=objc_id)
             return ObjCInstance(result) if result else None
 
+        @objc_method
+        def webViewWebContentProcessDidTerminate_(self, webView) -> None:
+            try:
+                webview_content_terminated(self.interface)
+            except Exception:
+                # Never raise through a native delegate callback.
+                import logging
+                logging.getLogger(__name__).exception('Could not redraw a terminated WebView page.')
+
     # Both ordinary and memory-only WebViews construct through this symbol.
     # Only explicitly marked editing surfaces suppress the system accessory.
     webviews.TogaWebView = LogisticsEditorWebView
+    remember_webview_content(webviews.WebView)
     _editor_accessory_installed = True
 
 

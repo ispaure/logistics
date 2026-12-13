@@ -225,8 +225,12 @@ class CommandMenus(qt.QObject):
         self.rebuild()
 
     def rebuild(self):
+        from shiboken6 import isValid
         self.release_shortcuts()
         for action in self.actions:
+            # A document's actions go with its pane when a tab closes.
+            if not isValid(action):
+                continue
             parent = action.parent()
             if isinstance(parent, qt.QWidget):
                 parent.removeAction(action)

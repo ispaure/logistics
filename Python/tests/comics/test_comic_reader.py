@@ -426,7 +426,7 @@ class BrowserViewTests(ReaderFixture, QtTestCase):
             self.assertEqual(labels[0], 'Open')
             self.assertIn('Open in Default App', labels)
             self.assertTrue(labels[-1].startswith('Reveal in '))
-            self.assertIn('Edit metadata…', labels)
+            self.assertIn('Edit Metadata…', labels)
             menu.deleteLater()
         with patch('features.comics.ui.browser_services.open_reader') as opened:
             window._activate(index)
@@ -451,8 +451,8 @@ class BrowserViewTests(ReaderFixture, QtTestCase):
         menu = window._context_menu_for(window.model.index(str(other)))
         labels = [action.text() for action in menu.actions()]
         self.assertEqual([action.text() for action in menu.actions() if action.property('source') in ('Books & Comics', 'Archives')],
-                         ['Edit metadata…', 'Compress Comics…', 'Open archive manager…', 'Extract archive…',
-                          'Create archive…', 'Create encrypted ZIP…'])
+                         ['Edit Metadata…', 'Compress Comics…', 'Open in Archive Manager', 'Extract Archive…',
+                          'Create Archive…'])
         self.assertLess(labels.index('Rename'), labels.index('Bulk Rename…'))
         compress = next(action for action in menu.actions() if action.text() == 'Compress Comics…')
         self.assertEqual(compress.property('source'), 'Books & Comics')

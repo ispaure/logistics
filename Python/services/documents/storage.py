@@ -145,6 +145,14 @@ def persistent_local_document(resource):
     return resource.policy.persistent and isinstance(resource.provider, LocalFiles)
 
 
+def ordinary_local_path(provider, path):
+    """The filesystem path of an entry in ordinary local storage, otherwise None."""
+    from commonUtils.runtime.resources.local import LocalFiles
+    if type(provider) is not LocalFiles:
+        return None
+    return provider.root / path
+
+
 def document_remote(provider):
     return any(getattr(source, 'remote_storage', False) for source in document_sources(provider))
 

@@ -6,7 +6,7 @@ Open **Documents → Text Editor** or choose **Open in Text Editor** from File B
 
 **Save** keeps the current location. **Save As** creates a separate copy. Closing a modified document offers Save, Discard or Cancel. **Save All** writes sequentially. Failed saves retain the buffer. If a file changes on disk, **Reload** discards edits after confirmation. **Keep Buffer** retains your changes. Use **Save As** to keep both versions or review **Merge…**.
 
-Files are limited to 16 MiB. UTF-8 and BOMs are detected automatically. Choose the original encoding if decoding fails. Ordinary saves preserve encoding and line endings. **Force Open as Text** requires care with binary files.
+Files are limited to 16 MiB. UTF-8 and BOMs are detected automatically. Choose the original encoding if decoding fails. Ordinary saves preserve encoding and line endings. Right-click a file that is not recognised as text and choose **Open as Plain Text** to edit it anyway; take care with binary files.
 
 ## Editing and search
 

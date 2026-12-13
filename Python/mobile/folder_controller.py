@@ -18,7 +18,8 @@ from mobile.folder_hub_ui import FolderHubUI
 
 class FolderController(FolderHubUI):
     METHODS = (
-        "legacy_name_visible",
+        "location_visible",
+        "visible_locations",
         "folder_path_visible",
         "library_folder_visible",
         "change_show_legacy",
@@ -150,6 +151,7 @@ class FolderController(FolderHubUI):
     cloud_location = HostAttribute("cloud_location")
     cloud_remote = HostAttribute("cloud_remote")
     credential_groups = HostService("credential_groups")
+    credential_hidden_remotes = HostService("credential_hidden_remotes")
     crypt_folder_target = HostAttribute("crypt_folder_target")
     delete_mirror_copy = HostAttribute("delete_mirror_copy")
     existing_crypt_locations = HostAttribute("existing_crypt_locations")

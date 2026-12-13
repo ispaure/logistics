@@ -64,7 +64,10 @@ class Attachment:
 
     @property
     def url(self):
-        return './' + quote(PurePosixPath(self.path).name, safe='')
+        """A relative link from the note (``./photo.png``, ``../attachments/photo.png``)."""
+        relative = posixpath.relpath(self.path, posixpath.dirname(self.note) or '.')
+        relative = quote(relative, safe='/')
+        return relative if relative.startswith('../') else './' + relative
 
     @property
     def markdown(self):
@@ -72,7 +75,7 @@ class Attachment:
         return ('!' if self.image else '') + f'[{label}]({self.url})'
 
     def referenced(self, text):
-        return self.url[2:] in text or PurePosixPath(self.path).name in unquote(text)
+        return self.url.removeprefix('./') in text or PurePosixPath(self.path).name in unquote(text)
 
     def remove(self):
         try:
@@ -99,12 +102,16 @@ def _verify_media(provider, path, suffix, size, cancelled):
             raise ValueError('Choose an MP4, MOV or M4V file with a supported video track.')
 
 
-def copy_attachment(provider, note, expected, selected, *, cancelled):
-    """Copy an opened picker stream through document staging and verify its bytes."""
+def copy_attachment(provider, note, expected, selected, *, cancelled, folder=None):
+    """Copy an opened picker stream through document staging and verify its bytes.
+
+    The copy goes next to the note, or into ``folder`` (an existing folder of
+    the same storage, such as a Notes Library's attachment folder).
+    """
     if not writable_destination(provider):
         raise PermissionError('Add image or video requires a writable ordinary local folder.')
     note = provider.relative(note)
-    parent = posixpath.dirname(note)
+    parent = posixpath.dirname(note) if folder is None else provider.relative(folder)
     stage_path = posixpath.join(parent, '.logistics-attachment-' + uuid4().hex)
     picker, reference = selected
     with picker.open(reference) as (name, stream):

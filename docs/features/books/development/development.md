@@ -11,7 +11,7 @@ pages. See the [desktop guide](../user/user.md) and
 
 ## Follow a chapter turn
 
-Open a sample EPUB with **Read EPUB…** from the desktop File Browser and
+Open a sample EPUB with **Open in EPUB Reader** from the desktop File Browser and
 pick a chapter in Contents. That selection and a turn across the end of a
 chapter both reach `BooksPage._show_chapter()` in
 `Python/features/books/ui/reader.py`. The method restores the previous

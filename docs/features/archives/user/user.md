@@ -8,11 +8,11 @@ Use **Open archive…** or drop an archive. Browse folders and use **Search all 
 
 ## From the file browser
 
-Double-click ZIP or TAR to open the manager. Use **Archives → Open archive manager…** for CBZ, whose default reader is Comics. The context menu also offers extraction and creation. **Archive Contents** shows ZIP and TAR headers, including encrypted entry names.
+Double-click ZIP or TAR to open the manager. Use **Open in Archive Manager** under **Archives** for CBZ, whose default reader is Comics. The context menu also offers extraction and creation. **Archive Contents** shows ZIP and TAR headers, including encrypted entry names.
 
 ## Create and edit
 
-Use **Create archive…** to add sources, choose a format and destination. Enable **Protect ZIP with an AES-256 password** to encrypt contents. Entry names stay visible.
+Use **Create Archive…** to add sources, choose a format and destination. Enable **Protect ZIP with an AES-256 password** to encrypt contents. Entry names stay visible. When the selected items have a [saved ZIP password](#passwords), the option starts on and uses it without asking; otherwise you enter and confirm a password.
 
 Use **Edit ZIP → Add files… / Add folder…** to add at the root, or **Remove selected entries…** to remove whole selected subtrees. Editing replaces the verified archive and has no Undo or automatic backup. Keep a copy before editing. Mixed encrypted/plain ZIPs cannot be edited.
 
@@ -33,9 +33,7 @@ Use **Edit ZIP → Add files… / Add folder…** to add at the root, or **Remov
 
 ## Create an encrypted ZIP from the file browser
 
-### Create a ZIP from a selection
-
-Select files or folders, then choose **Archives → Create encrypted ZIP…**. Choose a new destination outside the source folders and use the configured password or enter and confirm one. Logistics verifies the ZIP before publishing it. Existing destinations are refused.
+Select files or folders, then choose **Create Archive…** under **Archives**. The destination starts next to the selection. Keep **Protect ZIP with an AES-256 password** on to encrypt it. Items whose saved passwords differ, or a typed password that differs from a saved one, are refused: create separate archives instead. Logistics verifies the ZIP before publishing it. Existing destinations are refused.
 
 ## Passwords
 

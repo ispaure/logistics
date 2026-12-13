@@ -8,7 +8,7 @@ Open a static PNG, JPEG or WebP from File Browser, LocalCrypt or a remote browse
 
 ## Compress images
 
-Right-click a folder in **File Browser → Batch Compress Images to WEBP…**. Review recursion, quality, resize and retention before starting. Cancel stops after the current image. The desktop tool reads JPEG, PNG, WebP, BMP, TIFF and GIF.
+Right-click a folder in **File Browser** and choose **Compress Images to WebP…** under **Images**. Review recursion, quality, resize and retention before starting. Cancel stops after the current image. The desktop tool reads JPEG, PNG, WebP, BMP, TIFF and GIF.
 
 ## Set JPG comments
 

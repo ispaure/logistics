@@ -177,11 +177,11 @@ def register() -> Feature:
         document_launchers=[DocumentLauncherContribution('comic', 'Comic Reader', _launch_reader, 'comic', 40, description='Read comics and image archives.')],
         file_types=[FileType(comic_type, extensions=('cbz',))],
         browser=BrowserExtension(
-            actions=[SelectionAction('edit_metadata', 'Edit metadata…',
+            actions=[SelectionAction('edit_metadata', 'Edit Metadata…',
                          (comic_type, 'features.books.file_type:EPUBFile', Directory),
                          _edit_shared_metadata, order=10, shared_key='books.edit_metadata'),
                      SelectionAction('compress', 'Compress Comics…', (comic_type, Directory), _compress, order=20),
-                     SelectionAction('encrypt', 'Encrypt unencrypted comics…', (comic_type, Directory), _encrypt, is_available=_can_encrypt, order=30)],
+                     SelectionAction('encrypt', 'Encrypt Unencrypted Comics…', (comic_type, Directory), _encrypt, is_available=_can_encrypt, order=30)],
             activation=[FileActivation(comic_type, _read)],
             folder_fields=folder_fields, create_controller=_create_browser_controller),
         folder_features=[

@@ -67,22 +67,35 @@ def fit_folder_credential(app, width):
 
 
 class FolderHubUI(WorkspacesScreen):
-    def legacy_name_visible(self, name, *, prefix='legacy-'):
-        if not type(self._impl).__module__.startswith(('toga_iOS.', 'toga_android.')):
-            return True
-        show = getattr(self, 'show_legacy_session', False)
-        return show or not str(name).casefold().startswith(prefix)
+    def location_visible(self, **names):
+        """Whether an rclone location is listed under Settings → Workspaces → Show Legacy.
+
+        Every mobile list of locations asks this (or ``visible_locations`` for a
+        ``{label: root}`` storage list) with the names it shows;
+        ``services.folders.legacy`` holds the one shared rule.
+        """
+        from services.folders import legacy
+        return legacy.visible(getattr(self, 'show_legacy_session', False), **names)
+
+    def visible_locations(self, roots):
+        """Leave legacy rclone copies out of a ``{label: root}`` storage list."""
+        def remote(root):
+            if isinstance(root, str):
+                return root
+            name = getattr(root, 'remote', None) or getattr(getattr(root, 'location', None), 'remote', None)
+            return name if isinstance(name, str) else None
+        return {label: root for label, root in roots.items()
+                if self.location_visible(storage=label, workspace=remote(root))}
 
     def folder_path_visible(self, path, *, directory=True):
+        """Browsing hides only system files; Show Legacy applies to locations, not folders."""
         from pathlib import PurePosixPath
         parts = PurePosixPath(str(path)).parts
-        if any(part.casefold() in {'.ds_store', 'thumbs.db'} for part in parts):
-            return False
-        return all(self.legacy_name_visible(part) for part in (parts if directory else parts[:-1]))
+        return not any(part.casefold() in {'.ds_store', 'thumbs.db'} for part in parts)
 
     def library_folder_visible(self, record):
         return (self.folder_path_visible(record['folder'])
-                and self.folder_path_visible(getattr(record['provider'], 'remote', '')))
+                and self.location_visible(workspace=getattr(record['provider'], 'remote', None)))
 
     def change_show_legacy(self, widget, **kwargs):
         self.show_legacy_session = widget.value

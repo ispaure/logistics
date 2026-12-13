@@ -42,6 +42,29 @@ class EditorResourcePickerTests(QtTestCase):
                                      'Shared · one.zip - Encrypted Copy',
                                      'Shared · two.zip - Encrypted Copy'])
 
+    def test_choose_folder_storages_follow_show_legacy(self):
+        from types import SimpleNamespace
+        from desktop.settings.workspaces import workspace_visibility
+        from services.documents.ui.editors import choose_editor_resource
+        copies = [SimpleNamespace(remote=name, package=Path(package)) for name, package in
+                  [('Personal', 'keys.zip'), ('Legacy-Archive', 'keys.zip'), ('Shared', 'Legacy keys.zip')]]
+        visibility = workspace_visibility()
+        visibility.set_show_legacy(False)
+        self.addCleanup(visibility.set_show_legacy, False)
+
+        def storages():
+            with patch('features.rclone.localcrypt.mapping.connections', return_value=copies), \
+                 patch('features.rclone.storage.install_local_storage_policy'), \
+                 patch('features.application.registry.is_feature_enabled', return_value=True), \
+                 patch('services.documents.ui.editors.choose_resource') as choose:
+                choose_editor_resource(None, 'folder')
+            return [name for name, _ in choose.call_args.args[0] if name.endswith('Encrypted Copy')]
+
+        self.assertEqual(storages(), ['Personal - Encrypted Copy'])
+        visibility.set_show_legacy(True)
+        self.assertEqual(storages(), ['Personal - Encrypted Copy', 'Legacy-Archive - Encrypted Copy',
+                                      'Shared - Encrypted Copy'])
+
     def test_private_markdown_loads_images_without_disk_cache(self):
         from services.documents.ui.editors import prepare_editor, make_private_editor
         with self.temporary_directory() as directory:

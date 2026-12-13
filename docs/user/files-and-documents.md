@@ -19,6 +19,14 @@ the available actions. For example, with the corresponding features enabled,
 an EPUB opens in Books, a CBZ opens in Comics, and a ZIP or TAR opens in
 Archives.
 
+The right-click menu is grouped the same way in File Browser and in the
+Workspaces **Files** pane: ways to open the item, then **Cut**, **Copy**,
+**Paste** and **Copy Path**, then **Rename**, **Bulk Rename…**, **Make Link** and
+**Move to Trash…**. Feature tools follow under their feature's name, such as
+**Books & Comics**, **Archives**, **Images** and **File Tools**, and **Reveal in
+Finder** (Explorer on Windows) comes last. Right-click empty space to paste,
+refresh or reveal the folder you are viewing.
+
 Select one or more files or folders and drag them onto a folder, another tab,
 or a detached File Browser window. Hover over a folder or tab during the drag
 to open it. Move away to stop the timer or press **Escape** to cancel the drag.
@@ -46,8 +54,9 @@ database and pending edits. Managed databases stay read-only. See the
 ### Exchange files with your file manager
 
 Drag existing local files and folders between File Browser and Finder,
-Explorer, or Dolphin. You can drop them on a folder, a File Browser tab, or the
-folder you are viewing. For drops into Logistics, hold **Option** to copy or
+Explorer, or Dolphin. You can drag one item or a whole selection. Inside
+Logistics, drop them on a folder, a File Browser tab, or the folder you are
+viewing. For drops into Logistics, hold **Option** to copy or
 **Command** to move on macOS. On Windows and Linux, hold **Ctrl** to copy or
 **Shift** to move. Without a modifier, ordinary drops on macOS and Windows
 move items on the same volume and copy across volumes. On Linux the desktop
@@ -60,10 +69,10 @@ into a file manager, check that file manager for progress, conflict prompts,
 and the final result.
 
 To export from a remote or LocalCrypt tab, select items and choose
-**File → Prepare Selected Items to Drag…**. Choose a local folder and approve
-creating readable copies there. Drag the prepared selection from its transfer
-view. The files in your chosen folder remain there if you cancel that second
-drag or lock the source. Remote tabs also accept dropped local files and
+**File → Save Selected Items To…**, or right-click one item and choose **Save a
+Copy To…**. Choose a local folder and approve creating readable copies there.
+When the copies are saved, **Reveal in Finder** in the transfer window shows
+them. They stay in your chosen folder after you lock the source. Remote tabs also accept dropped local files and
 folders as uploads.
 
 ## Clipboard in protected sessions
@@ -149,8 +158,11 @@ opening, or use the **Markdown Editor** launcher, when you want to edit. Use
 normalize. Callouts such as `> [!note] Title` stay editable in Formatted mode.
 When a callout contains a nested callout, list, table, heading, rule or code,
 Formatted is unavailable for that document: the lines involved are tinted red in
-Source, and Formatted returns once they no longer need exact editing. Save when
-you are ready to write the file. If the file changed
+Source, and Formatted returns once they no longer need exact editing. Drop a
+file on the note, or paste a picture, to link it by a relative path; a pasted
+picture asks where to save it first (see [Markdown files outside a
+library](../features/notes_library/user/user.md#markdown-files-outside-a-library)).
+Save when you are ready to write the file. If the file changed
 outside Logistics, use **Save As** to keep both versions. See [Text
 Editor](../features/text_editor/user/user.md) for plain-text editing or
 [Obsidian](../features/obsidian/user/user.md) for opening an external vault.
@@ -171,7 +183,10 @@ Use **Credential** to narrow the list of copies or remotes. If the one you
 want is missing, use **+ rclone** to open credential settings or unlock the
 matching package. **Refresh folders** reloads the source. **Settings →
 Workspaces → Show Legacy (session only)** reveals hidden legacy names until
-the next launch.
+the next launch. The same choice applies to every list of locations: credential
+packages, Saved data and the storages offered by Open, Save As and Choose folder.
+With **All** credentials chosen, workspaces that come only from a hidden legacy
+credential stay hidden too.
 
 Select a workspace to fill **Files**, then open any subfolders you need.
 **Info** shows the workspace locations and their availability. **Actions**
@@ -252,10 +267,10 @@ favourites. Use **×** to remove a favourite. Session-only favourites
 appear after you unlock their credentials. See [reader history](reader-history.md)
 for clearing Recent.
 
-Right-click an ordinary file in File Browser and choose **Drag File to App…**,
-then drag it from the
-handoff window to an app or file manager. In a remote or LocalCrypt browser,
-choose **Prepare File to Drag…** to save a readable copy to a folder you choose.
+To hand a local file or folder to another app, drag it straight from File
+Browser onto that app or a Finder window. In a remote or LocalCrypt browser,
+right-click an item and choose **Save a Copy To…** to save a readable copy in a
+folder you choose, then use **Reveal in Finder** in the transfer window.
 
 ## Central settings
 

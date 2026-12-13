@@ -104,6 +104,9 @@ class RclonePage(pyside.QWidget, CredentialPanels):
         self.clear_sessions_button.clicked.connect(self._clear_sessions)
         self.lock_button.clicked.connect(self._lock_selected)
         self.change_password_button.clicked.connect(self._change_password)
+        # Legacy packages follow Settings → Workspaces → Show Legacy, as on mobile.
+        from desktop.settings.workspaces import workspace_visibility
+        workspace_visibility().changed.connect(self.refresh)
 
     def refresh(self, *, selected_package_path=None, message='', focus_password=False):
         """Discover packages in a worker, retaining the previous list until success."""
@@ -167,6 +170,8 @@ class RclonePage(pyside.QWidget, CredentialPanels):
         # during preparation must not discard the existing selection or rows.
         items = []
         selected_row = 0
+        from desktop.settings.workspaces import workspace_visibility
+        packages = workspace_visibility().filter(packages, credential=lambda package: package.name_without_ext)
         from collections import Counter
         names = Counter(package.name_without_ext.casefold() for package in packages)
 
@@ -259,11 +264,15 @@ class RclonePage(pyside.QWidget, CredentialPanels):
         self.remove_button.setEnabled(is_loaded or remembered is not None)
 
         remote_names = configuration.get_rclone_remote_names(config_path)
+        from desktop.settings.workspaces import workspace_visibility
+        shown = workspace_visibility().filter(remote_names, workspace=lambda name: name)
 
-        for remote_name in remote_names:
+        for remote_name in shown:
             self.remote_list.addItem(remote_name)
 
-        if not remote_names:
+        if remote_names and not shown:
+            self.remote_list.addItem('(Only legacy remotes — Settings → Workspaces → Show Legacy)')
+        elif not remote_names:
             if is_loaded:
                 self.remote_list.addItem('(No remotes configured)')
             else:

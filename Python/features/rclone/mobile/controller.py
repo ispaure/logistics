@@ -57,6 +57,7 @@ class CloudController(CloudUI):
         "remember_loaded_packages",
         "loaded_package_label",
         "credential_groups",
+        "credential_hidden_remotes",
         "retained_credential_associations",
         "home_unlock_candidates",
         "show_home_unlock",
@@ -239,7 +240,7 @@ class CloudController(CloudUI):
     folder_loading_status = HostAttribute("folder_loading_status")
     folder_path_visible = HostService("folder_path_visible")
     folder_picker_status = HostAttribute("folder_picker_status")
-    legacy_name_visible = HostService("legacy_name_visible")
+    location_visible = HostService("location_visible")
     loop = HostAttribute("loop")
     main_window = HostAttribute("main_window")
     native_host = HostAttribute("native_host")

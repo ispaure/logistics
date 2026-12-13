@@ -119,6 +119,10 @@ class LibraryCanvasEditor(qt.QWidget):
         self.layout_box.setContentsMargins(0, 0, 0, 0)
         self.layout_box.addLayout(footer)
         self.layout_box.addWidget(self.operation)
+        from services.documents.ui.file_drops import enable_file_drops
+        from .library_drops import CanvasDrops
+        enable_file_drops()
+        self.drops = CanvasDrops(self)
 
     def load(self, resource, snapshot, *, writable, source):
         self.clear()
@@ -167,6 +171,10 @@ class LibraryCanvasEditor(qt.QWidget):
             lambda: self.drain(token), qt.Qt.ConnectionType.QueuedConnection
         )
         self.web.setHtml(canvas_html())
+
+    def file_drop_surface(self, widget):
+        """Files dropped on the board become file cards (see ui/library_drops.py)."""
+        return self.drops
 
     @property
     def busy(self):
@@ -515,6 +523,8 @@ class LibraryCanvasEditor(qt.QWidget):
                     self.call(action, *args)
                     if action in ("promoted", "boardCreated"):
                         self.library_changed(args[1])
+                    elif action == "linked":
+                        self.library_changed(args[0])
             self.next_query(slow=slow)
         self.idle.emit()
 

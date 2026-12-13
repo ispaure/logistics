@@ -200,7 +200,7 @@ class WindowTests(ComicFixture, QtTestCase):
         self.assertEqual(menu.actions()[0].text(), 'Open')
         self.assertIn('Open in Default App', [action.text() for action in menu.actions()])
         with patch('commonUtils.ui.document_host.show_document', side_effect=AssertionError('Metadata must stay a popup')):
-            next(action for action in menu.actions() if action.text() == 'Edit metadata…').trigger()
+            next(action for action in menu.actions() if action.text() == 'Edit Metadata…').trigger()
         editor = window.metadata_windows[0]
         self.assertTrue(editor.isWindow())
         self.wait_for(editor)
@@ -573,7 +573,7 @@ class WindowTests(ComicFixture, QtTestCase):
         with patch.object(window, '_open_editor') as opened:
             menu = window._context_menu_for(indexes[1])
             with patch('commonUtils.ui.document_host.show_document', side_effect=AssertionError('Metadata must stay a popup')):
-                next(action for action in menu.actions() if action.text() == 'Edit metadata…').trigger()
+                next(action for action in menu.actions() if action.text() == 'Edit Metadata…').trigger()
         self.assertEqual(set(opened.call_args.args[0]), {folder, self.path})
         menu.deleteLater()
         window.tree.clearSelection()

@@ -189,14 +189,15 @@ class ArchiveWorkspace:
         commands = [('Extract all…', self.extract), ('Extract selected…', self.extract_selected)]
         if archives.is_zip_archive(self.item.path):
             commands.extend([('Add item…', self.add), ('Remove selected…', self.remove)])
-        commands.append(('Close archive', self.close))
         from .file_items import native_menu, row_actions
         self.menu_button = icon_button('overflow', 'Archive actions')
         item = self.item
         def load_actions():
             row = dict(path=item.path, revision=item.revision, directory=False)
+            # Close comes last, after the archive and sharing commands.
             return [*commands, *row_actions(self.app, item.provider, row,
-                                           anchor=self.menu_button, opener=dict(kind='archive'), favourite=True)]
+                                           anchor=self.menu_button, opener=dict(kind='archive'), favourite=True),
+                    ('Close archive', self.close)]
         native_menu(self.app, self.menu_button, load_actions)
         self.menu = self.menu_button.document_actions
         self.cancel_button = toga.Button('Cancel operation', on_press=self.request_cancel, style=Pack(height=48))

@@ -323,6 +323,8 @@ class FileBrowser(RecycledBrowser):
         from .recycled_file_list import RecycledFileList
         self.folder_visible = folder_visible
         host = host or toga.App.app
+        # A browser open on a legacy rclone remote empties when Show Legacy is turned off.
+        self.location_visible = getattr(host, 'location_visible', None)
         if local_search is None and getattr(host, 'private_root', None) is not None:
             from .device_name_cache import FILENAME_DATABASE
             from .local_search import LocalSearch
@@ -826,12 +828,12 @@ class FileBrowser(RecycledBrowser):
             rows = [self.tree.entries[key] for key in self.tree.children.get(self.tree.root, ())]
         else:
             rows = super().entries
+        provider = getattr(self, 'search_provider', None)
+        remote = getattr(getattr(provider, 'provider', provider), 'remote', None)
+        if self.location_visible is not None and isinstance(remote, str) and not self.location_visible(workspace=remote):
+            return []
         if self.folder_visible is None:
             return rows
-        provider = getattr(self, 'search_provider', None)
-        remote = getattr(getattr(provider, 'provider', provider), 'remote', '')
-        if not self.folder_visible(remote):
-            return []
         return [entry for entry in rows if self.folder_visible(
             entry.payload.get('path', entry.label), directory=entry.container)]
 
@@ -930,7 +932,7 @@ class FileBrowser(RecycledBrowser):
         if (self.selected != entry.identity or not self._entry_current(entry)
                 or self.navigation_busy or self.on_check_entry is not None or epoch != self.epoch):
             return []
-        from .action_menu import BrowserActions, ios_menu_actions
+        from .action_menu import BrowserActions, ios_menu_sections
         self.dismiss_item_menu()
         menu = self._item_menu = BrowserActions(self, self._item_commands(entry.payload))
-        return ios_menu_actions(menu.actions, menu.invoke, menu.blocks)
+        return ios_menu_sections(menu.actions, menu.invoke, menu.blocks)

@@ -200,12 +200,47 @@ $('imageFile').onchange = async () => {
   try {
     if(file.size>12*1024*1024) throw Error('Choose an image smaller than 12 MiB.');
     const src=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=reject;reader.readAsDataURL(file)});
-    const img=new Image(); img.src=src; await img.decode();
-    const ratio=Math.min(1, Math.sqrt(4*1024*1024/(img.width*img.height)),1000/img.width,1400/img.height);
-    const surface=document.createElement('canvas'); surface.width=Math.max(1,Math.round(img.width*ratio));surface.height=Math.max(1,Math.round(img.height*ratio));surface.getContext('2d').drawImage(img,0,0,surface.width,surface.height);
-    send({op:'paste-image', src:boundedPNG(surface), corners:centeredCorners(surface.width, surface.height), layer:$('layer').value})
+    await insertPicture(src);
   } catch(error) { $('status').textContent=error.message || 'Unable to open image.' }
 };
+// Any picture the page can decode becomes a bounded PNG on the current layer,
+// centred on the page or on `point` (page coordinates).
+async function insertPicture(src, point = null) {
+  const img=new Image(); img.src=src; await img.decode();
+  const ratio=Math.min(1, Math.sqrt(4*1024*1024/(img.width*img.height)),1000/img.width,1400/img.height);
+  const surface=document.createElement('canvas'); surface.width=Math.max(1,Math.round(img.width*ratio));surface.height=Math.max(1,Math.round(img.height*ratio));surface.getContext('2d').drawImage(img,0,0,surface.width,surface.height);
+  send({op:'paste-image', src:boundedPNG(surface), corners:centeredCorners(surface.width, surface.height, point), layer:$('layer').value})
+}
+// Pictures dropped on the page by the host: x and y are CSS pixels in the view.
+// They go in one at a time, each after the page has taken the one before.
+const droppedPictures = [];
+let placingDropped = false;
+window.notebookDropImage = (src, x, y) => {
+  droppedPictures.push([src, x, y]);
+  placeDroppedPictures();
+  return true
+};
+async function placeDroppedPictures() {
+  if (placingDropped) return;
+  placingDropped = true;
+  try {
+    let waited = 0;
+    while (droppedPictures.length) {
+      if (state.read_only) { droppedPictures.length = 0; $('status').textContent='This notebook is read-only.'; break }
+      if (busy) {
+        if ((waited += 50) > 15000) { droppedPictures.length = 0; $('status').textContent='The page is busy. Drop the picture again.'; break }
+        await new Promise(resolve => setTimeout(resolve, 50));
+        continue
+      }
+      waited = 0;
+      const [src, x, y] = droppedPictures.shift();
+      const r = canvas.getBoundingClientRect();
+      const inside = x >= r.left && x <= r.right && y >= r.top && y <= r.bottom;
+      try { await insertPicture(src, inside ? [(x-r.left)/r.width*state.width, (y-r.top)/r.height*state.height] : null) }
+      catch(error) { $('status').textContent='This picture could not be opened.' }
+    }
+  } finally { placingDropped = false }
+}
 async function captureCutout(path) {
   if(path.length<3 || cutoutPending) return;
   const left=Math.max(0,Math.floor(Math.min(...path.map(p=>p[0])))),top=Math.max(0,Math.floor(Math.min(...path.map(p=>p[1]))));

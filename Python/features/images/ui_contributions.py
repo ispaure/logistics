@@ -47,7 +47,7 @@ def get_contributions() -> Feature:
         file_types=[FileType('features.images.file_type:ImageFile', extensions=('png', 'jpg', 'jpeg', 'webp'))],
         document_launchers=[DocumentLauncherContribution('images', 'Image Viewer', _launch_image, 'image', 46,
             description='View images and navigate neighboring files in the same folder.')],
-        browser=BrowserExtension(activation=[FileActivation('features.images.file_type:ImageFile', _open_image)], actions=[SelectionAction('compress_webp', 'Batch Compress Images to WEBP…', Directory, _open_compress, order=60)]),
+        browser=BrowserExtension(activation=[FileActivation('features.images.file_type:ImageFile', _open_image)], actions=[SelectionAction('compress_webp', 'Compress Images to WebP…', Directory, _open_compress, order=60)]),
         debug_actions=[
             DebugActionContribution(
                 name='JPG EXIF - Set Comments...',

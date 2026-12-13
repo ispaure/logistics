@@ -288,45 +288,13 @@ class LibraryPlaylists:
         return True
 
     def _prepare(self):
-        """Make .noteslibrary a folder holding playlists/.
-
-        Earlier libraries were marked by an empty .noteslibrary file, and an
-        Obsidian vault may have no marker at all: the empty file becomes the
-        folder, and a missing one is created. A marker file with content is
-        left alone and saving stops with an error.
-        """
-        try:
-            marker = self.provider.entry(self.settings)
-        except FileNotFoundError:
-            marker = None
-        if marker is not None and not marker['directory']:
-            if not self._empty_marker(marker):
-                raise ValueError('This library\'s .noteslibrary file is not empty, so playlists cannot be saved.')
-            # Another device may have made the folder (with its playlists) meanwhile.
-            again = self.provider.entry(self.settings)
-            if again['directory']:
-                marker = again
-            elif again.get('revision') != marker.get('revision'):
-                raise ValueError('This library changed while saving; try again.')
-            else:
-                delete_document_tree(self.provider, self.settings)
-                marker = None
-        if marker is None:
-            create_document_folder(self.provider, self.settings)
+        """Make .noteslibrary a folder holding playlists/ (see ``library_settings``)."""
+        from .library_settings import ensure_settings_folder
+        ensure_settings_folder(self.provider, self.settings)
         try:
             self.provider.entry(self.folder)
         except FileNotFoundError:
             create_document_folder(self.provider, self.folder)
-
-    def _empty_marker(self, marker):
-        """Whether the marker file holds nothing; a provider without sizes is asked for its bytes."""
-        if type(marker.get('size')) is int:
-            return marker['size'] == 0
-        try:
-            with DocumentResource(self.provider, self.settings, max_bytes=1, independent=False) as resource:
-                return not resource.read()
-        except (OSError, ValueError):
-            return False
 
     def _write(self, record, revision):
         if revision is None:

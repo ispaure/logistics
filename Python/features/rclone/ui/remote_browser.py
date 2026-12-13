@@ -301,12 +301,16 @@ def open_remote(config, remote, parent=None, directory='', *, package=None):
 def choose_remote(parent=None):
     from features.rclone import credentials, configuration
     from features.rclone.desktop_smb import records
+    from desktop.settings.workspaces import workspace_visibility
+    visibility = workspace_visibility()
     choices = {}
     for config in credentials.get_loaded_credential_config_paths():
         for remote in configuration.get_rclone_remote_names(config):
-            choices[f'{config.stem} / {remote} ({config.suffix[1:]})'] = config, remote
+            # Legacy credentials and remotes follow Settings → Workspaces → Show Legacy.
+            if visibility.visible(credential=config.stem, workspace=remote):
+                choices[f'{config.stem} / {remote} ({config.suffix[1:]})'] = config, remote
     for record in records():
-        if record.connected:
+        if record.connected and visibility.visible(workspace=record.name):
             choices[f'Home Server / {record.name}'] = record.context, record.name
     if not choices:
         qt.QMessageBox.information(parent, 'Open Remote', 'Load a credential package in rclone settings first.')

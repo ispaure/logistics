@@ -25,6 +25,16 @@ class WorkspaceVisibility(qt.QObject):
             self.show_legacy = value
             self.changed.emit()
 
+    # Every desktop list of locations asks these instead of testing names itself;
+    # see services.folders.legacy for the rule and its keyword names.
+    def visible(self, **names):
+        from services.folders import legacy
+        return legacy.visible(self.show_legacy, **names)
+
+    def filter(self, items, **keys):
+        from services.folders import legacy
+        return legacy.filter_visible(items, self.show_legacy, **keys)
+
 
 def workspace_visibility():
     app = qt.QApplication.instance()

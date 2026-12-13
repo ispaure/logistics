@@ -308,6 +308,16 @@ window.markdownCaptureAttachment = token => {
     attachmentRange = {token, range:range.cloneRange(), html:section.innerHTML, section};
     return snapshot;
 };
+// A file dropped at (x, y), in CSS pixels: put the caret there, so the
+// attachment capture that follows inserts its link where it was dropped.
+window.markdownCaretAt = (x, y) => {
+    const range = document.caretRangeFromPoint?.(x, y);
+    if (!range || !editableRange(range)) return false;
+    const selection = getSelection();
+    selection.removeAllRanges(); selection.addRange(range);
+    savedRange = range.cloneRange();
+    return true;
+};
 window.markdownInsertAttachment = (token, markdown, label, image, url) => {
     const captured = attachmentRange;
     invalidateAttachment();

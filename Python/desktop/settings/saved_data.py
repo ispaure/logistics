@@ -26,6 +26,7 @@ from commonUtils.filesystem import format_size
 from commonUtils.runtime.operations import OperationCancelled
 from commonUtils.ui import pyside as qt
 from services import location_data
+from services.folders import legacy as legacy_rule
 from services.location_cache import LocationCache
 from services.location_cache import file_index
 from services.location_cache.file_index import FileIndex, THIS_COMPUTER, name_of, place_of
@@ -90,8 +91,6 @@ def places(saved, folders, *, shares=None, unsorted=None, legacy=False):
         return found[key]
 
     for item in saved:
-        if not legacy and item.label.casefold().startswith('legacy'):
-            continue
         if _graph_only(item):
             path = item.label if os.path.isabs(item.label) else None
             target = place(*place_of(path, shares)) if path else place(location_data.LOCAL, location_data.DEVICE_LABEL)
@@ -100,9 +99,10 @@ def places(saved, folders, *, shares=None, unsorted=None, legacy=False):
         place(item.kind, item.label).items.append(item)
     for root in folders:
         place(*place_of(root, shares)).folders.append((root, name_of(root, shares)))
+    # Show Legacy decides per location; everything saved inside one follows it.
     order = {kind: index for index, kind in enumerate(location_data.KINDS)}
-    result = sorted(found.values(), key=lambda value: (order[value.kind], value.title != THIS_COMPUTER,
-                                                        value.title.casefold()))
+    result = sorted((value for value in found.values() if legacy_rule.visible(legacy, label=value.key[1])),
+                    key=lambda value: (order[value.kind], value.title != THIS_COMPUTER, value.title.casefold()))
     for value in result:
         value.graphs.sort(key=lambda graph: graph[1].casefold())
         value.folders.sort(key=lambda folder: (folder[1] != 'Entire disk', folder[1] != 'Home folder',

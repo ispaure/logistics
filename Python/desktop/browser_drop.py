@@ -21,7 +21,8 @@ from commonUtils.ui import pyside as qt
 from commonUtils.ui.file_browser.drag_drop import MIME, SESSION
 from commonUtils.ui.workspaces.workspace import WorkspaceDock
 from .browser_moves import BrowserMoves, MoveSource, PrivateMoveMime
-from .native_file_drag import LocalFileDrag, handoff_message, local_drag_paths, native_drop_action, start_file_drag
+from .native_file_drag import (LocalFileDrag, handoff_message, local_drag_paths, native_drop_action,
+                               native_session_paths, start_file_drag)
 
 
 @dataclass(frozen=True)
@@ -277,6 +278,7 @@ class BrowserDropTargets(qt.QObject):
         sources = mime.sources if isinstance(mime, PrivateMoveMime) else ()
         internal = bool(sources) or bytes(mime.data(MIME)) == SESSION
         paths = () if sources else local_drag_paths(mime)
+        internal = internal or native_session_paths(paths)
         if not sources and not paths and not mime.hasUrls():
             return False
         target = self._drop_target(widget, event.position().toPoint(), bar, workspace)

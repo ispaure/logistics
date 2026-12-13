@@ -123,6 +123,12 @@ class FolderSourceTests(QtTestCase):
             idle = qt.Signal()
             def prepare_close(self):
                 return True
+        # Dragged pane widths go to a fixture file, never the person's state folder.
+        from commonUtils.ui.pyside.side_pane import PaneWidthStore
+        widths = PaneWidthStore(self.root / 'pane-widths.json')
+        patcher = patch('desktop.pane_widths.pane_width_store', return_value=widths)
+        patcher.start()
+        self.addCleanup(patcher.stop)
         patcher = patch('desktop.pages.folders.FoldersPage._create_browser', side_effect=lambda *args, **kwargs: BrowserStub())
         self.browser_factory = patcher.start()
         self.browser_patcher = patcher
@@ -444,6 +450,22 @@ class FolderSourceTests(QtTestCase):
                 self.assertEqual(combo.currentText(), 'All')
                 self.assertEqual([combo.itemText(i) for i in range(combo.count())], ['All', 'Current'])
                 self.assertEqual([entry.name for entry in self.entries(page)], ['Books'])
+
+    def test_all_hides_workspaces_only_a_legacy_credential_provides(self):
+        self.local_folders = [self.folder('Books'), self.folder('Archive')]
+        self.remote(['Books'], 'Current', feature='rclone')
+        self.remote(['Archive', 'Books'], 'Legacy keys', feature='rclone')
+        page = self.page()
+        for source in ('Local', 'Cloud'):
+            with self.subTest(source=source):
+                page.source_tabs.setCurrentIndex(self.tab(page, source))
+                self.wait(page)
+                self.assertEqual(page.credential_combo.currentText(), 'All')
+                self.assertEqual({entry.name for entry in self.entries(page)}, {'Books'})
+                page.visibility.set_show_legacy(True)
+                self.assertIn('Archive', {entry.name for entry in self.entries(page)})
+                page.visibility.set_show_legacy(False)
+                self.assertEqual({entry.name for entry in self.entries(page)}, {'Books'})
 
     def test_all_local_copies_and_loaded_cloud_remotes_use_separate_browser_targets(self):
         from types import SimpleNamespace

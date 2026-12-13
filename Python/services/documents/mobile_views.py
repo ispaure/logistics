@@ -94,11 +94,73 @@ def _install_tap_focus(view):
     return gesture
 
 
+def remember_webview_content(backend):
+    """Keep each native WebView's last loaded page so it can be redrawn.
+
+    Patches the backend class once. The page is referenced from the view's own
+    backend and dropped on retirement, so it lives no longer than the view.
+    """
+    if getattr(backend, '_logistics_recovery', False):
+        return
+    set_content, set_url = backend.set_content, backend.set_url
+
+    def owned(impl):
+        # Owners that rebuild their own page need no second copy of its HTML.
+        view = getattr(impl, 'interface', None)
+        return (getattr(view, '_on_content_terminated', None) is not None
+                or getattr(view, '_document_editor', False))
+
+    def remembered_content(self, root_url, content):
+        self._recovery_page = None if owned(self) else ('content', root_url, content)
+        return set_content(self, root_url, content)
+
+    def remembered_url(self, value, future=None):
+        self._recovery_page = None if owned(self) else ('url', value)
+        return set_url(self, value, future)
+
+    backend.set_content, backend.set_url = remembered_content, remembered_url
+    backend._logistics_recovery = True
+
+
+def webview_content_terminated(view):
+    """Redraw a page whose native content process was terminated.
+
+    An owner that holds editable state sets ``_on_content_terminated`` and
+    rebuilds the page from its own current text. Pages without one reload
+    their last content; an unowned editor is left alone so stale HTML can
+    never replace newer edits.
+    """
+    if view is None or getattr(view, '_document_retired', False) or getattr(view, 'private_closed', False):
+        return False
+    import logging
+    logging.getLogger(__name__).info('WebView content process terminated; redrawing the page.')
+    handler = getattr(view, '_on_content_terminated', None)
+    if handler is not None:
+        handler()
+        return True
+    if getattr(view, '_document_editor', False):
+        return False
+    impl = getattr(view, '_impl', None)
+    page = getattr(impl, '_recovery_page', None)
+    if page is None:
+        return False
+    if page[0] == 'content':
+        impl.set_content(page[1], page[2])
+    else:
+        impl.set_url(page[1])
+    return True
+
+
 def retire_webview(view):
     from commonUtils.ui.native.text_size import native_backend
     from commonUtils.ui.native.inline_html import set_inline_html
     if getattr(view, '_document_retired', False):
         return
+    view._on_content_terminated = None
+    impl = getattr(view, '_impl', None)
+    if impl is not None:
+        # Private pages bypass set_content when cleared; drop the copy first.
+        impl._recovery_page = None
     binding = getattr(view, '_font_binding', None)
     if binding is not None:
         binding.dispose()
@@ -143,6 +205,8 @@ def document_webview(resource=None, *, inline_video=False, **options):
     """
     import toga
     from toga.platform import get_factory
+    from mobile.keyboard import install_editor_accessory_policy
+    install_editor_accessory_policy()
     private = resource is not None and not resource.policy.persistent
     backend = get_factory().WebView.__module__ if inline_video else ''
     view_type = toga.WebView
@@ -195,8 +259,6 @@ def document_webview(resource=None, *, inline_video=False, **options):
 
 def markdown_webview(*, private=False, **options):
     """The host chooses a protected native surface; callers retain Source mode."""
-    from mobile.keyboard import install_editor_accessory_policy
-    install_editor_accessory_policy()
     from types import SimpleNamespace
     from services.documents.storage import DocumentPolicy
     if private:

@@ -488,31 +488,36 @@ class LibraryPanels(LibraryConnections):
             return
         tree.setCurrentItem(item)
         path, directory = item.data(0, qt.Qt.ItemDataRole.UserRole)
+        from commonUtils.ui.menus import menu_group
         menu = qt.QMenu(self)
-        if directory and creates:
-            self.add_create_actions(menu)
-            menu.addSeparator()
         try:
             playlist_note = self.library.playlist_note(path)
         except (OSError, ValueError):
             playlist_note = None
-        if playlist_note is not None:
-            def add():
-                if self.playlist_panel.catalog is None:
-                    self.playlist_panel.connect_library()
-                self.playlist_panel.add_note(playlist_note)
-            menu.addAction('Add to playlist…', add)
-        if not directory and getattr(self, 'document_tabs', None) is not None:
-            menu.addAction('Open in new tab', lambda: self.open_note(path, new_tab=True))
-        if not directory:
-            self.note_file_actions(menu, path)
-        if self.library.supports('rename'):
-            menu.addAction('Rename…', lambda: self.rename_path(path))
-            menu.addAction('Move…', lambda: self.move_path(path))
-        if all(self.library.supports(action) for action in ('create', 'rename', 'delete')):
-            menu.addAction('Copy…', lambda: self.copy_entry(path))
-        if self.library.supports('delete'):
-            menu.addAction('Delete…', lambda: self.delete_entry(path))
+        with menu_group(menu):
+            if directory and creates:
+                self.add_create_actions(menu)
+            if not directory and getattr(self, 'document_tabs', None) is not None:
+                menu.addAction('Open in New Tab', lambda: self.open_note(path, new_tab=True))
+            if playlist_note is not None:
+                def add():
+                    if self.playlist_panel.catalog is None:
+                        self.playlist_panel.connect_library()
+                    self.playlist_panel.add_note(playlist_note)
+                menu.addAction('Add to Playlist…', add)
+        with menu_group(menu):
+            if self.library.supports('rename'):
+                menu.addAction('Rename…', lambda: self.rename_path(path))
+                menu.addAction('Move To…', lambda: self.move_path(path))
+            if all(self.library.supports(action) for action in ('create', 'rename', 'delete')):
+                menu.addAction('Copy To…', lambda: self.copy_entry(path))
+        with menu_group(menu):
+            reveal = getattr(self, 'add_reveal_action', None)
+            if reveal is not None:
+                reveal(menu, path)
+        with menu_group(menu):
+            if self.library.supports('delete'):
+                menu.addAction('Delete…', lambda: self.delete_entry(path))
         if not menu.isEmpty():
             menu.exec(tree.viewport().mapToGlobal(point))
 

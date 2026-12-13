@@ -387,6 +387,25 @@ class DocumentPresentation:
         self.positions = {}
         self.folder_pages = {}
         self.search = None
+        from services.documents.ui.file_drops import enable_file_drops
+        enable_file_drops()
+        self.markdown_drops = self.notebook_drops = None
+
+    def file_drop_surface(self, widget):
+        """Files dropped on the open note or notebook (see ui/library_drops.py)."""
+        if not self.document_stack.isAncestorOf(widget):
+            return None
+        from .library_drops import MarkdownDrops, NotebookDrops
+        current = self.document_stack.currentWidget()
+        if current is self.viewer:
+            if self.markdown_drops is None:
+                self.markdown_drops = MarkdownDrops(self)
+            return self.markdown_drops if widget in self.markdown_drops.areas() else None
+        if current is not None and current is self.canvas:
+            if self.notebook_drops is None:
+                self.notebook_drops = NotebookDrops(self, self.canvas)
+            return self.notebook_drops
+        return None
 
     def commands_changed(self, *args):
         """Ask the library window to rebuild its menus for the document now in front."""
@@ -651,7 +670,7 @@ class DocumentPresentation:
             from .library_text import LibraryTextEditor
             self.text_document = LibraryTextEditor(self, status=NotesStatusLine())
             self.text_document.saved.connect(self.text_saved)
-            self.text_document.idle.connect(lambda: self.close() if self.closing or self.locked else None)
+            self.text_document.idle.connect(lambda: self.close_soon() if self.closing or self.locked else None)
             self.operation_footer.layout().addWidget(self.text_document.operation, 1)
             self.operation_footer.layout().addWidget(self.text_document.status, 1)
             self.document_stack.addWidget(self.text_document)
@@ -682,7 +701,7 @@ class DocumentPresentation:
             if hasattr(editor, 'commands_changed'):
                 editor.commands_changed.connect(self.commands_changed)
             editor.saved.connect(self.text_saved)
-            editor.idle.connect(lambda: self.close() if self.closing or self.locked else None)
+            editor.idle.connect(lambda: self.close_soon() if self.closing or self.locked else None)
         if kind == 'canvas':
             editor.load(result.resource, result.snapshot, writable=self.library.writable, source=result.rendered)
         else:
@@ -715,13 +734,23 @@ class DocumentPresentation:
             self.library.connection_index.invalidate(path)
             self.document_saved.emit()
         if self.closing or self.locked or self.pending_close and not error:
-            self.close()
+            self.close_soon()
             return
         self.pending_close = False
         if not self.resume_after_save(error) and not error:
             if self.search is not None and self.search.text():
                 self.filter()
             self.refresh_connections()
+
+
+    def close_soon(self):
+        """Close once the editor that just finished has returned from its signal.
+
+        Closing a tab can delete its editors; doing that while one of them is
+        still emitting ``saved`` or ``idle`` crashes Qt.
+        """
+        from shiboken6 import isValid
+        qt.QTimer.singleShot(0, self, lambda: self.close() if isValid(self) else None)
 
 
     def resume_after_save(self, error):

@@ -281,14 +281,42 @@ class ProjectBrowser(qt.QWidget):
         self.tree.scrollTo(index)
 
     def menu(self, position):
-        path = self.path(self.tree.indexAt(position))
-        menu = qt.QMenu(self)
-        for label, action in [('New file…', lambda: self.create(path, False)), ('New folder…', lambda: self.create(path, True)),
-                              ('Rename', lambda: self.rename(path)), ('Delete…', lambda: self.delete(path)),
-                              (desktop_actions.reveal_label(), lambda: self.reveal(path)),
-                              ('Refresh', self.reset_root)]:
-            menu.addAction(label).triggered.connect(action)
+        menu = self.build_menu(position)
         menu.exec(self.tree.viewport().mapToGlobal(position))
+        menu.deleteLater()
+
+    def build_menu(self, position):
+        from commonUtils.ui.menus import menu_group
+        index = self.tree.indexAt(position)
+        path = self.path(index)
+        item = index.isValid() and path != self.project.root
+        menu = qt.QMenu(self)
+        with menu_group(menu):
+            if item and path.is_file():
+                menu.addAction('Open', lambda: self.opened.emit(path))
+        with menu_group(menu):
+            # New entries go inside a folder, or beside a file.
+            menu.addAction('New File…', lambda: self.create(path, False))
+            menu.addAction('New Folder…', lambda: self.create(path, True))
+        with menu_group(menu):
+            menu.addAction('Copy Path', lambda: self.copy_path(path))
+            if item:
+                menu.addAction('Copy Relative Path', lambda: self.copy_path(path, relative=True))
+        if item:
+            with menu_group(menu):
+                menu.addAction('Rename', lambda: self.rename(path))
+        with menu_group(menu):
+            menu.addAction(desktop_actions.reveal_label(), lambda: self.reveal(path))
+            if not item:
+                menu.addAction('Refresh', self.reset_root)
+        if item:
+            with menu_group(menu):
+                menu.addAction('Delete…', lambda: self.delete(path))
+        return menu
+
+    def copy_path(self, path, *, relative=False):
+        text = path.relative_to(self.project.root).as_posix() if relative else str(path)
+        qt.QApplication.clipboard().setText(text)
 
     def create(self, path, folder):
         name, ok = qt.QInputDialog.getText(self, 'Create folder' if folder else 'Create file', 'Name')

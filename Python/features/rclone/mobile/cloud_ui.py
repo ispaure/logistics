@@ -455,6 +455,9 @@ class CloudUI(LocalCryptUI):
     def credential_groups(self, choices=None, *, loaded_remotes=None):
         return self.credential_workflow.credential_groups(choices, loaded_remotes=loaded_remotes)
 
+    def credential_hidden_remotes(self, *, loaded_remotes=None):
+        return self.credential_workflow.credential_hidden_remotes(loaded_remotes=loaded_remotes)
+
     def home_unlock_candidates(self):
         if not self.app.feature_enabled('rclone'):
             return []

@@ -10,7 +10,7 @@ __email__ = "marcandre.voyer@gmail.com"
 __status__ = "Production"
 
 from pathlib import Path
-from commonUtils.ui import pyside as qt
+from commonUtils.ui import desktop_actions, pyside as qt
 
 
 class BrowserMenus(qt.QObject):
@@ -35,7 +35,7 @@ class BrowserMenus(qt.QObject):
         self.paste = self.add('Edit', 'Paste into Current Folder', self.view.move_actions.paste)
         self.menus['Edit'].addSeparator()
         self.rename = self.add('Edit', 'Rename Selected Item', self.browser.file_actions.rename_selected)
-        self.trash = self.add('Edit', 'Move Selected Items to Trash / Recycle Bin…',
+        self.trash = self.add('Edit', desktop_actions.trash_label() + '…',
                               lambda: self.browser.file_actions.delete(self.browser.selected_objects()))
         self.mode_actions = []
         for index, title in enumerate(('List', 'Tiles', 'Columns', 'Treemap', 'Radial')):
@@ -100,8 +100,8 @@ class BrowserMenus(qt.QObject):
         index = self.browser.model.index(str(objects[0].path)) if objects else qt.QModelIndex()
         self.selection_source = self.browser.context_menu_for(index, directory=self.browser.navigation.directory)
         if self.selection_source is not None:
-            for action in self.selection_source.actions():
-                self.selection.addAction(action)
+            from commonUtils.ui.menus import copy_actions
+            copy_actions(self.selection_source, self.selection)
 
     def update(self):
         for action, button in self.rules:

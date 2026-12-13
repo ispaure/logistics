@@ -230,6 +230,7 @@ class FormattedMarkdownInput:
         self.view = markdown_webview(private=private, on_navigation_starting=self.navigate,
                                     on_webview_load=self.loaded, style=Pack(flex=1))
         self.view._document_editor = True
+        self.view._on_content_terminated = self.redraw
         self._viewport_lock = None
         from commonUtils.ui.native.text_size import native_backend
         if native_backend(self.view).startswith('toga_android.'):
@@ -285,6 +286,22 @@ class FormattedMarkdownInput:
         self._revision = 0
         self.text = text
         set_inline_html(self.view, 'https://logistics.invalid/' + uuid4().hex + '/', content)
+
+    def redraw(self):
+        """Rebuild a page whose content process ended, from the text already received.
+
+        Input the dead page had not yet sent cannot be read back. Everything it
+        did send is in ``self.text``; the scroll position is restored on load.
+        """
+        if self.closed or self.text is None:
+            return
+        text, self.text = self.text, None
+        try:
+            self.load(text)
+        except BaseException:
+            if self.text is None:
+                self.text = text
+            raise
 
     def navigate(self, widget, url, **kwargs):
         if not self.closed and url.split('?', 1)[0] == self.bridge:
@@ -400,6 +417,23 @@ class FormattedMarkdownInput:
     async def insert_attachment(self, token, asset):
         return await self._attachment_bridge(self.bridge, 'markdownInsertAttachment',
                                              token, asset.markdown, asset.label, asset.image, asset.url)
+
+    async def insert_link_at(self, x, y, markdown, label, image):
+        """Insert ``markdown`` (shown as ``label``) at the page point ``(x, y)``.
+
+        Used for files dropped on the note. Without a point, or with one
+        outside the text, the link goes at the last caret. Returns True once
+        the note holds the link.
+        """
+        from types import SimpleNamespace
+        from uuid import uuid4
+        if x is not None and y is not None:
+            await self.view.evaluate_javascript(f'window.markdownCaretAt?.({float(x)}, {float(y)})')
+        token = uuid4().hex
+        if not await self.capture_attachment(token):
+            return False
+        link = SimpleNamespace(markdown=markdown, label=label, image=image, url='#')
+        return await self.insert_attachment(token, link)
 
     async def flush(self):
         """Read pending DOM input before saving; failures keep the draft open."""

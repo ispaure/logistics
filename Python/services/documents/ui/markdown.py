@@ -190,6 +190,13 @@ class ProgressMarkdownWindow(MarkdownWindow):
         viewer.path_changed.connect(self.bind_position)
         viewer.pages.currentChanged.connect(self.position.observe)
         self.bind_position(viewer.current_path)
+        from .file_drops import enable_file_drops
+        enable_file_drops()
+
+    def file_drop_surface(self, widget):
+        """Files dropped or pasted into this note link by relative path (``markdown_drops``)."""
+        from .markdown_drops import markdown_drop_surface
+        return markdown_drop_surface(self.viewer, widget)
 
     def restore_mode(self, mode):
         if mode == 'preview':

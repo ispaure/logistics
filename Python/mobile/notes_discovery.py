@@ -95,7 +95,7 @@ def _source_factories(app, client):
         return factories
 
     from features.rclone.localcrypt.mobile.resources import encrypted_storage
-    for label, remote in app.existing_crypt_locations().items():
+    for label, remote in app.visible_locations(app.existing_crypt_locations()).items():
         factories.append((label, lambda remote=remote: encrypted_storage(app.private_root, client, remote, create=False)))
 
     from features.rclone.mobile.service import native_service
@@ -103,6 +103,8 @@ def _source_factories(app, client):
         location = linked.location
         # Retain the location for reopening and release the enumeration lease.
         linked.close()
+        if not app.location_visible(storage=label, workspace=location.remote):
+            continue  # Legacy rclone copies follow Settings → Workspaces → Show Legacy.
         if label == encrypted_copy_label(f'{location.remote} · {location.remote}'):
             label = encrypted_copy_label(location.remote)
         factories.append((label, lambda location=location: native_service(client).localcrypt.open(location)))

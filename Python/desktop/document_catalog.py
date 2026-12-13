@@ -169,14 +169,6 @@ def install_favourite_menu(window):
     return action
 
 
-def add_resource_menu(parent, menu, item):
-    """Offer the drag handoff for browser rows; favourites are added from open documents."""
-    from .browser_export import offer_local_file
-    from services.documents.storage import DocumentPolicy
-    if DocumentPolicy.for_provider(item.provider).persistent:
-        menu.addAction('Drag File to App…', lambda: offer_local_file(parent, item))
-
-
 def provider_for(source):
     from commonUtils.runtime.resources.local import LocalFiles
     if source['type'] == 'local':

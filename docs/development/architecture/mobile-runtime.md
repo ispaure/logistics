@@ -348,6 +348,29 @@ rechecking visibility and access. This applies to local and provider EPUBs.
 The disposable `reader_resume_probe.py` exercises Android Activity and memory
 callbacks; physical Boox behavior requires its own evidence.
 
+### Terminated iOS WebView content
+
+Under memory pressure, usually while the app is in the background, iOS can end
+a WKWebView's content process. The view then stays white while the
+surrounding UI is still there. `mobile.keyboard.install_editor_accessory_policy`
+installs the app's `TogaWebView` subclass before any WebView exists. Its
+`webViewWebContentProcessDidTerminate:` calls
+`services.documents.mobile_views.webview_content_terminated`:
+
+- An owner with editable state sets `view._on_content_terminated` and rebuilds
+  from its own current state. `FormattedMarkdownInput.redraw` reloads the text
+  already received from the page, keeping its scroll position. Input the dead
+  page had not yet sent is lost. The notebook canvas waits for any busy save,
+  then remounts from the open editor.
+- Other views reload their last `set_content`/`set_url` page, which the
+  patched backend keeps until retirement. A `_document_editor` view without an
+  owner hook is never reloaded, so stale HTML cannot replace newer edits.
+- Retired and closed private views are ignored. `retire_webview` drops the
+  kept page and the hook.
+
+`tests/editing/test_webview_content_recovery.py` covers these rules. Real
+process termination needs on-device evidence.
+
 ## Native startup progress
 
 `StartupScreen` and `app._startup_steps` report eight real phases from private

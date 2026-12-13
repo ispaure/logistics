@@ -1,4 +1,4 @@
-"""Prepare durable local copies before offering provider files to a file manager."""
+"""Save readable local copies of remote or LocalCrypt items, then show them in the file manager."""
 
 # AUTHORSHIP INFORMATION
 
@@ -18,50 +18,6 @@ from commonUtils.ui.tasks.operation_progress import OperationProgress
 
 from .browser_moves import MoveSource, copy_selection
 from .browser_transfer_view import present_browser_transfer
-from .native_file_drag import handoff_message, start_file_drag
-
-
-class PreparedFiles(qt.QListWidget):
-    def __init__(self, paths, status, *, validate=lambda: None):
-        super().__init__()
-        self.paths = paths
-        self.status = status
-        self.validate = validate
-        self.setDragEnabled(True)
-        self.setSelectionMode(qt.QAbstractItemView.SelectionMode.ExtendedSelection)
-        self.setAccessibleName('Prepared files. Drag the selected items to your file manager.')
-        self.addItems([path.name for path in paths])
-        self.selectAll()
-
-    def startDrag(self, _actions):
-        paths = tuple(self.paths[self.row(item)] for item in self.selectedItems())
-        if not paths:
-            return
-        try:
-            self.validate()
-            self.status.setText(handoff_message(start_file_drag(self, paths)))
-        except (OSError, ValueError) as error:
-            self.status.setText(str(error))
-
-
-def offer_local_file(parent, item):
-    """Present the existing local-file drag handoff for one captured row."""
-    path = item.provider.root / item.path
-    try:
-        item.validate()
-    except (OSError, ValueError) as error:
-        qt.QMessageBox.warning(parent, 'Drag File to App', str(error))
-        return
-    dialog = qt.QDialog(parent)
-    dialog.setAttribute(qt.Qt.WidgetAttribute.WA_DeleteOnClose)
-    dialog.setWindowTitle('Drag File to App')
-    layout = qt.QVBoxLayout(dialog)
-    status = qt.QLabel('Drag the file to another app or a file manager.')
-    status.setWordWrap(True)
-    status.setTextFormat(qt.Qt.TextFormat.PlainText)
-    layout.addWidget(status)
-    layout.addWidget(PreparedFiles((path,), status, validate=item.validate))
-    dialog.show()
 
 
 class BrowserExport(qt.QObject):
@@ -74,8 +30,8 @@ class BrowserExport(qt.QObject):
         self.release = None
         layout.addWidget(self.operation)
         browser = host.file_browser
-        browser.actions += (('Prepare File to Drag…', lambda row: not row['directory'], self.prepare_file),)
-        self.action = menu.addAction('Prepare Selected Items to Drag…', lambda: self.prepare())
+        browser.actions += (('Save a Copy To…', lambda row: True, self.prepare_file),)
+        self.action = menu.addAction('Save Selected Items To…', lambda: self.prepare())
         menu.aboutToShow.connect(self.update_action)
         host._private_view_guard.revoked.connect(self.operation.request_cancel)
 
@@ -98,12 +54,12 @@ class BrowserExport(qt.QObject):
                             for row in self.host.file_browser.selected_rows())
         if not sources:
             return
-        folder = qt.QFileDialog.getExistingDirectory(self.host, 'Save local copies for dragging')
+        folder = qt.QFileDialog.getExistingDirectory(self.host, 'Save Copies To')
         if not folder or not self.available():
             return
-        title = 'Prepare local copies'
+        title = 'Save copies'
         confirm = qt.QMessageBox.question(self.host, title,
-            'Save readable copies in the chosen folder? The published copies will remain accessible after you lock the source.',
+            'Save readable copies in the chosen folder? They stay there after you lock the source.',
             qt.QMessageBox.StandardButton.Yes | qt.QMessageBox.StandardButton.Cancel,
             qt.QMessageBox.StandardButton.Cancel)
         if confirm != qt.QMessageBox.StandardButton.Yes or not self.available():
@@ -117,9 +73,9 @@ class BrowserExport(qt.QObject):
             qt.QMessageBox.warning(self.host, title, str(error))
             return
         self.operation.start(lambda report, cancelled: copy_selection(
-            sources, destination, '', report=report, cancelled=cancelled), message='Preparing local copies…')
+            sources, destination, '', report=report, cancelled=cancelled), message='Saving copies…')
         window = present_browser_transfer(self.operation, title, provider=provider)
-        window.runner.completed.connect(lambda _result: self._offer_drag(window),
+        window.runner.completed.connect(lambda _result: self._offer_reveal(window),
                                         qt.Qt.ConnectionType.SingleShotConnection)
 
     def prepare_file(self, path):
@@ -127,12 +83,15 @@ class BrowserExport(qt.QObject):
             return
         provider = self.host.provider
         from services.documents.storage import FileItem
+        relative = provider.relative(path)
         try:
-            row = FileItem(provider, provider.relative(path)).validate()
+            entry = provider.entry(relative)
+            if not entry.get('directory'):
+                entry = FileItem(provider, relative).validate()
         except (OSError, ValueError) as error:
-            qt.QMessageBox.warning(self.host, 'Prepare local copy', str(error))
+            qt.QMessageBox.warning(self.host, 'Save copies', str(error))
             return
-        self.prepare((MoveSource(provider, row['path'], row['revision']),))
+        self.prepare((MoveSource(provider, relative, entry.get('revision')),))
 
     def _finish(self, result, error):
         if self.release is not None:
@@ -144,15 +103,25 @@ class BrowserExport(qt.QObject):
                 self.operation.message.setText(error or '\n'.join(result.issues))
         self.host.idle.emit()
 
-    def _offer_drag(self, window):
+    def _offer_reveal(self, window):
         if not self.prepared or window.closing or window._private_view_guard.locked:
             return
-        status = qt.QLabel('Drag the selected local copies to your file manager.')
+        from commonUtils.ui import desktop_actions
+        first = self.prepared[0]
+        count = len(self.prepared)
+        status = qt.QLabel(f'Saved {count} item{"s" if count != 1 else ""} to {first.parent}.')
         status.setWordWrap(True)
         status.setTextFormat(qt.Qt.TextFormat.PlainText)
+        reveal = qt.QPushButton(desktop_actions.reveal_label())
+        def show():
+            try:
+                desktop_actions.reveal(first)
+            except (OSError, RuntimeError) as error:
+                status.setText(str(error))
+        reveal.clicked.connect(show)
         layout = window.layout()
         layout.insertWidget(layout.count() - 1, status)
-        layout.insertWidget(layout.count() - 1, PreparedFiles(self.prepared, status))
+        layout.insertWidget(layout.count() - 1, reveal, 0, qt.Qt.AlignmentFlag.AlignLeft)
 
     def stop(self):
         self.operation.request_cancel()

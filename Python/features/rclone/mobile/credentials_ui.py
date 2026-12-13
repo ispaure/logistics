@@ -136,7 +136,7 @@ class CredentialWorkflow:
             names.add(fallback)
         return [(name, records.get(name), retained.get(name)) for name in sorted(names, key=str.casefold)
                 if name not in ('Network shares', 'Session network shares')
-                and cloud.legacy_name_visible(name, prefix='legacy')]
+                and cloud.location_visible(credential=name)]
 
     def refresh_retained_credentials(self):
         cloud = self.cloud
@@ -371,9 +371,8 @@ class CredentialWorkflow:
         catalog = CredentialCatalog(getattr(cloud.cloud_client, 'package_records', ()))
         return catalog.label(getattr(cloud.cloud_client, 'package_name', ''))
 
-    def credential_groups(self, choices=None, *, loaded_remotes=None):
+    def _credential_catalog(self, loaded):
         cloud = self.cloud
-        loaded = set(cloud.loaded_remote_names() if loaded_remotes is None else loaded_remotes)
         records = getattr(cloud.cloud_client, 'package_records', ())
         if not hasattr(cloud.cloud_client, 'package_records'):
             name = getattr(cloud.cloud_client, 'package_name', '')
@@ -381,14 +380,26 @@ class CredentialWorkflow:
         retained = [dict(package_name=item['zip'], remotes=item['remotes'], saved=False)
                     for item in cloud.retained_credential_associations()
                     if item['zip'] not in {record['package_name'] for record in records}]
-        catalog = CredentialCatalog([*records, *retained])
+        return CredentialCatalog([*records, *retained])
+
+    def credential_hidden_remotes(self, *, loaded_remotes=None):
+        """Remotes only hidden (legacy) credentials provide; All leaves them out."""
+        cloud = self.cloud
+        loaded = set(cloud.loaded_remote_names() if loaded_remotes is None else loaded_remotes)
+        return self._credential_catalog(loaded).hidden_remotes(
+            visible=lambda name: cloud.location_visible(credential=name))
+
+    def credential_groups(self, choices=None, *, loaded_remotes=None):
+        cloud = self.cloud
+        loaded = set(cloud.loaded_remote_names() if loaded_remotes is None else loaded_remotes)
+        catalog = self._credential_catalog(loaded)
         folders = cloud.folder_choices() if choices is None else choices
         available = {copy['remote'] for entry in folders.values()
                      for copy in entry.get('copies', ()) if copy.get('remote')}
         if choices is None:
             available.update(loaded)
         return catalog.groups(available,
-                              visible=lambda name: cloud.legacy_name_visible(name, prefix='legacy'))
+                              visible=lambda name: cloud.location_visible(credential=name))
 
     def home_unlock_candidates(self):
         """Inspect retained metadata/files only; never restore or decode credentials."""
@@ -399,7 +410,7 @@ class CredentialWorkflow:
                       getattr(getattr(cloud, 'cloud_client', None), 'package_records', ())}
             return sorted(((key, item) for key, item in getattr(cache, 'items', {}).items()
                            if item['zip'] not in loaded
-                           and cloud.legacy_name_visible(item['zip'], prefix='legacy')
+                           and cloud.location_visible(credential=item['zip'])
                            and cache.path(key).is_file()), key=lambda row: row[1]['zip'].casefold())
         except (OSError, ValueError):
             return []
@@ -480,7 +491,7 @@ class CredentialWorkflow:
         try:
             cache = cloud.retained_packages()
             matches = [(key, item) for key, item in cache.matching(remote, identity)
-                       if cloud.legacy_name_visible(item['zip'], prefix='legacy')] if cache else []
+                       if cloud.location_visible(credential=item['zip'])] if cache else []
         except (OSError, ValueError) as error:
             cloud.cloud_status.value = str(error)
             matches = []

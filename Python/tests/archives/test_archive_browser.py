@@ -140,14 +140,14 @@ class ArchiveBrowserTests(QtTestCase):
         self.assertFalse(_windows)
         menu = self.menu(self.cbz)
         self.addCleanup(menu.deleteLater)
-        self.assertIn('Open archive manager…', [action.text() for action in menu.actions()])
-        self.assertIn('Extract archive…', [action.text() for action in menu.actions()])
+        self.assertIn('Open in Archive Manager', [action.text() for action in menu.actions()])
+        self.assertIn('Extract Archive…', [action.text() for action in menu.actions()])
 
     def test_regular_files_offer_creation_but_not_archive_open_or_extract(self):
         menu = self.menu(self.note)
         self.addCleanup(menu.deleteLater)
         labels = [action.text() for action in menu.actions() if action.property('source') == 'Archives']
-        self.assertEqual(labels, ['Create archive…', 'Create encrypted ZIP…'])
+        self.assertEqual(labels, ['Create Archive…'])
 
     def test_direct_extraction_uses_password_worker_and_refreshes_the_browser(self):
         destination = self.root / 'unpacked'
@@ -156,7 +156,7 @@ class ArchiveBrowserTests(QtTestCase):
         with patch('features.archives.ui.page.extraction_destination', return_value=destination), \
              patch.object(self.browser, 'refresh_item') as refresh, \
              patch.object(self.browser, 'refresh_changed') as changed:
-            next(action for action in menu.actions() if action.text() == 'Extract archive…').trigger()
+            next(action for action in menu.actions() if action.text() == 'Extract Archive…').trigger()
             self.wait_for_archive(self.tar)
         self.assertEqual((destination / 'notes.txt').read_text(), 'Archive payload')
         refresh.assert_called_once_with(destination)
@@ -186,7 +186,7 @@ class ArchiveBrowserTests(QtTestCase):
         with patch('features.archives.ui.page.extraction_destination', return_value=destination), \
              patch('features.archives.ui.session.resolve_password', side_effect=[None, 'browser-secret']), \
              patch('features.archives.ui.session.ask_password', return_value='browser-secret') as prompt:
-            next(action for action in menu.actions() if action.text() == 'Extract archive…').trigger()
+            next(action for action in menu.actions() if action.text() == 'Extract Archive…').trigger()
             self.wait_for_archive(encrypted)
         prompt.assert_called_once()
         self.assertEqual((destination / 'notes.txt').read_text(), 'Archive payload')
@@ -233,7 +233,7 @@ class ArchiveBrowserTests(QtTestCase):
         menu = self.menu(folder)
         self.addCleanup(menu.deleteLater)
         with patch.object(ArchivePage, 'new_archive') as create:
-            next(action for action in menu.actions() if action.text() == 'Create archive…').trigger()
+            next(action for action in menu.actions() if action.text() == 'Create Archive…').trigger()
         create.assert_called_once_with(sources=(folder,))
         self.assertTrue(any(window.page is self.binding.controller._window.page for window in _windows))
 

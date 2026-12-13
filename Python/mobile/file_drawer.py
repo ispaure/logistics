@@ -368,8 +368,8 @@ class FileDrawer(ScopedFileActions):
     def available_roots(self):
         roots = self.ordinary_roots()
         if local_read_available(self.app):
-            roots.update(self.app.existing_crypt_locations())
-            roots.update(self.app.linked_crypt_locations())
+            roots.update(self.app.visible_locations(
+                {**self.app.existing_crypt_locations(), **self.app.linked_crypt_locations()}))
         return roots
 
     def ordinary_roots(self):

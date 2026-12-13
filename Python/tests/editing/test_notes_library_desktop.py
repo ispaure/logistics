@@ -797,7 +797,7 @@ class NotesLibraryDesktopTests(QtTestCase):
                 window.file_actions(window.tree, empty)
                 menu = menus[-1]
                 titles = [action.text() for action in menu.actions()]
-                self.assertEqual(titles, ['New folder…', 'New document'])
+                self.assertEqual(titles, ['New Folder…', 'New Document'])
                 types = [action.text() for action in menu.actions()[1].menu().actions()]
                 self.assertEqual(types, ['Remarkable Document', 'Markdown', 'Canvas', 'Better Canvas', 'Base', 'Kanban'])
                 menu.actions()[1].menu().actions()[3].trigger()
@@ -807,7 +807,7 @@ class NotesLibraryDesktopTests(QtTestCase):
                 # A folder's own menu creates inside it, before its other actions.
                 window.file_actions(window.tree, window.tree.visualItemRect(window.items['Projects']).center())
                 folder_titles = [action.text() for action in menus[-1].actions()]
-                self.assertEqual(folder_titles[:2], ['New folder…', 'New document'])
+                self.assertEqual(folder_titles[:2], ['New Folder…', 'New Document'])
                 self.assertIn('Rename…', folder_titles)
                 menus[-1].actions()[0].trigger()
                 self.assertEqual(created[-1], (dict(folder=True), 'Projects'))
