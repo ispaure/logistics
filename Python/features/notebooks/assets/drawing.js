@@ -18,6 +18,18 @@ const draft = $('draft'),
   draftCtx = draft.getContext('2d', previewContext);
 const mask = document.createElement('canvas'),
   maskCtx = mask.getContext('2d', previewContext);
+// The pen's estimated next samples, drawn as a short tail ahead of recorded
+// ink and replaced every frame. Only opaque brushes predict: a tail laid over
+// translucent, textured or blended ink would show its overlap.
+const prediction = document.createElement('canvas'),
+  predictionCtx = prediction.getContext('2d');
+prediction.id = 'inkPrediction';
+prediction.setAttribute('aria-hidden', 'true');
+draft.after(prediction);
+const predictingFamilies = new Set(['ballpoint', 'fineliner', 'calligraphy']);
+// Page units; UIKit estimates about a frame ahead, so a longer jump is noise.
+const predictionReach = 40;
+let predictedSamples = [], predictionShown = false;
 let draftCount = 0;
 let inkSettings = null;
 let frameBatchedInk = false;
@@ -746,15 +758,48 @@ function clearDraft() {
   draftCtx.clearRect(0, 0, state.width, state.height);
   maskCtx.clearRect(0, 0, state.width, state.height);
   draftCount = 0;
-  draftBounds = null
+  draftBounds = null;
+  erasePrediction()
+}
+
+function erasePrediction() {
+  if (!predictionShown) return;
+  predictionCtx.clearRect(0, 0, state.width, state.height);
+  predictionShown = false
+}
+
+function clearPrediction() {
+  predictedSamples = [];
+  erasePrediction()
+}
+
+function paintPrediction() {
+  erasePrediction();
+  if (mode !== 'ink' || active === null || !inkSettings || !points.length || !predictedSamples.length) return;
+  const {tool, color, width} = inkSettings, brush = brushFor(tool), last = points.at(-1);
+  if (!predictingFamilies.has(brush.family)) return;
+  // Keep the last recorded dynamics: a guessed pressure would flicker the width.
+  const ahead = [];
+  for (const [x, y] of predictedSamples) {
+    if (Math.hypot(x - last[0], y - last[1]) > predictionReach) break;
+    ahead.push([x, y, ...last.slice(2)]);
+  }
+  if (!ahead.length) return;
+  // Begin one recorded sample back so a directional nib keeps its angle, then
+  // drop that sample; the opaque tail retraces only the last recorded point.
+  const samples = [...points.slice(-2), ...ahead];
+  const tail = strokePoints(samples, tool, width).slice(samples.length - ahead.length - 1);
+  line({tool, ...nativeColor(tool, color), points: tail}, predictionCtx, false, darkNotebookPaper());
+  predictionShown = true
 }
 
 function sizeDraft() {
-  draft.width = mask.width = canvas.width;
-  draft.height = mask.height = canvas.height;
+  draft.width = mask.width = prediction.width = canvas.width;
+  draft.height = mask.height = prediction.height = canvas.height;
   draft.style.width = canvas.style.width;
   draft.style.height = canvas.style.height;
-  for (let target of [draftCtx, maskCtx]) target.setTransform(canvas.width / state.width, 0, 0, canvas.height / state.height, 0, 0);
+  predictionShown = false;
+  for (let target of [draftCtx, maskCtx, predictionCtx]) target.setTransform(canvas.width / state.width, 0, 0, canvas.height / state.height, 0, 0);
   draftCount = 0;
   draftBounds = null;
 }
@@ -778,6 +823,7 @@ function cancelPreview() {
   if (previewFrame !== null) cancelAnimationFrame(previewFrame);
   previewFrame = null;
   previewCount = 0;
+  clearPrediction();
 }
 
 function flushPreview() {
@@ -815,6 +861,9 @@ function flushPreview() {
     } else preview(points.slice(Math.max(0, previewCount - 1)));
     previewCount = points.length
   }
+  // Same frame as the recorded ink, so the tail never runs ahead of a gap.
+  if (active === null) clearPrediction();
+  else paintPrediction()
 }
 
 function schedulePreview() {

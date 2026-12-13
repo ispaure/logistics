@@ -81,7 +81,29 @@ static const NSUInteger LogisticsPencilMaxSamples = 8192;
     if (!view) { [self.packets removeAllObjects]; self.samples = 0; return; }
     if (!self.packets.count) { if (!self.accepting) [self disableAfterDrain]; return; }
     NSArray *packet = self.packets.firstObject;
-    [self.packets removeObjectAtIndex:0];
+    NSUInteger taken = 1;
+    if ([packet[0] isEqual:@"move"]) {
+        // Moves queued behind a slow WK completion would otherwise each wait a
+        // full round trip, so ink trails further behind the longer a stroke
+        // runs. Send every queued sample of this contact at once; an ending
+        // "up" can join them because JS replays the history before release.
+        NSMutableArray *points = nil;
+        NSString *action = packet[0];
+        id predicted = packet.count > 6 ? packet[6] : @[];
+        while (taken < self.packets.count) {
+            NSArray *next = self.packets[taken];
+            if (!([next[0] isEqual:@"move"] || [next[0] isEqual:@"up"]) || ![next[1] isEqual:packet[1]] ||
+                ![next[3] isEqual:packet[3]] || ![next[4] isEqual:packet[4]]) break;
+            if (!points) points = [packet[2] mutableCopy];
+            [points addObjectsFromArray:next[2]];
+            action = next[0];
+            predicted = next.count > 6 ? next[6] : @[];
+            ++taken;
+            if ([action isEqual:@"up"]) break;
+        }
+        if (points) packet = @[action, packet[1], points, packet[3], packet[4], @NO, predicted];
+    }
+    [self.packets removeObjectsInRange:NSMakeRange(0, taken)];
     self.samples -= [packet[2] count];
     NSData *data = [NSJSONSerialization dataWithJSONObject:@[self.viewID, packet] options:0 error:NULL];
     if (!data) { self.accepting = NO; [self.packets removeAllObjects]; self.samples = 0; [self disableAfterDrain]; return; }
@@ -125,6 +147,9 @@ static const NSUInteger LogisticsPencilMaxSamples = 8192;
     }];
 }
 - (void)append:(NSString *)action points:(NSArray *)points {
+    [self append:action points:points predicted:nil];
+}
+- (void)append:(NSString *)action points:(NSArray *)points predicted:(NSArray *)predicted {
     WKWebView *view = self.view;
     CGSize size = view.bounds.size;
     if ([action isEqual:@"cancel"] && (size.width <= 0 || size.height <= 0)) size = self.lastSize;
@@ -138,7 +163,10 @@ static const NSUInteger LogisticsPencilMaxSamples = 8192;
         self.accepting = NO; [self cancelUnsubmitted]; return;
     }
     self.lastSize = size;
-    [self.packets addObject:@[action, @(self.contact), points, @(size.width), @(size.height)]];
+    // The sixth slot is the JS androidPen flag; predictions follow it.
+    [self.packets addObject:predicted.count
+        ? @[action, @(self.contact), points, @(size.width), @(size.height), @NO, predicted]
+        : @[action, @(self.contact), points, @(size.width), @(size.height)]];
     self.samples += points.count;
     [self drain];
 }
@@ -191,8 +219,24 @@ static const NSUInteger LogisticsPencilMaxSamples = 8192;
     if (![points.lastObject isEqual:final]) [points addObject:final];
     self.lastPoint = final;
     BOOL ended = touch.phase == UITouchPhaseEnded;
-    [self append:ended ? @"up" : @"move" points:points];
+    if (ended) [self append:@"up" points:points];
+    else [self append:@"move" points:points predicted:[self predicted:touch event:event]];
     if (ended) self.touch = nil;
+}
+- (NSArray *)predicted:(UITouch *)touch event:(UIEvent *)event {
+    // UIKit's estimate of the next few samples. JS shows it only as a short
+    // transient tail, replaced on the next packet and never saved.
+    NSMutableArray *points = [NSMutableArray array];
+    @try {
+        for (UITouch *sample in [event predictedTouchesForTouch:touch]) {
+            if (points.count >= 8) break;
+            NSArray *point = [self point:sample];
+            if (point) [points addObject:point];
+        }
+    } @catch (NSException *error) {
+        return @[];  // Prediction is optional; recorded samples remain authoritative.
+    }
+    return points;
 }
 @end
 

@@ -44,9 +44,11 @@ static NSString *const LGNonceB = @"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb";
 @end
 @interface LGNotebookTestEvent : UIEvent
 @property(nonatomic, strong) NSArray<UITouch *> *testCoalesced;
+@property(nonatomic, strong) NSArray<UITouch *> *testPredicted;
 @end
 @implementation LGNotebookTestEvent
 - (NSArray<UITouch *> *)coalescedTouchesForTouch:(UITouch *)touch { return self.testCoalesced; }
+- (NSArray<UITouch *> *)predictedTouchesForTouch:(UITouch *)touch { return self.testPredicted; }
 @end
 
 @interface LGNotebookTestWebView : WKWebView
@@ -163,6 +165,31 @@ static NSString *const LGNonceB = @"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb";
         LGNotebookRequire(points.count==3 && [points[0][0] doubleValue]==45 && [points[1][0] doubleValue]==50 && [points[2][0] doubleValue]==55,@"Coalesced points were reordered/dropped");
         touch.testPhase=UITouchPhaseEnded;event.testCoalesced=nil;[window captureNotebookTouch:touch event:event];[view releaseAll];
         [window unbindNotebookWebView:view];[view releaseAll];[cases addObject:@"coalesced-history-and-event-pressure"];
+
+        // Moves queued behind a held completion leave as one ordered batch,
+        // joined by the release; only the latest prediction travels with it.
+        view=[self viewIn:host];[views addObject:view];
+        LGNotebookRequire([window bindNotebookWebView:view forceMode:1 viewID:LGNonceA],@"Merge bind rejected");
+        touch=[self touchFor:view window:window];event.testCoalesced=nil;
+        [window captureNotebookTouch:touch event:event];
+        touch.testPhase=UITouchPhaseMoved;
+        LGNotebookTestTouch *guess=[self touchFor:view window:window];guess.testPoint=CGPointMake(99,99);
+        for(NSUInteger i=1;i<=3;i++){touch.testPoint=CGPointMake(40+i,60);event.testPredicted=@[guess];[window captureNotebookTouch:touch event:event];}
+        touch.testPhase=UITouchPhaseEnded;touch.testPoint=CGPointMake(44,60);event.testPredicted=nil;
+        [window captureNotebookTouch:touch event:event];
+        LGNotebookRequire(view.packets.count==1,@"Held completion did not queue the moves");
+        [view releaseAll];packets=view.packets;
+        LGNotebookRequire(packets.count==2 && [packets[1][1][0] isEqual:@"up"],@"Queued moves were not merged into the release");
+        points=packets[1][1][2];
+        LGNotebookRequire(points.count==4 && [points[0][0] doubleValue]==41 && [points[3][0] doubleValue]==44,@"Merged samples were reordered or dropped");
+        LGNotebookRequire([[view.testContext evaluateScript:@"qaCalls.length"] toNumber].integerValue==2 && [[view.testContext evaluateScript:@"qaActive"] isNull],@"Merged release did not finish the contact");
+        touch=[self touchFor:view window:window];[window captureNotebookTouch:touch event:event];[view releaseAll];
+        touch.testPhase=UITouchPhaseMoved;touch.testPoint=CGPointMake(50,60);event.testPredicted=@[guess];
+        [window captureNotebookTouch:touch event:event];[view releaseAll];
+        NSArray *move=view.packets.lastObject[1];
+        LGNotebookRequire(move.count==7 && [move[5] isEqual:@NO] && [move[6] count]==1 && [move[6][0][0] doubleValue]==99,@"Prediction did not follow the move samples");
+        touch.testPhase=UITouchPhaseEnded;event.testPredicted=nil;[window captureNotebookTouch:touch event:event];
+        [window unbindNotebookWebView:view];[view releaseAll];[cases addObject:@"queued-moves-merge-in-order-with-latest-prediction"];
 
         view=[self viewIn:host];[views addObject:view];
         LGNotebookRequire([window bindNotebookWebView:view forceMode:0 viewID:LGNonceA],@"Unsupported-force bind rejected");

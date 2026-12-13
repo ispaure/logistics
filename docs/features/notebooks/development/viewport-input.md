@@ -14,11 +14,13 @@ Pen contact or proximity cancels unfinished touch input and blocks new touch ges
 
 Native mobile WebViews collect every delivered pressure sample. The drawing canvas paints the initial contact, coalesces move previews at display frames, and flushes the remaining samples at pen-up before queuing the stroke for recovery.
 
+With ballpoint, fineliner and calligraphy, a pen's predicted samples are drawn as a short tail on a separate `#inkPrediction` overlay, at most 40 page units ahead of the last recorded sample. The tail is repainted in the same frame as the recorded ink, cleared at pen-up or cancel, and never saved. It keeps the last recorded pressure and tilt. Translucent, textured and blended brushes skip prediction, because a tail over their ink would show the overlap. Predictions come from `getPredictedEvents()` on pen pointer events and from UIKit predicted touches in native iOS packets.
+
 On Android, the WebView listener groups move samples by frame and includes any remaining history with pen-up. The temporary mask and draft use software-backed contexts to reduce compositor work during blending.
 
 ## Native iOS Pencil transport
 
-`LogisticsNotebookInputWindow` forwards system events once and sends transient packets only to the bound WKWebView. Normal release checks require compiled transport and matching canvas nonce at open and reload. DOM input is the usability fallback. Bounded serialized requests preserve coalesced order. Overflow, focus loss and retirement cancel submitted contacts and discard unsubmitted starts. Save and ordinary close flush native packets before waiting for JavaScript idle. UIKit force uses a constant fallback when unusable.
+`LogisticsNotebookInputWindow` forwards system events once and sends transient packets only to the bound WKWebView. Normal release checks require compiled transport and matching canvas nonce at open and reload. DOM input is the usability fallback. Bounded serialized requests preserve coalesced order. While a WK completion is pending, queued move packets for the same contact and view size are sent together as one ordered batch, and a following pen-up joins them. This keeps a slow completion from adding a round trip of lag per packet. Only the newest prediction travels with the batch. Overflow, focus loss and retirement cancel submitted contacts and discard unsubmitted starts. Save and ordinary close flush native packets before waiting for JavaScript idle. UIKit force uses a constant fallback when unusable.
 
 ## Validation
 

@@ -97,3 +97,21 @@ assert.deepEqual(dispatched[0].points,[[1,1,.5]]);
 assert.equal(context.busy,true,'Preserved stroke must actually dispatch and await its own acknowledgement');
 assert.match(status.textContent,/Provider rejected Save/);
 console.log(JSON.stringify({failed_save_old_error_ack_destructive_negative_control:true,failed_save_nonerror_ack_dispatches_preserved_stroke:true,truthful_failure_status:true}));
+
+// Native Pencil predictions reach the move handler in canvas coordinates, and
+// a release that carries merged history still replays every sample first.
+let moves=[];
+context.canvas.onpointerdown=e=>{context.active=e.pointerId};
+context.canvas.onpointermove=e=>moves.push({coalesced:e.getCoalescedEvents().length,
+  predicted:e.getPredictedEvents?e.getPredictedEvents().map(p=>[p.clientX,p.clientY]):null});
+context.finish=e=>{if(context.active===e.pointerId)context.active=null};
+context.active=null;
+context.window.logisticsNativePen('down',30,[[10,10,.5]],200,100);
+context.window.logisticsNativePen('move',30,[[11,10,.5],[12,10,.5]],400,200,false,[[20,10,.5],[24,10,.5]]);
+assert.deepEqual(moves[0],{coalesced:1,predicted:[[10,5],[12,5]]},'Prediction lost or mis-scaled');
+context.window.logisticsNativePen('move',30,[[13,10,.5]],200,100);
+assert.deepEqual(moves[1].predicted,[],'A move without prediction must clear the previous tail');
+context.window.logisticsNativePen('up',30,[[14,10,.5],[15,10,.5],[16,10,.5],[17,10,.5]],200,100);
+assert.equal(moves[2].coalesced+1,3,'Merged release history was not replayed before pen-up');
+assert.equal(context.active,null);
+console.log(JSON.stringify({native_prediction_scaled:true,merged_release_replayed:true}));

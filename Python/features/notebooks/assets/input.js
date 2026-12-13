@@ -218,6 +218,9 @@ canvas.onpointermove = e => {
   // Paint the first native movement on arrival. Subsequent packets
   // share one preview update per frame.
   if (mode === 'ink') {
+    // Mouse input has no useful estimate; pens and native Pencil packets do.
+    predictedSamples = e.pointerType === 'pen' && e.getPredictedEvents
+      ? e.getPredictedEvents().map(event => coord(event, bounds)) : [];
     if (firstAndroidMove && points.length > previewCount) {
       firstAndroidMove = false;
       flushPreview()
@@ -340,7 +343,7 @@ window.logisticsNativePenReset = () => {
   if (nativePenContact && active === nativePenContact.pointerId) finish(nativePenContact, true);
   nativePenContact = null
 };
-window.logisticsNativePen = (action, id, samples, width, height, androidPen = false) => {
+window.logisticsNativePen = (action, id, samples, width, height, androidPen = false, predicted = null) => {
   if (!state.native_pen || !width || !height || !samples.length) return;
   const event = sample => ({pointerId: id + 100000, pointerType: 'pen', nativePen: true, androidPen,
     clientX: sample[0] * innerWidth / width, clientY: sample[1] * innerHeight / height,
@@ -365,6 +368,7 @@ window.logisticsNativePen = (action, id, samples, width, height, androidPen = fa
       if (nativePenContact?.pointerId === lastEvent.pointerId) nativePenContact = null
     } else {
       lastEvent.getCoalescedEvents = () => samples.slice(0, -1).map(event);
+      lastEvent.getPredictedEvents = () => (Array.isArray(predicted) ? predicted : []).map(event);
       canvas.onpointermove(lastEvent);
       if (active === lastEvent.pointerId) nativePenContact = lastEvent
     }

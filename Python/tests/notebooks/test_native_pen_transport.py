@@ -26,3 +26,5 @@ class NativePenTransportTests(unittest.TestCase):
         self.assertIn('"paired_packets":40', result.stdout)
         self.assertIn('"default_event_force_preserved":true', result.stdout)
         self.assertIn('"failed_save_nonerror_ack_dispatches_preserved_stroke":true', result.stdout)
+        self.assertIn('"native_prediction_scaled":true', result.stdout)
+        self.assertIn('"merged_release_replayed":true', result.stdout)

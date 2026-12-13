@@ -95,6 +95,8 @@ class NotebookWorkspace(qt.QWidget):
         self.progress = None
         self.web = None
         self.busy = False
+        # The page's one in-flight command, held while a save the host started runs.
+        self._deferred_action = None
         qt.QApplication.instance().paletteChanged.connect(self.refresh_appearance)
         # A paper choice made in any notebook window applies to every open notebook.
         from services.documents.paper_appearance import watch
@@ -270,13 +272,14 @@ class NotebookWorkspace(qt.QWidget):
         restore_notebook_progress(self.editor, saved)
         self.bridge = Bridge()
         self._position_sequence = -1
+        self._deferred_action = None
         self.web = QWebEngineView(self)
         page = CanvasPage(self.web, self.bridge)
+        from services.documents.ui.web_pages import match_theme
+        match_theme(page, self.web)
         self.web.setPage(page)
         self.web.installEventFilter(self)
         page.command.connect(lambda action: self.deliver(page, action))
-        from services.documents.ui.web_pages import match_theme
-        match_theme(page, self.web)
         page.loadFinished.connect(self.refresh_appearance)
         page.loadFinished.connect(self.install_gesture_filter)
         page.seed_canvas(self.state())
@@ -363,6 +366,11 @@ class NotebookWorkspace(qt.QWidget):
 
     def perform(self, action):
         if self.busy:
+            # Library autosave and Ctrl+S start saves outside the page's queue.
+            # The page sends one command at a time and waits for its reply, so
+            # a stroke or brush change made meanwhile runs when the save ends.
+            # Dropping it left the page waiting and refusing new strokes.
+            self._deferred_action = action
             return
         try:
             op = validate_action(action)
@@ -580,6 +588,7 @@ class NotebookWorkspace(qt.QWidget):
         if canvas is not self.bridge or not canvas.active:
             if document is not None:
                 document.close()
+            self._deferred_action = None
             self.busy = False
             return
         if not error:
@@ -597,7 +606,18 @@ class NotebookWorkspace(qt.QWidget):
                 previous.close()
         self.busy = False
         self.operation.hide()
-        if self.web is not None:
+        deferred, self._deferred_action = getattr(self, '_deferred_action', None), None
+        if self.web is not None and deferred is not None:
+            # The page is waiting on its own command, not on this save. Its
+            # reply answers that command; then refresh the saved status without
+            # taking the next queued command as answered.
+            self.perform(deferred)
+            if self.web is not None:
+                self.web.page().runJavaScript(page_appended_script(self.editor, self.document))
+                if error:
+                    self.web.page().runJavaScript(
+                        "document.getElementById('status').textContent=" + json.dumps(str(error)))
+        elif self.web is not None:
             self.web.page().runJavaScript(update_script(self.state(), error or ''))
         if self.document_window is not None:
             if self.document is not None and self.document.resource is not None:
