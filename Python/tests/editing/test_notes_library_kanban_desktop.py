@@ -154,22 +154,25 @@ class DesktopKanbanTests(QtTestCase):
                         qt.QEvent.Type.MouseMove, qt.QPointF(point), qt.QPointF(widget.mapToGlobal(point)),
                         qt.Qt.MouseButton.NoButton, qt.Qt.MouseButton.LeftButton, qt.Qt.KeyboardModifier.NoModifier))
 
-                def drag(start, end):
+                lifted = "!!(document.querySelector('.ghost') && document.querySelector('.placeholder'))"
+
+                def drag(start, end, placed=lifted):
                     start, end = qt.QPoint(*map(int, start)), qt.QPoint(*map(int, end))
                     QTest.mousePress(widget, qt.Qt.MouseButton.LeftButton, qt.Qt.KeyboardModifier.NoModifier, start)
                     for step in range(1, 13):
                         move_to(start + (end - start) * step / 12)
                         QTest.qWait(25)
                     # A slow page may handle the press after these moves: keep
-                    # nudging at the target until the drag has started, as a
-                    # person's hand would, and release only then.
+                    # nudging at the target until the drag has started and its
+                    # slot is where it will drop, as a person's hand would, and
+                    # release only then.
                     nudge = [0]
 
                     def started():
                         nudge[0] += 1
                         move_to(end + qt.QPoint(nudge[0] % 2, 0))
-                        return bool(js("!!(document.querySelector('.ghost') && document.querySelector('.placeholder'))"))
-                    self.wait_until(started, timeout=12, message="The drag did not start")
+                        return bool(js(f"({lifted}) && ({placed})"))
+                    self.wait_until(started, timeout=12, message="The drag did not reach its drop slot")
                     QTest.mouseRelease(widget, qt.Qt.MouseButton.LeftButton, qt.Qt.KeyboardModifier.NoModifier, end)
                     eventually("!document.querySelector('.ghost')")
 
@@ -178,7 +181,8 @@ class DesktopKanbanTests(QtTestCase):
                     "(()=>{const a=document.querySelectorAll('.lane')[1].querySelector('.card a').getBoundingClientRect();"
                     "const t=document.querySelector('.lane .add').getBoundingClientRect();"
                     "return JSON.stringify([a.left+8,a.top+a.height/2,t.left+40,t.top-6])})()"))
-                drag(rects[:2], rects[2:])
+                drag(rects[:2], rects[2:], placed=(
+                    "document.querySelector('.lane').contains(document.querySelector('.placeholder'))"))
                 self.wait_until(lambda: "\n- [ ] First [[Spec" in saved(), timeout=12,
                                 message=lambda: saved())
                 idle()
@@ -194,7 +198,9 @@ class DesktopKanbanTests(QtTestCase):
                 rects = json.loads(js(
                     "(()=>{const l=document.querySelectorAll('.lane-head h2');const a=l[1].getBoundingClientRect(),"
                     "b=l[0].getBoundingClientRect();return JSON.stringify([a.left+10,a.top+a.height/2,b.left+5,b.top+a.height/2])})()"))
-                drag(rects[:2], rects[2:])
+                drag(rects[:2], rects[2:], placed=(
+                    "document.querySelector('.placeholder.lane-slot').nextElementSibling === "
+                    "document.querySelector('#board > .lane:not(.hidden):not(.archive)')"))
                 self.wait_until(lambda: saved().index("## Done") < saved().index("## Todo"),
                                 timeout=12)
                 idle()
