@@ -53,7 +53,8 @@ class ToolbarTests(TestCase):
         action = Mock()
         action.actionWithTitle.side_effect = lambda title, **kwargs: NS(title=title, **kwargs)
         self.objc = NS(ObjCClass=lambda name: {'UIBarButtonItem': item, 'UIBarButtonItemGroup': group,
-            'UIDeferredMenuElement': deferred, 'UIAction': action}[name], SEL=lambda name: name, Block=lambda f, *args: f,
+            'UIDeferredMenuElement': deferred, 'UIAction': action,
+            'UIImage': NS(systemImageNamed=lambda symbol: 'symbol:' + symbol)}[name], SEL=lambda name: name, Block=lambda f, *args: f,
             ObjCBlock=lambda completion, *args: completion, objc_id=object, ns_from_py=lambda value: value)
         self.patch = patch.dict('sys.modules', {'rubicon.objc': self.objc})
         self.patch.start();self.addCleanup(self.patch.stop)
@@ -169,8 +170,9 @@ class ToolbarTests(TestCase):
         self.assertEqual(nav.leadingItemGroups[0].barButtonItems, [close._ios_action_item])
         self.assertEqual(nav.pinnedTrailingGroup.barButtonItems, [save._ios_action_item])
         self.assertEqual(save._ios_action_item.style, 2)
-        self.assertEqual(save._ios_action_item.title, 'Save')
-        self.assertIsNone(save._ios_action_item.image)
+        self.assertIsNone(save._ios_action_item.title)
+        self.assertEqual(save._ios_action_item.accessibilityLabel, 'Save')
+        self.assertEqual(save._ios_action_item.image, 'symbol:checkmark')
         self.assertIs(save._ios_action_item.target, save._impl.native)
         self.assertEqual(nav.trailingItemGroups[0].barButtonItems, [find._ios_action_item, more._ios_action_item])
 

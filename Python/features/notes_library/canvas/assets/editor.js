@@ -37,6 +37,10 @@ const board = window.board = {
         this.trail = options.trail || [];
         // A board in a library saves itself; Ctrl+S still saves at once.
         $('save').hidden = !!options.autosaves;
+        if (mobile) {
+            // Mobile editors finish with a checkmark; desktop keeps the save icon.
+            $('save').querySelector('svg').innerHTML = '<path d="M4 10.5l4 4 8-9"/>';
+        }
         showTrail(this.trail);
         this.changedNotes = new Map();
         this.theme();

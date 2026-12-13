@@ -67,14 +67,16 @@ def bar_item(button, *, prominent=False, symbol=None):
     accent = prominent or getattr(button, 'action_role', None) == 'primary'
     tint = 'text' if icon in {'more', 'overflow'} else 'accent' if accent else None
     item.tintColor = apple_color(tint) if tint is not None else None
-    item.title = ('Save' if icon == 'save' else
+    # Save is a prominent checkmark, as on iOS editing screens; VoiceOver says "Save".
+    item.title = (None if icon == 'save' else
                   str(button.text or title) if icon is None else str(title))
     symbol = symbol or getattr(button, '_toolbar_symbol', None)
     if getattr(button, 'control_icon', None) == 'overflow':
         symbol = 'ellipsis'
     if icon == 'save':
         # The download-shaped icon is ambiguous for saving an edited document.
-        item.image = None
+        item.image = ObjCClass('UIImage').systemImageNamed('checkmark')
+        item.accessibilityLabel = 'Save'
     elif icon != 'close':
         item.image = (ObjCClass('UIImage').systemImageNamed(symbol) if symbol
                       else native.imageForState(0))

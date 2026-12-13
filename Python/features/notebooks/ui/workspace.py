@@ -215,6 +215,7 @@ class NotebookWorkspace(qt.QWidget):
     def state(self):
         value = document_state(self.editor, self.document)
         value['cutout_clipboard'] = self.cutout_state()
+        value['standalone'] = self.document_window is not None
         # Desktop resolves System itself: the page cannot see the app's appearance.
         from ..paper_appearance import dark_paper, load_appearance
         value['paper_appearance'] = 'dark' if dark_paper(load_appearance(), app_dark=self.app_dark()) else 'light'

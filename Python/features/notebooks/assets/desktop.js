@@ -263,6 +263,10 @@ window.notebookCommand = action => {
 const baseUpdate = window.notebookUpdate;
 window.notebookUpdate = (next, error) => {
   baseUpdate(next, error);
+  // A notebook in its own window saves with the icon at the right end of the
+  // toolbar, as other standalone editors do; in a library it saves itself.
+  $('saveDocument').hidden = !next.standalone;
+  $('saveDocument').disabled = !!next.read_only;
   $('morePages').disabled = false;
   if (error && $('pagesDialog').open) $('overviewStatus').textContent = error;
   syncChrome()

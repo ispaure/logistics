@@ -118,6 +118,14 @@ Closing a window checks for unsaved edits.
 Use **+** in a detached window to open another tab there. A window with only
 one tab may hide its header. The last main File Browser tab stays in place.
 
+## Saving in editors
+
+An editor opened in its own window (Markdown, text, notebooks, canvases and
+boards) has a save icon at the right end of its top row, besides **File →
+Save** and Ctrl+S (⌘S). Documents in a [Notes Library](#notes-library) on your
+own storage save themselves, so they show no Save button, and the IDE saves
+by its own autosave setting.
+
 ## Read and edit Markdown
 
 Open Markdown from File Browser to read it. Hold **Alt/Option** while

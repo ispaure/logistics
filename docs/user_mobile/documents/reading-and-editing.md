@@ -5,6 +5,13 @@ drawer. This guide covers the controls inside readers and editors.
 For finding a file, switching between open documents or checking its
 storage location, use [Documents and readers](documents.md).
 
+## Saving
+
+Editors save with a checkmark: on iOS it is the highlighted checkmark in the
+toolbar, and Android and the board toolbar show the same checkmark. Documents
+in a Notes Library on your own storage save themselves a couple of seconds
+after you stop editing. With a hardware keyboard, Cmd/Ctrl+S saves at once.
+
 ## Reading and editing
 
 Turn EPUB pages with horizontal swipes or Previous/Next. Drag the progress
