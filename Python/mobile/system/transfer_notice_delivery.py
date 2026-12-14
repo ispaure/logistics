@@ -12,20 +12,20 @@ __status__ = "Production"
 from collections import deque
 import logging
 
-from . import transfer_notifications_native as native
+from . import transfer_notice_delivery_native as native
 
 PREFERENCE = 'transfer_system_notifications'
 
 
 def for_app(app):
-    service = getattr(app, '_transfer_notifications', None)
+    service = getattr(app, '_transfer_notice_delivery', None)
     if service is None:
-        service = app._transfer_notifications = TransferNotices(app)
+        service = app._transfer_notice_delivery = TransferNoticeDelivery(app)
     return service
 
 
 def sync(app):
-    service = getattr(app, '_transfer_notifications', None)
+    service = getattr(app, '_transfer_notice_delivery', None)
     if service is not None:
         service.refresh()
 
@@ -43,7 +43,7 @@ def covered(app):
                 or getattr(privacy, 'resume_locked', False))
 
 
-class TransferNotices:
+class TransferNoticeDelivery:
     """Deliver once, falling back to an in-app banner on the next active view."""
 
     def __init__(self, app):

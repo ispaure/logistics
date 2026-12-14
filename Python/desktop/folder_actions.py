@@ -46,7 +46,7 @@ class FolderActionsPage(DocumentsPage):
         if fresh:
             context = window.context
             if context.get('notify_transfer'):
-                from .transfer_notifications import bind_transfer_notice
+                from .transfer_notice_delivery import bind_transfer_notice
                 bind_transfer_notice(self, window)
             source, destination = context.get('source', ''), context.get('destination', '')
             if source and destination:

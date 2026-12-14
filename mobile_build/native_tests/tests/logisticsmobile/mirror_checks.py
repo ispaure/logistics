@@ -88,14 +88,14 @@ async def exercise_mirrors(app, comic_key):
                 raise RuntimeError('Native background transfer fixture timed out.')
         return request(action, **values)
     from commonUtils.runtime.notifications import Completion
-    from mobile.system.transfer_notifications_native import banner
-    from mobile.system.transfer_notifications import for_app
+    from mobile.system.transfer_notice_delivery_native import banner
+    from mobile.system.transfer_notice_delivery import for_app
 
     original = app.editor.value
     elapsed = 0
     with patch('features.rclone.transfers.mobile.ui.start_transfer_notice',
                side_effect=lambda: Completion(30, clock=lambda: elapsed)), \
-            patch('mobile.system.transfer_notifications_native.banner', wraps=banner) as banners, \
+            patch('mobile.system.transfer_notice_delivery_native.banner', wraps=banner) as banners, \
             patch.object(client, 'request', side_effect=gated):
         task = asyncio.create_task(app.run_mirror_work(lambda client, cancel, progress:
             app.mirror_store().create(client, 'Fixture', 'logistics-native-check', cancelled=cancel, progress=progress), 'create'))

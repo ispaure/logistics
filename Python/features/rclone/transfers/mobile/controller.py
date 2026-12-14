@@ -56,9 +56,9 @@ class TransferController(MirrorUI):
         'transfer_endpoints',
         'transfer_epoch',
         'transfer_message',
-        'transfer_notice',
         'transfer_notification',
         'transfer_progress',
+        'transfer_status_label',
         'transfer_task',
         'transfer_view',
     )

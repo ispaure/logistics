@@ -133,7 +133,7 @@ class ProgressDeliveryTests(unittest.TestCase):
         loop = ProgressLoop(queued)
         bar = SimpleNamespace(max=100, value=100, start=Mock(), stop=Mock())
         app = SimpleNamespace(active_host=True, transfer_epoch=1, transfer_busy=True,
-            transfer_message='Finished', transfer_notice=SimpleNamespace(text='Finished'),
+            transfer_message='Finished', transfer_status_label=SimpleNamespace(text='Finished'),
             cloud_status=SimpleNamespace(value='Finished'), transfer_progress=bar,
             cloud_transfer_progress=None, refresh_transfer_status=Mock())
         values = dict(phase='Transferring', files=1, done=20, total=100)
@@ -141,7 +141,7 @@ class ProgressDeliveryTests(unittest.TestCase):
         old_progress(**values)
         app.transfer_epoch, app.transfer_busy = 2, False
         queued.pop(0)()
-        self.assertEqual(app.transfer_notice.text, 'Finished')
+        self.assertEqual(app.transfer_status_label.text, 'Finished')
         self.assertEqual(bar.value, 100)
         app.refresh_transfer_status.assert_not_called()
         old_progress(**dict(values, done=50))
@@ -592,7 +592,7 @@ class MirrorUITests(unittest.TestCase):
         from features.rclone.transfers.mobile.ui import MirrorUI
         bar = SimpleNamespace(max=100, value=0, start=Mock(), stop=Mock())
         app = SimpleNamespace(active_host=True, transfer_epoch=1, transfer_busy=True,
-            transfer_message='', transfer_notice=SimpleNamespace(text=''),
+            transfer_message='', transfer_status_label=SimpleNamespace(text=''),
             cloud_status=SimpleNamespace(value=''), transfer_progress=bar,
             cloud_transfer_progress=None, refresh_transfer_status=Mock())
         values = dict(phase='Transferring', files=1, done=20, total=100)
@@ -606,8 +606,8 @@ class MirrorUITests(unittest.TestCase):
         # Both small counts round to the same MB text; percentage must advance.
         self.assertIn('0.00 / 0.00 MB', app.transfer_message)
         self.assertEqual(app.refresh_transfer_status.call_count, 2)
-        self.assertEqual(app.cloud_status.value.replace(' · ', ' '), ' '.join(app.transfer_notice.text.splitlines()))
-        self.assertIn('\n', app.transfer_notice.text)
+        self.assertEqual(app.cloud_status.value.replace(' · ', ' '), ' '.join(app.transfer_status_label.text.splitlines()))
+        self.assertIn('\n', app.transfer_status_label.text)
         app.transfer_progress = replacement = SimpleNamespace(max=100, value=0)
         MirrorUI.publish_mirror_progress(app, 1, dict(values, done=50))
         self.assertEqual(replacement.value, 50)

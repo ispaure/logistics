@@ -30,7 +30,7 @@ class NativeTransferNotificationTests(TestCase):
     def test_ios_native_settings_recheck_and_safe_payload(self):
         from types import SimpleNamespace
         from commonUtils.runtime.notifications import Notice
-        from mobile.system import transfer_notifications_native as native
+        from mobile.system import transfer_notice_delivery_native as native
 
         authority = SimpleNamespace(authorizationStatus=1, alertSetting=2,
                                     notificationCenterSetting=2, lockScreenSetting=2)
@@ -84,7 +84,7 @@ class NativeTransferNotificationTests(TestCase):
     def test_android_native_permission_and_channel_gate_delivery(self):
         from types import SimpleNamespace
         from commonUtils.runtime.notifications import Notice
-        from mobile.system import transfer_notifications_native as native
+        from mobile.system import transfer_notice_delivery_native as native
 
         manager = Mock()
         manager.areNotificationsEnabled.return_value = True
@@ -203,7 +203,7 @@ class TransferFeedbackTests(TestCase):
 
     def test_away_completion_checks_lifecycle_permissions_and_locked_credentials(self):
         from commonUtils.runtime.notifications import Completion
-        from mobile.system import transfer_notifications
+        from mobile.system import transfer_notice_delivery
 
         app = self.app
         owner = app.transfer_controller()
@@ -232,8 +232,8 @@ class TransferFeedbackTests(TestCase):
 
         with patch('features.rclone.transfers.mobile.ui.start_transfer_notice',
                    side_effect=lambda: Completion(30, clock=lambda: now)), \
-                patch('mobile.system.transfer_notifications_native.banner', side_effect=banner), \
-                patch('mobile.system.transfer_notifications_native.post', side_effect=post) as system:
+                patch('mobile.system.transfer_notice_delivery_native.banner', side_effect=banner), \
+                patch('mobile.system.transfer_notice_delivery_native.post', side_effect=post) as system:
             app.show_home()
             self.assertTrue(start('short'))
             self.assertEqual(viewed, [])
@@ -245,7 +245,7 @@ class TransferFeedbackTests(TestCase):
             self.assertEqual(app.routes.screens[app.native_host.state.destination][-1][0], 'transfer-detail')
 
             app.show_home()
-            app.preferences.values[transfer_notifications.PREFERENCE] = 'true'
+            app.preferences.values[transfer_notice_delivery.PREFERENCE] = 'true'
             with patch.object(app.screen_privacy, 'inactive', True):
                 self.assertFalse(start('locked'))
                 self.assertFalse(start('locked'))
@@ -256,9 +256,9 @@ class TransferFeedbackTests(TestCase):
                 self.assertTrue(all(notice.message == 'Unlock in Logistics to review the transfer.'
                                     for notice in posted))
                 self.assertNotIn('Synthetic token', app.transfer_message)
-            notices = transfer_notifications.for_app(app)
+            notices = transfer_notice_delivery.for_app(app)
             self.addCleanup(notices.dispose)
-            transfer_notifications.sync(app)
+            transfer_notice_delivery.sync(app)
             self.assertEqual(len(viewed), 2)
             self.assertIn(viewed[0][0].id, closed)
             notices.advance()

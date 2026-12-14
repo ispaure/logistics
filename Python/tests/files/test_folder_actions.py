@@ -215,7 +215,7 @@ class FolderActionTests(QtTestCase):
         center = notification_service()
         now = 0
         with TemporaryDirectory() as root, \
-                patch('desktop.transfer_notifications.start_transfer_notice',
+                patch('desktop.transfer_notice_delivery.start_transfer_notice',
                       side_effect=lambda: Completion(30, clock=lambda: now)), \
                 patch.object(center, 'native_available', return_value=False), \
                 patch.object(self.app, 'applicationState', return_value=qt.Qt.ApplicationState.ApplicationActive):

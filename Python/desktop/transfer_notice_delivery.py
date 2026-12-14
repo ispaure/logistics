@@ -15,7 +15,7 @@ from weakref import ref
 from shiboken6 import isValid
 
 from commonUtils.ui import pyside as qt
-from services.transfer_notifications import start_transfer_notice, transfer_notice
+from services.transfer_notices import finish_transfer_notice, start_transfer_notice
 from .notifications import notification_service
 
 
@@ -42,8 +42,8 @@ def bind_transfer_notice(host, window):
         foreground = app.applicationState() == qt.Qt.ApplicationState.ApplicationActive
         observed = foreground and not protected and host._viewed(window)
         outcome = 'cancelled' if result.state == 'cancelled' else 'success' if result.succeeded else 'failure'
-        notice = transfer_notice(completion, outcome, observed=observed, locked=protected,
-                                 details='Workspace actions')
+        notice = finish_transfer_notice(completion, outcome, observed=observed, locked=protected,
+                                        details='Workspace actions')
         if notice is None:
             return
 

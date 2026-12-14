@@ -234,7 +234,7 @@ class ScreenPrivacy:
             return
         self.interrupted = True
         self.sync_snow()
-        from ..system.transfer_notifications import sync as sync_transfer_notices
+        from ..system.transfer_notice_delivery import sync as sync_transfer_notices
         sync_transfer_notices(self.app)
         self._pause_folder_work()
         self.wifi_revision = getattr(self, 'wifi_revision', 0) + 1
@@ -252,7 +252,7 @@ class ScreenPrivacy:
             return
         self.inactive = True  # Deny reentrant playback before native/UI effects.
         self.sync_snow()
-        from ..system.transfer_notifications import sync as sync_transfer_notices
+        from ..system.transfer_notice_delivery import sync as sync_transfer_notices
         sync_transfer_notices(self.app)
         self._pause_folder_work()
         self.browser_refresh_pending = True
@@ -498,7 +498,7 @@ class ScreenPrivacy:
             from ..files.browser.mounted import schedule_visible_file_browser_refresh
             schedule_visible_file_browser_refresh(self.app)
 
-        from ..system.transfer_notifications import sync as sync_transfer_notices
+        from ..system.transfer_notice_delivery import sync as sync_transfer_notices
         sync_transfer_notices(self.app)
 
     def sync_snow(self):

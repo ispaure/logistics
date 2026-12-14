@@ -585,7 +585,7 @@ class MirrorProgressDisplayTests(unittest.TestCase):
         app = SimpleNamespace(active_host=True, transfer_epoch=1, transfer_busy=True,
                               transfer_progress=bar, cloud_transfer_progress=origin,
                               refresh_transfer_status=Mock(),
-                              transfer_notice=SimpleNamespace(text=''), cloud_status=SimpleNamespace(value=''))
+                              transfer_status_label=SimpleNamespace(text=''), cloud_status=SimpleNamespace(value=''))
         discovering = dict(phase='Discovering / checking files', files=0, done=0, total=0,
                            listed=24, checks=8)
         for _ in range(3):
@@ -619,7 +619,7 @@ class MirrorProgressDisplayTests(unittest.TestCase):
         bar = SimpleNamespace(max=None, value=0, start=Mock(), stop=Mock())
         app = SimpleNamespace(active_host=True, transfer_epoch=1, transfer_busy=True,
                               transfer_progress=bar, refresh_transfer_status=Mock(),
-                              transfer_notice=SimpleNamespace(text=''), cloud_status=SimpleNamespace(value=''))
+                              transfer_status_label=SimpleNamespace(text=''), cloud_status=SimpleNamespace(value=''))
         for files, total_files, expected in ((1, 4, 25), (4, 4, 99), (5, 4, 99)):
             MirrorUI.publish_mirror_progress(app, 1, dict(phase='Checking', files=files,
                                                         total_files=total_files, done=0, total=0))

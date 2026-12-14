@@ -13,7 +13,7 @@ from services.mobile_prompts import Action, ChoicePrompt, Role
 from services.mobile_prompts import choose as prompt_choose, confirm as prompt_confirm
 
 from services.documents.locations import collection_path
-from services.transfer_notifications import start_transfer_notice, transfer_notice
+from services.transfer_notices import finish_transfer_notice, start_transfer_notice
 from services.folders.labels import encrypted_copy_label
 import asyncio
 from time import monotonic
@@ -145,8 +145,8 @@ class MirrorUI(TransferReviewUI):
             self.transfer_view = surface
 
         # Retain the existing programmatic status handles used by cloud callers.
-        if not hasattr(self, 'transfer_notice'):
-            self.transfer_notice = toga.Label('')
+        if not hasattr(self, 'transfer_status_label'):
+            self.transfer_status_label = toga.Label('')
         if not hasattr(self, 'transfer_progress'):
             self.transfer_progress = toga.ProgressBar(max=100, value=0)
         self.transfer_files = getattr(self, 'transfer_files', SimpleNamespace(text=''))
@@ -247,7 +247,7 @@ class MirrorUI(TransferReviewUI):
             model.update(phase='idle', message='No transfer is running.')
         if self.mirror_store().error:
             model.update(phase='failed', message=self.mirror_store().error)
-        self.transfer_notice.text = import_hint(self.transfer_message)
+        self.transfer_status_label.text = import_hint(self.transfer_message)
         self.transfer_files.text = 'Files\n' + f"{model['files']:,}" + (f" / {model['total_files']:,}" if model['total_files'] else '')
         self.transfer_bytes.text = f"Data (MB)\n{model['done'] / 1_000_000:,.2f} /\n{model['total'] / 1_000_000:,.2f}"
         detail = getattr(self, '_progress_surface', None)
@@ -342,7 +342,7 @@ class MirrorUI(TransferReviewUI):
             self.show_transfers()
             return True
         except (OSError, ValueError) as error:
-            self.transfer_notice.text = import_hint('Deletion stopped: ' + str(error)[:250])
+            self.transfer_status_label.text = import_hint('Deletion stopped: ' + str(error)[:250])
             return False
         finally:
             self.set_cloud_busy(False)
@@ -469,7 +469,7 @@ class MirrorUI(TransferReviewUI):
                     self.state.metrics['bytes_per_second'] = (snapshot.done - offset) / elapsed
         self.transfer_percentage, self.transfer_message = snapshot.percentage, snapshot.message
         done, total = snapshot.done, snapshot.total
-        widgets = (id(self.transfer_notice), id(self.cloud_status), id(self.transfer_progress),
+        widgets = (id(self.transfer_status_label), id(self.cloud_status), id(self.transfer_progress),
                    id(getattr(self, 'cloud_transfer_progress', None)), done, total)
         if hasattr(self, '_progress_surface') or hasattr(self, '_transfers_overview'):
             self.render_transfer_summary()
@@ -481,8 +481,8 @@ class MirrorUI(TransferReviewUI):
             return
         self._mirror_progress_widgets = widgets
         notice = import_hint(self.transfer_message.replace(' · ', '\n'))
-        if self.transfer_notice.text != notice:
-            self.transfer_notice.text = notice
+        if self.transfer_status_label.text != notice:
+            self.transfer_status_label.text = notice
         if self.cloud_status.value != self.transfer_message:
             self.cloud_status.value = self.transfer_message
         origin = getattr(self, 'cloud_transfer_progress', None)
@@ -512,7 +512,7 @@ class MirrorUI(TransferReviewUI):
             if self.cloud_client is not None:
                 self.cloud_client.cancel()
             self.transfer_message = 'Stopping transfer… Files already copied, replaced or deleted will stay changed.'
-            self.transfer_notice.text = import_hint(self.transfer_message)
+            self.transfer_status_label.text = import_hint(self.transfer_message)
             if hasattr(self, '_progress_surface') or hasattr(self, '_transfers_overview'):
                 self.render_transfer_summary()
 
@@ -615,8 +615,8 @@ class TransferExecutionPresentation:
             surface is not None and not surface.closed and surface.visible() for surface in surfaces)
         outcome = {'complete': 'success', 'conflict': 'failure', 'failed': 'failure'}.get(state.result, state.result)
         completion, self.completion = getattr(self, 'completion', None), None
-        notice = transfer_notice(completion, outcome, observed=observed, details='Transfers',
-                                 locked=state.display_revoked) if completion is not None else None
+        notice = finish_transfer_notice(completion, outcome, observed=observed, details='Transfers',
+                                        locked=state.display_revoked) if completion is not None else None
         if state.display_revoked:
             state.message = 'Connection locked or changed. Review again after unlocking.'
         owner.cloud_status.value = owner.transfer_message
@@ -624,7 +624,7 @@ class TransferExecutionPresentation:
             bar.stop()
             bar.max = 100
             bar.value = 100 if owner.transfer_complete else 0
-        owner.transfer_notice.text = import_hint(owner.transfer_message.replace(' · ', '\n'))
+        owner.transfer_status_label.text = import_hint(owner.transfer_message.replace(' · ', '\n'))
         owner.refresh_transfer_status()
         if owner.transfer_complete and notice is None:
             completed_epoch = owner.transfer_epoch

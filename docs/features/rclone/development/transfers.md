@@ -37,8 +37,8 @@ launches outside the integrated progress window have their own progress and
 completion handling. Mobile admits one managed transfer writer at a time.
 
 For another user-started transfer, allocate one `start_transfer_notice()` from
-`services.transfer_notifications` at execution admission. Pass the verified
-terminal outcome to `transfer_notice` on the UI thread after the worker retires.
+`services.transfer_notices` at execution admission. Pass the verified
+terminal outcome to `finish_transfer_notice` on the UI thread after the worker retires.
 Use a fixed, human-facing name for the details destination. Mark the result
 observed if its progress view is visible in the foreground. Keep cancellation
 feedback in the progress UI. The 30-second threshold allows time to navigate

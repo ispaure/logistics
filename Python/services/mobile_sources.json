@@ -91,7 +91,7 @@
     "protection.py",
     "seasonal.py",
     "session_auth.py",
-    "transfer_notifications.py",
+    "transfer_notices.py",
     "workflow_host.py",
     "smooth_zoom.py",
     "web_assets/__init__.py",

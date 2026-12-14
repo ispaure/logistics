@@ -20,7 +20,7 @@ def start_transfer_notice():
     return Completion(TRANSFER_NOTICE_SECONDS)
 
 
-def transfer_notice(completion, outcome, *, observed, details, locked=False):
+def finish_transfer_notice(completion, outcome, *, observed, details, locked=False):
     if locked:
         title = 'Transfer needs attention'
         message = 'Unlock in Logistics to review the transfer.'
