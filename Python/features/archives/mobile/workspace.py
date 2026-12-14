@@ -25,8 +25,20 @@ from toga.style.pack import COLUMN, ROW
 from commonUtils import archives
 from commonUtils.runtime.operations import OperationCancelled
 from commonUtils.runtime.resources.paths import resource_name
-from .archive_operations import ArchiveItem, create_archive, extract_archive, ordinary
-from .file_operations import retiring_work
+from .operations import ArchiveItem, create_archive, extract_archive, ordinary
+
+
+@dataclass(frozen=True)
+class ArchiveHost:
+    """Application services the archive workspace uses; composed by the mobile app."""
+    status_label: Callable               # (text) -> the file browser's status label
+    icon_button: Callable                # (name, label, *, on_press=None) -> button
+    file_menu: Callable                  # (button, load_actions) installs the native file menu
+    file_actions: Callable               # (provider, row, **options) -> file row commands
+    resource_reference: Callable         # (provider, path) -> (saved source, ...)
+    favourite_resource: Callable         # async (provider, path, *, kind) adds a Favourite
+    view_shown: Callable                 # (view) -> True while shown in the app body
+    retiring_work: Callable              # async (work, cancel, *, completed) runs one mutation
 
 
 @dataclass(frozen=True)
@@ -59,42 +71,20 @@ class ArchivePickerAction:
         return self.item.edit(cancelled, sources=(source,), password=self.password)
 
 
-def controller(app):
-    owner = getattr(app, '_archives', None)
-    if owner is None:
-        owner = app._archives = ArchiveWorkspace(app)
-    return owner
-
-
-def archive_commands(app, provider, row):
+def archive_commands(app, provider, row, workspace):
+    """File commands for an ordinary row; ``workspace()`` returns the app's ArchiveWorkspace."""
     if not app.feature_enabled('archives') or not ordinary(provider) or not row:
         return []
     item = ArchiveItem.from_row(provider, row)
-    commands = [('Create archive…', lambda: controller(app).create((item,)))]
+    commands = [('Create archive…', lambda: workspace().create((item,)))]
     if not row['directory'] and archives.is_supported_archive(item.path):
-        commands.insert(0, ('Manage archive…', lambda: controller(app).open(item)))
+        commands.insert(0, ('Manage archive…', lambda: workspace().open(item)))
     return commands
 
 
-async def reopen_archive(app, source):
-    from .document_sources import local_document_path, ordinary_browser_location
-    if source['type'] != 'local':
-        raise ValueError('Choose an on-device archive.')
-    path = local_document_path(app, source['path'])
-    if not app.feature_enabled('archives'):
-        return False
-    from commonUtils.filesystem.local_access import check_local_path
-    check_local_path(path)
-    location = ordinary_browser_location(app, path) if path.is_file() else None
-    if location is None:
-        raise FileNotFoundError('This archive is no longer available at its saved location.')
-    _, provider, row = location
-    return await controller(app).open(ArchiveItem.from_row(provider, row))
-
-
 class ArchiveWorkspace:
-    def __init__(self, app):
-        self.app = app
+    def __init__(self, app, host):
+        self.app, self.host = app, host
         self.item = None
         self.view = None
         self.cancel = None
@@ -118,7 +108,7 @@ class ArchiveWorkspace:
             return False
         cancel = self.cancel = Event()
         try:
-            await retiring_work(work, cancel, completed=completed)
+            await self.host.retiring_work(work, cancel, completed=completed)
             return True
         except OperationCancelled:
             self.message = 'Archive operation cancelled.'
@@ -146,18 +136,16 @@ class ArchiveWorkspace:
         if not self.present():
             self.item = None
             return False
-        from .favourites import resource_reference
         try:
-            source, _ = resource_reference(self.app, self.item.provider, self.item.path)
+            source, _ = self.host.resource_reference(self.item.provider, self.item.path)
             self.app.recent_documents.remember_file(SimpleNamespace(kind='archive', title=self.name), source)
         except (OSError, ValueError) as error:
             self.status.text = 'Could not save recent archive: ' + str(error)
         return True
 
     def matches_reference(self, source):
-        from .favourites import resource_reference
         try:
-            return source == resource_reference(self.app, self.item.provider, self.item.path)[0]
+            return source == self.host.resource_reference(self.item.provider, self.item.path)[0]
         except (OSError, ValueError):
             return False
 
@@ -173,32 +161,29 @@ class ArchiveWorkspace:
         if self.view is not None:
             return self.visible() or self.app.show_view(self.view, route='archive-workspace', title=self.name)
         self.selected = None
-        from .browser_ui import BrowserStatusLabel
-        self.status = BrowserStatusLabel(self.message)
-        self.location = BrowserStatusLabel('')
-        from .control_icons import icon_button
-        self.up = icon_button('up', 'Parent folder', on_press=self.parent)
+        self.status = self.host.status_label(self.message)
+        self.location = self.host.status_label('')
+        self.up = self.host.icon_button('up', 'Parent folder', on_press=self.parent)
         self.rows = toga.Box(style=Pack(direction=COLUMN))
         self.previous_page = toga.Button('Previous', on_press=lambda widget: self.change_page(-1),
                                          style=Pack(height=48, flex=1))
         self.next_page = toga.Button('Next', on_press=lambda widget: self.change_page(1),
                                      style=Pack(height=48, flex=1))
         self.pages = toga.Box(children=[self.previous_page, self.next_page], style=Pack(direction=ROW))
-        self.member_status = BrowserStatusLabel('')
+        self.member_status = self.host.status_label('')
         self.member_status.style.flex = self.status.style.flex = 0
         commands = [('Extract all…', self.extract), ('Extract selected…', self.extract_selected)]
         if archives.is_zip_archive(self.item.path):
             commands.extend([('Add item…', self.add), ('Remove selected…', self.remove)])
-        from .file_items import native_menu, row_actions
-        self.menu_button = icon_button('overflow', 'Archive actions')
+        self.menu_button = self.host.icon_button('overflow', 'Archive actions')
         item = self.item
         def load_actions():
             row = dict(path=item.path, revision=item.revision, directory=False)
             # Close comes last, after the archive and sharing commands.
-            return [*commands, *row_actions(self.app, item.provider, row,
-                                           anchor=self.menu_button, opener=dict(kind='archive'), favourite=True),
+            return [*commands, *self.host.file_actions(item.provider, row,
+                                                     anchor=self.menu_button, opener=dict(kind='archive'), favourite=True),
                     ('Close archive', self.close)]
-        native_menu(self.app, self.menu_button, load_actions)
+        self.host.file_menu(self.menu_button, load_actions)
         self.menu = self.menu_button.document_actions
         self.cancel_button = toga.Button('Cancel operation', on_press=self.request_cancel, style=Pack(height=48))
         from commonUtils.ui.native.password_input import PasswordInput
@@ -332,8 +317,7 @@ class ArchiveWorkspace:
                 self.render_members()
 
     def visible(self):
-        from .routes import contains
-        return self.view is not None and contains(self.app.body, self.view)
+        return self.view is not None and self.host.view_shown(self.view)
 
     def back_action(self):
         if not self.visible():
@@ -348,9 +332,8 @@ class ArchiveWorkspace:
 
     async def favourite(self, widget=None, **kwargs):
         if self.enabled() and self.item:
-            from .favourites import favourite_resource
             try:
-                await favourite_resource(self.app, self.item.provider, self.item.path, kind='archive')
+                await self.host.favourite_resource(self.item.provider, self.item.path, kind='archive')
                 self.status.text = 'Added to Favourites.'
             except (OSError, ValueError) as error:
                 self.status.text = str(error)

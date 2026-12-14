@@ -25,7 +25,7 @@ from commonUtils.runtime.resources.provider import capabilities
 from .document_destination_form import DestinationForm
 from .local_sources import destination_location_labels
 from .window_owners import DocumentAlreadyOpen, hold_document, provider_identity
-from .archive_operations import ACTION_KINDS, ordinary
+from features.archives.mobile.operations import ACTION_KINDS, ordinary
 from services.documents.storage import DocumentPolicy
 from services.workflow_host import HostService, StateAttribute
 

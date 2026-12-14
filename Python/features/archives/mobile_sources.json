@@ -1,0 +1,9 @@
+{
+  "schema": 1,
+  "modules": [
+    "__init__.py",
+    "mobile/__init__.py",
+    "mobile/operations.py",
+    "mobile/workspace.py"
+  ]
+}

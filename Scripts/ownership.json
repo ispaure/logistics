@@ -10,8 +10,12 @@
         "desktop": [
           "test_feature_registry.py",
           "test_archive*.py"
+        ],
+        "mobile": [
+          "test_mobile_archives.py"
         ]
-      }
+      },
+      "mobile_manifest": "Python/features/archives/mobile_sources.json"
     },
     "aviation_tools": {
       "sources": [

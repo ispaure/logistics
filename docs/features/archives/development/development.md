@@ -34,10 +34,16 @@ Books and Comics. Test those adapters with their owners.
 
 ## Mobile File Browser
 
-`Python/mobile/archive_ui.py` wires the row and selection actions to an archive
-workspace and the existing resource picker. `archive_operations.py` checks
-provider paths, captured revisions and write capability before invoking the
-shared archive engine. Creation verifies the ordinary on-device output before
+`mobile/workspace.py:ArchiveWorkspace` browses archive members and sends
+create, extract and add actions to the app's destination picker.
+`archive_commands` offers **Manage archive…** and **Create archive…** for
+ordinary rows. The workspace reaches the app only through `ArchiveHost`:
+status labels, icon buttons, the file menu and row commands, Favourites,
+visibility and the retiring worker. `Python/mobile/composition/archives.py`
+composes that host. It also keeps the single `app._archives` workspace and
+reopens saved archives. `mobile/operations.py` checks provider paths, captured
+revisions and write capability before invoking the shared archive engine.
+New mobile modules go in the feature's `mobile_sources.json`. Creation verifies the ordinary on-device output before
 exclusive publication. ZIP member edits use the shared verified rewrite.
 Extraction publishes a new folder atomically. Keep ZIP/CBZ reader activation
 independent of management and keep remote and encrypted-storage providers

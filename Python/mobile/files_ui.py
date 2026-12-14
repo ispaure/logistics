@@ -61,7 +61,7 @@ class FileSelectionUI:
         self._show_file_selection_bar(False)
 
     def can_select_file_entries(self, provider):
-        from .archive_operations import ordinary
+        from features.archives.mobile.operations import ordinary
         can_move = capabilities(provider).delete and not getattr(provider, 'read_only', False)
         return can_move or (ordinary(provider) and self.app.feature_enabled('archives'))
 
@@ -78,7 +78,7 @@ class FileSelectionUI:
         self.file_selection_count.text = '0 selected'
         can_delete = capabilities(self.file_provider).delete and not getattr(self.file_provider, 'read_only', False)
         self.file_move_button.style.display = self.file_delete_button.style.display = 'pack' if can_delete else 'none'
-        from .archive_operations import ordinary
+        from features.archives.mobile.operations import ordinary
         self.file_archive_button.style.display = ('pack' if ordinary(self.file_provider)
                                                   and self.app.feature_enabled('archives') else 'none')
         self._show_file_selection_bar(True)
@@ -167,14 +167,14 @@ class FileSelectionUI:
             self.file_status.value = '\n'.join((summary, *failures))
 
     async def create_file_archive(self, widget=None, **kwargs):
-        from .archive_ui import controller
-        from .archive_operations import ArchiveItem, ordinary
+        from .composition.archives import archive_workspace
+        from features.archives.mobile.operations import ArchiveItem, ordinary
         provider = self.file_provider
         if ordinary(provider) and self.app.feature_enabled('archives'):
             sources = tuple(ArchiveItem.from_row(provider, row) for row in self.file_checked.values())
             if sources:
                 self.end_file_selection()
-                await controller(self.app).create(sources, on_complete=self.selection_destination_finished)
+                await archive_workspace(self.app).create(sources, on_complete=self.selection_destination_finished)
 
     def end_file_selection(self, widget=None, **kwargs):
         self.file_checked.clear()
@@ -1035,11 +1035,11 @@ class FilesUI(FileSelectionUI):
             if provider.entry(path)['directory']:
                 raise ValueError('Choose a file to read.')
             from commonUtils import archives
-            from .archive_operations import ArchiveItem, ordinary
+            from features.archives.mobile.operations import ArchiveItem, ordinary
             if (self.feature_enabled('archives') and ordinary(provider)
                     and path.lower().endswith(archives.TAR_SUFFIXES)):
-                from .archive_ui import controller
-                return await controller(self.app).open(ArchiveItem(provider, path))
+                from .composition.archives import archive_workspace
+                return await archive_workspace(self.app).open(ArchiveItem(provider, path))
             from services.documents.mobile_storage import open_provider_document
             if self.file_browser.search_open and self.file_browser.search.value.strip():
                 from features.notes_library.mobile.library_sessions import open_search_note

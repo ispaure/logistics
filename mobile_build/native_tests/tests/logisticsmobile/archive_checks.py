@@ -23,9 +23,9 @@ TEST_STAGE = TestStage.REGRESSION
 
 
 async def exercise_archives(app):
-    from mobile.archive_ui import reopen_archive
+    from mobile.composition.archives import reopen_archive
     from mobile.favourites import catalog, reopen
-    from mobile.archive_operations import ArchiveItem
+    from features.archives.mobile.operations import ArchiveItem
     from mobile.recent_documents import RecentDocuments
 
     folder = 'GeneratedArchiveCheck'

@@ -19,7 +19,7 @@ from commonUtils.runtime.operations import OperationCancelled
 from commonUtils.runtime.resources.local import LocalFiles
 from commonUtils.runtime.resources.provider import ResourceCapabilities
 from commonUtils.testing.stages import TestStage
-from mobile.archive_operations import ArchiveItem, FORMATS, create_archive, extract_archive
+from features.archives.mobile.operations import ArchiveItem, FORMATS, create_archive, extract_archive
 
 TEST_STAGE = TestStage.REGRESSION
 

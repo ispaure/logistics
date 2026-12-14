@@ -126,7 +126,7 @@ class DestinationForm:
         if action == 'archive-add':
             name_fields[0].text = 'Select an item or enter its name'
         if action == 'archive-create':
-            from .archive_operations import FORMATS
+            from features.archives.mobile.operations import FORMATS
             self.archive_format = toga.Selection(items=list(FORMATS), style=Pack(height=BUTTON_HEIGHT))
             name_fields += [self.archive_format]
         # The selector and folder header already name the location. Only the

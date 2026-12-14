@@ -64,7 +64,7 @@ def browser_item_commands(app, provider, row, *, open_item, details, rename, mov
     """Apply the same file and folder command policy to every browsing route."""
     from commonUtils.runtime.resources.provider import capabilities
     from services.documents.storage import document_writable
-    from .archive_ui import archive_commands
+    from .composition.archives import archive_commands
     from .local_sources import SharedFiles
 
     if provider is None or not row or not row.get('path'):

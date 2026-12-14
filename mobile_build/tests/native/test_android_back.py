@@ -325,13 +325,13 @@ class AndroidBackTests(unittest.TestCase):
     def test_archive_back_retraces_members_then_closes_the_archive(self):
         from zipfile import ZipFile
         from commonUtils.runtime.resources.local import LocalFiles
-        from mobile.archive_operations import ArchiveItem
-        from mobile.archive_ui import controller
+        from features.archives.mobile.operations import ArchiveItem
+        from mobile.composition.archives import archive_workspace
 
         app = self.app
         with ZipFile(app.private_root / 'Nested.zip', 'w') as archive:
             archive.writestr('First/Second/file.txt', 'Archive Back fixture')
-        workspace = controller(app)
+        workspace = archive_workspace(app)
         origin = app.body
         self.assertTrue(app.loop.run_until_complete(
             workspace.open(ArchiveItem(LocalFiles(app.private_root), 'Nested.zip'))))
