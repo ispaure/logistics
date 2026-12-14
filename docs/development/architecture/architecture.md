@@ -42,6 +42,7 @@ Use the [code map](code-map.md) when you know what behavior you want to find.
 ## Follow the host
 
 For desktop navigation and open windows, start with [desktop startup and lifecycle](desktop-lifecycle.md).
+The [screen index](screens.md) lists every desktop and mobile screen with its file, owner and entry point.
 The [screen and panel map](ui-architecture.md) locates named controls, and
 [File Browser development](file-browser.md) explains how the browser wires up
 actions and works with different sources. [Editor control placement](editor-controls.md)

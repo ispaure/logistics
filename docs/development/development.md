@@ -8,7 +8,7 @@ document using the checkout and its pinned desktop environment.
 | --- | --- |
 | Understand how the app fits together | [Application architecture](architecture/architecture.md) |
 | Place an editor's buttons and extra control rows | [Editor control placement](architecture/editor-controls.md) |
-| Find the owner of a screen, action or feature | [Screen and panel ownership](architecture/ui-architecture.md), [feature guides](../features/features.md), or `python3 dev.py owners` |
+| Find the owner of a screen, action or feature | [Screen index](architecture/screens.md), [screen and panel ownership](architecture/ui-architecture.md), [feature guides](../features/features.md), or `python3 dev.py owners` |
 | Pick and run checks for a change | [Testing Logistics](testing/testing.md) |
 | Prepare a build, verify on a device or coordinate a release | [Build and release](build-release/build-release.md) |
 | Update Help or its offline copy | [Maintaining the documentation](documentation/documentation.md) |

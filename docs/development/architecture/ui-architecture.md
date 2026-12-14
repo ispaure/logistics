@@ -2,9 +2,10 @@
 
 ## Find a screen by its visible name
 
-Start with the label in the table. If it appears in more than one place, find
-its registration or host first, then follow the factory to the widget, window
-or renderer. Source paths below are relative to `Python/`. Test names can be
+The [screen index](screens.md) lists every page, Settings section, route and
+dialog with the file that builds it. Start with the label in the table below.
+If it appears in more than one place, find its registration or host first,
+then follow the factory to the widget, window or renderer. Source paths below are relative to `Python/`. Test names can be
 passed to `python3 dev.py test desktop`, `mobile` or `shared` as indicated.
 
 Keep cross-feature navigation, window lifetime and registration projection in

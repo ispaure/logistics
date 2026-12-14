@@ -430,7 +430,8 @@
           "test_document_catalog_ordering.py",
           "test_folder_controller.py",
           "test_folder_sources_ui.py",
-          "test_folder_entry_identity.py"
+          "test_folder_entry_identity.py",
+          "test_screen_index.py"
         ]
       }
     },
