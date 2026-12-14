@@ -21,7 +21,7 @@ import unittest
 from unittest.mock import patch
 
 from logistics_build import android_runtime_hosted as hosted
-from mobile import smoke
+from tests import mobile_runtime_smoke as smoke
 
 
 class RuntimeReceiptWriterTests(unittest.TestCase):

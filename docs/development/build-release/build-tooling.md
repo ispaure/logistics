@@ -56,4 +56,4 @@ Review and commit only `.github/local-test-signers`. The private key stays in th
 
 ## Android runtime evidence transport
 
-`logistics_build/android_runtime_hosted.py` collects the bounded private `mobile.smoke` receipt from its owned emulator before teardown. The full gate requires the exact source manifest, runtime identity, every declared case, zero skips, and successful cleanup before publishing canonical results. Retain raw receipts and best-effort logs for failed attempts. Portable tests cover receipt transport; hosted acceptance requires the actual testbed.
+`logistics_build/android_runtime_hosted.py` collects the bounded private `mobile_runtime_smoke` receipt from its owned emulator before teardown. The full gate requires the exact source manifest, runtime identity, every declared case, zero skips, and successful cleanup before publishing canonical results. Retain raw receipts and best-effort logs for failed attempts. Portable tests cover receipt transport; hosted acceptance requires the actual testbed.

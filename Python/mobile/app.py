@@ -431,12 +431,6 @@ class LogisticsMobile(ManagedDocumentWorkflows, ReaderLifecycle, ReaderWorkspace
         from .incoming_files import start_receiving
         start_receiving(self)
 
-        # Explicit local developer launch only; ordinary launches do no capture.
-        import os
-        if os.environ.get('LOGISTICS_COMIC_LAYOUT_CHECK') == '1' and type(self.main_window._impl).__module__.startswith('toga_iOS.'):
-            from .comic_layout_check import run
-            self.loop.create_task(run(self))
-
     def feature_enabled(self, name):
         from services.mobile_features import enabled
         return enabled(self.preferences, name)

@@ -25,7 +25,7 @@ class MobilePortabilityTests(unittest.TestCase):
         root = Path(__file__).resolve().parents[2]
         env = dict(os.environ, PYTHONPATH=os.pathsep.join((str(root / 'Python'), str(root / 'Python/tests'))))
         try:
-            completed = subprocess.run([sys.executable, '-m', 'mobile.smoke', '--target', 'host'],
+            completed = subprocess.run([sys.executable, '-m', 'mobile_runtime_smoke', '--target', 'host'],
                                        cwd=root, env=env, capture_output=True, text=True, timeout=30)
         except subprocess.TimeoutExpired as error:
             self.fail(f'Mobile harness timed out. stdout={error.stdout!r}; stderr={error.stderr!r}')
@@ -39,7 +39,7 @@ class MobilePortabilityTests(unittest.TestCase):
 
 
     def test_local_mobile_source_mode_never_relaxes_clean_default_or_runtime_identity(self):
-        from mobile.smoke import verify_source
+        from mobile_runtime_smoke import verify_source
         source={'dirty':True,'source_sha256':'c'*64}
         with self.assertRaisesRegex(RuntimeError,'clean staged'):verify_source(source,'android')
         verify_source(source,'android','c'*64)

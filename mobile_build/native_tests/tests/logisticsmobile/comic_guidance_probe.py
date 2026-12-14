@@ -1070,7 +1070,7 @@ async def fold_guidance_check(app, report):
 
 async def local_overlay_check(app, report):
     """Minimum renderer proof using the established local native comic fixture."""
-    from mobile.comic_layout_check import fixture_reader
+    from .comic_reader_fixture import fixture_reader
     report['scope'] = 'local-overlay-only'
     report['missing_acceptance'] = ['provider and imported volume opening matrix',
         'pending/failed/disappeared provider availability', 'theme/orientation/fullscreen matrix',

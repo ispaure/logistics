@@ -78,7 +78,7 @@ SUITES = {
                            entry='mobile_build/validation/ui_tools.py', kind='native', required=True,
                            environments=['Packaged Android app'], source_owner='native',
                            source_kind='shared-native-cases-and-support'),
-    'runtime': dict(owner='Python/mobile/smoke.py', platforms=['ios', 'android'],
+    'runtime': dict(owner='Python/tests/mobile_runtime_smoke.py', platforms=['ios', 'android'],
                     entry='.github/workflows/mobile-runtime.yml', kind='runtime-testbed', required=True,
                     environments=['iOS and Android CPython testbeds'],
                     source_owner='runtime', source_kind='runtime-test-module'),
@@ -118,7 +118,7 @@ def inventory(root):
                 row['standalone_files'] = sorted(set(source_files).difference(files))
         declaration = (('mobile_build/native_tests/tests/logisticsmobile/__init__.py', 'CASES')
                        if name.startswith('native-') else
-                       ('Python/mobile/smoke.py', 'EXPECTED_TESTS') if name == 'runtime' else None)
+                       ('Python/tests/mobile_runtime_smoke.py', 'EXPECTED_TESTS') if name == 'runtime' else None)
         if declaration:
             path, variable = declaration
             for node in ast.parse((root / path).read_text()).body:

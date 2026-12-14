@@ -15,7 +15,7 @@ TEST_STAGE = TestStage.REGRESSION
 import asyncio, json, traceback
 from pathlib import Path
 from mobile.app import LogisticsMobile
-from mobile.comic_layout_check import fixture_reader
+from .comic_reader_fixture import fixture_reader
 
 class Probe(LogisticsMobile):
 

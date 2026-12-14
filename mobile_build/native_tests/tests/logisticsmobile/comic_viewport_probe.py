@@ -19,7 +19,7 @@ import traceback
 from uuid import uuid4
 
 from mobile.app import LogisticsMobile
-from mobile.comic_layout_check import fixture_reader
+from .comic_reader_fixture import fixture_reader
 
 
 class ComicViewportProbe(LogisticsMobile):

@@ -7,6 +7,6 @@
     {"owner": "release-tooling", "directory": ".github/scripts", "patterns": ["test*.py"]},
     {"owner": "native", "directory": "mobile_build/native_tests", "patterns": ["*.py", "*.java", "*.swift"]},
     {"owner": "bridge", "directory": "mobile_build/rclone_bridge", "patterns": ["*_test.go"]},
-    {"owner": "runtime", "directory": "Python/mobile", "patterns": ["smoke.py"]}
+    {"owner": "runtime", "directory": "Python/tests", "patterns": ["mobile_runtime_smoke.py"]}
   ]
 }

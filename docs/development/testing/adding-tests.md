@@ -60,7 +60,7 @@ milestones and preserve cancellation, dismissal and retirement assertions.
 Update the owning native scenario and, for a new top-level case, the package's
 `CASES` and ordered reporting in `__main__.py`. For rotation, add a stable ID,
 setup and route to the [rotation inventory](../architecture/mobile-workspace-navigation.md#shared-native-rotation-inventory).
-For embedded runtime smoke, update `EXPECTED_TESTS` in `Python/mobile/smoke.py`.
+For embedded runtime smoke, update `EXPECTED_TESTS` in `Python/tests/mobile_runtime_smoke.py`. Only `--testbed` staging copies it, with the portable fixtures, into the payload root; the app never ships it.
 Manager checks both report contracts in `logistics_build/manager_suites.py`.
 Run the affected [native journey](../build-release/mobile-handbook.md). Record device
 and source identity and save evidence before cleanup. On Boox, remove temporary

@@ -40,7 +40,7 @@ def receipt_paths(token):
 
 
 def verify_receipt(path, manifest, output):
-    from mobile.smoke import PREFIX
+    from tests.mobile_runtime_smoke import PREFIX
     if path.stat().st_size > MAX_RECEIPT_BYTES:
         raise ValueError('Android runtime receipt exceeds its bounded report size.')
     report = json.loads(path.read_text(encoding='utf-8'))
@@ -130,7 +130,7 @@ def run(root, cpython, payload, reports, *, install_image=True):
                         try:
                             with log.open('w') as stream:
                                 code = command(android_test_command(record['serial'], payload,
-                                    ['-m', 'mobile.smoke', '--target', 'android', '--result-file', app_receipt]),
+                                    ['-m', 'mobile_runtime_smoke', '--target', 'android', '--result-file', app_receipt]),
                                     cpython, 1800, stdout=stream, stderr=subprocess.STDOUT, check=False)
                             if code:
                                 raise RuntimeError('Pinned Android runtime driver failed: ' + str(code))

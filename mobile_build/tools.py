@@ -36,6 +36,7 @@ PORTABLE_TEST_FIXTURES = (
     'test_mobile_cloud.py',
     'test_mobile_vault.py',
     'test_mobile_localcrypt.py',
+    'mobile_runtime_smoke.py',
 )
 
 
@@ -451,7 +452,7 @@ def stage(repo, destination, *, testbed=False, allow_dirty=False):
 
 def verify(log, target, output, *, local_manifest=None):
     from importlib.util import spec_from_file_location, module_from_spec
-    source = Path(__file__).resolve().parents[1] / 'Python/mobile/smoke.py'
+    source = Path(__file__).resolve().parents[1] / 'Python/tests/mobile_runtime_smoke.py'
     spec = spec_from_file_location('logistics_smoke_contract', source)
     contract = module_from_spec(spec)
     spec.loader.exec_module(contract)

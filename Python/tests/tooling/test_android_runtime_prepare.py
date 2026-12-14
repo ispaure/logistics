@@ -118,7 +118,7 @@ class AndroidRuntimePolicyTests(unittest.TestCase):
                     self.assertFalse(payload.parent.exists())
                     argv = launch.call_args.args[0]
                     self.assertEqual(argv[argv.index('--') + 1:],
-                        ['-m', 'mobile.smoke', '--target', 'android', '--local-source-sha256', manifest['source_sha256']])
+                        ['-m', 'mobile_runtime_smoke', '--target', 'android', '--local-source-sha256', manifest['source_sha256']])
                     self.assertEqual(argv[4], 'caller-serial')
                     self.assertEqual(command.call_args.args[0][-2:], ['markdown-it-py==4.2.0', 'mdurl==0.1.2'])
                     verify.assert_called_once_with(output.with_suffix('.log'), 'android', output,

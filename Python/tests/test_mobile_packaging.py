@@ -34,7 +34,7 @@ class MobilePackagingTests(unittest.TestCase):
         project = 'https://github.com/ispaure/logistics'
         head, published = '1' * 40, '2' * 40
         paths = {
-            b'100644 blob': (b'Python/mobile/smoke.py', b'.github/workflows/mobile-build.yml',
+            b'100644 blob': (b'Python/tests/mobile_runtime_smoke.py', b'.github/workflows/mobile-build.yml',
                 b'Python/commonUtils/docs/Guide.md', b'Python/features/emulation/README.md',
                 b'docs/development/mobile-evidence/result.md', b'test-results/record.md',
                 b'tmp/report.md', b'Credentials/example.json', b'service-account-example.json'),
@@ -56,14 +56,14 @@ class MobilePackagingTests(unittest.TestCase):
             if args[0] == 'ls-tree':
                 self.assertEqual(args[-1], published)
             if args[0] == 'check-ignore':
-                self.assertEqual(set(input.split(b'\0')), {b'', b'Python/mobile/smoke.py',
+                self.assertEqual(set(input.split(b'\0')), {b'', b'Python/tests/mobile_runtime_smoke.py',
                     b'.github/workflows/mobile-build.yml', b'service-account-example.json'})
             return subprocess.CompletedProcess(command, int(args[0] == 'check-ignore'), stdout=output)
 
         with patch.object(mobile_tools.subprocess, 'run', side_effect=git):
             self.assertEqual(mobile_tools.public_help_source(REPO, project), {
                 'base': f'{project}/blob/{published}/',
-                'paths': ['.github/workflows/mobile-build.yml', 'Python/mobile/smoke.py'],
+                'paths': ['.github/workflows/mobile-build.yml', 'Python/tests/mobile_runtime_smoke.py'],
             })
 
     def test_qt_proof_packages_the_feature_owned_bridge_without_the_app(self):
@@ -204,6 +204,7 @@ if typing.TYPE_CHECKING:
                 'portable_documents.py', 'books_fixture.py', 'test_mobile_documents.py',
                 'test_mobile_hub.py', 'test_mobile_readers.py', 'test_mobile_chat.py',
                 'test_mobile_cloud.py', 'test_mobile_vault.py', 'test_mobile_localcrypt.py',
+                'mobile_runtime_smoke.py',
             )
             tests = repo / 'Python/tests'
             tests.mkdir()
@@ -346,7 +347,7 @@ if typing.TYPE_CHECKING:
             mobile_tools.validate_app_modules(REPO / 'Python/mobile', document_modules=selected)
 
     def test_verifier_requires_complete_clean_mobile_evidence(self):
-        spec = importlib.util.spec_from_file_location('smoke_contract', REPO / 'Python/mobile/smoke.py')
+        spec = importlib.util.spec_from_file_location('smoke_contract', REPO / 'Python/tests/mobile_runtime_smoke.py')
         contract = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(contract)
         report = dict(schema=1, suite='logistics-mobile-documents', target='android',
@@ -376,7 +377,7 @@ if typing.TYPE_CHECKING:
 
 
     def test_local_runtime_verification_requires_exact_manifest_without_weakening_hosted_gate(self):
-        spec = importlib.util.spec_from_file_location('local_smoke_contract', REPO / 'Python/mobile/smoke.py')
+        spec = importlib.util.spec_from_file_location('local_smoke_contract', REPO / 'Python/tests/mobile_runtime_smoke.py')
         contract = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(contract)
         source = dict(dirty=True, logistics_commit='a'*40, commonUtils_commit='b'*40, source_sha256='c'*64)

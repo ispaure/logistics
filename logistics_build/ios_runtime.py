@@ -87,7 +87,7 @@ def _test(root, cache, model, runtime, lease, output, run):
             testbed = run / 'app'
             record['testbed_compatibility'] = cpython_testbed.prepare_ios(
                 cache, testbed, framework(cache), payload,
-                ['mobile.smoke', '--target', 'ios', '--local-source-sha256', manifest['source_sha256']],
+                ['mobile_runtime_smoke', '--target', 'ios', '--local-source-sha256', manifest['source_sha256']],
                 command=command, adapt=modernize)
             client = AppleSimulators()
             name = 'Build Manager core ' + uuid4().hex

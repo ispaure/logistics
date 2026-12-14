@@ -86,7 +86,7 @@ def _run_testbed(root, cache, serial, output, payload):
     with workspace_lock(cache.parent/'mobile-runtime.lock'):
         with output.with_suffix('.log').open('w') as log:
             code = native_command(cpython_testbed.android_test_command(serial, payload,
-                ['-m', 'mobile.smoke', '--target', 'android', '--local-source-sha256', manifest['source_sha256']]),
+                ['-m', 'mobile_runtime_smoke', '--target', 'android', '--local-source-sha256', manifest['source_sha256']]),
                 cache, 1800, stdout=log, stderr=subprocess.STDOUT, check=False)
         if code:
             raise RuntimeError(f'Pinned Android runtime testbed failed ({code}). See {output.with_suffix(".log")}.')

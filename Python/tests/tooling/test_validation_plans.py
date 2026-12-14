@@ -181,7 +181,7 @@ class ValidationPlanTests(unittest.TestCase):
                     "raise AssertionError('inventory imported native tests')\nCASES = ('first', 'second')",
                 'mobile_build/native_tests/tests/logisticsmobile/fixtures.py': '',
                 'mobile_build/native_tests/ios/Support.swift': '',
-                'Python/mobile/smoke.py':
+                'Python/tests/mobile_runtime_smoke.py':
                     "raise AssertionError('inventory imported runtime tests')\nEXPECTED_TESTS = ('TestSmoke.test_x',)",
                 'mobile_build/validation/probe.py': '',
             }
@@ -203,7 +203,7 @@ class ValidationPlanTests(unittest.TestCase):
             self.assertEqual(rows[name]['source_count'], 3)
             self.assertEqual(rows[name]['case_ids'], ['first', 'second'])
             self.assertEqual(rows[name]['case_count'], 2)
-        self.assertEqual(rows['runtime']['source_files'], ['Python/mobile/smoke.py'])
+        self.assertEqual(rows['runtime']['source_files'], ['Python/tests/mobile_runtime_smoke.py'])
         self.assertEqual(rows['runtime']['case_count'], 1)
         self.assertEqual(rows['manager']['source_kind'], 'external')
         self.assertNotIn('source_files', rows['manager'])

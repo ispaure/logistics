@@ -145,7 +145,7 @@ and recovery coverage when reducing fixture cost. See [fixture selection](adding
 | Build and policy | `tooling/` |
 
 Some `test_mobile_*.py` contracts run here. Check [staging](../../../mobile_build/tools.py?checkout)
-and [runtime smoke](../../../Python/mobile/smoke.py?checkout) before moving flat portable test modules or fixtures.
+and [runtime smoke](../../../Python/tests/mobile_runtime_smoke.py?checkout) before moving flat portable test modules or fixtures.
 See the [shared test folder map](../../../Python/commonUtils/docs/development/reference/tests/tests.md?checkout)
 for commonUtils.
 

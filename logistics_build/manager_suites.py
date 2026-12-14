@@ -62,7 +62,7 @@ def with_suite_projection(plan, suite, pattern):
 
 
 def declared_cases(root, runtime=False):
-    path = Path(root) / ('Python/mobile/smoke.py' if runtime else 'mobile_build/native_tests/tests/logisticsmobile/__init__.py')
+    path = Path(root) / ('Python/tests/mobile_runtime_smoke.py' if runtime else 'mobile_build/native_tests/tests/logisticsmobile/__init__.py')
     variable = 'EXPECTED_TESTS' if runtime else 'CASES'
     for node in ast.parse(path.read_text()).body:
         if isinstance(node, ast.Assign) and any(isinstance(target, ast.Name) and target.id == variable for target in node.targets):

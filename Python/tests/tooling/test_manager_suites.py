@@ -293,7 +293,7 @@ class ManagerSuiteTests(unittest.TestCase):
         path = root / 'mobile_build/native_tests/tests/logisticsmobile/__init__.py'
         path.parent.mkdir(parents=True)
         path.write_text("CASES=('native_one','native_two')\n")
-        path = root / 'Python/mobile/smoke.py'
+        path = root / 'Python/tests/mobile_runtime_smoke.py'
         path.parent.mkdir(parents=True)
         path.write_text("EXPECTED_TESTS=('runtime_one','runtime_two')\n")
         native = dict(schema=1, suite='logistics-native-ui', target=target, source=source, success=True,

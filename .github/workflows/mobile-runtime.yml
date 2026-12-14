@@ -6,7 +6,7 @@ name: Logistics mobile document runtimes
 on:
   push:
     branches: [alpha]
-    paths: ['test-environments.json', 'logistics_build/test_environments.py', 'logistics_build/android_runtime_hosted.py', '.github/workflows/test-environment.yml', 'Python/mobile/**', 'Python/features/**', 'Python/services/**', 'Python/commonUtils', 'Python/commonUtils/**', 'Python/tests/**/test_mobile_*.py', 'mobile_build/**', '.github/workflows/mobile-runtime.yml']
+    paths: ['test-environments.json', 'logistics_build/test_environments.py', 'logistics_build/android_runtime_hosted.py', '.github/workflows/test-environment.yml', 'Python/mobile/**', 'Python/features/**', 'Python/services/**', 'Python/commonUtils', 'Python/commonUtils/**', 'Python/tests/**/test_mobile_*.py', 'Python/tests/mobile_runtime_smoke.py', 'mobile_build/**', '.github/workflows/mobile-runtime.yml']
   workflow_dispatch:
     inputs:
       target:
@@ -165,12 +165,12 @@ jobs:
           # The pinned upstream --app option copies into Testbed/app, but its
           # iOS Xcode project bundles iOSTestbed/app. Populate that resource root.
           cp -R "$GITHUB_WORKSPACE/payload/." "$GITHUB_WORKSPACE/ios-testbed/iOSTestbed/app/"
-          test -f "$GITHUB_WORKSPACE/ios-testbed/iOSTestbed/app/mobile/smoke.py"
+          test -f "$GITHUB_WORKSPACE/ios-testbed/iOSTestbed/app/mobile_runtime_smoke.py"
           PYTHONPATH="$GITHUB_WORKSPACE/logistics/Python:$GITHUB_WORKSPACE/logistics" python "$GITHUB_WORKSPACE/logistics/logistics_build/ios_testbed.py" "$GITHUB_WORKSPACE/ios-testbed"
       - name: Run inside the iOS Simulator testbed application
         run: |
           set -o pipefail
-          python ios-testbed run -- mobile.smoke --target ios 2>&1 | tee reports/ios-testbed.log
+          python ios-testbed run -- mobile_runtime_smoke --target ios 2>&1 | tee reports/ios-testbed.log
       - name: Require actual simulator evidence
         run: python logistics/mobile_build/tools.py verify reports/ios-testbed.log --target ios --output reports/ios-result.json
       - name: Preserve diagnostics even on failure

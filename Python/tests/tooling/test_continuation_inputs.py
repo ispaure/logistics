@@ -120,7 +120,7 @@ class NativeApplicabilityTests(unittest.TestCase):
         self.root = Path(self.temp.name)
         self.source = dict(logistics_commit='a'*40, commonUtils_commit='b'*40, dirty=False)
         for name, text in (('mobile_build/native_tests/tests/logisticsmobile/__init__.py', "CASES = ['rotation']"),
-                           ('Python/mobile/smoke.py', "EXPECTED_TESTS = ['document']")):
+                           ('Python/tests/mobile_runtime_smoke.py', "EXPECTED_TESTS = ['document']")):
             path = self.root/name
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text(text)
