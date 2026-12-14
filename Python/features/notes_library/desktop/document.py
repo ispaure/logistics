@@ -16,7 +16,7 @@ from ui_toolkit.qt.prompts import ask_to_save, show_error, CANCEL, SAVE
 from commonUtils.ui.file_browser.navigation import BreadcrumbSeparator
 from commonUtils.ui.tasks.operation_progress import OperationProgress
 from commonUtils.ui.markdown.navigation import MarkdownNavigation
-from .dataview import NotesMarkdownViewer
+from ..obsidian_compat.dataview.desktop.views import NotesMarkdownViewer
 from .library_connections import LibraryConnections
 from .library_icons import breadcrumb_chevron_source, breadcrumb_icon_source
 from ..core.preparation import prepare_document
@@ -789,9 +789,9 @@ class DocumentPresentation:
             if kind == 'canvas':
                 from .library_canvas import LibraryCanvasEditor as Editor
             elif kind == 'kanban':
-                from .library_kanban import LibraryKanbanEditor as Editor
+                from ..kanban.desktop.editor import KanbanBoardEditor as Editor
             else:
-                from .library_base import LibraryBaseEditor as Editor
+                from ..obsidian_compat.bases.desktop.editor import BaseTableEditor as Editor
             editor = self.structured_editors[kind] = Editor(self)
             self.document_stack.addWidget(editor)
             if hasattr(editor, 'commands_changed'):

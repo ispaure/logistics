@@ -1,10 +1,10 @@
 """An embedded Kanban board using the shared structured-document web host."""
 
-from ..kanban.surface import CHANNEL, NAMESPACE, KanbanSession, execute, surface_html
-from .library_base import LibraryBaseEditor
+from ..surface import CHANNEL, NAMESPACE, KanbanSession, execute, surface_html
+from ...structured_page.desktop.editor import StructuredPageEditor
 
 
-class LibraryKanbanEditor(LibraryBaseEditor):
+class KanbanBoardEditor(StructuredPageEditor):
     channel, namespace = CHANNEL, NAMESPACE
     loading, updating, title = "Loading board…", "Saving board…", "Board changes"
     reads = ("load", "refresh", "open")

@@ -18,8 +18,8 @@ from commonUtils.ui import pyside as qt
 from commonUtils.runtime.resources.local import LocalFiles
 from commonUtils.ui.native.markdown_preview import markdown_preview
 from features.notes_library.core.library import NotesLibrary
-from features.notes_library.dataview import ViewFiles, view_plan, runtime_script, javascript
-from features.notes_library.dataview_script import POLL, worker_policy
+from features.notes_library.obsidian_compat.dataview.query import ViewFiles, view_plan, runtime_script, javascript
+from features.notes_library.obsidian_compat.dataview.script import POLL, worker_policy
 from features.notes_library.desktop.notes_library import NotesLibraryWindow
 
 TEST_STAGE = TestStage.REGRESSION
@@ -195,7 +195,7 @@ class DataViewTests(QtTestCase):
             self.assertEqual(value['current']['file'], dict(path='Sub/Sub.md', folder='Sub', name='Sub'))
             self.assertEqual([page['file']['path'] for page in value['pages']],
                              ['Home.md', 'Sub/Extra.markdown', 'Sub/Sub.md'])
-            with patch('features.notes_library.dataview.MAX_TOTAL', 1):
+            with patch('features.notes_library.obsidian_compat.dataview.query.MAX_TOTAL', 1):
                 self.assertIn('8 MiB', files.request(dict(id=2, kind='index'))['error'])
             with patch.object(files.library.provider, 'list_names', return_value=[{}] * 10001):
                 self.assertIn('10,000', files.request(dict(id=3, kind='index'))['error'])
@@ -397,7 +397,7 @@ class DataViewTests(QtTestCase):
             provider = LocalFiles(root)
             files = ViewFiles(NotesLibrary(provider), 'Home.md')
             request = dict(id=1, kind='load', path='data.json')
-            with patch('features.notes_library.dataview.MAX_TOTAL', 8), patch.object(provider, 'open', wraps=provider.open) as opened:
+            with patch('features.notes_library.obsidian_compat.dataview.query.MAX_TOTAL', 8), patch.object(provider, 'open', wraps=provider.open) as opened:
                 self.assertEqual(files.request(request)['value'], '[123]')
                 calls = opened.call_count
                 for _ in range(3):

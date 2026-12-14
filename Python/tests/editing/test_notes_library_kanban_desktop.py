@@ -12,7 +12,7 @@ from commonUtils.tests.qt_test_case import QtTestCase
 from commonUtils.ui import pyside as qt
 from PySide6.QtTest import QTest
 from features.notes_library.core.library import NotesLibrary
-from features.notes_library.desktop.library_kanban import LibraryKanbanEditor
+from features.notes_library.kanban.desktop.editor import KanbanBoardEditor
 from services.documents.storage import DocumentResource
 
 TEST_STAGE = TestStage.REGRESSION
@@ -59,7 +59,7 @@ class DesktopKanbanTests(QtTestCase):
             owner.library = NotesLibrary(LocalFiles(root))
             owner.open_note = Mock()
             layout = qt.QVBoxLayout(owner)
-            editor = LibraryKanbanEditor(owner)
+            editor = KanbanBoardEditor(owner)
             layout.addWidget(editor)
             owner.resize(900, 560)
             owner.show()

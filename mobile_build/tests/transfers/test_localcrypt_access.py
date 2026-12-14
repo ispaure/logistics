@@ -731,7 +731,7 @@ class LocalCryptAccessTests(unittest.TestCase):
                     provider.note_file_paths()
 
     def test_dataview_discovery_batches_sibling_folders_and_refreshes(self):
-        from features.notes_library.dataview import ViewFiles
+        from features.notes_library.obsidian_compat.dataview.query import ViewFiles
         from features.notes_library.core.library import NotesLibrary
         from commonUtils.runtime.operations import OperationCancelled
         with TemporaryDirectory() as root:

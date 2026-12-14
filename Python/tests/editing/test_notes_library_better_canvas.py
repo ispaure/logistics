@@ -289,7 +289,7 @@ class BoardHostTests(QtTestCase):
 
     def test_slow_base_cards_never_hold_up_pages_or_closing(self):
         import time
-        import features.notes_library.bases.query as bases
+        import features.notes_library.obsidian_compat.bases.query as bases
         from features.notes_library.desktop.library_workspace import TabbedNotesLibrary
         from shiboken6 import isValid
 

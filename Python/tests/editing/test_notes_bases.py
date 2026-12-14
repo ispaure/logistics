@@ -10,9 +10,9 @@ from commonUtils.formats.markdown import parse_properties, split_frontmatter
 from commonUtils.persistence.text import decode_bytes
 from commonUtils.runtime.resources.local import LocalFiles
 from commonUtils.testing.stages import TestStage
-from features.notes_library.bases.config import change, configuration, dump_yaml, load_yaml
-from features.notes_library.bases.expression import Evaluation, ExpressionError, compile_expression
-from features.notes_library.bases.query import BaseSession, NEW_BASE, Projection, base_card
+from features.notes_library.obsidian_compat.bases.config import change, configuration, dump_yaml, load_yaml
+from features.notes_library.obsidian_compat.bases.expression import Evaluation, ExpressionError, compile_expression
+from features.notes_library.obsidian_compat.bases.query import BaseSession, NEW_BASE, Projection, base_card
 from features.notes_library.core.library import NotesLibrary
 from services.documents.storage import DocumentResource
 

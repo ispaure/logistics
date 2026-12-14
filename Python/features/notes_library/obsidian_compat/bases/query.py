@@ -29,7 +29,7 @@ from .config import (
     sort_keys,
 )
 from .expression import Evaluation, ExpressionError, Link, compile_expression, display, equal, instant
-from ..core.documents import MARKDOWN, MAX_NOTE
+from ...core.documents import MARKDOWN, MAX_NOTE
 from services.documents.storage import document_operation
 
 PAGE = 40
@@ -246,7 +246,7 @@ class BaseSession:
 
     def refresh_base_entry(self, cancelled):
         """Changing this configuration only affects the base's own file metadata."""
-        from ..links.catalog import allowed
+        from ...links.catalog import allowed
 
         path = self.resource.path
         if not allowed(self.library, path, self.visible):
@@ -365,7 +365,7 @@ class BaseSession:
         return model
 
     def target(self, args):
-        from ..links.catalog import allowed
+        from ...links.catalog import allowed
 
         index = args.get("row")
         if type(index) is not int or self.projection is None or not 0 <= index < len(self.projection.rows):

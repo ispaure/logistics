@@ -14,8 +14,8 @@ import json
 from commonUtils.ui import pyside as qt
 from commonUtils.ui.markdown.viewer import MarkdownViewer
 from commonUtils.ui.tasks.operation_progress import OperationProgress
-from ..dataview import ViewFiles, view_plan, runtime_script, javascript, completed_results
-from ..dataview_script import POLL, worker_policy
+from ..query import ViewFiles, view_plan, runtime_script, javascript, completed_results
+from ..script import POLL, worker_policy
 
 
 class NotesMarkdownViewer(MarkdownViewer):

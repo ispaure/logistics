@@ -14,8 +14,8 @@ import json
 
 from commonUtils.runtime.operations import OperationCancelled
 
-from ..dataview import ViewFiles, runtime_script, javascript, completed_results
-from ..dataview_script import POLL, STOP
+from ..query import ViewFiles, runtime_script, javascript, completed_results
+from ..script import POLL, STOP
 
 
 def _view_document(marker):

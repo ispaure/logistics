@@ -129,7 +129,7 @@ class NotesPageTests(unittest.TestCase):
         self.assertEqual(declared(page_style(html), '#tools', 'display'), 'flex')
 
     def test_kanban_and_bases_headers_are_flat(self):
-        from features.notes_library.bases.surface import surface_html as base_html
+        from features.notes_library.obsidian_compat.bases.surface import surface_html as base_html
         from features.notes_library.kanban.surface import surface_html as kanban_html
 
         for mobile in (False, True):
@@ -137,7 +137,7 @@ class NotesPageTests(unittest.TestCase):
             self.check_page(base_html('token', mobile=mobile), {'header': ['ec-row'], 'footer': ['ec-row'], '#status': []})
 
     def test_kanban_and_bases_header_commands_are_plain(self):
-        from features.notes_library.bases.surface import surface_html as base_html
+        from features.notes_library.obsidian_compat.bases.surface import surface_html as base_html
         from features.notes_library.kanban.surface import surface_html as kanban_html
 
         kanban, bases = page_style(kanban_html('token')), page_style(base_html('token'))

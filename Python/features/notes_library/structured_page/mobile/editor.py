@@ -1,4 +1,8 @@
-"""Touch and keyboard Bases table embedded in the guarded Notes document pane."""
+"""A document edited in a local web page inside the guarded Notes document pane.
+
+Subclasses set ``kind``, ``content_url``, ``namespace``, ``max_bytes`` and the
+``unavailable`` message, and supply ``create_session``, ``surface`` and ``run``.
+"""
 
 import asyncio
 from uuid import uuid4
@@ -10,34 +14,15 @@ from commonUtils.ui.native.inline_html import set_inline_html
 from services.documents.mobile_views import retire_webview
 from services.documents.storage import DocumentResource
 from commonUtils.runtime.operations import drain_worker
-from ..bases.config import MAX_BASE
-from ..bases.query import BaseSession
-from ..bases.surface import execute, request, script, surface_html
-from ..core.preparation import PreparedDocument
-from .preparation import read_prepared
-
-CONTENT_URL = "https://logistics.invalid/bases/"
+from ...core.preparation import PreparedDocument
+from ...mobile.preparation import read_prepared
+from ..bridge import request, script
 
 
-class LibraryBase:
+class StructuredPageView:
     """A local web surface over one structured document; subclasses swap the session and page."""
 
-    kind = "base"
     owns_document_swipes = True
-    content_url, namespace, max_bytes = CONTENT_URL, "Base", MAX_BASE
-    unavailable = "The base table could not be displayed."
-
-    @classmethod
-    def create_session(cls, browser, resource, snapshot):
-        return BaseSession(browser.library, resource, snapshot, visible=browser.host.folder_visible)
-
-    @staticmethod
-    def surface(token):
-        return surface_html(token, mobile=True)
-
-    @staticmethod
-    def run(session, action, args, cancelled):
-        return execute(session, action, args, cancelled)
 
     def call(self, method, payload=None):
         return script(method, payload, namespace=self.namespace)
@@ -105,7 +90,7 @@ class LibraryBase:
 
     def changed(self, dirty):
         self.dirty = dirty
-        from .autosave import mark_edited
+        from ...mobile.autosave import mark_edited
         mark_edited(self)
         if self.library.session is not None:
             self.library.session.dirty = dirty

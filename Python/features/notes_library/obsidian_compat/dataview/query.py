@@ -24,7 +24,7 @@ from markdown_it import MarkdownIt
 from commonUtils.formats.markdown import split_frontmatter
 from commonUtils.runtime.operations import check_cancelled
 from services.documents.storage import DocumentResource, DocumentSizeExceeded
-from .core.documents import MARKDOWN
+from ...core.documents import MARKDOWN
 from services.documents.storage import document_operation
 
 MAX_FILE = 2 * 1024 * 1024
@@ -267,7 +267,7 @@ def javascript(value):
 
 
 def runtime_script(plan):
-    from .dataview_script import SCRIPT
+    from .script import SCRIPT
     return SCRIPT.replace('DATAVIEW_SCRIPTS', javascript(plan.scripts))
 
 

@@ -28,9 +28,9 @@ from commonUtils.ui.native.inline_html import set_inline_html
 from ..kanban.board import is_kanban
 from ..better_canvas.members import split_board_path
 from ..core.documents import MAX_PREVIEW_HTML, MARKDOWN, document_kind
-from ..dataview import ViewPlan, view_plan
-from ..dataview_script import worker_policy
-from .dataview import PageDataViews
+from ..obsidian_compat.dataview.query import ViewPlan, view_plan
+from ..obsidian_compat.dataview.script import worker_policy
+from ..obsidian_compat.dataview.mobile.views import PageDataViews
 from .inline_video import PAUSE_VIDEOS, PageVideos, install_controls, open_native_video, video_embed
 from .library_panels import LibraryOpening
 
@@ -309,7 +309,7 @@ class LibraryDocuments:
             if kind == 'canvas':
                 from .library_canvas import LibraryCanvas as Editor
             else:
-                from .library_base import LibraryBase as Editor
+                from ..obsidian_compat.bases.mobile.editor import BaseTableView as Editor
             return await self.open_embedded(path, Editor.open, remember=remember, epoch=epoch)
         opener = self.open_text if kind == 'text' else self.open_canvas
         return await opener(path, remember=remember, epoch=epoch)
@@ -346,9 +346,9 @@ class LibraryDocuments:
                     self.page_loading.finish()
                     return await self._open_other_document(path, kind, epoch=epoch, remember=remember)
             if is_kanban(data):
-                from .library_kanban import LibraryKanban
+                from ..kanban.mobile.editor import KanbanBoardView
                 self.page_loading.finish()
-                return await self.open_embedded(path, LibraryKanban.open, remember=remember, epoch=epoch)
+                return await self.open_embedded(path, KanbanBoardView.open, remember=remember, epoch=epoch)
 
             base = READER_BASE + uuid4().hex + '/'
             prepared = await asyncio.to_thread(self._prepare_markdown, path, base, data,

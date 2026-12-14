@@ -56,7 +56,7 @@ class StandaloneDocumentWindow(qt.QMainWindow):
         if kind == "canvas":
             from .library_canvas import LibraryCanvasEditor as Editor
         elif kind == "base":
-            from .library_base import LibraryBaseEditor as Editor
+            from ..obsidian_compat.bases.desktop.editor import BaseTableEditor as Editor
         else:
             raise ValueError("This document type does not open in a standalone window.")
         return Editor(self)

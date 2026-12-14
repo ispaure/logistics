@@ -12,7 +12,7 @@ from commonUtils.testing.stages import TestStage
 from commonUtils.tests.qt_test_case import QtTestCase
 from commonUtils.ui import pyside as qt
 from features.notes_library.core.library import NotesLibrary
-from features.notes_library.desktop.library_base import LibraryBaseEditor
+from features.notes_library.obsidian_compat.bases.desktop.editor import BaseTableEditor
 from services.documents.storage import DocumentResource
 
 TEST_STAGE = TestStage.REGRESSION
@@ -46,7 +46,7 @@ class DesktopBaseTests(QtTestCase):
             index.files.side_effect = rows
             owner.library.connection_index = index
             layout = qt.QVBoxLayout(owner)
-            editor = LibraryBaseEditor(owner)
+            editor = BaseTableEditor(owner)
             layout.addWidget(editor)
             owner.setWindowTitle("Notes Library · Inventory")
             owner.resize(800, 450)

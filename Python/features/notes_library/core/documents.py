@@ -85,7 +85,7 @@ def new_document_data(extension):
         from ..better_canvas.package import new_board
         return new_board()
     if extension == 'base':
-        from ..bases.query import NEW_BASE
+        from ..obsidian_compat.bases.query import NEW_BASE
         return NEW_BASE
     if extension == 'kanban':
         from ..kanban.board import NEW_KANBAN

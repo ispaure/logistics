@@ -22,7 +22,7 @@ class LocalCryptBatchChecks:
 
     def check_dataview_discovery_batches_names_across_folders(self, settings):
         from unittest.mock import patch
-        from features.notes_library.dataview import ViewFiles
+        from features.notes_library.obsidian_compat.dataview.query import ViewFiles
         from features.notes_library.core.library import NotesLibrary
         from logistics_build.build_retention import scratch
         with self.subTest(settings=settings), scratch(Path.cwd()) as directory, crypt_fixture(

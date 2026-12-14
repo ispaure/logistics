@@ -166,7 +166,7 @@ def preview_card(library, canvas_path, name, subpath, *, visible, cancelled, dar
     check_cancelled(cancelled)
     suffix = PurePosixPath(path).suffix.lower()
     if suffix == ".base":
-        from ..bases.query import base_card
+        from ..obsidian_compat.bases.query import base_card
 
         card = base_card(
             library,

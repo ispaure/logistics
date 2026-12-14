@@ -1,4 +1,8 @@
-"""An embedded Bases table using the Notes document lifecycle and palette."""
+"""A document edited in a local web page, with the Notes document lifecycle and palette.
+
+Subclasses set ``channel``, ``namespace``, the progress texts and ``reads`` (actions
+that do not change the document), and supply ``create_session``, ``surface`` and ``run``.
+"""
 
 from uuid import uuid4
 
@@ -9,13 +13,12 @@ from PySide6 import QtQuick, QtQuickWidgets
 from PySide6.QtWebEngineCore import QWebEnginePage, QWebEngineProfile, QWebEngineSettings
 from PySide6.QtWebEngineWidgets import QWebEngineView
 
-from ..bases.query import BaseSession
-from ..bases.surface import execute, request, script, surface_html
+from ..bridge import request, script
 
 _WEBENGINE_TYPE_BINDINGS = (QtQuick, QtQuickWidgets)
 
 
-class BasePage(QWebEnginePage):
+class StructuredWebPage(QWebEnginePage):
     message = qt.Signal(str)
 
     def javaScriptConsoleMessage(self, level, message, line, source):
@@ -26,23 +29,11 @@ class BasePage(QWebEnginePage):
         return url.scheme() in ("about", "data")
 
 
-class LibraryBaseEditor(qt.QWidget):
+class StructuredPageEditor(qt.QWidget):
     """A local web surface over one structured document; subclasses swap the session and page."""
 
     saved = qt.Signal(str)
     idle = qt.Signal()
-    channel, namespace = "bases", "Base"
-    loading, updating, title = "Loading base…", "Updating view…", "Base changes"
-    reads = ("load", "refresh", "view", "page", "inspect", "open")
-
-    def create_session(self, resource, snapshot):
-        return BaseSession(self.owner.library, resource, snapshot, visible=lambda path, **kw: True)
-
-    def surface(self, token):
-        return surface_html(token)
-
-    def run(self, session, action, args, cancelled):
-        return execute(session, action, args, cancelled)
 
     def call(self, method, payload=None):
         return script(method, payload, namespace=self.namespace)
@@ -70,7 +61,7 @@ class LibraryBaseEditor(qt.QWidget):
         self.session = self.create_session(resource, snapshot)
         self.web = QWebEngineView(self)
         profile = QWebEngineProfile(qt.QApplication.instance())
-        self.page = page = BasePage(profile, self.web)
+        self.page = page = StructuredWebPage(profile, self.web)
         page.destroyed.connect(profile.deleteLater)
         from ui_toolkit.qt.web_pages import match_theme
         match_theme(page, self.web)
@@ -171,7 +162,7 @@ class LibraryBaseEditor(qt.QWidget):
             return False
         if not self.dirty:
             return True
-        from ..canvas.runtime import saves_on_leave
+        from ...canvas.runtime import saves_on_leave
         if self.session is not None and saves_on_leave(self.session.resource, self.writable):
             self.save()
             return False
