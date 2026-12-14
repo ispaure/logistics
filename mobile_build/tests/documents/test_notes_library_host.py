@@ -28,7 +28,7 @@ from features.notes_library.mobile.sessions import open_library_session
 from mobile.app.composition.notes import hosted_notes_library_browser
 
 
-class ObsidianTests(unittest.TestCase):
+class NotesLibraryHostTests(unittest.TestCase):
     def test_recent_note_reuses_loaded_library_at_selected_section(self):
         async def exercise():
             owner = await open_library_session(self.app, self.provider, 'Vault', 'files')
@@ -364,8 +364,6 @@ class ObsidianTests(unittest.TestCase):
         try:
             browser.set_entries(ResourceSelection(self.provider), 'Vault', self.provider.list('Vault'))
             self.assertFalse(hasattr(browser, 'vault_button'))
-            self.assertFalse(any(getattr(button, 'control_icon', '') == 'obsidian'
-                for button in browser.navigation_controls.children))
         finally:
             self.run_async(browser.close())
 

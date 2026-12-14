@@ -130,7 +130,7 @@ class NotesLibraryHostingTests(MainWindowFixture, QtTestCase):
                 main_window.registry, 'is_feature_enabled', side_effect=lambda name: bool(pages) if name == 'notes_library' else name != 'text_editor'):
             root = Path(directory)
             (root / 'A').mkdir(); (root / 'B').mkdir()
-            # Ordinary folders need no Obsidian marker.
+            # Ordinary folders need no library marker.
             (root / 'A/note.md').write_text('# First')
             (root / 'B/note.md').write_text('# Second')
             window = self.window(pages); window.dlg.show()

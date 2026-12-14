@@ -123,16 +123,16 @@ class PlaylistTests(unittest.TestCase):
                          [('Travel', ['a.md'])])
         self.assertEqual(catalog.get(record.id).entries, record.entries)
 
-    def test_an_obsidian_vault_gains_a_settings_folder_and_its_obsidian_folder_is_untouched(self):
-        obsidian = self.notes / '.obsidian'
-        obsidian.mkdir()
-        (obsidian / 'app.json').write_text('{"theme": "dark"}')
-        before = sorted((path.relative_to(obsidian).as_posix(), path.read_bytes())
-                        for path in obsidian.rglob('*') if path.is_file())
+    def test_a_library_with_an_app_settings_folder_gains_its_own_and_leaves_that_folder_untouched(self):
+        app_settings = self.notes / '.obsidian'
+        app_settings.mkdir()
+        (app_settings / 'app.json').write_text('{"theme": "dark"}')
+        before = sorted((path.relative_to(app_settings).as_posix(), path.read_bytes())
+                        for path in app_settings.rglob('*') if path.is_file())
         self.catalog.create('Vault list')
         self.assertEqual(len(self.saved()), 1)
-        after = sorted((path.relative_to(obsidian).as_posix(), path.read_bytes())
-                       for path in obsidian.rglob('*') if path.is_file())
+        after = sorted((path.relative_to(app_settings).as_posix(), path.read_bytes())
+                       for path in app_settings.rglob('*') if path.is_file())
         self.assertEqual(after, before)
 
     def test_a_marker_file_with_content_is_kept_and_nothing_is_saved(self):

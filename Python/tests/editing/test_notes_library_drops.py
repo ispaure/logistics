@@ -69,7 +69,7 @@ class LinkResolutionTests(TestCase):
                 'a/doc.pdf': '[[a/doc.pdf]]',           # three doc.pdf: shortest unique suffix
                 'b/x/doc.pdf': '[[b/x/doc.pdf]]',       # x/doc.pdf is shared with c/x/doc.pdf
                 'pic.png': '![[pic.png]]',              # pictures are embedded
-                'n/Note.md': '[[n/Note]]',              # notes drop .md, like Obsidian
+                'n/Note.md': '[[n/Note]]',              # notes drop .md
             }
             for path, link in expected.items():
                 with self.subTest(path=path):

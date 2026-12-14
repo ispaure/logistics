@@ -1,4 +1,4 @@
-"""Obsidian Kanban boards: exact round trips, list/card edits, creation and routing."""
+"""Kanban boards: exact round trips, list/card edits, creation and routing."""
 
 from pathlib import Path
 from tempfile import TemporaryDirectory
