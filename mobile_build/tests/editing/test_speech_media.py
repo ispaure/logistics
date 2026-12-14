@@ -229,7 +229,7 @@ class SpeechPrivacyIntegrationTests(unittest.TestCase):
         import json
         from unittest.mock import patch
         from mobile_build.tests.editing.test_markdown_speech import Engine as SpeechEngine
-        from mobile.markdown_speech import MarkdownSpeech
+        from features.books.mobile.markdown_speech import MarkdownSpeech
         import toga
         async def exercise():
             gate = ResumePassword('temporary')

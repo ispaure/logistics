@@ -278,7 +278,7 @@ class SpeechOverlayTests(unittest.TestCase):
         self.run_async(exercise())
 
     def test_overlay_preserves_document_children_and_uses_saved_voice(self):
-        from mobile.markdown_speech import MarkdownSpeech
+        from features.books.mobile.markdown_speech import MarkdownSpeech
         class Voices(Engine):
             voices = {'Offline': None, 'Another voice': None}
         self.app.preferences.save(speech_voice='Another voice')

@@ -558,7 +558,7 @@ class LogisticsMobile(ManagedDocumentWorkflows, ReaderLifecycle, ReaderWorkspace
 
     def mark_navigation(self):
         self._flush_reader_progress()
-        from .markdown_speech import stop_markdown_speech
+        from features.books.mobile.markdown_speech import stop_markdown_speech
         stop_markdown_speech(self)
         self.navigation_generation += 1
 
@@ -577,7 +577,7 @@ class LogisticsMobile(ManagedDocumentWorkflows, ReaderLifecycle, ReaderWorkspace
             abandon()
 
     def route_changed(self, body):
-        from .markdown_speech import stop_markdown_speech
+        from features.books.mobile.markdown_speech import stop_markdown_speech
         stop_markdown_speech(self)
         self.body = body
         from .routes import contains

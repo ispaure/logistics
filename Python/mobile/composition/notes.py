@@ -61,7 +61,7 @@ def notes_host(app):
     from ..destination_controls import FolderDestinationPanel
     from ..favourites import relocate
     from ..folder_hub_style import source_tab
-    from ..markdown_speech import MarkdownSpeech
+    from features.books.mobile.markdown_speech import MarkdownSpeech
     from ..routes import contains
 
     tree_rows = _tree_row_factory(app)
@@ -412,7 +412,7 @@ def _playlists(app, /, library):
 def _playlist_speech(app, /, owner, catalog, changed):
     from features.books.mobile.speech_view import ReadAloudPanel
     from features.notes_library.mobile.playlist_speech import PlaylistSpeech, playlist_panel_type
-    from ..markdown_speech import clear_view, highlight_view, prepare_view, stop_markdown_speech
+    from features.books.mobile.markdown_speech import clear_view, highlight_view, prepare_view, stop_markdown_speech
 
     return PlaylistSpeech(
         owner,

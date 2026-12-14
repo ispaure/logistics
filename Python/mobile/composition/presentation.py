@@ -256,7 +256,7 @@ def provider_markdown(owner, view, footer):
     from ..control_icons import icon_button, apply_icon
     from ..font_scaling import bind
     from ..palette import css_variables
-    from ..markdown_speech import MarkdownSpeech
+    from features.books.mobile.markdown_speech import MarkdownSpeech
     from ..action_menu import FeatureCommands
     from ..provider_ui import private_label, speech_session_valid
     from ..workspace_navigation import sync_reader_toolbar

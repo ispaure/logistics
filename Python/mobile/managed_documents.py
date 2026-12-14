@@ -71,7 +71,7 @@ class ManagedDocumentWorkflows:
                 ('Read aloud…', lambda: owner.markdown_speech.show()),
                 ('Close document', lambda: self.request_close_session(owner.session.id)),
                 ('Delete document…', lambda: self.request_delete_document(owner.session.id))])
-        from .markdown_speech import MarkdownSpeech
+        from features.books.mobile.markdown_speech import MarkdownSpeech
         speech = getattr(owner, 'markdown_speech', None)
         if speech is None:
             owner.markdown_speech = speech = MarkdownSpeech(self, owner.preview, owner.preview_box,

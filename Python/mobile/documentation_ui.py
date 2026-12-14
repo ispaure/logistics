@@ -17,7 +17,7 @@ from commonUtils.ui.native.markdown import MarkdownWikiView
 from commonUtils.ui.native.text_size import native_backend
 from commonUtils.formats.markdown.image_sources import local_image_source
 from .preview import markdown_preview
-from .markdown_speech import MarkdownSpeech
+from features.books.mobile.markdown_speech import MarkdownSpeech
 from .browser_ui import entry_icon, middle_filename
 from .appearance import accessible_name, hierarchy_row_style
 import toga

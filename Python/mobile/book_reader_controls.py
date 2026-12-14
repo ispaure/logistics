@@ -25,7 +25,7 @@ from features.books.locations import contents
 from features.books.mobile.presentation import chapter_view
 from commonUtils.archives.zip_access import ArchivePasswordError
 from .reader_chrome import ReaderChrome
-from .library_ui import LibraryCatalog
+from features.books.mobile.library.catalog import LibraryCatalog
 from .reader_controls import page_buttons
 from .provider_progress import ProgressWrites
 

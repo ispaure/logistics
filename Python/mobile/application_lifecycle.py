@@ -285,7 +285,7 @@ class HostLifecycle:
         self._retire(self, 'stop_local_searches')
         self._retire(getattr(host, '_scene_browser', None), 'dispose')
         self._retire(getattr(host, '_layout_participants', None), 'dispose')
-        from .markdown_speech import stop_markdown_speech
+        from features.books.mobile.markdown_speech import stop_markdown_speech
         self._retire(getattr(host, 'video_player', None), 'retire')
         self._retire(getattr(host, 'readers', None), 'retire')
         from features.books.mobile.media_controls import stop_media
@@ -401,7 +401,7 @@ class HostLifecycle:
             return
         # Do not retain external bitmap references after the source is trimmed.
         from .external_display import sync as sync_external
-        from .markdown_speech import stop_markdown_speech
+        from features.books.mobile.markdown_speech import stop_markdown_speech
         from features.books.mobile.media_controls import current_panel
         playing = current_panel(host)
         stop_markdown_speech(host, keep=playing)

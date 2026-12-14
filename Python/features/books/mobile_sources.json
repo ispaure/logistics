@@ -30,6 +30,7 @@
     "mobile/speech.py",
     "mobile/speech_host.py",
     "mobile/speech_view.py",
+    "mobile/markdown_speech.py",
     "mobile/text_reader.py",
     "mobile/typography.py",
     "mutations.py",

@@ -1,4 +1,4 @@
-"""Mobile Books and Comics catalogue; readers own their own presentation."""
+"""Find Books and Comics libraries in device storage and collection roots for the reading catalogue."""
 
 # AUTHORSHIP INFORMATION
 
@@ -134,7 +134,3 @@ def discover_libraries(root, jobs, client=None, crypt_remotes=()):
             failures += 1
     return records, failures
 
-
-# Compatibility export; discovery remains owned by the storage host.
-
-from features.books.mobile.library.catalog import LibraryCatalog as LibraryCatalog

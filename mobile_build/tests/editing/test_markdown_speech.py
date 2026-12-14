@@ -47,7 +47,7 @@ class MarkdownSpeechTests(unittest.TestCase):
 
     def test_source_failure_is_visible_and_word_highlights_are_cleared(self):
         import toga
-        from mobile.markdown_speech import MarkdownSpeech
+        from features.books.mobile.markdown_speech import MarkdownSpeech
 
         async def exercise():
             web = toga.WebView()

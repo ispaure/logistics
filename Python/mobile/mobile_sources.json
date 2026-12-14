@@ -137,7 +137,6 @@
     "locations.py",
     "magnifier.py",
     "managed_documents.py",
-    "markdown_speech.py",
     "native/__init__.py",
     "native/android_clipboard.py",
     "native/android_inline_html.py",

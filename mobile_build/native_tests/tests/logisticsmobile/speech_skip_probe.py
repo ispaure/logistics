@@ -23,7 +23,7 @@ from features.books.locations import ChapterText, utf16_length
 from features.books.mobile.presentation import chapter_view
 from features.books.mobile.speech_view import ReadAloudPanel
 from mobile.app import LogisticsMobile
-from mobile.markdown_speech import MarkdownSpeech
+from features.books.mobile.markdown_speech import MarkdownSpeech
 from .speech_controls_probe import SilentEngine
 from .fixtures import capture_window
 

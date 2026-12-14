@@ -14,8 +14,7 @@ from weakref import WeakSet
 
 from commonUtils.formats.markdown.speech import RenderedRun, prepare_rendered
 
-from features.books.mobile.speech_view import ReadAloudPanel
-from .control_icons import icon_button
+from .speech_view import ReadAloudPanel
 
 
 SOURCE_SCRIPT = r'''
@@ -160,7 +159,7 @@ class MarkdownSpeech:
         self.panel = None
         self.highlight_active = False
         self.prepared = self.view_key = None
-        self.button = icon_button('speaker', 'Read aloud', on_press=self.show)
+        self.button = app.speech_presentation.icon_button('speaker', 'Read aloud', on_press=self.show)
         if not hasattr(app, '_markdown_speech'):
             app._markdown_speech = WeakSet()
         app._markdown_speech.add(self)
