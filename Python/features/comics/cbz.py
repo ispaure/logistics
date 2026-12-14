@@ -16,12 +16,11 @@ __status__ = 'Production'
 # IMPORTS
 
 from pathlib import Path
-from typing import *
+from typing import Callable, List, Union
 from commonUtils.filesystem import files as fileUtils, directories as dirUtils
-from commonUtils.runtime.diagnostics import *
+from commonUtils.runtime.diagnostics import Severity, log
 from features.images import processing as imageUtils
 import os
-import zipfile
 from commonUtils.filesystem.storage import temporary_directory, temporary_workspace
 from PIL import Image
 from commonUtils.formats import zipType

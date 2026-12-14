@@ -14,10 +14,10 @@ from pathlib import Path
 from commonUtils.integrations import applications as appUtils
 from commonUtils.configuration import legacy as configUtils
 from commonUtils.filesystem import directories as dirUtils, files as fileUtils
-from commonUtils.runtime.diagnostics import *
+from commonUtils.runtime.diagnostics import Severity, log
 from commonUtils.formats import txtType
 from commonUtils.integrations.web import open_url
-from commonUtils.runtime.platform import *
+from commonUtils.runtime.platform import OS, get_os
 
 
 class MinecraftServerType(Enum):
