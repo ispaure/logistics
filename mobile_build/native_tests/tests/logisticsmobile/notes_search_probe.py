@@ -19,7 +19,7 @@ import traceback
 from commonUtils.runtime.resources.local import LocalFiles
 from commonUtils.runtime.resources.provider import ResourceCapabilities
 from commonUtils.testing.stages import TestStage
-from mobile.obsidian import open_vault
+from mobile.notes_library_host import open_vault
 from .chat_settings_probe import ChatSettingsProbe
 from .fixtures import capture_window
 from .notes_tree_helpers import activate_entry, native_row_control, row_paths

@@ -631,7 +631,6 @@
         ],
         "mobile": [
           "test_notes_library*.py",
-          "test_obsidian.py",
           "test_markdown_library_workflow.py",
           "test_mobile_features.py"
         ]

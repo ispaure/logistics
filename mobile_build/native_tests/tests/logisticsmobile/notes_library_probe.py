@@ -20,7 +20,7 @@ from unittest.mock import AsyncMock, patch
 from commonUtils.testing.stages import TestStage
 from commonUtils.runtime.resources.local import LocalFiles
 from mobile.app import LogisticsMobile
-from mobile.obsidian import open_vault
+from mobile.notes_library_host import open_vault
 from features.notes_library.notes import NotesLibrary
 from . import start_native_check
 from .fixtures import capture_window

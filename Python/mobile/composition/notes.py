@@ -51,7 +51,7 @@ def notes_host(app):
     from features.notes_library.notes import MAX_NOTE, MAX_RENDERED_HTML, MAX_IMAGE_HTML
     from services.documents.mobile_notebooks import notes_editor
     from services.documents.mobile_storage import NotesDocumentAccess
-    from .. import obsidian
+    from .. import notes_library_host
     from ..action_menu import FeatureCommands, file_command_groups
     from ..appearance import accessible_name, batch_surfaces, list_button
     from ..audio_output import for_app
@@ -74,7 +74,7 @@ def notes_host(app):
     )
 
     def preview(text, **kwargs):
-        return obsidian.markdown_preview(
+        return notes_library_host.markdown_preview(
             text,
             int(app.preferences.values['markdown_font_size']),
             local_links=True,
@@ -181,7 +181,7 @@ def notes_host(app):
         destination_panel=FolderDestinationPanel,
         view_current=lambda view: contains(app.body, view),
         show_error=partial(_show_error, app),
-        remember_document=lambda owner: obsidian.remember_note(app, owner),
+        remember_document=lambda owner: notes_library_host.remember_note(app, owner),
         open_resource=partial(_open_resource, app),
         open_external=partial(open_external_source, app),
         relocate_references=lambda provider, source, destination: relocate(

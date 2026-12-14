@@ -21,7 +21,7 @@ from unittest.mock import patch
 from commonUtils.runtime.resources.local import LocalFiles
 from commonUtils.testing.stages import TestStage
 from features.rclone.localcrypt.mobile.resources import CryptFiles
-from mobile.obsidian import open_vault
+from mobile.notes_library_host import open_vault
 from mobile import appearance
 from .document_workspace_probe import DocumentWorkspaceProbe
 

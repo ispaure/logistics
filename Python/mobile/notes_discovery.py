@@ -156,7 +156,7 @@ async def _open_library(request, library, status):
         provider = await _acquire_provider(library.open_provider)
         if not request.is_current():
             return
-        from .obsidian import open_vault
+        from .notes_library_host import open_vault
         await open_vault(request.app, provider, library.root, 'documents')
     except (OSError, ValueError) as error:
         status.text = str(error)[:160]

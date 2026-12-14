@@ -178,7 +178,7 @@ class NotesInteractionChecks:
 
     async def check_private_copies(self, report):
         from features.rclone.localcrypt.mobile.resources import CryptFiles
-        from mobile.obsidian import open_vault
+        from mobile.notes_library_host import open_vault
         self.show_cloud(present=False)
         restoring = getattr(self, 'cloud_restore_task', None)
         if restoring is not None:

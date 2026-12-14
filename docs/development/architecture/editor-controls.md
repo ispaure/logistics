@@ -233,4 +233,4 @@ and drop any fill or border the page gave those rows.
 - `mobile_build/tests/native/test_document_area.py` covers which routes reach the
   display edge and the insets their surfaces receive.
 - The Notes Library row placement is covered by `test_notes_library_tabs.py`
-  (desktop), `test_obsidian.py` and `test_notes_library_graph_mobile.py` (mobile).
+  (desktop), `test_notes_library_host.py` and `test_notes_library_graph_mobile.py` (mobile).

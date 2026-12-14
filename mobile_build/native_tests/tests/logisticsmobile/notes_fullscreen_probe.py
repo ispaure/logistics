@@ -20,7 +20,7 @@ from unittest.mock import AsyncMock, patch
 from threading import Event
 from commonUtils.runtime.resources.local import LocalFiles
 from mobile.app import LogisticsMobile
-from mobile.obsidian import open_vault
+from mobile.notes_library_host import open_vault
 from . import start_native_check
 from .rotation_checks import rotate, pose_snapshot
 from .fixtures import capture_window

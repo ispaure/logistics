@@ -1,4 +1,4 @@
-"""Host routing and compatibility constructor for feature-owned Notes Libraries."""
+"""Mobile host routing for feature-owned Notes Libraries: discovery, opening and the host-wired browser."""
 
 # AUTHORSHIP INFORMATION
 

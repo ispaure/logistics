@@ -585,7 +585,7 @@ class AndroidBackTests(unittest.TestCase):
 
     def test_notes_library_back_closes_browse_then_retraces_links(self):
         from commonUtils.runtime.resources.local import LocalFiles
-        from mobile.obsidian import open_vault
+        from mobile.notes_library_host import open_vault
         app = self.app
         vault = app.private_root / 'Vault'
         vault.mkdir()

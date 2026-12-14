@@ -54,7 +54,7 @@ class NotesLibraryTests(unittest.TestCase):
     run_async = fixtures.run_async
 
     def test_recent_library_close_returns_to_home_or_documents(self):
-        from mobile.obsidian import open_vault
+        from mobile.notes_library_host import open_vault
 
         async def exercise():
             self.app.show_home()
@@ -141,7 +141,7 @@ class NotesLibraryTests(unittest.TestCase):
         self.assertEqual(visible_colors, {ImageColor.getrgb(FILE_ICON_BLUE)})
 
     def test_search_folder_note_uses_folder_document_icon_and_opens_landing_page(self):
-        from mobile.obsidian import open_vault
+        from mobile.notes_library_host import open_vault
         (self.vault / 'Projects/Projects.md').write_text('# Landing page')
 
         async def exercise():
@@ -167,7 +167,7 @@ class NotesLibraryTests(unittest.TestCase):
 
     def test_retained_native_title_stays_above_commands_and_breadcrumbs(self):
         from dataclasses import replace
-        from mobile.obsidian import open_vault
+        from mobile.notes_library_host import open_vault
         async def exercise():
             owner = await open_vault(self.app, self.provider, 'Vault', 'documents')
             # Apple promotes this toolbar into native navigation. Its retained
@@ -215,7 +215,7 @@ class NotesLibraryTests(unittest.TestCase):
 
     def test_apple_actions_leave_content_and_keep_history_and_edit_handlers(self):
         from dataclasses import replace
-        from mobile.obsidian import open_vault
+        from mobile.notes_library_host import open_vault
         async def exercise():
             owner = await open_vault(self.app, self.provider, 'Vault', 'documents')
             owner.host = replace(owner.host, apple=True)
@@ -241,7 +241,7 @@ class NotesLibraryTests(unittest.TestCase):
 
     def test_cancelled_source_preparation_retires_resource_after_worker_finishes(self):
         from threading import Event
-        from mobile.obsidian import open_vault
+        from mobile.notes_library_host import open_vault
         from features.notes_library.mobile.library_text import LibraryText
         from services.documents.storage import DocumentResource
         entered, finish = Event(), Event()
@@ -275,7 +275,7 @@ class NotesLibraryTests(unittest.TestCase):
         self.run_async(exercise())
 
     def test_reading_renders_callouts_and_preserves_note_source(self):
-        from mobile.obsidian import open_vault
+        from mobile.notes_library_host import open_vault
         path = self.vault / 'Home.md'
         source = b'> [!NOTE] Trail guide\n>\n> ### Directions\n>\n> - Cross the bridge.\n'
         path.write_bytes(source)
@@ -298,7 +298,7 @@ class NotesLibraryTests(unittest.TestCase):
         self.run_async(exercise())
 
     def test_nested_encoded_image_embeds_and_failure_reasons_reach_preview_and_editor(self):
-        from mobile.obsidian import open_vault
+        from mobile.notes_library_host import open_vault
         from commonUtils.tests.formats.test_gif_headers import GIF
         from services.documents.authoring.markdown_editor import editor_blocks
         folder = self.vault / 'Archive/Katia Hair VFX Exploration'
@@ -322,7 +322,7 @@ class NotesLibraryTests(unittest.TestCase):
         self.run_async(exercise())
 
     def test_breadcrumbs_and_underlines_follow_notes_images_and_source_files(self):
-        from mobile.obsidian import open_vault
+        from mobile.notes_library_host import open_vault
         from mobile_build.tests.support.pdf import PNG
         (self.vault / 'Vault.md').write_text('# Library')
         (self.vault / 'Projects/Projects.md').write_text('# Projects')
@@ -388,7 +388,7 @@ class NotesLibraryTests(unittest.TestCase):
 
     def test_read_only_library_keeps_breadcrumbs_without_edit_button(self):
         from dataclasses import replace
-        from mobile.obsidian import open_vault
+        from mobile.notes_library_host import open_vault
         async def exercise():
             with patch('features.notes_library.notes.can_write', return_value=False):
                 owner = await open_vault(self.app, self.provider, 'Vault', 'documents')
@@ -409,7 +409,7 @@ class NotesLibraryTests(unittest.TestCase):
         self.run_async(exercise())
 
     def test_breadcrumb_starts_at_first_folder_below_provider_root(self):
-        from mobile.obsidian import open_vault
+        from mobile.notes_library_host import open_vault
         parent = 'Projects/Long names for the complete project archive/2026 design references'
         directory = self.vault / parent
         directory.mkdir(parents=True)
@@ -429,7 +429,7 @@ class NotesLibraryTests(unittest.TestCase):
         self.run_async(exercise())
 
     def test_images_pdf_and_unknown_files_replace_article_without_leaving_library(self):
-        from mobile.obsidian import open_vault
+        from mobile.notes_library_host import open_vault
         from mobile_build.tests.support.pdf import PDF, PNG, native_pdf
         (self.vault / 'Image.png').write_bytes(PNG)
         (self.vault / 'Document.pdf').write_bytes(PDF)
@@ -460,7 +460,7 @@ class NotesLibraryTests(unittest.TestCase):
         self.run_async(exercise())
 
     def test_switching_to_file_preview_retires_previous_markdown_media(self):
-        from mobile.obsidian import open_vault
+        from mobile.notes_library_host import open_vault
         (self.vault / 'clip.mp4').write_bytes(b'video fixture')
         (self.vault / 'Home.md').write_text('![[clip.mp4]]')
         (self.vault / 'LICENSE').write_text('License')
@@ -482,7 +482,7 @@ class NotesLibraryTests(unittest.TestCase):
 
     def test_switching_document_rejects_pending_pdf_raster(self):
         from threading import Event
-        from mobile.obsidian import open_vault
+        from mobile.notes_library_host import open_vault
         from mobile_build.tests.support.pdf import PDF, PNG, native_pdf
         (self.vault / 'Document.pdf').write_bytes(PDF)
         entered, release = Event(), Event()
@@ -519,7 +519,7 @@ class NotesLibraryTests(unittest.TestCase):
         self.run_async(exercise())
 
     def test_library_markdown_and_source_editing_work_with_text_editor_disabled(self):
-        from mobile.obsidian import open_vault
+        from mobile.notes_library_host import open_vault
         self.app.set_feature_enabled('text_editor', False, refresh=False)
         async def exercise():
             owner = await open_vault(self.app, self.provider, 'Vault', 'documents')
@@ -536,7 +536,7 @@ class NotesLibraryTests(unittest.TestCase):
         self.run_async(exercise())
 
     def test_video_embeds_open_native_fullscreen_from_reading_view(self):
-        from mobile.obsidian import open_vault
+        from mobile.notes_library_host import open_vault
         from services.documents.authoring.markdown_editor import editor_blocks
         (self.vault / 'Media').mkdir()
         (self.vault / 'Media/potato.mp4').write_bytes(b'video fixture')
@@ -609,7 +609,7 @@ class NotesLibraryTests(unittest.TestCase):
 
     def test_switching_notes_cancels_pending_inline_video_before_publication(self):
         from threading import Event
-        from mobile.obsidian import open_vault
+        from mobile.notes_library_host import open_vault
         (self.vault / 'Home.md').write_text('![[clip.mp4]]')
         started, release, finished = Event(), Event(), Event()
         cancellations = []
@@ -646,7 +646,7 @@ class NotesLibraryTests(unittest.TestCase):
 
     def test_play_on_protected_embed_uses_native_player_without_loading_a_web_video(self):
         from unittest.mock import AsyncMock
-        from mobile.obsidian import open_vault
+        from mobile.notes_library_host import open_vault
         (self.vault / 'Home.md').write_text('![[clip.mp4]]')
         (self.vault / 'clip.mp4').write_bytes(b'synthetic video bytes')
 
@@ -669,7 +669,7 @@ class NotesLibraryTests(unittest.TestCase):
 
     def test_android_inline_video_retires_only_the_current_output_on_dom_stop(self):
         from unittest.mock import AsyncMock
-        from mobile.obsidian import open_vault
+        from mobile.notes_library_host import open_vault
         (self.vault / 'Home.md').write_text('![[clip.mp4]]')
 
         async def exercise():
@@ -704,7 +704,7 @@ class NotesLibraryTests(unittest.TestCase):
 
     def test_protection_clears_inline_media_and_invalidates_pending_play_without_polling(self):
         from threading import Event
-        from mobile.obsidian import open_vault
+        from mobile.notes_library_host import open_vault
         (self.vault / 'Home.md').write_text('![[clip.mp4]]')
         started, release = Event(), Event()
         media_url = 'http://127.0.0.1:1234/synthetic/video.mp4'
@@ -752,7 +752,7 @@ class NotesLibraryTests(unittest.TestCase):
         self.run_async(exercise())
 
     def test_miscellaneous_files_are_visible_and_movable_but_dotfiles_are_hidden(self):
-        from mobile.obsidian import open_vault
+        from mobile.notes_library_host import open_vault
         for name in ('clip.mp4', 'archive.bin', 'LICENSE', '.secret'):
             (self.vault / name).write_bytes(b'content')
         async def exercise():
@@ -766,7 +766,7 @@ class NotesLibraryTests(unittest.TestCase):
         self.run_async(exercise())
 
     def test_drag_moves_files_and_folders_and_library_root_is_an_explicit_target(self):
-        from mobile.obsidian import open_vault
+        from mobile.notes_library_host import open_vault
         (self.vault / 'Destination').mkdir()
         async def exercise():
             owner = await open_vault(self.app, self.provider, 'Vault', 'documents')
@@ -805,7 +805,7 @@ class NotesLibraryTests(unittest.TestCase):
         self.run_async(exercise())
 
     def test_android_local_drag_callbacks_keep_paths_out_of_native_payload(self):
-        from mobile.obsidian import open_vault
+        from mobile.notes_library_host import open_vault
         from types import SimpleNamespace
         import sys
         class Native:
@@ -875,7 +875,7 @@ class NotesLibraryTests(unittest.TestCase):
 
 
     def test_favourite_reopens_note_inside_its_library(self):
-        from mobile.obsidian import open_vault
+        from mobile.notes_library_host import open_vault
         from mobile.favourites import reference, catalog, reopen
         async def exercise():
             owner = await open_vault(self.app, self.provider, 'Vault', 'documents')
@@ -895,7 +895,7 @@ class NotesLibraryTests(unittest.TestCase):
         self.run_async(exercise())
 
     def test_system_back_restores_browsing_after_each_document_kind(self):
-        from mobile.obsidian import open_vault
+        from mobile.notes_library_host import open_vault
         from features.notebooks.notebook import Notebook
         (self.vault / 'Code.json').write_text('{}')
         (self.vault / 'Drawing.rmdoc').write_bytes(Notebook.new('Drawing').to_bytes())
@@ -915,7 +915,7 @@ class NotesLibraryTests(unittest.TestCase):
         self.run_async(exercise())
 
     def test_back_to_files_frames_note_opened_without_expanded_folders(self):
-        from mobile.obsidian import open_vault
+        from mobile.notes_library_host import open_vault
         from features.notes_library.mobile import library_tree
         inner = self.vault / 'Deep' / 'Inner'
         inner.mkdir(parents=True)
@@ -949,7 +949,7 @@ class NotesLibraryTests(unittest.TestCase):
 
     def test_notebook_saves_before_navigation_and_keeps_failed_draft(self):
         from unittest.mock import AsyncMock, patch
-        from mobile.obsidian import open_vault
+        from mobile.notes_library_host import open_vault
         from features.notebooks.notebook import Notebook
 
         path = self.vault / 'Drawing.rmdoc'
@@ -997,7 +997,7 @@ class NotesLibraryTests(unittest.TestCase):
     def test_notebook_keeps_canvas_header_and_all_panel_commands_in_library(self):
         from dataclasses import replace
         from unittest.mock import AsyncMock, patch
-        from mobile.obsidian import open_vault
+        from mobile.notes_library_host import open_vault
         from features.notebooks.notebook import Notebook
         path = self.vault / 'Drawing.rmdoc'
         path.write_bytes(Notebook.new('Drawing').to_bytes())
@@ -1059,7 +1059,7 @@ class NotesLibraryTests(unittest.TestCase):
 
     def test_notebook_save_copy_keeps_library_binding_and_unsaved_draft(self):
         from unittest.mock import AsyncMock, patch
-        from mobile.obsidian import open_vault
+        from mobile.notes_library_host import open_vault
         from features.notebooks.notebook import Notebook
         path = self.vault / 'Drawing.rmdoc'
         original = Notebook.new('Drawing').to_bytes()
@@ -1092,7 +1092,7 @@ class NotesLibraryTests(unittest.TestCase):
     def test_json_and_view_scripts_use_embedded_code_input_and_preserve_source_bytes(self):
         from dataclasses import replace
         from unittest.mock import AsyncMock
-        from mobile.obsidian import open_vault
+        from mobile.notes_library_host import open_vault
         from commonUtils.ui.native.code_input import CodeInput
         folder = self.vault / '_Resources/dataview'
         folder.mkdir(parents=True)
@@ -1132,7 +1132,7 @@ class NotesLibraryTests(unittest.TestCase):
 
     def test_data_view_heading_jump_waits_for_generated_content(self):
         from unittest.mock import AsyncMock
-        from mobile.obsidian import open_vault
+        from mobile.notes_library_host import open_vault
         (self.vault / 'Home.md').write_text('```dataviewjs\ndv.header(2, "Generated target");\n```\n')
         async def exercise():
             owner = await open_vault(self.app, self.provider, 'Vault', 'files')
@@ -1151,7 +1151,7 @@ class NotesLibraryTests(unittest.TestCase):
 
     def test_data_view_output_does_not_change_authored_source_and_stale_output_is_discarded(self):
         from unittest.mock import AsyncMock
-        from mobile.obsidian import open_vault
+        from mobile.notes_library_host import open_vault
         source = '# Dashboard\n\n```dataviewjs\nawait dv.view("views/inventory");\n```\n'
         (self.vault / 'Home.md').write_text(source)
         async def exercise():
@@ -1305,7 +1305,7 @@ class NotesLibraryTests(unittest.TestCase):
 
 
     def test_close_and_page_history_are_separate_controls(self):
-        from mobile.obsidian import open_vault
+        from mobile.notes_library_host import open_vault
         from commonUtils.runtime.resources.local import LocalFiles
 
         async def exercise():
@@ -1584,7 +1584,7 @@ class NotesLibraryTests(unittest.TestCase):
         from features.notes_library.notes import MAX_PREVIEW_HTML
         from unittest.mock import AsyncMock
         from types import SimpleNamespace
-        from mobile.obsidian import open_vault
+        from mobile.notes_library_host import open_vault
         class PrivateFiles(LocalFiles):
             private = True
         self.app.cloud_client = SimpleNamespace(generation=1, cancel=lambda: None)
@@ -1592,7 +1592,7 @@ class NotesLibraryTests(unittest.TestCase):
             owner = await open_vault(self.app, PrivateFiles(self.root), 'Vault', 'documents')
             self.assertTrue(await owner.open_note('Vault/Home.md'))
             history = list(owner.history)
-            with patch('mobile.obsidian.markdown_preview', return_value='x' * (MAX_PREVIEW_HTML + 1)), \
+            with patch('mobile.notes_library_host.markdown_preview', return_value='x' * (MAX_PREVIEW_HTML + 1)), \
                     patch.object(self.app.main_window, 'dialog', new=AsyncMock()) as dialog:
                 self.assertFalse(await owner.open_note('Vault/Projects/Plan.MD'))
                 dialog.assert_awaited_once()

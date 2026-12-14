@@ -17,7 +17,7 @@ from types import SimpleNamespace
 from unittest.mock import AsyncMock, patch
 import unittest
 from mobile_build.tests.support import notes as fixtures
-from mobile.obsidian import offer_vault, open_vault
+from mobile.notes_library_host import offer_vault, open_vault
 
 
 class NotesLibraryModeTests(unittest.TestCase):
@@ -180,7 +180,7 @@ class NotesLibraryModeTests(unittest.TestCase):
                 await release.wait()
                 return 'notes'
             with patch.object(self.app.main_window, 'dialog', new=AsyncMock(side_effect=choose)) as dialog, \
-                    patch('mobile.obsidian.open_vault', new=AsyncMock(return_value=object())) as opened:
+                    patch('mobile.notes_library_host.open_vault', new=AsyncMock(return_value=object())) as opened:
                 first = asyncio.create_task(offer_vault(self.app, browser, self.provider, 'Vault', rows))
                 second = None
                 try:

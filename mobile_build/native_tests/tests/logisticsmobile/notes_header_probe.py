@@ -17,7 +17,7 @@ import toga
 
 from commonUtils.testing.stages import TestStage
 from commonUtils.runtime.resources.local import LocalFiles
-from mobile.obsidian import open_vault
+from mobile.notes_library_host import open_vault
 from .notes_drawers_probe import NotesDrawersProbe
 from .fixtures import capture_window
 from .rotation_checks import rotate

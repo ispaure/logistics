@@ -45,7 +45,7 @@ async def open_provider_document(app, provider, path, *, destination=None, fulls
         # Canvas, Better Canvas and base files open in their structured editor,
         # rooted at the nearest Notes Library (or their own folder).
         from features.notes_library.notes import standalone_root
-        from mobile.obsidian import open_vault_note
+        from mobile.notes_library_host import open_vault_note
         return await open_vault_note(app, provider, standalone_root(provider, path), path, destination)
     if document.kind == 'notebook':
         from services.documents.mobile_notebooks import open_notebook

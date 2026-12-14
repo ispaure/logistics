@@ -45,7 +45,7 @@ class BoardTreeTests(unittest.TestCase):
         return path
 
     def test_board_expands_in_files_and_its_notes_open_the_board(self):
-        from mobile.obsidian import open_vault
+        from mobile.notes_library_host import open_vault
         from features.notes_library.mobile import library_tree
         self.board()
 
@@ -87,7 +87,7 @@ class BoardTreeTests(unittest.TestCase):
         self.run_async(exercise())
 
     def test_stored_notebook_opens_in_place_and_saves_into_the_board(self):
-        from mobile.obsidian import open_vault
+        from mobile.notes_library_host import open_vault
         from features.notebooks.notebook import Notebook
         from features.notes_library.better_canvas.package import BoardArchive
         from features.notes_library.better_canvas.members import AttachmentResource

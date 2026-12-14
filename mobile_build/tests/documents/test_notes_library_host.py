@@ -23,7 +23,7 @@ from commonUtils.runtime.resources.local import LocalFiles
 from commonUtils.runtime.resources.selection import ResourceSelection
 from mobile_build.tests.support import notes as fixtures
 from mobile.browser_ui import FileBrowser
-from mobile.obsidian import VaultBrowser, vault_root, open_vault
+from mobile.notes_library_host import VaultBrowser, vault_root, open_vault
 
 
 class ObsidianTests(unittest.TestCase):

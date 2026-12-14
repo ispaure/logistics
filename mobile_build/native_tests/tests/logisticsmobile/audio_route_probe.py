@@ -29,7 +29,7 @@ class AudioRouteProbe(LogisticsMobile):
         from java import dynamic_proxy, jclass
         from features.books.mobile.speech_view import ReadAloudPanel
         from features.video.mobile.player import open_video
-        from mobile.obsidian import open_vault
+        from mobile.notes_library_host import open_vault
 
         report = dict(success=False, cases=[])
         panel = video = notes = looper = None

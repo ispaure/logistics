@@ -15,7 +15,7 @@ TEST_STAGE = TestStage.REGRESSION
 from unittest.mock import AsyncMock, Mock, patch
 import unittest
 from mobile_build.tests.support import notes as fixtures
-from mobile.obsidian import open_vault
+from mobile.notes_library_host import open_vault
 
 
 class MarkdownLibraryWorkflowTests(unittest.TestCase):

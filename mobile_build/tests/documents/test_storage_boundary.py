@@ -24,7 +24,7 @@ from toga_dummy.utils import EventLog
 
 from features.notebooks.notebook import Notebook, MAX_ARCHIVE
 from mobile.app import LogisticsMobile
-from mobile.obsidian import open_vault
+from mobile.notes_library_host import open_vault
 from mobile_build.tests.support.app import create_app
 from mobile_build.tests.support.notebooks import create_notebook, create_storage_notebook_app
 from mobile_build.tests.support.notes import set_up_vault

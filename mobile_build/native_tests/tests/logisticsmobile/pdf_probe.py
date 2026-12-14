@@ -85,7 +85,7 @@ class PDFProbe(LogisticsMobile):
             owner.clear_private_reader()
             assert not reader.pdf.data
             report['memory_cleared'] = True
-            from mobile.obsidian import open_vault
+            from mobile.notes_library_host import open_vault
             from commonUtils.runtime.resources.local import LocalFiles
             root = output / 'vault'
             (root / '.obsidian').mkdir(parents=True, exist_ok=True)

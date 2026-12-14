@@ -22,7 +22,7 @@ from unittest.mock import Mock, patch
 
 from mobile_build.tests.support import notes as fixtures
 from mobile.favourites import catalog, resource_reference
-from mobile.obsidian import open_vault
+from mobile.notes_library_host import open_vault
 from mobile.workspace import Session
 
 TEST_STAGE = TestStage.REGRESSION

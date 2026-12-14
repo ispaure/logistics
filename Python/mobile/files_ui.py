@@ -1042,7 +1042,7 @@ class FilesUI(FileSelectionUI):
                 return await controller(self.app).open(ArchiveItem(provider, path))
             from services.documents.mobile_storage import open_provider_document
             if self.file_browser.search_open and self.file_browser.search.value.strip():
-                from .obsidian import open_search_note
+                from .notes_library_host import open_search_note
                 return await open_search_note(self.app, provider, path,
                     regular=lambda: open_provider_document(self.app, provider, path))
             return await open_provider_document(self.app, provider, path)

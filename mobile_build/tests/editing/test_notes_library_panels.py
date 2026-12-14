@@ -17,7 +17,7 @@ from threading import Event
 import unittest
 from unittest.mock import AsyncMock, patch
 from mobile_build.tests.support import notes as fixtures
-from mobile.obsidian import open_vault
+from mobile.notes_library_host import open_vault
 from features.notes_library import library_files
 
 TEST_STAGE = TestStage.REGRESSION

@@ -140,7 +140,7 @@
     "notes_actions.py",
     "notes_discovery.py",
     "outbound_share.py",
-    "obsidian.py",
+    "notes_library_host.py",
     "page_animation.py",
     "palette.py",
     "pane_layout.py",

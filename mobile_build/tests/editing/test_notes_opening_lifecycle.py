@@ -15,7 +15,7 @@ import unittest
 from unittest.mock import AsyncMock, patch
 
 from commonUtils.testing.stages import TestStage
-from mobile.obsidian import open_vault
+from mobile.notes_library_host import open_vault
 from mobile_build.tests.support import notes as fixtures
 
 TEST_STAGE = TestStage.REGRESSION

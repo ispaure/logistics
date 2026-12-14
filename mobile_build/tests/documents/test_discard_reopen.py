@@ -155,7 +155,7 @@ class LibraryDiscardTests(unittest.TestCase):
     run_async = fixtures.run_async
 
     def test_notes_library_discard_reopens_saved_text_and_code(self):
-        from mobile.obsidian import open_vault
+        from mobile.notes_library_host import open_vault
         async def exercise():
             owner = await open_vault(self.app, self.provider, 'Vault', 'files')
             for suffix in ('txt', 'md', 'json', 'js', 'html'):
