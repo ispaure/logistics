@@ -167,7 +167,7 @@ def edge_document(view):
     """Whether route ``view`` draws its document beneath the bottom system edge."""
     if getattr(view, '_notebook_canvas', None) is not None:
         return True
-    from .reading.reader_edges import embedded_graph
+    from ..reading.reader_edges import embedded_graph
     return embedded_graph(view) is not None or bottom_area(view) is not None
 
 

@@ -33,7 +33,7 @@ def unlocked_ciphers(app):
 
 
 def reference(app, host=None, *, session=None):
-    from ..document_sources import file_source
+    from ..documents.sources import file_source
     if session is None:
         session = getattr(host, 'session', None) if host is not None else app.workspace.sessions.get(app.workspace.active)
     if session is None:
@@ -132,7 +132,7 @@ def favourite_action(app, source, title, opener, cipher, *, validate=lambda: Non
 
 def resource_reference(app, provider, path, *, require_cipher=True):
     from services.documents.mobile_storage import document_source
-    from ..document_sources import file_source
+    from ..documents.sources import file_source
     copies, key = document_source(provider, path)
     source = file_source(app, copies, key, session_only=True)
     if source is None:
@@ -153,7 +153,7 @@ def relocate(app, provider, source, destination=None):
 
 
 def relocate_reference(app, origin, target=None, *, names=None):
-    from ..document_sources import saved_connection
+    from ..documents.sources import saved_connection
     source, cipher = origin
     # Offline single-file copies have a stable record key. Rename their display
     # title without changing that key or replacing a custom favourite label.
@@ -214,17 +214,17 @@ async def reopen(app, row, *, error_title='Open favourite'):
     source, opener = row['source'], row['opener']
     try:
         if source['type'] == 'session':
-            from ..workspace import Session
+            from ..documents.workspace import Session
             session = Session('', source['provider'], source['resource'], opener['kind'], title=row['title'])
             return await app.recent_opener(session)()
         if opener.get('kind') == 'archive':
             from ..composition.archives import reopen_archive
             return await reopen_archive(app, source)
         if opener.get('kind') != 'notes':
-            from ..document_sources import reopen_file
+            from ..documents.sources import reopen_file
             return await reopen_file(app, source, kind=opener.get('kind'))
         if source['type'] == 'local':
-            from ..document_sources import local_document_path
+            from ..documents.sources import local_document_path
             physical = local_document_path(app, source['path'])
             library_root = local_document_path(app, opener['root'])
         current = getattr(app, 'vault_browser', None)
@@ -273,7 +273,7 @@ async def reopen(app, row, *, error_title='Open favourite'):
 
 
 def populate(app, container, *, heading=True, row_font=None, allow_remove=False, limit=None):
-    from ..document_completion import commands, reference_target
+    from ..documents.completion import commands, reference_target
     from ..files.item_commands import native_menu, reference_actions, reference_folder_action
     from .controls import DocumentCardMedia, bind_document_card, card_trailing, source_title
     previews = container._document_card_media = DocumentCardMedia(app) if row_font is not None else None

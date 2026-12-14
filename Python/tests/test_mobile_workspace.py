@@ -18,16 +18,16 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import patch
-from mobile.workspace import Workspace, MAX_SESSIONS
+from mobile.documents.workspace import Workspace, MAX_SESSIONS
 
 
 class WorkspaceTests(unittest.TestCase):
     def test_unchanged_workspace_skips_durable_writes_but_rechecks_disk_and_view_changes(self):
-        from mobile.workspace import atomic_write_json
+        from mobile.documents.workspace import atomic_write_json
         with TemporaryDirectory() as directory:
             workspace = Workspace(Path(directory))
             session = workspace.open('managed-text', 'a' * 32, 'text')
-            with patch('mobile.workspace.atomic_write_json', wraps=atomic_write_json) as write:
+            with patch('mobile.documents.workspace.atomic_write_json', wraps=atomic_write_json) as write:
                 workspace.save()
                 workspace.save()
                 self.assertEqual(write.call_count, 1)
@@ -51,7 +51,7 @@ class WorkspaceTests(unittest.TestCase):
                 self.assertEqual(write.call_count, 4)
 
     def test_external_same_size_edit_is_detected_with_unchanged_metadata(self):
-        from mobile.workspace import atomic_write_json
+        from mobile.documents.workspace import atomic_write_json
         with TemporaryDirectory() as directory:
             workspace = Workspace(Path(directory))
             session = workspace.open('managed-text', 'a' * 32, 'text')
@@ -65,7 +65,7 @@ class WorkspaceTests(unittest.TestCase):
             workspace.path.write_bytes(changed)
             # Windows can cache unchanged timestamps across a rapid same-size edit.
             with patch.object(workspace, '_storage_revision', return_value=revision), \
-                    patch('mobile.workspace.atomic_write_json', wraps=atomic_write_json) as write:
+                    patch('mobile.documents.workspace.atomic_write_json', wraps=atomic_write_json) as write:
                 workspace.save()
                 self.assertEqual(write.call_count, 1)
             self.assertEqual(workspace.path.read_bytes(), original)
@@ -114,7 +114,7 @@ class WorkspaceTests(unittest.TestCase):
             self.assertFalse(workspace.accepts(token))
 
     def test_oversized_restore_is_rejected_even_when_size_metadata_is_stale(self):
-        from mobile.workspace import MAX_MANIFEST
+        from mobile.documents.workspace import MAX_MANIFEST
         with TemporaryDirectory() as directory:
             root = Path(directory)
             initial = Workspace(root)

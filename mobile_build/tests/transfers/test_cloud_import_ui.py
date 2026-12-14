@@ -77,7 +77,7 @@ class AutomaticCredentialImportTests(unittest.TestCase):
 
     def choose(self, *, encrypted):
         selected = self.archive(encrypted=encrypted)
-        with patch('mobile.pickers.pick_document', new=AsyncMock(return_value=selected)) as picker:
+        with patch('mobile.documents.pickers.system_pickers.pick_document', new=AsyncMock(return_value=selected)) as picker:
             self.app.loop.run_until_complete(self.app.cloud_import_entry.on_press())
         return picker
 
@@ -181,7 +181,7 @@ class AutomaticCredentialImportTests(unittest.TestCase):
         self.assertEqual(self.app.routes.screens['settings'][-1][0], 'connections')
 
     def test_cancel_picker_returns_to_packages_without_password_form(self):
-        with patch('mobile.pickers.pick_document', new=AsyncMock(return_value=None)):
+        with patch('mobile.documents.pickers.system_pickers.pick_document', new=AsyncMock(return_value=None)):
             self.app.loop.run_until_complete(self.app.begin_cloud_import())
         self.assertEqual(self.app.routes.screens['settings'][-1][0], 'connections')
         self.assertEqual(self.client.calls, [])
@@ -192,7 +192,7 @@ class AutomaticCredentialImportTests(unittest.TestCase):
         async def choose_then_leave(*args):
             self.app.show_home()
             return LocalDocuments(), source
-        with patch('mobile.pickers.pick_document', new=choose_then_leave):
+        with patch('mobile.documents.pickers.system_pickers.pick_document', new=choose_then_leave):
             self.app.loop.run_until_complete(self.app.begin_cloud_import())
         self.assertEqual(self.app.native_host.state.destination, 'home')
         self.assertEqual(self.client.calls, [])
@@ -201,7 +201,7 @@ class AutomaticCredentialImportTests(unittest.TestCase):
     def test_invalid_file_reports_error_without_password_or_storage_prompt(self):
         source = self.root / 'invalid.zip'
         source.write_bytes(b'not a zip')
-        with patch('mobile.pickers.pick_document', new=AsyncMock(return_value=(LocalDocuments(), source))):
+        with patch('mobile.documents.pickers.system_pickers.pick_document', new=AsyncMock(return_value=(LocalDocuments(), source))):
             self.app.loop.run_until_complete(self.app.begin_cloud_import())
         self.assertIn('valid credential ZIP', self.app.cloud_import_message.text.replace('\n', ' '))
         self.assertEqual(self.app.routes.screens['settings'][-1][0], 'import-credentials')
@@ -243,7 +243,7 @@ class AutomaticCredentialImportTests(unittest.TestCase):
             self.assertEqual(self.app.cloud_import_message.text, message)
             stages[0].close.assert_called_once()
 
-        with patch('mobile.pickers.pick_document', new=AsyncMock(return_value=self.archive(encrypted=False))), \
+        with patch('mobile.documents.pickers.system_pickers.pick_document', new=AsyncMock(return_value=self.archive(encrypted=False))), \
                 patch.object(NativeCredentials, 'prepare', prepare_then_wait):
             self.app.loop.run_until_complete(exercise())
 
@@ -366,7 +366,7 @@ class AutomaticCredentialImportTests(unittest.TestCase):
 
                 self.app.show_cloud_connections()
                 picker = AsyncMock(return_value=self.archive(encrypted=False))
-                with patch('mobile.pickers.pick_document', new=picker), \
+                with patch('mobile.documents.pickers.system_pickers.pick_document', new=picker), \
                         patch.object(self.client, 'crypt_remotes', side_effect=crypt_remotes), \
                         patch.object(owner.credential_workflow, 'remember_loaded_packages') as remember:
                     self.app.loop.run_until_complete(exercise())
@@ -384,7 +384,7 @@ class AutomaticCredentialImportTests(unittest.TestCase):
                 await release.wait()
                 raise OSError('late picker failure')
 
-            with patch('mobile.pickers.pick_document', new=picker):
+            with patch('mobile.documents.pickers.system_pickers.pick_document', new=picker):
                 task = app.cloud_import_entry.on_press()
                 try:
                     await asyncio.wait_for(started.wait(), 2)
@@ -431,7 +431,7 @@ class AutomaticCredentialImportTests(unittest.TestCase):
 
         picker = AsyncMock(return_value=self.archive(encrypted=False))
         with patch.object(folder, 'existing_crypt_locations', side_effect=discover), \
-                patch('mobile.pickers.pick_document', new=picker):
+                patch('mobile.documents.pickers.system_pickers.pick_document', new=picker):
             self.app.loop.run_until_complete(exercise())
 
     def trim_import(self, route):
@@ -491,13 +491,13 @@ class CredentialImportUITests(unittest.TestCase):
                 app.show_cloud()
                 self.assertEqual(app.cloud_import.text, 'Unlock')
                 self.assertFalse(app.cloud_import.enabled)
-                with patch('mobile.pickers.pick_document', new=AsyncMock()) as no_picker:
+                with patch('mobile.documents.pickers.system_pickers.pick_document', new=AsyncMock()) as no_picker:
                     app.loop.run_until_complete(app.import_cloud_package(app.cloud_password))
                     no_picker.assert_not_awaited()
                 source = Path(directory) / 'example.zip'
                 source.write_bytes(b'encrypted fixture bytes')
                 picker = AsyncMock(return_value=(LocalDocuments(), source))
-                with patch('mobile.pickers.pick_document', new=picker):
+                with patch('mobile.documents.pickers.system_pickers.pick_document', new=picker):
                     app.loop.run_until_complete(app.choose_cloud_package())
                     self.assertEqual(app.cloud_client.calls, [])
                     self.assertIn('example.zip', app.cloud_selected_zip.text)
@@ -531,7 +531,7 @@ class CredentialImportUITests(unittest.TestCase):
                 app.cloud_client = Client()
                 app.show_cloud()
                 app.cloud_remote.items = ['Existing']
-                with patch('mobile.pickers.pick_document', new=AsyncMock(return_value=None)):
+                with patch('mobile.documents.pickers.system_pickers.pick_document', new=AsyncMock(return_value=None)):
                     app.loop.run_until_complete(app.choose_cloud_package())
                 self.assertEqual(app.cloud_remote.value, 'Existing')
                 self.assertFalse(app.cloud_import.enabled)

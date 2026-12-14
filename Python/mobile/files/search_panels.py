@@ -346,7 +346,7 @@ class DocumentSearchView:
     def publish(self, hits, failures, *, finished=True, checked_localcrypt_cache=False):
         from ..ui.appearance import list_button
         from .browser import entry_icon, wrapped_filename
-        from ..document_completion import reference_target
+        from ..documents.completion import reference_target
         from .item_commands import native_menu, reference_actions
         from ..hubs.controls import append_document_group_rows, bind_document_card, document_group, empty_document_row
         from ..ui.metrics import WRAPPED_FILENAME_ROW_HEIGHT

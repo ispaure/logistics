@@ -29,7 +29,7 @@ from zipfile import ZipFile
 import zlib
 
 from mobile.app import LogisticsMobile
-from mobile.document_sources import reopen_file
+from mobile.documents.sources import reopen_file
 from services.documents.locations import collection_path
 from services.documents.mobile_storage import open_provider_document
 from . import start_native_check

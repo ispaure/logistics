@@ -28,7 +28,7 @@ HOME_LIBRARY_SHORTCUTS = (
 def _home_state(hub, overview):
     """Compare visible content, excluding credential badges refreshed in place."""
     from copy import deepcopy
-    from ..document_sources import session_source
+    from ..documents.sources import session_source
     rows = [(session.id, session.identity, session.id in hub.workspace.sessions,
              summary[0], summary[1], tuple(summary[2]),
              deepcopy(session_source(hub.app, session))) for session, summary in overview]
@@ -56,7 +56,7 @@ class HomeScreen:
         self.app._home_status_row = toga.Box(style=Pack(direction=ROW, align_items=CENTER))
         self.home_continue = None
         self.home_content = box
-        from ..document_choices import available_choices
+        from ..documents.choices import available_choices
         primary = ()
         if available_choices(self.app):
             creator = icon_button('compose', 'New document', on_press=self.new_hub_document)

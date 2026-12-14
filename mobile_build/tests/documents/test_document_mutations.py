@@ -24,7 +24,7 @@ from commonUtils.runtime.resources.local import LocalFiles
 from features.text_editor.resources import LocalTextCopies
 from mobile.app import LogisticsMobile
 from mobile.files.operations import FileDestination, FileOperationRequest, retiring_work
-from mobile.document_mutations import prepare_document_mutation
+from mobile.documents.mutations import prepare_document_mutation
 from services.documents.progress import open_progress, ProgressStatus
 
 
@@ -349,7 +349,7 @@ class DocumentMutationTests(unittest.TestCase):
         self.run_async(picker.complete_destination())
         self.assertIs(owner, self.app.private_sessions.controllers[owner.session.id])
         self.assertEqual(owner.crypt_text.value, 'Picker draft')
-        from mobile.document_sources import folder_location
+        from mobile.documents.sources import folder_location
         location = folder_location(self.app, owner.session)
         self.assertIs(location['provider'], self.destination)
         self.assertEqual(location['key'], 'first.txt')

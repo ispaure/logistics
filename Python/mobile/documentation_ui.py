@@ -88,7 +88,7 @@ class DocumentationReader(MarkdownWikiView):
             local_image_source(path, root if path.is_relative_to(root) else path.parent))
         super().__init__(*args, **kwargs)
         # The guide page is a document like any other: it reaches the display edge.
-        from .document_area import document_area
+        from .documents.area import document_area
         document_area(self.article)
         from .font_scaling import bind
         bind(app, self.web, 'markdown', web=True)
@@ -105,7 +105,7 @@ class DocumentationReader(MarkdownWikiView):
             button._toolbar_group = 'page-history'
             button._toolbar_priority = True
         self.navigation.add(self.speech.button)
-        from .workspace_navigation import menu_button
+        from .documents.workspace_navigation import menu_button
         from .ui.control_icons import icon_button
         self.reader_menu = menu_button(self.toggle_browse, label='Browse documentation')
         self.reader_actions_button = icon_button('more', 'Documentation actions')

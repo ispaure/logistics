@@ -19,7 +19,7 @@ from unittest.mock import patch
 
 from commonUtils.runtime.resources.local import LocalFiles
 from commonUtils.testing.stages import TestStage
-from mobile.document_sources import _reopen_file
+from mobile.documents.sources import _reopen_file
 from mobile_build.native_tests.tests.logisticsmobile.fixtures import make_books
 from mobile_build.tests.support.app import mobile_app
 from mobile_build.tests.support.pdf import PDF, native_pdf
@@ -107,7 +107,7 @@ class MobileProviderCheckpointTests(TestCase):
             app.loop.run_until_complete(exercise())
 
     def test_reopening_marked_documents_resumes_the_saved_place_and_completion(self):
-        from mobile.document_completion import mark, percentage, reference_target
+        from mobile.documents.completion import mark, percentage, reference_target
 
         with mobile_app(root=self.root) as app, patch('features.pdf.document.PDFDocument.open', native_pdf):
             app.preferences.save(comic_layout='single')

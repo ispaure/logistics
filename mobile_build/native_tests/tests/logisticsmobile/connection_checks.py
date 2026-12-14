@@ -32,7 +32,7 @@ async def exercise_connections(app, fixtures, background_comic, passed):
     # explicitly so its imported credentials receive the required resume gate.
     app.cloud_remember.value = False
     assert app.cloud_import.text == 'Unlock' and not app.cloud_import.enabled
-    with patch('mobile.pickers.pick_document', new=AsyncMock(return_value=(LocalDocuments(), credentials))):
+    with patch('mobile.documents.pickers.system_pickers.pick_document', new=AsyncMock(return_value=(LocalDocuments(), credentials))):
         await app.choose_cloud_package()
         assert app.cloud_import.enabled and 'credentials.zip' in app.cloud_selected_zip.text
         app.cloud_password.value = 'synthetic-fixture-password'
@@ -69,7 +69,7 @@ async def exercise_connections(app, fixtures, background_comic, passed):
     vault = ProtectedVault.for_app(app)
     app.cloud_client.vault = vault
     app.cloud_remember.value = True
-    with patch('mobile.pickers.pick_document', new=AsyncMock(return_value=(LocalDocuments(), credentials))):
+    with patch('mobile.documents.pickers.system_pickers.pick_document', new=AsyncMock(return_value=(LocalDocuments(), credentials))):
         await app.choose_cloud_package()
         app.cloud_password.value = 'synthetic-fixture-password'
         await app.import_cloud_package()
@@ -84,7 +84,7 @@ async def exercise_connections(app, fixtures, background_comic, passed):
     assert 'credentials.zip' in app.cloud_package.text
     # A session-only unlock must leave the saved ciphertext untouched.
     app.cloud_remember.value = False
-    with patch('mobile.pickers.pick_document', new=AsyncMock(return_value=(LocalDocuments(), credentials))):
+    with patch('mobile.documents.pickers.system_pickers.pick_document', new=AsyncMock(return_value=(LocalDocuments(), credentials))):
         await app.choose_cloud_package()
         app.cloud_password.value = 'synthetic-fixture-password'
         await app.import_cloud_package()

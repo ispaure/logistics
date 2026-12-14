@@ -219,7 +219,7 @@ class DocumentCardMedia:
         return self.app.active_host and not self.cancelled.is_set()
 
     async def _load_progress(self):
-        from ..document_completion import load_percentage
+        from ..documents.completion import load_percentage
         while self.pending_progress and self.active():
             badge = next(iter(self.pending_progress))
             target = self.pending_progress.pop(badge)

@@ -18,9 +18,9 @@ from types import SimpleNamespace
 from unittest import IsolatedAsyncioTestCase, TestCase
 from unittest.mock import AsyncMock, Mock
 
-from mobile.document_sources import file_source, source_icons, reopen_file
+from mobile.documents.sources import file_source, source_icons, reopen_file
 from mobile.hubs.recent_documents import RecentDocuments
-from mobile.workspace import Session
+from mobile.documents.workspace import Session
 
 
 class DocumentSourceTests(TestCase):
@@ -167,7 +167,7 @@ class ReopenSourceTests(IsolatedAsyncioTestCase):
             self.addCleanup(_shared_local_roots.pop, private, None)
             app = SimpleNamespace(private_root=private, require_document_feature=Mock(return_value=True), show_cloud=Mock(), open_crypt=AsyncMock(return_value=True))
             old = '/var/mobile/Containers/Data/Application/OLD-CONTAINER/Documents/Welcome to Local.txt'
-            from mobile.document_sources import local_reference_available
+            from mobile.documents.sources import local_reference_available
             self.assertTrue(local_reference_available(app, dict(type='local', path=old)))
             self.assertTrue(local_reference_available(app, dict(type='local', path='/private' + old)))
             self.assertTrue(await reopen_file(app, dict(type='local', path=old)))
@@ -177,7 +177,7 @@ class ReopenSourceTests(IsolatedAsyncioTestCase):
 
     async def test_missing_unrelated_path_is_not_retargeted_to_ios_documents(self):
         from services.documents.locations import use_shared_local, _shared_local_roots
-        from mobile.document_sources import local_document_path
+        from mobile.documents.sources import local_document_path
         with TemporaryDirectory() as directory:
             private = Path(directory) / 'private'
             documents = Path(directory) / 'Documents'

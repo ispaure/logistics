@@ -125,8 +125,8 @@ class WorkspaceNavigationTests(unittest.TestCase):
         with patch.object(type(self.app.routes), 'apple', new_callable=PropertyMock, return_value=True):
             self.navigation.prepare(owner.library_view, 'documents', route='reader:test')
             self.assertNotIn(menu, owner.reader_header.children)
-            with patch('mobile.workspace_navigation.mount_native_menu') as mount, patch(
-                'mobile.workspace_navigation.sync_reader_toolbar'
+            with patch('mobile.documents.workspace_navigation.mount_native_menu') as mount, patch(
+                'mobile.documents.workspace_navigation.sync_reader_toolbar'
             ) as toolbar:
                 self.navigation.render()
                 mount.assert_not_called()
@@ -136,7 +136,7 @@ class WorkspaceNavigationTests(unittest.TestCase):
         import sys
         from types import SimpleNamespace as NS
         from unittest.mock import Mock
-        from mobile.workspace_navigation import WorkspaceFrame
+        from mobile.documents.workspace_navigation import WorkspaceFrame
         frame = object.__new__(WorkspaceFrame)
         nav = NS(leftBarButtonItem='retained-close-and-browse')
         controller = NS(navigationItem=nav)
@@ -148,7 +148,7 @@ class WorkspaceNavigationTests(unittest.TestCase):
         frame.view = lambda: NS(children=[], _native_reader_buttons=lambda: [])
         with patch.dict(sys.modules, {'rubicon.objc': NS(ObjCClass=Mock(), SEL=lambda name: name)}), \
                 patch('mobile.ui.appearance.accessible_name') as label, \
-                patch('mobile.workspace_navigation.mount_native_menu') as mount:
+                patch('mobile.documents.workspace_navigation.mount_native_menu') as mount:
             for opened in (False, True, False):
                 frame.navigation.menu_open['documents'] = opened
                 frame.sync_native_header()
@@ -162,7 +162,7 @@ class WorkspaceNavigationTests(unittest.TestCase):
         app.select_destination('documents')
         app.native_host.activate('documents')
         self.assertEqual(app.native_host.state.destination, 'documents')
-        with patch('mobile.workspace_navigation.sync_reader_toolbar') as toolbar:
+        with patch('mobile.documents.workspace_navigation.sync_reader_toolbar') as toolbar:
             self.navigation.render(destination='files')
         toolbar.assert_called_once_with(app, app.routes.body('files').children[0], 'files')
         self.assertEqual(app.native_host.state.destination, 'documents')
@@ -171,7 +171,7 @@ class WorkspaceNavigationTests(unittest.TestCase):
         import sys
         from types import SimpleNamespace as NS
         from unittest.mock import Mock
-        from mobile.workspace_navigation import WorkspaceFrame
+        from mobile.documents.workspace_navigation import WorkspaceFrame
         frame = object.__new__(WorkspaceFrame)
         controller = NS(navigationItem=NS(leftBarButtonItem=None))
         app = NS(routes=NS(apple=True), main_window=object(),
@@ -181,7 +181,7 @@ class WorkspaceNavigationTests(unittest.TestCase):
         frame.header, frame.menu, frame.compact_toolbar = object(), NS(), None
         frame.view = lambda: NS(children=[])
         with patch.dict(sys.modules, {'rubicon.objc': NS(ObjCClass=Mock(), SEL=lambda name: name)}), \
-                patch('mobile.workspace_navigation.mount_native_menu', return_value=NS()) as mount:
+                patch('mobile.documents.workspace_navigation.mount_native_menu', return_value=NS()) as mount:
             frame.sync_native_header()
         mount.assert_not_called()
         app.native_host.adapter.content_controller.assert_called_once_with('files')
@@ -191,7 +191,7 @@ class WorkspaceNavigationTests(unittest.TestCase):
         import sys
         from types import SimpleNamespace as NS
         from unittest.mock import Mock
-        from mobile.workspace_navigation import sync_reader_toolbar
+        from mobile.documents.workspace_navigation import sync_reader_toolbar
         # Selection callbacks render the incoming tab before state commits.
         reader = Mock(ptr=NS(value=101))
         files = Mock(ptr=NS(value=102))
@@ -219,7 +219,7 @@ class WorkspaceNavigationTests(unittest.TestCase):
         from types import SimpleNamespace as NS
         from unittest.mock import Mock
         import toga
-        from mobile.workspace_navigation import sync_reader_toolbar
+        from mobile.documents.workspace_navigation import sync_reader_toolbar
 
         navigation_item = NS(title='Notebook', titleView=None, prompt=None)
         controller = NS(ptr=NS(value=101), navigationItem=navigation_item)

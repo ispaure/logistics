@@ -14,8 +14,8 @@ from mobile.ui.metrics import BUTTON_HEIGHT, ROW_GAP, SECTION_GAP
 from toga.style import Pack
 from toga.style.pack import COLUMN, ROW, NONE
 
-from .ui.fold_layout import division
-from .ui.layout_participants import participants
+from ...ui.fold_layout import division
+from ...ui.layout_participants import participants
 
 
 def pane_sizes(width, height, fold):
@@ -135,7 +135,7 @@ class CreationFormats:
         self.tabs = toga.Box(style=Pack(direction=COLUMN, height=52, margin_left=12, margin_right=12))
         self.tab_rows = []
         self.label = toga.Label('Format', style=Pack(font_size=13, margin_top=SECTION_GAP, margin_bottom=8))
-        from .ui.appearance import described_button
+        from ...ui.appearance import described_button
         for title, extension in picker.creation_choices:
             def select(widget, label=title, **kwargs):
                 if not picker.cloud_busy:
@@ -154,7 +154,7 @@ class CreationFormats:
         self.update()
 
     def update(self):
-        from .ui.appearance import surface, accessible_name
+        from ...ui.appearance import surface, accessible_name
         title = self.picker.creation_type.value
         extension = dict(self.picker.creation_choices)[title]
         self.summary.text = self.summaries[extension] + ' · .' + extension
@@ -254,7 +254,7 @@ class CreationFormats:
     def expand(self, widget=None, **kwargs):
         if self.picker.cloud_busy:
             return
-        from .ui.keyboard import dismiss_picker_keyboard
+        from ...ui.keyboard import dismiss_picker_keyboard
         dismiss_picker_keyboard(self.picker)
         self.picker.fit_keyboard(False)
 
@@ -361,7 +361,7 @@ class CreationLayout(toga.Box):
                 self._ios_toolbar_replaces_back = True
                 self._ios_toolbar_title = 'Choose a template'
                 if p.visible():
-                    from .ios_toolbar import sync_screen
+                    from ...ios_toolbar import sync_screen
                     sync_screen(p.app, self, p.app.native_host.state.destination)
             return
         sizes = pane_sizes(width, height, division(p, self))
@@ -413,5 +413,5 @@ class CreationLayout(toga.Box):
             self._ios_toolbar_title = lambda: 'New document' if self.paired else (
                 'Name your file' if p.panel is p.name_panel else 'Choose a folder')
             if p.visible():
-                from .ios_toolbar import sync_screen
+                from ...ios_toolbar import sync_screen
                 sync_screen(p.app, self, p.app.native_host.state.destination)

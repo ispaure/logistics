@@ -136,7 +136,7 @@ class RotationLayoutReadinessTests(unittest.IsolatedAsyncioTestCase):
         stack.enter_context(patch.object(rotation_checks.sys,'platform','ios'))
         stack.enter_context(patch('mobile.ios_content_background.preview_edge',return_value=0))
         stack.enter_context(patch('mobile.reading.reader_edges.page_footer',return_value=None))
-        stack.enter_context(patch('mobile.document_location.side_title_reader',return_value=None))
+        stack.enter_context(patch('mobile.documents.location.side_title_reader',return_value=None))
         return stack
 
     async def test_valid_controls_do_not_accept_body_before_async_portrait_resize(self):

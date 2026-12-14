@@ -99,8 +99,8 @@ class WorkflowOwnershipTests(unittest.TestCase):
         copies = object()
 
         async def exercise():
-            with patch('mobile.document_sources.opening_status', return_value=nullcontext()), \
-                    patch('mobile.document_sources.opening_ready', return_value=True), \
+            with patch('mobile.documents.sources.opening_status', return_value=nullcontext()), \
+                    patch('mobile.documents.sources.opening_ready', return_value=True), \
                     patch.object(app.provider_sessions(), 'open', return_value=True) as open_document, \
                     patch.object(app, 'cloud_controller') as cloud:
                 self.assertTrue(await app.open_crypt(copies=copies, key='Note.md'))

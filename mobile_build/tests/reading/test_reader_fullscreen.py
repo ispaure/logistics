@@ -71,7 +71,7 @@ class ReaderFullscreenTests(unittest.TestCase):
             self.assertFalse(chrome.fullscreen(None))
 
     def test_provider_epub_can_restore_controls_without_changing_location(self):
-        from mobile.provider_ui import ProviderUI
+        from mobile.documents.providers.ui import ProviderUI
         restore = toga.Button('Show reading controls')
         frame = ReadingFrame(toga.Box(), [toga.Box(), toga.Box()], restore=restore)
         reader = NS(kind='.epub', book=object(), editable=False)

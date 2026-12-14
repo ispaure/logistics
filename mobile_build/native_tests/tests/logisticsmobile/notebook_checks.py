@@ -41,7 +41,7 @@ async def reopen_renamed_notebook(app, resource):
     """Check the native reader and prompts after a file-backed Recents rename."""
     from threading import Event
     from unittest.mock import AsyncMock, patch
-    from mobile.document_mutations import prepare_document_mutation
+    from mobile.documents.mutations import prepare_document_mutation
     from mobile.files.operations import FileOperationRequest, retiring_work
 
     name = 'Renamed Notebook QA.rmdoc'

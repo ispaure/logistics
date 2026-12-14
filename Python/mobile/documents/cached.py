@@ -108,7 +108,7 @@ def original_text_paths(app):
 def duplicate_source(app, item, text_paths):
     """Recheck bytes; missing originals, saved changes and drafts are retained."""
     from commonUtils.runtime.streams import file_sha256
-    from .document_sources import local_document_path
+    from .sources import local_document_path
     if item['provider'] == 'library':
         store = app.reader_manager().catalog.library_store
         if store.edit_journal(item['id'], create=False).exists():

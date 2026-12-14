@@ -203,7 +203,7 @@ class ProviderProgressLifetimeTests(unittest.IsolatedAsyncioTestCase):
     def test_encrypted_offline_comic_revision_survives_replaced_ciphertext(self):
         from io import BytesIO
         from types import SimpleNamespace
-        from mobile.provider_progress import provider_revision
+        from mobile.documents.providers.progress import provider_revision
         from services.documents.mobile_reading import DocumentReadCapabilities
 
         copies = SimpleNamespace(document_capabilities=DocumentReadCapabilities(True, False, True, True))
@@ -220,7 +220,7 @@ class ProviderProgressLifetimeTests(unittest.IsolatedAsyncioTestCase):
     def progress(self):
         from types import SimpleNamespace as NS
         from unittest.mock import Mock
-        from mobile.provider_progress import ProgressWrites, ProviderProgress
+        from mobile.documents.providers.progress import ProgressWrites, ProviderProgress
         from services.documents.progress import ProgressStatus
 
         owner = NS(active_host=True, crypt_reader=NS(labels=['page'], kind='.txt'),
@@ -327,7 +327,7 @@ class ProviderProgressLifetimeTests(unittest.IsolatedAsyncioTestCase):
         from types import SimpleNamespace as NS
         from threading import Event
         from unittest.mock import Mock
-        from mobile.provider_document import ProviderDocumentSession
+        from mobile.documents.providers.document import ProviderDocumentSession
         progress = self.progress()
         reader = NS(labels=['page'], kind='.pdf', source=NS(close=Mock()), pdf=NS(close=Mock()))
         owner = progress.owner
@@ -372,8 +372,8 @@ class ProviderProgressLifetimeTests(unittest.IsolatedAsyncioTestCase):
     async def test_terminal_admission_fences_reentrant_footer_capture_before_source_close(self):
         from types import SimpleNamespace as NS
         from unittest.mock import Mock
-        from mobile.provider_document import ProviderDocumentSession
-        from mobile.private_sessions import PrivateSessions
+        from mobile.documents.providers.document import ProviderDocumentSession
+        from mobile.documents.providers.private_sessions import PrivateSessions
         progress = self.progress()
         progress.pending = None
         owner = progress.owner

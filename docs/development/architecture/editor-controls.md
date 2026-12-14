@@ -74,7 +74,7 @@ and mobile:
 
 On mobile the rows stack with no slack between them. The title row is 48pt and
 starts at the safe area. On iOS its header has no bottom margin when the
-library's Close sits in it (`_mount_content_title` in `mobile/document_location.py`).
+library's Close sits in it (`_mount_content_title` in `mobile/documents/location.py`).
 The navigation row's buttons are `COMPACT_BUTTON_HEIGHT` (44pt), the same
 height as its breadcrumb (`_fit_breadcrumb_row`). A board's tool row is 44px:
 its coarse-pointer buttons are 42px with 1px of padding above and below. The
@@ -136,7 +136,7 @@ ordinary Box API. The Notes Library article, the source and formatted text
 editor, the Markdown preview and the documentation guide each have one.
 A new document type mounted in an existing area needs no layout code.
 
-The area owns the display-edge rule, in `mobile/document_area.py`:
+The area owns the display-edge rule, in `mobile/documents/area.py`:
 
 - When the area is the bottom of its route, the route reaches the display
   edge, beneath the iOS Home indicator. Every scrolling surface along that edge
@@ -198,8 +198,8 @@ The area owns the display-edge rule, in `mobile/document_area.py`:
 | --- | --- |
 | `services/web_assets/editor_chrome.css` through `editor_chrome_css()` | Web editors inline it, like `smooth_zoom_script()`. Classes: `ec-dock` (flat container), `ec-row` (flat top row), `ec-tray` (flat bottom tray), `ec-group`, `ec-divider`, `ec-spacer`, `ec-float` (floating surface) and `ec-view` (bottom-centre pill that honours the `--edge-*` insets). The row classes set only the look; each page keeps its own layout, spacing and show/hide rules |
 | `services/editor_controls.py` | Portable declarations: `Control(id, label, kind, run, icon, group, shortcut, primary, menu_only, in_menu, visible, enabled, menu)` and `place(controls, touch=, typing=)`, which returns a `Placement` (leading, trailing, overflow, tools, view, navigation, `tools_at`) |
-| `mobile/document_chrome.py:DocumentChrome` | Turns declared document controls into the view's `_reader_close_button`, `_native_reader_buttons` and one ⋯ `FeatureCommands` menu, feeding `workspace_navigation.sync_reader_toolbar`. It keeps buttons per id and rebuilds the menu only when its entries change. `reader_chrome.reader_buttons` passes the bar's measured room (`bar_room`: width and side rail), so buttons that do not fit move to ⋯. A divider falls in ⋯ wherever a control's `group` changes |
-| `services/documents/mobile_views.py:document_area` and `mobile/document_area.py` | Declare a document type's content box; the shell gives every area the [display-edge rule](#document-area) |
+| `mobile/documents/chrome.py:DocumentChrome` | Turns declared document controls into the view's `_reader_close_button`, `_native_reader_buttons` and one ⋯ `FeatureCommands` menu, feeding `workspace_navigation.sync_reader_toolbar`. It keeps buttons per id and rebuilds the menu only when its entries change. `reader_chrome.reader_buttons` passes the bar's measured room (`bar_room`: width and side rail), so buttons that do not fit move to ⋯. A divider falls in ⋯ wherever a control's `group` changes |
+| `services/documents/mobile_views.py:document_area` and `mobile/documents/area.py` | Declare a document type's content box; the shell gives every area the [display-edge rule](#document-area) |
 | `services/documents/ui/commands.py:commands_from` | The same declarations as desktop `Command`s, in their kind's menu |
 | `services/documents/ui/commands.py:fill_command_menu` | Fills a row's ⋯ menu from `Command`s, grouped by separators |
 

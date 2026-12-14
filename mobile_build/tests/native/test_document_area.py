@@ -20,7 +20,7 @@ from unittest.mock import patch
 import toga
 from toga.style import Pack
 
-from mobile import document_area as areas
+from mobile.documents import area as areas
 from mobile.reading.reader_edges import compact_apple_reader
 from services.documents.mobile_views import document_area
 

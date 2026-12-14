@@ -11,19 +11,19 @@ __status__ = "Production"
 
 from services.mobile_prompts import message as prompt_message
 
-from .composition.assembly import composed_workflow
+from ...composition.assembly import composed_workflow
 from features.books.mobile.provider_controller import ProviderBookController
 from features.comics.mobile.provider_controller import ProviderComicController
 
-from .window_owners import DocumentAlreadyOpen, provider_identity, hold_document
+from ..window_owners import DocumentAlreadyOpen, provider_identity, hold_document
 from pathlib import Path
-from mobile.provider_ui import ProviderUI, private_label
-from .reader_host import ReaderHost
+from mobile.documents.providers.ui import ProviderUI, private_label
+from ...reader_host import ReaderHost
 from services.documents import status_text
 from services.documents.mobile_reading import reading_capabilities
 
 MAX_PRIVATE_SESSIONS = 4
-from .reading.reader_memory import PRIVATE_BUFFERS, private_buffer_bytes
+from ...reading.reader_memory import PRIVATE_BUFFERS, private_buffer_bytes
 
 MAX_PRIVATE_BYTES = PRIVATE_BUFFERS
 
@@ -37,7 +37,7 @@ class PrivateController(ReaderHost, ProviderUI):
 
     def __init__(self, manager, session):
         self.manager, self.app, self.session = manager, manager.app, session
-        from .composition.presentation import reading_presentation
+        from ...composition.presentation import reading_presentation
         self.format_services = reading_presentation(self)
         self.provider_document()
         self._crypt_cancel = None
@@ -181,7 +181,7 @@ class PrivateSessions:
         self.controllers = {}
         self.active = None
         self.terminal = False
-        from .privacy.protection import for_app
+        from ...privacy.protection import for_app
         for_app(app).register(self, self.privacy_gates)
 
     def _replacement_observations(self):
@@ -443,7 +443,7 @@ class PrivateSessions:
             progress.schedule(immediate=True)
 
     def suspend(self, *, except_owner=None, keep_active_markdown=False):
-        from .ios_content_background import clear
+        from ...ios_content_background import clear
         clear(self.app)
         for owner in self.controllers.values():
             if owner is except_owner:
@@ -465,7 +465,7 @@ class PrivateSessions:
                 if task is not None:
                     task.cancel()
                     setattr(owner, name, None)
-            from .page_animation import cancel_page_slide
+            from ...page_animation import cancel_page_slide
             cancel_page_slide(getattr(owner, 'crypt_content', None))
             owner.clear_private_preview()
             for name in ('provider_spread', 'provider_epub_view'):
@@ -481,9 +481,9 @@ class PrivateSessions:
                 image.image = None
                 owner.page_suspended = True
             source = getattr(owner.crypt_reader, 'source', None)
-            from .reading.reader_memory import trim_content_cache
+            from ...reading.reader_memory import trim_content_cache
             trim_content_cache(source)
-        from .system.external_display import sync as sync_external
+        from ...system.external_display import sync as sync_external
         sync_external(self.app)
 
     async def open(self, copies, key, *, prepared=None, destination=None, privacy_gate=None, edit=False,
@@ -509,7 +509,7 @@ class PrivateSessions:
         if not self.app.require_document_feature(key, copies=copies):
             return None
         destination = destination or self.app.native_host.state.destination
-        from .files.file_manager import local_read_available, ordinary_local_copies
+        from ...files.file_manager import local_read_available, ordinary_local_copies
         if reading_capabilities(copies).credential_bound and not hasattr(self.app, 'cloud_view'):
             self.app.show_cloud(present=False)
             restore = getattr(self.app, 'cloud_restore_task', None)
@@ -586,7 +586,7 @@ class PrivateSessions:
         previous = self.active
         # A restored list entry is only metadata; release its placeholder slot
         # before claiming the real reader, and restore it automatically on failure.
-        from .document_sources import file_source
+        from ..sources import file_source
         try:
             source = file_source(self.app, copies, key, session_only=True)
         except (OSError, ValueError, AttributeError, KeyError):
@@ -647,7 +647,7 @@ class PrivateSessions:
             if password:
                 from services.session_auth import ResumePassword
                 owner.privacy_gate = ResumePassword(password)
-                from .privacy.protection import for_app
+                from ...privacy.protection import for_app
                 for_app(self.app).changed()
             gate = owner.privacy_gate
             revision = getattr(gate, 'revision', None)
@@ -702,7 +702,7 @@ class PrivateSessions:
         owner.presentation_destination = destination
         owner._independent_operation = independent
         self.controllers[session.id] = owner
-        from .privacy.protection import for_app
+        from ...privacy.protection import for_app
         for_app(self.app).changed()
         return owner
 
@@ -715,7 +715,7 @@ class PrivateSessions:
         session.kind = ('image' if getattr(reader, 'image_document', False) else 'pdf' if reader.kind == '.pdf' else 'epub' if reader.kind == '.epub' else 'comic' if not reader.editable
                         else 'markdown' if reader.kind in {'.md', '.markdown'} else 'text')
         session.title = Path(reader.name).name
-        from .document_sources import file_source
+        from ..sources import file_source
         try:
             session.history_source = file_source(self.app, copies, key) if privacy_gate is None else None
         except (OSError, ValueError, AttributeError, KeyError):
@@ -742,7 +742,7 @@ class PrivateSessions:
     def activate(self, key, *, destination=None):
         destination = destination or self.app.native_host.state.destination
         owner = self.controllers.get(key)
-        from .files.file_manager import ordinary_local_copies
+        from ...files.file_manager import ordinary_local_copies
         local = ordinary_local_copies(getattr(owner, '_crypt_reader_store', None))
         if not self.available(key) or (self.app.cloud_busy and not (local or ((getattr(self.app, 'transfer_busy', False) or getattr(self.app, 'remote_read_busy', False)) and self.offline_owner(owner)))):
             if self.available(key) and reading_capabilities(getattr(owner, '_crypt_reader_store', None)).remote:
@@ -765,7 +765,7 @@ class PrivateSessions:
         owner = self.controllers.get(key)
         if owner is None:
             return False
-        from .files.file_manager import ordinary_local_copies
+        from ...files.file_manager import ordinary_local_copies
         local = (ordinary_local_copies(getattr(owner, '_crypt_reader_store', None))
             or ((getattr(self.app, 'transfer_busy', False) or getattr(self.app, 'remote_read_busy', False)) and self.offline_owner(owner)))
         if not force and ((self.app.cloud_busy and not local) or owner._crypt_cancel is not None or owner.operation_busy):

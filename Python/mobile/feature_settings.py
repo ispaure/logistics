@@ -39,7 +39,7 @@ def set_enabled(app, name, value, *, refresh=True):
                     raise ValueError('Close the video player before turning this feature off.')
             for session in host.workspace.sessions.values():
                 feature = 'notes_library' if getattr(session, 'provider', None) == 'notes-library' else document_feature(session.title, session.kind)
-                from .document_sources import session_source
+                from .documents.sources import session_source
                 source = session_source(host, session) if name == 'rclone' else None
                 if feature in members or (source is not None and source.get('type') != 'local'):
                     raise ValueError(f'Close the open {BY_NAME[name].label} documents before turning this feature off. Your files and settings will be kept.')

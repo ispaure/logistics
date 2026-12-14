@@ -254,7 +254,7 @@ def compact_apple_reader(container, *, notebook=None):
     app = container.content.interface.app
     if app is None:
         return False
-    from ..document_location import side_title_reader
+    from ..documents.location import side_title_reader
     # Title mounting can precede route_changed, while app.body still points at
     # the previous page. Measure this container's content, never that stale route.
     root = container.content.interface
@@ -266,7 +266,7 @@ def compact_apple_reader(container, *, notebook=None):
         if body is None or not body.children:
             return False
         view = body.children[0]
-        from ..document_area import bottom_area
+        from ..documents.area import bottom_area
         if (view._impl.container is not container
                 or (getattr(view, '_notebook_canvas', None) is None and page_footer(view) is None
                     and bottom_area(view) is None)):
@@ -321,7 +321,7 @@ def compact_apple_reader(container, *, notebook=None):
         # Like a notebook, the graph draws beneath the Home indicator and rail.
         extension = home
         changed = graph_canvas_edges(graph, container, edge, window) or changed
-    from ..document_area import edge_document
+    from ..documents.area import edge_document
     if edge_document(view):
         # Every document area at the bottom of its route reaches the display
         # edge; document_area.reserve gives its content the covered height.

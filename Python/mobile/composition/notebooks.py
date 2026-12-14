@@ -17,22 +17,22 @@ def notebook_host(app):
     # Each service imports its owner when called, so the shell modules stay
     # lazy and replaceable through their own module attributes.
     from features.notebooks.mobile.host import NotebookHost
-    from ..window_owners import DocumentAlreadyOpen
+    from ..documents.window_owners import DocumentAlreadyOpen
 
     def refresh_thumbnails():
         from ..files.browser_preview import refresh_notebook_thumbnails
         refresh_notebook_thumbnails(app)
 
     def hold_document(provider, path, *, private):
-        from .. import window_owners
+        from ..documents import window_owners
         return window_owners.hold_document(app, provider, path, private=private)
 
     def max_sessions():
-        from .. import workspace
+        from ..documents import workspace
         return workspace.MAX_SESSIONS
 
     def resource_imports(private_root, **options):
-        from ..resource_imports import ResourceImports
+        from ..documents.resource_imports import ResourceImports
         return ResourceImports(private_root, **options)
 
     def protection_changed():
@@ -44,11 +44,11 @@ def notebook_host(app):
         return LocalFiles(path)
 
     def install_document_location(view, *, copies):
-        from .. import document_location
+        from ..documents import location as document_location
         document_location.install_document_location(view, copies=copies)
 
     def storage_identity(resource):
-        from .. import document_location
+        from ..documents import location as document_location
         return document_location.storage_identity(resource)
 
     def icon_image(name):
@@ -56,19 +56,19 @@ def notebook_host(app):
         return ICONS[name][2]
 
     def workspace_display_path(path):
-        from .. import document_sources
+        from ..documents import sources as document_sources
         return document_sources.workspace_display_path(app, path)
 
     def show_in_folder(session, owner):
-        from .. import document_sources
+        from ..documents import sources as document_sources
         return document_sources.show_in_folder(app, session, owner)
 
     def document_chrome(view, controls, **options):
-        from ..document_chrome import DocumentChrome
+        from ..documents.chrome import DocumentChrome
         return DocumentChrome(view, app, controls, **options)
 
     def sync_reader_toolbar(view):
-        from .. import workspace_navigation
+        from ..documents import workspace_navigation
         workspace_navigation.sync_reader_toolbar(app, view)
 
     return NotebookHost(

@@ -28,7 +28,7 @@ def available_choices(app):
 def creation_filename(name, extension):
     """Validate the visible name against the explicitly selected format."""
     from services.documents.names import document_name
-    from .destination_controls import save_filename
+    from .pickers.destination_controls import save_filename
     extensions = ('.md', '.markdown') if extension == 'md' else ('.' + extension,)
     return document_name(save_filename(name, 'Untitled.' + extension, extensions=extensions))
 

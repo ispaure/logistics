@@ -469,7 +469,7 @@ class ShowInFolderTests(TestCase):
         app.loop.run_until_complete(exercise())
 
     def test_home_import_reveals_file_in_workspaces_and_closes_reader(self):
-        from mobile.document_sources import folder_action, show_in_folder
+        from mobile.documents.sources import folder_action, show_in_folder
         app = self.app
         async def exercise():
             app.show_home()
@@ -515,7 +515,7 @@ class ShowInFolderTests(TestCase):
         app.loop.run_until_complete(exercise())
 
     def test_android_back_reopens_revealed_document_and_folder_button_goes_up(self):
-        from mobile.document_sources import show_in_folder
+        from mobile.documents.sources import show_in_folder
         app = self.app
 
         async def back():
@@ -668,7 +668,7 @@ class ShowInFolderTests(TestCase):
                                  'Local files', 'Folder that was removed', 'browser')
             preview = FolderPreview(app, entry)
             try:
-                with patch('mobile.document_location.show_location') as show:
+                with patch('mobile.documents.location.show_location') as show:
                     preview.browser.location_bar.show_location()
                     await preview.task
                     preview.browser.location_bar.show_location()
@@ -693,7 +693,7 @@ class ShowInFolderTests(TestCase):
     def test_encrypted_reader_closes_and_leaves_the_folder_scope_available(self):
         from features.rclone.localcrypt.mobile.resources import CryptFiles, ManagedCopies
         from mobile_build.tests.support.localcrypt import ReaderClient
-        from mobile.document_sources import show_in_folder
+        from mobile.documents.sources import show_in_folder
         app = self.app
         app.cloud_client = client = ReaderClient()
         provider = CryptFiles(app.private_root / 'LocalCryptFolders', client, 'Secret')
@@ -717,7 +717,7 @@ class ShowInFolderTests(TestCase):
     def test_remote_reader_reveals_original_remote_and_selects_file(self):
         from features.rclone.mobile.remote_readers import RemoteReaders
         from mobile_build.tests.support.readers import RemoteClient
-        from mobile.document_sources import show_in_folder, folder_action
+        from mobile.documents.sources import show_in_folder, folder_action
         app = self.app
         app.cloud_client = client = RemoteClient()
         app.set_loaded_remote_names(['Files'])
@@ -740,7 +740,7 @@ class ShowInFolderTests(TestCase):
     def test_provider_text_reveals_original_and_unbacked_document_has_no_action(self):
         from commonUtils.runtime.resources.local import LocalFiles
         from features.text_editor.resources import LocalTextCopies
-        from mobile.document_sources import folder_action, show_in_folder
+        from mobile.documents.sources import folder_action, show_in_folder
         app = self.app
         async def exercise():
             app.show_home()
@@ -748,13 +748,13 @@ class ShowInFolderTests(TestCase):
             owner = app.private_sessions.active
             owner.crypt_text.value = 'Unsaved provider draft'
             self.assertIn('Show in folder', [label for label, _ in owner.crypt_actions_menu.actions])
-            with patch('mobile.session_workflows.transitions.prompt_choose', AsyncMock(return_value='cancel')) as prompt:
+            with patch('mobile.documents.session_workflows.transitions.prompt_choose', AsyncMock(return_value='cancel')) as prompt:
                 self.assertFalse(await show_in_folder(app, owner.session))
                 prompt.assert_awaited_once()
             self.assertEqual(app.native_host.state.destination, 'home')
             self.assertIn(owner.session.id, app.workspace.sessions)
             self.assertEqual(owner.crypt_text.value, 'Unsaved provider draft')
-            with patch('mobile.session_workflows.transitions.prompt_choose', AsyncMock(return_value='save')) as prompt:
+            with patch('mobile.documents.session_workflows.transitions.prompt_choose', AsyncMock(return_value='save')) as prompt:
                 self.assertTrue(await show_in_folder(app, owner.session))
                 prompt.assert_awaited_once()
             self.assertEqual(app.file_path, 'Projects/Reports')
@@ -767,7 +767,7 @@ class ShowInFolderTests(TestCase):
 
 class SecondarySelectionTests(TestCase):
     def test_secondary_explicit_and_native_pop_clear_only_transient_selection(self):
-        from mobile.adaptive_workspace import AdaptiveWorkspace
+        from mobile.documents.layout.adaptive_workspace import AdaptiveWorkspace
         for native in (False, True):
             with self.subTest(native=native):
                 transient, persistent = toga.Box(), toga.Button('Current chapter')

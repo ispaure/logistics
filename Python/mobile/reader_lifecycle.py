@@ -259,11 +259,11 @@ class ReaderLifecycle:
         return self.workspace.active if self.workspace.active in visible else next(iter(visible), None)
 
     def request_reader_close(self, key):
-        from .session_workflows.transitions import transitions_for
+        from .documents.session_workflows.transitions import transitions_for
         return transitions_for(self).request_reader_close(key)
 
     def keep_reader_editing(self, key):
-        from .session_workflows.transitions import transitions_for
+        from .documents.session_workflows.transitions import transitions_for
         return transitions_for(self).keep_reader_editing(key)
 
     @staticmethod
@@ -272,15 +272,15 @@ class ReaderLifecycle:
                    for name, field in getattr(owner, 'book_metadata_fields', {}).items())
 
     def request_book_close(self, owner):
-        from .session_workflows.transitions import transitions_for
+        from .documents.session_workflows.transitions import transitions_for
         return transitions_for(self).request_book_close(owner)
 
     def document_close_dialog(self, key, title, save, discard):
-        from .session_workflows.transitions import transitions_for
+        from .documents.session_workflows.transitions import transitions_for
         return transitions_for(self).document_close_dialog(key, title, save, discard)
 
     def reader_closed(self, key, *, refresh_roots=False):
-        from .session_workflows.transitions import transitions_for
+        from .documents.session_workflows.transitions import transitions_for
         return transitions_for(self).reader_closed(key, refresh_roots=refresh_roots)
 
 

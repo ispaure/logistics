@@ -220,7 +220,7 @@ def _search_location(app, label, provider, cleanup):
 
 async def reveal_search_hit(app, hit):
     """Reveal a search result using the owning browser and its file actions."""
-    from ..document_sources import show_folder_location
+    from ..documents.sources import show_folder_location
     source = hit['source']
     if source['type'] == 'local':
         return await show_folder_location(app, dict(path=Path(source['path'])))
@@ -236,7 +236,7 @@ async def reveal_search_hit(app, hit):
 
 
 async def open_search_file(app, hit):
-    from ..document_sources import local_document_path, reopen_file
+    from ..documents.sources import local_document_path, reopen_file
     from features.notes_library.mobile.library_sessions import open_search_note
     source = hit['source']
 

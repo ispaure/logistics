@@ -138,7 +138,7 @@ def clear_saved_positions(root, *, mobile=False):
             if len(path.stem) == 64 and all(c in "0123456789abcdef" for c in path.stem):
                 path.unlink()
         if mobile:
-            from mobile.workspace import VIEW_NUMBERS, MAX_MANIFEST
+            from mobile.documents.workspace import VIEW_NUMBERS, MAX_MANIFEST
 
             for workspace in tuple(_workspaces):
                 if workspace.path.is_relative_to(root):

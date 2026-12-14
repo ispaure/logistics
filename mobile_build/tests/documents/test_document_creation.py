@@ -75,7 +75,7 @@ class DocumentCreationTests(unittest.TestCase):
         app.loop.run_until_complete(exercise(True))
 
     def choose(self, name, kind='Plain text (.txt)', *, local=True):
-        with patch.object(self.app.main_window, 'dialog', new=AsyncMock(return_value=dict((label, ext) for label, ext in __import__('mobile.document_choices', fromlist=['CHOICES']).CHOICES)[kind])):
+        with patch.object(self.app.main_window, 'dialog', new=AsyncMock(return_value=dict((label, ext) for label, ext in __import__('mobile.documents.choices', fromlist=['CHOICES']).CHOICES)[kind])):
             self.app.loop.run_until_complete(self.app.choose_document_type())
         picker = self.app.editor_picker()
         form = picker.panel
@@ -125,7 +125,7 @@ class DocumentCreationTests(unittest.TestCase):
             route = app.body
             self.assertTrue(layout.paired)
             self.assertEqual(list(layout.children), [picker.name_panel, layout.gutter, picker.location_panel])
-            with patch('mobile.creation_layout.division', return_value=Division(350, 0, 24, 800)):
+            with patch('mobile.documents.layout.creation.division', return_value=Division(350, 0, 24, 800)):
                 layout.reflow()
                 self.assertEqual(picker.name_panel.style.width, 350)
                 self.assertEqual(layout.gutter.style.width, 24)
@@ -283,7 +283,7 @@ class DocumentCreationTests(unittest.TestCase):
             elif len(calls) == 2:
                 app.cloud_client.generation = 1
             return await original(*args, **kwargs)
-        with patch('mobile.editor_picker.asyncio.to_thread', side_effect=restoring), \
+        with patch('mobile.documents.pickers.editor_picker.asyncio.to_thread', side_effect=restoring), \
                 patch.object(app.main_window, 'dialog', new=AsyncMock(return_value='txt')):
             app.loop.run_until_complete(app.choose_document_type())
             picker = app.editor_picker()
@@ -863,7 +863,7 @@ class DocumentCreationTests(unittest.TestCase):
 
     def test_session_capacity_rejects_creation_before_publishing(self):
         _, picker = self.choose('No capacity')
-        with patch('mobile.workspace.MAX_SESSIONS', 0):
+        with patch('mobile.documents.workspace.MAX_SESSIONS', 0):
             self.app.loop.run_until_complete(picker.confirm_editor_file())
         self.assertIn('Close an open document', ' '.join(picker.save_as_status.value.split()))
         self.assertFalse((self.root / 'LocalFiles/No capacity.txt').exists())

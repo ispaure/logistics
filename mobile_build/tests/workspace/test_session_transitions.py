@@ -19,8 +19,8 @@ from types import SimpleNamespace
 import unittest
 from unittest.mock import Mock, patch
 from uuid import uuid4
-from mobile.workspace import Workspace
-from mobile.session_workflows.transitions import SessionTransitions
+from mobile.documents.workspace import Workspace
+from mobile.documents.session_workflows.transitions import SessionTransitions
 
 
 class SessionTransitionTests(unittest.TestCase):

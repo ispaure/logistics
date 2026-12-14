@@ -252,7 +252,7 @@ class WorkspaceMoveProbe(DocumentWorkspaceProbe):
                 recent, = [session for session, _ in app.recent_items()
                            if session.title == name and session.provider == 'file-reference']
                 reference = recent.source['path']
-                from mobile.document_sources import local_document_path
+                from mobile.documents.sources import local_document_path
                 assert local_document_path(app, reference) == root / destination / prefix / name, reference
                 await app.recent_opener(recent)()
             owner = app.private_sessions.active

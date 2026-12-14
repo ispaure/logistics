@@ -18,7 +18,7 @@ from uuid import uuid4
 
 from services.mobile_prompts import set_window_available
 
-from .window_owners import WindowOwners
+from .documents.window_owners import WindowOwners
 
 
 def is_workspace_scene(role):
@@ -228,7 +228,7 @@ class SceneManager:
                 existing.native_scene.session, userActivity=None, options=options,
                 errorHandler=Block(lambda error: self.failed(origin), None, objc_id))
             return True
-        from .workspace import uuid
+        from .documents.workspace import uuid
         identifier = workspace_id if workspace_id is not None else uuid4().hex
         if not uuid(identifier):
             raise ValueError('Invalid window identity.')
@@ -312,7 +312,7 @@ class SceneManager:
     def _workspace_activity(self, session, options):
         """Resolve activity identity without consuming a pending request."""
         identifier = sha256(str(session.persistentIdentifier).encode()).hexdigest()[:32]
-        from .workspace import uuid
+        from .documents.workspace import uuid
         requested_workspace = False
         workspace_activity = False
         activities = list(options.userActivities.allObjects()) if options.userActivities is not None else []
@@ -641,7 +641,7 @@ class SceneManager:
                 return
             from commonUtils.ui.native.documents import cancel_document_picker
             set_window_available(host.main_window, False)
-            from .pickers import cancel_media_picker
+            from .documents.pickers.system_pickers import cancel_media_picker
             cancel_document_picker(host.main_window)
             cancel_media_picker(host.main_window)
             host.checkpoint()

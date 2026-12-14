@@ -188,7 +188,7 @@ class NotebookHostStorageTests(unittest.TestCase):
 
     def test_show_in_folder_delegates_to_host_and_ignores_retired_views(self):
         panel = create_notebook(self, private=False)
-        with patch('mobile.document_sources.show_in_folder', AsyncMock(return_value=True)) as show:
+        with patch('mobile.documents.sources.show_in_folder', AsyncMock(return_value=True)) as show:
             self.assertTrue(self.app.loop.run_until_complete(show_notebook_in_folder(panel)))
             show.assert_awaited_once_with(self.app, panel.session, panel)
             panel.closed = True

@@ -112,7 +112,7 @@ class HubUI(HomeScreen, DocumentsHub):
                 continue
             if (session.id not in self.workspace.sessions and
                     (session.provider == 'file-reference' or (session.provider == 'notebook' and not session.dirty))):
-                from ..document_sources import local_reference_available
+                from ..documents.sources import local_reference_available
                 if not local_reference_available(self.app, source):
                     continue
             from services.mobile_features import session_enabled
@@ -153,7 +153,7 @@ class HubUI(HomeScreen, DocumentsHub):
                 from features.notebooks.mobile.documents import open_notebook
                 return await open_notebook(self.app, key=session.resource)
             if source is not None:
-                from ..document_sources import reopen_file
+                from ..documents.sources import reopen_file
                 try:
                     if session.kind == 'archive':
                         from ..composition.archives import reopen_archive
@@ -173,8 +173,8 @@ class HubUI(HomeScreen, DocumentsHub):
         return reopen
 
     def document_row_menu(self, session, *, progress_target=None):
-        from ..document_completion import commands
-        from ..document_sources import folder_location, ordinary_browser_location, show_folder_location, show_in_folder
+        from ..documents.completion import commands
+        from ..documents.sources import folder_location, ordinary_browser_location, show_folder_location, show_in_folder
         from ..files.item_commands import native_menu, reference_actions, reference_available, reference_folder_action, row_actions
 
         app = self.app
@@ -239,7 +239,7 @@ class HubUI(HomeScreen, DocumentsHub):
     def recent_row(self, session, summary, *, wrap_name=False, show_source=False, previews=None,
                    featured=False):
         from ..files.browser import middle_filename, wrapped_filename
-        from ..document_completion import session_target
+        from ..documents.completion import session_target
         from .controls import bind_document_card, card_trailing
 
         title, _, details = summary
@@ -254,7 +254,7 @@ class HubUI(HomeScreen, DocumentsHub):
         else:
             middle_filename(name)
         row.document_button = name
-        from ..document_sources import document_preview_source, source_icons
+        from ..documents.sources import document_preview_source, source_icons
         if show_source:
             name.style.height = TOUCH_TARGET
             title_controls = source_title(name, source_icons(self.app, session))
@@ -287,7 +287,7 @@ class HubUI(HomeScreen, DocumentsHub):
         return row
 
     def document_button_icons(self, button, session):
-        from ..document_sources import source_icons
+        from ..documents.sources import source_icons
         icons = source_icons(self.app, session)
         caption = getattr(button, '_source_caption', None)
         if caption is not None:

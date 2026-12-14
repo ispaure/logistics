@@ -25,7 +25,7 @@ import toga
 from commonUtils.runtime.resources.local import LocalFiles
 from features.text_editor.resources import LocalTextCopies
 from mobile.app import LogisticsMobile
-from mobile.document_sources import reopen_file
+from mobile.documents.sources import reopen_file
 
 
 class FileLoadingTests(TestCase):
@@ -43,7 +43,7 @@ class FileLoadingTests(TestCase):
         self.copies = LocalTextCopies(LocalFiles(self.path.parent))
 
     def test_cancelled_or_failed_split_loading_restores_destination_bar(self):
-        from mobile.document_sources import opening_status
+        from mobile.documents.sources import opening_status
         app = self.app
         async def exercise():
             for failure in (ValueError, asyncio.CancelledError):
@@ -76,7 +76,7 @@ class FileLoadingTests(TestCase):
         app.loop.run_until_complete(exercise())
 
     def test_real_byte_counts_switch_from_percentage_to_preparing(self):
-        from mobile.document_sources import opening_status
+        from mobile.documents.sources import opening_status
         from mobile.ui.loading_progress import reading_stream
         self.path.write_bytes(b'x' * (256 * 1024))
         started, release = Event(), Event()
@@ -113,7 +113,7 @@ class FileLoadingTests(TestCase):
         self.app.loop.run_until_complete(exercise())
 
     def test_unknown_size_and_stale_loading_updates_never_show_fake_percent(self):
-        from mobile.document_sources import opening_status
+        from mobile.documents.sources import opening_status
         from mobile.ui.loading_progress import reading_stream
         from io import BytesIO
         async def exercise():
@@ -142,7 +142,7 @@ class FileLoadingTests(TestCase):
             for destination in ('home', 'documents', 'files'):
                 self.app.show_view(toga.Box(), destination=destination, root=True)
                 origin = self.app.body
-                from mobile.document_sources import _reopen_file
+                from mobile.documents.sources import _reopen_file
 
                 async def inspect_panel(app, source):
                     self.assertEqual(app.native_host.state.destination, destination)
@@ -154,7 +154,7 @@ class FileLoadingTests(TestCase):
                     self.assertIsInstance(content.children[2], toga.ProgressBar)
                     return await _reopen_file(app, source)
 
-                with patch('mobile.document_sources._reopen_file', inspect_panel):
+                with patch('mobile.documents.sources._reopen_file', inspect_panel):
                     self.assertTrue(await reopen_file(self.app, dict(type='local', path=str(self.path))))
                 self.assertFalse(any(route.startswith('file-loading:')
                                      for route, *_ in self.app.routes.screens[destination]))

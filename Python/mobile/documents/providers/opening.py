@@ -15,9 +15,9 @@ from pathlib import Path
 from commonUtils.archives.zip_access import ArchivePasswordError
 from commonUtils.runtime.operations import check_cancelled
 from services.documents.mobile_reading import reading_capabilities, close_document_reader
-from .provider_ui import private_label
+from .ui import private_label
 from services.documents import status_text
-from .provider_view import ProviderDocumentView
+from .view import ProviderDocumentView
 from commonUtils.runtime.operations import drain_worker
 
 
@@ -59,7 +59,7 @@ class ProviderDocumentOpening:
         progress = None
         try:
             if prepared is None:
-                from .ui.loading_progress import opening_options
+                from ...ui.loading_progress import opening_options
                 acquisition = asyncio.create_task(asyncio.to_thread(copies.open, key,
                     password=password, cancelled=cancelled.is_set, **opening_options(copies)))
                 reader = await _await_opening_worker(acquisition, cancelled)
@@ -68,7 +68,7 @@ class ProviderDocumentOpening:
                 owner._provider_comic_sharing = owner.format_services.comic_sharing()
                 owner._provider_comic_seam = owner.private_comic_seam()
                 owner._provider_viewport = (max(1, owner.main_window.size.width), max(1, owner.main_window.size.height))
-                from .provider_progress import ProviderProgress
+                from .progress import ProviderProgress
                 def load_progress():
                     progress = ProviderProgress(owner, copies, reader, key)
                     progress.load()
@@ -83,7 +83,7 @@ class ProviderDocumentOpening:
                     asyncio.to_thread(owner.provider_page_content, reader, index), cancelled)
             else:
                 reader, kind, content = prepared
-                from .provider_progress import ProviderProgress
+                from .progress import ProviderProgress
                 progress = await _await_opening_worker(
                     asyncio.to_thread(ProviderProgress, owner, copies, reader, key), cancelled)
                 await _await_opening_worker(asyncio.to_thread(progress.load), cancelled)
@@ -139,8 +139,8 @@ class ProviderDocumentOpening:
         initial_preview_error = None
         if ((not edit or getattr(reader, 'read_only', False)) and reader.editable
                 and reader.kind in {'.md', '.markdown'}):
-            from .ui.markdown_preview import provider_markdown_preview, reader_image_source
-            from .files.file_manager import ordinary_local_copies
+            from ...ui.markdown_preview import provider_markdown_preview, reader_image_source
+            from ...files.file_manager import ordinary_local_copies
             try:
                 initial_preview = await _await_opening_worker(asyncio.to_thread(provider_markdown_preview, content,
                     int(owner.preferences.values['markdown_font_size']), image_source=reader_image_source(copies, reader, video_links=True),

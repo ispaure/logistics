@@ -131,7 +131,7 @@ class ProviderPresentationTests(unittest.TestCase):
         return controller, view, spread
 
     def test_provider_decode_failure_preserves_visible_pixels_and_navigation_commit(self):
-        from mobile.provider_ui import ProviderUI
+        from mobile.documents.providers.ui import ProviderUI
         controller, view, old = self.comic()
         old.prepare_replacement.side_effect = ValueError('Synthetic decoding failure')
         with patch('features.comics.mobile.presentation.SpreadView', Surface), \
@@ -146,7 +146,7 @@ class ProviderPresentationTests(unittest.TestCase):
         begin.assert_not_called()
 
     def test_provider_retired_during_placement_cannot_commit_prepared_spread(self):
-        from mobile.provider_ui import ProviderUI
+        from mobile.documents.providers.ui import ProviderUI
         controller, view, old = self.comic()
         publish = old.prepare_replacement.return_value
         def retire(*args):
@@ -170,7 +170,7 @@ class ProviderPresentationTests(unittest.TestCase):
         from unittest.mock import Mock
         import toga
         from features.books.mobile.typography import DEFAULTS
-        from mobile.provider_presentation import prepare_epub_page
+        from mobile.documents.providers.presentation import prepare_epub_page
         button = toga.Button('Tools')
         panel = SimpleNamespace(text=toga.MultilineTextInput(), tools=SimpleNamespace(
             button=button, widget=toga.Box(children=[button]), panel=toga.Box()),

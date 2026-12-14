@@ -21,7 +21,7 @@ from unittest.mock import Mock, patch
 
 from features.text_editor.resources import TextReader
 from mobile.app import LogisticsMobile
-from mobile.provider_view import ProviderDocumentView, ProviderView
+from mobile.documents.providers.view import ProviderDocumentView, ProviderView
 
 
 class ProviderViewTests(TestCase):
@@ -31,7 +31,7 @@ class ProviderViewTests(TestCase):
         view.crypt_text = Mock()
         view.crypt_text.dispose.side_effect = ValueError('Synthetic cleanup failure')
         view.crypt_image = Mock()
-        with self.assertLogs('mobile.provider_view', level='ERROR'):
+        with self.assertLogs('mobile.documents.providers.view', level='ERROR'):
             view.discard()
         view.discard()
         view.crypt_text.dispose.assert_called_once()

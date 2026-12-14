@@ -25,7 +25,7 @@ from zipfile import ZipFile
 
 from commonUtils.archives.zip_access import validate_members
 from commonUtils.persistence import atomic_write_bytes, atomic_write_json
-from ..private_text_documents import document_name
+from ..documents.private_text import document_name
 from .imported_book_edits import LibraryEdits
 
 from services.documents.limits import MAX_BOOK, MAX_MEMBER
@@ -302,7 +302,7 @@ class LibraryStore(LibraryEdits):
 
     def reading_progress(self, record, reader, app):
         from services.documents.progress import ProgressStatus, open_progress
-        from ..provider_progress import PASSWORD_READER, archive_revision
+        from ..documents.providers.progress import PASSWORD_READER, archive_revision
 
         epub = record['kind'] == 'epub'
         names = reader.spine if epub else reader.pages

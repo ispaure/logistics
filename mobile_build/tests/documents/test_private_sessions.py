@@ -56,7 +56,7 @@ class PrivateSessionTests(unittest.TestCase):
         self.assertEqual(reopened.crypt_text.value, '# Original')
 
     def test_adopted_reader_cannot_publish_history_after_lock_and_reauthorization(self):
-        from mobile.provider_opening import ProviderDocumentOpening
+        from mobile.documents.providers.opening import ProviderDocumentOpening
         from services.session_auth import ResumePassword
         gate = ResumePassword('generated-password')
         filename = 'generated-protected.md'
@@ -174,7 +174,7 @@ class PrivateSessionTests(unittest.TestCase):
             self.assertEqual(present.call_args.kwargs['title'], 'First.md')
 
     def test_unified_recent_matches_local_source_and_keeps_live_unsaved_edits(self):
-        from mobile.document_sources import reopen_file
+        from mobile.documents.sources import reopen_file
         owner = self.open('live-draft.md', b'# Original')
         owner.crypt_text.value = '# Unsaved provider draft'
         source = owner.session.history_source
@@ -182,7 +182,7 @@ class PrivateSessionTests(unittest.TestCase):
         self.assertIs(session, owner.session)
         self.assertIn('Unsaved changes', summary[2])
         self.assertEqual(sum(item is session for item, _ in self.app.recent_items()), 1)
-        with patch('mobile.document_sources.reopen_file', wraps=reopen_file) as reopen:
+        with patch('mobile.documents.sources.reopen_file', wraps=reopen_file) as reopen:
             self.run_async(self.app.recent_opener(session)())
             reopen.assert_not_called()
         self.assertIs(self.app.private_sessions.active, owner)
@@ -416,7 +416,7 @@ class PrivateSessionTests(unittest.TestCase):
         self.assertEqual(a.crypt_text.value, 'retained draft')
         self.assertEqual((self.local / 'A.txt').read_bytes(), b'external')
         (self.local / 'B.txt').write_bytes(b'original')
-        with patch('mobile.private_sessions.MAX_PRIVATE_BYTES', 1), \
+        with patch('mobile.documents.providers.private_sessions.MAX_PRIVATE_BYTES', 1), \
                 patch.object(self.app.main_window, 'dialog', new_callable=AsyncMock) as dialog:
             self.assertFalse(self.run_async(self.app.open_crypt(copies=self.copies, key='B.txt')))
         message = EventLog.performed_actions(dialog.call_args.args[0], 'create InfoDialog')[0]['message']
@@ -455,7 +455,7 @@ class PrivateSessionTests(unittest.TestCase):
         (self.local / 'next.txt').write_text('Next')
         self.app.show_home()
         origin = self.app.body
-        with patch('mobile.workspace.MAX_SESSIONS', 1), \
+        with patch('mobile.documents.workspace.MAX_SESSIONS', 1), \
                 patch.object(self.app.main_window, 'dialog', new_callable=AsyncMock) as dialog:
             self.assertFalse(self.run_async(self.app.open_crypt(copies=self.copies, key='next.txt')))
         self.assertIn('Close an open document', EventLog.performed_actions(dialog.call_args.args[0], 'create InfoDialog')[0]['message'])
@@ -483,7 +483,7 @@ class PrivateSessionTests(unittest.TestCase):
 
     def test_rejected_or_failed_open_retires_only_the_new_owner(self):
         import asyncio
-        from mobile.provider_opening import ProviderDocumentOpening
+        from mobile.documents.providers.opening import ProviderDocumentOpening
         prior = self.open('retained.txt')
         prior.crypt_text.value = 'Retained draft'
         manager = self.app.private_sessions

@@ -497,7 +497,7 @@
     },
     "mobile-storage": {
       "sources": [
-        "Python/mobile/private_sessions.py",
+        "Python/mobile/documents/providers/private_sessions.py",
         "Python/mobile/libraries/imported_books.py",
         "Python/services/documents/locations.py",
         "Python/services/documents/provider_documents.py"

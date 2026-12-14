@@ -19,7 +19,7 @@ import androidx.core.view.WindowInsetsControllerCompat;
 /**
  * Keep Briefcase's edge-to-edge content below the visible toolbar and system bars.
  *
- * <p>A route whose bottom is a document area (mobile/document_area.py) reaches the
+ * <p>A route whose bottom is a document area (mobile/documents/area.py) reaches the
  * display edge instead: Python sets {@link #setDocumentBottom} and pads the
  * document's scrolling surfaces by {@link #bottomInset} so the last line clears
  * the gesture or button bar. Every other route keeps the bottom margin.

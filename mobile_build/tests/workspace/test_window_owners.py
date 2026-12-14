@@ -16,8 +16,8 @@ import asyncio
 import unittest
 from tempfile import TemporaryDirectory
 from types import SimpleNamespace
-from mobile.window_owners import DocumentAlreadyOpen, WindowOwners, hold_document
-from mobile.workspace import Workspace
+from mobile.documents.window_owners import DocumentAlreadyOpen, WindowOwners, hold_document
+from mobile.documents.workspace import Workspace
 from pathlib import Path
 import toga
 from mobile.app import LogisticsMobile
@@ -377,7 +377,7 @@ class WindowOwnerTests(unittest.TestCase):
         import asyncio
         from threading import Event
         from commonUtils.runtime.resources.local import LocalFiles
-        from mobile.document_sources import open_local_document
+        from mobile.documents.sources import open_local_document
         from mobile_build.tests.support.app import mobile_app
         from mobile_build.tests.support.pdf import PNG
         from services.documents.mobile_storage import document_copies
@@ -407,7 +407,7 @@ class WindowOwnerTests(unittest.TestCase):
                 task = asyncio.create_task(app.open_crypt(copies=copies, key='Nested/image.png'))
                 try:
                     self.assertTrue(await asyncio.to_thread(started.wait, 5))
-                    with patch('mobile.private_sessions.prompt_message', new_callable=AsyncMock) as notice:
+                    with patch('mobile.documents.providers.private_sessions.prompt_message', new_callable=AsyncMock) as notice:
                         self.assertFalse(await open_local_document(child, image))
                         notice.assert_awaited_once_with(child.main_window, 'Could not open document',
                             'This document is already open in another Logistics window.')
@@ -427,7 +427,7 @@ class WindowOwnerTests(unittest.TestCase):
                 closing.set_document_busy(True)
                 manager.disconnect(child)
                 try:
-                    with patch('mobile.private_sessions.prompt_message', new_callable=AsyncMock) as notice:
+                    with patch('mobile.documents.providers.private_sessions.prompt_message', new_callable=AsyncMock) as notice:
                         self.assertFalse(await open_local_document(app, image))
                         self.assertEqual(notice.await_args.args[2],
                             'This document is already open in another Logistics window.')
@@ -470,7 +470,7 @@ class WindowOwnerTests(unittest.TestCase):
                 self.assertEqual(browser.browser.location, (label, 'Generated'))
                 self.assertTrue(app.loop.run_until_complete(browser.open_file({'path': 'Generated/note.txt'})))
                 self.assertEqual(child.private_sessions.active.crypt_reader.text, 'Secondary window note')
-                from mobile.document_sources import show_in_folder
+                from mobile.documents.sources import show_in_folder
                 self.assertTrue(app.loop.run_until_complete(show_in_folder(child, child.private_sessions.active.session)))
                 self.assertTrue(browser.browser.selected)
                 self.assertEqual((app.body, app.navigation_generation, app.workspace.active), before)
@@ -558,7 +558,7 @@ class WindowOwnerTests(unittest.TestCase):
     def test_notes_alias_notebook_recovery_and_save_as_use_the_requesting_window(self):
         from commonUtils.runtime.resources.local import LocalFiles
         from features.notebooks.notebook import Notebook
-        from mobile.document_sources import open_local_document
+        from mobile.documents.sources import open_local_document
         from features.notes_library.mobile.library_sessions import open_vault_note
         from mobile_build.tests.support.app import mobile_app
         from features.notebooks.mobile.documents import open_notebook
@@ -584,8 +584,8 @@ class WindowOwnerTests(unittest.TestCase):
                         'This document is already open in another Logistics window.')
                 self.assertEqual((child.workspace.active, child.body, child.navigation_generation), before)
                 await child.show_text_destination(note.name, b'Sibling draft')
-                with patch('mobile.editor_picker.prompt_confirm', new_callable=AsyncMock, return_value=True), patch(
-                        'mobile.editor_picker.prompt_message', new_callable=AsyncMock) as notice:
+                with patch('mobile.documents.pickers.editor_picker.prompt_confirm', new_callable=AsyncMock, return_value=True), patch(
+                        'mobile.documents.pickers.editor_picker.prompt_message', new_callable=AsyncMock) as notice:
                     await child.save_text_destination()
                     notice.assert_awaited_once_with(child.main_window, 'Could not open document',
                         'This document is already open in another Logistics window.')

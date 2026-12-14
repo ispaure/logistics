@@ -93,7 +93,7 @@ class AndroidReaderChromeTests(unittest.TestCase):
             'java': NS(jclass=lambda name: lambda *args: NS()),
         }
         self.enterContext(patch.dict('sys.modules', modules))
-        self.detach = self.enterContext(patch('mobile.workspace_navigation.detach'))
+        self.detach = self.enterContext(patch('mobile.documents.workspace_navigation.detach'))
 
     def test_title_gutters_follow_layout_direction(self):
         from commonUtils.ui.native.bars import android_bar

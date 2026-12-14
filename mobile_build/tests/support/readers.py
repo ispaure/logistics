@@ -105,7 +105,7 @@ class RemoteClient:
 async def open_legacy_import(app, path):
     """Explicitly seed/reopen an old imported document for compatibility checks."""
     from commonUtils.runtime.resources.documents import LocalDocuments
-    from mobile.resource_imports import ResourceImports
+    from mobile.documents.resource_imports import ResourceImports
     imports = ResourceImports(app.private_root)
     old = imports.find(path)
     if path.suffix.lower() in {'.epub', '.cbz', '.zip'}:

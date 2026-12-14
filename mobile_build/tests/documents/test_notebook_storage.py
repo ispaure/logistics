@@ -55,7 +55,7 @@ class NotebookStorageTests(unittest.TestCase):
         return source
 
     def test_private_download_reuses_indexed_draft_without_collection_drive(self):
-        from mobile.resource_imports import ResourceImports
+        from mobile.documents.resource_imports import ResourceImports
         source = self.private_download()
         self.select_missing_collection()
         self.assertTrue(self.run_async(self.app.open_local_document(source)))
@@ -72,7 +72,7 @@ class NotebookStorageTests(unittest.TestCase):
         self.assertTrue(panel.document.dirty)
 
     def test_private_download_orphan_discard_without_collection_drive(self):
-        from mobile.resource_imports import ResourceImports
+        from mobile.documents.resource_imports import ResourceImports
         source = self.private_download()
         original = source.read_bytes()
         self.assertTrue(self.run_async(self.app.open_local_document(source)))
@@ -450,9 +450,9 @@ class NotebookStorageTests(unittest.TestCase):
         self.assertIn('draft retained', panel.status.text)
 
     def test_recent_notebook_keeps_one_filename_preview_and_recovers_unsaved_edits(self):
-        from mobile.document_sources import document_preview_source
+        from mobile.documents.sources import document_preview_source
         from mobile.hubs.recent_documents import RecentDocuments
-        from mobile.workspace import Session
+        from mobile.documents.workspace import Session
         from services.documents.locations import _shared_local_roots
         from services.documents.migrations.ios_storage import prepare_storage
         from services.documents.mobile_locations import _enabled
@@ -502,7 +502,7 @@ class NotebookStorageTests(unittest.TestCase):
         self.assertEqual(len(Notebook.read(source.read_bytes()).page(0).strokes), 1)
 
     def test_closed_notebook_rename_reopens_the_file_from_recents(self):
-        from mobile.document_mutations import prepare_document_mutation
+        from mobile.documents.mutations import prepare_document_mutation
         from mobile.files.operations import FileOperationRequest, retiring_work
         from threading import Event
 
@@ -545,7 +545,7 @@ class NotebookStorageTests(unittest.TestCase):
                 self.check_live_notebook_rename(private=private)
 
     def check_live_notebook_rename(self, *, private):
-        from mobile.document_mutations import prepare_document_mutation
+        from mobile.documents.mutations import prepare_document_mutation
         from mobile.files.operations import FileOperationRequest, retiring_work
         from threading import Event
 
@@ -578,7 +578,7 @@ class NotebookStorageTests(unittest.TestCase):
 
     def test_revocation_retires_private_canvas_and_pending_save_as_material(self):
         from features.notebooks.mobile.documents import retire_stale_notebooks
-        from mobile.document_sources import source_icons
+        from mobile.documents.sources import source_icons
         panel = self.create()
         self.assertEqual(source_icons(self.app, panel.session)[-1][0], 'storage_unlocked')
         self.stroke(panel)
@@ -717,7 +717,7 @@ class NotebookStorageTests(unittest.TestCase):
         self.assertNotIn(replacement, panel.view.children)
 
     def test_explicit_orphan_discard_removes_only_observed_draft_and_references(self):
-        from mobile.resource_imports import ResourceImports
+        from mobile.documents.resource_imports import ResourceImports
         panel = self.create(private=False)
         self.stroke(panel)
         key = panel.key

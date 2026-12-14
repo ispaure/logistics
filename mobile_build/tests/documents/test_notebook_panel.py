@@ -162,7 +162,7 @@ class NotebookPanelTests(unittest.TestCase):
         self.assertFalse(recovery.exists())
 
     def test_folder_action_uses_live_notebook_source(self):
-        from mobile.document_sources import folder_location
+        from mobile.documents.sources import folder_location
         app = self.app
         app.loop.run_until_complete(open_notebook(app))
         panel = app.notebook_panel

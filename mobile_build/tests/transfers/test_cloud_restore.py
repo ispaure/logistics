@@ -26,8 +26,8 @@ from unittest.mock import AsyncMock, Mock, patch
 from features.rclone.mobile.cloud_ui import CloudUI
 from features.rclone.mobile.document_lists import CredentialDocumentLists
 from mobile.app import LogisticsMobile
-from mobile.document_sources import _reopen_file, source_icons
-from mobile.workspace import Session
+from mobile.documents.sources import _reopen_file, source_icons
+from mobile.documents.workspace import Session
 from mobile.startup import finish_startup, restore_cloud_in_background
 
 

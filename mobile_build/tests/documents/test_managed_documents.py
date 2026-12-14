@@ -77,7 +77,7 @@ class ManagedDocumentTests(TestCase):
             selected = app.loop.create_future()
             async def pick(host):
                 return await selected
-            with patch('mobile.pickers.pick_document', new=pick):
+            with patch('mobile.documents.pickers.system_pickers.pick_document', new=pick):
                 task = asyncio.create_task(app.import_document(origin=origin))
                 await asyncio.sleep(0)
                 self.assertFalse(origin.import_button.enabled)
@@ -106,7 +106,7 @@ class ManagedDocumentTests(TestCase):
             exported = app.loop.create_future()
             async def export(host, name, data):
                 return await exported
-            with patch('mobile.pickers.export_document', new=export):
+            with patch('mobile.documents.pickers.system_pickers.export_document', new=export):
                 task = asyncio.create_task(app.export_document(origin=origin))
                 await asyncio.sleep(0)
                 self.assertFalse(origin.export_button.enabled)

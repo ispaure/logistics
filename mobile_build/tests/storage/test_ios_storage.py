@@ -23,7 +23,7 @@ from unittest.mock import Mock, patch
 from services.documents.locations import collection_path, CollectionFiles, _shared_local_roots
 from features.rclone.transfers.mobile.jobs import MirrorJobs
 from services.documents.migrations.ios_storage import MIGRATION, prepare_storage, prepare_for_app
-from mobile.private_text_documents import DocumentStore
+from mobile.documents.private_text import DocumentStore
 from mobile.workspaces.folder_choices import hub_entries
 from mobile_build.tests.support.mirror import MirrorClient
 

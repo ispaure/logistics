@@ -16,19 +16,19 @@ from pathlib import Path
 import toga
 from toga.style import Pack
 from toga.style.pack import COLUMN
-from .private_text_documents import DocumentStore
+from .documents.private_text import DocumentStore
 from .preferences import Preferences
 from .reader_sessions import ReaderWorkspace
 from commonUtils.ui.native.navigation import NativeNavigationHost
 from .routes import MobileRoutes
 from .navigation import DESTINATION_ITEMS
-from .workspace import Workspace
+from .documents.workspace import Workspace
 from features.text_editor.mobile.ui import TextEditorView
-from .workspace_navigation import WorkspaceNavigation as AdaptiveWorkspace
-from .managed_documents import ManagedDocumentWorkflows
+from .documents.workspace_navigation import WorkspaceNavigation as AdaptiveWorkspace
+from .documents.managed import ManagedDocumentWorkflows
 from services.workflow_host import OwnedAttribute
 from .composition.assembly import composed_workflow
-from .provider_ui import ProviderUI
+from .documents.providers.ui import ProviderUI
 from .reader_lifecycle import ReaderLifecycle
 
 from features.comics.mobile.collection.workflows import ComicBatchController
@@ -84,7 +84,7 @@ class LogisticsMobile(ManagedDocumentWorkflows, ReaderLifecycle, ReaderWorkspace
 
     def file_item_actions(self, provider, row):
         from .files.item_commands import row_actions
-        from .document_completion import file_commands
+        from .documents.completion import file_commands
         return [*row_actions(self, provider, row), *file_commands(self, provider, row)]
 
     def cloud_controller(self) -> CloudController:
@@ -325,7 +325,7 @@ class LogisticsMobile(ManagedDocumentWorkflows, ReaderLifecycle, ReaderWorkspace
         # Saved data deletes a credential's sealed lists through the owner of their memory copies.
         location_data.forget_credential_lists = forget_cache
         async def reopen_reference(source):
-            from .document_sources import reopen_file
+            from .documents.sources import reopen_file
             return await reopen_file(self, source)
         self.credential_document_lists = CredentialDocumentLists(self,
             references=self.recent_documents, max_recent=MAX_RECENT, reopen=reopen_reference)
@@ -351,7 +351,7 @@ class LogisticsMobile(ManagedDocumentWorkflows, ReaderLifecycle, ReaderWorkspace
     def _prepare_startup_editor(self):
         self.text_views = {}
         from .ui.layout_participants import participants
-        from .managed_documents import reflow_text_views
+        from .documents.managed import reflow_text_views
         participants(self).register('text-readers', self, reflow_text_views, order=60)
         self.current = None
         self.loading = True
@@ -807,11 +807,11 @@ class LogisticsMobile(ManagedDocumentWorkflows, ReaderLifecycle, ReaderWorkspace
         return close
 
     def request_close_session(self, key):
-        from .session_workflows.transitions import transitions_for
+        from .documents.session_workflows.transitions import transitions_for
         return transitions_for(self).request_close_session(key)
 
     def cancel_close_session(self, key):
-        from .session_workflows.transitions import transitions_for
+        from .documents.session_workflows.transitions import transitions_for
         return transitions_for(self).cancel_close_session(key)
 
     async def request_delete_document(self, key):
@@ -845,10 +845,10 @@ class LogisticsMobile(ManagedDocumentWorkflows, ReaderLifecycle, ReaderWorkspace
             return False
 
     def close_session(self, key, *, choice='keep'):
-        from .session_workflows.transitions import transitions_for
+        from .documents.session_workflows.transitions import transitions_for
         closed = transitions_for(self).close(key, choice=choice).committed
         if closed:
-            from .document_completion import refresh_browsers
+            from .documents.completion import refresh_browsers
             refresh_browsers(self)
         return closed
 
@@ -1108,7 +1108,7 @@ class LogisticsMobile(ManagedDocumentWorkflows, ReaderLifecycle, ReaderWorkspace
         return await self.saved_files().delete_all_saved_files(widget, **kwargs)
 
     def editor_picker(self):
-        from .editor_picker import EditorPicker
+        from .documents.pickers.editor_picker import EditorPicker
         if not hasattr(self, '_editor_picker'):
             self._editor_picker = EditorPicker(self)
         return self._editor_picker
@@ -1124,7 +1124,7 @@ class LogisticsMobile(ManagedDocumentWorkflows, ReaderLifecycle, ReaderWorkspace
         self.store.checkpoint(source_document)
 
     async def open_local_document(self, path, *, destination=None):
-        from .document_sources import open_local_document
+        from .documents.sources import open_local_document
         return await open_local_document(self, path, destination=destination)
 
     async def open_download(self, widget=None, *, path=None, destination=None, **kwargs):
@@ -1132,17 +1132,17 @@ class LogisticsMobile(ManagedDocumentWorkflows, ReaderLifecycle, ReaderWorkspace
             return await self.cloud_controller().open_download(widget, destination=destination, **kwargs)
         if not self.require_document_feature(str(path)):
             return False
-        from .window_owners import local_open_available
+        from .documents.window_owners import local_open_available
         if not await local_open_available(self, path):
             return False
-        from .document_sources import opening_status
-        from .document_sources import open_local_document
+        from .documents.sources import opening_status
+        from .documents.sources import open_local_document
         with opening_status(self, dict(path=str(path)), destination=destination):
             await asyncio.sleep(0)
             return await open_local_document(self, path, destination=destination)
 
     def provider_sessions(self):
-        from .private_sessions import PrivateSessions
+        from .documents.providers.private_sessions import PrivateSessions
         if not hasattr(self, 'private_sessions'):
             self.private_sessions = PrivateSessions(self)
         return self.private_sessions
@@ -1150,7 +1150,7 @@ class LogisticsMobile(ManagedDocumentWorkflows, ReaderLifecycle, ReaderWorkspace
     def hold_document(self, provider, path):
         from services.access_policy import session_only
         from services.documents.storage import DocumentPolicy
-        from .window_owners import hold_document
+        from .documents.window_owners import hold_document
         private = not DocumentPolicy.for_provider(provider).persistent or session_only(provider)
         return hold_document(self, provider, path, private=private)
 
@@ -1173,8 +1173,8 @@ class LogisticsMobile(ManagedDocumentWorkflows, ReaderLifecycle, ReaderWorkspace
         if key is None:
             return False
         from commonUtils.archives.zip_access import ArchivePasswordError
-        from .document_sources import opening_status, opening_ready
-        from .window_owners import hold_document
+        from .documents.sources import opening_status, opening_ready
+        from .documents.window_owners import hold_document
         origin_destination = destination or self.native_host.state.destination
         generation = self.navigation_generation
         release = None

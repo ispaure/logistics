@@ -43,9 +43,9 @@ class HubDocumentTests(unittest.TestCase):
         from commonUtils.runtime.resources.local import LocalFiles
         from features.video.mobile.player import MobileVideo
         from features.video.playback import VideoContent
-        from mobile.document_completion import file_target, percentage
+        from mobile.documents.completion import file_target, percentage
         from mobile.hubs.favourites import catalog
-        from mobile.workspace import Session
+        from mobile.documents.workspace import Session
 
         app = self.app
         hub = app.hub_controller()
@@ -100,7 +100,7 @@ class HubDocumentTests(unittest.TestCase):
     def test_recent_and_favourite_percentages_are_centered_over_their_menus(self):
         import toga
         from mobile.hubs.favourites import catalog
-        from mobile.workspace import Session
+        from mobile.documents.workspace import Session
 
         app = self.app
         hub = app.hub_controller()
@@ -111,7 +111,7 @@ class HubDocumentTests(unittest.TestCase):
             Session('recent-video', 'provider-session', 'video', 'video', title=path.name, transient=True), source)
         catalog(app).remember(source, path.name, dict(kind='video'), favourite=True)
 
-        with patch('mobile.document_completion.load_percentage', new=AsyncMock(return_value=35)):
+        with patch('mobile.documents.completion.load_percentage', new=AsyncMock(return_value=35)):
             home = app.build_home()
             app.show_documents_hub(collection='Recent')
             recent = hub.document_recent_list
@@ -136,7 +136,7 @@ class HubDocumentTests(unittest.TestCase):
 
     def test_recent_and_favourite_cards_open_directly_in_split_documents(self):
         from mobile.hubs.favourites import catalog
-        from mobile.workspace import Session
+        from mobile.documents.workspace import Session
         from toga.style.pack import ROW
 
         app = self.app
@@ -309,7 +309,7 @@ class HubDocumentTests(unittest.TestCase):
 
     def test_clear_recent_button_preserves_open_and_saved_documents(self):
         import toga
-        from mobile.workspace import Session
+        from mobile.documents.workspace import Session
         app = self.app
         saved = app.store.create('Keep.txt', b'Saved content')
         app.recent_documents.remember(Session('closed', 'managed-text', saved.id, 'text'))
@@ -342,7 +342,7 @@ class HubDocumentTests(unittest.TestCase):
         self.assertEqual(app.editor.value, 'Saved content')
 
     def test_locked_cloud_recent_renders_source_and_requests_credentials(self):
-        from mobile.workspace import Session
+        from mobile.documents.workspace import Session
         from unittest.mock import AsyncMock, patch
         app = self.app
         session = Session('live', 'provider-session', 'memory-only', 'markdown', title='Cloud note.md', transient=True)
@@ -364,7 +364,7 @@ class HubDocumentTests(unittest.TestCase):
             self.assertNotIn('identity', unlock.await_args.kwargs)
 
     def test_recent_hides_deleted_local_reference_but_preserves_history(self):
-        from mobile.workspace import Session
+        from mobile.documents.workspace import Session
         app = self.app
         path = app.private_root / 'Recent.txt'
         path.write_text('original')
@@ -382,7 +382,7 @@ class HubDocumentTests(unittest.TestCase):
         self.assertTrue(any(session.provider == 'file-reference' for session, _ in app.recent_items()))
 
     def test_recent_deletion_after_render_explains_missing_file(self):
-        from mobile.workspace import Session
+        from mobile.documents.workspace import Session
         from unittest.mock import AsyncMock, patch
         app = self.app
         path = app.private_root / 'Gone.txt'
@@ -404,7 +404,7 @@ class HubDocumentTests(unittest.TestCase):
     def test_recent_library_copy_survives_original_deletion_with_icon_only(self):
         from mobile_build.native_tests.tests.logisticsmobile.fixtures import make_books
         from commonUtils.runtime.resources.documents import LocalDocuments
-        from mobile.workspace import Session
+        from mobile.documents.workspace import Session
         app = self.app
         fixtures = app.private_root / 'fixtures'
         fixtures.mkdir()
@@ -424,7 +424,7 @@ class HubDocumentTests(unittest.TestCase):
         import asyncio
         import toga
         from unittest.mock import AsyncMock, patch
-        from mobile.workspace import Session
+        from mobile.documents.workspace import Session
         app = self.app
         session = Session('live', 'provider-session', 'memory-only', 'markdown', title='Cloud note.md', transient=True)
         app.recent_documents.remember_file(session,
@@ -446,7 +446,7 @@ class HubDocumentTests(unittest.TestCase):
                         if outcome == 'failure':
                             raise OSError('Offline')
                         return True
-                    with (patch('mobile.document_sources._reopen_file', side_effect=delayed_open),
+                    with (patch('mobile.documents.sources._reopen_file', side_effect=delayed_open),
                           patch.object(app.main_window, 'dialog', new_callable=AsyncMock)):
                         task = asyncio.create_task(app.recent_opener(recent)())
                         await started.wait()
@@ -599,7 +599,7 @@ class HubDocumentTests(unittest.TestCase):
         self.assertEqual(app.native_host.labels[0], 'Home')
 
     def test_home_recent_includes_live_items_and_opens_the_full_collection(self):
-        from mobile.workspace import Session
+        from mobile.documents.workspace import Session
         app = self.app
         active = app.store.create('Active draft.txt')
         app.workspace.open('managed-text', active.id, 'text', active.name)
@@ -667,7 +667,7 @@ class HubDocumentTests(unittest.TestCase):
 
     def test_documents_search_retains_input_and_finds_local_files_beyond_recent(self):
         import toga
-        from mobile.workspace import Session
+        from mobile.documents.workspace import Session
         app = self.app
         hidden = app.store.create('Old saved draft.md', b'# Old content')
         for index in range(12):
@@ -1035,7 +1035,7 @@ class HubDocumentTests(unittest.TestCase):
 
     def test_restored_sessions_resolve_filenames_without_opening_readers(self):
         from commonUtils.runtime.resources.documents import LocalDocuments
-        from mobile.workspace import Workspace
+        from mobile.documents.workspace import Workspace
         from mobile_build.native_tests.tests.logisticsmobile.fixtures import make_books
         app = self.app
         fixtures = app.private_root / 'fixtures'

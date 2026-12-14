@@ -97,8 +97,8 @@ class ProviderWorkerLifetimeTests(unittest.IsolatedAsyncioTestCase):
     async def test_explicit_pdf_page_render_borrow_survives_repeated_cancellation(self):
         import asyncio
         from threading import Event
-        from mobile.provider_ui import ProviderUI
-        from mobile.provider_document import ProviderDocumentSession
+        from mobile.documents.providers.ui import ProviderUI
+        from mobile.documents.providers.document import ProviderDocumentSession
         release, started = Event(), asyncio.Event()
         loop = asyncio.get_running_loop()
         def blocking(*args):
@@ -145,7 +145,7 @@ class ProviderWorkerLifetimeTests(unittest.IsolatedAsyncioTestCase):
 
     def save_owner(self, *, metadata=False):
         import asyncio
-        from mobile.provider_ui import ProviderUI
+        from mobile.documents.providers.ui import ProviderUI
         class Owner(ProviderUI):
             @property
             def cloud_busy(self):
@@ -374,7 +374,7 @@ class ProviderWorkerLifetimeTests(unittest.IsolatedAsyncioTestCase):
                     previous.replace_with = Mock(side_effect=replace)
                     with patch('services.documents.access.can_write', return_value=True), \
                             patch('features.comics.mobile.metadata.patch', return_value={'title': 'Submitted'}), \
-                            patch('mobile.provider_progress.ProviderProgress', return_value=replacement):
+                            patch('mobile.documents.providers.progress.ProviderProgress', return_value=replacement):
                         task = asyncio.create_task(owner.save_crypt_metadata() if metadata else owner.save_crypt())
                         try:
                             await asyncio.wait_for(entered.wait(), 2)
@@ -528,7 +528,7 @@ class ProviderWorkerLifetimeTests(unittest.IsolatedAsyncioTestCase):
             raise OSError('Synthetic progress error after adoption')
         previous.replace_with = replace
         with patch('services.documents.access.can_write', return_value=True), \
-                patch('mobile.provider_progress.ProviderProgress', return_value=replacement):
+                patch('mobile.documents.providers.progress.ProviderProgress', return_value=replacement):
             await owner.save_crypt()
         self.assertIs(owner.crypt_reader, returned)
         self.assertIs(owner._provider_progress, replacement)

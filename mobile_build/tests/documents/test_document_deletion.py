@@ -60,7 +60,7 @@ class DocumentDeletionTests(unittest.TestCase):
         self.assertIn('Delete document…', dict(owner.actions.actions))
         self.assertIn('Delete document…', dict(owner.preview_actions.actions))
         self.assertIn(owner.preview_actions_button, owner.preview_box._native_reader_buttons())
-        from mobile.resource_imports import ResourceImports
+        from mobile.documents.resource_imports import ResourceImports
         app.resource_imports = ResourceImports(app.private_root)
         source = app.private_root / 'original.md'
         source.write_text('original')

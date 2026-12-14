@@ -21,7 +21,7 @@ from unittest import TestCase
 from unittest.mock import patch
 from threading import get_ident
 
-from mobile.private_text_documents import DocumentStore
+from mobile.documents.private_text import DocumentStore
 
 
 class DocumentInventoryTests(TestCase):

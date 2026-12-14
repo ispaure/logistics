@@ -17,14 +17,14 @@ import toga
 from mobile.ui.metrics import BUTTON_HEIGHT
 from toga.style import Pack
 from toga.style.pack import COLUMN, ROW
-from .ui.control_icons import icon_button
-from .reader_controls import ReadingFrame, PageFooter, page_buttons
+from ...ui.control_icons import icon_button
+from ...reader_controls import ReadingFrame, PageFooter, page_buttons
 
 
 def bind_provider_title(owner):
     """Follow the current reader through saves, renames, and folder moves."""
     from services.documents.storage import display_path, document_display_name
-    from .document_sources import workspace_display_path
+    from ..sources import workspace_display_path
     widget = owner.crypt_view
 
     def identity(format_name):
@@ -44,7 +44,7 @@ def bind_provider_title(owner):
 
 
 def compact_private_view(self, view):
-    from .ui.action_menu import FeatureCommands
+    from ...ui.action_menu import FeatureCommands
     comic = view.crypt_reader.kind in {'.cbz', '.zip'}
     view.crypt_actions = icon_button('more', 'Reader actions' if comic else 'Private document actions')
     actions, neighbors = _private_actions(self, view, comic)
@@ -73,7 +73,7 @@ def compact_private_view(self, view):
                           style=Pack(direction=ROW, margin_top=4))
         view.crypt_save.style.flex = 1
         if view.crypt_reader.kind in {'.md', '.markdown'}:
-            from .composition.presentation import provider_markdown
+            from ...composition.presentation import provider_markdown
             view._provider_markdown = provider_markdown(self, view, footer)
             view.crypt_preview_button = view._provider_markdown.preview_button
             view.crypt_edit_mode = view._provider_markdown.edit_mode
@@ -84,7 +84,7 @@ def compact_private_view(self, view):
         _mount_reader(self, view, controls, comic, neighbors)
     else:
         _mount_editor(self, view, controls)
-    from .document_location import install_document_location
+    from ..location import install_document_location
     install_document_location(view.crypt_view, copies=view._crypt_reader_store, reader=view.crypt_reader)
     bind_provider_title(view)
     image = bool(getattr(view.crypt_reader, 'image_document', False))
@@ -100,7 +100,7 @@ def compact_private_view(self, view):
 
 def _private_actions(self, view, comic):
     """Choose document actions before mounting shared reader chrome."""
-    from .reader_controls import comic_actions, comic_pages
+    from ...reader_controls import comic_actions, comic_pages
     writable = not getattr(view.crypt_reader, 'read_only', False)
     if comic:
         neighbors = (getattr(view._crypt_reader_store, 'provider', None) is not None
@@ -136,7 +136,7 @@ def _private_actions(self, view, comic):
     if view.crypt_reader.book is not None or view.crypt_reader.kind in {'.md', '.markdown'}:
         app = getattr(self, 'app', self)
         actions.append(('Open beside another document', app.adaptive.show_pair_picker))
-    from .document_sources import folder_location, show_in_folder
+    from ..sources import folder_location, show_in_folder
     if folder_location(self.app, self.session, view) is not None:
         actions.append(('Show in folder', lambda: show_in_folder(self.app, self.session, self)))
     return actions, neighbors if comic else False
@@ -144,7 +144,7 @@ def _private_actions(self, view, comic):
 
 def _pdf_tools(self, view):
     """Assemble PDF navigation with the existing retained-session guards."""
-    from .provider_ui import private_label
+    from .ui import private_label
     async def jump(index):
         reader = view.crypt_reader
         if reader is None or not 0 <= index < len(reader.labels):
@@ -180,7 +180,7 @@ def _pdf_tools(self, view):
             and self.session.id in self.workspace.sessions and self.manager.active is self)
     from features.pdf.mobile.canvas import PDFTools
     from features.pdf.mobile.contents import PDFContents
-    from .ui.appearance import hierarchy_row_style
+    from ...ui.appearance import hierarchy_row_style
     view.pdf_contents = PDFContents(reader.pdf, on_page=self.move_private_page,
         alive=lambda: self.active_host and self.crypt_reader is reader
             and self.session.id in self.workspace.sessions and self.manager.active is self,
@@ -191,8 +191,8 @@ def _pdf_tools(self, view):
 
 
 def _mount_reader(self, view, controls, comic, neighbors):
-    from .reader_controls import ComicHeader
-    from .workspace_navigation import menu_button
+    from ...reader_controls import ComicHeader
+    from ..workspace_navigation import menu_button
     host = getattr(self, 'app', self)
     reader_menu = None if comic else (menu_button(self.toggle_provider_epub_tools, label='Contents and bookmarks')
                    if view.crypt_reader.book is not None else menu_button(lambda widget, **kw:
@@ -243,7 +243,7 @@ def _mount_reader(self, view, controls, comic, neighbors):
     reader_controls = [header] if image else [header, footer]
     if view.crypt_reader.kind == '.pdf':
         reader_controls.insert(1, view.pdf_tools.widget)
-        from .ui.control_icons import apply_icon
+        from ...ui.control_icons import apply_icon
         def tools_changed():
             apply_icon(view.pdf_tools.button, 'find',
                 'Hide pages and search' if view.pdf_tools.panel in view.pdf_tools.widget.children else 'Pages and search')
@@ -278,8 +278,8 @@ def _mount_reader(self, view, controls, comic, neighbors):
         view.fit_button = icon_button('fit', 'Fit image', on_press=self.fit_private_page)
         if image:
             from features.images.mobile.navigation import install
-            from .page_animation import capture_replacement_slide, finish_replacement_slide
-            from .reader_controls import file_navigation_button
+            from ...page_animation import capture_replacement_slide, finish_replacement_slide
+            from ...reader_controls import file_navigation_button
             view.image_file_buttons = install(self, view, icon_button=file_navigation_button,
                 capture_replacement_slide=capture_replacement_slide, finish_replacement_slide=finish_replacement_slide)
             for button in view.image_file_buttons:
@@ -310,7 +310,7 @@ def _mount_editor(self, view, controls):
         view.crypt_title.style.update(flex=1, width=1, height=BUTTON_HEIGHT, margin=0)
         self.refresh_private_text_controls(view=view)
     else:
-        from .ui.control_icons import apply_icon
+        from ...ui.control_icons import apply_icon
         apply_icon(view.crypt_save, 'save', 'Save text')
         view.crypt_view._workspace_toolbar = view.reader_toolbar
         view._native_reading_buttons = [view.crypt_actions]
@@ -352,7 +352,7 @@ def prepare_comic_spread(controller, view, content):
             crop=view.crypt_reader.comic_navigation.crop,
             seam_gap=controller.format_services.seam_gap(view.crypt_content),
             anchor_right=controller.private_comic_seam(view) is not None)
-    from .magnifier import bind
+    from ...magnifier import bind
     bind(controller, prepared_spread)
     return prepared_spread, publish_spread
 
@@ -364,10 +364,10 @@ def prepare_epub_page(host, controller, view, content):
     navigation callbacks; the application host supplies typography and drawers.
     Publication, stale-token checks and old-view disposal remain with the caller.
     """
-    from .reading.epub_resume import appearance
+    from ...reading.epub_resume import appearance
     view._epub_appearance = appearance(host.preferences.values)
     from features.books.mobile.provider_reader import provider_view
-    from .page_animation import begin_page_slide, finish_page_slide
+    from ...page_animation import begin_page_slide, finish_page_slide
     from features.books.mobile.typography import options as typography_options
     book = view.crypt_reader.book
     index = view.crypt_reader.labels.index(view.crypt_page.value)
@@ -379,7 +379,7 @@ def prepare_epub_page(host, controller, view, content):
     if target is not None:
         offset = (round(content[1].length * target[1]) if isinstance(target, tuple)
                   else content[1].anchors.get(target, 0) if isinstance(target, str) else target)
-    from .ui.palette import themed_chapter
+    from ...ui.palette import themed_chapter
     content = (themed_chapter(content[0], host.preferences.values['reading_theme']), content[1])
     panel = None
     initial_position = view is not controller or getattr(controller, 'page_suspended', False)
@@ -395,7 +395,7 @@ def prepare_epub_page(host, controller, view, content):
         initial_position = False
         if hasattr(controller, 'page_footer'):
             controller.page_footer.chapter_progress(index, len(book.spine), value, content[1].length)
-    from .reading.chapter_drawer import ChapterDrawer
+    from ...reading.chapter_drawer import ChapterDrawer
     old_panel = getattr(view, 'provider_epub_view', None)
     speech = getattr(old_panel, 'speech_panel', None)
     restored_offset = max(0, min(offset, content[1].length))
@@ -410,10 +410,10 @@ def prepare_epub_page(host, controller, view, content):
         del old_panel.speech_panel
         view.provider_epub_view.speech_panel = speech
         speech.book_view = view.provider_epub_view
-    from .font_scaling import bind
+    from ...font_scaling import bind
     epub_surface = getattr(view.provider_epub_view, 'webview', None)
     if epub_surface is not None:
-        from .ui.fold_layout import bind_epub_geometry
+        from ...ui.fold_layout import bind_epub_geometry
         bind_epub_geometry(epub_surface)
         bind(host, epub_surface, 'epub', web=True)
         if hasattr(view, 'page_footer'):
@@ -427,7 +427,7 @@ def prepare_epub_page(host, controller, view, content):
             view.page_footer.screen_pages_unavailable = True
     chapters = getattr(view.provider_epub_view, 'chapters', None)
     if chapters is not None:
-        from .ui.appearance import hierarchy_row_style
+        from ...ui.appearance import hierarchy_row_style
         chapters.row_style, chapters.current = hierarchy_row_style, index
         chapters.render()
     view.provider_epub_view.page_motion_enabled = lambda: host.preferences.values.get('android_eink') != 'true'

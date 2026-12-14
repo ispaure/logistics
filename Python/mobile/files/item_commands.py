@@ -21,7 +21,7 @@ from services.documents.storage import FileItem, document_display_name
 from services.location_cache.sealing import keeping_for
 from ..hubs import favourites
 from ..system import outbound_share
-from ..document_sources import local_document_path, local_reference_available
+from ..documents.sources import local_document_path, local_reference_available
 
 
 def reference_available(app, source):
@@ -129,7 +129,7 @@ def reference_folder_action(app, source):
         return []
 
     async def reveal():
-        from ..document_sources import show_folder_location
+        from ..documents.sources import show_folder_location
         if not app.active_host:
             return False
         try:

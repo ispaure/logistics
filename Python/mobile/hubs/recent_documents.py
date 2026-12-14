@@ -13,7 +13,7 @@ import json
 from pathlib import Path, PurePosixPath
 from time import time_ns
 from commonUtils.persistence import atomic_write_json
-from ..workspace import Session, uuid, KINDS, PROVIDERS
+from ..documents.workspace import Session, uuid, KINDS, PROVIDERS
 from hashlib import sha256
 
 MAX_RECENT = 20

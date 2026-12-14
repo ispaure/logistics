@@ -196,12 +196,12 @@ class ReaderChrome:
                 ('Fullscreen', self.toggle_reading_mode), ('Read aloud…', self.show_read_aloud),
                 ('Find in chapter…', self.show_epub_search),
                 ('Open beside another document', self.app.adaptive.show_pair_picker)]
-        from .document_sources import folder_action
+        from .documents.sources import folder_action
         folder_actions = folder_action(self.app, self.session)
         self._folder_menu_available = bool(folder_actions)
         actions.extend(folder_actions)
         self.reader_actions = FeatureCommands(self.reader_actions_button, self, actions, self.show_reader_tools, document=True)
-        from .workspace_navigation import menu_button
+        from .documents.workspace_navigation import menu_button
         if comic:
             self.comic_header = ComicHeader(self.reader_actions_button,
                 previous=self.previous_comic_file, following=self.next_comic_file)
@@ -244,7 +244,7 @@ class ReaderChrome:
             [self.reader_header, self.reader_footer], margin=0, restore=self.reader_restore,
             text_overlap=0 if comic else self.page_footer.text_overlap())
         self.library_view = self.reading_frame.widget
-        from .document_location import install_document_location
+        from .documents.location import install_document_location
         install_document_location(self.library_view)
         self.library_view._document_path = self.library_document_location
         self.library_view._native_reader_title = lambda: self.session.title
@@ -266,7 +266,7 @@ class ReaderChrome:
             self.reader_tools_view = tree
 
     def library_document_location(self):
-        from .document_sources import folder_location, workspace_display_path
+        from .documents.sources import folder_location, workspace_display_path
         if self.book_record:
             name = self.book_record['name']
             location = folder_location(self.app, self.session, self)

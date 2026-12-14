@@ -172,13 +172,13 @@ class FooterLifetimeTests(unittest.TestCase):
 
     def test_real_provider_accepted_disposal_retires_its_view_footer(self):
         import sys
-        from mobile.provider_document import ProviderDocumentSession
+        from mobile.documents.providers.document import ProviderDocumentSession
 
         footer = Mock()
         owner = NS(crypt_view=NS(page_footer=footer), app=object())
         source = Mock()
         helpers = {
-            'mobile.provider_opening': NS(ProviderDocumentOpening=Mock()),
+            'mobile.documents.providers.opening': NS(ProviderDocumentOpening=Mock()),
             'mobile.page_animation': NS(cancel_page_slide=Mock()),
             'mobile.ios_content_background': NS(clear=Mock()),
             'mobile.system.external_display': NS(sync=Mock()),

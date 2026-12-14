@@ -44,7 +44,7 @@ class DocumentsHubProbe(DocumentWorkspaceProbe):
         note.parent.mkdir(parents=True)
         note.write_text('# Filename search fixture')
         from mobile.hubs.favourites import catalog
-        from mobile.workspace import Session
+        from mobile.documents.workspace import Session
         book, comic = make_books(root, embed_cover=True,
                                  chapter_text='a' * 83, second_chapter_text='b' * 765)
         markdown = root / 'Reading list.md'
@@ -67,7 +67,7 @@ class DocumentsHubProbe(DocumentWorkspaceProbe):
         for index in range(32):
             (nested / f'Sample {index + 1:02}.txt').write_text('Folder viewport fixture')
         from commonUtils.runtime.resources.local import LocalFiles
-        from mobile.document_completion import item_progress
+        from mobile.documents.completion import item_progress
         from services.documents.storage import FileItem
         library_book = FileItem(LocalFiles(root), 'Calibre collection/Library.epub')
         with item_progress(self, library_book, '.epub') as progress:

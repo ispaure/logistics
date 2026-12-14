@@ -45,7 +45,7 @@ class BubbleProbe(ReaderCloseIconProbe):
         self.bubble_checks = []
         try:
             from rubicon.objc import ObjCClass
-            from mobile.workspace_navigation import menu_button
+            from mobile.documents.workspace_navigation import menu_button
             from mobile.ui.appearance import paint_surface
             standalone = menu_button(lambda widget: None)
             for _ in range(2):

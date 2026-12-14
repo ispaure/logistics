@@ -19,7 +19,7 @@ from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import patch
 
-from mobile.document_sources import reopen_file
+from mobile.documents.sources import reopen_file
 from mobile_build.native_tests.tests.logisticsmobile.fixtures import make_books
 from mobile_build.tests.support.app import mobile_app
 from mobile_build.tests.support.pdf import PDF, native_pdf

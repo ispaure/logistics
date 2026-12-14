@@ -18,7 +18,7 @@ from pathlib import Path
 def notes_drawer_host(app):
     from features.notes_library.mobile.drawers import DrawerHost
     from ..ui.appearance import surface
-    from ..destination_controls import drawer_prompt_content
+    from ..documents.pickers.destination_controls import drawer_prompt_content
     from ..ui.fold_layout import division
     from ..ui.scroll_edges import sync_bottom
     from ..speech_overlay import SpeechOverlay
@@ -58,7 +58,7 @@ def notes_host(app):
     from ..files.browser import (
         FileBrowser, breadcrumb_separator, entry_icon, highlight_entry, middle_filename,
     )
-    from ..destination_controls import FolderDestinationPanel
+    from ..documents.pickers.destination_controls import FolderDestinationPanel
     from ..hubs.favourites import relocate
     from ..workspaces.style import source_tab
     from features.books.mobile.markdown_speech import MarkdownSpeech
@@ -123,12 +123,12 @@ def notes_host(app):
                            opener=dict(kind='notes', root=root), favourite=True)
 
     def reserve_document(provider, path, **options):
-        from ..window_owners import hold_document
+        from ..documents.window_owners import hold_document
         return hold_document(app, provider, path, private=provider.private, **options)
 
     async def add_attachment(library):
         import asyncio
-        from ..pickers import add_markdown_media, attachment_edit_prompt
+        from ..documents.pickers.system_pickers import add_markdown_media, attachment_edit_prompt
         from services.documents.authoring.media_attachments import LABEL, writable_destination
         from services.mobile_prompts import message
         from features.notes_library.mobile.library_document import LibraryMarkdown
@@ -265,8 +265,8 @@ def remember_note(app, owner):
     from pathlib import Path
     from time import time_ns
     from services.documents.provider_documents import ProviderDocuments
-    from ..document_sources import file_source
-    from ..workspace import Session
+    from ..documents.sources import file_source
+    from ..documents.workspace import Session
     from ..hubs.recent_documents import MAX_RECENT
     history = app.recent_documents
     try:
@@ -302,7 +302,7 @@ def remember_note(app, owner):
 def _sync_document_bar(app, view):
     # Redraw the shown document's system bar buttons (UIKit or Android ActionBar).
     if view in app.routes.body().children:
-        from ..workspace_navigation import sync_reader_toolbar
+        from ..documents.workspace_navigation import sync_reader_toolbar
         sync_reader_toolbar(app, view)
 
 
@@ -360,7 +360,7 @@ async def _open_resource(app, /, provider, path, **options):
 
         return await open_provider_document(app, provider, path, **options)
 
-    from ..document_sources import reopen_file
+    from ..documents.sources import reopen_file
     from ..hubs.favourites import resource_reference
 
     source, _ = resource_reference(app, provider, path)

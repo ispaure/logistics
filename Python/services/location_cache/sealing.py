@@ -84,7 +84,7 @@ def session_only(provider=None, *, source=None, app=None):
     if source is not None and app is not None:
         if source.get('type') in ('local', 'session'):
             return False
-        from mobile.document_sources import saved_connection
+        from mobile.documents.sources import saved_connection
         return not saved_connection(app, source.get('remote'), source.get('identity'))
     return bool(getattr(provider, 'session_only', False))
 

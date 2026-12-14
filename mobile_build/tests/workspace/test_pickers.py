@@ -19,7 +19,7 @@ from unittest.mock import AsyncMock, patch
 
 from commonUtils.runtime.platform import OS
 from commonUtils.runtime.resources.documents import AndroidDocuments, IOSDocuments, LocalDocuments
-from mobile.pickers import pick_document, export_document
+from mobile.documents.pickers.system_pickers import pick_document, export_document
 
 
 class PickerTests(unittest.IsolatedAsyncioTestCase):
@@ -113,7 +113,7 @@ class PickerTests(unittest.IsolatedAsyncioTestCase):
 
     async def test_large_private_copy_export_streams_without_old_size_cap(self):
         from tempfile import TemporaryDirectory
-        from mobile.pickers import export_file
+        from mobile.documents.pickers.system_pickers import export_file
         with TemporaryDirectory() as directory:
             root = Path(directory)
             source = root / 'large.zip'

@@ -15,12 +15,12 @@ import toga
 from mobile.ui.metrics import BUTTON_HEIGHT
 from toga.style import Pack
 from toga.style.pack import COLUMN
-from .provider_ui import private_label, _MarkdownState
+from .ui import private_label, _MarkdownState
 
 
 def _sync_pdf_artwork(app):
-    from .system.external_display import sync as sync_external
-    from .ios_content_background import sync as sync_background
+    from ...system.external_display import sync as sync_external
+    from ...ios_content_background import sync as sync_background
     sync_external(app)
     sync_background(app)
 
@@ -42,7 +42,7 @@ class ProviderView:
             if owner._provider_markdown is not None and isinstance(getattr(type(owner), name, None), _MarkdownState):
                 continue
             setattr(owner, name, value)
-        from .provider_presentation import bind_provider_title
+        from .presentation import bind_provider_title
         bind_provider_title(owner)
         self._adopted = True
 
@@ -93,7 +93,7 @@ class ProviderDocumentView:
         view.crypt_bookmark_selector = toga.Selection(items=['Bookmarks…'],
             on_change=owner.select_private_bookmark, enabled=not reader.editable, style=Pack(height=BUTTON_HEIGHT))
         from commonUtils.ui.native.code_input import CodeInput
-        from .font_scaling import bind, font_size
+        from ...font_scaling import bind, font_size
         view.crypt_text = CodeInput(loop=owner.loop, filename=reader.name, readonly=not reader.editable,
             highlighting=owner.preferences.values.get('android_eink') != 'true',
             on_change=owner.private_source_changed,
@@ -112,7 +112,7 @@ class ProviderDocumentView:
             view.crypt_image = ImageCanvas(on_page=owner.swipe_crypt_page,
                 page_swipes_at_edges=reader.kind in {'.cbz', '.zip'} or getattr(reader, 'image_document', False),
                 on_toggle=owner.toggle_private_reading_mode, style=Pack(flex=1))
-        from .magnifier import bind
+        from ...magnifier import bind
         bind(owner, view.crypt_image)
         view.crypt_content = toga.Box(style=Pack(direction=COLUMN, flex=1))
         owner._show_crypt_content(kind, content, view=view)

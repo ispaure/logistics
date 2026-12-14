@@ -4,7 +4,7 @@ import asyncio
 import unittest
 
 from commonUtils.testing.stages import TestStage
-from mobile.document_chrome import DocumentChrome, RAIL_TRAILING, trailing_capacity
+from mobile.documents.chrome import DocumentChrome, RAIL_TRAILING, trailing_capacity
 from services.editor_controls import Control
 
 TEST_STAGE = TestStage.REGRESSION

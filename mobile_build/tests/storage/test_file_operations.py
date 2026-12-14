@@ -373,7 +373,7 @@ class FileOperationTests(unittest.TestCase):
 
     def test_rename_updates_closed_favourites_and_recent_descendants(self):
         from mobile.hubs.favourites import catalog
-        from mobile.workspace import Session
+        from mobile.documents.workspace import Session
         app = self.app
         folder = self.source.root / 'Folder Ω'
         folder.mkdir()
@@ -396,7 +396,7 @@ class FileOperationTests(unittest.TestCase):
         self.assertEqual(Path(expected).read_text(), '# Keep bytes')
 
     def test_rename_updates_recent_on_ui_thread_even_if_favourites_fail(self):
-        from mobile.workspace import Session
+        from mobile.documents.workspace import Session
         app = self.app
         source = dict(type='local', path=str(self.source.root / 'first.txt'))
         app.recent_documents.remember_file(Session('', 'file-reference', 'fixture', 'text', title='first.txt'), source)

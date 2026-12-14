@@ -23,7 +23,7 @@ class AppearanceTests(unittest.TestCase):
     def test_destination_status_and_transfer_webview_share_muted_palette_role(self):
         import re
         from features.rclone.transfers.mobile.surface import surface_html
-        from mobile.destination_controls import DestinationMessage
+        from mobile.documents.pickers.destination_controls import DestinationMessage
         from mobile.ui.palette import EINK
 
         status = DestinationMessage(250)

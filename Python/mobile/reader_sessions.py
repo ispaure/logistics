@@ -29,11 +29,11 @@ class ReaderController(ReaderHost, ReaderUI):
         self.presentation_destination = self.app.native_host.state.destination
 
     def comic_file_entries(self):
-        from .document_sources import comic_file_entries
+        from .documents.sources import comic_file_entries
         return comic_file_entries(self.app, self.session, self)
 
     async def open_comic_neighbor(self, path):
-        from .document_sources import open_local_document
+        from .documents.sources import open_local_document
         immersive = self.reader_immersive
         opened = await open_local_document(self.app, path, destination=self.presentation_destination)
         if opened:
@@ -311,7 +311,7 @@ class ReaderWorkspace:
 
     async def open_book(self, key, *, password=None, destination=None):
         import asyncio
-        from .document_sources import opening_status
+        from .documents.sources import opening_status
         if not self.document_available(('library', key)):
             return False
         manager = self.reader_manager()

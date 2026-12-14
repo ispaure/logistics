@@ -30,7 +30,7 @@ class FolderLocationTests(unittest.TestCase):
         from commonUtils.runtime.resources.local import LocalFiles
 
         header = FolderLocationHeader(toga.Label(''), icon_button('back', 'Back'))
-        with patch('mobile.document_location.show_location') as show:
+        with patch('mobile.documents.location.show_location') as show:
             local = LocalFiles(self.root)
             for folder in ('Projects', 'Projects/Long folder name'):
                 header.update_provider(folder, local)
@@ -67,7 +67,7 @@ class FolderLocationTests(unittest.TestCase):
         provider = NS(remote='work', remote_storage=True, private=True)
         header.update_provider('Private/Old folder', provider)
         browser.stop()
-        with patch('mobile.document_location.show_location') as show:
+        with patch('mobile.documents.location.show_location') as show:
             header.show_location()
             show.assert_not_called()
             self.assertEqual(header.folder_name.value, '')
@@ -179,7 +179,7 @@ class FolderLocationTests(unittest.TestCase):
                           CGSize=lambda width, height: (width, height))
                 with patch.dict(sys.modules, {'rubicon.objc': objc}), \
                         patch('mobile.files.folder_title.mount_actions'), \
-                        patch('mobile.document_location.bind_apple_hold') as hold, \
+                        patch('mobile.documents.location.bind_apple_hold') as hold, \
                         patch('mobile.ui.appearance.apple_color'), \
                         patch('mobile.ui.bundled_icons.icon'):
                     mount(header, controller, 'Secret')

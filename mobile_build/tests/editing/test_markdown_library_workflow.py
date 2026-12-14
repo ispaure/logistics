@@ -652,7 +652,7 @@ class MarkdownLibraryWorkflowTests(unittest.TestCase):
         self.run_async(exercise())
 
     def test_exit_flushes_queued_native_input_even_when_python_was_clean(self):
-        from mobile.session_workflows.transitions import transitions_for
+        from mobile.documents.session_workflows.transitions import transitions_for
         async def exercise():
             library = await open_vault(self.app, self.provider, 'Vault', 'files')
             await library.open_note('Vault/Home.md')

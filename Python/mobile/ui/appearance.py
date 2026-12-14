@@ -262,7 +262,7 @@ def reserve_navigation(app, *, view=None):
     adapter = app.native_host.adapter
     if adapter is None or not hasattr(adapter, 'navigation'):
         # Android: a route ending in a document area reaches the display edge.
-        from ..document_area import android_route
+        from ..documents.area import android_route
         android_route(app, view)
         return
     if view is None:
@@ -307,8 +307,8 @@ def reserve_navigation(app, *, view=None):
     extension = footer_bottom_extension(view, home_bottom)
     # Documents draw beneath the Home indicator: notebooks and embedded
     # canvases keep their own controls clear, and a document area gives its
-    # content the covered height as a scroll inset (mobile/document_area.py).
-    from ..document_area import edge_document, release, reserve
+    # content the covered height as a scroll inset (mobile/documents/area.py).
+    from ..documents.area import edge_document, release, reserve
     base = view._navigation_margin
     if not edge_document(view):
         release(view)

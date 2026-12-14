@@ -9,7 +9,7 @@ at the bottom that rides above the virtual keyboard while typing on a touch
 screen. View controls float at the bottom centre of the document. The rules,
 with examples, are in docs/development/architecture/editor-controls.md.
 
-This module imports no toolkit: ``mobile/document_chrome.py`` turns a
+This module imports no toolkit: ``mobile/documents/chrome.py`` turns a
 placement into native bar buttons, and ``commands_from`` in
 ``services/documents/ui/commands.py`` turns the same controls into desktop
 menu commands.

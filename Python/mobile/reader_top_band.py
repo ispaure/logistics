@@ -232,7 +232,7 @@ def project(app, view, destination, controller):
     from .ios_toolbar import clear_actions, mount_leading
     clear_actions(controller.navigationItem)
     mount_leading(controller, [], replaces_back=False)
-    from .document_location import mount_apple_title, place_title_in_header, release_bar_title
+    from .documents.location import mount_apple_title, place_title_in_header, release_bar_title
     mount_apple_title(view, controller, title)
     # The band shows its own copy: UIKit removes the view its bar held a frame later.
     release_bar_title(view, controller.navigationItem)

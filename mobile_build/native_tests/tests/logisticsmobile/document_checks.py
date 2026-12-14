@@ -23,7 +23,7 @@ async def exercise_loading_layout(app):
     """Long filenames must not enlarge or displace the loading presentation."""
     if get_os() is not OS.IOS:
         return
-    from mobile.document_sources import opening_status
+    from mobile.documents.sources import opening_status
     app.show_home()
     for name in ('Book.epub', 'A very long book filename ' * 12 + '.epub'):
         with opening_status(app, dict(key=name), destination='home'):
@@ -123,7 +123,7 @@ async def exercise_documents(app, passed):
     app.show_documents()
     assert app.editor is a_editor
     assert app.editor.value == '# Native preview\nA draft\n'
-    from mobile.workspace import Workspace
+    from mobile.documents.workspace import Workspace
     restored = Workspace(app.private_root)
     assert not restored.error, restored.error
     identities = {key: session.identity for key, session in restored.sessions.items()}
@@ -212,7 +212,7 @@ async def exercise_loading_progress(app):
     """Real worker reads must drive percentages, then return to preparation."""
     from pathlib import Path
     from threading import Event
-    from mobile.document_sources import opening_status
+    from mobile.documents.sources import opening_status
     from mobile.ui.loading_progress import reading_stream
     path = Path(app.paths.cache) / 'opening-progress-fixture.bin'
     path.write_bytes(b'x' * (256 * 1024))

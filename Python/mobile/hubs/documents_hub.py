@@ -433,7 +433,7 @@ class DocumentsHub:
     def refresh_document_list(self):
         if not hasattr(self, 'document_recent_list'):
             return
-        from ..workspace import Session
+        from ..documents.workspace import Session
         for section in (self.document_recent_list, self.document_saved_list):
             retire_document_actions(section)
             for child in list(section.children):

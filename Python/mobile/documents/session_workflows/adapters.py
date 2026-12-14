@@ -73,7 +73,7 @@ def close_managed_text(host, key, choice, *, leaving_reader=False):
     if not guard(host.workspace.sessions[key]):
         return False
     if owner is not None:
-        from ..reader_lifecycle import scroll_position
+        from ...reader_lifecycle import scroll_position
         owner.capture()
         positions = host.__dict__.setdefault('_closed_text_positions', {})
         positions.pop(owner.session.resource, None)

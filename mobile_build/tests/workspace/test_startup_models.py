@@ -21,9 +21,9 @@ from unittest import TestCase
 from unittest.mock import patch
 
 from mobile.app import LogisticsMobile
-from mobile.private_text_documents import DocumentStore
+from mobile.documents.private_text import DocumentStore
 from mobile.preferences import Preferences
-from mobile.workspace import Workspace
+from mobile.documents.workspace import Workspace
 from mobile.startup import load_startup_models
 
 
@@ -237,8 +237,8 @@ class ReplacementAdmissionTests(TestCase):
     def host(self, root, *, window='primary', provider=False):
         from types import SimpleNamespace as NS
         from unittest.mock import Mock
-        from mobile.private_sessions import PrivateSessions
-        from mobile.provider_document import ProviderDocumentSession
+        from mobile.documents.providers.private_sessions import PrivateSessions
+        from mobile.documents.providers.document import ProviderDocumentSession
         class Host:
             pass
         host = Host()

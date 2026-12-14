@@ -168,7 +168,7 @@ body.editing nav { display: flex; }
 #document { order: 1; }
 #notice { order: 2; }
 .format-menu { top: auto; bottom: var(--toolbar-height); }
-/* An Android document route draws beneath the system bar (mobile/document_area.py):
+/* An Android document route draws beneath the system bar (mobile/documents/area.py):
    the formatting row, shown below the document while editing, keeps clear of it. */
 body.editing { padding-bottom: var(--document-bottom-inset, 0px); }
 body.editing #document { padding-bottom: 32px; }

@@ -153,7 +153,7 @@ class HostLifecycle:
 
     def prepare_replacement(self, receipt=None):
         """Preservation is a preflight; the predecessor stays active until claim."""
-        from .session_workflows.transitions import transitions_for
+        from .documents.session_workflows.transitions import transitions_for
         transitions_for(self.host).preserve_for_replacement(receipt)
 
     def retire_for_replacement(self, receipt=None, *, incoming=None, identity=None, attempt=None):
@@ -174,7 +174,7 @@ class HostLifecycle:
                 private.require_replacement_safe(receipt)
             # Provider access checks can reenter notebook commands too. Read the
             # retention state after the last such callback, before admission.
-            from .session_workflows.transitions import transitions_for
+            from .documents.session_workflows.transitions import transitions_for
             transitions_for(host).require_notebook_replacement_safe()
             if incoming is not None:
                 own = lifecycle(incoming)
@@ -251,7 +251,7 @@ class HostLifecycle:
 
     def _cancel_scene_picker(self):
         from commonUtils.ui.native.documents import cancel_document_picker
-        from .pickers import cancel_media_picker
+        from .documents.pickers.system_pickers import cancel_media_picker
         cancel_document_picker(self.host.main_window)
         cancel_media_picker(self.host.main_window)
 
@@ -385,7 +385,7 @@ class HostLifecycle:
             host.cloud_client.cancel()
         if getattr(host, 'chat_client', None):
             host.chat_client.cancel()
-        from .session_workflows.transitions import transitions_for
+        from .documents.session_workflows.transitions import transitions_for
         saved = transitions_for(host).checkpoint_for_exit()
         if saved:
             self.exited = True

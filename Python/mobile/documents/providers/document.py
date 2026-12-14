@@ -38,7 +38,7 @@ class ProviderDocumentSession:
         self.owner = owner
         self.cancel = None
         self.busy = False
-        from .provider_opening import ProviderDocumentOpening
+        from .opening import ProviderDocumentOpening
         self.opening = ProviderDocumentOpening(owner, self)
         self._reader = None
         self.metadata_fields = {}
@@ -182,7 +182,7 @@ class ProviderDocumentSession:
 
                 def prepare():
                     nonlocal replacement
-                    from .provider_progress import ProviderProgress
+                    from .progress import ProviderProgress
                     replacement = ProviderProgress(self.owner, self.owner._crypt_reader_store, result, result.key)
                     replacement.load()
 
@@ -314,9 +314,9 @@ class ProviderDocumentSession:
         for retained, _ in tuple(self._reader_cleanup):
             if retained is not reader and not self.release_reader(retained):
                 failed.append('retained-reader')
-        from .page_animation import cancel_page_slide
+        from ...page_animation import cancel_page_slide
         clean('page-slide', lambda: cancel_page_slide(getattr(owner, 'crypt_content', None)))
-        from .ios_content_background import clear
+        from ...ios_content_background import clear
         clean('background', lambda: clear(getattr(owner, 'app', owner)))
         for key, field in self.metadata_fields.items():
             clean('metadata:' + key, lambda field=field: setattr(field, 'value', ''))
@@ -340,7 +340,7 @@ class ProviderDocumentSession:
             clean('title', lambda: setattr(owner.crypt_title, 'text', 'Encrypted copy closed'))
         if hasattr(owner, 'crypt_password'):
             clean('password', lambda: setattr(owner.crypt_password, 'value', ''))
-        from .system.external_display import sync as sync_external
+        from ...system.external_display import sync as sync_external
         clean('external', lambda: sync_external(getattr(owner, 'app', owner)))
         if failed:
             raise OSError('Private document cleanup is incomplete; retry retirement.')

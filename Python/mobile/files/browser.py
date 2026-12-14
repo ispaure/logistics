@@ -217,7 +217,7 @@ def schedule_visible_file_browser_refresh(app):
 
 async def refresh_download_directory(app, destination, target):
     """Refresh retained listings of the published parent, including storage aliases."""
-    from ..document_mutations import path_relative_to_mutation
+    from ..documents.mutations import path_relative_to_mutation
 
     parent = target.rpartition('/')[0]
     drawers = tuple(getattr(app.adaptive, 'browsers', {}).values())
@@ -564,7 +564,7 @@ class FileBrowser(RecycledBrowser):
         if key == self._completion_current or key in self._completion_pending:
             return
         from commonUtils.runtime.resources.selection import ResourceSelection
-        from ..document_completion import file_target
+        from ..documents.completion import file_target
 
         provider = self.search_provider
         if isinstance(provider, ResourceSelection):
@@ -592,7 +592,7 @@ class FileBrowser(RecycledBrowser):
             self._completion_task = self._spawn(self._load_completion(app))
 
     async def _load_completion(self, app):
-        from ..document_completion import load_percentage
+        from ..documents.completion import load_percentage
 
         while self._completion_pending and not self.closed:
             key, (target, active, finish) = self._completion_pending.popitem(last=False)

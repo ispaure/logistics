@@ -20,19 +20,19 @@ import toga
 from mobile.ui.metrics import BUTTON_HEIGHT
 from toga.style import Pack
 from toga.style.pack import CENTER, COLUMN, ROW
-from .ui.appearance import list_button
-from .adaptive_workspace import AdaptiveWorkspace
-from .files.drawer import FileDrawer, detach
-from .ui.fold_layout import Division
-from .navigation import DESTINATION_ITEMS
-from .ui.metrics import TOUCH_TARGET
+from ..ui.appearance import list_button
+from .layout.adaptive_workspace import AdaptiveWorkspace
+from ..files.drawer import FileDrawer, detach
+from ..ui.fold_layout import Division
+from ..navigation import DESTINATION_ITEMS
+from ..ui.metrics import TOUCH_TARGET
 from .workspace_policy import WorkspaceSelection, session_view
 
 DESTINATION_LABELS = {key: label for key, label, *_ in DESTINATION_ITEMS}
 
 
 def menu_button(callback, label='Browse files'):
-    from .ui.control_icons import apply_icon
+    from ..ui.control_icons import apply_icon
     button = toga.Button(on_press=callback, style=Pack(width=TOUCH_TARGET, height=TOUCH_TARGET))
     button._workspace_menu_label = label
     if type(button._impl).__module__.startswith('toga_iOS.'):
@@ -41,7 +41,7 @@ def menu_button(callback, label='Browse files'):
         # A scroll starting on this control must not open a drawer on touch-down.
         native.removeTarget(native, action=SEL('onPress:'), forControlEvents=1)
         native.addTarget(native, action=SEL('onPress:'), forControlEvents=1 << 6)
-        from .ui.appearance import surface
+        from ..ui.appearance import surface
         button._impl._native_glass_control = True
         surface(button, radius=0, background='transparent', foreground='text', outlined=False)
     return apply_icon(button, 'menu', label)
@@ -73,7 +73,7 @@ def sync_reader_toolbar(app, view, destination=None):
     app.refresh_reader_exit(view)
     if not app.routes.apple:
         if type(app._impl).__module__.startswith('toga_android.'):
-            from .android_reader_chrome import sync
+            from ..android_reader_chrome import sync
             sync(app, view, destination or app.native_host.state.destination)
         return
     adapter = app.native_host.adapter
@@ -86,7 +86,7 @@ def sync_reader_toolbar(app, view, destination=None):
     projections = getattr(app, '_reader_toolbar_projections', None)
     if projections is None:
         projections = app._reader_toolbar_projections = {}
-    from .reader_top_band import project, release_other
+    from ..reader_top_band import project, release_other
     release_other(app, view)
     if getattr(view, '_native_reader_buttons', None) is None:
         if key in owned:
@@ -129,7 +129,7 @@ def _forget_reader_toolbar_projection(projections, key):
 
 def _clear_reader_toolbar(app, controller, key, owned, projections):
     """Release this retained tab's reader actions, prompt and title."""
-    from .ios_toolbar import clear_actions
+    from ..ios_toolbar import clear_actions
     clear_actions(controller.navigationItem)
     controller.navigationItem.prompt = None
     controller.navigationItem.titleView = None
@@ -146,7 +146,7 @@ def _clear_reader_toolbar(app, controller, key, owned, projections):
 
 def _reader_toolbar_notice(view, controller):
     """Choose between a navigation prompt and the notebook's inline label."""
-    from .reader_chrome import reader_notice
+    from ..reader_chrome import reader_notice
     notice = reader_notice(view)
     prompt = notice.prompt
     drawing_tools = getattr(view, '_native_drawing_tools', None)
@@ -164,11 +164,11 @@ def _bind_reader_toolbar_buttons(app, buttons):
 
 
 def _mount_reader_trailing(app, view, controller, key, projections):
-    from .ios_toolbar import action_state, layout_geometry, mount_actions
+    from ..ios_toolbar import action_state, layout_geometry, mount_actions
     detach(view._native_reader_toolbar)
     for control in getattr(view, '_native_reader_hidden', ()):
         detach(control)
-    from .reader_chrome import reader_buttons
+    from ..reader_chrome import reader_buttons
     buttons = [] if getattr(view, '_reader_fullscreen', False) else reader_buttons(app, view)
     geometry = layout_geometry(controller)
     state = (action_state(buttons), geometry)
@@ -190,7 +190,7 @@ def _mount_reader_title(view, controller, inline_notice):
     # UIKit sizes the title inside the actual container, including vertical bars
     # and split panes; don't reserve horizontal gutters for now-vertical actions.
     controller.navigationItem.title = text
-    from .document_location import mount_apple_title
+    from .location import mount_apple_title
     mount_apple_title(view, controller, text)
     if inline_notice is not None and inline_notice.parent is not view:
         from features.notebooks.mobile.native_tools import LANDSCAPE_INSET
@@ -204,7 +204,7 @@ def _mount_reader_leading(app, view, controller, key, projections, geometry):
     close = getattr(view, '_reader_close_button', None)
     if close is None:
         return
-    from .ios_toolbar import action_state, mount_leading
+    from ..ios_toolbar import action_state, mount_leading
     frame = getattr(view, '_workspace_frame', None)
     menu = frame.menu if frame is not None else getattr(view, '_workspace_menu_button', None)
     title_controls = getattr(view, '_document_title_controls', ())
@@ -316,13 +316,13 @@ class WorkspaceNavigation(AdaptiveWorkspace):
         close = getattr(view, '_reader_close_button', None)
         inline_close = close is not None and close in getattr(view, '_document_title_controls', ())
         if inline_close:
-            from .document_location import side_title_header
+            from .location import side_title_header
             inline_close = side_title_header(view) is not None
         hidden = not (actions or getattr(item, 'prompt', None) or (nested and not inline_close))
         if bool(navigation.isNavigationBarHidden()) != hidden:
             navigation.setNavigationBarHidden(hidden, animated=False)
         if destination == 'settings' and nested and body is not None and body.children:
-            from .settings.titles import sync_route_title
+            from ..settings.titles import sync_route_title
             sync_route_title(body.children[-1], navigation, controller)
 
     def uninstall(self):
@@ -366,9 +366,9 @@ class WorkspaceNavigation(AdaptiveWorkspace):
 
     def prepare(self, view, destination, route=None, root=False):
         if destination == 'files' and not root and self.app.routes.apple:
-            from .reader_lifecycle import document_route, document_view
+            from ..reader_lifecycle import document_route, document_view
             if document_route(route) or document_view(view):
-                from .destination_actions import detach_workspace_heading
+                from ..destination_actions import detach_workspace_heading
                 detach_workspace_heading(self.app)
         # A retained session can be opened from another tab. Unwrap its old
         # workspace chrome before applying the new destination's presentation.
@@ -396,7 +396,7 @@ class WorkspaceNavigation(AdaptiveWorkspace):
             view._workspace_menu = False
         if destination not in ('files', 'documents'):
             if root:
-                from .destination_actions import prepare
+                from ..destination_actions import prepare
                 view = prepare(self.app, view, destination)
             return view
         if root and (isinstance(view, toga.ScrollContainer) or getattr(view, '_hub_sections', False)):
@@ -424,7 +424,7 @@ class WorkspaceNavigation(AdaptiveWorkspace):
                 and menu not in getattr(view, '_document_title_controls', ())):
             detach(menu)
         if root:
-            from .destination_actions import prepare
+            from ..destination_actions import prepare
             view = prepare(self.app, view, destination)
         return view
 
@@ -508,7 +508,7 @@ class WorkspaceNavigation(AdaptiveWorkspace):
             self._sync_native_allocation(destination)
             self.layout_width = self.width()
             self.wide = self.layout_width >= 640
-            from .ui.action_menu import refresh_document_menus
+            from ..ui.action_menu import refresh_document_menus
             refresh_document_menus(self.app)
             self.selection.retire_unavailable(self.session_view)
             target = destination or self.app.native_host.state.destination
@@ -541,22 +541,22 @@ class WorkspaceNavigation(AdaptiveWorkspace):
             rail.layout()
 
     def _measure_workspace(self, frame):
-        from .ui.fold_layout import division, has_fold
+        from ..ui.fold_layout import division, has_fold
         fold = division(self.app, frame.row) if frame is not None else None
         foldable = has_fold(self.app, frame.row) if frame is not None else False
         self.wide = self.wide or fold is not None
         if frame is not None and frame.destination == 'files':
             minimum = 516 if self.app.preferences.values.get('android_eink') == 'true' else 640
-            from .ui.fold_layout import browser_columns
+            from ..ui.fold_layout import browser_columns
             self.wide = browser_columns(self.content_width('files', margin=0),
                 self.app.main_window.size.height, minimum=minimum, fold=fold,
                 allow_portrait=minimum == 516)
         return fold, foldable
 
     def _mount_workspace(self, frame, fold, foldable):
-        from .ios_workspace_columns import sync
+        from ..ios_workspace_columns import sync
         sync(self)
-        from .workspaces.folder_actions import reflow_folder_notice
+        from ..workspaces.folder_actions import reflow_folder_notice
         reflow_folder_notice(self.app)
         # Only stacked panes allocate explicit heights. Keyboard/search
         # height changes must not unmount a side-by-side browser: UIKit
@@ -589,26 +589,26 @@ class WorkspaceNavigation(AdaptiveWorkspace):
             menu = getattr(view, '_workspace_menu_button', None)
             if menu is not None and not hasattr(view, '_native_reader_buttons'):
                 mount_native_menu(self.app, menu, destination or self.app.native_host.state.destination)
-        from .reader_chrome import sync_comic_chrome
+        from ..reader_chrome import sync_comic_chrome
         sync_comic_chrome(self.app, body, destination=destination)
         if view is not None:
             # Fullscreen restoration can restore the old ActionBar visibility.
             # The incoming route owns the final document-bar state.
             sync_reader_toolbar(self.app, view, destination or self.app.native_host.state.destination)
-            from .destination_actions import refresh as refresh_root_actions
+            from ..destination_actions import refresh as refresh_root_actions
             refresh_root_actions(self.app, view)
-            from .destination_actions import sync_native_host
+            from ..destination_actions import sync_native_host
             sync_native_host(self.app, view, destination or self.app.native_host.state.destination)
-            from .ios_toolbar import sync_screen
+            from ..ios_toolbar import sync_screen
             sync_screen(self.app, view, destination or self.app.native_host.state.destination)
         if hasattr(self.app, 'render_chat_workspace'):
             self.app.render_chat_workspace()
         self.update_destination_bar(destination or self.app.native_host.state.destination)
         if hasattr(self.app, 'home_sections'):
             self.app.reflow_home()
-        from .ui.appearance import reserve_navigation
+        from ..ui.appearance import reserve_navigation
         reserve_navigation(self.app)
-        from .workspaces.transfer_status import refresh as refresh_sync_status
+        from ..workspaces.transfer_status import refresh as refresh_sync_status
         refresh_sync_status(self.app, destination)
         dismiss = getattr(view, '_workspace_status_dismiss', None)
         if dismiss is not None:
@@ -629,7 +629,7 @@ class WorkspaceNavigation(AdaptiveWorkspace):
             fit_text(status, (detail_width if isinstance(detail_width, (int, float)) else width) - 32)
         if native is not None:
             native.reflow_surface()
-        from .files.browser import sync_browser_population
+        from ..files.browser import sync_browser_population
         sync_browser_population(self.app, body)
 
     def diagnostics(self):
@@ -708,7 +708,7 @@ class WorkspaceFrame:
             # Reader projection owns Close and Browse as one leading group.
             # Assigning a standalone leftBarButtonItem here removes Close;
             # its unchanged projection cache cannot then restore it.
-            from .ui.appearance import accessible_name
+            from ..ui.appearance import accessible_name
             accessible_name(self.menu, 'Close file browser' if
                 self.navigation.menu_open[self.destination] else 'Browse files')
             return
@@ -853,7 +853,7 @@ class WorkspaceFrame:
         if (type(self.row._impl).__module__.startswith('toga_android.')
                 and self.navigation.app.preferences.values.get('android_eink') == 'true'):
             if not hasattr(self, 'drawer_separator'):
-                from .ui.appearance import surface
+                from ..ui.appearance import surface
                 self.drawer_separator = surface(toga.Box(style=Pack(width=1)), radius=0,
                     background='transparent', outlined=False, eink_outlined=True)
             self.row.insert(1, self.drawer_separator)
@@ -935,8 +935,8 @@ class WorkspaceFrame:
         view = self.view()
         margin = view.style.margin_left + view.style.margin_right if destination == 'files' else 24
         available = navigation.content_width(destination, margin=margin)
-        from .ui.fold_layout import division, has_fold
-        from .ui.fold_layout import panes
+        from ..ui.fold_layout import division, has_fold
+        from ..ui.fold_layout import panes
         fold = division(navigation.app, self.row)
         foldable = has_fold(navigation.app, self.row)
         priority = (destination == 'files' or opened) and (

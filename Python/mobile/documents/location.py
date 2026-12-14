@@ -16,9 +16,9 @@ from services.mobile_prompts import message as prompt_message
 import toga
 from toga.style import Pack
 from toga.style.pack import ROW
-from .ui.appearance import surface, template_icon, accessible_name
-from .ui.bundled_icons import icon
-from .files.browser import BrowserStatusLabel
+from ..ui.appearance import surface, template_icon, accessible_name
+from ..ui.bundled_icons import icon
+from ..files.browser import BrowserStatusLabel
 
 
 def storage_identity(copies=None, reader=None):
@@ -115,7 +115,7 @@ def empty_bar_title():
 
 
 def place_title_in_header(header, title, subtitle):
-    from .files.folder_title import storage_title_height
+    from ..files.folder_title import storage_title_height
     # UIKit may have compressed this view in a previous navigation bar.
     # Reserve its designed height before attaching or reusing it in the reader.
     content = getattr(header, '_title_content', header)
@@ -189,8 +189,8 @@ def bind_android_hold(view, label, callback=show_document_path):
 
 def notebook_title_layout(controller):
     """Keep the canvas title on the two Duo displays with side actions."""
-    from .ui.fold_layout import is_iphone_duo
-    from .ios_toolbar import vertical_edge
+    from ..ui.fold_layout import is_iphone_duo
+    from ..ios_toolbar import vertical_edge
     if not is_iphone_duo() or not vertical_edge(controller):
         return 'native'
     native = controller.view
@@ -217,7 +217,7 @@ class _AppleTitlePlacement:
 
 
 def _apple_title_placement(view, controller, band, *, notebook):
-    from .ios_toolbar import vertical_edge
+    from ..ios_toolbar import vertical_edge
     edge = vertical_edge(controller)
     notes_controls = getattr(view, '_notes_title_controls', ())
     if notes_controls:
@@ -261,7 +261,7 @@ def _mount_canvas_title(view, navigation_item):
 
 
 def _build_apple_title(view):
-    from .files.folder_title import storage_title
+    from ..files.folder_title import storage_title
     title, status, kinds, width, leading, bold, size = view._document_title_build
     view._document_title_view = storage_title(title, status, kinds, width, leading=leading, bold=bold, title_size=size)
     if hasattr(view, '_document_path'):
@@ -316,7 +316,7 @@ def _mount_band_title(view, navigation_item, frame, band, subtitle):
 
 
 def _mount_content_title(view, controller, frame, placement, subtitle, was_mounted):
-    from .files.folder_title import storage_title_height
+    from ..files.folder_title import storage_title_height
     # UIKit can reposition its titleView after content layout. Keep this title above the page.
     header = getattr(view, '_document_title_header', None)
     controls = placement.controls
@@ -396,7 +396,7 @@ def mount_apple_title(view, controller, title):
         return
     band = getattr(view, '_reader_top_band_state', None)
     if band is not None and band['controller'] != controller:
-        from .reader_top_band import restore
+        from ..reader_top_band import restore
         restore(view)
         band = None
 
@@ -434,7 +434,7 @@ def mount_android_subtitle(view, status, *, dark):
     from android.view import Gravity, View
     from android.widget import LinearLayout, ImageView, TextView
     from android.graphics import Color
-    from .ui.palette import android_palette
+    from ..ui.palette import android_palette
     parent = status.getParent()
     previous = getattr(view, '_android_storage_subtitle', None)
     state = (status, view._document_storage_status, tuple(view._document_storage_kinds), dark)

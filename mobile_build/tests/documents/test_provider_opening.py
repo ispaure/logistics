@@ -22,8 +22,8 @@ import unittest
 from unittest.mock import AsyncMock, Mock, patch
 
 from commonUtils.runtime.resources.local import LocalFiles
-from mobile.provider_document import ProviderDocumentSession
-from mobile.provider_view import ProviderView
+from mobile.documents.providers.document import ProviderDocumentSession
+from mobile.documents.providers.view import ProviderView
 from services.documents.mobile_storage import open_provider_document
 
 
@@ -134,7 +134,7 @@ class ProviderOpeningTests(unittest.IsolatedAsyncioTestCase):
         with ExitStack() as patches:
             patches.enter_context(patch('mobile.ui.loading_progress.opening_options', return_value={}))
             patches.enter_context(patch('mobile.ui.markdown_preview.reader_image_source', return_value=None))
-            progress = patches.enter_context(patch('mobile.provider_progress.ProviderProgress.load', return_value={}))
+            progress = patches.enter_context(patch('mobile.documents.providers.progress.ProviderProgress.load', return_value={}))
             preview = patches.enter_context(patch('mobile.ui.markdown_preview.markdown_preview', return_value='<p>Note</p>'))
             workers = {'open': copies.open, 'progress': progress,
                        'page': owner.provider_page_content, 'preview': preview}

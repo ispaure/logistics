@@ -28,7 +28,7 @@ from mobile_build.native_tests.tests.logisticsmobile.fixtures import make_books
 class SavedFilesTests(unittest.TestCase):
     def test_reset_cleanup_removes_only_verified_imports_and_keeps_editing_drafts(self):
         from mobile_build.tests.support.app import create_app
-        from mobile.cached_documents import import_index
+        from mobile.documents.cached import import_index
         from mobile.settings.categories import SettingsCategories
         app = create_app(self)
         folder = app.private_root / 'LocalFiles'
@@ -132,7 +132,7 @@ class SavedFilesTests(unittest.TestCase):
             store = manager.catalog.library_store
             record = store.import_book(LocalDocuments(), comic)
             other = store.import_book(LocalDocuments(), epub)
-            from mobile.resource_imports import ResourceImports
+            from mobile.documents.resource_imports import ResourceImports
             # A retained local source gets imported once; deleting that import
             # must allow importing the source again instead of a stale reopen.
             source = app.private_root / 'retained.cbz'

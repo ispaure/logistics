@@ -14,7 +14,7 @@ from commonUtils.testing.stages import TestStage
 TEST_STAGE = TestStage.REGRESSION
 from types import SimpleNamespace as NS
 import unittest
-from mobile.workspace_policy import WorkspaceSelection, session_view
+from mobile.documents.workspace_policy import WorkspaceSelection, session_view
 
 
 class WorkspacePolicyTests(unittest.TestCase):

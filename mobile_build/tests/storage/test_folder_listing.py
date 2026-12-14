@@ -142,7 +142,7 @@ class FolderListingAdapterTests(unittest.TestCase):
         from unittest.mock import patch
         from commonUtils.runtime.resources.local import LocalFiles
         from mobile.app import LogisticsMobile
-        from mobile.workspace_navigation import FileDrawer
+        from mobile.documents.workspace_navigation import FileDrawer
 
         for adapter in ('main', 'drawer'):
             for failed in (False, True):

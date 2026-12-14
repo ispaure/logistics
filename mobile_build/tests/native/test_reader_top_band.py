@@ -14,7 +14,7 @@ from types import SimpleNamespace as NS
 from unittest.mock import Mock, PropertyMock, patch
 from commonUtils.testing.stages import TestStage
 from mobile import reader_top_band as band
-from mobile.document_location import mount_apple_title as refresh_native_title, place_title_in_header as refresh_title_in_header
+from mobile.documents.location import mount_apple_title as refresh_native_title, place_title_in_header as refresh_title_in_header
 
 TEST_STAGE = TestStage.REGRESSION
 
@@ -113,13 +113,13 @@ class NativeBandOwnershipTests(unittest.TestCase):
         self.edge = self.enterContext(patch('mobile.ios_toolbar.vertical_edge',return_value=0))
         self.enterContext(patch('mobile.ios_toolbar.system_occlusions',return_value=((535,0,134,82),)))
         def mount(view,controller,title):view._document_title_view=object()
-        self.mount = self.enterContext(patch('mobile.document_location.mount_apple_title',side_effect=mount))
+        self.mount = self.enterContext(patch('mobile.documents.location.mount_apple_title',side_effect=mount))
         self.clear = self.enterContext(patch('mobile.ios_toolbar.clear_actions'))
         def leading(controller,buttons,**kwargs):
             for button in buttons:
                 button._ios_action_item=object()
         self.leading = self.enterContext(patch('mobile.ios_toolbar.mount_leading',side_effect=leading))
-        self.place = self.enterContext(patch('mobile.document_location.place_title_in_header'))
+        self.place = self.enterContext(patch('mobile.documents.location.place_title_in_header'))
 
     def test_all_original_native_controls_title_and_commands_mount_once(self):
         self.assertTrue(band.project(self.app,self.view,'documents',self.controller))
@@ -138,7 +138,7 @@ class NativeBandOwnershipTests(unittest.TestCase):
         self.mount.assert_called_once()
 
     def test_epub_controls_have_equal_targets_and_keep_both_trailing_actions(self):
-        from mobile.workspace_navigation import menu_button
+        from mobile.documents.workspace_navigation import menu_button
 
         menu = menu_button(Mock(), label='Contents and bookmarks')
         self.view._workspace_menu_button = menu
@@ -234,7 +234,7 @@ class NativeBandOwnershipTests(unittest.TestCase):
 
     def test_native_owner_bookkeeping_remounts_vertical_and_clears_nonreader_route(self):
         import toga
-        from mobile.workspace_navigation import sync_reader_toolbar
+        from mobile.documents.workspace_navigation import sync_reader_toolbar
         self.app._reader_toolbar_controllers=set()
         self.app._reader_toolbar_projections={13:'old',(13,'leading'):'old'}
         with patch.object(type(self.app.routes),'apple',new_callable=PropertyMock,return_value=True), patch.object(self.app,'refresh_reader_exit'), \
@@ -277,7 +277,7 @@ class NativeBandOwnershipTests(unittest.TestCase):
         self.controller.navigationItem.titleView=object()  # Stale UIKit title ownership must clear.
         with patch.object(row._title_content._impl,'native',host,create=True), \
                 patch('mobile.files.folder_title.storage_title',return_value=title), \
-                patch('mobile.document_location.place_title_in_header',wraps=refresh_title_in_header):
+                patch('mobile.documents.location.place_title_in_header',wraps=refresh_title_in_header):
             refresh_native_title(self.view,self.controller,'Updated native title')
         self.assertIs(header.parent,self.view)
         self.assertIs(self.view._document_title_header,header)

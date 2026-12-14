@@ -17,16 +17,16 @@ def rclone_host_ui(app):
     from mobile.ui.control_icons import icon_button
     from mobile.files.browser import FileBrowser as NativeBrowser, refresh_download_directory
     from mobile.ui.action_menu import FeatureCommands
-    from mobile.provider_ui import private_label
+    from mobile.documents.providers.ui import private_label
     from mobile.workspaces.folder_choices import visible_remotes
     from mobile.workspaces.folder_choices import exclusions
-    from mobile import pickers
-    from mobile.resource_imports import ResourceImports
+    from mobile.documents.pickers import system_pickers as pickers
+    from mobile.documents.resource_imports import ResourceImports
     from mobile.ui.appearance import accessible_name
     from mobile.workspaces.style import source_actions
     from mobile.files.file_manager import local_read_available
     from mobile.files.folder_navigation import record
-    from mobile.document_sources import opening_status
+    from mobile.documents.sources import opening_status
     from mobile.reader_chrome import refresh_transfer_chrome
     from mobile.system import transfer_notifications
     async def offer_notes(browser, provider, root, rows):
@@ -88,15 +88,15 @@ def mobile_presentation(app):
     from mobile.ui.action_menu import ActionMenu, NativeMenu
     from mobile.ui.appearance import surface
     from mobile.ui.appearance import accessible_name, apple_color
-    from mobile.workspace_navigation import menu_button
-    from mobile.pickers import export_document
+    from mobile.documents.workspace_navigation import menu_button
+    from mobile.documents.pickers.system_pickers import export_document
     from mobile.ui.markdown_preview import markdown_preview
     from mobile.ui.palette import css_variables
     from mobile.files.recycled_list import summary_list
     from mobile.font_scaling import bind, font_size
-    from mobile.document_sources import folder_action
+    from mobile.documents.sources import folder_action
     from mobile.ui.fold_layout import reserved_divisions, division, is_iphone_duo
-    from mobile.document_location import bind_apple_hold
+    from mobile.documents.location import bind_apple_hold
     from mobile.reading.reader_edges import clear_notebook_rail, compact_apple_reader
     from mobile.reader_top_band import NOTEBOOK_TOOLBAR_CLEARANCE, reset_notebook_clearance
     from mobile.ui.layout_participants import participants
@@ -217,7 +217,7 @@ def reading_presentation(owner):
     from ..ui.layout_events import layout_waiter, notify_layout
     from ..reader_controls import provider_comic_path
     from ..ui.palette import themed_chapter
-    from ..provider_ui import private_label, speech_session_valid
+    from ..documents.providers.ui import private_label, speech_session_valid
 
     app = getattr(owner, "app", owner)
     from features.comics.mobile.boundary_feedback import boundary, clear
@@ -258,8 +258,8 @@ def provider_markdown(owner, view, footer):
     from ..ui.palette import css_variables
     from features.books.mobile.markdown_speech import MarkdownSpeech
     from ..ui.action_menu import FeatureCommands
-    from ..provider_ui import private_label, speech_session_valid
-    from ..workspace_navigation import sync_reader_toolbar
+    from ..documents.providers.ui import private_label, speech_session_valid
+    from ..documents.workspace_navigation import sync_reader_toolbar
 
     from services.documents.mobile_reading import reading_capabilities
 
@@ -286,7 +286,7 @@ def provider_markdown(owner, view, footer):
         ):
             sync_reader_toolbar(app, owner.crypt_view)
 
-    from ..pickers import add_markdown_media, attachment_edit_prompt
+    from ..documents.pickers.system_pickers import add_markdown_media, attachment_edit_prompt
     from ..routes import contains
     from services.documents.authoring.media_attachments import writable_destination, relative_video
 
@@ -496,7 +496,7 @@ def file_operations(owner, *, drawer=None):
     async def prepare(request, mutation):
         from ..files.operations import FileOperationRequest
         if isinstance(request, FileOperationRequest) and request.kind in {'rename', 'move'}:
-            from ..document_mutations import prepare_document_mutation
+            from ..documents.mutations import prepare_document_mutation
             return await prepare_document_mutation(owner, request)
         if isinstance(request, FileOperationRequest) and request.kind in {'new', 'copy'}:
             return None
@@ -505,7 +505,7 @@ def file_operations(owner, *, drawer=None):
 
     def reserve(request):
         from ..files.operations import FileOperationRequest
-        from ..window_owners import hold_document
+        from ..documents.window_owners import hold_document
         if isinstance(request, FileOperationRequest) and request.kind == 'delete' and request.path and not request.provider.private:
             return hold_document(owner, request.provider, request.path, subtree=True)
 

@@ -41,7 +41,7 @@ class SavedFilesController:
         self.saved_files_message = ''
 
     def show_saved_files(self, widget=None, **kwargs):
-        from .cached_documents import inventory
+        from .documents.cached import inventory
         from .settings.forms import (ConnectionSettingsPage, connection_group, connection_heading,
                                      connection_note, credential_package_row)
         from .ui.appearance import surface
@@ -92,7 +92,7 @@ class SavedFilesController:
             # Scans and imports share the catalogue, not just the open reader.
             if any(owner.book_busy for owner in (manager.catalog, *manager.controllers.values())):
                 raise ValueError('Wait for the reader or import operation to finish.')
-            from .cached_documents import inventory, original_text_paths, duplicate_source, live_edits, import_index
+            from .documents.cached import inventory, original_text_paths, duplicate_source, live_edits, import_index
             items, _ = inventory(self.app)
             targets = [item for item in items if key is None or (item['id'], item['provider']) == (key, provider)]
             if not targets:

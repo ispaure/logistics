@@ -23,7 +23,7 @@ import unittest
 from unittest.mock import AsyncMock, patch
 
 from mobile.app import LogisticsMobile
-from mobile.workspace import Session
+from mobile.documents.workspace import Session
 from features.rclone.mobile.document_lists import forget_cache
 from features.rclone.mobile.credential_packages import CredentialPackages
 
@@ -455,7 +455,7 @@ class CredentialDocumentListTests(unittest.TestCase):
         self.cache.forget_memory()
         self.cache.refresh()
         session = next(item for item in self.app.workspace.sessions.values() if item.provider == 'credential-reference')
-        with patch('mobile.document_sources.reopen_file', new_callable=AsyncMock, return_value=True) as reopen:
+        with patch('mobile.documents.sources.reopen_file', new_callable=AsyncMock, return_value=True) as reopen:
             self.app.loop.run_until_complete(self.cache.open(session))
             reopen.assert_awaited_once_with(self.app, session.cache_source)
         self.assertNotIn(session.id, self.app.workspace.sessions)

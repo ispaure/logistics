@@ -19,12 +19,12 @@ owns preparation, deployment and native validation. Paths below are relative to
 | State or UI | Owner |
 | --- | --- |
 | Startup, lazy services, feature presentation ports | `app.py`, `composition/{assembly,notes,presentation}.py` |
-| Session identity, generation, windows and scenes | `workspace.py`, `window_owners.py`, `window_scenes.py` |
+| Session identity, generation, windows and scenes | `documents/workspace.py`, `documents/window_owners.py`, `window_scenes.py` |
 | Mobile alert lifetime and native action roles | [Prompts](#window-scoped-prompts) |
 | Home and Documents | `hubs/home.py`, `hubs/documents_hub.py`, `hubs/controls.py`; summaries and reopen in `hubs/screens.py` |
-| Destination routes, panes and retained drawers | `routes.py`, `workspace_navigation.py`, `adaptive_workspace.py`, `files/drawer.py` |
-| Managed text and checkpoints | `private_text_documents.py`, `managed_documents.py`; controls under `Python/features/text_editor/mobile/` |
-| Library and provider sessions | `reader_sessions.py`, `private_sessions.py`; capability facade in `reader_host.py` |
+| Destination routes, panes and retained drawers | `routes.py`, `documents/workspace_navigation.py`, `documents/layout/adaptive_workspace.py`, `files/drawer.py` |
+| Managed text and checkpoints | `documents/private_text.py`, `documents/managed.py`; controls under `Python/features/text_editor/mobile/` |
+| Library and provider sessions | `reader_sessions.py`, `documents/providers/private_sessions.py`; capability facade in `reader_host.py` |
 | Chapter drawers, edge layout, memory and progress | `reading/{chapter_drawer,reader_edges,reader_memory,reader_progress}.py` |
 | Screen lock and reader privacy | `privacy/screen_privacy.py`; source data rules in [document storage](document-storage.md#privacy-and-lifetime) |
 | Chat, catalogue and Notes | [LM](../../features/lm/development/development.md#mobile-ownership), [Books & Comics](../../features/books/development/development.md#find-the-mobile-books-and-comics-panel), [Notes Library](../../features/notes_library/development/development.md#mobile-browsing-and-document-lifecycle) |
@@ -161,7 +161,7 @@ completed. The counted `AwakeLease` retains native screen-on state until the
 last transfer/player releases it. It controls idle sleep. Native writes can
 report physical bytes with indeterminate progress until measured verification.
 
-`document_mutations.py` owns editable-document identity handoff. For checks use
+`documents/mutations.py` owns editable-document identity handoff. For checks use
 `test_file_operations.py`, `test_files_ui.py` and the [native file-transfer
 probe setup](../build-release/mobile-device-deployment.md). Check overwrite
 refusal, captured Delete identity, stale status and cancellation cleanup.
@@ -398,7 +398,7 @@ publication. Prepare initial provider Markdown on a worker. Android layout
 callbacks skip reflow when bounds, insets, navigation mode, destination and body
 identity match. For measured changes see [mobile performance](../testing/mobile-performance.md).
 
-`workspace.py` bounds restoration reads to 64 KiB plus one byte and preserves
+`documents/workspace.py` bounds restoration reads to 64 KiB plus one byte and preserves
 an invalid manifest and its save veto. Skip redundant checkpoints only when
 ordinary session state, on-disk revision and bounded persisted bytes match.
 Managed-text recovery also checks content, encoding, original bytes and

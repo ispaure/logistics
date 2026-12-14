@@ -22,9 +22,9 @@ import toga
 from toga.style import Pack
 
 from features.text_editor.mobile.ui import TextEditorView
-from .private_text_documents import document_name
-from .hubs.screens import text_document_kind
-from .ui.markdown_preview import markdown_preview
+from .private_text import document_name
+from ..hubs.screens import text_document_kind
+from ..ui.markdown_preview import markdown_preview
 from .workspace import MAX_SESSIONS
 from .window_owners import DocumentAlreadyOpen
 
@@ -34,7 +34,7 @@ class ManagedDocumentWorkflows:
         if self.current is None or not self.checkpoint():
             return
         try:
-            from .font_scaling import font_size
+            from ..font_scaling import font_size
             content = markdown_preview(self.current.text, font_size(self, self.editor_view.session.kind))
         except ValueError as error:
             self.status.text = str(error)
@@ -44,7 +44,7 @@ class ManagedDocumentWorkflows:
             owner.preview = toga.WebView(on_navigation_starting=lambda widget, url, **kw: False,
                                          style=Pack(flex=1))
             owner.preview_digest = None
-        from .font_scaling import bind
+        from ..font_scaling import bind
         bind(self, owner.preview, lambda: owner.session.kind, web=True)
         self.preview = owner.preview
         owner.session.view['markdown_mode'] = 'preview'
@@ -56,12 +56,12 @@ class ManagedDocumentWorkflows:
                 owner.bind()
                 self.workspace.activate(owner.session.id)
                 self.show_documents(edit=True)
-        from .ui.markdown_preview import prepare_managed_preview
+        from ..ui.markdown_preview import prepare_managed_preview
         prepare_managed_preview(owner, on_edit=back_to_editor,
             valid=lambda: self.active_host and owner.session.id in self.workspace.sessions)
         bind(self, owner.preview, lambda: owner.session.kind, web=True)
-        from .ui.action_menu import ActionMenu
-        from .document_sources import folder_action
+        from ..ui.action_menu import ActionMenu
+        from .sources import folder_action
         if hasattr(owner, 'preview_actions'):
             owner.preview_actions.dispose()
         owner.preview_actions = ActionMenu(owner.preview_actions_button, owner,
@@ -86,7 +86,7 @@ class ManagedDocumentWorkflows:
             owner.preview_search.loading()
             saved = self.__dict__.get('_closed_text_positions', {}).get(owner.session.resource)
             if saved is not None:
-                from .reader_lifecycle import restore_loaded_scroll
+                from ..reader_lifecycle import restore_loaded_scroll
                 restore_loaded_scroll(owner.preview, saved[1], lambda: self.workspace.accepts(token))
             self.preview.set_content('https://logistics.invalid/' + uuid4().hex + '/', content)
             # Re-presenting an unchanged preview must preserve its in-flight
@@ -96,7 +96,7 @@ class ManagedDocumentWorkflows:
         return shown
 
     async def request_managed_attachment(self, owner):
-        from .pickers import attachment_edit_prompt
+        from .pickers.system_pickers import attachment_edit_prompt
         document, session = owner.document, owner.session
         navigation = self.navigation_generation
 
@@ -159,7 +159,7 @@ class ManagedDocumentWorkflows:
         self.refresh_document_list()
 
     def managed_document_location(self, owner):
-        from .document_sources import folder_location, workspace_display_path
+        from .sources import folder_location, workspace_display_path
         if owner.document is not None:
             source = folder_location(self, owner.session)
             path = source['path'] if source else owner.document.snapshot.path
@@ -189,7 +189,7 @@ class ManagedDocumentWorkflows:
                     session.view.update(saved[0])
                 view = self.editor_view if self.editor_view.document is None else TextEditorView(self)
                 view.load(doc, session)
-                from .document_location import install_document_location
+                from .location import install_document_location
                 install_document_location(view.document_view, copies=doc)
                 self.text_views[session.id] = view
             elif doc.conflict:
@@ -251,7 +251,7 @@ class ManagedDocumentWorkflows:
     def choose_document_type(self, widget=None, **kwargs):
         if not self.checkpoint():
             return
-        from .document_choices import choose_document_type
+        from .choices import choose_document_type
         return choose_document_type(self)
 
     def create_chosen_document(self, extension, *, name=None, content=''):
@@ -330,7 +330,7 @@ class ManagedDocumentWorkflows:
             self.status.text = str(error)
 
     async def import_document(self, widget=None, *, origin=None, **kwargs):
-        from .pickers import pick_document
+        from .pickers.system_pickers import pick_document
         origin = origin or self.editor_view
         if origin.session is None or origin.session.id not in self.workspace.sessions or not origin.import_button.enabled:
             return
@@ -350,7 +350,7 @@ class ManagedDocumentWorkflows:
                         'markdown' if imported.name.lower().endswith(('.md', '.markdown')) else 'text', imported.name)
                     view = TextEditorView(self)
                     view.load(imported, session)
-                    from .document_location import install_document_location
+                    from .location import install_document_location
                     install_document_location(view.document_view, copies=imported)
                     self.text_views[session.id] = view
                     self.workspace.active = active
@@ -368,7 +368,7 @@ class ManagedDocumentWorkflows:
             origin.import_button.enabled = True
 
     async def export_document(self, widget=None, *, origin=None, **kwargs):
-        from .pickers import export_document
+        from .pickers.system_pickers import export_document
         origin = origin or self.editor_view
         if origin.session is None or origin.session.id not in self.workspace.sessions or not origin.export_button.enabled:
             return

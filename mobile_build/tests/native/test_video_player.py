@@ -680,7 +680,7 @@ class VideoMobileLifetimeTests(unittest.IsolatedAsyncioTestCase):
             owner.native.hide.assert_called_once()
             owner.content.close.assert_not_called()
             return True
-        with patch('mobile.document_sources.show_folder_location', side_effect=reveal), patch(
+        with patch('mobile.documents.sources.show_folder_location', side_effect=reveal), patch(
                 'services.documents.mobile_storage.document_source', return_value=(SimpleNamespace(remote=False), owner.content.path)), patch(
                 'services.documents.mobile_reading.reading_capabilities', return_value=SimpleNamespace(remote=False)):
             # Exercise dispatch too: retirement must not wait on its own command.
@@ -693,7 +693,7 @@ class VideoMobileLifetimeTests(unittest.IsolatedAsyncioTestCase):
 
     async def test_cloud_folder_failure_still_retires_video(self):
         owner = self.player()
-        with patch('mobile.document_sources.show_folder_location', AsyncMock(side_effect=OSError('Unavailable'))) as reveal, patch(
+        with patch('mobile.documents.sources.show_folder_location', AsyncMock(side_effect=OSError('Unavailable'))) as reveal, patch(
                 'services.documents.mobile_storage.document_source', return_value=(SimpleNamespace(remote='drive:'), 'Season/movie.mkv')), patch(
                 'services.documents.mobile_reading.reading_capabilities', return_value=SimpleNamespace(remote=True)):
             await owner.controls.command('showInFolder', '')

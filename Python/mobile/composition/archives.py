@@ -49,7 +49,7 @@ async def reopen_archive(app, source):
     """Reopen a saved on-device archive in the archive workspace."""
     from commonUtils.filesystem.local_access import check_local_path
     from features.archives.mobile.operations import ArchiveItem
-    from ..document_sources import local_document_path, ordinary_browser_location
+    from ..documents.sources import local_document_path, ordinary_browser_location
     if source['type'] != 'local':
         raise ValueError('Choose an on-device archive.')
     path = local_document_path(app, source['path'])

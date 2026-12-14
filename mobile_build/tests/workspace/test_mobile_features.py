@@ -22,7 +22,7 @@ from unittest.mock import AsyncMock, patch
 
 from mobile.app import LogisticsMobile
 from mobile.preferences import Preferences
-from mobile.document_choices import available_choices
+from mobile.documents.choices import available_choices
 from services.mobile_features import FEATURES, enabled
 from features.notebooks.mobile.documents import open_notebook
 
@@ -74,7 +74,7 @@ class MobileFeatureTests(unittest.TestCase):
 
     def test_library_session_is_gated_by_library_feature_instead_of_text_editor(self):
         from services.mobile_features import session_enabled
-        from mobile.workspace import Session
+        from mobile.documents.workspace import Session
         session = Session('test', 'notes-library', 'root', 'markdown', title='Library')
         self.app.set_feature_enabled('text_editor', False, refresh=False)
         self.assertTrue(session_enabled(self.app.preferences, session))
@@ -148,7 +148,7 @@ class MobileFeatureTests(unittest.TestCase):
         self.assertTrue(enabled(Preferences(self.root), 'comics'))
 
     def test_book_group_refuses_disable_when_a_comic_is_open(self):
-        from mobile.workspace import Session
+        from mobile.documents.workspace import Session
         app = self.app
         app.workspace.sessions['comic'] = Session('comic', 'comic', 'a' * 32, 'comic', title='Issue.cbz')
         with self.assertRaisesRegex(ValueError, 'Close the open Books & Comics'):
@@ -292,7 +292,7 @@ class MobileFeatureTests(unittest.TestCase):
         self.assertTrue((self.root / 'LocalFiles/Offline copy.txt').is_file())
 
     def test_disabled_cloud_hides_remote_recent_references(self):
-        from mobile.workspace import Session
+        from mobile.documents.workspace import Session
         from services.mobile_features import session_enabled
         self.app.set_feature_enabled('rclone', False, refresh=False)
         reference = Session('', 'file-reference', 'a' * 64, 'markdown', title='Remote.md')
@@ -347,7 +347,7 @@ class MobileFeatureTests(unittest.TestCase):
         from types import SimpleNamespace
         from mobile.feature_settings import set_enabled
         from mobile.preferences import WindowPreferences
-        from mobile.workspace import Workspace, Session
+        from mobile.documents.workspace import Workspace, Session
         app = self.app
         directory = self.root / 'Windows/secondary'
         app.preferences.save(text_font_size='24')

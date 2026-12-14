@@ -27,7 +27,7 @@ from commonUtils.archives.zip_access import ArchivePasswordError
 from .reader_chrome import ReaderChrome
 from features.books.mobile.library.catalog import LibraryCatalog
 from .reader_controls import page_buttons
-from .provider_progress import ProgressWrites
+from .documents.providers.progress import ProgressWrites
 
 
 class ReaderUI(LibraryCatalog, ReaderChrome):
@@ -124,7 +124,7 @@ class ReaderUI(LibraryCatalog, ReaderChrome):
             self.loop.create_task(self.open_book(self.book_labels[widget.value]))
 
     async def import_book(self, widget=None, **kwargs):
-        from .pickers import pick_document
+        from .documents.pickers.system_pickers import pick_document
         if self.book_busy:
             return
         self.set_book_busy(True)

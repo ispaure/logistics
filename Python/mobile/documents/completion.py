@@ -142,7 +142,7 @@ def item_progress(app, item, kind):
             yield VideoCompletion(progress)
             return
         from services.documents.provider_documents import ProviderDocuments
-        from .provider_progress import open_provider_progress
+        from .providers.progress import open_provider_progress
         copies = ProviderDocuments(item.provider)
         reader = copies.open(item.path)
         stack.callback(reader.source.close)
@@ -154,7 +154,7 @@ def item_progress(app, item, kind):
 
 @contextmanager
 def reference_progress(app, source, kind):
-    from .files.item_commands import _resolve_reference
+    from ..files.item_commands import _resolve_reference
     item, close = _resolve_reference(app, source)
     try:
         with item_progress(app, item, kind) as progress:
@@ -296,8 +296,8 @@ async def mark(app, target, read):
     finally:
         await asyncio.to_thread(stack.close)
     if app.active_host:
-        from .hubs.favourites import refresh
-        from .system.haptics import feedback
+        from ..hubs.favourites import refresh
+        from ..system.haptics import feedback
         feedback(app.main_window, confirmed=True)
         refresh(app)
         refresh_browsers(app)

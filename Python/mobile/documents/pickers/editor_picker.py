@@ -22,9 +22,9 @@ from commonUtils.runtime.operations import MutationIncomplete, OperationCancelle
 from commonUtils.runtime.resources.selection import ResourceSelection
 from commonUtils.runtime.resources.paths import resource_name
 from commonUtils.runtime.resources.provider import capabilities
-from .document_destination_form import DestinationForm
-from .files.local_sources import destination_location_labels
-from .window_owners import DocumentAlreadyOpen, hold_document, provider_identity
+from .destination_form import DestinationForm
+from ...files.local_sources import destination_location_labels
+from ..window_owners import DocumentAlreadyOpen, hold_document, provider_identity
 from features.archives.mobile.operations import ACTION_KINDS, ordinary
 from services.documents.storage import DocumentPolicy
 from services.workflow_host import HostService, StateAttribute
@@ -131,7 +131,7 @@ class EditorPicker(DestinationForm):
         self._restore_when_idle = None
         self._listed_provider = None
         self._listed_credentials = None
-        from .privacy.protection import for_app
+        from ...privacy.protection import for_app
         for_app(app).register(self, self.privacy_gates)
 
     def privacy_gates(self):
@@ -169,7 +169,7 @@ class EditorPicker(DestinationForm):
         self.editor_linked_roots = {}
         self.clear_destination_fields()
         self.operation = PickerOperation()
-        from .privacy.protection import for_app
+        from ...privacy.protection import for_app
         for_app(self.app).changed()
 
     def _begin_work(self):
@@ -225,7 +225,7 @@ class EditorPicker(DestinationForm):
                             self.app.native_host.state.destination, managed)
 
     def visible(self, body=None):
-        from .routes import contains
+        from ...routes import contains
         templates = getattr(self.creation_layout, 'template_panel', None)
         panel = templates if templates is not None else self.panel
         return panel is not None and contains(body or self.app.body, panel)
@@ -319,7 +319,7 @@ class EditorPicker(DestinationForm):
         await self.show_editor_browser('save', name, data, operation=operation)
 
     async def show_document_creation(self, name, origin, *, data=None):
-        from .document_choices import available_choices
+        from ..choices import available_choices
         if not available_choices(self.app):
             self.app.require_feature('text_editor')
             return
@@ -352,7 +352,7 @@ class EditorPicker(DestinationForm):
         self.editor_picker_location = self._listed_provider = self._listed_credentials = None
         self.operation = operation
         self.discard_notebook_templates()
-        from .privacy.protection import for_app
+        from ...privacy.protection import for_app
         for_app(self.app).changed()
         action = getattr(destination_action, 'kind', '')
         if action in ACTION_KINDS:
@@ -463,7 +463,7 @@ class EditorPicker(DestinationForm):
         """Return the listed ``(label, folder)`` that contains a source folder."""
         from commonUtils.runtime.resources.local import LocalFiles
         from services.documents.locations import collection_path
-        from .files.local_sources import DeviceFiles
+        from ...files.local_sources import DeviceFiles
 
         if provider is None:
             return None
@@ -525,7 +525,7 @@ class EditorPicker(DestinationForm):
             self.editor_locked_roots = self.visible_locations(self.editor_locked_roots)
 
     def add_local_copy_destinations(self, roots):
-        from .files.local_sources import synced_local_folders
+        from ...files.local_sources import synced_local_folders
         folders = synced_local_folders(self.app.mirror_store(),
                                        visible=lambda name: self.location_visible(workspace=name.split('/', 1)[0]))
         self.editor_storage_folders.update(folders)
@@ -580,7 +580,7 @@ class EditorPicker(DestinationForm):
     async def unlock_picker_storage(self, label):
         key, remote, identity, unlocked = self.editor_locked_roots[label]
         from services.documents.mobile_locations import enabled
-        from .files.local_sources import device_files_label
+        from ...files.local_sources import device_files_label
         label_on_device = device_files_label(self.app) if enabled(self.app.private_root) else 'Local'
         moving = getattr(self.operation.destination_action, 'kind', '') in MOVE_ACTIONS
         previous = (self.editor_picker_location if moving and ordinary(self._listed_provider)
@@ -631,7 +631,7 @@ class EditorPicker(DestinationForm):
         if self.creation_layout.template_panel is not None:
             return
         if self.panel is self.location_panel and self.creation_layout.paired:
-            from .ui.keyboard import dismiss_picker_keyboard
+            from ...ui.keyboard import dismiss_picker_keyboard
             dismiss_picker_keyboard(self)
             return
         if self.panel is not self.name_panel:
@@ -672,7 +672,7 @@ class EditorPicker(DestinationForm):
     def show_notebook_template_panel(self, widget=None, **kwargs):
         if (not self.cloud_busy and self.visible() and self.creation_layout is not None
                 and self._creation_extension() == 'rmdoc'):
-            from .ui.keyboard import dismiss_picker_keyboard
+            from ...ui.keyboard import dismiss_picker_keyboard
             dismiss_picker_keyboard(self)
             self.creation_layout.open_templates()
 
@@ -691,7 +691,7 @@ class EditorPicker(DestinationForm):
             self.operation.creation is not None and label in ('Local', 'Received Files'))
 
     def update_picker_actions(self):
-        from .files.local_sources import DeviceFiles
+        from ...files.local_sources import DeviceFiles
         busy = self.cloud_busy
         ready = (not busy and self.editor_picker_location ==
                  (self.save_as_storage.value, self.picker_folder.value))
@@ -759,7 +759,7 @@ class EditorPicker(DestinationForm):
             return await self.complete_move()
 
     async def complete_tablet_move(self, folders):
-        from .composition.notebooks import tablet_panel
+        from ...composition.notebooks import tablet_panel
         action = self.operation.destination_action
         item = self.tablet_move_item(action)
         work = self._begin_work()
@@ -831,14 +831,14 @@ class EditorPicker(DestinationForm):
                     if not confirmed and self._accepts(work):
                         self.save_as_status.value = 'Move cancelled.'
                     return
-            from .files.operations import FileOperationRequest, FileDestination
+            from ...files.operations import FileOperationRequest, FileDestination
             destination = FileDestination(self.app.private_root, work.client, provider, work.credential_generation)
             request = FileOperationRequest('move', source, action.path, target, destination,
                                            plaintext_approved=source.private and not provider.private,
                                            expected_revision=action.expected_revision)
             # Use the same guarded, verified mutation as other file commands.
-            from .document_mutations import prepare_document_mutation
-            from .files.operations import retiring_work
+            from ..mutations import prepare_document_mutation
+            from ...files.operations import retiring_work
             plan = await prepare_document_mutation(self.app, request,
                 progress=lambda **values: work.progress.publish(values))
             def completed(result):
@@ -872,8 +872,8 @@ class EditorPicker(DestinationForm):
                 self._finish_work(work)
 
     async def complete_selected_move(self):
-        from .document_mutations import prepare_document_mutation
-        from .files.operations import FileDestination, FileOperationRequest, retiring_work
+        from ..mutations import prepare_document_mutation
+        from ...files.operations import FileDestination, FileOperationRequest, retiring_work
 
         action = self.operation.destination_action
         work = self._begin_work()
@@ -941,7 +941,7 @@ class EditorPicker(DestinationForm):
             self._finish_work(work)
 
     async def complete_archive_action(self):
-        from .files.operations import retiring_work
+        from ...files.operations import retiring_work
         if not self.app.feature_enabled('archives') or not self.picker_primary.enabled:
             return
         work = self._begin_work()
@@ -1058,7 +1058,7 @@ class EditorPicker(DestinationForm):
         self.clear()
         completed = await operation.destination_action.complete(self.app, destination, target)
         if completed:
-            from .files.browser import refresh_download_directory
+            from ...files.browser import refresh_download_directory
             await refresh_download_directory(self.app, destination, target)
         return completed
 
@@ -1097,7 +1097,7 @@ class EditorPicker(DestinationForm):
         browser = self.editor_browser
         if browser.search_open:
             if type(browser.search._impl).__module__.startswith('toga_android.'):
-                from .ui.keyboard import dismiss_picker_keyboard
+                from ...ui.keyboard import dismiss_picker_keyboard
                 dismiss_picker_keyboard(self, browser.search)
             browser.close_search()
 
@@ -1121,7 +1121,7 @@ class EditorPicker(DestinationForm):
             # Collection roots have their own providers, just as in Workspaces.
             # In particular, iOS protects the shared Local directory itself.
             from services.documents.locations import collection_path
-            from .system.incoming_files import inbox_path
+            from ...system.incoming_files import inbox_path
             for name, root in (('Local', collection_path(self.app.private_root)),
                                ('Received Files', inbox_path(self.app.private_root))):
                 if folder == root.name or folder.startswith(root.name + '/'):
@@ -1171,7 +1171,7 @@ class EditorPicker(DestinationForm):
             return await self.unlock_picker_storage(label)
         tablet = None
         if label == TABLET_LOCATION and self.tablet_move_item(self.operation.destination_action) is not None:
-            from .composition.notebooks import tablet_panel
+            from ...composition.notebooks import tablet_panel
             tablet = tablet_panel(self.app)
         work = self._begin_work()
         previous_destination = self.picker_destination.text
@@ -1467,7 +1467,7 @@ class EditorPicker(DestinationForm):
 
     def _capture_save_request(self, operation, label, folder):
         from services.documents.destinations import DestinationRequest
-        from .workspace import MAX_SESSIONS
+        from ..workspace import MAX_SESSIONS
 
         creating = operation.creation is not None
         notebook = self.creating_notebook()

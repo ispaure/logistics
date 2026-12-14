@@ -22,7 +22,7 @@ from unittest.mock import AsyncMock, Mock, patch
 
 from commonUtils.runtime.resources.documents import LocalDocuments
 from mobile.app import LogisticsMobile
-from mobile.document_sources import folder_action, show_in_folder
+from mobile.documents.sources import folder_action, show_in_folder
 from mobile_build.native_tests.tests.logisticsmobile.fixtures import make_books
 from mobile_build.tests.support.pdf import PDF, native_pdf
 from mobile_build.tests.support.readers import RemoteClient

@@ -79,7 +79,7 @@ class MobileUITests(unittest.TestCase):
             self.assertFalse(app.store.open(first).modified)
             source = root / 'external.txt'
             source.write_bytes(b'external\r\n')
-            with patch('mobile.pickers.pick_document', new=AsyncMock(return_value=(LocalDocuments(), source))):
+            with patch('mobile.documents.pickers.system_pickers.pick_document', new=AsyncMock(return_value=(LocalDocuments(), source))):
                 app.loop.run_until_complete(app.import_document())
             self.assertTrue(app.import_button.enabled)
             self.assertEqual(app.editor.value, 'external\n')
@@ -101,7 +101,7 @@ class MobileUITests(unittest.TestCase):
             app.show_preview()
             self.assertIs(app.preview, preview)
             app.show_documents(destination='documents')
-            with patch('mobile.pickers.export_document', new=AsyncMock(return_value=True)) as export:
+            with patch('mobile.documents.pickers.system_pickers.export_document', new=AsyncMock(return_value=True)) as export:
                 app.loop.run_until_complete(app.export_document())
                 self.assertEqual(export.await_args.args[2], b'keep these edits')
             self.assertTrue(app.export_button.enabled)
@@ -167,7 +167,7 @@ class MobileUITests(unittest.TestCase):
             credentials.write_bytes(b'synthetic package')
             app.cloud_client = FixtureCloud()
             app.show_cloud()
-            with patch('mobile.pickers.pick_document', new=AsyncMock(return_value=(LocalDocuments(), credentials))):
+            with patch('mobile.documents.pickers.system_pickers.pick_document', new=AsyncMock(return_value=(LocalDocuments(), credentials))):
                 app.loop.run_until_complete(app.choose_cloud_package())
                 self.assertTrue(app.cloud_import.enabled)
                 app.cloud_password.value = 'synthetic-ui-password'

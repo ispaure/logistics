@@ -23,7 +23,7 @@ from unittest.mock import AsyncMock, patch
 
 from commonUtils.runtime.resources.local import LocalFiles
 from mobile.app import LogisticsMobile
-from mobile.destination_controls import save_filename
+from mobile.documents.pickers.destination_controls import save_filename
 from mobile.files.operations import FileOperationRequest
 
 
@@ -93,7 +93,7 @@ class DestinationWorkflowTests(unittest.TestCase):
             self.picker.editor_storage_folders = {}
 
         with (patch.object(self.picker, 'destination_storage', side_effect=nothing),
-              patch('mobile.editor_picker.prompt_message', new=AsyncMock()) as message):
+              patch('mobile.documents.pickers.editor_picker.prompt_message', new=AsyncMock()) as message):
             picker = self.open_move(LocalFiles(self.root), 'plan.txt', '')
         message.assert_awaited_once()
         self.assertEqual(message.await_args.args[1], 'No location available')
@@ -504,7 +504,7 @@ class DestinationWorkflowTests(unittest.TestCase):
         source, destination = self.prepare_move()
         started, release = Event(), Event()
         awake = Mock()
-        from mobile.document_mutations import DocumentMutation
+        from mobile.documents.mutations import DocumentMutation
         def delayed(plan, cancelled):
             plan.progress(phase='Copying', done=5_000_000, total=10_000_000, files=0, total_files=1)
             started.set()

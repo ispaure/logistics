@@ -22,7 +22,7 @@ from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import patch
 from mobile.app import LogisticsMobile
-from mobile.resource_imports import ResourceImports
+from mobile.documents.resource_imports import ResourceImports
 
 
 def seed_download(store, name, data):
@@ -98,7 +98,7 @@ class ResourceImportTests(unittest.TestCase):
         imports = ResourceImports(self.index_root)
         imports.remember(path, 'managed-text', 'a' * 32)
         original = imports.path.read_bytes()
-        with patch('mobile.resource_imports.atomic_write_json', side_effect=OSError('write failed')):
+        with patch('mobile.documents.resource_imports.atomic_write_json', side_effect=OSError('write failed')):
             with self.assertRaisesRegex(OSError, 'write failed'):
                 imports.remember(path, 'managed-text', 'b' * 32)
             with self.assertRaisesRegex(OSError, 'write failed'):

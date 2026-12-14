@@ -16,7 +16,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
 from mobile.hubs.recent_documents import RecentDocuments
-from mobile.workspace import Session
+from mobile.documents.workspace import Session
 
 
 class RecentDocumentTests(unittest.TestCase):
@@ -71,7 +71,7 @@ class RecentDocumentTests(unittest.TestCase):
                 RecentDocuments.validate_reference(item)
 
     def test_video_reference_restores_without_becoming_a_workspace_kind(self):
-        from mobile.workspace import KINDS
+        from mobile.documents.workspace import KINDS
         with TemporaryDirectory() as directory:
             history = RecentDocuments(Path(directory))
             source = dict(type='local', path='/files/Movie.mkv')

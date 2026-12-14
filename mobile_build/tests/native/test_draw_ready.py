@@ -26,7 +26,7 @@ class LoadingPanelLifecycleTests(IsolatedAsyncioTestCase):
         from unittest.mock import AsyncMock
         import toga
         from mobile.app import LogisticsMobile
-        from mobile.document_sources import reopen_file
+        from mobile.documents.sources import reopen_file
         with TemporaryDirectory() as directory:
             LogisticsMobile.storage_root = Path(directory)
             app = LogisticsMobile('Logistics', 'io.github.ispaure.logisticsmobile')
@@ -42,7 +42,7 @@ class LoadingPanelLifecycleTests(IsolatedAsyncioTestCase):
                             await finish.wait()
                             return True
                         with (patch('commonUtils.ui.native.draw_ready.wait_for_draw', side_effect=draw),
-                              patch('mobile.document_sources._reopen_file', new_callable=AsyncMock,
+                              patch('mobile.documents.sources._reopen_file', new_callable=AsyncMock,
                                     return_value=True) as operation):
                             task = asyncio.create_task(reopen_file(app, dict(type='local', path='/synthetic/Private.md')))
                             await entered.wait()

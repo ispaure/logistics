@@ -350,7 +350,7 @@ async def exercise_cross_storage(app, encrypted):
 async def exercise_system_picker_cancellation(app):
     """Present actual system Open/Export sheets and verify their cancel results."""
     import json
-    from mobile.pickers import pick_document, export_document
+    from mobile.documents.pickers.system_pickers import pick_document, export_document
     for mode in ('open', 'export'):
         task = asyncio.create_task(pick_document(app) if mode == 'open' else
             export_document(app, 'Cancelled export.txt', b'Cancelled export fixture'))

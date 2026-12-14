@@ -582,7 +582,7 @@ class TransferFeedbackTests(TestCase):
         self.assertTrue(contains(app.body, reader.reader_tools_view))
 
     def test_recent_remote_reference_explains_block_before_credentials_or_loading(self):
-        from mobile.document_sources import reopen_file
+        from mobile.documents.sources import reopen_file
         app = self.app
         app.transfer_busy = True
         app.set_cloud_busy(True)

@@ -245,7 +245,7 @@ class PickerAttachmentAdmission(unittest.IsolatedAsyncioTestCase):
         from sys import modules
         from types import SimpleNamespace
         from unittest.mock import AsyncMock
-        from mobile.pickers import add_markdown_media
+        from mobile.documents.pickers.system_pickers import add_markdown_media
 
         picker = SimpleNamespace(pick=pick)
         with (patch.dict(modules, {'mobile.native.media_picker_ios': picker}),

@@ -111,7 +111,7 @@ def prepare_managed_preview(owner, *, on_edit, valid):
     owner.preview_search = MarkdownPageSearch(owner.preview, owner.preview_box, insertion_index=1,
         valid=valid)
     owner.preview.on_webview_load = lambda widget=None, *args, **kwargs: owner.preview_search.loaded(widget, **kwargs)
-    from ..document_location import install_document_location
+    from ..documents.location import install_document_location
     install_document_location(owner.preview_box, copies=owner.document)
     owner.preview_box._workspace_toolbar = owner.preview_toolbar
     owner.preview_box._native_reader_toolbar = owner.preview_toolbar

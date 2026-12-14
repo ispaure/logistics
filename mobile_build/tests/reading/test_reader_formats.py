@@ -217,7 +217,7 @@ class ReaderFormatTests(unittest.TestCase):
                             tools.close()
                         if kind == 'comic':
                             with patch.object(app.main_window, 'dialog', new=AsyncMock()) as dialog, \
-                                    patch('mobile.provider_ui.toga.InfoDialog') as info, \
+                                    patch('mobile.documents.providers.ui.toga.InfoDialog') as info, \
                                     patch.object(provider.manager, 'available', return_value=True):
                                 await provider.show_provider_comic_info()
                                 info.assert_called_once_with('Comic path', str(app.crypt_copies._data(record['id'])))

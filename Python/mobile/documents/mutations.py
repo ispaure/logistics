@@ -189,7 +189,7 @@ class DocumentMutation:
             reference_error = progress_error = None
             relocate_progress = None
             from services.documents.progress_identity import ordinary_local_provider
-            from .hubs.favourites import relocate, relocate_reference, resource_reference
+            from ..hubs.favourites import relocate, relocate_reference, resource_reference
 
             ordinary_move = (ordinary_local_provider(request.provider) is not None
                              and ordinary_local_provider(destination) is not None)
@@ -247,7 +247,7 @@ class DocumentMutation:
                     access = capture(key) if capture is not None else lambda: None
                     progress = None
                     if getattr(binding.owner, '_provider_progress', None) is not None:
-                        from .provider_progress import ProviderProgress
+                        from .providers.progress import ProviderProgress
 
                         try:
                             progress = ProviderProgress(binding.owner, copies, reader, key, check=access)
@@ -286,8 +286,8 @@ class DocumentMutation:
             raise ValueError('Files changed; some saved references could not be updated.') from handoff.reference_error
 
     def _adopt_text_document(self, document: ReopenedTextDocument):
-        from .provider_ui import private_label
-        from .document_sources import file_source
+        from .providers.ui import private_label
+        from .sources import file_source
         app = self.app
         binding = document.binding
         copies, reader, progress = document.copies, document.reader, document.progress
@@ -321,7 +321,7 @@ class DocumentMutation:
         try:
             app.credential_document_lists.relocated(session)
             if previous_source is not None:
-                from .hubs.recent_documents import RecentDocuments
+                from ..hubs.recent_documents import RecentDocuments
                 app.recent_documents.forget('file-reference', RecentDocuments.reference_id(previous_source))
         except (OSError, ValueError):
             app.credential_document_lists.notice()

@@ -71,8 +71,8 @@ def remember_video(app, content):
     if history is None:
         return
     from pathlib import Path
-    from mobile.document_sources import file_source
-    from mobile.workspace import Session
+    from mobile.documents.sources import file_source
+    from mobile.documents.workspace import Session
     copies, key = document_source(content.provider, content.path)
     source = file_source(app, copies, key, session_only=True)
     if source is None:
@@ -89,7 +89,7 @@ def remember_video(app, content):
 
 
 def refresh_video_completion(app):
-    from mobile.document_completion import refresh_browsers, refresh_cards
+    from mobile.documents.completion import refresh_browsers, refresh_cards
     refresh_browsers(app)
     refresh_cards(app, 'video')
 

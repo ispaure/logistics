@@ -25,7 +25,7 @@ from unittest.mock import Mock, patch
 from features.rclone.mobile.cloud_ui import CloudUI
 from features.rclone.transfers.mobile.ui import MirrorUI
 from mobile.app import LogisticsMobile
-from mobile.workspace import Session
+from mobile.documents.workspace import Session
 
 
 class HomeCredentialRefreshTests(TestCase):

@@ -73,7 +73,7 @@ def _window_bottom(native):
 
 
 def _document_surface(app):
-    from mobile.document_area import edge_surfaces, bottom_area
+    from mobile.documents.area import edge_surfaces, bottom_area
     body = app.routes.body()
     view = body.children[0] if body.children else None
     if view is None:

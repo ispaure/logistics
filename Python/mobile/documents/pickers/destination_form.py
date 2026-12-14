@@ -19,10 +19,10 @@ from toga.style import Pack
 from services.mobile_busy import busy_bar
 from toga.style.pack import COLUMN, ROW, NONE
 
-from .ui.control_icons import ICONS, button_icons, icon_button
+from ...ui.control_icons import ICONS, button_icons, icon_button
 from .destination_controls import (DestinationActions, DestinationMessage, destination_button, destination_label,
                                    fit_destination_text)
-from .ui.metrics import DESTINATION_GAP, DESTINATION_PADDING
+from ...ui.metrics import DESTINATION_GAP, DESTINATION_PADDING
 
 
 @dataclass(frozen=True)
@@ -75,13 +75,13 @@ class DestinationForm:
             self.save_as_storage.value = source_label
             self.picker_folder.value = source_folder
         self.picker_entries = toga.Selection(style=Pack(height=BUTTON_HEIGHT))
-        from .files.browser import FileBrowser as NativeBrowser
+        from ...files.browser import FileBrowser as NativeBrowser
         self.editor_browser = NativeBrowser(
             folder_visible=self.folder_path_visible, selected=self.browser_editor_selected,
             open_folder=self.browser_editor_folder, navigate=self.browser_editor_location,
             open_file=self.browser_editor_file, contextual_selection=False, preview=False,
             inline_search=self._folder_move)
-        from .ui.filename_input import FilenameInput
+        from ...ui.filename_input import FilenameInput
         directory = mode in ('open', 'folder') or getattr(destination_action, 'kind', '') in (
             'archive-create', 'archive-extract', 'archive-add')
         self.save_as_name = FilenameInput(value=name, directory=directory,
@@ -114,7 +114,7 @@ class DestinationForm:
             self.picker_new_folder = button_icons(destination_button('New folder', self.toggle_editor_new_folder),
                                                   [('folder_add', '')])
         self.new_folder_name = toga.TextInput(placeholder='New folder name', style=Pack(height=BUTTON_HEIGHT, flex=0 if creation is not None else 1))
-        from .ui.keyboard import prepare_picker_input
+        from ...ui.keyboard import prepare_picker_input
         for control in (self.save_as_name, self.new_folder_name):
             prepare_picker_input(control)
         self.new_folder_actions = DestinationActions(
@@ -166,7 +166,7 @@ class DestinationForm:
         folder_control = () if self._folder_move else (self.picker_new_folder,)
         self._browse_controls = (storage_row, self.picker_header, *folder_control, self.editor_browser.scroll_container())
         if creation is not None:
-            from .creation_layout import CreationLocation
+            from ..layout.creation import CreationLocation
             self.creation_location = CreationLocation(self)
             apple = type(self.save_as_storage._impl).__module__.startswith('toga_iOS.')
             self._browse_controls = (*(() if apple else (self.creation_location.heading,)),
@@ -175,10 +175,10 @@ class DestinationForm:
         contents = [*self._browse_controls, self.picker_form, self.picker_actions]
         panel = toga.Box(children=contents,
             style=Pack(direction=COLUMN, flex=1))
-        from .ios_toolbar import prepare_form
+        from ...ios_toolbar import prepare_form
         if creation is not None:
             self.location_panel = panel
-            from .creation_layout import CreationLayout
+            from ..layout.creation import CreationLayout
             self.creation_layout = CreationLayout(self)
             self.listed_path = ''
         else:
@@ -204,7 +204,7 @@ class DestinationForm:
         return 'Save As', 'Save here'
 
     def _build_creation_type(self, name):
-        from .document_choices import available_choices
+        from ..choices import available_choices
         choices = self.creation_choices = available_choices(self.app)
         self.creation_type = toga.Selection(items=[label for label, _ in choices], style=Pack(height=BUTTON_HEIGHT))
         suffix = Path(name).suffix.lower().removeprefix('.')
@@ -215,7 +215,7 @@ class DestinationForm:
         self.select_creation_format(self._creation_extension())
 
     def _build_creation_naming(self, operation, name_fields):
-        from .creation_layout import CreationFormats, CreationNameForm
+        from ..layout.creation import CreationFormats, CreationNameForm
         self.save_as_name.on_confirm = self.choose_creation_location
         self.name_view = toga.Box(children=[*name_fields, self.effective_name],
                                   style=Pack(direction=COLUMN, margin=20))
@@ -223,7 +223,7 @@ class DestinationForm:
             from features.notebooks.mobile.setup import NotebookTemplateChoices
             self.notebook_template_button = toga.Button('First page template', on_press=self.show_notebook_template_panel,
                 style=Pack(height=BUTTON_HEIGHT, margin_top=8))
-            from .composition.notebooks import style_template_row
+            from ...composition.notebooks import style_template_row
             self.notebook_templates = NotebookTemplateChoices(partial(self.select_notebook_template, operation),
                                                               style_row=style_template_row)
             self.sync_notebook_templates()
@@ -272,7 +272,7 @@ class DestinationForm:
         self.creation_layout.reflow()
 
     def show_location_step(self):
-        from .ui.keyboard import dismiss_picker_keyboard
+        from ...ui.keyboard import dismiss_picker_keyboard
         self.fit_keyboard(False)
         self.panel = self.location_panel
         dismiss_picker_keyboard(self)
@@ -282,7 +282,7 @@ class DestinationForm:
         """Keep naming and completion usable without reparenting the focused input."""
         if self.panel is None or not hasattr(self, 'picker_form') or getattr(self, '_fitting_keyboard', False):
             return
-        from .ui.keyboard import _tuck_control, picker_visible_height, reset_picker_keyboard
+        from ...ui.keyboard import _tuck_control, picker_visible_height, reset_picker_keyboard
         self._fitting_keyboard = True
         try:
             self._compact_keyboard = compact
@@ -374,7 +374,7 @@ class DestinationForm:
         finally:
             self._fitting_keyboard = False
         if not compact and apple:
-            from .ui.keyboard import reset_picker_keyboard_insets
+            from ...ui.keyboard import reset_picker_keyboard_insets
             reset_picker_keyboard_insets(self)
         pending = getattr(self, '_keyboard_reveal', None)
         if pending is not None:
@@ -387,7 +387,7 @@ class DestinationForm:
             def reveal():
                 self._keyboard_reveal = None
                 if self.panel is panel and self._compact_keyboard and self.active_host and self.visible():
-                    from .ui.keyboard import reveal_picker_input
+                    from ...ui.keyboard import reveal_picker_input
                     reveal_picker_input(self)
             self._keyboard_reveal = self.app.loop.call_soon(reveal)
 
@@ -443,7 +443,7 @@ class DestinationForm:
 
     def destination_filename(self):
         if self.operation.creation is not None:
-            from .document_choices import creation_filename
+            from ..choices import creation_filename
             return creation_filename(self.save_as_name.value, self._creation_extension())
         from .destination_controls import save_filename
         return save_filename(self.save_as_name.value, self.operation.filename, extensions=self.picker_extensions())
@@ -472,7 +472,7 @@ class DestinationForm:
 
     def present_picker_location(self, label, folder, *, has_parent, private, suggest_creation):
         if self.creation is not None:
-            from .ui.control_icons import apply_icon
+            from ...ui.control_icons import apply_icon
             apply_icon(self.picker_parent, 'up', 'Parent folder')
         self.picker_parent.enabled = has_parent
         privacy = 'Encrypted' if private else 'Plaintext'
@@ -545,7 +545,7 @@ class DestinationForm:
             if entering_folder:
                 if self._work is not None:
                     return
-                from .ui.keyboard import dismiss_picker_keyboard
+                from ...ui.keyboard import dismiss_picker_keyboard
                 dismiss_picker_keyboard(self, self.new_folder_name)
             self.save_as_view.remove(self.new_folder_form)
             if entering_folder:

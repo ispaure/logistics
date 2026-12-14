@@ -39,13 +39,13 @@ def private_label(value):
 
 
 
-from .files.file_manager import FilesUI
-from .reader_controls import schedule_swipe
+from ...files.file_manager import FilesUI
+from ...reader_controls import schedule_swipe
 
 
 def _provider_page_direction(view, kind, index):
     """Preserve spread-half and reading-direction semantics across page changes."""
-    from .page_animation import page_direction
+    from ...page_animation import page_direction
     if (kind in {'spread', 'image'} and view.crypt_reader.kind in {'.cbz', '.zip'}
             and view.crypt_content.children):
         previous_index = getattr(view, '_provider_displayed_index', None)
@@ -92,7 +92,7 @@ class ProviderUI(FilesUI):
     crypt_metadata_values = OwnedAttribute('provider_document', 'metadata_values')
 
     def provider_document(self):
-        from .provider_document import ProviderDocumentSession
+        from .document import ProviderDocumentSession
         if '_provider_document' not in self.__dict__:
             self._provider_document = ProviderDocumentSession(self)
         return self._provider_document
@@ -230,7 +230,7 @@ class ProviderUI(FilesUI):
         self.crypt_metadata_view = toga.ScrollContainer(horizontal=False, content=toga.Box(children=children, style=Pack(direction=COLUMN, margin=12)), style=Pack(flex=1))
         # Like the other metadata forms: Save and Back go to the iOS top bar. Cancel
         # request and Discard stay in the body as deliberate decision choices.
-        from .ios_toolbar import prepare_form
+        from ...ios_toolbar import prepare_form
         prepare_form(self.crypt_metadata_view, primary='Save encrypted metadata', back='Back to reader')
         self.show_view(self.crypt_metadata_view)
 
@@ -347,10 +347,10 @@ class ProviderUI(FilesUI):
 
     def _show_crypt_content(self, kind, content, *, view=None, owner=None):
         """Prepare, validate and mount content before updating session chrome."""
-        from .provider_presentation import prepare_comic_spread, prepare_epub_page
+        from .presentation import prepare_comic_spread, prepare_epub_page
         controller = owner or self
         view = self if view is None else view
-        from .reading.publication import ReadingPublication
+        from ...reading.publication import ReadingPublication
         publication = ReadingPublication.provider(controller, view)
         old_epub = getattr(view, 'provider_epub_view', None)
         prepared_spread = publish_spread = None
@@ -508,7 +508,7 @@ class ProviderUI(FilesUI):
             progress = getattr(self, '_provider_progress', None)
             if progress is not None:
                 progress.sample_surface()
-            from .reading.publication import ReadingPublication
+            from ...reading.publication import ReadingPublication
             publication = ReadingPublication.provider(self, self)
             if speech_chapter is not None:
                 kind, content = 'epub', speech_chapter
@@ -686,7 +686,7 @@ class ProviderUI(FilesUI):
             await self.move_private_page(self.crypt_reader.labels.index(self.crypt_page.value) + 1)
 
     def compact_private_view(self, view):
-        from .provider_presentation import compact_private_view
+        from .presentation import compact_private_view
         return compact_private_view(self, view)
 
     def toggle_private_reading_mode(self, widget=None, **kwargs):
@@ -735,7 +735,7 @@ class ProviderUI(FilesUI):
             buttons[:] = ([owner.crypt_save] if dirty else []) + [owner.crypt_actions]
             app = getattr(self, 'app', self)
             if owner.crypt_view in app.routes.body().children:
-                from .workspace_navigation import sync_reader_toolbar
+                from ..workspace_navigation import sync_reader_toolbar
                 sync_reader_toolbar(app, owner.crypt_view)
 
     def private_source_changed(self, widget, **kwargs):
@@ -867,7 +867,7 @@ class ProviderUI(FilesUI):
                 or (self.crypt_reader.book is None and self.crypt_reader.kind not in {'.cbz', '.zip'})):
             return
         if self.crypt_reader.book is not None:
-            from .settings.epub import show_from_reader
+            from ...settings.epub import show_from_reader
             return show_from_reader(self, provider=True)
         from features.books.mobile.appearance import ReaderAppearance
         view = ReaderAppearance(self.preferences.values, self.apply_provider_layout)
@@ -877,7 +877,7 @@ class ProviderUI(FilesUI):
                        title='Reading appearance', retain_private=self)
 
     async def apply_provider_layout(self, widget=None, **kwargs):
-        from .routes import contains
+        from ...routes import contains
         view = self.provider_appearance
         privacy = self.app.screen_privacy
         current = self.provider_document().capture()

@@ -11,7 +11,7 @@ from unittest import IsolatedAsyncioTestCase, TestCase
 
 from commonUtils.runtime.resources.local import LocalFiles
 from commonUtils.testing.stages import TestStage
-from mobile.document_completion import commands, file_commands, item_progress, load_percentage, reference_target, tracked_kind
+from mobile.documents.completion import commands, file_commands, item_progress, load_percentage, reference_target, tracked_kind
 from mobile_build.native_tests.tests.logisticsmobile.fixtures import make_books
 from services.documents.help_history import is_documentation
 from services.documents.storage import FileItem

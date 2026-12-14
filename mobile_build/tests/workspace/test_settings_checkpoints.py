@@ -79,7 +79,7 @@ class SettingsCheckpointTests(unittest.TestCase):
                 app.current.text = f'pending edits at {width}'
                 selected = nav.selected
                 screens = list(app.routes.screens['settings'])
-                with patch('mobile.private_text_documents.atomic_write_json', side_effect=OSError('storage full')):
+                with patch('mobile.documents.private_text.atomic_write_json', side_effect=OSError('storage full')):
                     nav.choose('Books & Comics')
                     self.assertFalse(app.select_destination('home'))
                 self.assertEqual(nav.selected, selected)
@@ -95,7 +95,7 @@ class SettingsCheckpointTests(unittest.TestCase):
         nav = app.settings_navigation
         app.store.privatize(app.current)
         app.current.text = 'session-only edit'
-        with patch('mobile.private_text_documents.atomic_write_json') as write:
+        with patch('mobile.documents.private_text.atomic_write_json') as write:
             nav.choose('Books & Comics')
             self.assertFalse(app.select_destination('home'))
         self.assertEqual(nav.selected, 'App')

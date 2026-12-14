@@ -16,9 +16,9 @@ filesystem operations. Declining consent prevents transfer.
 
 ## Trace a mobile provider reader
 
-Start at `mobile.private_sessions.PrivateSessions.open()` for admission and route
+Start at `mobile.documents.providers.private_sessions.PrivateSessions.open()` for admission and route
 identity. `ProviderDocumentOpening` prepares, builds unpublished controls through
-`provider_view.py`, then adopts the reader into `ProviderDocumentSession`.
+`mobile/documents/providers/view.py`, then adopts the reader into `ProviderDocumentSession`.
 Format controls belong to the feature.
 
 | Source | Reader path |
@@ -114,12 +114,12 @@ closure.
 
 ## Shared document workspace
 
-`workspace.py` keeps a 64 KiB/32-item ordinary manifest of managed UUIDs and whitelisted state, including per-text Edit/Preview. It preserves malformed input. Transient providers stay in memory. Callbacks capture session owner and generation. Replacement hosts retire old callbacks and pending private work. [Workspace navigation](mobile-workspace-navigation.md) owns adaptive panes and [window isolation](mobile-workspace-navigation.md#independent-uikit-scenes).
+`mobile/documents/workspace.py` keeps a 64 KiB/32-item ordinary manifest of managed UUIDs and whitelisted state, including per-text Edit/Preview. It preserves malformed input. Transient providers stay in memory. Callbacks capture session owner and generation. Replacement hosts retire old callbacks and pending private work. [Workspace navigation](mobile-workspace-navigation.md) owns adaptive panes and [window isolation](mobile-workspace-navigation.md#independent-uikit-scenes).
 
 | Contract | Owner |
 | --- | --- |
-| Private edit/save | `mobile/private_text_documents.py` bounds text to 1 MiB, preserves encoding/endings and checkpoints atomic UUID-based drafts. Stale/deleted originals require conflict handling. |
-| Import copy | `access.py` and `pickers.py` stream scoped URI/URL grants, then release them. |
+| Private edit/save | `mobile/documents/private_text.py` bounds text to 1 MiB, preserves encoding/endings and checkpoints atomic UUID-based drafts. Stale/deleted originals require conflict handling. |
+| Import copy | `access.py` and `mobile/documents/pickers/system_pickers.py` stream scoped URI/URL grants, then release them. |
 | Preview | `mobile/ui/markdown_preview.py` renders bounded offline Markdown with escaped raw input. |
 
 ### Explicit text-session close
@@ -191,14 +191,14 @@ its original folder is unavailable. A verified Move/Rename can retarget the
 open session without losing undo state. Ordinary Export Copy verifies the
 destination and rejects host-protected provider roots.
 
-For a mobile Move or Rename, start at `mobile/document_mutations.py`.
+For a mobile Move or Rename, start at `mobile/documents/mutations.py`.
 `prepare_document_mutation` flushes queued edits and captures open sessions on
 the UI thread. `DocumentMutation.execute` verifies the saved baselines and
 moves storage on a worker. It returns a handoff with reopened text documents
 and notebooks, plus any progress or reference errors. `apply` checks each
 session's current identity before retargeting its editor on the UI thread.
 
-For mobile Create, `document_choices.py` opens `EditorPicker` with name, format
+For mobile Create, `mobile/documents/choices.py` opens `EditorPicker` with name, format
 and provider location in one route. Construct notebook bytes from the final
 validated name. Cancel returns to the origin. Retire the route before opening
 a successful result. Retry an initial folder listing only while its route and

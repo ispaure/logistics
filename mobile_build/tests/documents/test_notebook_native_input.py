@@ -191,8 +191,8 @@ class NativeNotebookLifecycleTests(unittest.IsolatedAsyncioTestCase):
 
     async def test_native_close_flushes_before_dirty_decision_and_discard_remains_explicit(self):
         import asyncio
-        from mobile.workspace import Workspace
-        from mobile.session_workflows.transitions import SessionTransitions
+        from mobile.documents.workspace import Workspace
+        from mobile.documents.session_workflows.transitions import SessionTransitions
         from pathlib import Path
         from tempfile import TemporaryDirectory
         from uuid import uuid4
@@ -246,8 +246,8 @@ class NativeNotebookLifecycleTests(unittest.IsolatedAsyncioTestCase):
     async def test_flush_failure_still_offers_discard_for_clean_model_and_pending_native_ink(self):
         import asyncio
         from unittest.mock import AsyncMock
-        from mobile.workspace import Workspace
-        from mobile.session_workflows.transitions import SessionTransitions
+        from mobile.documents.workspace import Workspace
+        from mobile.documents.session_workflows.transitions import SessionTransitions
         from features.notebooks.mobile import documents
         from pathlib import Path
         from tempfile import TemporaryDirectory
@@ -288,7 +288,7 @@ class NativeNotebookCloseFactoryTests(unittest.TestCase):
         import toga
         from unittest.mock import AsyncMock
         from mobile_build.tests.support.app import create_app
-        from mobile.session_workflows.transitions import SessionTransitions
+        from mobile.documents.session_workflows.transitions import SessionTransitions
         from features.notebooks.mobile import documents
         app = create_app(self)
         session = app.workspace.open('notebook', 'f' * 32, 'notebook')
@@ -682,8 +682,8 @@ class NativeNotebookResponseSafetyTests(unittest.IsolatedAsyncioTestCase):
         from pathlib import Path
         from tempfile import TemporaryDirectory
         from uuid import uuid4
-        from mobile.workspace import Workspace
-        from mobile.session_workflows.transitions import SessionTransitions
+        from mobile.documents.workspace import Workspace
+        from mobile.documents.session_workflows.transitions import SessionTransitions
         from features.notebooks.mobile import documents
         panel=self.panel();web=panel.web
         panel.pen_input=NS(owns_native_transport=True,pending=False)

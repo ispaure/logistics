@@ -20,7 +20,7 @@ import unittest
 from uuid import uuid4
 
 from mobile.libraries.imported_books import LibraryStore
-from mobile.workspace import Workspace, Session
+from mobile.documents.workspace import Workspace, Session
 from services.documents.history_controls import clear_saved_positions, clear_recent_files
 
 

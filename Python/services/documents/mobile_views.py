@@ -19,7 +19,7 @@ def document_area(box):
 
     Readers, editors and the Notes Library mount whichever content the open
     document uses in one area, below their host rows. The mobile shell then
-    gives every area the same display-edge behaviour (``mobile/document_area.py``):
+    gives every area the same display-edge behaviour (``mobile/documents/area.py``):
     content at the bottom of its route reaches the display edge and scrolls
     clear of the Home indicator. ``box`` keeps its ordinary Box API.
     """
@@ -287,7 +287,7 @@ async def show_reader_source(app, provider, path):
     """Admit a reader's source and reveal it through the host's file browser."""
     from services.documents.mobile_reading import reading_capabilities
     from services.documents.mobile_storage import document_source
-    from mobile.document_sources import show_folder_location
+    from mobile.documents.sources import show_folder_location
     copies, key = document_source(provider, path)
     location = (dict(remote=copies.remote, key=key) if reading_capabilities(copies).remote
                 else dict(provider=provider, key=path))

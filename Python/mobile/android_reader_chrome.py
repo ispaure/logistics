@@ -153,7 +153,7 @@ def sync(app, view, destination):
     from android.view import Gravity, View
     from android.graphics import Color
     from java import jclass
-    from .workspace_navigation import detach
+    from .documents.workspace_navigation import detach
     from .ui.control_icons import icon_button
 
     if not getattr(adapter, '_reader_action_bar_active', False):
@@ -192,7 +192,7 @@ def sync(app, view, destination):
             label.setGravity(Gravity.START | Gravity.CENTER_VERTICAL)
             label.setTextSize(getattr(view, '_native_reader_title_size', 17))
         if hasattr(view, '_document_path'):
-            from .document_location import bind_android_hold
+            from .documents.location import bind_android_hold
             adapter._reader_action_bar_fit = fit_document_title(
                 root, label, len(leading), len(buttons), notes_controls=notes_controls)
             bind_android_hold(view, label.getParent())
@@ -225,7 +225,7 @@ def sync(app, view, destination):
     status.setContentDescription(prompt)
     status.setTextColor(Color.parseColor(android_palette(dark)['text']))
     status.setVisibility(View.VISIBLE if prompt else View.GONE)
-    from .document_location import mount_android_subtitle
+    from .documents.location import mount_android_subtitle
     mount_android_subtitle(view, status, dark=dark)
     detach(view._native_reader_toolbar)
     for control in getattr(view, '_native_reader_hidden', ()):

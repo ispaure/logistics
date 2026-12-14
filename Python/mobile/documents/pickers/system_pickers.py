@@ -19,7 +19,7 @@ async def pick_document(app):
 
 async def export_document(app, name, content, *, max_bytes=None, mime_type=None):
     """Export a copy through an explicit system destination selection."""
-    from .private_text_documents import document_name, MAX_BYTES
+    from ..private_text import document_name, MAX_BYTES
     name = document_name(name)
     limit = MAX_BYTES if max_bytes is None else max_bytes
     if not isinstance(limit, int) or not 0 < limit <= 32 * MAX_BYTES or len(content) > limit:
@@ -30,7 +30,7 @@ async def export_document(app, name, content, *, max_bytes=None, mime_type=None)
 
 async def export_file(app, path, *, mime_type='application/octet-stream'):
     """Stream an existing private download to an explicitly chosen destination."""
-    from .private_text_documents import document_name
+    from ..private_text import document_name
     path = Path(path)
     if path.is_symlink() or not path.is_file():
         raise ValueError('The private download is no longer available.')
@@ -39,7 +39,7 @@ async def export_file(app, path, *, mime_type='application/octet-stream'):
 
 def cancel_media_picker(window):
     if type(window._impl).__module__.startswith('toga_iOS.'):
-        from .native.media_picker_ios import cancel
+        from ...native.media_picker_ios import cancel
         cancel(window)
 
 
@@ -119,7 +119,7 @@ async def add_markdown_media(app, draft, provider, note, revision, *, current, s
             valid=valid))
         if kind not in ('files', 'photos'):
             return
-        from .native.media_picker_ios import pick
+        from ...native.media_picker_ios import pick
         task = asyncio.create_task(pick(app, kind, valid=valid))
         try:
             selected = await wait(task, cancel=True)

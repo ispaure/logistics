@@ -68,8 +68,8 @@ from features.rclone.transfers.transfer_options import TransferOptions
 assert TransferOptions().copy_links
 from features.rclone.mobile.cloud import CloudClient
 from features.rclone.mobile.cloud_ui import CloudUI
-from mobile.provider_ui import ProviderUI
-from mobile.private_sessions import PrivateController
+from mobile.documents.providers.ui import ProviderUI
+from mobile.documents.providers.private_sessions import PrivateController
 from features.rclone.localcrypt.mobile.ui import LocalCryptUI
 from services.documents.archive_access import NativeArchiveAccess
 assert issubclass(PrivateController, ProviderUI)
@@ -78,7 +78,7 @@ assert not (payload / 'mobile/cloud.py').exists()
 assert not (payload / 'mobile/localcrypt_ui.py').exists()
 print('PACKAGED_PHASE: imports', flush=True)
 from mobile.app import LogisticsMobile
-from mobile.private_text_documents import DocumentStore
+from mobile.documents.private_text import DocumentStore
 # Briefcase still starts the installed logisticsmobile entry point. Exercise
 # that generated launcher against the packaged application, without a UI loop.
 import runpy
@@ -138,7 +138,7 @@ for saved_document in (False, True):
     app.file_location.value = renamed_name
     assert app.loop.run_until_complete(app.browse_files())
     assert app.file_path == renamed_name
-    from mobile.workspace_navigation import FileDrawer
+    from mobile.documents.workspace_navigation import FileDrawer
     drawer = FileDrawer(app.adaptive, 'home')
     assert app.loop.run_until_complete(drawer.refresh())
     assert any(row['name'] == renamed_name for row in drawer.provider.list(''))

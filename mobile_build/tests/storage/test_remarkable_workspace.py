@@ -139,7 +139,7 @@ class RemarkableWorkspaceTests(unittest.TestCase):
             # Use the actual picker, transfer worker and app-local destination.
             picker.save_as_storage.value = 'Local'
             run(picker.refresh_editor_browser())
-            with patch('mobile.editor_picker.prompt_confirm', new=AsyncMock(return_value=True)):
+            with patch('mobile.documents.pickers.editor_picker.prompt_confirm', new=AsyncMock(return_value=True)):
                 run(picker.confirm_editor_file())
             self.assertEqual(client.calls[-1], 'remarkable_get')
             copies = list(Path(app.private_root).rglob('Notebook.rmdoc'))
@@ -501,7 +501,7 @@ class TabletSendTests(unittest.TestCase):
             # Cancel: the popup carries the access check's reason, then the
             # selector returns to the location that is still listed.
             with (saved_tablets(unverified),
-                  patch('mobile.editor_picker.prompt_retry', new=AsyncMock(return_value=False)) as prompt):
+                  patch('mobile.documents.pickers.editor_picker.prompt_retry', new=AsyncMock(return_value=False)) as prompt):
                 picker.save_as_storage.value = 'reMarkable'
                 run(picker._storage_refresh)
             prompt.assert_awaited_once()
@@ -514,7 +514,7 @@ class TabletSendTests(unittest.TestCase):
             # Retry: the access check runs again and lists the tablet.
             store = Sequence(unverified, VERIFIED)
             with (patch('mobile.remarkable_credentials.TabletCredentialStore.for_app', return_value=store),
-                  patch('mobile.editor_picker.prompt_retry', new=AsyncMock(return_value=True)) as prompt):
+                  patch('mobile.documents.pickers.editor_picker.prompt_retry', new=AsyncMock(return_value=True)) as prompt):
                 picker.save_as_storage.value = 'reMarkable'
                 run(picker._storage_refresh)
             prompt.assert_awaited_once()
