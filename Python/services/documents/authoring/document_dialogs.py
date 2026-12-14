@@ -20,15 +20,6 @@ class DocumentDialog(ChoicePrompt):
                          preferred='cancel')
 
 
-class LibraryOpenDialog(ChoicePrompt):
-    """Two explicit, non-destructive choices for a marked Notes Library folder."""
-
-    def __init__(self):
-        super().__init__('Open Notes Library folder',
-            'Open this folder as a Notes Library to browse and edit Markdown notes by filename, or browse its files.',
-            [Action('notes', 'Open as Notes Library'), Action('files', 'Browse Files')])
-
-
 class DocumentTypeDialog(ChoicePrompt):
     """Choose format before entering the retained naming/location flow."""
 

@@ -17,8 +17,14 @@ from types import SimpleNamespace as NS
 from unittest import IsolatedAsyncioTestCase, TestCase
 from unittest.mock import AsyncMock, Mock, patch
 
-from services.documents.authoring.document_dialogs import DocumentDialog, LibraryOpenDialog
-from services.mobile_prompts import choose, confirm, ios_presenter, message, set_window_available
+from services.documents.authoring.document_dialogs import DocumentDialog
+from services.mobile_prompts import Action, ChoicePrompt, choose, confirm, ios_presenter, message, set_window_available
+
+
+def two_choice_prompt():
+    """A prompt with two non-destructive choices and no cancel button."""
+    return ChoicePrompt('Open folder', 'Open this folder as a Notes Library, or browse its files.',
+                        [Action('notes', 'Open as Notes Library'), Action('files', 'Browse Files')])
 
 
 class ApplePresenter:
@@ -104,7 +110,7 @@ class DocumentDialogTests(IsolatedAsyncioTestCase):
                 window = NS(_impl=backend(), app=NS(_impl=NS(native=object())))
                 window.dialog = lambda dialog: dialog._show(window)
                 with patch.dict('sys.modules', modules):
-                    dialog = LibraryOpenDialog() if library else DocumentDialog('Title', 'Message')
+                    dialog = two_choice_prompt() if library else DocumentDialog('Title', 'Message')
                     task = asyncio.create_task(choose(window, dialog))
                     await asyncio.sleep(0)
                     self.assertEqual(builder.setPositiveButton.call_args.args[0], 'Open as Notes Library' if library else 'Save')
@@ -138,8 +144,8 @@ class DocumentDialogTests(IsolatedAsyncioTestCase):
         second_window, second_root = apple_window(secondary=True)
         with patch.dict('sys.modules', apple_api(first_window._impl.native)):
             first = DocumentDialog('First', 'Body')
-            second = LibraryOpenDialog()
-            other = LibraryOpenDialog()
+            second = two_choice_prompt()
+            other = two_choice_prompt()
             initial = asyncio.create_task(choose(first_window, first))
             await asyncio.sleep(0)
             alert = first.native
@@ -168,7 +174,7 @@ class DocumentDialogTests(IsolatedAsyncioTestCase):
             self.assertIsNone(await independent)
             self.assertIsNone(root.presentedViewController)
             with self.assertRaises(asyncio.CancelledError):
-                await choose(first_window, LibraryOpenDialog())
+                await choose(first_window, two_choice_prompt())
 
     async def test_message_waits_for_acknowledgement_and_confirmation_is_explicit(self):
         window = NS(dialog=AsyncMock())

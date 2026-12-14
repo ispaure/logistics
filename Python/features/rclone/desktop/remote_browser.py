@@ -78,7 +78,6 @@ class RemoteBrowserView(qt.QMainWindow):
         self.file_browser.idle.connect(self.idle)
         from desktop.browser.location_context import install_browser_location
         install_browser_location(self.file_browser, self.provider)
-        from feature_registry.application import registry
         self.operation = OperationProgress(self)
         self.operation.completed.connect(self._completed)
         layout.addWidget(self.file_browser)
