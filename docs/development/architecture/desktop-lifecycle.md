@@ -1,14 +1,15 @@
 # Desktop startup, navigation and shutdown
 
-Follow `Python/launch.py` into `desktop/shell/main_window.py:MainWindow` to
+Follow `desktop/shell/startup.py:main` into `desktop/shell/main_window.py:MainWindow` to
 trace startup and window ownership. For a particular panel, use the
 [screen map](ui-architecture.md). For save and close decisions in a document
 window, see [document sessions](document-storage.md#independent-text-documents).
 
 ## Startup and refresh
 
-Platform launchers read `launch_config.ini`, synchronize Python and invoke
-`Python/launch.py`. Create Qt before feature initialization so startup can display
+Platform launchers read `launch_config.ini`, synchronize Python and run the
+`Python/launch.py` entry script, which calls `desktop/shell/startup.py:main`
+(as does `python -m desktop`). Create Qt before feature initialization so startup can display
 errors. Start the index participant, apply theme/preferences, initialize enabled
 features, construct MainWindow and enter the event loop. The [registry](features.md)
 registers types before hooks and runs hard dependencies first.

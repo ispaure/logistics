@@ -157,7 +157,7 @@ mutations. A browser drops its own subscription on close. App exit drains the
 worker, releasing SQLite and locks. A later launch can resume unfinished index
 requests.
 
-`launch.py` starts `IndexService(separate_process=True)`. That service runs
+`desktop/shell/startup.py` starts `IndexService(separate_process=True)`. That service runs
 `services.folders.index_host` as a helper process, which in turn runs
 `IndexCoordinator.run`. Scanning is CPU-bound Python. Run inside the window
 process, it held the interpreter lock that every Qt callback needs, so the

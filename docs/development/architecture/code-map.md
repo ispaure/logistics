@@ -23,7 +23,7 @@ with [your first contribution](../development.md#make-your-first-contribution).
 
 | Task | Start here |
 | --- | --- |
-| Start desktop or change the rail, chooser or tabs | `Python/launch.py`, `Python/desktop/shell/{main_window,sidebar,landing}.py`, `Python/desktop/documents/workspace.py` |
+| Start desktop or change the rail, chooser or tabs | `Python/desktop/shell/startup.py` (run by the `Python/launch.py` entry script), `Python/desktop/shell/{main_window,sidebar,landing}.py`, `Python/desktop/documents/workspace.py` |
 | Find the owner of a named screen | [Screen map](ui-architecture.md) |
 | Add an action, file type or panel | `Python/features/<id>/`, [feature declarations](features.md) and [browser wiring](file-browser.md) |
 | Change folder sources or document policy | `Python/{models,services}/`, [host services](services.md) |
