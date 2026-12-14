@@ -21,7 +21,7 @@ owns preparation, deployment and native validation. Paths below are relative to
 | Startup, lazy services, feature presentation ports | `app.py`, `composition/{assembly,notes,presentation}.py` |
 | Session identity, generation, windows and scenes | `workspace.py`, `window_owners.py`, `window_scenes.py` |
 | Mobile alert lifetime and native action roles | [Prompts](#window-scoped-prompts) |
-| Home and Documents | `home.py`, `documents_hub.py`, `hub_controls.py`; summaries and reopen in `hub_ui.py` |
+| Home and Documents | `hubs/home.py`, `hubs/documents_hub.py`, `hubs/controls.py`; summaries and reopen in `hubs/screens.py` |
 | Destination routes, panes and retained drawers | `routes.py`, `workspace_navigation.py`, `adaptive_workspace.py`, `files/drawer.py` |
 | Managed text and checkpoints | `private_text_documents.py`, `managed_documents.py`; controls under `Python/features/text_editor/mobile/` |
 | Library and provider sessions | `reader_sessions.py`, `private_sessions.py`; capability facade in `reader_host.py` |

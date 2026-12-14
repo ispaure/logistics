@@ -338,7 +338,7 @@ async def exercise_locked_thumbnails(app, provider, label, fixture):
                          if source['key'] == comic and getattr(artwork, '_document_cover', None)), None) if media else None
 
         await wait_for(lambda: comic_cover(hub.document_recent_list), 'Recent hid the password-protected CBZ cover')
-        from mobile.favourites import favourite_resource
+        from mobile.hubs.favourites import favourite_resource
         await favourite_resource(app, provider, comic, kind='file')
         app.show_documents_hub(collection='Favourites')
         await wait_for(lambda: comic_cover(hub.document_favourites_list),

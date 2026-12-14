@@ -100,7 +100,7 @@ def mobile_presentation(app):
     from mobile.reading.reader_edges import clear_notebook_rail, compact_apple_reader
     from mobile.reader_top_band import NOTEBOOK_TOOLBAR_CLEARANCE, reset_notebook_clearance
     from mobile.ui.layout_participants import participants
-    from mobile.favourites import favourite_resource
+    from mobile.hubs.favourites import favourite_resource
     from mobile.ui.filename_input import FilenameInput
     from mobile.ui.scroll_edges import fill_bottom
     from mobile.system.external_display import comic_canvas

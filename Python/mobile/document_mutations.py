@@ -189,7 +189,7 @@ class DocumentMutation:
             reference_error = progress_error = None
             relocate_progress = None
             from services.documents.progress_identity import ordinary_local_provider
-            from .favourites import relocate, relocate_reference, resource_reference
+            from .hubs.favourites import relocate, relocate_reference, resource_reference
 
             ordinary_move = (ordinary_local_provider(request.provider) is not None
                              and ordinary_local_provider(destination) is not None)
@@ -321,7 +321,7 @@ class DocumentMutation:
         try:
             app.credential_document_lists.relocated(session)
             if previous_source is not None:
-                from .recent_documents import RecentDocuments
+                from .hubs.recent_documents import RecentDocuments
                 app.recent_documents.forget('file-reference', RecentDocuments.reference_id(previous_source))
         except (OSError, ValueError):
             app.credential_document_lists.notice()

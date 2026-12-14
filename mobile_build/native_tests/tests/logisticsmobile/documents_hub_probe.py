@@ -43,7 +43,7 @@ class DocumentsHubProbe(DocumentWorkspaceProbe):
         note = root / 'Projects/Notes/One/Two/QA unique note.md'
         note.parent.mkdir(parents=True)
         note.write_text('# Filename search fixture')
-        from mobile.favourites import catalog
+        from mobile.hubs.favourites import catalog
         from mobile.workspace import Session
         book, comic = make_books(root, embed_cover=True,
                                  chapter_text='a' * 83, second_chapter_text='b' * 765)

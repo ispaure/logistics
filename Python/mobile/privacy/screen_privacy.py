@@ -194,7 +194,7 @@ class ScreenPrivacy:
         if self.folder_work_paused:
             return
         self._folder_work_paused = True
-        from ..hub_controls import refresh_private_card_artwork
+        from ..hubs.controls import refresh_private_card_artwork
         refresh_private_card_artwork(self.app, visible=False)
         hub = getattr(self.app, '_hub_controller', None)
         if hub is not None:
@@ -486,7 +486,7 @@ class ScreenPrivacy:
                  and getattr(self.app, 'scene_active', True) is not False)
         if ready and self.folder_work_paused:
             self._folder_work_paused = False
-            from ..hub_controls import refresh_private_card_artwork
+            from ..hubs.controls import refresh_private_card_artwork
             refresh_private_card_artwork(self.app, visible=True)
             hub = getattr(self.app, '_hub_controller', None)
             if hub is not None:

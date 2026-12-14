@@ -488,7 +488,7 @@ class ShowInFolderTests(TestCase):
         app.loop.run_until_complete(exercise())
 
     def test_recent_and_favourite_item_menus_reveal_their_own_file(self):
-        from mobile.favourites import catalog
+        from mobile.hubs.favourites import catalog
         from mobile_build.tests.workspace.test_hub_documents import widgets
         app = self.app
         async def exercise():

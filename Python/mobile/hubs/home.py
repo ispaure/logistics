@@ -13,10 +13,10 @@ import toga
 from toga.style import Pack
 from toga.style.pack import COLUMN, ROW, CENTER
 
-from .ui.metrics import TOUCH_TARGET
-from .ui.appearance import accessible_name, surface
-from .ui.control_icons import button_icons, icon_button
-from .hub_controls import (DocumentCardMedia, HubSections, document_group, empty_document_row,
+from ..ui.metrics import TOUCH_TARGET
+from ..ui.appearance import accessible_name, surface
+from ..ui.control_icons import button_icons, icon_button
+from .controls import (DocumentCardMedia, HubSections, document_group, empty_document_row,
                            heading, retire_document_actions)
 
 
@@ -28,7 +28,7 @@ HOME_LIBRARY_SHORTCUTS = (
 def _home_state(hub, overview):
     """Compare visible content, excluding credential badges refreshed in place."""
     from copy import deepcopy
-    from .document_sources import session_source
+    from ..document_sources import session_source
     rows = [(session.id, session.identity, session.id in hub.workspace.sessions,
              summary[0], summary[1], tuple(summary[2]),
              deepcopy(session_source(hub.app, session))) for session, summary in overview]
@@ -56,12 +56,12 @@ class HomeScreen:
         self.app._home_status_row = toga.Box(style=Pack(direction=ROW, align_items=CENTER))
         self.home_continue = None
         self.home_content = box
-        from .document_choices import available_choices
+        from ..document_choices import available_choices
         primary = ()
         if available_choices(self.app):
             creator = icon_button('compose', 'New document', on_press=self.new_hub_document)
             creator._toolbar_symbol = 'plus'
-            from .ui.appearance import action_button
+            from ..ui.appearance import action_button
             action_button(creator)
             creator._toolbar_group = 'home-documents'
             primary = (creator,)

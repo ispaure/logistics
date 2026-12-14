@@ -18,14 +18,14 @@ import toga
 from toga.style import Pack
 from toga.style.pack import COLUMN, ROW, CENTER
 
-from .ui.appearance import accessible_name, batch_surfaces, list_button, selection_row, surface
-from .ui.control_icons import button_icons, icon_button
-from .hub_controls import (
+from ..ui.appearance import accessible_name, batch_surfaces, list_button, selection_row, surface
+from ..ui.control_icons import button_icons, icon_button
+from .controls import (
     DocumentCardMedia, PanelGrid, document_group, document_list,
     empty_document_row, library_discovery_heading, retire_document_actions, source_title, text_document_kind,
 )
 from .recent_documents import MAX_RECENT
-from .ui.metrics import TOUCH_TARGET
+from ..ui.metrics import TOUCH_TARGET
 
 
 COLLECTIONS = ('Libraries', 'Favourites', 'Recent')
@@ -40,7 +40,7 @@ def library_heading_style(*, font_size=19):
 
 
 def library_folder_button(record, on_press):
-    from .files.browser import middle_filename
+    from ..files.browser import middle_filename
 
     button = toga.Button(record['name'], on_press=on_press,
         style=Pack(height=TOUCH_TARGET, font_size=FILENAME_FONT, font_weight='bold'))
@@ -74,8 +74,8 @@ class DocumentsHub:
 
     def reflow_documents_hub(self):
         from commonUtils.ui.native.forms import fit_text
-        from .ui.fold_layout import division
-        from .ui.fold_layout import panes
+        from ..ui.fold_layout import division
+        from ..ui.fold_layout import panes
 
         if self.main_window is None:
             return
@@ -194,14 +194,14 @@ class DocumentsHub:
         self._style_document_tabs()
 
     def _style_document_tabs(self):
-        from .workspaces.style import source_tab
+        from ..workspaces.style import source_tab
         with batch_surfaces():
             for name, button in self.document_view_buttons.items():
                 selected = self.documents_view == name
                 source_tab(button, selected, quiet=True)
 
     def stop_library_discovery(self):
-        from .libraries.notes_discovery import cancel
+        from ..libraries.notes_discovery import cancel
 
         cancel(self.app)
         for name in ('_document_books_discovery', '_document_comics_discovery'):
@@ -249,7 +249,7 @@ class DocumentsHub:
                 if drawer is not None and not drawer.cancel_browser():
                     return
                 if self.documents_view != name:
-                    from .system.haptics import feedback
+                    from ..system.haptics import feedback
                     feedback(widget)
                 self.documents_view = name
                 self.document_library = None
@@ -279,7 +279,7 @@ class DocumentsHub:
         box._document_unlock_hint = FittedLabel('Unlock encrypted copies to include their libraries.',
             style=Pack(font_size=12, margin_bottom=8, display='none', visibility='hidden'))
         box.add(box._document_unlock_hint, self._document_collection_body)
-        from .ui.scroll_edges import fill_bottom
+        from ..ui.scroll_edges import fill_bottom
         fill_bottom(box, self._document_results_scroll)
         self.documents_sections = box
         self.refresh_document_list()
@@ -326,7 +326,7 @@ class DocumentsHub:
 
     def populate_document_libraries(self):
         self._document_libraries_ready = True
-        from .libraries.notes_discovery import populate
+        from ..libraries.notes_discovery import populate
         populate(self.app, self.document_notes_list, title='Notes', refresh=False,
                  title_style=library_heading_style(), row_font=FILENAME_FONT)
         self.populate_book_libraries()
@@ -362,7 +362,7 @@ class DocumentsHub:
 
     def populate_book_libraries(self):
         from commonUtils.runtime.operations import OperationCancelled
-        from .libraries.book_discovery import discover_book_libraries
+        from ..libraries.book_discovery import discover_book_libraries
 
         app, target = self.app, self.document_books_list
         old = getattr(self, '_document_books_discovery', None)
@@ -433,7 +433,7 @@ class DocumentsHub:
     def refresh_document_list(self):
         if not hasattr(self, 'document_recent_list'):
             return
-        from .workspace import Session
+        from ..workspace import Session
         for section in (self.document_recent_list, self.document_saved_list):
             retire_document_actions(section)
             for child in list(section.children):

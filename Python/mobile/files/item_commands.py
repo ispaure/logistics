@@ -19,7 +19,7 @@ from pathlib import Path
 from commonUtils.runtime.resources.local import LocalFiles
 from services.documents.storage import FileItem, document_display_name
 from services.location_cache.sealing import keeping_for
-from .. import favourites
+from ..hubs import favourites
 from ..system import outbound_share
 from ..document_sources import local_document_path, local_reference_available
 

@@ -21,7 +21,7 @@ from threading import Event
 from unittest.mock import Mock, patch
 
 from mobile_build.tests.support import notes as fixtures
-from mobile.favourites import catalog, resource_reference
+from mobile.hubs.favourites import catalog, resource_reference
 from features.notes_library.mobile.library_sessions import open_vault
 from mobile.workspace import Session
 
@@ -289,7 +289,7 @@ class MobileRenameReferenceTests(unittest.TestCase):
         for path, data in [(expected, b'# Keep content\n'), (taken, b'# Keep destination\n')]:
             with provider.open(path) as stream:
                 self.assertEqual(stream.read(), data)
-        from mobile.favourites import reopen
+        from mobile.hubs.favourites import reopen
         self.assertTrue(await reopen(app, row))
         reopened = app.vault_browser
         self.assertEqual(resource_reference(app, reopened.provider, reopened.path)[0],
@@ -325,7 +325,7 @@ class MobileRenameReferenceTests(unittest.TestCase):
         import base64
         from uuid import uuid4
         from features.rclone.localcrypt.mobile.resources import DownloadedCryptFile
-        from mobile.favourites import reopen
+        from mobile.hubs.favourites import reopen
         app = self.app
         app.crypt_copies.client = client
         sample = fixture['copies']['note.md']

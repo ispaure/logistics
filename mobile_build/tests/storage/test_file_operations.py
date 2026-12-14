@@ -372,7 +372,7 @@ class FileOperationTests(unittest.TestCase):
         self.assertEqual(menu.actions, ())
 
     def test_rename_updates_closed_favourites_and_recent_descendants(self):
-        from mobile.favourites import catalog
+        from mobile.hubs.favourites import catalog
         from mobile.workspace import Session
         app = self.app
         folder = self.source.root / 'Folder Ω'

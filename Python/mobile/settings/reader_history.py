@@ -69,7 +69,7 @@ def actions(app):
         from services.documents.history_controls import clear_favourites
         try:
             await asyncio.to_thread(clear_favourites, app.private_root)
-            from ..favourites import refresh
+            from ..hubs.favourites import refresh
             refresh(app)
         except (OSError, ValueError) as error:
             await prompt_message(app.main_window, "Could not clear favourites", str(error))

@@ -73,7 +73,7 @@ class LocalDocumentSearchTests(TestCase):
 
     def test_libraries_default_and_favourites_opens_and_removes_existing_entries(self):
         import toga
-        from mobile.favourites import catalog
+        from mobile.hubs.favourites import catalog
         from mobile_build.tests.workspace.test_hub_documents import widgets
         from services.documents.locations import collection_path
         app = self.app

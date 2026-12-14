@@ -775,7 +775,7 @@ class NotesLibraryTests(unittest.TestCase):
             self.assertFalse(hasattr(owner, 'root_drop_button'))
             await owner.open_note('Vault/Home.md')
             owner.sidebar.show_sidebar()
-            from mobile.favourites import catalog, reference
+            from mobile.hubs.favourites import catalog, reference
             source, title, opener, cipher = reference(self.app)
             catalog(self.app).remember(source, title, opener, favourite=True, cipher=cipher)
             drag = owner.file_drag
@@ -878,7 +878,7 @@ class NotesLibraryTests(unittest.TestCase):
 
     def test_favourite_reopens_note_inside_its_library(self):
         from features.notes_library.mobile.library_sessions import open_vault
-        from mobile.favourites import reference, catalog, reopen
+        from mobile.hubs.favourites import reference, catalog, reopen
         async def exercise():
             owner = await open_vault(self.app, self.provider, 'Vault', 'documents')
             await owner.open_note('Vault/Home.md')

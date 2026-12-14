@@ -238,7 +238,7 @@ class DocumentMenuTests(TestCase):
 
     def test_open_document_can_be_favourited_and_listing_can_share(self):
         from commonUtils.runtime.platform import OS
-        from mobile import favourites
+        from mobile.hubs import favourites
         from mobile.system import outbound_share
         from services.documents.mobile_storage import document_copies
 

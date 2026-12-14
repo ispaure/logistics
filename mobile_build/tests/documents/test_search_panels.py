@@ -119,7 +119,7 @@ class SearchPanelTests(TestCase):
         self.assertFalse(browser.search_open)
 
     def test_library_subfolder_reflows_with_the_retained_libraries_list(self):
-        from mobile.documents_hub import library_folder_button, library_folder_row
+        from mobile.hubs.documents_hub import library_folder_button, library_folder_row
         app = self.app
         with patch.object(app.adaptive, 'content_width', return_value=640) as width, \
                 patch('mobile.ui.fold_layout.division', return_value=None):

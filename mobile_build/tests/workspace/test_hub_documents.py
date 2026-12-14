@@ -44,7 +44,7 @@ class HubDocumentTests(unittest.TestCase):
         from features.video.mobile.player import MobileVideo
         from features.video.playback import VideoContent
         from mobile.document_completion import file_target, percentage
-        from mobile.favourites import catalog
+        from mobile.hubs.favourites import catalog
         from mobile.workspace import Session
 
         app = self.app
@@ -99,7 +99,7 @@ class HubDocumentTests(unittest.TestCase):
 
     def test_recent_and_favourite_percentages_are_centered_over_their_menus(self):
         import toga
-        from mobile.favourites import catalog
+        from mobile.hubs.favourites import catalog
         from mobile.workspace import Session
 
         app = self.app
@@ -135,7 +135,7 @@ class HubDocumentTests(unittest.TestCase):
                 self.assertLess(badge.style.margin_bottom, 0)
 
     def test_recent_and_favourite_cards_open_directly_in_split_documents(self):
-        from mobile.favourites import catalog
+        from mobile.hubs.favourites import catalog
         from mobile.workspace import Session
         from toga.style.pack import ROW
 
@@ -150,7 +150,7 @@ class HubDocumentTests(unittest.TestCase):
 
         with (patch.object(app.adaptive, 'content_width', return_value=900),
               patch.object(hub, 'recent_opener', return_value=AsyncMock()) as recent_opener,
-              patch('mobile.favourites.reopen', new_callable=AsyncMock) as reopen):
+              patch('mobile.hubs.favourites.reopen', new_callable=AsyncMock) as reopen):
             for collection, section in (('Recent', 'document_recent_list'),
                                         ('Favourites', 'document_favourites_list')):
                 with self.subTest(collection=collection):
@@ -323,7 +323,7 @@ class HubDocumentTests(unittest.TestCase):
         self.assertEqual(app.workspace.sessions, sessions)
         self.assertEqual(app.store.open(saved.id).text, 'Saved content')
         self.assertIn('Open', labels(app.document_recent_list))
-        from mobile.recent_documents import RecentDocuments
+        from mobile.hubs.recent_documents import RecentDocuments
         self.assertEqual(RecentDocuments(app.recent_documents.path.parent).sessions(), [])
 
         from features.notebooks.mobile.documents import repository
@@ -395,7 +395,7 @@ class HubDocumentTests(unittest.TestCase):
         path.unlink()
         import toga
         with (patch.object(app.main_window, 'dialog', new_callable=AsyncMock),
-              patch('mobile.hub_ui.toga.InfoDialog', wraps=toga.InfoDialog) as info):
+              patch('mobile.hubs.screens.toga.InfoDialog', wraps=toga.InfoDialog) as info):
             app.loop.run_until_complete(opener())
         self.assertIn('moved or deleted', info.call_args.args[1])
         self.assertFalse(path.exists())
@@ -636,7 +636,7 @@ class HubDocumentTests(unittest.TestCase):
         self.assertFalse(getattr(recent, 'leading_icons', None))
         self.assertEqual(recent._source_caption.children[-1].text, 'Local file')
         self.assertEqual(recent._source_caption.children[-1].style.font_style, 'italic')
-        with patch('mobile.hub_controls.SHOW_SOURCE_TEXT', False):
+        with patch('mobile.hubs.controls.SHOW_SOURCE_TEXT', False):
             hub.refresh_home_documents()
             self.assertEqual(len(hub._home_recent_buttons[0]._source_caption.children), 1)
         notes = next(widget for widget in widgets(hub.home_sections.trailing)

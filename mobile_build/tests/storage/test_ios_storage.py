@@ -56,9 +56,9 @@ class IOSStorageTests(unittest.TestCase):
         from services.documents.mobile_locations import _enabled
         from services.documents.progress import open_progress, ProgressStatus
         from services.documents.progress_identity import local_document_path
-        from mobile.favourites import catalog
+        from mobile.hubs.favourites import catalog
         from mobile.files.folder_pins import Locations
-        from mobile.recent_documents import RecentDocuments
+        from mobile.hubs.recent_documents import RecentDocuments
 
         self.addCleanup(_enabled.discard, self.private)
         self.prepare()

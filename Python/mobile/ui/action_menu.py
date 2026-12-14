@@ -461,7 +461,7 @@ class ActionMenu:
             host = owner.app if isinstance(owner, FeatureOwner) else owner
             app = getattr(host, 'app', host)
             session = getattr(host, 'session', None)
-            from ..favourites import favourite, reference
+            from ..hubs.favourites import favourite, reference
             if session is not None:
                 try:
                     reference(app, host, session=session)

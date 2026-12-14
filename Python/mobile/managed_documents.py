@@ -23,7 +23,7 @@ from toga.style import Pack
 
 from features.text_editor.mobile.ui import TextEditorView
 from .private_text_documents import document_name
-from .hub_ui import text_document_kind
+from .hubs.screens import text_document_kind
 from .ui.markdown_preview import markdown_preview
 from .workspace import MAX_SESSIONS
 from .window_owners import DocumentAlreadyOpen

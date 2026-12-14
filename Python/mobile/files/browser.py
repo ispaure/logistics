@@ -511,7 +511,7 @@ class FileBrowser(RecycledBrowser):
         self._queue_row_completion(row)
 
     def _queue_row_completion(self, row):
-        from ..hub_controls import completion_caption
+        from ..hubs.controls import completion_caption
 
         def publish(percent):
             row.accessory_caption = completion_caption(percent) if percent is not None else ('', 'muted')
@@ -524,7 +524,7 @@ class FileBrowser(RecycledBrowser):
         card = super()._tile_card(entry)
         card.children[0].style.update(direction=COLUMN, align_items=CENTER, justify_content=CENTER)
         if self._show_completion():
-            from ..hub_controls import make_completion_badge
+            from ..hubs.controls import make_completion_badge
 
             card._completion_badge = make_completion_badge()
             card._completion_strip = toga.Box(
@@ -535,7 +535,7 @@ class FileBrowser(RecycledBrowser):
         return card
 
     def _queue_tile_completion(self, entry, card):
-        from ..hub_controls import paint_completion_badge
+        from ..hubs.controls import paint_completion_badge
 
         def publish(percent):
             badge = card._completion_badge

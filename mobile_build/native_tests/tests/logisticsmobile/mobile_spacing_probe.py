@@ -24,7 +24,7 @@ from toga.style.pack import COLUMN, ROW
 
 from mobile.ui import appearance
 from mobile.ui.control_icons import button_icons, icon_button
-from mobile.hub_ui import HubUI
+from mobile.hubs.screens import HubUI
 from mobile.ui.palette import set_eink_enabled
 from mobile.settings.forms import disclosure
 from .fixtures import capture_window

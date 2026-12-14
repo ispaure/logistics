@@ -37,7 +37,7 @@ class Probe(LogisticsMobile):
 
     async def measure(self):
         from mobile.workspaces.folder_actions import FolderHubUI
-        from mobile.hub_ui import HubUI
+        from mobile.hubs.screens import HubUI
         from services.documents.locations import collection_path
         output = Path(self.paths.cache) / 'performance-evidence'
         output.mkdir(exist_ok=True)

@@ -316,7 +316,7 @@ class FileDrawer(ScopedFileActions):
         return True
 
     def refresh_menu(self):
-        from ..hub_ui import heading
+        from ..hubs.screens import heading
         for child in list(self.menu_content.children):
             self.menu_content.remove(child)
         # The tap path only renders cached results. Native rclone calls run

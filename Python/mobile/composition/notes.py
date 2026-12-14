@@ -59,7 +59,7 @@ def notes_host(app):
         FileBrowser, breadcrumb_separator, entry_icon, highlight_entry, middle_filename,
     )
     from ..destination_controls import FolderDestinationPanel
-    from ..favourites import relocate
+    from ..hubs.favourites import relocate
     from ..workspaces.style import source_tab
     from features.books.mobile.markdown_speech import MarkdownSpeech
     from ..routes import contains
@@ -267,7 +267,7 @@ def remember_note(app, owner):
     from services.documents.provider_documents import ProviderDocuments
     from ..document_sources import file_source
     from ..workspace import Session
-    from ..recent_documents import MAX_RECENT
+    from ..hubs.recent_documents import MAX_RECENT
     history = app.recent_documents
     try:
         # Providers without a stable reopening identity cannot enter history.
@@ -361,7 +361,7 @@ async def _open_resource(app, /, provider, path, **options):
         return await open_provider_document(app, provider, path, **options)
 
     from ..document_sources import reopen_file
-    from ..favourites import resource_reference
+    from ..hubs.favourites import resource_reference
 
     source, _ = resource_reference(app, provider, path)
     return await reopen_file(app, source)

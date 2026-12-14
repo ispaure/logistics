@@ -12,7 +12,7 @@ __status__ = "Production"
 
 def retire_stale_content(app):
     """Retire revoked sources; dirty drafts retain their own protected lifetime."""
-    from ..hub_controls import refresh_private_card_artwork
+    from ..hubs.controls import refresh_private_card_artwork
     refresh_private_card_artwork(app, visible=False)
     hub = getattr(app, '_hub_controller', None)
     if hub is not None:

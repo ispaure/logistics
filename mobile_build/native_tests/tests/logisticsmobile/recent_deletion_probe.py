@@ -44,7 +44,7 @@ class RecentDeletionProbe(LogisticsMobile):
 
     def listed(self, source):
         identity = ('file-reference', self.recent_documents.reference_id(source))
-        from mobile.hub_ui import session_identities
+        from mobile.hubs.screens import session_identities
         return any(identity in session_identities(session, self.recent_documents)
                    for session, _ in self.recent_items())
 

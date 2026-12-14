@@ -18,11 +18,11 @@ from mobile.ui.metrics import BUTTON_HEIGHT
 from toga.style import Pack
 from toga.style.pack import COLUMN, ROW, CENTER
 
-from .ui.appearance import list_button
-from .ui.control_icons import apply_icon, icon_button, button_icons
+from ..ui.appearance import list_button
+from ..ui.control_icons import apply_icon, icon_button, button_icons
 from .documents_hub import DocumentsHub
 from .home import HomeScreen, _home_state
-from .hub_controls import (
+from .controls import (
     DOCUMENT_TYPES as DOCUMENT_TYPES,
     HubSections as HubSections,
     PanelGrid as PanelGrid,
@@ -37,7 +37,7 @@ from .hub_controls import (
     text_document_kind as text_document_kind,
 )
 from .recent_documents import MAX_RECENT
-from .ui.metrics import BODY_TEXT, TOUCH_TARGET
+from ..ui.metrics import BODY_TEXT, TOUCH_TARGET
 from services.documents import status_text
 
 
@@ -112,7 +112,7 @@ class HubUI(HomeScreen, DocumentsHub):
                 continue
             if (session.id not in self.workspace.sessions and
                     (session.provider == 'file-reference' or (session.provider == 'notebook' and not session.dirty))):
-                from .document_sources import local_reference_available
+                from ..document_sources import local_reference_available
                 if not local_reference_available(self.app, source):
                     continue
             from services.mobile_features import session_enabled
@@ -153,10 +153,10 @@ class HubUI(HomeScreen, DocumentsHub):
                 from features.notebooks.mobile.documents import open_notebook
                 return await open_notebook(self.app, key=session.resource)
             if source is not None:
-                from .document_sources import reopen_file
+                from ..document_sources import reopen_file
                 try:
                     if session.kind == 'archive':
-                        from .composition.archives import reopen_archive
+                        from ..composition.archives import reopen_archive
                         await reopen_archive(self.app, source)
                     elif session.kind == 'video':
                         await reopen_file(self.app, source, kind='video')
@@ -173,9 +173,9 @@ class HubUI(HomeScreen, DocumentsHub):
         return reopen
 
     def document_row_menu(self, session, *, progress_target=None):
-        from .document_completion import commands
-        from .document_sources import folder_location, ordinary_browser_location, show_folder_location, show_in_folder
-        from .files.item_commands import native_menu, reference_actions, reference_available, reference_folder_action, row_actions
+        from ..document_completion import commands
+        from ..document_sources import folder_location, ordinary_browser_location, show_folder_location, show_in_folder
+        from ..files.item_commands import native_menu, reference_actions, reference_available, reference_folder_action, row_actions
 
         app = self.app
         try:
@@ -238,9 +238,9 @@ class HubUI(HomeScreen, DocumentsHub):
 
     def recent_row(self, session, summary, *, wrap_name=False, show_source=False, previews=None,
                    featured=False):
-        from .files.browser import middle_filename, wrapped_filename
-        from .document_completion import session_target
-        from .hub_controls import bind_document_card, card_trailing
+        from ..files.browser import middle_filename, wrapped_filename
+        from ..document_completion import session_target
+        from .controls import bind_document_card, card_trailing
 
         title, _, details = summary
         row = toga.Box(style=Pack(direction=COLUMN, margin_bottom=8))
@@ -254,7 +254,7 @@ class HubUI(HomeScreen, DocumentsHub):
         else:
             middle_filename(name)
         row.document_button = name
-        from .document_sources import document_preview_source, source_icons
+        from ..document_sources import document_preview_source, source_icons
         if show_source:
             name.style.height = TOUCH_TARGET
             title_controls = source_title(name, source_icons(self.app, session))
@@ -287,7 +287,7 @@ class HubUI(HomeScreen, DocumentsHub):
         return row
 
     def document_button_icons(self, button, session):
-        from .document_sources import source_icons
+        from ..document_sources import source_icons
         icons = source_icons(self.app, session)
         caption = getattr(button, '_source_caption', None)
         if caption is not None:
@@ -361,7 +361,7 @@ class HubUI(HomeScreen, DocumentsHub):
         box = toga.Box(style=Pack(direction=COLUMN, margin_bottom=8))
         box.session_id = session.id
         button = list_button(toga.Button(title, on_press=self.session_opener(session.id), style=Pack(height=BUTTON_HEIGHT, flex=1)))
-        from .files.browser import middle_filename
+        from ..files.browser import middle_filename
         middle_filename(button)
         self.document_button_icons(button, session)
         box.document_button = button

@@ -15,7 +15,7 @@ TEST_STAGE = TestStage.REGRESSION
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
-from mobile.recent_documents import RecentDocuments
+from mobile.hubs.recent_documents import RecentDocuments
 from mobile.workspace import Session
 
 

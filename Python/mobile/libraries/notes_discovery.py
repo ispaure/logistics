@@ -171,7 +171,7 @@ def _library_button(request, library, status, row_font):
     source = f'{source_label} / {path.parent}' if path.parent.parts else source_label
     accessible_name(button, f'{caption} · {source}' if root else source)
     if row_font is not None:
-        from ..hub_controls import source_title
+        from ..hubs.controls import source_title
         return source_title(button, kinds[-1:], text='Encrypted library') if encrypted else button
     return button_icons(button, kinds)
 
@@ -179,13 +179,13 @@ def _library_button(request, library, status, row_font):
 def _show_libraries(request, rows, status, row_font, libraries, had_errors):
     buttons = [_library_button(request, library, status, row_font) for library in libraries]
     if row_font is not None:
-        from ..hub_controls import document_list
+        from ..hubs.controls import document_list
         rows.add(document_list(buttons, 'No Notes libraries found.', outlined=True))
     elif buttons:
         rows.add(*buttons)
         surface(rows, radius=16)
     else:
-        from ..hub_controls import empty_document_row
+        from ..hubs.controls import empty_document_row
         rows.add(empty_document_row('No Notes libraries found.'))
     status.text = 'Some locations could not be checked.' if had_errors else ''
 
@@ -207,7 +207,7 @@ def _fit_status_label(app, key, label):
 
 
 def populate(app, container, *, title='Notes Library', refresh=True, title_style=None, row_font=None):
-    from ..hub_controls import library_discovery_heading
+    from ..hubs.controls import library_discovery_heading
 
     container.clear()
     title_style = title_style or Pack(font_size=19, font_weight='bold', margin_top=16, margin_bottom=8)

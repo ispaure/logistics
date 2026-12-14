@@ -19,7 +19,7 @@ from unittest import IsolatedAsyncioTestCase, TestCase
 from unittest.mock import AsyncMock, Mock
 
 from mobile.document_sources import file_source, source_icons, reopen_file
-from mobile.recent_documents import RecentDocuments
+from mobile.hubs.recent_documents import RecentDocuments
 from mobile.workspace import Session
 
 

@@ -36,7 +36,7 @@ from features.lm.mobile.controller import ChatController
 from features.rclone.mobile.controller import CloudController
 from features.rclone.transfers.mobile.controller import TransferController
 from mobile.workspaces.controller import FolderController
-from mobile.hub_controller import HubController
+from mobile.hubs.controller import HubController
 from mobile.storage_controller import StorageController
 
 
@@ -314,7 +314,7 @@ class LogisticsMobile(ManagedDocumentWorkflows, ReaderLifecycle, ReaderWorkspace
         if models is None:
             from services.documents.migrations.references import upgrade_local_references
             upgrade_local_references(root)
-        from .recent_documents import RecentDocuments, MAX_RECENT
+        from .hubs.recent_documents import RecentDocuments, MAX_RECENT
         primary = LogisticsMobile.original_window(self)
         self.recent_documents = models['recent'] if models is not None else RecentDocuments(
             workspace_root, private_root=root, shared=primary.recent_documents if primary is not self else None)

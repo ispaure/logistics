@@ -19,7 +19,7 @@ import unittest
 from unittest.mock import AsyncMock, patch
 
 from mobile.app import LogisticsMobile
-from mobile.recent_documents import RecentDocuments
+from mobile.hubs.recent_documents import RecentDocuments
 
 
 class DocumentDeletionTests(unittest.TestCase):

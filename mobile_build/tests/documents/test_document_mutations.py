@@ -144,8 +144,8 @@ class DocumentMutationTests(unittest.TestCase):
 
     def test_folder_move_updates_persisted_home_rows_and_keeps_replacement_history_empty(self):
         from types import SimpleNamespace
-        from mobile.favourites import catalog
-        from mobile.recent_documents import RecentDocuments
+        from mobile.hubs.favourites import catalog
+        from mobile.hubs.recent_documents import RecentDocuments
 
         folder = self.source.root / 'Reading'
         folder.mkdir()
@@ -177,7 +177,7 @@ class DocumentMutationTests(unittest.TestCase):
     def test_partial_source_cleanup_keeps_surviving_home_row_and_does_not_retarget_removed_row(self):
         from types import SimpleNamespace
         from commonUtils.runtime.operations import MutationIncomplete
-        from mobile.favourites import catalog
+        from mobile.hubs.favourites import catalog
 
         class StreamDestination(LocalFiles):
             def local_move_path(self, path):

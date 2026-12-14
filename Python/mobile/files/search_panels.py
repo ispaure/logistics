@@ -269,7 +269,7 @@ class DocumentSearchView:
 
     def __init__(self, app, on_change):
         from commonUtils.ui.native.presentation import allow_label_to_shrink
-        from ..hub_controls import empty_document_row
+        from ..hubs.controls import empty_document_row
 
         self.app = app
         self.input = toga.TextInput(placeholder='Search local documents', on_change=on_change,
@@ -322,7 +322,7 @@ class DocumentSearchView:
         self.location.text = ''
 
     def show_hint(self):
-        from ..hub_controls import empty_document_row
+        from ..hubs.controls import empty_document_row
 
         self.results.add(empty_document_row('Search filenames in all local folders.'))
 
@@ -348,7 +348,7 @@ class DocumentSearchView:
         from .browser import entry_icon, wrapped_filename
         from ..document_completion import reference_target
         from .item_commands import native_menu, reference_actions
-        from ..hub_controls import append_document_group_rows, bind_document_card, document_group, empty_document_row
+        from ..hubs.controls import append_document_group_rows, bind_document_card, document_group, empty_document_row
         from ..ui.metrics import WRAPPED_FILENAME_ROW_HEIGHT
 
         target = self.results
@@ -451,7 +451,7 @@ class SearchThumbnails:
         self.visible = self.closed = False
         self.cancelled = Event()
         self.task = None
-        from ..hub_controls import DocumentCardMedia
+        from ..hubs.controls import DocumentCardMedia
         self.progress = DocumentCardMedia(app)
 
     def add(self, hit, row, artwork):

@@ -99,8 +99,8 @@ assert not any(name.startswith(('PySide', 'toga', 'mobile', 'config')) for name 
     def test_app_imports_are_all_in_the_packaged_payload(self):
         mobile_tools.validate_app_modules(REPO / 'Python/mobile')
         # This omission caused a black launch screen in signed iPhone builds.
-        missing_recent = tuple(name for name in mobile_tools.APP_MODULES if name != 'recent_documents.py')
-        with self.assertRaisesRegex(ValueError, 'imports unstaged mobile.recent_documents'):
+        missing_recent = tuple(name for name in mobile_tools.APP_MODULES if name != 'hubs/recent_documents.py')
+        with self.assertRaisesRegex(ValueError, 'imports unstaged mobile.hubs.recent_documents'):
             mobile_tools.validate_app_modules(REPO / 'Python/mobile', missing_recent)
         missing_discovery = tuple(name for name in mobile_tools.APP_MODULES if name != 'workspaces/discovery.py')
         with self.assertRaisesRegex(ValueError, 'imports unstaged mobile.workspaces.discovery'):
@@ -263,7 +263,7 @@ if typing.TYPE_CHECKING:
             self.assertTrue((payload / 'mobile/workspaces/discovery.py').is_file())
             self.assertTrue((payload / 'mobile/files/operations.py').is_file())
             self.assertTrue((payload / 'mobile/files/folder_listing.py').is_file())
-            self.assertTrue((payload / 'mobile/recent_documents.py').is_file())
+            self.assertTrue((payload / 'mobile/hubs/recent_documents.py').is_file())
             self.assertFalse((payload / 'commonUtils/private.py').exists())
             self.assertFalse((payload / 'commonUtils/remoteConfig.ini').exists())
             self.assertFalse((payload / 'commonUtils/.git').exists())

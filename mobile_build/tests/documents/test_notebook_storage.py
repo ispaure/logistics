@@ -451,7 +451,7 @@ class NotebookStorageTests(unittest.TestCase):
 
     def test_recent_notebook_keeps_one_filename_preview_and_recovers_unsaved_edits(self):
         from mobile.document_sources import document_preview_source
-        from mobile.recent_documents import RecentDocuments
+        from mobile.hubs.recent_documents import RecentDocuments
         from mobile.workspace import Session
         from services.documents.locations import _shared_local_roots
         from services.documents.migrations.ios_storage import prepare_storage

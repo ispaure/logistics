@@ -1,4 +1,4 @@
-"""Owned workflow state and explicit application services."""
+"""Home and Documents workflow state and the application services their session rows use."""
 
 # AUTHORSHIP INFORMATION
 
@@ -10,7 +10,7 @@ __email__ = "marcandre.voyer@gmail.com"
 __status__ = "Production"
 
 from services.workflow_host import HostAttribute, HostService
-from mobile.hub_ui import HubUI
+from mobile.hubs.screens import HubUI
 
 
 class HubController(HubUI):
@@ -64,8 +64,8 @@ class HubController(HubUI):
     )
 
     def __init__(self, app):
-        from .files.document_search import DocumentSearch
-        from .ui.layout_participants import participants
+        from ..files.document_search import DocumentSearch
+        from ..ui.layout_participants import participants
 
         self.app = app
         self.search = DocumentSearch(app)
@@ -101,7 +101,7 @@ class HubController(HubUI):
                      'document_favourites_list'):
             target = getattr(self, name, None)
             if target is not None:
-                from .hub_controls import retire_document_actions
+                from .controls import retire_document_actions
                 retire_document_actions(target)
                 target.clear()
         self._document_libraries_ready = False

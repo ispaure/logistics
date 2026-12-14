@@ -18,8 +18,8 @@ from mobile.ui.metrics import BUTTON_HEIGHT, SECTION_GAP
 from toga.style import Pack
 from toga.style.pack import CENTER, COLUMN, ROW
 
-from .ui.appearance import surface, template_icon
-from .ui.bundled_icons import icon
+from ..ui.appearance import surface, template_icon
+from ..ui.bundled_icons import icon
 from services.documents import status_text
 
 
@@ -30,7 +30,7 @@ SHOW_SOURCE_TEXT = True
 def source_caption(kinds, *, row=None, text=None):
     """Use the reader's colored storage symbols beside a short subtitle."""
     from toga.style.pack import CENTER
-    from .ui.appearance import accessible_name
+    from ..ui.appearance import accessible_name
 
     if row is None:
         row = toga.Box(style=Pack(direction=ROW, align_items=CENTER, margin=(0, 4, 6, 8)))
@@ -103,7 +103,7 @@ class DocumentCardMedia:
 
     def __init__(self, app):
         from threading import Event
-        from .files.browser_preview import dark_paper_thumbnails
+        from ..files.browser_preview import dark_paper_thumbnails
 
         self.app = app
         self.pending_artwork = []
@@ -125,7 +125,7 @@ class DocumentCardMedia:
         return badge
 
     def artwork(self, reference, kind, *, width=72, height=72):
-        from .files.browser_preview import PREVIEW_SUFFIXES
+        from ..files.browser_preview import PREVIEW_SUFFIXES
         from toga.style.pack import CENTER
 
         glyph = {'notebook': 'nav_notebooks', 'notes': 'markdown', 'archive': 'archives'}.get(kind, kind)
@@ -219,7 +219,7 @@ class DocumentCardMedia:
         return self.app.active_host and not self.cancelled.is_set()
 
     async def _load_progress(self):
-        from .document_completion import load_percentage
+        from ..document_completion import load_percentage
         while self.pending_progress and self.active():
             badge = next(iter(self.pending_progress))
             target = self.pending_progress.pop(badge)
@@ -239,7 +239,7 @@ class DocumentCardMedia:
     async def _load_artwork(self, pending, dark, revision, private_revision):
         import asyncio
         from commonUtils.runtime.operations import OperationCancelled
-        from .files.browser_preview import reference_thumbnail
+        from ..files.browser_preview import reference_thumbnail
 
         for source, artwork, placeholder, width, height in pending:
             if not self.active():
@@ -333,7 +333,7 @@ def bind_document_card(row, button):
         row._document_card_tap = target
     elif backend.startswith('toga_android.'):
         from android.view import View
-        from .native.file_drag_android import TileClick
+        from ..native.file_drag_android import TileClick
 
         button_ref = ref(button)
 
@@ -503,8 +503,8 @@ class HubSections(toga.Box):
         self.paired = False
 
     def reflow(self, app, destination):
-        from .ui.fold_layout import division
-        from .ui.fold_layout import panes
+        from ..ui.fold_layout import division
+        from ..ui.fold_layout import panes
         fold = division(app, self)
         width = app.adaptive.content_width(destination, margin=0)
         # The navigation container owns the current safe width. This retained

@@ -41,7 +41,7 @@ class PrivateSessionTests(unittest.TestCase):
         return self.app.private_sessions.active
 
     def test_local_provider_recent_survives_close_and_reopens_original(self):
-        from mobile.recent_documents import RecentDocuments
+        from mobile.hubs.recent_documents import RecentDocuments
         owner = self.open('remember-me.md', b'# Original')
         # Each scene stores its history beside its workspace manifest.
         recent = RecentDocuments(self.app.recent_documents.path.parent)
