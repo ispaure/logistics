@@ -55,7 +55,7 @@ The scan runs off the UI thread and stops descending once a folder matches.
 Rows open the shared file browser in the Documents destination. `test_document_search.py`
 checks the depth limit, marker type and folder navigation.
 
-`Python/mobile/reader_sessions.py` and `reader_ui.py` retain the separate
+`Python/mobile/reader_sessions.py` and `book_reader_controls.py` retain the separate
 `features/books/mobile/library/catalog_panel.py` for older library flows.
 `library/index.py` indexes ordinary imports and excludes protected metadata.
 `test_library_catalog.py` checks discovery and activation.

@@ -167,7 +167,7 @@
     "reader_host.py",
     "reader_lifecycle.py",
     "reader_sessions.py",
-    "reader_ui.py",
+    "book_reader_controls.py",
     "reading/__init__.py",
     "reading/chapter_drawer.py",
     "reading/epub_resume.py",

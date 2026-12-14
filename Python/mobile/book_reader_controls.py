@@ -1,4 +1,7 @@
-"""Native library controls with archive work off the UI thread."""
+"""Books & Comics library and reader controls: import, open, page, bookmark and metadata actions.
+
+Archive work stays off the UI thread.
+"""
 
 # AUTHORSHIP INFORMATION
 

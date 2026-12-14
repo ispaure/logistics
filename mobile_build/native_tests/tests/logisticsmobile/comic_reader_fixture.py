@@ -22,7 +22,7 @@ async def fixture_reader(app, output, *, pages=1, right_to_left=False):
     from commonUtils.runtime.resources.documents import LocalDocuments
     from mobile.imported_books import LibraryStore
     from mobile.reader_sessions import ReaderController
-    from mobile.reader_ui import ReaderUI
+    from mobile.book_reader_controls import ReaderUI
     def chunk(kind, data):
         return struct.pack('>I', len(data)) + kind + data + struct.pack('>I', zlib.crc32(kind + data) & 0xffffffff)
     width, height = 768, 1024

@@ -13,7 +13,7 @@ from .composition.assembly import composed_workflow
 from features.books.mobile.reader_controller import EpubController
 from features.comics.mobile.reader_controller import ComicController
 
-from .reader_ui import ReaderUI
+from .book_reader_controls import ReaderUI
 from .reader_host import ReaderHost
 
 
