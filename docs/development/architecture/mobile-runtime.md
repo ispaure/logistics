@@ -22,7 +22,7 @@ Feature-specific code stays in `Python/features/<id>/mobile/`.
 
 | Folder | Contents |
 | --- | --- |
-| `app/` | `application.py` (the `LogisticsMobile` composition root and `main`), `startup.py`, `lifecycle.py` (shutdown and disposable resources), `reset.py`, `routes.py`, `navigation.py` (destinations), `destination_header.py` (destination root headings), preferences, feature switches and `composition/` (feature host ports) |
+| `app/` | `application.py` (the `LogisticsMobile` composition root and `main`) with its mixins `startup_steps.py`, `screen_switching.py`, `document_sessions.py`, `preference_changes.py` and `private_documents.py`, `startup.py`, `lifecycle.py` (shutdown and disposable resources), `reset.py`, `routes.py`, `navigation.py` (destinations), `destination_header.py` (destination root headings), preferences, feature switches and `composition/` (feature host ports) |
 | `hubs/` | Home and Documents screens: `home.py`, `documents_hub.py`, shared `controls.py`, `screens.py` (session rows and reopen), `controller.py`, `recent_documents.py`, `favourites.py` |
 | `workspaces/` | The Workspaces screen: `screen.py`, `folder_choices.py` (discovery model), `discovery.py` (tasks and cache), `folder_actions.py`, `tree_view.py`, `style.py`, `controller.py`, `transfer_status.py`, `scene_browser.py` |
 | `files/` | The file browser: `browser.py`, `browser_view.py`, `browser_location.py`, `browser_preview.py`, `drawer.py`, `file_manager.py`, `item_commands.py`, `operations.py`, `folder_listing.py`, `folder_navigation.py`, `local_sources.py`, search, `folder_pins.py` and filename caches |
@@ -43,7 +43,7 @@ Briefcase launcher that imports `mobile.app.application.main`.
 
 | State or UI | Owner |
 | --- | --- |
-| Startup, lazy services, feature presentation ports | `app/application.py`, `app/composition/{assembly,notes,presentation}.py` |
+| Startup, lazy services, feature presentation ports | `app/application.py`, `app/startup_steps.py`, `app/composition/{assembly,notes,presentation}.py` |
 | Session identity, generation, windows and scenes | `documents/workspace.py`, `documents/window_owners.py`, `platform/ios/window_scenes.py` |
 | Mobile alert lifetime and native action roles | [Prompts](#window-scoped-prompts) |
 | Home and Documents | `hubs/home.py`, `hubs/documents_hub.py`, `hubs/controls.py`; summaries and reopen in `hubs/screens.py` |

@@ -45,7 +45,7 @@ shown in a standalone window; the chooser and rail are shell presentation.
 ### Mobile
 
 `mobile/app/navigation.py:DESTINATION_ITEMS` maps visible tab names to IDs
-(`Workspaces` is `files`). `mobile/app/application.py:select_destination` dispatches
+(`Workspaces` is `files`). `mobile/app/screen_switching.py:select_destination` dispatches
 through `mobile/app/routes.py` and `mobile/documents/workspace_navigation.py`. Native shell layout,
 retained stacks and Back behavior belong to the host. Mobile Settings has
 its own lazy category declarations in `mobile/settings/categories.py`.

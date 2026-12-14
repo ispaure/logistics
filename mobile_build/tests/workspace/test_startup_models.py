@@ -355,7 +355,7 @@ class ReplacementAdmissionTests(TestCase):
                         LogisticsMobile._prepare_startup_preferences(winner, root)
                     callback = old.store.flush_checkpoints if during == 'preserve' else old.screen_privacy.dispose
                     callback.side_effect = enter
-                    with patch('mobile.app.application.Preferences', return_value=prefs), \
+                    with patch('mobile.app.startup_steps.Preferences', return_value=prefs), \
                             patch('mobile.ui.appearance.configure_android_eink'), patch('mobile.ui.palette.set_accent'):
                         with self.assertRaises(asyncio.CancelledError):
                             LogisticsMobile._prepare_startup_preferences(middle, root)
