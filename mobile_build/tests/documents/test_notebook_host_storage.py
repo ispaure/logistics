@@ -25,7 +25,7 @@ class NotebookHostStorageTests(unittest.TestCase):
         self.app, self.client, self.provider = create_storage_notebook_app(self)
 
     def test_paper_appearance_persists_without_editing_the_notebook(self):
-        from mobile.browser_preview import dark_notebook_thumbnails
+        from mobile.files.browser_preview import dark_notebook_thumbnails
         from mobile.preferences import Preferences
         panel = create_notebook(self, private=False)
         before = panel.document.resource.read()
@@ -41,7 +41,7 @@ class NotebookHostStorageTests(unittest.TestCase):
 
     def test_pdf_paper_choice_redraws_pdf_thumbnails(self):
         from features.pdf.mobile.paper import choose_paper_appearance
-        from mobile.browser_preview import PaperThumbnails, dark_paper_thumbnails
+        from mobile.files.browser_preview import PaperThumbnails, dark_paper_thumbnails
         self.assertEqual(dark_paper_thumbnails(self.app), PaperThumbnails(notebook=False, pdf=False))
         with patch('services.mobile_prompts.choose', AsyncMock(return_value='dark')), \
                 patch('features.notebooks.mobile.documents.refresh_notebook_previews') as refresh:

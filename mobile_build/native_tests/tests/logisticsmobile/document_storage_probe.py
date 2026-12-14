@@ -296,7 +296,7 @@ class DocumentStorageProbe(LogisticsMobile):
             from features.notebooks.notebook import Notebook
             from commonUtils.runtime.resources.local import LocalFiles
             from mobile.document_mutations import prepare_document_mutation
-            from mobile.file_operations import FileOperationRequest, retiring_work
+            from mobile.files.operations import FileOperationRequest, retiring_work
             await asyncio.sleep(.5)
             self.show_cloud(present=False)
             if getattr(self, 'cloud_restore_task', None):

@@ -15,8 +15,8 @@ from mobile.ui.metrics import BUTTON_HEIGHT
 from toga.style import Pack
 from toga.style.pack import CENTER, COLUMN, ROW
 
-from .ui.control_icons import icon_button
-from .files_ui import ScopedFileActions
+from ..ui.control_icons import icon_button
+from .file_manager import ScopedFileActions
 
 
 class SearchRoute:
@@ -74,7 +74,7 @@ class FileSearchRoute(SearchRoute):
             self.parent.remove(browser.widget)
         browser.on_open_folder = self.visit_folder
         super().__init__(app, browser.widget, retire=self.restore)
-        from .ui.scroll_edges import fill_bottom
+        from ..ui.scroll_edges import fill_bottom
         fill_bottom(self.view, browser.native_list, browser._tile_scroll)
         browser._search_navigation = self
         browser._open_inline_search(standalone=True)
@@ -112,10 +112,10 @@ class SearchFolder(ScopedFileActions):
     """A file-browser visit above a retained search or parent folder."""
     def __init__(self, app, provider, path, open_file, destination, release):
         from .browser_preview import LocalThumbnails, dark_paper_thumbnails
-        from .file_browser_view import LocalFileBrowser
-        from .file_items import native_menu
+        from .browser_view import LocalFileBrowser
+        from .item_commands import native_menu
         from .folder_listing import FolderListing
-        from .ui.scroll_edges import fill_bottom
+        from ..ui.scroll_edges import fill_bottom
 
         self.app, self.file_provider, self.file_path = app, provider, path
         self.destination, self.open_file, self.release = destination, open_file, release
@@ -188,7 +188,7 @@ class SearchFolder(ScopedFileActions):
             self.file_status.value = message
 
     def file_operations(self):
-        from .composition.presentation import file_operations
+        from ..composition.presentation import file_operations
         if not hasattr(self, '_operations'):
             self._operations = file_operations(self.app, drawer=self)
         return self._operations
@@ -242,7 +242,7 @@ async def visit_folder(app, provider, path, open_file, destination, *, release=l
 
 
 async def visit_document_folder(app, hit, *, parent=False):
-    from .file_items import _resolve_reference
+    from .item_commands import _resolve_reference
     from services.documents.mobile_storage import open_provider_document
 
     destination = app.native_host.state.destination
@@ -269,7 +269,7 @@ class DocumentSearchView:
 
     def __init__(self, app, on_change):
         from commonUtils.ui.native.presentation import allow_label_to_shrink
-        from .hub_controls import empty_document_row
+        from ..hub_controls import empty_document_row
 
         self.app = app
         self.input = toga.TextInput(placeholder='Search local documents', on_change=on_change,
@@ -322,7 +322,7 @@ class DocumentSearchView:
         self.location.text = ''
 
     def show_hint(self):
-        from .hub_controls import empty_document_row
+        from ..hub_controls import empty_document_row
 
         self.results.add(empty_document_row('Search filenames in all local folders.'))
 
@@ -344,12 +344,12 @@ class DocumentSearchView:
             self.publish(hits, (), finished=False)
 
     def publish(self, hits, failures, *, finished=True, checked_localcrypt_cache=False):
-        from .ui.appearance import list_button
-        from .browser_ui import entry_icon, wrapped_filename
-        from .document_completion import reference_target
-        from .file_items import native_menu, reference_actions
-        from .hub_controls import append_document_group_rows, bind_document_card, document_group, empty_document_row
-        from .ui.metrics import WRAPPED_FILENAME_ROW_HEIGHT
+        from ..ui.appearance import list_button
+        from .browser import entry_icon, wrapped_filename
+        from ..document_completion import reference_target
+        from .item_commands import native_menu, reference_actions
+        from ..hub_controls import append_document_group_rows, bind_document_card, document_group, empty_document_row
+        from ..ui.metrics import WRAPPED_FILENAME_ROW_HEIGHT
 
         target = self.results
         if self._media is None:
@@ -424,8 +424,8 @@ class DocumentSearchView:
 
 def row_actions_button(label):
     """The file list's accent ⋯ row accessory, rather than a circled overflow icon."""
-    from .ui.appearance import surface
-    from .ui.control_icons import apply_icon
+    from ..ui.appearance import surface
+    from ..ui.control_icons import apply_icon
     button = surface(toga.Button(), radius=0, background='transparent', foreground='accent',
                      outlined=False, eink_outlined=False)
     return apply_icon(button, 'row_actions', label)
@@ -451,7 +451,7 @@ class SearchThumbnails:
         self.visible = self.closed = False
         self.cancelled = Event()
         self.task = None
-        from .hub_controls import DocumentCardMedia
+        from ..hub_controls import DocumentCardMedia
         self.progress = DocumentCardMedia(app)
 
     def add(self, hit, row, artwork):

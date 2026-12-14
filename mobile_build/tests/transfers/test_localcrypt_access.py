@@ -306,7 +306,7 @@ class LocalCryptAccessTests(unittest.TestCase):
             self.assertFalse(list(root.rglob('*.sqlite*')))
         return metrics
     def test_filename_search_reuses_inventory_and_rechecks_rename(self):
-        from mobile.local_search import LocalSearch
+        from mobile.files.local_search import LocalSearch
 
         with TemporaryDirectory() as directory:
             root = Path(directory)
@@ -329,7 +329,7 @@ class LocalCryptAccessTests(unittest.TestCase):
                 search.search(provider, '', 'private')
 
     def test_filename_search_does_not_cache_an_inventory_changed_while_decoding(self):
-        from mobile.local_search import LocalSearch
+        from mobile.files.local_search import LocalSearch
 
         with TemporaryDirectory() as directory:
             root = Path(directory)
@@ -964,7 +964,7 @@ class LocalCryptAccessTests(unittest.TestCase):
 
     def test_mobile_browser_stop_releases_only_its_own_access(self):
         from mobile.app import LogisticsMobile
-        from mobile.browser_ui import FileBrowser
+        from mobile.files.browser import FileBrowser
         with TemporaryDirectory() as root:
             LogisticsMobile.storage_root = Path(root)
             self.addCleanup(setattr, LogisticsMobile, 'storage_root', None)

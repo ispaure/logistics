@@ -31,7 +31,7 @@ class Probe(LogisticsMobile):
             self.loop.create_task(self.check())
 
     async def tiles(self):
-        from mobile.browser_ui import FileBrowser
+        from mobile.files.browser import FileBrowser
         browser = FileBrowser()
         provider = SimpleNamespace(root=Path('/synthetic'), relative=lambda path: path)
         rows = [dict(path=f'file-{i:05}.txt', name=f'file-{i:05}.txt', directory=False) for i in range(10005)]

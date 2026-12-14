@@ -105,11 +105,11 @@ assert not any(name.startswith(('PySide', 'toga', 'mobile', 'config')) for name 
         missing_discovery = tuple(name for name in mobile_tools.APP_MODULES if name != 'folder_discovery.py')
         with self.assertRaisesRegex(ValueError, 'imports unstaged mobile.folder_discovery'):
             mobile_tools.validate_app_modules(REPO / 'Python/mobile', missing_discovery)
-        missing_listing = tuple(name for name in mobile_tools.APP_MODULES if name != 'folder_listing.py')
-        with self.assertRaisesRegex(ValueError, 'imports unstaged mobile.folder_listing'):
+        missing_listing = tuple(name for name in mobile_tools.APP_MODULES if name != 'files/folder_listing.py')
+        with self.assertRaisesRegex(ValueError, 'imports unstaged mobile.files.folder_listing'):
             mobile_tools.validate_app_modules(REPO / 'Python/mobile', missing_listing)
-        missing_operations = tuple(name for name in mobile_tools.APP_MODULES if name != 'file_operations.py')
-        with self.assertRaisesRegex(ValueError, 'imports unstaged mobile.file_operations'):
+        missing_operations = tuple(name for name in mobile_tools.APP_MODULES if name != 'files/operations.py')
+        with self.assertRaisesRegex(ValueError, 'imports unstaged mobile.files.operations'):
             mobile_tools.validate_app_modules(REPO / 'Python/mobile', missing_operations)
 
 
@@ -261,8 +261,8 @@ if typing.TYPE_CHECKING:
             self.assertTrue((payload / 'logisticsmobile/__main__.py').is_file())
             self.assertFalse((payload / 'logisticsmobile/app.py').exists())
             self.assertTrue((payload / 'mobile/folder_discovery.py').is_file())
-            self.assertTrue((payload / 'mobile/file_operations.py').is_file())
-            self.assertTrue((payload / 'mobile/folder_listing.py').is_file())
+            self.assertTrue((payload / 'mobile/files/operations.py').is_file())
+            self.assertTrue((payload / 'mobile/files/folder_listing.py').is_file())
             self.assertTrue((payload / 'mobile/recent_documents.py').is_file())
             self.assertFalse((payload / 'commonUtils/private.py').exists())
             self.assertFalse((payload / 'commonUtils/remoteConfig.ini').exists())

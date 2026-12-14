@@ -24,7 +24,7 @@ from unittest.mock import AsyncMock, patch
 
 from commonUtils.runtime.resources.local import LocalFiles
 from commonUtils.runtime.operations import OperationCancelled
-from mobile.local_search import LocalSearch
+from mobile.files.local_search import LocalSearch
 
 
 class LocalSearchTests(unittest.TestCase):
@@ -46,7 +46,7 @@ class LocalSearchTests(unittest.TestCase):
         self.search.prepare(self.provider, '', cancelled=lambda: False)
 
     def test_retiring_mobile_index_preserves_shared_and_encrypted_caches(self):
-        from mobile.device_name_cache import retire_legacy_mobile_index
+        from mobile.files.device_name_cache import retire_legacy_mobile_index
 
         cache = self.database.parent
         cache.mkdir()
@@ -89,7 +89,7 @@ class LocalSearchTests(unittest.TestCase):
         self.assertEqual(updates[0].rows, result.rows)
 
     def test_device_files_search_is_scoped_and_only_loads_metadata_for_matches(self):
-        from mobile.local_sources import PhoneFiles
+        from mobile.files.local_sources import PhoneFiles
 
         provider = PhoneFiles(self.root / 'app')
         for folder in ('Current/Nested', 'Sibling', 'LocalCrypt'):
@@ -162,7 +162,7 @@ class LocalSearchTests(unittest.TestCase):
         self.assertFalse(self.database.exists())
 
     def test_encrypted_progress_collapse_repeated_remote_without_changing_distinct_names(self):
-        from mobile.local_search import search_location_label
+        from mobile.files.local_search import search_location_label
 
         crypt = SimpleNamespace(private=True, remote='Legacy-EncryptedShare')
         self.assertEqual(search_location_label(
@@ -188,7 +188,7 @@ class LocalSearchTests(unittest.TestCase):
 class BackgroundSearchTests(unittest.TestCase):
     def test_browser_prepares_off_ui_thread_and_cancels_on_stop(self):
         from mobile.app import LogisticsMobile
-        from mobile.browser_ui import FileBrowser
+        from mobile.files.browser import FileBrowser
         with TemporaryDirectory() as temporary:
             LogisticsMobile.storage_root = Path(temporary)
             self.addCleanup(setattr, LogisticsMobile, 'storage_root', None)
@@ -229,7 +229,7 @@ class BackgroundSearchTests(unittest.TestCase):
 class SavedSearchPublicationTests(unittest.TestCase):
     def setUp(self):
         from mobile.app import LogisticsMobile
-        from mobile.browser_ui import FileBrowser
+        from mobile.files.browser import FileBrowser
 
         temporary = TemporaryDirectory()
         self.addCleanup(temporary.cleanup)

@@ -347,7 +347,7 @@ class RcloneTransferProbe(LogisticsMobile):
         from features.rclone.mobile import remote_downloads
         from services.documents.locations import collection_path
         from services.documents.mobile_locations import enabled, phone_path
-        from mobile.local_sources import device_files_label
+        from mobile.files.local_sources import device_files_label
         from .web_checks import wait_for_transfer_surface
 
         async def until(condition, message):

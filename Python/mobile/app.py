@@ -83,7 +83,7 @@ class LogisticsMobile(ManagedDocumentWorkflows, ReaderLifecycle, ReaderWorkspace
         return picker_keyboard_visible(self, self.native_host.adapter)
 
     def file_item_actions(self, provider, row):
-        from .file_items import row_actions
+        from .files.item_commands import row_actions
         from .document_completion import file_commands
         return [*row_actions(self, provider, row), *file_commands(self, provider, row)]
 
@@ -240,12 +240,12 @@ class LogisticsMobile(ManagedDocumentWorkflows, ReaderLifecycle, ReaderWorkspace
         """Capture native paths on the UI thread before handing off file I/O."""
         root = Path(self.storage_root or self.paths.data)
         backend = type(self._impl).__module__
-        from .device_name_cache import retire_legacy_mobile_index
+        from .files.device_name_cache import retire_legacy_mobile_index
 
         def migrate_location_data(private):
             from services.location_cache.manager import LocationCache
             from services.location_data import mobile_root
-            from . import location_stores  # noqa: F401  (registers the mobile stores)
+            from .files import location_stores  # noqa: F401  (registers the mobile stores)
             copies = None
             try:
                 from services.documents.locations import collection_path
@@ -306,7 +306,7 @@ class LogisticsMobile(ManagedDocumentWorkflows, ReaderLifecycle, ReaderWorkspace
         return models, workspace_root
 
     def _prepare_startup_documents(self, root, models, workspace_root):
-        from .browser_ui import BrowserStatusLabel
+        from .files.browser import BrowserStatusLabel
         from commonUtils.ui.native.password_input import PasswordInput
         self.document_status = BrowserStatusLabel(value='')
         self.document_password = PasswordInput()
@@ -533,7 +533,7 @@ class LogisticsMobile(ManagedDocumentWorkflows, ReaderLifecycle, ReaderWorkspace
         # Material selection is reported before the shared destination commits.
         self.routes.sync_back(destination)
         if destination != origin:
-            from .browser_ui import schedule_visible_file_browser_refresh
+            from .files.browser import schedule_visible_file_browser_refresh
             schedule_visible_file_browser_refresh(self)
         key = self.pending_reader_restore
         if destination == 'documents' and key is not None:
@@ -585,7 +585,7 @@ class LogisticsMobile(ManagedDocumentWorkflows, ReaderLifecycle, ReaderWorkspace
             owner = getattr(overlay, 'chapter_owner', None)
             if owner is not None and not contains(body, owner):
                 overlay.panel.hide()
-        from .browser_ui import sync_browser_population
+        from .files.browser import sync_browser_population
         sync_browser_population(self, body)
         self._cancel_abandoned_cloud_listing(body)
         if self.native_host.state.destination == 'settings' and hasattr(self, 'settings_navigation'):
@@ -651,7 +651,7 @@ class LogisticsMobile(ManagedDocumentWorkflows, ReaderLifecycle, ReaderWorkspace
 
     def refresh_native_theme(self):
         from .ui.appearance import refresh_appearance, native_theme_configuration
-        from .browser_preview import refresh_notebook_thumbnails
+        from .files.browser_preview import refresh_notebook_thumbnails
         refresh_appearance(self)
         refresh_notebook_thumbnails(self)
         enabled = self.preferences.values.get('android_eink') != 'true'
@@ -666,7 +666,7 @@ class LogisticsMobile(ManagedDocumentWorkflows, ReaderLifecycle, ReaderWorkspace
         self._native_theme_configuration = native_theme_configuration(self)
 
     def schedule_notebook_thumbnail_refresh(self):
-        from .browser_preview import refresh_notebook_thumbnails
+        from .files.browser_preview import refresh_notebook_thumbnails
         self.loop.call_soon(refresh_notebook_thumbnails, self)
 
     def show_view(self, view, *, checkpoint=True, destination=None, route=None, title='', root=False,

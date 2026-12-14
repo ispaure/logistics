@@ -16,7 +16,7 @@ from unittest.mock import AsyncMock, patch
 import unittest
 
 import toga
-from mobile.browser_ui import FolderLocationHeader
+from mobile.files.browser import FolderLocationHeader
 from mobile.ui.control_icons import icon_button
 from mobile_build.tests.support import notes as fixtures
 
@@ -60,7 +60,7 @@ class FolderLocationTests(unittest.TestCase):
 
     def test_stopped_browser_cannot_reveal_previous_folder_and_can_reopen(self):
         from types import SimpleNamespace as NS
-        from mobile.browser_ui import FileBrowser
+        from mobile.files.browser import FileBrowser
 
         browser = FileBrowser()
         header = browser.attach_location_header(toga.Label(''), icon_button('back', 'Back'))
@@ -77,7 +77,7 @@ class FolderLocationTests(unittest.TestCase):
 
     def test_apple_header_back_calls_bound_async_handler_with_one_widget(self):
         from types import SimpleNamespace
-        from mobile.browser_ui import FileBrowser
+        from mobile.files.browser import FileBrowser
         calls = []
         async def parent(widget, *, event=None):
             calls.append((widget, event))
@@ -130,7 +130,7 @@ class FolderLocationTests(unittest.TestCase):
 
     def test_localcrypt_root_uses_folder_name_and_loaded_session_status(self):
         from types import SimpleNamespace
-        from mobile.folder_navigation import FolderScreen
+        from mobile.files.folder_navigation import FolderScreen
         provider = SimpleNamespace(private=True, remote='Secret', client=SimpleNamespace(
             package_records=[dict(remotes=['Secret'], saved=False)]))
         header = FolderLocationHeader(toga.Label(''), icon_button('up', 'Parent folder'))
@@ -152,7 +152,7 @@ class FolderLocationTests(unittest.TestCase):
         import sys
         from types import SimpleNamespace as NS
         from unittest.mock import Mock
-        from mobile.folder_title import mount
+        from mobile.files.folder_title import mount
 
         for measured_width in (30, 400):
             with self.subTest(measured_width=measured_width):
@@ -178,7 +178,7 @@ class FolderLocationTests(unittest.TestCase):
                 objc = NS(ObjCClass=factory, CGRect=lambda origin, size: (origin, size),
                           CGSize=lambda width, height: (width, height))
                 with patch.dict(sys.modules, {'rubicon.objc': objc}), \
-                        patch('mobile.folder_title.mount_actions'), \
+                        patch('mobile.files.folder_title.mount_actions'), \
                         patch('mobile.document_location.bind_apple_hold') as hold, \
                         patch('mobile.ui.appearance.apple_color'), \
                         patch('mobile.ui.bundled_icons.icon'):
@@ -209,7 +209,7 @@ class FolderLocationTests(unittest.TestCase):
             self.assertEqual(hub.call_count, 2)
 
     def test_plain_location_label_and_search_toggle_live_in_header(self):
-        from mobile.browser_ui import FileBrowser
+        from mobile.files.browser import FileBrowser
         browser = FileBrowser()
         status = browser.status_label('Current folder')
         header = browser.attach_location_header(status, icon_button('up', 'Parent folder'))
@@ -234,7 +234,7 @@ class FolderLocationTests(unittest.TestCase):
         self.assertFalse(browser.search_open)
 
     def test_native_title_actions_leave_no_idle_row_and_search_keeps_menu_in_bar(self):
-        from mobile.browser_ui import FileBrowser
+        from mobile.files.browser import FileBrowser
         browser = FileBrowser()
         header = browser.attach_location_header(browser.status_label(''), icon_button('up', 'Parent folder'))
         overflow = icon_button('more', 'Folder actions')
@@ -261,7 +261,7 @@ class FolderLocationTests(unittest.TestCase):
 
     def test_ios_search_releases_keyboard_before_detaching_the_field(self):
         from unittest.mock import Mock
-        from mobile.browser_ui import FileBrowser
+        from mobile.files.browser import FileBrowser
         browser = FileBrowser()
         browser.open_search()
         native = Mock()
@@ -273,7 +273,7 @@ class FolderLocationTests(unittest.TestCase):
         self.assertFalse(browser.search_open)
 
     def test_standalone_search_retains_fixed_height_row(self):
-        from mobile.browser_ui import FileBrowser
+        from mobile.files.browser import FileBrowser
         browser = FileBrowser()
         browser.toggle_search()
         self.assertIs(browser.search_panel.parent, browser.widget)
@@ -293,7 +293,7 @@ class FolderLocationTests(unittest.TestCase):
             hub.assert_not_called()
 
     def test_long_native_folder_and_status_labels_leave_search_on_screen(self):
-        from mobile.browser_ui import FileBrowser
+        from mobile.files.browser import FileBrowser
         from travertino.layout import Viewport
         from travertino.size import at_least
 

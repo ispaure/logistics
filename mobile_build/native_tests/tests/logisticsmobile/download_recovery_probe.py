@@ -85,7 +85,7 @@ class AndroidRecoveryProbe(LogisticsMobile):
         return names
 
     async def start_picker(self, remote, filename, output):
-        from mobile.local_sources import device_files_label
+        from mobile.files.local_sources import device_files_label
         from services.documents.locations import collection_path
         from services.documents.mobile_locations import enabled, phone_path
 

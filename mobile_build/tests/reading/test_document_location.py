@@ -34,7 +34,7 @@ class DocumentLocationTests(unittest.TestCase):
         with patch('mobile.document_location.empty_bar_title', return_value=placeholder), \
                 patch('mobile.ui.fold_layout.is_iphone_duo') as duo, \
                 patch('mobile.ios_toolbar.vertical_edge') as edge, \
-                patch('mobile.folder_title.storage_title', return_value=object()) as native_title:
+                patch('mobile.files.folder_title.storage_title', return_value=object()) as native_title:
             for is_duo, width, height, rail, layout in (
                     (True, 951, 669, 2, 'inline'),
                     (True, 669, 951, 0, 'native'),
@@ -62,13 +62,13 @@ class DocumentLocationTests(unittest.TestCase):
         view = NS(_document_title_view=held,
                   _document_title_build=('Book', 'On-device', (), 240, False, False, 17))
         item = NS(titleView=held)
-        with patch('mobile.folder_title.storage_title', return_value=fresh) as build:
+        with patch('mobile.files.folder_title.storage_title', return_value=fresh) as build:
             release_bar_title(view, item)
         self.assertIsNone(item.titleView)
         self.assertIs(view._document_title_view, fresh)
         build.assert_called_once_with('Book', 'On-device', (), 240, leading=False, bold=False, title_size=17)
         item.titleView = placeholder = object()
-        with patch('mobile.folder_title.storage_title') as build:
+        with patch('mobile.files.folder_title.storage_title') as build:
             release_bar_title(view, item)
         self.assertIsNone(item.titleView)
         self.assertIs(view._document_title_view, fresh)
@@ -146,7 +146,7 @@ class DocumentLocationTests(unittest.TestCase):
             install_document_location(view)
         row = view._document_location_row
         self.assertEqual(frame.top_controls, 2)
-        with patch('mobile.folder_title.storage_title', return_value=object()) as make, \
+        with patch('mobile.files.folder_title.storage_title', return_value=object()) as make, \
                 patch('mobile.ios_toolbar.vertical_edge', return_value=2) as edge, \
                 patch('mobile.document_location.empty_bar_title', return_value=object()), \
                 patch('mobile.document_location.place_title_in_header') as place:
@@ -182,7 +182,7 @@ class DocumentLocationTests(unittest.TestCase):
         view = toga.Box()
         view._document_path = lambda: 'Vault/Project/Notes.md'
         controller = NS(view=NS(bounds=NS(size=NS(width=466))), navigationItem=NS(titleView=None))
-        with patch('mobile.folder_title.storage_title', return_value=object()), \
+        with patch('mobile.files.folder_title.storage_title', return_value=object()), \
                 patch('mobile.ios_toolbar.vertical_edge', return_value=2) as edge, \
                 patch('mobile.document_location.bind_apple_hold') as bind, \
                 patch('mobile.document_location.empty_bar_title', return_value=object()), \
@@ -208,7 +208,7 @@ class DocumentLocationTests(unittest.TestCase):
         close, left, right = (toga.Button(text) for text in ('Close', 'Files', 'Links'))
         view._document_title_controls = (close, left, right)
         controller = NS(view=NS(bounds=NS(size=NS(width=466))), navigationItem=NS(titleView=None))
-        with patch('mobile.folder_title.storage_title', return_value=object()) as make, \
+        with patch('mobile.files.folder_title.storage_title', return_value=object()) as make, \
                 patch('mobile.ios_toolbar.vertical_edge', return_value=2) as edge, \
                 patch('mobile.document_location.bind_apple_hold'), \
                 patch('mobile.document_location.empty_bar_title', return_value=object()), \
@@ -235,7 +235,7 @@ class DocumentLocationTests(unittest.TestCase):
         view._notes_title_controls = (close, files, links)
         controller = NS(view=NS(bounds=NS(size=NS(width=466))), navigationItem=NS(titleView=None))
 
-        with patch('mobile.folder_title.storage_title', return_value=object()) as make, \
+        with patch('mobile.files.folder_title.storage_title', return_value=object()) as make, \
                 patch('mobile.ios_toolbar.vertical_edge', return_value=0) as edge, \
                 patch('mobile.document_location.empty_bar_title', return_value=object()), \
                 patch('mobile.document_location.place_title_in_header'):

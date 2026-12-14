@@ -339,7 +339,7 @@ class SavedDataPageTests(unittest.TestCase):
 
     def test_folder_listings_are_counted_and_deleted_per_location(self):
         import sqlite3
-        from mobile.location_stores import FolderListings
+        from mobile.files.location_stores import FolderListings
         from mobile.settings import saved_data
         copies = '/var/Collection'
         self.assertEqual(FolderListings.place('/var/Collection/Server-Lib-Calibre/Books', {copies}),

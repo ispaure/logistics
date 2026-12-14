@@ -30,7 +30,7 @@ import toga
 from toga.style import Pack
 from java import dynamic_proxy, jclass
 
-from mobile.browser_ui import FileBrowser
+from mobile.files.browser import FileBrowser
 from mobile.legacy_browser_ui import FileBrowser as OriginalBrowser
 
 

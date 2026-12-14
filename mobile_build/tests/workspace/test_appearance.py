@@ -156,7 +156,7 @@ class AppearanceTests(unittest.TestCase):
         from types import SimpleNamespace as NS
         from unittest.mock import MagicMock, patch
         from mobile.ui.appearance import paint_surface
-        from mobile.browser_ui import browser_command
+        from mobile.files.browser import browser_command
         from mobile.ui.palette import EINK, set_eink_enabled
 
         class Impl:

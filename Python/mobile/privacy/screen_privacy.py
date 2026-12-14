@@ -202,7 +202,7 @@ class ScreenPrivacy:
         tablet = getattr(getattr(self.app, '_folder_controller', None), 'tablet_panel', None)
         if tablet is not None:
             tablet.disconnect()
-        from ..browser_ui import pause_file_browser_searches
+        from ..files.browser import pause_file_browser_searches
         if not hasattr(self, '_paused_file_browsers'):
             self._paused_file_browsers = WeakSet()
         self._paused_file_browsers.update(pause_file_browser_searches(self.app))
@@ -491,11 +491,11 @@ class ScreenPrivacy:
             hub = getattr(self.app, '_hub_controller', None)
             if hub is not None:
                 hub.search.resume()
-            from ..browser_ui import sync_browser_population
+            from ..files.browser import sync_browser_population
             sync_browser_population(self.app)
         if ready and getattr(self, 'browser_refresh_pending', False):
             self.browser_refresh_pending = False
-            from ..browser_ui import schedule_visible_file_browser_refresh
+            from ..files.browser import schedule_visible_file_browser_refresh
             schedule_visible_file_browser_refresh(self.app)
 
         from ..system.transfer_notifications import sync as sync_transfer_notices

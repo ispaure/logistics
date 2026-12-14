@@ -276,7 +276,7 @@ class NativeBandOwnershipTests(unittest.TestCase):
         self.view._document_storage_status='Updated storage identity'
         self.controller.navigationItem.titleView=object()  # Stale UIKit title ownership must clear.
         with patch.object(row._title_content._impl,'native',host,create=True), \
-                patch('mobile.folder_title.storage_title',return_value=title), \
+                patch('mobile.files.folder_title.storage_title',return_value=title), \
                 patch('mobile.document_location.place_title_in_header',wraps=refresh_title_in_header):
             refresh_native_title(self.view,self.controller,'Updated native title')
         self.assertIs(header.parent,self.view)

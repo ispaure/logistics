@@ -12,7 +12,7 @@ __status__ = "Production"
 
 def mount_actions(header, controller):
     """Native symbol items adapt independently, including on iPhone Duo."""
-    from .ios_toolbar import mount_actions as mount, mount_leading, vertical_edge
+    from ..ios_toolbar import mount_actions as mount, mount_leading, vertical_edge
     if getattr(header, 'file_selection_mode', False):
         close = header.parent_button
         close.app, close.window = header.app, header.window
@@ -51,7 +51,7 @@ def mount_title(header, controller, title, *, in_pane=False):
     kinds = tuple(header._storage_kinds)
     state = (title, identity.text, kinds, width, header.folder_location, in_pane)
     if getattr(header, '_folder_title_state', None) != state:
-        from .document_location import bind_apple_hold
+        from ..document_location import bind_apple_hold
         header._folder_title_view = storage_title(title, identity.text, kinds, width)
         bind_apple_hold(header, header._folder_title_view, lambda owner: owner.show_location(name=title))
         header._folder_title_state = state
@@ -63,7 +63,7 @@ def mount_title(header, controller, title, *, in_pane=False):
     if in_pane:
         import toga
         from toga.style import Pack
-        from .document_location import place_title_in_header
+        from ..document_location import place_title_in_header
 
         if getattr(item, 'titleView', None) is not None:
             item.titleView = None
@@ -90,8 +90,8 @@ def storage_title_height(text):
 def storage_title(title, text, kinds, width, *, leading=False, bold=False, title_size=17):
     """Use the same title and subtitle proportions for folders and documents."""
     from rubicon.objc import ObjCClass, CGRect
-    from .ui.appearance import apple_color
-    from .ui.bundled_icons import icon
+    from ..ui.appearance import apple_color
+    from ..ui.bundled_icons import icon
     from commonUtils.ui.readers.layout import READER_LAYOUT
     subtitle_size = READER_LAYOUT.caption_size
     from commonUtils.ui.native.panning_title import apple_title_class

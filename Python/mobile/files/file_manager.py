@@ -15,7 +15,7 @@ from services.documents.locations import CollectionFiles, collection_path
 import asyncio
 from pathlib import Path
 import toga
-from .ui.control_icons import icon_button
+from ..ui.control_icons import icon_button
 from services.workflow_host import OwnedAttribute
 from toga.style import Pack
 from toga.style.pack import CENTER, COLUMN, ROW
@@ -41,12 +41,12 @@ class FileSelectionUI:
     selection_destination_finished = None
 
     def build_file_selection(self):
-        from .ui.appearance import accessible_name, action_button, surface
+        from ..ui.appearance import accessible_name, action_button, surface
 
         self.file_browser.finish_selection = self.end_file_selection
         self.file_checked = {}
         self.file_selection_count = toga.Label('0 selected', style=Pack(flex=1, font_size=14, margin_left=8))
-        from .ui.control_icons import button_icons
+        from ..ui.control_icons import button_icons
         self.file_move_button = button_icons(action_button(toga.Button(
             'Move…', on_press=self.move_checked_files, style=Pack(height=48))), [('move_file', '')])
         self.file_archive_button = action_button(toga.Button('Archive', on_press=self.create_file_archive,
@@ -115,7 +115,7 @@ class FileSelectionUI:
         self.file_selection_count.text = f'{len(self.file_checked)} selected'
 
     async def move_checked_files(self, widget=None, **kwargs):
-        from .file_operations import FileSelectionMove
+        from .operations import FileSelectionMove
 
         provider = self.file_provider
         if (self.app.cloud_busy or not self.file_checked or not capabilities(provider).delete
@@ -133,7 +133,7 @@ class FileSelectionUI:
                      if not any(parent.as_posix() in entries for parent in Path(path).parents))
 
     async def delete_checked_files(self, widget=None, **kwargs):
-        from .file_operations import FileOperationRequest
+        from .operations import FileOperationRequest
 
         provider = self.file_provider
         if (self.app.cloud_busy or self.file_browser.on_check_entry is None or not self.file_checked
@@ -167,7 +167,7 @@ class FileSelectionUI:
             self.file_status.value = '\n'.join((summary, *failures))
 
     async def create_file_archive(self, widget=None, **kwargs):
-        from .composition.archives import archive_workspace
+        from ..composition.archives import archive_workspace
         from features.archives.mobile.operations import ArchiveItem, ordinary
         provider = self.file_provider
         if ordinary(provider) and self.app.feature_enabled('archives'):
@@ -188,8 +188,8 @@ class ScopedFileActions(FileSelectionUI):
     """File commands for browsers with their own retained location and selection."""
 
     def item_actions(self, row):
-        from .file_items import browser_item_commands
-        from .file_operations import FileSelectionMove
+        from .item_commands import browser_item_commands
+        from .operations import FileSelectionMove
 
         app, provider = self.app, self.file_provider
         opener = self.open_folder if row['directory'] else self.open_file
@@ -215,7 +215,7 @@ class ScopedFileActions(FileSelectionUI):
         return await self.mutate('delete', row)
 
     async def mutate(self, kind, row=None, name='', *, reload=True):
-        from .file_operations import FileOperationRequest
+        from .operations import FileOperationRequest
         row = row or {}
         request = FileOperationRequest(kind, self.file_provider, row.get('path', self.file_path),
                                        name, expected_revision=row.get('revision'))
@@ -226,8 +226,8 @@ class ScopedFileActions(FileSelectionUI):
         return True
 
     def name_form(self, kind, row=None):
-        from .ui.filename_input import FilenameInput
-        from .routes import dismiss_scoped_form
+        from ..ui.filename_input import FilenameInput
+        from ..routes import dismiss_scoped_form
         app, provider = self.app, self.file_provider
         title = 'New folder' if kind == 'new' else 'Rename'
         field = FilenameInput(placeholder='Folder name' if kind == 'new' else 'New name', style=Pack(height=48))
@@ -270,7 +270,7 @@ class FilesUI(FileSelectionUI):
 
     def file_operations(self):
         if not hasattr(self, '_file_operations'):
-            from .composition.presentation import file_operations
+            from ..composition.presentation import file_operations
             self._file_operations = file_operations(self)
         return self._file_operations
 
@@ -475,18 +475,18 @@ class FilesUI(FileSelectionUI):
         if location is not None:
             self.file_storage.value, self.file_location.value = location
         self.file_selection = toga.Selection(style=Pack(height=48))
-        from .file_browser_view import LocalFileBrowser
+        from .browser_view import LocalFileBrowser
         self.file_browser = LocalFileBrowser(folder_visible=self.folder_path_visible, selected=self.browser_file_selected, open_folder=self.browser_file_folder, navigate=self.browser_file_location, open_file=self.browser_file_open)
         self.file_browser.install_item_commands(lambda row: self.file_item_commands(row=row))
         backend = self.file_browser.native_list.factory.DetailedList.__module__
         if backend.startswith('toga_iOS.'):
-            from .native.file_drag_ios import install as install_file_drag
+            from ..native.file_drag_ios import install as install_file_drag
             install_file_drag(self, self.file_browser)
         elif backend.startswith('toga_android.'):
-            from .native.file_drag_android import install as install_file_drag
+            from ..native.file_drag_android import install as install_file_drag
             install_file_drag(self, self.file_browser)
         from weakref import ref
-        from .native.file_shortcuts import install
+        from .move_shortcuts import install
         owner = ref(self)
 
         def file_key(browser, key):
@@ -495,7 +495,7 @@ class FilesUI(FileSelectionUI):
 
         install(self.file_browser, file_key)
         self.file_browser.navigation_controls.remove(self.file_browser.back_button)
-        from .ui.filename_input import FilenameInput
+        from ..ui.filename_input import FilenameInput
         self.file_name = FilenameInput(placeholder='New name / folder name', style=Pack(height=48))
         self.file_destination = toga.Selection(items=list(self.file_roots), style=Pack(height=48))
         self.file_target = toga.TextInput(placeholder='Destination path including name', style=Pack(height=48))
@@ -527,14 +527,14 @@ class FilesUI(FileSelectionUI):
         operation_box.remove(buttons[1])
         operation_box.remove(buttons[2])
         operation_box.remove(self.file_storage)
-        from .ui.action_menu import FeatureCommands
+        from ..ui.action_menu import FeatureCommands
         self.file_actions_button = icon_button('overflow', 'File and folder actions')
         self.file_actions_button.style.update(display='none', visibility='hidden')
         self.file_actions = FeatureCommands(self.file_actions_button, self,
             self.current_folder_commands(), self.show_file_actions)
         self.file_browser.attach_location_header(self.file_status,
             icon_button('back', 'Back to Workspaces', on_press=self.parent_file_folder))
-        from .browser_ui import browser_command
+        from .browser import browser_command
         browser_command(self.file_actions_button)
         self.file_browser.location_bar.add(self.file_browser.view_switch, self.file_actions_button)
         self.build_file_selection()
@@ -545,7 +545,7 @@ class FilesUI(FileSelectionUI):
             self.file_browser.scroll_container()],
             style=Pack(direction=COLUMN, margin=12, flex=1))
         self.files_view._refresh_file_listing = lambda: self.browse_files(preserve_listing=True)
-        from .ui.scroll_edges import fill_bottom
+        from ..ui.scroll_edges import fill_bottom
         fill_bottom(self.files_view, self.file_browser.native_list, self.file_browser._tile_scroll)
         self.files_view._folder_entry_location = location or (self.local_browser_root(), '')
 
@@ -601,7 +601,7 @@ class FilesUI(FileSelectionUI):
                 return
             if not self.file_operations().host.allowed(False):
                 return
-            from .file_operations import FileOperationRequest
+            from .operations import FileOperationRequest
             row = self.file_rows.get(self.file_selection.value)
             request = FileOperationRequest('move', provider, path, expected_revision=row.get('revision'))
             return self.loop.create_task(self.editor_picker().show_move_destination(request, start_folder=self.file_path))
@@ -649,7 +649,7 @@ class FilesUI(FileSelectionUI):
         else:
             provider, _, selected = context
 
-        from .file_items import browser_item_commands
+        from .item_commands import browser_item_commands
         opener = self.enter_file_folder if selected and selected['directory'] else self.read_managed_file
         return browser_item_commands(self.app, provider, selected,
             open_item=opener, details=self.show_file_details,
@@ -726,7 +726,7 @@ class FilesUI(FileSelectionUI):
             self.file_status.value = f'{len(entries)} item(s) cut. Browse to the destination and choose Paste move here.'
 
     async def paste_files(self, widget=None, **kwargs):
-        from .file_operations import FileDestination, FileOperationRequest
+        from .operations import FileDestination, FileOperationRequest
 
         cut = self.pending_file_cut()
         destination = self.file_provider
@@ -856,7 +856,7 @@ class FilesUI(FileSelectionUI):
 
     def ordinary_file_roots(self, *, include_collections=True):
         from .local_sources import device_files
-        from .system.incoming_files import inbox_path
+        from ..system.incoming_files import inbox_path
         from services.documents.locations import MobileLocalFiles
         from services.documents.mobile_locations import enabled
         roots = {'Local files': None, 'Shared files': device_files(self.private_root, include_collections=include_collections)}
@@ -869,7 +869,7 @@ class FilesUI(FileSelectionUI):
 
     def storage_provider(self, label, roots):
         """One provider resolution path for browsing, moving and editor pickers."""
-        from .file_operations import FileDestination
+        from .operations import FileDestination
         location = roots[label]
         if isinstance(location, LocalFiles):
             if getattr(location, 'closed', False) and hasattr(location, 'reopen'):
@@ -883,7 +883,7 @@ class FilesUI(FileSelectionUI):
         return await self.file_operations().run(lambda: work, mutation=mutation)
 
     def capture_file_operation(self, kind):
-        from .file_operations import FileDestination, FileOperationRequest
+        from .operations import FileDestination, FileOperationRequest
         row = self.file_rows.get(self.file_selection.value)
         path = row['path'] if row else None
         if kind == 'new':
@@ -946,7 +946,7 @@ class FilesUI(FileSelectionUI):
         from .folder_navigation import record
         record(getattr(self, 'app', self), self.files_view, self.file_browser, 'browser', label,
                self.file_path, self.browser_file_location, root_title=root_title)
-        from .browser_ui import sync_browser_population
+        from .browser import sync_browser_population
         sync_browser_population(self.app)
 
     def selected_file(self):
@@ -971,7 +971,7 @@ class FilesUI(FileSelectionUI):
             await self.browse_files()
 
     async def duplicate_file(self, provider, row):
-        from .file_operations import FileOperationRequest
+        from .operations import FileOperationRequest
         request = FileOperationRequest('copy', provider, row['path'], expected_revision=row.get('revision'))
         awake = self.app.acquire_awake_lease()
         try:
@@ -983,7 +983,7 @@ class FilesUI(FileSelectionUI):
             awake.close()
 
     async def delete_file(self, widget=None, **kwargs):
-        from .file_operations import FileOperationRequest
+        from .operations import FileOperationRequest
         if self.cloud_busy:
             return
         try:
@@ -1038,7 +1038,7 @@ class FilesUI(FileSelectionUI):
             from features.archives.mobile.operations import ArchiveItem, ordinary
             if (self.feature_enabled('archives') and ordinary(provider)
                     and path.lower().endswith(archives.TAR_SUFFIXES)):
-                from .composition.archives import archive_workspace
+                from ..composition.archives import archive_workspace
                 return await archive_workspace(self.app).open(ArchiveItem(provider, path))
             from services.documents.mobile_storage import open_provider_document
             if self.file_browser.search_open and self.file_browser.search.value.strip():

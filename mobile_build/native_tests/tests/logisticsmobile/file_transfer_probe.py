@@ -19,7 +19,7 @@ import traceback
 from uuid import uuid4
 from commonUtils.runtime.resources.local import LocalFiles
 from mobile.app import LogisticsMobile
-from mobile.file_operations import FileOperationRequest
+from mobile.files.operations import FileOperationRequest
 from mobile.system.keep_awake import AwakeLease
 from . import start_native_check
 from .fixtures import capture_window

@@ -23,10 +23,10 @@ from toga.style import Pack
 from toga.style.pack import CENTER, COLUMN, ROW
 from commonUtils.runtime.resources.selection import ResourceSelection
 
-from .ui.metrics import TOUCH_TARGET
-from .ui.appearance import list_button
+from ..ui.metrics import TOUCH_TARGET
+from ..ui.appearance import list_button
 from .browser_location import browser_command
-from .files_ui import ScopedFileActions, local_read_available
+from .file_manager import ScopedFileActions, local_read_available
 
 
 def detach(widget):
@@ -38,8 +38,8 @@ def detach(widget):
 class FileDrawer(ScopedFileActions):
     """Independent browser state; opening never rewrites the Workspaces tab's selection."""
     def __init__(self, navigation, destination):
-        from .browser_ui import FileBrowser
-        from .file_browser_view import LocalFileBrowser
+        from .browser import FileBrowser
+        from .browser_view import LocalFileBrowser
         self.navigation, self.app, self.destination = navigation, navigation.app, destination
         self.roots = {'Local files': None}
         self.provider = None
@@ -108,18 +108,18 @@ class FileDrawer(ScopedFileActions):
             self._library_release = provider.acquire() if hasattr(provider, 'acquire') else None
             self.browser.install_item_commands(self.item_actions)
             if self.browser.native_list.factory.DetailedList.__module__.startswith('toga_iOS.'):
-                from .native.file_drag_ios import install
+                from ..native.file_drag_ios import install
                 install(self.app, self.browser, allow_moves=False)
             detach(self.storage)
             self.breadcrumb.value = title
             self.parent_button.enabled = True
             self.build_file_selection()
             self.browser_widget.insert(1, self.file_select_bar)
-            from .ui.control_icons import apply_icon, icon_button
+            from ..ui.control_icons import apply_icon, icon_button
             apply_icon(self.parent_button, 'back', 'Back to Libraries')
             self.folder_select_button = browser_command(icon_button(
                 'selected_item', 'Select items', on_press=self.begin_file_selection, enabled=False))
-            from .file_items import native_menu
+            from .item_commands import native_menu
             self.library_refresh = browser_command(native_menu(self.app, icon_button('overflow', 'Folder actions'),
                 lambda: [('Refresh folder', self.refresh)]))
             self.browser.location_bar.add(self.browser.view_switch, self.folder_select_button, self.library_refresh)
@@ -150,11 +150,11 @@ class FileDrawer(ScopedFileActions):
             route = 'document-library-folder'
             page._documents_browser = True
             page._document_library_drawer = self
-            from .destination_actions import HEADINGS, HEADER_HEIGHT
+            from ..destination_actions import HEADINGS, HEADER_HEIGHT
             heading = toga.Label(HEADINGS['documents'], style=Pack(height=HEADER_HEIGHT,
                 text_align=CENTER, font_size=24, font_weight='bold'))
             self.library_sidebar = toga.Box(children=[heading], style=Pack(direction=COLUMN))
-            from .ui.scroll_edges import fill_bottom
+            from ..ui.scroll_edges import fill_bottom
             fill_bottom(page, self.browser.native_list, self.browser._tile_scroll)
         if self.destination == 'documents' and self.app.routes.apple:
             page._documents_browser = True
@@ -218,17 +218,17 @@ class FileDrawer(ScopedFileActions):
         return None
 
     def main_browser_visible(self):
-        from .routes import contains
+        from ..routes import contains
         owner = getattr(self, 'page', None)
         return self.destination != 'files' and owner is not None and contains(owner, self.browser_widget)
 
     def folder_toolbar_actions(self):
         """Project the current folder controls into the native bubbles."""
-        from .ui.control_icons import icon_button
+        from ..ui.control_icons import icon_button
         if self.library_root is not None:
             return [*self.library_toolbar_leading(), *self.library_toolbar_buttons()]
         if not hasattr(self, 'folder_actions_button'):
-            from .file_items import native_menu
+            from .item_commands import native_menu
             self.folder_actions_button = icon_button('more', 'Folder actions')
             self.folder_back_button = icon_button('back', 'Back to Libraries', on_press=self.up)
             self.folder_search_button = icon_button('find', 'Search this folder', on_press=self.browser.open_search)
@@ -269,13 +269,13 @@ class FileDrawer(ScopedFileActions):
         return self.status
 
     def file_operations(self):
-        from .composition.presentation import file_operations
+        from ..composition.presentation import file_operations
         if not hasattr(self, '_file_operations'):
             self._file_operations = file_operations(self.app, drawer=self)
         return self._file_operations
 
     async def selection_destination_finished(self, message):
-        from .routes import contains
+        from ..routes import contains
         if contains(self.app.body, self.page) and await self.refresh():
             self.status.value = message
 
@@ -283,7 +283,7 @@ class FileDrawer(ScopedFileActions):
         if self.app.routes.apple:
             self.navigation.render()
             return
-        from .ui.control_icons import apply_icon
+        from ..ui.control_icons import apply_icon
         label = 'Back to Libraries' if self.folder == self.library_root else 'Parent folder'
         apply_icon(self.parent_button, 'close' if visible else 'back', 'Exit selection' if visible else label)
         for button in (self.browser.search_button, self.browser.view_switch, self.folder_select_button, self.library_refresh):
@@ -316,7 +316,7 @@ class FileDrawer(ScopedFileActions):
         return True
 
     def refresh_menu(self):
-        from .hub_ui import heading
+        from ..hub_ui import heading
         for child in list(self.menu_content.children):
             self.menu_content.remove(child)
         # The tap path only renders cached results. Native rclone calls run
@@ -481,12 +481,12 @@ class FileDrawer(ScopedFileActions):
         if hasattr(self, 'folder_back_button'):
             self.folder_back_button.enabled = self.parent_button.enabled
         if self.library_root is not None:
-            from .ui.control_icons import apply_icon
+            from ..ui.control_icons import apply_icon
             back_label = 'Back to Libraries' if folder == self.library_root else 'Parent folder'
             if self.browser.on_check_entry is None:
                 apply_icon(self.parent_button, 'back', back_label)
         elif main_browser and not folder:
-            from .ui.control_icons import apply_icon
+            from ..ui.control_icons import apply_icon
             apply_icon(self.parent_button, 'back', 'Back')
         if hasattr(self, 'page'):
             from .folder_navigation import record
@@ -494,7 +494,7 @@ class FileDrawer(ScopedFileActions):
         self.status.value = ''
         if self.library_root is not None:
             self.navigation.render()
-            from .browser_ui import sync_browser_population
+            from .browser import sync_browser_population
             sync_browser_population(self.app)
 
     browse_files = refresh

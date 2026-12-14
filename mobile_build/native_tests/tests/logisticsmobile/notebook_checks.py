@@ -42,7 +42,7 @@ async def reopen_renamed_notebook(app, resource):
     from threading import Event
     from unittest.mock import AsyncMock, patch
     from mobile.document_mutations import prepare_document_mutation
-    from mobile.file_operations import FileOperationRequest, retiring_work
+    from mobile.files.operations import FileOperationRequest, retiring_work
 
     name = 'Renamed Notebook QA.rmdoc'
     request = FileOperationRequest('rename', resource.provider, resource.path, name)

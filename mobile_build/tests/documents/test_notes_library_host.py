@@ -22,7 +22,7 @@ from toga_dummy.utils import EventLog
 from commonUtils.runtime.resources.local import LocalFiles
 from commonUtils.runtime.resources.selection import ResourceSelection
 from mobile_build.tests.support import notes as fixtures
-from mobile.browser_ui import FileBrowser
+from mobile.files.browser import FileBrowser
 from features.notes_library.notes import vault_root
 from features.notes_library.mobile.library_sessions import open_vault
 from mobile.composition.notes import hosted_vault_browser

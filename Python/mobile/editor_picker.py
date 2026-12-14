@@ -23,7 +23,7 @@ from commonUtils.runtime.resources.selection import ResourceSelection
 from commonUtils.runtime.resources.paths import resource_name
 from commonUtils.runtime.resources.provider import capabilities
 from .document_destination_form import DestinationForm
-from .local_sources import destination_location_labels
+from .files.local_sources import destination_location_labels
 from .window_owners import DocumentAlreadyOpen, hold_document, provider_identity
 from features.archives.mobile.operations import ACTION_KINDS, ordinary
 from services.documents.storage import DocumentPolicy
@@ -463,7 +463,7 @@ class EditorPicker(DestinationForm):
         """Return the listed ``(label, folder)`` that contains a source folder."""
         from commonUtils.runtime.resources.local import LocalFiles
         from services.documents.locations import collection_path
-        from .local_sources import DeviceFiles
+        from .files.local_sources import DeviceFiles
 
         if provider is None:
             return None
@@ -525,7 +525,7 @@ class EditorPicker(DestinationForm):
             self.editor_locked_roots = self.visible_locations(self.editor_locked_roots)
 
     def add_local_copy_destinations(self, roots):
-        from .local_sources import synced_local_folders
+        from .files.local_sources import synced_local_folders
         folders = synced_local_folders(self.app.mirror_store(),
                                        visible=lambda name: self.location_visible(workspace=name.split('/', 1)[0]))
         self.editor_storage_folders.update(folders)
@@ -580,7 +580,7 @@ class EditorPicker(DestinationForm):
     async def unlock_picker_storage(self, label):
         key, remote, identity, unlocked = self.editor_locked_roots[label]
         from services.documents.mobile_locations import enabled
-        from .local_sources import device_files_label
+        from .files.local_sources import device_files_label
         label_on_device = device_files_label(self.app) if enabled(self.app.private_root) else 'Local'
         moving = getattr(self.operation.destination_action, 'kind', '') in MOVE_ACTIONS
         previous = (self.editor_picker_location if moving and ordinary(self._listed_provider)
@@ -691,7 +691,7 @@ class EditorPicker(DestinationForm):
             self.operation.creation is not None and label in ('Local', 'Received Files'))
 
     def update_picker_actions(self):
-        from .local_sources import DeviceFiles
+        from .files.local_sources import DeviceFiles
         busy = self.cloud_busy
         ready = (not busy and self.editor_picker_location ==
                  (self.save_as_storage.value, self.picker_folder.value))
@@ -831,14 +831,14 @@ class EditorPicker(DestinationForm):
                     if not confirmed and self._accepts(work):
                         self.save_as_status.value = 'Move cancelled.'
                     return
-            from .file_operations import FileOperationRequest, FileDestination
+            from .files.operations import FileOperationRequest, FileDestination
             destination = FileDestination(self.app.private_root, work.client, provider, work.credential_generation)
             request = FileOperationRequest('move', source, action.path, target, destination,
                                            plaintext_approved=source.private and not provider.private,
                                            expected_revision=action.expected_revision)
             # Use the same guarded, verified mutation as other file commands.
             from .document_mutations import prepare_document_mutation
-            from .file_operations import retiring_work
+            from .files.operations import retiring_work
             plan = await prepare_document_mutation(self.app, request,
                 progress=lambda **values: work.progress.publish(values))
             def completed(result):
@@ -873,7 +873,7 @@ class EditorPicker(DestinationForm):
 
     async def complete_selected_move(self):
         from .document_mutations import prepare_document_mutation
-        from .file_operations import FileDestination, FileOperationRequest, retiring_work
+        from .files.operations import FileDestination, FileOperationRequest, retiring_work
 
         action = self.operation.destination_action
         work = self._begin_work()
@@ -941,7 +941,7 @@ class EditorPicker(DestinationForm):
             self._finish_work(work)
 
     async def complete_archive_action(self):
-        from .file_operations import retiring_work
+        from .files.operations import retiring_work
         if not self.app.feature_enabled('archives') or not self.picker_primary.enabled:
             return
         work = self._begin_work()
@@ -1058,7 +1058,7 @@ class EditorPicker(DestinationForm):
         self.clear()
         completed = await operation.destination_action.complete(self.app, destination, target)
         if completed:
-            from .browser_ui import refresh_download_directory
+            from .files.browser import refresh_download_directory
             await refresh_download_directory(self.app, destination, target)
         return completed
 

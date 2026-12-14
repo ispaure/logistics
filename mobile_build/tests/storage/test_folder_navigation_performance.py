@@ -163,7 +163,7 @@ class FolderNavigationTests(unittest.TestCase):
                 self.assertLessEqual(locate.call_count, 3)
 
     def test_device_folder_snapshot_bounds_collection_reads_and_preserves_guards(self):
-        from mobile.local_sources import DeviceFiles
+        from mobile.files.local_sources import DeviceFiles
         from services.documents import locations as storage_location
         with TemporaryDirectory() as root:
             provider = DeviceFiles(root)
@@ -241,7 +241,7 @@ class FolderNavigationTests(unittest.TestCase):
             self.assertTrue(all(row['revision'] for row in rows))
 
     def test_private_listing_rejects_replaced_client_even_with_same_generation(self):
-        from mobile.files_ui import FilesUI
+        from mobile.files.file_manager import FilesUI
         from contextlib import nullcontext
         host = SimpleNamespace(active_host=True, cloud_client=SimpleNamespace(generation=1),
             file_browser=SimpleNamespace(population_paused=nullcontext),

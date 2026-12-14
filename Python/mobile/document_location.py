@@ -18,7 +18,7 @@ from toga.style import Pack
 from toga.style.pack import ROW
 from .ui.appearance import surface, template_icon, accessible_name
 from .ui.bundled_icons import icon
-from .browser_ui import BrowserStatusLabel
+from .files.browser import BrowserStatusLabel
 
 
 def storage_identity(copies=None, reader=None):
@@ -115,7 +115,7 @@ def empty_bar_title():
 
 
 def place_title_in_header(header, title, subtitle):
-    from .folder_title import storage_title_height
+    from .files.folder_title import storage_title_height
     # UIKit may have compressed this view in a previous navigation bar.
     # Reserve its designed height before attaching or reusing it in the reader.
     content = getattr(header, '_title_content', header)
@@ -261,7 +261,7 @@ def _mount_canvas_title(view, navigation_item):
 
 
 def _build_apple_title(view):
-    from .folder_title import storage_title
+    from .files.folder_title import storage_title
     title, status, kinds, width, leading, bold, size = view._document_title_build
     view._document_title_view = storage_title(title, status, kinds, width, leading=leading, bold=bold, title_size=size)
     if hasattr(view, '_document_path'):
@@ -316,7 +316,7 @@ def _mount_band_title(view, navigation_item, frame, band, subtitle):
 
 
 def _mount_content_title(view, controller, frame, placement, subtitle, was_mounted):
-    from .folder_title import storage_title_height
+    from .files.folder_title import storage_title_height
     # UIKit can reposition its titleView after content layout. Keep this title above the page.
     header = getattr(view, '_document_title_header', None)
     controls = placement.controls

@@ -67,7 +67,7 @@ class SearchPanelTests(TestCase):
             self.assertTrue(app.routes.back())
             self.assertTrue(browser._previews_visible)
 
-        with patch('mobile.browser_preview.local_image_bridge', return_value=bridge):
+        with patch('mobile.files.browser_preview.local_image_bridge', return_value=bridge):
             app.loop.run_until_complete(exercise())
 
     def test_file_search_retains_results_under_files_and_nested_folders(self):
@@ -262,11 +262,11 @@ class SearchPanelTests(TestCase):
             bridge.request.assert_called_once()
             panel.close()
 
-        with patch('mobile.browser_preview.local_image_bridge', return_value=bridge):
+        with patch('mobile.files.browser_preview.local_image_bridge', return_value=bridge):
             app.loop.run_until_complete(exercise())
 
     def test_documents_search_reprioritizes_artwork_after_scrolling(self):
-        from mobile.browser_preview import LocalThumbnails
+        from mobile.files.browser_preview import LocalThumbnails
 
         app = self.app
         names = [f'Cover {index:02}.cbz' for index in range(24)]
@@ -308,7 +308,7 @@ class SearchPanelTests(TestCase):
 
     def test_documents_search_discards_outdated_private_artwork(self):
         from types import SimpleNamespace
-        from mobile.browser_preview import LocalThumbnails
+        from mobile.files.browser_preview import LocalThumbnails
         from mobile_build.native_tests.tests.logisticsmobile.browser_thumbnail_checks import png
 
         app = self.app
@@ -337,7 +337,7 @@ class SearchPanelTests(TestCase):
                         return cover
 
                     with patch.object(app, 'cloud_client', client), patch.object(LocalThumbnails, 'load', load), \
-                            patch('mobile.file_items._resolve_reference', return_value=(item, lambda: None)) as resolve:
+                            patch('mobile.files.item_commands._resolve_reference', return_value=(item, lambda: None)) as resolve:
                         await view._media.task
                         resolve.assert_called_once()
                     self.assertIs(artwork.children[0], fallback)
@@ -353,8 +353,8 @@ class SearchPanelTests(TestCase):
 
         from features.rclone.localcrypt.mobile.resources import encrypted_storage
         from features.rclone.mobile.cloud import CloudClient
-        from mobile.browser_preview import LocalThumbnails
-        from mobile.document_search import scan_local_documents
+        from mobile.files.browser_preview import LocalThumbnails
+        from mobile.files.document_search import scan_local_documents
         from mobile_build.native_tests.tests.logisticsmobile.browser_thumbnail_checks import png
 
         app = self.app
@@ -441,7 +441,7 @@ class SearchPanelTests(TestCase):
 
             # Publish the real scan as one batch so the host can position the
             # viewport before the first restored artwork decode starts.
-            with patch('mobile.document_search.scan_local_documents', scan_batch), \
+            with patch('mobile.files.document_search.scan_local_documents', scan_batch), \
                     patch.object(view, 'publish', publish_scrolled), patch.object(LocalThumbnails, 'load', record_load):
                 await privacy.unlock()
                 self.assertFalse(privacy.resume_locked)
@@ -536,7 +536,7 @@ class SearchPanelTests(TestCase):
         panel.close()
 
     def test_workspace_search_scopes_separate_device_files_and_copies(self):
-        from mobile.document_search import scan_local_documents
+        from mobile.files.document_search import scan_local_documents
         app = self.app
         copies, device = self.root / 'copies', self.root / 'device'
         copies.mkdir()

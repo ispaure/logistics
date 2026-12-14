@@ -292,7 +292,7 @@ async def exercise_ui_review(app):
         native.getButton(-2).performClick()
     assert not await pending
     from commonUtils.runtime.resources.local import LocalFiles
-    from mobile.browser_preview import callbacks
+    from mobile.files.browser_preview import callbacks
     provider = LocalFiles(root)
     thumbnail, _ = callbacks(provider, app.cloud_client)
     for filename in ('WebP comic.cbz', 'Cover.webp'):

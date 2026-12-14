@@ -151,7 +151,7 @@ def _claim_older_history(app):
 
 def manager(app):
     """The location cache manager for this app's private folder, mobile stores included."""
-    from .. import location_stores  # noqa: F401  (registers the mobile stores)
+    from ..files import location_stores  # noqa: F401  (registers the mobile stores)
     return LocationCache.for_mobile(app)
 
 
@@ -232,7 +232,7 @@ def locations(app, configured=None, cache=None):
 def display_name(app, item):
     """On My Phone / Tablet for this device's own files; other names as saved."""
     if item.kind == location_data.LOCAL and item.label == location_data.DEVICE_LABEL:
-        from ..local_sources import device_files_label
+        from ..files.local_sources import device_files_label
         try:
             return device_files_label(app)
         except Exception:

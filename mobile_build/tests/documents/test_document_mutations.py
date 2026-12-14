@@ -23,7 +23,7 @@ from unittest.mock import patch
 from commonUtils.runtime.resources.local import LocalFiles
 from features.text_editor.resources import LocalTextCopies
 from mobile.app import LogisticsMobile
-from mobile.file_operations import FileDestination, FileOperationRequest, retiring_work
+from mobile.files.operations import FileDestination, FileOperationRequest, retiring_work
 from mobile.document_mutations import prepare_document_mutation
 from services.documents.progress import open_progress, ProgressStatus
 

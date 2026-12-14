@@ -518,7 +518,7 @@ class ResumeLockTests(unittest.TestCase):
 
     def test_browser_snapshot_and_selection_survive_repeated_password_resume(self):
         from pathlib import Path
-        from mobile.browser_ui import FileBrowser
+        from mobile.files.browser import FileBrowser
         browser = FileBrowser()
         self.addCleanup(lambda: self.app.loop.run_until_complete(browser.close()))
         provider = SimpleNamespace(root=Path('/virtual'), relative=lambda path: path)
@@ -541,7 +541,7 @@ class ResumeLockTests(unittest.TestCase):
             self.assertEqual([row.title for row in browser.native_list.data], ['Photos', 'Documents', 'Books'])
 
     def test_folder_search_resumes_only_after_authentication_and_scene_activation(self):
-        with patch('mobile.browser_ui.sync_browser_population') as resume:
+        with patch('mobile.files.browser.sync_browser_population') as resume:
             self.app.scene_active = False
             self.privacy.interrupt()
             self.privacy.reveal()
@@ -584,9 +584,9 @@ class ResumeLockTests(unittest.TestCase):
             await wait_until(has_thumbnail)
             return hub.search.view.group.children[0].children[0]
 
-        with patch('mobile.document_search.scan_local_documents', return_value=([hit], [])) as scan, \
-                patch('mobile.file_items._resolve_reference', return_value=(item, release)), \
-                patch('mobile.browser_preview.LocalThumbnails.load', return_value=image) as thumbnail:
+        with patch('mobile.files.document_search.scan_local_documents', return_value=([hit], [])) as scan, \
+                patch('mobile.files.item_commands._resolve_reference', return_value=(item, release)), \
+                patch('mobile.files.browser_preview.LocalThumbnails.load', return_value=image) as thumbnail:
             app.document_search.value = 'Cover'
             artwork = app.loop.run_until_complete(artwork_loaded())
             preview = artwork.children[0]
@@ -628,7 +628,7 @@ class ResumeLockTests(unittest.TestCase):
         import asyncio
         from pathlib import Path
         from commonUtils.search.providers import SearchResult
-        from mobile.browser_ui import FileBrowser
+        from mobile.files.browser import FileBrowser
 
         browser = FileBrowser()
         self.addCleanup(lambda: self.app.loop.run_until_complete(browser.close()))

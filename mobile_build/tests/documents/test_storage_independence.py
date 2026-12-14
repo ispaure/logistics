@@ -43,7 +43,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from services.documents.locations import CollectionFiles
 from services.documents.mobile_storage import document_source
-from mobile.local_sources import device_files
+from mobile.files.local_sources import device_files
 from mobile.resource_imports import ResourceImports
 with TemporaryDirectory() as folder:
     root = Path(folder)

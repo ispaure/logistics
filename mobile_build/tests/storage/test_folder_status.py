@@ -18,7 +18,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 from mobile.app import LogisticsMobile
-from mobile.browser_ui import FileBrowser
+from mobile.files.browser import FileBrowser
 from mobile.ui.control_icons import icon_button
 
 

@@ -22,7 +22,7 @@ import unittest
 from unittest.mock import Mock, patch
 
 from mobile.app import LogisticsMobile
-from mobile.browser_ui import FileBrowser
+from mobile.files.browser import FileBrowser
 
 
 class ResponsivenessTests(unittest.TestCase):
@@ -304,14 +304,14 @@ class ResponsivenessTests(unittest.TestCase):
         self.app.loop.run_until_complete(exercise())
 
     def test_selection_styles_only_the_rows_that_changed(self):
-        from mobile.browser_ui import highlight_entry
+        from mobile.files.browser import highlight_entry
         browser = FileBrowser()
         provider = SimpleNamespace(root=Path('/virtual'), relative=lambda path: path)
         rows = [dict(path=f'{i}.md', name=f'{i}.md', directory=False) for i in range(40)]
         browser.set_entries(provider, '', rows)
         browser.selected = browser.entries[0].identity
         browser.highlight_selection()
-        with patch('mobile.browser_ui.highlight_entry', wraps=highlight_entry) as style:
+        with patch('mobile.files.browser.highlight_entry', wraps=highlight_entry) as style:
             browser.highlight_selection()
             style.assert_not_called()
             browser.selected = browser.entries[1].identity

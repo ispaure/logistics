@@ -17,7 +17,7 @@ from unittest.mock import patch
 from commonUtils.testing.stages import TestStage
 from commonUtils.testing.waiting import wait_until
 from commonUtils.runtime.resources.local import LocalFiles
-from mobile.document_search import scan_local_documents
+from mobile.files.document_search import scan_local_documents
 from mobile_build.tests.support.app import create_app
 
 TEST_STAGE = TestStage.REGRESSION
@@ -59,7 +59,7 @@ class LocalDocumentSearchTests(TestCase):
     def test_local_epub_thumbnail_uses_the_provider_content_revision(self):
         from base64 import b64decode, b64encode
         from unittest.mock import Mock
-        from mobile.browser_preview import LocalThumbnails
+        from mobile.files.browser_preview import LocalThumbnails
         from mobile_build.native_tests.tests.logisticsmobile.fixtures import make_books, png_page
 
         path, _ = make_books(self.app.private_root, embed_cover=True)
@@ -208,9 +208,9 @@ class LocalDocumentSearchTests(TestCase):
         self.assertTrue(crypt.closed)
 
     def test_verified_cache_hits_publish_before_live_scan_and_deleted_names_are_refreshed(self):
-        from mobile.local_sources import PhoneFiles
+        from mobile.files.local_sources import PhoneFiles
         from services.documents.locations import MobileLocalFiles
-        from mobile.document_search import _scan_locations
+        from mobile.files.document_search import _scan_locations
 
         app = self.app
         phone = PhoneFiles(app.private_root)
@@ -247,8 +247,8 @@ class LocalDocumentSearchTests(TestCase):
         from commonUtils.search.providers import search_resources
         from features.rclone.localcrypt.mobile.resources import CryptFiles
         from features.rclone.mobile.credential_state import NativeCredentialState
-        from mobile.device_name_cache import device_name_listing
-        from mobile.document_search import _scan_locations
+        from mobile.files.device_name_cache import device_name_listing
+        from mobile.files.document_search import _scan_locations
         from mobile_build.tests.transfers.test_localcrypt_access import Client
 
         app = self.app
@@ -297,7 +297,7 @@ class LocalDocumentSearchTests(TestCase):
                                   [(False, ordinary_match), (True, crypt_match)])
 
         with (patch.object(app, 'storage_provider', side_effect=lambda label, roots: roots[label]),
-              patch('mobile.document_search.search_resources', side_effect=count)):
+              patch('mobile.files.document_search.search_resources', side_effect=count)):
             scan(old, old)
             self.assertEqual(visits, {False: 7, True: 7})
             progress = []
@@ -316,9 +316,9 @@ class LocalDocumentSearchTests(TestCase):
         from contextlib import closing
         from sqlite3 import connect
         from features.notes_library import library_files
-        from mobile.browser_ui import FileBrowser
-        from mobile.document_search import _scan_locations
-        from mobile.local_sources import PhoneFiles
+        from mobile.files.browser import FileBrowser
+        from mobile.files.document_search import _scan_locations
+        from mobile.files.local_sources import PhoneFiles
         from mobile.composition.notes import hosted_vault_browser
 
         app = self.app
@@ -345,7 +345,7 @@ class LocalDocumentSearchTests(TestCase):
             return listing(provider, path, **kwargs)
 
         with (patch.object(locations, 'local_folder_snapshot', side_effect=cold_only),
-              patch('mobile.device_name_cache.local_folder_snapshot', side_effect=cold_only),
+              patch('mobile.files.device_name_cache.local_folder_snapshot', side_effect=cold_only),
               patch.object(app, 'storage_provider', side_effect=lambda label, roots: roots[label]),
               patch.object(app, 'feature_enabled', return_value=False)):
             note_hits = library_files.search(notes.library, 'needle', include_text=False)
@@ -512,7 +512,7 @@ class LocalDocumentSearchTests(TestCase):
                 return [stale], []
 
             with patch.object(app, 'cloud_client', client), \
-                    patch('mobile.document_search.scan_local_documents', side_effect=slow):
+                    patch('mobile.files.document_search.scan_local_documents', side_effect=slow):
                 try:
                     app.document_search.value = 'private'
                     await wait_until(lambda: '4,501 checked' in view.status.text)
@@ -567,7 +567,7 @@ class LocalDocumentSearchTests(TestCase):
             self.assertEqual(app.document_search.value, '')
             self.assertFalse(app.document_search_results.children)
 
-        with patch('mobile.document_search.scan_local_documents', return_value=([], [])) as scan:
+        with patch('mobile.files.document_search.scan_local_documents', return_value=([], [])) as scan:
             app.loop.run_until_complete(run(scan))
 
     def test_queued_private_progress_is_fenced_by_query_edit_and_retirement(self):
@@ -600,7 +600,7 @@ class LocalDocumentSearchTests(TestCase):
 
                 try:
                     with patch.object(app.loop, 'call_soon_threadsafe', side_effect=hold_progress), \
-                            patch('mobile.document_search.scan_local_documents', side_effect=slow):
+                            patch('mobile.files.document_search.scan_local_documents', side_effect=slow):
                         app.document_search.value = 'private'
                         callback, args = await asyncio.wait_for(queued, 3)
                         task = owner.task

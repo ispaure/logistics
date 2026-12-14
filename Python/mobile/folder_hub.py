@@ -288,7 +288,7 @@ def discover_folder_choices(snapshot):
         choices[group.name] = entry
     from .system.incoming_files import inbox_path
     if enabled(snapshot.private_root):
-        from .local_sources import PhoneFiles
+        from .files.local_sources import PhoneFiles
         try:
             rows = PhoneFiles(snapshot.private_root).list_names()
         except OSError:

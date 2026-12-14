@@ -15,7 +15,7 @@ TEST_STAGE = TestStage.REGRESSION
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
-from mobile.locations import Locations
+from mobile.files.folder_pins import Locations
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, Mock
 

@@ -372,7 +372,7 @@ def attach_accessibility_action(browser, view, entry):
 
 
 def install(owner, browser, *, allow_moves=True):
-    from ..file_drag import FileDrag
+    from ..files.drag import FileDrag
     browser.file_drag = model = FileDrag(owner, browser, allow_moves=allow_moves)
     delegate = BrowserFileDrag.alloc().init()
     delegate.owner = ref(model)

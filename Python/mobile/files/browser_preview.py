@@ -54,7 +54,7 @@ def _system_dark(app):
         traits = getattr(native, 'traitCollection', None)
         return getattr(traits, 'userInterfaceStyle', None) == 2
     if backend.startswith('toga_android.'):
-        from .ui.appearance import native_theme_configuration
+        from ..ui.appearance import native_theme_configuration
         return native_theme_configuration(app) == 0x20
     return False
 
@@ -150,7 +150,7 @@ class LocalThumbnails:
 
 
 def reference_thumbnail(app, reference, client, size, cancelled, *, dark_notebooks=False):
-    from .file_items import _resolve_reference
+    from .item_commands import _resolve_reference
 
     check_cancelled(cancelled)
     item, release = _resolve_reference(app, reference)

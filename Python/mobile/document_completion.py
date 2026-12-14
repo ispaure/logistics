@@ -154,7 +154,7 @@ def item_progress(app, item, kind):
 
 @contextmanager
 def reference_progress(app, source, kind):
-    from .file_items import _resolve_reference
+    from .files.item_commands import _resolve_reference
     item, close = _resolve_reference(app, source)
     try:
         with item_progress(app, item, kind) as progress:

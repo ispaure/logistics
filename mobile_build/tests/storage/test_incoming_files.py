@@ -85,7 +85,7 @@ class IncomingTests(unittest.TestCase):
                     self.assertEqual(consume(queue, inbox), (0, 0))
 
     def test_enabled_layout_publishes_to_current_device_provider_without_overwrite(self):
-        from mobile.local_sources import device_files, PhoneFiles
+        from mobile.files.local_sources import device_files, PhoneFiles
         from services.documents.mobile_locations import _enabled, reserved_phone_name
         from services.documents.migrations.mobile_layout import prepare_android, prepare_layout
 

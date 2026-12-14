@@ -18,7 +18,7 @@ from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import AsyncMock, patch
 
-from mobile.local_sources import device_files
+from mobile.files.local_sources import device_files
 from mobile_build.tests.support.app import create_app
 from mobile_build.tests.support.localcrypt import CreationClient
 
@@ -600,7 +600,7 @@ class DocumentCreationTests(unittest.TestCase):
             self.assertEqual(app.file_loaded_location, ('Shared files', 'Projects'))
             self.assertEqual(app.files_view._folder_screen.root_title, 'On My Tablet')
             self.assertEqual(app.file_provider.root, self.root / 'Files')
-            from mobile.file_operations import FileOperationRequest
+            from mobile.files.operations import FileOperationRequest
             (self.root / 'Files/Projects/Move.txt').write_text('move me')
             await picker.show_destination('Move.txt', FileOperationRequest('move', app.file_provider, 'Projects/Move.txt'))
             self.assertEqual(list(picker.editor_storage_roots), ['On My Tablet', 'Reference - Local Copy'])
@@ -613,7 +613,7 @@ class DocumentCreationTests(unittest.TestCase):
             self.assertNotIn('Rclone Copies', app.folder_buttons)
             self.assertIn('Reference', app.folder_buttons)
 
-        with (patch('mobile.local_sources.device_label', return_value='Tablet'),
+        with (patch('mobile.files.local_sources.device_label', return_value='Tablet'),
               patch('services.documents.mobile_views.document_webview',
                     side_effect=lambda resource=None, inline_video=False, **options: toga.WebView(**options))):
             app.loop.run_until_complete(exercise())
@@ -694,7 +694,7 @@ class DocumentCreationTests(unittest.TestCase):
                     marker = store.target(store.jobs['Locked']) / name.encode().hex() / LIBRARY_MARKER.encode().hex()
                     self.assertEqual(marker.read_bytes(), b'cipher:')
 
-            from mobile.file_operations import FileOperationRequest
+            from mobile.files.operations import FileOperationRequest
             await app.show_files(location=('Local files', 'Office'))
             client.connection = 'b' * 64
             provider = app.file_provider

@@ -15,12 +15,12 @@ from pathlib import PurePosixPath
 from threading import Event
 from weakref import WeakSet, ref
 import toga
-from .ui.control_icons import apply_icon
+from ..ui.control_icons import apply_icon
 from toga.style import Pack
 from toga.style.pack import CENTER, COLUMN, ROW
 from commonUtils.ui.native_browser.recycled import RecycledBrowser, BrowserPresentation
-from .ui.appearance import list_button
-from .ui.appearance import surface, template_icon, selection_row
+from ..ui.appearance import list_button
+from ..ui.appearance import surface, template_icon, selection_row
 from .browser_location import (
     BrowserStatusLabel as BrowserStatusLabel,
     FolderLocationHeader as FolderLocationHeader,
@@ -28,8 +28,8 @@ from .browser_location import (
     browser_command as browser_command,
     provider_session_only as provider_session_only,
 )
-from .ui.bundled_icons import icon
-from .folder_hub_style import (
+from ..ui.bundled_icons import icon
+from ..folder_hub_style import (
     ENTRY_ICON_SIZE, ENTRY_ICON_MARGIN,
 )
 
@@ -49,7 +49,7 @@ def middle_filename(button):
 
 def wrapped_filename(button):
     """Match the File Browser's two-line title and retain the full accessible name."""
-    from .ui.appearance import accessible_name
+    from ..ui.appearance import accessible_name
 
     accessible_name(button, button.text)
     impl = button._impl
@@ -119,7 +119,7 @@ def sync_browser_population(app, body=None):
     ready = (body is not None and privacy is not None and not privacy.disposed
              and not getattr(privacy, '_folder_work_paused', False)
              and getattr(app, 'scene_active', True) is not False and app.active_host)
-    from .routes import contains
+    from ..routes import contains
     visible = set()
     if ready:
         # The native split controller can publish its outer layout as app.body.
@@ -217,7 +217,7 @@ def schedule_visible_file_browser_refresh(app):
 
 async def refresh_download_directory(app, destination, target):
     """Refresh retained listings of the published parent, including storage aliases."""
-    from .document_mutations import path_relative_to_mutation
+    from ..document_mutations import path_relative_to_mutation
 
     parent = target.rpartition('/')[0]
     drawers = tuple(getattr(app.adaptive, 'browsers', {}).values())
@@ -255,7 +255,7 @@ async def refresh_download_directory(app, destination, target):
                         and (app.file_storage.value, app.file_location.value) == file_location)
 
             def publish(rows):
-                from .files_ui import FilesUI
+                from .file_manager import FilesUI
                 app.file_rows = FilesUI.file_browser_rows(rows, provider)
                 app.set_file_items(list(app.file_rows))
                 files.refresh_entries(rows)
@@ -281,7 +281,7 @@ class LogisticsBrowserPresentation(BrowserPresentation):
     highlight = staticmethod(highlight_entry)
 
     def file_icon(self, folder):
-        from .recycled_file_list import file_list_icon
+        from .recycled_list import file_list_icon
         return file_list_icon(folder)
 
 class FileBrowser(RecycledBrowser):
@@ -320,7 +320,7 @@ class FileBrowser(RecycledBrowser):
         self._completion_task = self._completion_current = None
         self._completion_generation = 0
         from functools import partial
-        from .recycled_file_list import RecycledFileList
+        from .recycled_list import RecycledFileList
         self.folder_visible = folder_visible
         host = host or toga.App.app
         # A browser open on a legacy rclone remote empties when Show Legacy is turned off.
@@ -511,7 +511,7 @@ class FileBrowser(RecycledBrowser):
         self._queue_row_completion(row)
 
     def _queue_row_completion(self, row):
-        from .hub_controls import completion_caption
+        from ..hub_controls import completion_caption
 
         def publish(percent):
             row.accessory_caption = completion_caption(percent) if percent is not None else ('', 'muted')
@@ -524,7 +524,7 @@ class FileBrowser(RecycledBrowser):
         card = super()._tile_card(entry)
         card.children[0].style.update(direction=COLUMN, align_items=CENTER, justify_content=CENTER)
         if self._show_completion():
-            from .hub_controls import make_completion_badge
+            from ..hub_controls import make_completion_badge
 
             card._completion_badge = make_completion_badge()
             card._completion_strip = toga.Box(
@@ -535,7 +535,7 @@ class FileBrowser(RecycledBrowser):
         return card
 
     def _queue_tile_completion(self, entry, card):
-        from .hub_controls import paint_completion_badge
+        from ..hub_controls import paint_completion_badge
 
         def publish(percent):
             badge = card._completion_badge
@@ -564,7 +564,7 @@ class FileBrowser(RecycledBrowser):
         if key == self._completion_current or key in self._completion_pending:
             return
         from commonUtils.runtime.resources.selection import ResourceSelection
-        from .document_completion import file_target
+        from ..document_completion import file_target
 
         provider = self.search_provider
         if isinstance(provider, ResourceSelection):
@@ -592,7 +592,7 @@ class FileBrowser(RecycledBrowser):
             self._completion_task = self._spawn(self._load_completion(app))
 
     async def _load_completion(self, app):
-        from .document_completion import load_percentage
+        from ..document_completion import load_percentage
 
         while self._completion_pending and not self.closed:
             key, (target, active, finish) = self._completion_pending.popitem(last=False)
@@ -912,7 +912,7 @@ class FileBrowser(RecycledBrowser):
             self.widget.remove(self._search_status)
 
     def show_item_menu(self, actions):
-        from .ui.action_menu import show_browser_actions
+        from ..ui.action_menu import show_browser_actions
         return show_browser_actions(self, actions)
 
     def install_item_commands(self, commands):
@@ -932,7 +932,7 @@ class FileBrowser(RecycledBrowser):
         if (self.selected != entry.identity or not self._entry_current(entry)
                 or self.navigation_busy or self.on_check_entry is not None or epoch != self.epoch):
             return []
-        from .ui.action_menu import BrowserActions, ios_menu_sections
+        from ..ui.action_menu import BrowserActions, ios_menu_sections
         self.dismiss_item_menu()
         menu = self._item_menu = BrowserActions(self, self._item_commands(entry.payload))
         return ios_menu_sections(menu.actions, menu.invoke, menu.blocks)

@@ -27,7 +27,7 @@ TEST_STAGE = TestStage.REGRESSION
 from features.rclone.localcrypt.mobile.resources import CryptFiles
 from features.rclone.localcrypt.path_batches import native_path_entries
 from mobile.app import LogisticsMobile
-from mobile.browser_ui import FileBrowser
+from mobile.files.browser import FileBrowser
 
 BUNDLE = 'io.github.ispaure.logisticsstorageqa'
 QUERY = 'qa-search-sentinel'
@@ -154,7 +154,7 @@ class SearchProbe(LogisticsMobile):
             browser.resource_search = search
 
     async def cold_cancellation(self, provider, database):
-        from mobile.local_search import LocalSearch
+        from mobile.files.local_search import LocalSearch
         if provider.private:
             provider = provider.reopen()
             provider._directory_index.folder = database.with_suffix('')
@@ -232,7 +232,7 @@ class SearchProbe(LogisticsMobile):
                                       password='synthetic-session-password', package_name='Synthetic.zip',
                                       session_only=True)
             self.main_window.content = toga.Box()
-            from mobile.local_search import LocalSearch
+            from mobile.files.local_search import LocalSearch
             for size, folders, count in [('small', 4, 40), ('large', 20, 300)]:
                 local = CollectionFiles(self.private_root / (size + '-local'))
                 crypt = CryptFiles(self.private_root / (size + '-crypt'), self.cloud_client, 'Secret')

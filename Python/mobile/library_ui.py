@@ -20,7 +20,7 @@ def discover_book_libraries(app, *, cancelled):
     """Find Calibre roots in ordinary local storage without opening the database."""
     from services.folders.policy import visible_name
     from .folder_hub import exclusions
-    from .local_sources import DeviceFiles
+    from .files.local_sources import DeviceFiles
     from services.documents.mobile_locations import COPIES, enabled
 
     roots = app.ordinary_file_roots(include_collections=False)

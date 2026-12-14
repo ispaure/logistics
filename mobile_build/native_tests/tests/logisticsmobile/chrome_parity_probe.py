@@ -84,7 +84,7 @@ class ChromeParityProbe(LogisticsMobile):
                 reader.set_reading_mode(True)
                 result['epub_fullscreen_restores_header'] = True
             await asyncio.sleep(2)
-            from mobile.browser_ui import FileBrowser
+            from mobile.files.browser import FileBrowser
             from types import SimpleNamespace
             opened, actions = [], []
             browser = FileBrowser(open_file=opened.append, item_actions=actions.append)

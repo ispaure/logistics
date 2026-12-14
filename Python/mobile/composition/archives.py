@@ -12,11 +12,11 @@ __status__ = "Production"
 
 def archive_host(app):
     from features.archives.mobile.workspace import ArchiveHost
-    from ..browser_ui import BrowserStatusLabel
+    from ..files.browser import BrowserStatusLabel
     from ..ui.control_icons import icon_button
     from ..favourites import favourite_resource, resource_reference
-    from ..file_items import native_menu, row_actions
-    from ..file_operations import retiring_work
+    from ..files.item_commands import native_menu, row_actions
+    from ..files.operations import retiring_work
     from ..routes import contains
 
     return ArchiveHost(

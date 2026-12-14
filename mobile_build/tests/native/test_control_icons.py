@@ -23,7 +23,7 @@ from mobile.ui.control_icons import apply_icon
 class ControlIconTests(unittest.TestCase):
     def test_overflow_stays_neutral_when_browser_restyles_commands(self):
         from mobile.ui.control_icons import icon_button
-        from mobile.browser_ui import browser_command
+        from mobile.files.browser import browser_command
         from mobile.ui.appearance import surface
         for name in ('more', 'overflow'):
             button = icon_button(name, 'Actions')
@@ -33,7 +33,7 @@ class ControlIconTests(unittest.TestCase):
             self.assertEqual(button._impl._surface_roles[1], 'text')
 
     def test_former_text_glyph_controls_use_named_icons(self):
-        from mobile.search_panels import row_actions_button
+        from mobile.files.search_panels import row_actions_button
         from mobile.workspace_navigation import menu_button
         from mobile.ui.control_icons import ICONS
         for name, symbol in (('row_actions', 'ellipsis'), ('menu', 'line.3.horizontal'),

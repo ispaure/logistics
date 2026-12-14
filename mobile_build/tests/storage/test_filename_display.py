@@ -19,7 +19,7 @@ from types import SimpleNamespace
 import unittest
 from unittest.mock import Mock, patch
 from mobile.app import LogisticsMobile
-from mobile.browser_ui import FileBrowser, middle_filename
+from mobile.files.browser import FileBrowser, middle_filename
 
 
 class FilenameDisplayTests(unittest.TestCase):
@@ -67,7 +67,7 @@ class FilenameDisplayTests(unittest.TestCase):
 
 
     def test_local_tile_filename_uses_card_width_and_keeps_item_actions(self):
-        from mobile.file_browser_view import LocalFileBrowser
+        from mobile.files.browser_view import LocalFileBrowser
         from mobile_build.tests.support.app import create_app
 
         app = create_app(self)
@@ -142,7 +142,7 @@ class FilenameDisplayTests(unittest.TestCase):
         from io import BytesIO
         from PIL import Image
         import toga
-        from mobile.file_browser_view import LocalFileBrowser
+        from mobile.files.browser_view import LocalFileBrowser
         from mobile_build.tests.support.app import create_app
 
         app = create_app(self)
@@ -181,7 +181,7 @@ class FilenameDisplayTests(unittest.TestCase):
                 self.assertEqual(*captions)
 
     def test_android_tile_fits_second_line_with_longest_suffix(self):
-        from mobile.file_browser_view import _android_tile_title
+        from mobile.files.browser_view import _android_tile_title
 
         name = 'Project 🧪 notes and measurements for review – revision 03.tar.gz'
         units = name.encode('utf-16-le')

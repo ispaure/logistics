@@ -264,7 +264,7 @@ class MobileWorkflowTests(unittest.TestCase):
     def test_hierarchical_rows_work_without_folder_captions_or_selection_ticks(self):
         from unittest.mock import AsyncMock
         from commonUtils.runtime.browsing import BrowseTree, BrowseEntry
-        from mobile.browser_ui import FileBrowser
+        from mobile.files.browser import FileBrowser
         # Opaque identities exercise a hierarchy independent of disk paths:
         # the same tree contract can represent archive members or JSON nodes.
         opened = AsyncMock()

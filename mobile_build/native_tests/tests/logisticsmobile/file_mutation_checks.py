@@ -20,7 +20,7 @@ from commonUtils.runtime.resources.local import LocalFiles
 from commonUtils.testing.waiting import wait_until
 from features.text_editor.resources import LocalTextCopies
 from features.rclone.localcrypt.mobile.resources import encrypted_copies
-from mobile.file_operations import FileOperationRequest
+from mobile.files.operations import FileOperationRequest
 
 
 async def exercise_file_mutations(app, provider=None, *, folder=False):

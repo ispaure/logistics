@@ -82,7 +82,7 @@ class MobileRoutes(Routes):
         self._selection_returns = {}
         self.settings_return_navigation = None
         self.workspace_return = None
-        from .folder_navigation import FolderNavigation
+        from .files.folder_navigation import FolderNavigation
         self.folders = FolderNavigation(self)
         super().__init__(*args, **kwargs)
         for panel in self.roots.values():

@@ -18,7 +18,7 @@ from commonUtils.ui.native.text_size import native_backend
 from commonUtils.formats.markdown.image_sources import local_image_source
 from .ui.markdown_preview import markdown_preview
 from features.books.mobile.markdown_speech import MarkdownSpeech
-from .browser_ui import entry_icon, middle_filename
+from .files.browser import entry_icon, middle_filename
 from .ui.appearance import accessible_name, hierarchy_row_style
 import toga
 from mobile.ui.metrics import BUTTON_HEIGHT

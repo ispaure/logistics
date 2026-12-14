@@ -631,7 +631,7 @@ class AndroidBackTests(unittest.TestCase):
 
     def test_remote_browser_retraces_remote_locations_before_popping_route(self):
         from unittest.mock import AsyncMock
-        from mobile.browser_ui import FileBrowser
+        from mobile.files.browser import FileBrowser
         app = self.app
         navigate = AsyncMock(return_value=True)
         browser = FileBrowser(navigate=navigate, preview=False)

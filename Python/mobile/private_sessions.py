@@ -509,7 +509,7 @@ class PrivateSessions:
         if not self.app.require_document_feature(key, copies=copies):
             return None
         destination = destination or self.app.native_host.state.destination
-        from .files_ui import local_read_available, ordinary_local_copies
+        from .files.file_manager import local_read_available, ordinary_local_copies
         if reading_capabilities(copies).credential_bound and not hasattr(self.app, 'cloud_view'):
             self.app.show_cloud(present=False)
             restore = getattr(self.app, 'cloud_restore_task', None)
@@ -742,7 +742,7 @@ class PrivateSessions:
     def activate(self, key, *, destination=None):
         destination = destination or self.app.native_host.state.destination
         owner = self.controllers.get(key)
-        from .files_ui import ordinary_local_copies
+        from .files.file_manager import ordinary_local_copies
         local = ordinary_local_copies(getattr(owner, '_crypt_reader_store', None))
         if not self.available(key) or (self.app.cloud_busy and not (local or ((getattr(self.app, 'transfer_busy', False) or getattr(self.app, 'remote_read_busy', False)) and self.offline_owner(owner)))):
             if self.available(key) and reading_capabilities(getattr(owner, '_crypt_reader_store', None)).remote:
@@ -765,7 +765,7 @@ class PrivateSessions:
         owner = self.controllers.get(key)
         if owner is None:
             return False
-        from .files_ui import ordinary_local_copies
+        from .files.file_manager import ordinary_local_copies
         local = (ordinary_local_copies(getattr(owner, '_crypt_reader_store', None))
             or ((getattr(self.app, 'transfer_busy', False) or getattr(self.app, 'remote_read_busy', False)) and self.offline_owner(owner)))
         if not force and ((self.app.cloud_busy and not local) or owner._crypt_cancel is not None or owner.operation_busy):

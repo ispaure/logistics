@@ -103,7 +103,7 @@ class DocumentCardMedia:
 
     def __init__(self, app):
         from threading import Event
-        from .browser_preview import dark_paper_thumbnails
+        from .files.browser_preview import dark_paper_thumbnails
 
         self.app = app
         self.pending_artwork = []
@@ -125,7 +125,7 @@ class DocumentCardMedia:
         return badge
 
     def artwork(self, reference, kind, *, width=72, height=72):
-        from .browser_preview import PREVIEW_SUFFIXES
+        from .files.browser_preview import PREVIEW_SUFFIXES
         from toga.style.pack import CENTER
 
         glyph = {'notebook': 'nav_notebooks', 'notes': 'markdown', 'archive': 'archives'}.get(kind, kind)
@@ -239,7 +239,7 @@ class DocumentCardMedia:
     async def _load_artwork(self, pending, dark, revision, private_revision):
         import asyncio
         from commonUtils.runtime.operations import OperationCancelled
-        from .browser_preview import reference_thumbnail
+        from .files.browser_preview import reference_thumbnail
 
         for source, artwork, placeholder, width, height in pending:
             if not self.active():

@@ -513,7 +513,7 @@ class FolderSourceTabTests(unittest.TestCase):
     def test_unified_root_preserves_collection_mutations_pins_and_editor_identity(self):
         from unittest.mock import AsyncMock, patch
         from commonUtils.runtime.resources.mutations import delete_resource
-        from mobile.local_sources import shared_files
+        from mobile.files.local_sources import shared_files
         app = self.app
         documents = Path(self.directory.name) / 'Documents'
         managed = documents / 'Local' / 'Managed'
@@ -619,7 +619,7 @@ class FolderSourceTabTests(unittest.TestCase):
     def test_recycled_browser_keeps_folder_navigation_scroll_contract(self):
         from types import SimpleNamespace
         from unittest.mock import Mock, patch
-        from mobile.folder_navigation import FolderScreen
+        from mobile.files.folder_navigation import FolderScreen
         app = self.app
         app.loop.run_until_complete(app.show_files())
         browser = app.file_browser
@@ -634,7 +634,7 @@ class FolderSourceTabTests(unittest.TestCase):
             routes.folders.screens['files', 'browser'] = screen
             with patch.object(routes, 'screens', {'files': [('browser', app.files_view, None)]}), \
                     patch.object(routes.host, 'state', SimpleNamespace(destination='files')), \
-                    patch('mobile.folder_navigation.native_snapshot', Mock(return_value=None)):
+                    patch('mobile.files.folder_navigation.native_snapshot', Mock(return_value=None)):
                 routes.folders.capture()
             self.assertEqual(screen.scroll, 84)
             browser._scroll.vertical_position = min(screen.scroll, browser._scroll.max_vertical_position)

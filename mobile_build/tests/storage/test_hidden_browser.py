@@ -24,7 +24,7 @@ from commonUtils.search.indexed import IndexedLocalSearch
 from commonUtils.search.providers import search_resources
 from commonUtils.ui.native_browser.recycled import hidden_entry
 from mobile.app import LogisticsMobile
-from mobile.browser_ui import FileBrowser
+from mobile.files.browser import FileBrowser
 
 
 class HiddenBrowserTests(unittest.TestCase):

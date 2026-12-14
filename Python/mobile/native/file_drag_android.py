@@ -17,7 +17,7 @@ from android.view import DragEvent, MotionEvent, View
 from android.widget import AdapterView, ImageView
 from java import dynamic_proxy, jarray, jint
 
-from ..file_drag import FileDrag
+from ..files.drag import FileDrag
 
 TILE_MENU_DELAY = .28
 

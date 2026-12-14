@@ -23,8 +23,8 @@ from unittest.mock import AsyncMock, patch
 from commonUtils.runtime.resources.local import LocalFiles
 from commonUtils.runtime.operations import check_cancelled, MutationIncomplete, MutationResult
 from mobile.app import LogisticsMobile
-from mobile.file_operations import FileDestination, FileOperationRequest, FileOperations, FileOperationsHost
-from mobile import file_operations
+from mobile.files.operations import FileDestination, FileOperationRequest, FileOperations, FileOperationsHost
+from mobile.files import operations as file_operations
 
 
 class FileOperationTests(unittest.TestCase):
@@ -88,7 +88,7 @@ class FileOperationTests(unittest.TestCase):
                 FileOperationRequest('copy', self.app.file_provider, 'first.txt').execute(lambda: False)
 
     def test_overflow_separates_folder_commands_and_eligible_item_actions(self):
-        from mobile.local_sources import SharedFiles
+        from mobile.files.local_sources import SharedFiles
 
         (self.source.root / 'chapter.CBZ').write_bytes(b'Archive menu fixture')
         (self.source.root / 'comic folder').mkdir()
@@ -221,7 +221,7 @@ class FileOperationTests(unittest.TestCase):
             self.assertFalse(hasattr(card, '_tile_selection'))
 
     def test_drag_moves_a_folder_and_its_contents_into_a_sibling_folder(self):
-        from mobile.file_drag import FileDrag
+        from mobile.files.drag import FileDrag
 
         source = self.source.root / 'Folder'
         source.mkdir()
@@ -249,7 +249,7 @@ class FileOperationTests(unittest.TestCase):
         self.assertEqual(self.app.file_status.value, 'Moved to Destination.')
 
     def test_drag_preserves_originals_when_folder_changes_or_item_exists(self):
-        from mobile.file_drag import FileDrag
+        from mobile.files.drag import FileDrag
 
         target = self.source.root / 'Destination'
         target.mkdir()
@@ -276,7 +276,7 @@ class FileOperationTests(unittest.TestCase):
         self.assertEqual((self.source.root / 'first.txt').read_text(), 'First')
 
     def test_drag_spring_opens_nested_folders_and_drops_in_the_open_folder(self):
-        from mobile.file_drag import FileDrag
+        from mobile.files.drag import FileDrag
 
         nested = self.source.root / 'Destination' / 'Nested'
         nested.mkdir(parents=True)
@@ -301,7 +301,7 @@ class FileOperationTests(unittest.TestCase):
             self.assertTrue(drag.drop(token, None))
             return await drag.task
 
-        with patch('mobile.file_drag.SPRING_DELAY', 0), patch('mobile.file_drag.SPRING_FLASH', 0):
+        with patch('mobile.files.drag.SPRING_DELAY', 0), patch('mobile.files.drag.SPRING_FLASH', 0):
             self.assertTrue(self.run_async(drop()))
         self.assertEqual(flashes, [True, False, True, False] * 2)
         self.assertEqual((nested / 'first.txt').read_text(), 'First')
@@ -488,7 +488,7 @@ class FileOperationTests(unittest.TestCase):
             finally:
                 release.set()
                 await task
-        with patch('mobile.file_operations.rename_resource', side_effect=rename), \
+        with patch('mobile.files.operations.rename_resource', side_effect=rename), \
                 patch.object(self.app, 'browse_files', AsyncMock()) as browse:
             self.run_async(exercise())
         self.assertEqual((self.source.root / 'captured.txt').read_text(), 'First')
@@ -639,7 +639,7 @@ class FileOperationTests(unittest.TestCase):
         client = SimpleNamespace(generation=1)
         destination = FileDestination(self.root, client, 'Secret', client.generation)
         client.generation = 2
-        with patch('mobile.file_operations.encrypted_storage') as resolve:
+        with patch('mobile.files.operations.encrypted_storage') as resolve:
             with self.assertRaisesRegex(ValueError, 'Connection changed'):
                 destination.resolve()
         resolve.assert_not_called()

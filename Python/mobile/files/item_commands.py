@@ -19,9 +19,9 @@ from pathlib import Path
 from commonUtils.runtime.resources.local import LocalFiles
 from services.documents.storage import FileItem, document_display_name
 from services.location_cache.sealing import keeping_for
-from . import favourites
-from .system import outbound_share
-from .document_sources import local_document_path, local_reference_available
+from .. import favourites
+from ..system import outbound_share
+from ..document_sources import local_document_path, local_reference_available
 
 
 def reference_available(app, source):
@@ -65,7 +65,7 @@ def browser_item_commands(app, provider, row, *, open_item, details, rename, mov
     """Apply the same file and folder command policy to every browsing route."""
     from commonUtils.runtime.resources.provider import capabilities
     from services.documents.storage import document_writable
-    from .composition.archives import archive_commands
+    from ..composition.archives import archive_commands
     from .local_sources import SharedFiles
 
     if provider is None or not row or not row.get('path'):
@@ -129,7 +129,7 @@ def reference_folder_action(app, source):
         return []
 
     async def reveal():
-        from .document_sources import show_folder_location
+        from ..document_sources import show_folder_location
         if not app.active_host:
             return False
         try:
@@ -206,7 +206,7 @@ def reference_actions(app, source, title, opener, *, anchor=None, favourite=Fals
 
 def native_menu(app, button, actions):
     import inspect
-    from .ui.action_menu import WorkspaceMenu
+    from ..ui.action_menu import WorkspaceMenu
 
     def invoke(callback):
         if app.active_host:

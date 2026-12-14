@@ -19,7 +19,7 @@ from unittest.mock import Mock, patch
 import toga
 from travertino.layout import Viewport
 from mobile.ui.action_menu import NativeMenu
-from mobile.browser_ui import FolderLocationHeader
+from mobile.files.browser import FolderLocationHeader
 from mobile.ui.control_icons import icon_button
 from mobile_build.tests.support import notes as fixtures
 

@@ -258,7 +258,7 @@ def detach_workspace_heading(app):
     root = next(iter(app.routes.roots['files'].children), None)
     actions = getattr(root, '_destination_actions', None)
     if actions is not None:
-        from .file_drawer import detach
+        from .files.drawer import detach
         detach(actions[0])
 
 

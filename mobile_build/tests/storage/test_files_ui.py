@@ -64,7 +64,7 @@ class FileUITests(unittest.TestCase):
             for provider_type in (PrivateFiles, RemoteFiles):
                 provider = app.file_provider = provider_type(root)
                 row = provider.entry('private.png')
-                with patch('mobile.browser_preview.callbacks', return_value=(decoder, None)):
+                with patch('mobile.files.browser_preview.callbacks', return_value=(decoder, None)):
                     app.populate_file_browser([row])
                     app.file_browser.show_tiles()
                 source = app.file_browser.thumbnails
@@ -92,7 +92,7 @@ class FileUITests(unittest.TestCase):
                 app.file_path = ''
                 app.cloud_client = SimpleNamespace(supports_streaming=True, cancel=Mock())
                 decoder = Mock(side_effect=ValueError('image exceeds decode dimensions'))
-                with patch('mobile.browser_preview.callbacks', return_value=(decoder, None)):
+                with patch('mobile.files.browser_preview.callbacks', return_value=(decoder, None)):
                     app.populate_file_browser(provider.list())
                 loader = app.file_browser.thumbnails.load
                 row = provider.entry('broken.png')

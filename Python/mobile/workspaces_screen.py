@@ -28,7 +28,7 @@ from .folder_hub_style import (
     SOURCE_LABELS, compact_icon, folder_scroll, source_actions, source_tab, surface, toolbar_button,
 )
 from .folder_tree_view import FolderTreeView
-from .local_sources import device_files_label, device_label as device_label
+from .files.local_sources import device_files_label, device_label as device_label
 from .ui.metrics import CAPTION_TEXT, CONTROL_TEXT, TOUCH_TARGET
 
 

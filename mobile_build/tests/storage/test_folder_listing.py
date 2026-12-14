@@ -18,7 +18,7 @@ from threading import Event, get_ident
 from types import SimpleNamespace as NS
 import unittest
 
-from mobile.folder_listing import FolderListing
+from mobile.files.folder_listing import FolderListing
 
 
 class FolderListingTests(unittest.IsolatedAsyncioTestCase):

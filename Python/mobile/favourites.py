@@ -274,7 +274,7 @@ async def reopen(app, row, *, error_title='Open favourite'):
 
 def populate(app, container, *, heading=True, row_font=None, allow_remove=False, limit=None):
     from .document_completion import commands, reference_target
-    from .file_items import native_menu, reference_actions, reference_folder_action
+    from .files.item_commands import native_menu, reference_actions, reference_folder_action
     from .hub_controls import DocumentCardMedia, bind_document_card, card_trailing, source_title
     previews = container._document_card_media = DocumentCardMedia(app) if row_font is not None else None
 
@@ -308,7 +308,7 @@ def populate(app, container, *, heading=True, row_font=None, allow_remove=False,
         controls = [opener]
         if row_font is not None:
             from .ui.appearance import list_button
-            from .browser_ui import middle_filename
+            from .files.browser import middle_filename
             opener.style.font_size = row_font
             middle_filename(list_button(opener))
             glyph, label = {'local': ('storage_local', 'Local file'),

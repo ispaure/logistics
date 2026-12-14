@@ -37,7 +37,7 @@ class MobileStorageBoundaryTests(unittest.TestCase):
         self.app, self.client, self.provider = create_storage_notebook_app(self)
 
     def test_workspace_drawer_opens_encrypted_notebook_through_shared_host(self):
-        from mobile.file_drawer import FileDrawer
+        from mobile.files.drawer import FileDrawer
         DocumentResource.publish(self.provider, 'Drawer.rmdoc', Notebook.new('Drawer notebook').to_bytes(), max_bytes=MAX_ARCHIVE)
         drawer = SimpleNamespace(provider=self.provider, app=self.app, destination='files',
             provider_client=self.client, provider_generation=self.client.generation,

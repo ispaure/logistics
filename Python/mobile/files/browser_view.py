@@ -21,10 +21,10 @@ from toga.style.pack import CENTER, COLUMN, ROW
 
 from commonUtils.ui.native.presentation import allow_label_to_shrink
 
-from .ui.appearance import accessible_name, batch_surfaces, surface
-from .browser_ui import FileBrowser, browser_command
-from .ui.control_icons import apply_icon, icon_button
-from .ui.metrics import CONTROL_TEXT, TOUCH_TARGET
+from ..ui.appearance import accessible_name, batch_surfaces, surface
+from .browser import FileBrowser, browser_command
+from ..ui.control_icons import apply_icon, icon_button
+from ..ui.metrics import CONTROL_TEXT, TOUCH_TARGET
 
 
 _TILE_TITLE_INSET = 8
@@ -144,7 +144,7 @@ class FileDetailsPanel(toga.Box):
 
     def __init__(self, browser, owner):
         from commonUtils.ui.native.forms import FittedLabel, fit_section
-        from .speech_overlay import SpeechOverlay
+        from ..speech_overlay import SpeechOverlay
 
         super().__init__(style=Pack(direction=COLUMN, margin=16, flex=1, gap=ROW_GAP))
         self.browser = ref(browser)
@@ -214,7 +214,7 @@ class LocalFileBrowser(FileBrowser):
 
     def _list_selected(self, widget, **kwargs):
         if not self._rendering and not widget.updating:
-            from .native.file_shortcuts import focus
+            from .move_shortcuts import focus
             focus(widget)
         super()._list_selected(widget, **kwargs)
 
@@ -256,7 +256,7 @@ class LocalFileBrowser(FileBrowser):
     def preview_selected_image(self, panel=None):
         """Show the explicit Details preview without starting row decoders."""
         from .browser_preview import DIRECT_IMAGE_SUFFIXES
-        from .routes import contains
+        from ..routes import contains
 
         source = self.thumbnails
         entry = self.tree.entries.get(self.selected) if self.tree is not None else None
@@ -337,10 +337,10 @@ class LocalFileBrowser(FileBrowser):
 
     def stop(self):
         if getattr(self, '_file_drag_delegate', None) is not None:
-            from .native.file_drag_ios import uninstall
+            from ..native.file_drag_ios import uninstall
             uninstall(self)
         if getattr(self, '_android_file_drag', None) is not None:
-            from .native.file_drag_android import uninstall
+            from ..native.file_drag_android import uninstall
             uninstall(self)
         self.set_previews_visible(False)
         self._reset_previews()
@@ -358,7 +358,7 @@ class LocalFileBrowser(FileBrowser):
             super()._mount_listing(view)
 
     def render(self):
-        from .native.file_shortcuts import focus, focused
+        from .move_shortcuts import focus, focused
 
         previous = self.mounted_listing()
         transfer = (previous is not None and previous.factory.Button.__module__.startswith('toga_android.')
@@ -507,7 +507,7 @@ class LocalFileBrowser(FileBrowser):
         backend = type(button._impl).__module__
         if backend.startswith('toga_android.'):
             from android.view import View
-            from .native.file_drag_android import TileClick, attach_tile_hold
+            from ..native.file_drag_android import TileClick, attach_tile_hold
 
             native = card._impl.native
             card._tile_click = TileClick(button.on_press)
@@ -519,7 +519,7 @@ class LocalFileBrowser(FileBrowser):
                 for control in (card, button):
                     control._tile_hold = attach_tile_hold(self, control._impl.native, entry, native)
         elif backend.startswith('toga_iOS.'):
-            from .native.file_drag_ios import attach_accessibility_action
+            from ..native.file_drag_ios import attach_accessibility_action
 
             card._impl.native.accessibilityElements = [control._impl.native for control in controls]
             if self.on_item_actions is not None and self.on_check_entry is None:
@@ -532,14 +532,14 @@ class LocalFileBrowser(FileBrowser):
 
     async def _select_pressed(self, entry, widget, **kwargs):
         if self.mode == 'Tiles' and widget is self.buttons.get(entry.identity):
-            from .native.file_shortcuts import focus
+            from .move_shortcuts import focus
             focus(self._tile_scroll)
         return await super()._select_pressed(entry, widget, **kwargs)
 
     async def _tile_actions(self, entry, widget=None, **kwargs):
         if not self.can_show_tile_actions or not self._entry_current(entry):
             return
-        from .native.file_shortcuts import focus
+        from .move_shortcuts import focus
         focus(self._tile_scroll)
         entry = await self.validate_cached_entry(entry)
         if entry is None or not self._entry_current(entry):

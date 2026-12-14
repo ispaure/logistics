@@ -132,7 +132,7 @@ def opening_status(app, source, *, destination=None):
     from toga.style import Pack
     from services.mobile_busy import busy_bar
     from toga.style.pack import COLUMN, CENTER
-    from .browser_ui import BrowserStatusLabel, entry_icon
+    from .files.browser import BrowserStatusLabel, entry_icon
     name = Path(source.get('path') or source.get('key') or 'File').name
     label = BrowserStatusLabel(name, style=Pack(font_size=18, text_align=CENTER, margin_top=SECTION_GAP))
     label.style.margin_left = label.style.margin_right = 0
@@ -459,7 +459,7 @@ def workspace_display_path(app, path):
             label, _, row = location
             folders = ['Workspaces', 'Local']
             from services.documents.mobile_locations import COPIES, enabled
-            from .local_sources import device_files_label
+            from .files.local_sources import device_files_label
             if enabled(app.private_root):
                 folders.append({'Local files': COPIES, 'Shared files': device_files_label(app)}.get(label, label))
             elif label != 'Local files':

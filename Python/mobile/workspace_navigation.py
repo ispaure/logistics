@@ -22,7 +22,7 @@ from toga.style import Pack
 from toga.style.pack import CENTER, COLUMN, ROW
 from .ui.appearance import list_button
 from .adaptive_workspace import AdaptiveWorkspace
-from .file_drawer import FileDrawer, detach
+from .files.drawer import FileDrawer, detach
 from .ui.fold_layout import Division
 from .navigation import DESTINATION_ITEMS
 from .ui.metrics import TOUCH_TARGET
@@ -629,7 +629,7 @@ class WorkspaceNavigation(AdaptiveWorkspace):
             fit_text(status, (detail_width if isinstance(detail_width, (int, float)) else width) - 32)
         if native is not None:
             native.reflow_surface()
-        from .browser_ui import sync_browser_population
+        from .files.browser import sync_browser_population
         sync_browser_population(self.app, body)
 
     def diagnostics(self):

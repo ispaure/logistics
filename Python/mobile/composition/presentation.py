@@ -15,7 +15,7 @@ from .notes import notes_drawer_host as notes_drawer_host, notes_host as notes_h
 def rclone_host_ui(app):
     from features.rclone.mobile.host import MobileHostUI, ConnectionPresentation
     from mobile.ui.control_icons import icon_button
-    from mobile.browser_ui import FileBrowser as NativeBrowser, refresh_download_directory
+    from mobile.files.browser import FileBrowser as NativeBrowser, refresh_download_directory
     from mobile.ui.action_menu import FeatureCommands
     from mobile.provider_ui import private_label
     from mobile.folder_hub import visible_remotes
@@ -24,8 +24,8 @@ def rclone_host_ui(app):
     from mobile.resource_imports import ResourceImports
     from mobile.ui.appearance import accessible_name
     from mobile.folder_hub_style import source_actions
-    from mobile.files_ui import local_read_available
-    from mobile.folder_navigation import record
+    from mobile.files.file_manager import local_read_available
+    from mobile.files.folder_navigation import record
     from mobile.document_sources import opening_status
     from mobile.reader_chrome import refresh_transfer_chrome
     from mobile.system import transfer_notifications
@@ -92,7 +92,7 @@ def mobile_presentation(app):
     from mobile.pickers import export_document
     from mobile.ui.markdown_preview import markdown_preview
     from mobile.ui.palette import css_variables
-    from mobile.recycled_file_list import summary_list
+    from mobile.files.recycled_list import summary_list
     from mobile.font_scaling import bind, font_size
     from mobile.document_sources import folder_action
     from mobile.ui.fold_layout import reserved_divisions, division, is_iphone_duo
@@ -149,7 +149,7 @@ def mobile_presentation(app):
 def library_host(app):
     from features.books.mobile.library.catalog import LibraryHost
     from .. import library_ui
-    from ..files_ui import local_read_available
+    from ..files.file_manager import local_read_available
 
     async def open_folder(library, *, destination='files'):
         provider = library["provider"]
@@ -464,7 +464,7 @@ def provider_markdown(owner, view, footer):
 def file_operations(owner, *, drawer=None):
     """Bind captured controls and existing global busy policy to the file worker."""
     from dataclasses import dataclass
-    from ..file_operations import FileOperations, FileOperationsHost
+    from ..files.operations import FileOperations, FileOperationsHost
     browser_owner = owner if drawer is None else drawer
 
     @dataclass(frozen=True)
@@ -494,7 +494,7 @@ def file_operations(owner, *, drawer=None):
         )
 
     async def prepare(request, mutation):
-        from ..file_operations import FileOperationRequest
+        from ..files.operations import FileOperationRequest
         if isinstance(request, FileOperationRequest) and request.kind in {'rename', 'move'}:
             from ..document_mutations import prepare_document_mutation
             return await prepare_document_mutation(owner, request)
@@ -504,7 +504,7 @@ def file_operations(owner, *, drawer=None):
             raise ValueError('Save or close open file edits before changing files.')
 
     def reserve(request):
-        from ..file_operations import FileOperationRequest
+        from ..files.operations import FileOperationRequest
         from ..window_owners import hold_document
         if isinstance(request, FileOperationRequest) and request.kind == 'delete' and request.path and not request.provider.private:
             return hold_document(owner, request.provider, request.path, subtree=True)

@@ -51,7 +51,7 @@ class WorkspaceColumns:
         self.controller.tabBarItem.accessibilityLabel = item.accessibilityLabel
         self.sidebar = ControlledContainer(on_refresh=lambda value: None,
                                           on_native_layout=self.layout_sidebar)
-        from .file_drawer import detach
+        from .files.drawer import detach
         detach(master.main)
         if (prompt := getattr(master, 'folder_placeholder', None)) is not None:
             detach(prompt)
@@ -308,7 +308,7 @@ class WorkspaceColumns:
             child.view.removeFromSuperview()
             child.removeFromParentViewController()
         self.navigation.view.autoresizingMask = self.navigation_autoresizing
-        from .file_drawer import detach
+        from .files.drawer import detach
         detach(self.master.main)
         if (prompt := getattr(self.master, 'folder_placeholder', None)) is not None:
             detach(prompt)

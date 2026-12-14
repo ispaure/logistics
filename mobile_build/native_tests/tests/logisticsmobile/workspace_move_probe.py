@@ -301,7 +301,7 @@ class WorkspaceMoveProbe(DocumentWorkspaceProbe):
 
     async def check_cross_provider_move(self, app, provider, report):
         from types import SimpleNamespace
-        from mobile.file_operations import FileDestination, FileOperationRequest
+        from mobile.files.operations import FileDestination, FileOperationRequest
         from services.documents.progress import open_progress
 
         assert await app.show_files(location=('Local files', ''))

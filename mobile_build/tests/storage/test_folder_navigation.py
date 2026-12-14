@@ -23,7 +23,7 @@ from unittest.mock import AsyncMock, Mock, patch
 import toga
 from commonUtils.ui.native.navigation import NativeNavigationHost
 from mobile.app import LogisticsMobile
-from mobile.folder_navigation import record
+from mobile.files.folder_navigation import record
 from mobile.navigation import DESTINATION_ITEMS
 from mobile.routes import MobileRoutes
 from mobile_build.tests.native.test_native_reader_return import Navigation
@@ -82,7 +82,7 @@ class FolderStackTests(TestCase):
         self.assertEqual(self.loaded, [('Local files', 'Projects')])
         self.assertIs(self.routes.body().children[0], self.view)
         self.routes.back()
-        with patch('mobile.folder_title.mount') as mount:
+        with patch('mobile.files.folder_title.mount') as mount:
             self.finish()
             self.assertIs(mount.call_args.args[0], self.header)
             self.assertEqual(mount.call_args.args[2], 'Local files')
@@ -314,7 +314,7 @@ class ShowInFolderTests(TestCase):
         self.path.write_text('Keep my draft')
 
     def test_parent_preview_uses_current_mode_before_pop_while_refresh_is_blocked(self):
-        from mobile.file_browser_view import LocalFileBrowser
+        from mobile.files.browser_view import LocalFileBrowser
         from services.documents.locations import CollectionFiles
         app = self.app
         host = NativeNavigationHost(DESTINATION_ITEMS)
@@ -543,7 +543,7 @@ class ShowInFolderTests(TestCase):
         app.loop.run_until_complete(exercise())
 
     def test_native_folder_header_has_one_title_and_keeps_storage_identity_and_actions(self):
-        from mobile.browser_ui import FolderLocationHeader
+        from mobile.files.browser import FolderLocationHeader
         app = self.app
         async def exercise():
             await app.show_files()
@@ -560,7 +560,7 @@ class ShowInFolderTests(TestCase):
         app.loop.run_until_complete(exercise())
 
     def test_direct_ancestor_preview_lists_parent_before_back(self):
-        from mobile.folder_navigation import FolderPreview, FolderScreen
+        from mobile.files.folder_navigation import FolderPreview, FolderScreen
         app = self.app
         async def exercise():
             await app.show_files()
@@ -582,8 +582,8 @@ class ShowInFolderTests(TestCase):
         from threading import Event
         from commonUtils.runtime.resources.lifetime import ResourceLeases
         from commonUtils.runtime.resources.local import LocalFiles
-        from mobile.browser_ui import FileBrowser
-        from mobile.folder_navigation import FolderPreview, FolderScreen
+        from mobile.files.browser import FileBrowser
+        from mobile.files.folder_navigation import FolderPreview, FolderScreen
 
         app = self.app
 
@@ -638,7 +638,7 @@ class ShowInFolderTests(TestCase):
         app.loop.run_until_complete(exercise())
 
     def test_shared_root_preview_uses_its_own_location_inside_local_files(self):
-        from mobile.folder_navigation import FolderPreview, FolderScreen
+        from mobile.files.folder_navigation import FolderPreview, FolderScreen
         app = self.app
 
         async def exercise():
@@ -659,7 +659,7 @@ class ShowInFolderTests(TestCase):
         app.loop.run_until_complete(exercise())
 
     def test_unloaded_ancestor_cannot_reveal_an_unverified_path(self):
-        from mobile.folder_navigation import FolderPreview, FolderScreen
+        from mobile.files.folder_navigation import FolderPreview, FolderScreen
         app = self.app
 
         async def exercise():

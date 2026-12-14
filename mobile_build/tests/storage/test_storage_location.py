@@ -218,7 +218,7 @@ class CollectionStorageTests(unittest.TestCase):
         from services.documents.migrations.mobile_layout import prepare_android
         from services.documents.progress_identity import local_document_path
         from mobile.system.incoming_files import inbox_path
-        from mobile.local_sources import device_files
+        from mobile.files.local_sources import device_files
 
         self.addCleanup(_enabled.discard, self.private)
         jobs, _, job, _ = self.seed()

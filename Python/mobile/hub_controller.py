@@ -64,7 +64,7 @@ class HubController(HubUI):
     )
 
     def __init__(self, app):
-        from .document_search import DocumentSearch
+        from .files.document_search import DocumentSearch
         from .ui.layout_participants import participants
 
         self.app = app

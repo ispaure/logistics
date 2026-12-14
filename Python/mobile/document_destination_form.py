@@ -75,7 +75,7 @@ class DestinationForm:
             self.save_as_storage.value = source_label
             self.picker_folder.value = source_folder
         self.picker_entries = toga.Selection(style=Pack(height=BUTTON_HEIGHT))
-        from .browser_ui import FileBrowser as NativeBrowser
+        from .files.browser import FileBrowser as NativeBrowser
         self.editor_browser = NativeBrowser(
             folder_visible=self.folder_path_visible, selected=self.browser_editor_selected,
             open_folder=self.browser_editor_folder, navigate=self.browser_editor_location,

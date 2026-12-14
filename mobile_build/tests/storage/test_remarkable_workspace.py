@@ -235,7 +235,7 @@ class RemarkableWorkspaceTests(unittest.TestCase):
             self.assertEqual(panel.status.text, 'Disconnected')
 
     def test_device_files_copy_checks_every_member_and_preserves_same_name_on_retry(self):
-        from mobile.local_sources import PhoneFiles
+        from mobile.files.local_sources import PhoneFiles
         with mobile_app() as app:
             provider = PhoneFiles(app.private_root)
             provider.mkdir('Projects')
@@ -433,8 +433,8 @@ class TabletSendTests(unittest.TestCase):
             self.assertEqual(len(client.sent), 2)
 
     def test_move_to_nested_tablet_folder_verifies_localcrypt_notebook_before_removing_it(self):
-        from mobile.file_items import row_actions
-        from mobile.file_operations import FileOperationRequest
+        from mobile.files.item_commands import row_actions
+        from mobile.files.operations import FileOperationRequest
         from Python.tests.notebooks.test_remarkable_transfer import fixture as upload_fixture
         source = upload_fixture().to_bytes()
         with TemporaryDirectory() as root, mobile_app() as app:
@@ -473,7 +473,7 @@ class TabletSendTests(unittest.TestCase):
                 provider.entry(row['path'])
 
     def test_unreachable_tablet_location_explains_then_retries_or_reverts(self):
-        from mobile.file_operations import FileOperationRequest
+        from mobile.files.operations import FileOperationRequest
         from Python.tests.notebooks.test_remarkable_transfer import fixture as upload_fixture
         source = upload_fixture().to_bytes()
 

@@ -503,7 +503,7 @@ class NotebookStorageTests(unittest.TestCase):
 
     def test_closed_notebook_rename_reopens_the_file_from_recents(self):
         from mobile.document_mutations import prepare_document_mutation
-        from mobile.file_operations import FileOperationRequest, retiring_work
+        from mobile.files.operations import FileOperationRequest, retiring_work
         from threading import Event
 
         panel = self.create(private=False)
@@ -546,7 +546,7 @@ class NotebookStorageTests(unittest.TestCase):
 
     def check_live_notebook_rename(self, *, private):
         from mobile.document_mutations import prepare_document_mutation
-        from mobile.file_operations import FileOperationRequest, retiring_work
+        from mobile.files.operations import FileOperationRequest, retiring_work
         from threading import Event
 
         panel = self.create(private=private)

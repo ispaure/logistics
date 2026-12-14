@@ -15,7 +15,7 @@ def upgrade_local_references(root):
         return
     from services.documents.catalog import DocumentCatalog
     from services.documents.progress_identity import normalize_local_reference
-    from mobile.locations import Locations
+    from mobile.files.folder_pins import Locations
     Locations(root)  # Upgrade saved local pins while the original drive is selected.
     catalog = DocumentCatalog(root, normalize=lambda source, opener: normalize_local_reference(root, source, opener))
     try:

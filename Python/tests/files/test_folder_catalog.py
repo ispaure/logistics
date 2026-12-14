@@ -49,7 +49,7 @@ class FolderCatalogTests(unittest.TestCase):
             snapshot = FolderDiscoverySnapshot(Path(directory), {}, ('Drive',), (first, second), (), {},
                 (dict(package_name='B.zip', remotes=['Drive']),))
             with patch('mobile.folder_hub.hub_entries', return_value=[('Drive', (), [('Remote', ('remote', 'Drive'))])]), \
-                 patch('mobile.local_sources.shared_files', return_value=None):
+                 patch('mobile.files.local_sources.shared_files', return_value=None):
                 choices = discover_folder_choices(snapshot).choices
             self.assertEqual(set(choices), {'All files', 'Drive', 'Received Files'})
             self.assertFalse(choices['Drive']['locked'])

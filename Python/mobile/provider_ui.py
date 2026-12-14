@@ -39,7 +39,7 @@ def private_label(value):
 
 
 
-from .files_ui import FilesUI
+from .files.file_manager import FilesUI
 from .reader_controls import schedule_swipe
 
 

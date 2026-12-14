@@ -87,7 +87,7 @@ windows preserved. Physical App Group provisioning remains a device check.
 ## Outgoing file shares
 
 File menus capture the row’s provider, logical path and available revision.
-`mobile/file_items.py` uses those references for favourites and handing off
+`mobile/files/item_commands.py` uses those references for favourites and handing off
 files. `mobile/system/outbound_share.py` checks the source before and after streaming
 saved bytes into an app-private cache. Protected providers use the document
 export confirmation. The source is checked again before the share sheet opens.

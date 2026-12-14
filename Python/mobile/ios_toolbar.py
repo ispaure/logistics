@@ -294,7 +294,7 @@ def sync_screen(app, view, destination, *, returning_to=None):
         if folder is not None:
             header = getattr(folder.browser, 'location_bar', None)
             if header is not None and getattr(header, '_native_title_mounted', False):
-                from .folder_title import mount_actions as mount_folder
+                from .files.folder_title import mount_actions as mount_folder
                 mount_folder(header, controller)
                 return
     controls = getattr(view, '_ios_toolbar_buttons', None)
@@ -324,7 +324,7 @@ def sync_screen(app, view, destination, *, returning_to=None):
     if title is not None:
         controller.navigationItem.title = str(title() if callable(title) else title)
     if (drawer := getattr(view, '_document_library_drawer', None)) is not None:
-        from .folder_title import mount_title
+        from .files.folder_title import mount_title
         mount_title(drawer.browser.location_bar, controller, drawer.breadcrumb.value or drawer.library_title,
                     in_pane=drawer._library_split)
 

@@ -23,7 +23,7 @@ from commonUtils.runtime.operations import OperationCancelled, check_cancelled
 from commonUtils.search.policy import SEARCH_DEBOUNCE_SECONDS
 from commonUtils.search.providers import search_resources
 from .folder_listing import FolderListing
-from .files_ui import local_read_available
+from .file_manager import local_read_available
 from .local_search import search_location_label
 from .local_sources import PhoneFiles, device_files_label
 
@@ -220,7 +220,7 @@ def _search_location(app, label, provider, cleanup):
 
 async def reveal_search_hit(app, hit):
     """Reveal a search result using the owning browser and its file actions."""
-    from .document_sources import show_folder_location
+    from ..document_sources import show_folder_location
     source = hit['source']
     if source['type'] == 'local':
         return await show_folder_location(app, dict(path=Path(source['path'])))
@@ -236,7 +236,7 @@ async def reveal_search_hit(app, hit):
 
 
 async def open_search_file(app, hit):
-    from .document_sources import local_document_path, reopen_file
+    from ..document_sources import local_document_path, reopen_file
     from features.notes_library.mobile.library_sessions import open_search_note
     source = hit['source']
 
@@ -253,7 +253,7 @@ async def open_search_file(app, hit):
             return await regular()
         provider, path, release = LocalFiles(physical.parents[count - 1]), hit['path'], lambda: None
     else:
-        from .file_items import _resolve_reference
+        from .item_commands import _resolve_reference
         item, release = await asyncio.to_thread(_resolve_reference, app, source)
         provider, path = item.provider, item.path
     try:
@@ -298,7 +298,7 @@ class DocumentSearch:
 
     def open(self, *, scope=None, destination='documents'):
         from .search_panels import SearchRoute
-        from .ui.scroll_edges import fill_bottom
+        from ..ui.scroll_edges import fill_bottom
 
         if not self.app.active_host or not self.app.checkpoint():
             return False
@@ -334,7 +334,7 @@ class DocumentSearch:
 
     def sync_visibility(self, roots):
         if self.active:
-            from .routes import contains
+            from ..routes import contains
             self.view.set_visible(bool(self._ready() and any(contains(root, self.route.view) for root in roots)))
 
     def _invalidate(self):

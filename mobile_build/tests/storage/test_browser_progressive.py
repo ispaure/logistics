@@ -24,7 +24,7 @@ from unittest.mock import patch, AsyncMock
 
 import toga
 from mobile.app import LogisticsMobile
-from mobile.browser_ui import FileBrowser
+from mobile.files.browser import FileBrowser
 
 
 class RecycledBrowserTests(unittest.TestCase):
@@ -282,7 +282,7 @@ class RecycledBrowserTests(unittest.TestCase):
         browser.set_entries(self.provider, '', self.rows(500))
         encoded = b64decode(ICONS['documents'])
         browser.icons.update(((entry.identity, entry.revision), encoded) for entry in browser.entries)
-        with patch('mobile.browser_ui.toga.Image', wraps=toga.Image) as decode:
+        with patch('mobile.files.browser.toga.Image', wraps=toga.Image) as decode:
             browser.render()
             self.assertEqual(decode.call_count, 0)
             browser.native_list.row_visible(7)
@@ -350,7 +350,7 @@ class RecycledBrowserTests(unittest.TestCase):
     def test_decoded_list_thumbnails_are_bounded_and_evictions_restore_shared_icons(self):
         browser = self.browser
         browser.set_entries(self.provider, '', self.rows(100))
-        from mobile.recycled_file_list import file_list_icon
+        from mobile.files.recycled_list import file_list_icon
         from mobile.ui.bundled_icons import ICONS
         from base64 import b64decode
         for row in browser.native_list.data:

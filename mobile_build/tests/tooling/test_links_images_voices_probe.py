@@ -64,7 +64,7 @@ class FeedbackProbeTests(unittest.TestCase):
                 self.assertIn('16-information', app.screenshots)
                 self.assertIn('17-settings', app.screenshots)
             try:
-                from mobile.file_browser_view import LocalFileBrowser
+                from mobile.files.browser_view import LocalFileBrowser
                 # The dummy list has no native viewport. Admit the mounted rows
                 # through the same viewport scheduler that the real probe uses.
                 def visible_rows(browser):
@@ -83,7 +83,7 @@ class FeedbackProbeTests(unittest.TestCase):
                 # provider reads, corrupt-file handling and publication stay real.
                 with patch.object(fixture, 'rotate', new=AsyncMock()), \
                         patch.object(LocalFileBrowser, '_visible_rows', visible_rows), \
-                        patch('mobile.browser_preview.local_image_bridge') as bridge:
+                        patch('mobile.files.browser_preview.local_image_bridge') as bridge:
                     bridge.return_value.request.side_effect = decode_file
                     app.loop.run_until_complete(exercise())
             finally:

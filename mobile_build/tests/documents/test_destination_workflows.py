@@ -24,7 +24,7 @@ from unittest.mock import AsyncMock, patch
 from commonUtils.runtime.resources.local import LocalFiles
 from mobile.app import LogisticsMobile
 from mobile.destination_controls import save_filename
-from mobile.file_operations import FileOperationRequest
+from mobile.files.operations import FileOperationRequest
 
 
 class DestinationNameTests(unittest.TestCase):
@@ -442,7 +442,7 @@ class DestinationWorkflowTests(unittest.TestCase):
 
     def test_iphone_received_video_moves_to_shared_movies_without_reading_bytes(self):
         from commonUtils.runtime.platform import OS
-        from mobile.local_sources import SharedFiles
+        from mobile.files.local_sources import SharedFiles
         from services.documents.locations import MobileLocalFiles
         self.picker.clear()
         self.run_async(self.app.show_files(location=('Local files', '')))

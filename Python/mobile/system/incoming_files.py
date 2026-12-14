@@ -266,7 +266,7 @@ def start_receiving(app):
                     break
                 if (saved or failed) and can_receive():
                     from services.documents.mobile_locations import enabled
-                    from ..local_sources import device_files_label
+                    from ..files.local_sources import device_files_label
                     location = device_files_label(app) if enabled(app.private_root) else RECEIVED_FILES
                     app.incoming_status = (f'{saved} file(s) saved to {location}.' if saved else '')
                     if failed:

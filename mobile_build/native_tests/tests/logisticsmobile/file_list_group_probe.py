@@ -23,7 +23,7 @@ from toga.style.pack import COLUMN
 
 from mobile.ui.appearance import install_appearance, refresh_appearance, surface
 from mobile.ui.palette import set_eink_enabled
-from mobile.recycled_file_list import RecycledFileList, file_list_icon
+from mobile.files.recycled_list import RecycledFileList, file_list_icon
 from .fixtures import capture_window
 
 

@@ -114,7 +114,7 @@ class DestinationProbe(LogisticsMobile):
                 source = self.file_provider
                 (source.root / 'Move me.txt').write_text('Native move bytes')
                 (source.root / 'Destination').mkdir()
-                from mobile.file_operations import FileOperationRequest
+                from mobile.files.operations import FileOperationRequest
                 await picker.show_destination('Move me.txt', FileOperationRequest('move', source, 'Move me.txt'))
                 await asyncio.sleep(.4)
                 await picker.browser_editor_location(('Local', 'Destination'))

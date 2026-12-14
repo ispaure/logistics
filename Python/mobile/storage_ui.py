@@ -24,7 +24,7 @@ from services.documents.locations import (
     selection, start_empty_location, switch_location, wipe_destination,
 )
 
-from .local_sources import device_files_label
+from .files.local_sources import device_files_label
 
 
 def android_sdk():
@@ -297,7 +297,7 @@ class StorageUI:
     def _show_storage_target(self, action):
         if getattr(self, '_storage_changing', False):
             return
-        from .file_drawer import detach
+        from .files.drawer import detach
         titles = {'copy': 'Change location', 'recover': 'Use existing files',
                   'empty': 'Start empty', 'wipe': 'Delete old files'}
         box = toga.Box(style=Pack(direction=COLUMN, margin=20))
@@ -328,7 +328,7 @@ class StorageUI:
         self._show_storage_target(action)
 
     def _render_storage_target(self):
-        from .file_drawer import detach
+        from .files.drawer import detach
         action, box = self._collection_target_action, self._collection_target_box
         previous = self._collection_target_details
         if previous is not None:
@@ -354,7 +354,7 @@ class StorageUI:
     def _show_storage_review(self, action):
         if getattr(self, '_storage_changing', False):
             return
-        from .file_drawer import detach
+        from .files.drawer import detach
         box = toga.Box(style=Pack(direction=COLUMN, margin=20))
         target = self.collection_drive.value
         box.add(self._storage_note('New location'), self._storage_heading(target))

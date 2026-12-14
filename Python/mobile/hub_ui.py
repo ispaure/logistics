@@ -175,7 +175,7 @@ class HubUI(HomeScreen, DocumentsHub):
     def document_row_menu(self, session, *, progress_target=None):
         from .document_completion import commands
         from .document_sources import folder_location, ordinary_browser_location, show_folder_location, show_in_folder
-        from .file_items import native_menu, reference_actions, reference_available, reference_folder_action, row_actions
+        from .files.item_commands import native_menu, reference_actions, reference_available, reference_folder_action, row_actions
 
         app = self.app
         try:
@@ -238,7 +238,7 @@ class HubUI(HomeScreen, DocumentsHub):
 
     def recent_row(self, session, summary, *, wrap_name=False, show_source=False, previews=None,
                    featured=False):
-        from .browser_ui import middle_filename, wrapped_filename
+        from .files.browser import middle_filename, wrapped_filename
         from .document_completion import session_target
         from .hub_controls import bind_document_card, card_trailing
 
@@ -361,7 +361,7 @@ class HubUI(HomeScreen, DocumentsHub):
         box = toga.Box(style=Pack(direction=COLUMN, margin_bottom=8))
         box.session_id = session.id
         button = list_button(toga.Button(title, on_press=self.session_opener(session.id), style=Pack(height=BUTTON_HEIGHT, flex=1)))
-        from .browser_ui import middle_filename
+        from .files.browser import middle_filename
         middle_filename(button)
         self.document_button_icons(button, session)
         box.document_button = button

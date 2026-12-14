@@ -23,7 +23,7 @@ from commonUtils.ui.native.adaptive import allocated_width
 from services.folders.labels import encrypted_copy_label
 from .ui.appearance import accessible_name, action_button, list_button, surface
 from .ui.control_icons import button_icons
-from .browser_ui import middle_filename
+from .files.browser import middle_filename
 
 
 def fit_discovery_status(label, frame):
@@ -144,7 +144,7 @@ async def _open_library(request, library, status):
 
 def _library_button(request, library, status, row_font):
     from services.documents.mobile_locations import COPIES, enabled
-    from .local_sources import device_files_label
+    from .files.local_sources import device_files_label
 
     async def open_library(widget=None, **kwargs):
         await _open_library(request, library, status)

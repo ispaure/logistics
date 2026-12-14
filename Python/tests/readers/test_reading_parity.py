@@ -83,7 +83,7 @@ class ReadingParityTests(unittest.TestCase):
     def test_browser_cover_uses_the_same_page_filter_as_readers(self):
         import base64
         from contextlib import contextmanager
-        from mobile.browser_preview import callbacks
+        from mobile.files.browser_preview import callbacks
         image = png_page()
         content = BytesIO()
         with ZipFile(content, 'w') as archive:

@@ -56,7 +56,7 @@ class StorageReaderOpeningTests(unittest.TestCase):
             async def exercise():
                 await app.show_files()
                 with patch.object(ProviderContent, 'open_archive', side_effect=ArchivePasswordError('Password required.')), \
-                        patch('mobile.browser_preview.local_image_bridge', return_value=Decoder()):
+                        patch('mobile.files.browser_preview.local_image_bridge', return_value=Decoder()):
                     self.assertFalse(await open_provider_document(app, provider, comic.name, destination='files'))
                     form = app.routes.body().children[0]
                     self.assertEqual(form.children[1].text, 'Password required.')

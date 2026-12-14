@@ -40,7 +40,7 @@ def library_heading_style(*, font_size=19):
 
 
 def library_folder_button(record, on_press):
-    from .browser_ui import middle_filename
+    from .files.browser import middle_filename
 
     button = toga.Button(record['name'], on_press=on_press,
         style=Pack(height=TOUCH_TARGET, font_size=FILENAME_FONT, font_weight='bold'))

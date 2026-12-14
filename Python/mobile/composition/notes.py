@@ -55,7 +55,7 @@ def notes_host(app):
     from ..ui.action_menu import FeatureCommands, file_command_groups
     from ..ui.appearance import accessible_name, batch_surfaces, list_button
     from ..system.audio_output import for_app
-    from ..browser_ui import (
+    from ..files.browser import (
         FileBrowser, breadcrumb_separator, entry_icon, highlight_entry, middle_filename,
     )
     from ..destination_controls import FolderDestinationPanel
@@ -116,7 +116,7 @@ def notes_host(app):
         )
 
     def file_actions(owner, row):
-        from ..file_items import row_actions
+        from ..files.item_commands import row_actions
         provider = owner.provider
         root = owner.root if provider.private else str((provider.root / owner.root).resolve())
         return row_actions(app, provider, row, anchor=owner.reader_actions_button,
@@ -239,7 +239,7 @@ def hosted_vault_browser(app, provider, root, destination, *, host=None):
 
         class HostedVaultBrowser(VaultBrowser):
             def __init__(self, app, provider, root, destination, *, host):
-                from ..device_name_cache import device_name_listing, supports_device_name_cache
+                from ..files.device_name_cache import device_name_listing, supports_device_name_cache
                 from ..ui.layout_participants import participants
                 listing = None
                 if supports_device_name_cache(provider):
@@ -376,7 +376,7 @@ def _tree_row_factory(app):
 
         from features.notes_library.mobile.tree_rows import NativeTreeRows
         from ..ui.bundled_icons import icon
-        from ..recycled_file_list import RecycledFileList
+        from ..files.recycled_list import RecycledFileList
 
         def row_list(**kwargs):
             result = RecycledFileList(

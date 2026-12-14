@@ -20,7 +20,7 @@ import traceback
 
 import toga
 from toga.style import Pack
-from mobile.browser_ui import FileBrowser
+from mobile.files.browser import FileBrowser
 
 # The locally built Logistics simulator launcher names this delegate explicitly.
 if toga.platform.current_platform == 'iOS':

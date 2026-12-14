@@ -93,8 +93,8 @@ def _retained_ancestry(desired_routes, current_routes, base):
 class FolderPreview:
     """Read-only parent contents, ready before UIKit begins an interactive pop."""
     def __init__(self, app, entry, *, captured=False):
-        from .browser_ui import FileBrowser
-        from .file_browser_view import LocalFileBrowser
+        from .browser import FileBrowser
+        from .browser_view import LocalFileBrowser
         self.app, self.entry = app, entry
         self.provider = entry.browser.search_provider
         live = getattr(entry.view, '_folder_screen', None)
@@ -137,7 +137,7 @@ class FolderPreview:
             if self.sidebar_snapshot is not None:
                 left._impl.native.addSubview(self.sidebar_snapshot)
                 self.sidebar_snapshot.frame = left._impl.native.bounds
-        from .ui.scroll_edges import fill_bottom
+        from ..ui.scroll_edges import fill_bottom
         fill_bottom(self.view, self.browser.native_list, self.browser._tile_scroll)
         self.task = None
         self.cancelled = Event()
@@ -298,7 +298,7 @@ class FolderNavigation:
         routes = self.routes
         if not routes.apple or not type(getattr(routes.app, '_impl', None)).__module__.startswith('toga_iOS.'):
             return
-        from .ui.appearance import apple_color
+        from ..ui.appearance import apple_color
 
         color = apple_color('window')
         adapter = routes.host.adapter
@@ -342,7 +342,7 @@ class FolderNavigation:
                     self.prepare_preview(entry, panel)
                 break
         from commonUtils.ui.native.keyboard import native_value
-        from .ui.appearance import apple_color
+        from ..ui.appearance import apple_color
         color = apple_color('window')
         native_value(controller.view).backgroundColor = color
         coordinator = (native_value(navigation.transitionCoordinator)
@@ -488,7 +488,7 @@ class FolderNavigation:
             mount_live_header()
             self.restore_viewport(destination)
             if routes.host.state.destination == destination:
-                from .browser_ui import schedule_visible_file_browser_refresh
+                from .browser import schedule_visible_file_browser_refresh
                 schedule_visible_file_browser_refresh(routes.app)
             return
         if self.task is not None and not self.task.done():

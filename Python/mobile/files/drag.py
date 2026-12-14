@@ -14,7 +14,7 @@ from uuid import uuid4
 from weakref import ref
 
 from commonUtils.runtime.resources.provider import capabilities
-from .file_operations import FileDestination, FileOperationRequest
+from .operations import FileDestination, FileOperationRequest
 
 
 @dataclass(frozen=True)
