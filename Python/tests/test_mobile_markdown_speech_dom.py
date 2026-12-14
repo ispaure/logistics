@@ -113,7 +113,7 @@ class MarkdownSpeechDOMTests(QtTestCase):
                          'Unresolved note', 'Result caption', 'Result name Count', '😀 Visible result 2'):
             self.assertIn(expected, prepared.text)
         for hidden in ('Frontmatter secret', 'snoopy-died', 'Image secret', 'Collapsed secret',
-                       'Hidden HTML', 'hidden Obsidian', r'\frac', 'hidden query', 'dv.io'):
+                       'Hidden HTML', 'hidden comment', r'\frac', 'hidden query', 'dv.io'):
             self.assertNotIn(hidden, prepared.text)
         start, end = prepared.source_range(*phrase_range(prepared, 'Visible result'))
         self.evaluate(self.highlight.replace('START', str(start)).replace('END', str(end)))
