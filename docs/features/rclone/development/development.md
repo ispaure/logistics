@@ -8,7 +8,7 @@ and sets the lifetime of grants used by browsers, transfer jobs and readers.
 ## Follow credential import and unlock
 
 **Settings → Accounts & connections → Cloud credentials → Import credential ZIP…** (`desktop/settings/accounts.py` hosts `RclonePage`) calls
-`credentials.import_credential_package` through `desktop/page.py:RclonePage`.
+`credentials/packages.py:import_credential_package` through `desktop/page.py:RclonePage`.
 Import validates and copies the encrypted ZIP and selects the imported
 package. Unlock is a separate action that loads credentials for use. The
 desktop tests exercise import without unlocking, identical reimport, and
@@ -26,6 +26,8 @@ python3 dev.py test desktop --exact-file Python/tests/storage/test_credential_im
 | Compare, approve, execute | [Transfers](transfers.md) |
 | Offline encrypted mappings and saves | [LocalCrypt](localcrypt.md) |
 | Online listings and readers | [Remote browsing](remote-browsing.md) |
+
+Under `Python/features/rclone/`, `credentials/` holds credential packages, sessions, retention and their desktop and mobile controls; `remote/` read-only remote access, the native bridge and mobile remote browsing, downloads and recovery; `smb/` Home Server SMB connections; `transfers/` Pull and Push; `localcrypt/` encrypted local copies and storage locations; and `composition/` the application services. `desktop/` keeps the rclone settings page and `mobile/` the remote activity, controller, host hooks and per-client service composition.
 
 Desktop `declaration.py` registers sources, actions and settings.
 `config/config.ini` holds the download-version defaults shown under

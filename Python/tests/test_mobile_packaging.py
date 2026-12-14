@@ -74,11 +74,11 @@ class MobilePackagingTests(unittest.TestCase):
             root = Path(directory)
             payload = prepare.stage(root / 'payload')
             self.assertFalse((payload / 'mobile').exists())
-            self.assertFalse((payload / 'features/rclone/api.py').exists())
+            self.assertFalse((payload / 'features/rclone/config/initialization.py').exists())
             code = '''
 import sys
-from features.rclone.mobile.cloud import CloudClient
-assert CloudClient.__module__ == 'features.rclone.mobile.cloud'
+from features.rclone.remote.mobile.cloud_bridge import CloudClient
+assert CloudClient.__module__ == 'features.rclone.remote.mobile.cloud_bridge'
 state = CloudClient.credential_state
 state.publish('import', dict(package_name='Synthetic.zip', password='synthetic', session_only=True),
               dict(epoch=1, packages=[dict(package_name='Synthetic.zip', saved=False, remotes=['Test'])]))

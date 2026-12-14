@@ -151,7 +151,7 @@ controls for live entries. Ordinary and saved-credential
 references can persist with an optional opened timestamp. Session-only entries
 are RAM-only in ordinary history. Password-protected retained credential ZIPs
 may restore encrypted Open/Recent metadata through
-`features.rclone.mobile.document_lists.CredentialDocumentLists`. Its per-package,
+`features.rclone.remote.mobile.document_lists.CredentialDocumentLists`. Its per-package,
 per-window archive uses the authenticated password in native session memory.
 Unlock restores references before opening contents. Lock retires readers;
 forgetting credentials deletes cached lists across windows. Keep corrupt caches

@@ -40,6 +40,6 @@ def for_credentials(credentials):
 def for_app(app):
     scope = getattr(app, '_protection', None)
     if scope is None:
-        from features.rclone.mobile.cloud import CloudClient
+        from features.rclone.remote.mobile.cloud_bridge import CloudClient
         app._protection = scope = for_credentials(CloudClient.credential_state).window()
     return scope

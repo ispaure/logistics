@@ -28,7 +28,7 @@ def source_category(source):
 
 def remote_entries(source, local_folders):
     if source.feature_name == 'rclone':
-        from features.rclone.desktop_smb import is_server_context
+        from features.rclone.smb.desktop_servers import is_server_context
         from services.folders.managed_folders import FolderEntry
         context = source.source.context
         if isinstance(context, Path) and is_server_context(context):

@@ -20,12 +20,12 @@ from concurrent.futures import ThreadPoolExecutor
 import unittest
 from unittest.mock import Mock
 
-from features.rclone.mobile.credential_retention import NativeCredentialRetention, NativeCredentialForget
-from features.rclone.mobile.credential_packages import CredentialPackages
+from features.rclone.credentials.mobile.retention import NativeCredentialRetention, NativeCredentialForget
+from features.rclone.credentials.mobile.packages import CredentialPackages
 from features.rclone.mobile.service import native_service
-from features.rclone.mobile.cloud import CloudClient
-from features.rclone.mobile.credential_loading import NativeCredentialLoad
-from features.rclone.credential_loading import CredentialBusyError
+from features.rclone.remote.mobile.cloud_bridge import CloudClient
+from features.rclone.credentials.mobile.loading import NativeCredentialLoad
+from features.rclone.credentials.loading import CredentialBusyError
 from test_native_credential_service import Client, Package
 
 
@@ -126,7 +126,7 @@ class RetentionTests(unittest.TestCase):
 
     def test_clear_attempts_vault_erasure_even_when_native_lock_observer_fails(self):
         client = object.__new__(CloudClient)
-        from features.rclone.mobile.credential_state import NativeCredentialState
+        from features.rclone.credentials.mobile.state import NativeCredentialState
         client.credential_state = NativeCredentialState()
         class Observer:
             def credentials_changed(self):

@@ -78,7 +78,7 @@ class ReaderHost:
                            dict(path=key, directory=False, size=0))
                 self.app.cloud_controller().show_remote_item_password(row)
                 return
-            from features.rclone.remote_policy import LOCAL_COPY_MESSAGE
+            from features.rclone.remote.policy import LOCAL_COPY_MESSAGE
             await prompt_message(self.main_window, 'Remote preview unavailable',
                 str(error)[:200] + '\n\n' + LOCAL_COPY_MESSAGE)
         else:

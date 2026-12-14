@@ -23,7 +23,7 @@ import config
 from commonUtils.runtime.diagnostics import Severity, log
 from commonUtils.runtime.platform import OS, get_os
 
-from features.rclone import executable
+from features.rclone.remote import executable
 from features.rclone.config import rclone_conf
 from .bindings import MountBinding, MountBindings
 

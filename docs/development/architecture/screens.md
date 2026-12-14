@@ -110,12 +110,12 @@ open lives in `ui_toolkit/qt/`.
 | --- | --- | --- | --- |
 | Archive password | `ui_toolkit/qt/documents/archive_password.py:ValidatedPasswordDialog` | ui-toolkit | Opening a protected archive, comic or book |
 | Hunk review | `ui_toolkit/qt/code_editors/hunk_review.py:HunkReview` | ui-toolkit | IDE, Text Editor and Git change markers |
-| Remote browser | `features/rclone/desktop/remote_browser.py:RemoteBrowserView` | rclone | Workspaces → Cloud → Browse |
+| Remote browser | `features/rclone/remote/desktop/browser.py:RemoteBrowserView` | rclone | Workspaces → Cloud → Browse |
 | Encrypted copy browser | `features/rclone/localcrypt/desktop/views.py:CryptBrowserView` | rclone | Workspaces → LocalCrypt source |
 | Review changes (Pull) | `features/rclone/transfers/desktop/review.py:ReviewDialog` | rclone | Workspaces → Cloud → Pull |
 | Push | `features/rclone/transfers/desktop/push_dialog.py:RclonePushDialog` | rclone | Workspaces → Cloud → Push |
-| Unlock credentials | `features/rclone/desktop/credential_unlock.py:CredentialUnlockDialog` | rclone | Workspaces or Settings → Cloud credentials |
-| SMB server | `features/rclone/desktop/smb_connection.py:ServerConnectionDialog` | rclone | Settings → Servers → Add Server… |
+| Unlock credentials | `features/rclone/credentials/desktop/unlock.py:CredentialUnlockDialog` | rclone | Workspaces or Settings → Cloud credentials |
+| SMB server | `features/rclone/smb/desktop/connection.py:ServerConnectionDialog` | rclone | Settings → Servers → Add Server… |
 | Comic library | `features/comics/desktop/library.py:ComicLibraryWindow` | comics | Workspaces → Actions |
 | Comic metadata | `features/comics/metadata/desktop/editor.py:MetadataEditor` | comics | Comic reader and File Browser |
 | Encrypt comics | `features/comics/archive/desktop/encryption.py:EncryptComicsDialog` | comics | File Browser selection |
@@ -224,10 +224,10 @@ session, folder or feature id added at run time.
 | `notes-settings`, `notes-settings-folder` | `features/notes_library/mobile/settings_form.py:show_library_settings` | notes_library | Notes → Library settings → Choose folder |
 | `chat-actions` | `features/lm/mobile/chat_screen.py:show_chat_actions` | lm | Chat → Conversation |
 | `chat-settings` | `features/lm/mobile/chat_settings.py:show_chat_configuration` | lm | Chat or Settings → Chat settings |
-| `remote-browser`, `remote-actions`, `remote-item` | `features/rclone/mobile/cloud_ui.py:CloudUI` | rclone | Workspaces → a cloud remote; its actions; a protected item |
-| `connections`, `import-credentials`, `import-credentials-password`, `import-credentials-history` | `features/rclone/mobile/cloud_ui.py:CloudUI` | rclone | Settings → rclone → connections and credential ZIP import |
-| `choose-credential`, `credential-package`, `unlock-credential` | `features/rclone/mobile/credentials_ui.py:CredentialWorkflow` | rclone | Unlock a connection or credential ZIP |
-| `smb-connection`, `smb-connections`, `smb-share` | `features/rclone/mobile/smb_connection.py:SMBSettings` | rclone | Settings → SMB shares |
+| `remote-browser`, `remote-actions`, `remote-item` | `features/rclone/remote/mobile/browser_view.py:CloudUI` | rclone | Workspaces → a cloud remote; its actions; a protected item |
+| `connections`, `import-credentials`, `import-credentials-password`, `import-credentials-history` | `features/rclone/remote/mobile/browser_view.py:CloudUI` | rclone | Settings → rclone → connections and credential ZIP import |
+| `choose-credential`, `credential-package`, `unlock-credential` | `features/rclone/credentials/mobile/presentation.py:CredentialWorkflow` | rclone | Unlock a connection or credential ZIP |
+| `smb-connection`, `smb-connections`, `smb-share` | `features/rclone/smb/mobile/connection.py:SMBSettings` | rclone | Settings → SMB shares |
 | `transfers`, `transfer-detail`, `transfer-copy` | `features/rclone/transfers/mobile/transfers_screen.py:show_transfers`, `features/rclone/transfers/mobile/transfers_screen.py:choose_transfer_copy` | rclone | Workspaces → Open transfers; a transfer; Choose local copy |
 | `transfer-review`, `local-push`, `transfer-settings` | `features/rclone/transfers/mobile/review_ui.py:TransferReviewUI` | rclone | Review changes; Push to server; Transfer settings |
 | `settings-category` | `mobile/settings/navigation.py:SettingsNavigation` | mobile-host | A Settings category on a narrow screen |
@@ -257,7 +257,7 @@ session, folder or feature id added at run time.
 | PDF page bar | `features/pdf/reader/mobile/page_bar.py:PDFPageBar` | pdf | PDF reader |
 | Books library catalogue | `features/books/mobile/library/catalog_panel.py:LibraryCatalogPanel` | books | Documents → Libraries → Books & Comics |
 | Transfer review dialog | `features/rclone/transfers/mobile/review_ui.py:TransferReviewDialog` | rclone | Review changes |
-| Keep credentials | `features/rclone/mobile/credential_dialog.py:CredentialStorageDialog` | rclone | Importing a credential ZIP |
+| Keep credentials | `features/rclone/credentials/mobile/dialog.py:CredentialStorageDialog` | rclone | Importing a credential ZIP |
 | Destination picker | `mobile/documents/pickers/destination_form.py:DestinationForm`, `mobile/documents/pickers/destination_controls.py:FolderDestinationPanel` | mobile-host | New document, Save As and Move… |
 | Menus | `mobile/ui/action_menu.py:ActionMenu` | mobile-host | Overflow and item menus |
 | Alerts and choices | `services/mobile_prompts.py:ChoicePrompt` | document-services | Confirmations in every screen |

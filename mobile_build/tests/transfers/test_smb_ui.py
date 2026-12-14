@@ -19,7 +19,7 @@ import unittest
 from unittest.mock import AsyncMock, patch
 
 from mobile.app.application import LogisticsMobile
-from features.rclone.mobile.cloud import CloudClient
+from features.rclone.remote.mobile.cloud_bridge import CloudClient
 
 
 class SMBConnectionTests(unittest.TestCase):
@@ -68,7 +68,7 @@ class SMBConnectionTests(unittest.TestCase):
                 self.assertEqual(client.servers['NAS'][2], 'nas password')
                 self.assertFalse(app.cloud_busy)
                 self.assertTrue(app.smb_connect.enabled)
-                from features.rclone.mobile.smb_connection import smb_share_rows
+                from features.rclone.smb.mobile.connection import smb_share_rows
                 app.show_smb_connections()
                 self.assertEqual(app.routes.screens['settings'][-1][0], 'smb-connections')
                 self.assertEqual(smb_share_rows(app.cloud_controller()),

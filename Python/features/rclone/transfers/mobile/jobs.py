@@ -23,7 +23,7 @@ from .records import CopyRecords
 from .records import MAX_RECORD_BYTES as MAX_RECORD_BYTES  # Legacy public constant.
 from .planning import CopyPlanner, resolved_job
 from .transport import sync_copy
-from features.rclone.mobile.bridge_protocol import crypt_path
+from features.rclone.remote.mobile.bridge_protocol import crypt_path
 from features.rclone.localcrypt.path_batches import native_path_entries
 
 

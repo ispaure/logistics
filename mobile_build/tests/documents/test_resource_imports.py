@@ -279,7 +279,7 @@ class ResourceImportTests(unittest.TestCase):
                 app.show_cloud()
                 path = seed_download(app.downloads, 'same.md', b'original')
                 app.refresh_downloads(path)
-                with patch('features.rclone.mobile.downloads.collection_path', side_effect=OSError('SD card unavailable')):
+                with patch('features.rclone.remote.mobile.offline_copies.collection_path', side_effect=OSError('SD card unavailable')):
                     app.loop.run_until_complete(app.open_download())
                 owner = app.private_sessions.active
                 self.assertEqual(owner.crypt_text.value, 'original')

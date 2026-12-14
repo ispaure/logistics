@@ -22,7 +22,7 @@ from tempfile import TemporaryDirectory
 import unittest
 
 from commonUtils.runtime.resources.local import LocalFiles
-from features.rclone import session
+from features.rclone.credentials import application_session as session
 from features.video.playback.content import VideoContent
 from features.video.playback.session import PlaybackSettings
 from features.video.playback.progress import VideoProgress

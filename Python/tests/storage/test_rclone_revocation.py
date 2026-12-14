@@ -28,7 +28,7 @@ from commonUtils.runtime.operations import OperationCancelled
 from commonUtils.runtime.resources.lifetime import WorkerCancellation
 from commonUtils.tests.qt_test_case import QtTestCase
 from commonUtils.ui import pyside as qt
-from features.rclone import credentials, session
+from features.rclone.credentials import packages as credentials, application_session as session
 from features.rclone.localcrypt.backend import CryptResources
 from features.rclone.localcrypt.read_cache import PrivateReadCache
 from features.rclone.localcrypt.transport import CryptCommand

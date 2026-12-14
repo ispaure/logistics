@@ -331,7 +331,7 @@ class ReadingHistoryLocationTests(unittest.TestCase):
 
     def setUp(self):
         from types import SimpleNamespace
-        from features.rclone import session
+        from features.rclone.credentials import application_session as session
         directory = TemporaryDirectory()
         self.addCleanup(directory.cleanup)
         self.base = Path(directory.name).resolve()

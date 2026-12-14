@@ -61,8 +61,8 @@ class CredentialUnlockTests(QtTestCase):
              patch('features.rclone.localcrypt.desktop.views.CryptBrowserView') as window:
             self.assertIsNone(open_browser(item))
             window.assert_not_called()
-        with patch('features.rclone.session.credentials', return_value=None), \
+        with patch('features.rclone.credentials.application_session.credentials', return_value=None), \
              patch('ui_toolkit.qt.documents.archive_password.ask_validated_password', return_value=None), \
-             patch('features.rclone.session.remember') as remember:
+             patch('features.rclone.credentials.application_session.remember') as remember:
             self.assertFalse(ensure_session(item.context, package=item.package))
             remember.assert_not_called()

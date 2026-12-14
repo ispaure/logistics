@@ -19,8 +19,8 @@ from unittest.mock import Mock
 
 from commonUtils.tests.qt_test_case import QtTestCase
 from commonUtils.ui import pyside as qt
-from features.rclone import session
-from features.rclone.document_protection import DesktopDocumentProtection
+from features.rclone.credentials import application_session as session
+from features.rclone.credentials.document_protection import DesktopDocumentProtection
 from ui_toolkit.qt.documents.protection.private_views import protect_private_view
 
 
@@ -112,7 +112,7 @@ class StorageTransitionTests(QtTestCase):
         import time
         from unittest.mock import patch
         from commonUtils.runtime.resources.local import LocalFiles
-        from features.rclone import executable
+        from features.rclone.remote import executable
         from tests.local_crypt_fixture import crypt_fixture
         from ui_toolkit.qt.documents.markdown.window import MarkdownStorage, PrivateMarkdownWindow
         binary = executable.get_rclone_path()

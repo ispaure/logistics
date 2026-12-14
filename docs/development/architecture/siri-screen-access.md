@@ -77,7 +77,7 @@ separate playback surface that uses a generic title for protected speech.
 ## macOS
 
 The Qt desktop host can query loaded session-only contexts through
-`features.rclone.session.paths()`. `services.desktop_video_access.session_contexts()`
+`features.rclone.credentials.application_session.paths()`. `services.desktop_video_access.session_contexts()`
 uses that registry for output policy. It does not subscribe the desktop window
 tree to the mobile protection scope. A future supported Siri integration would
 need desktop publication and window-lifetime wiring, including retained content.

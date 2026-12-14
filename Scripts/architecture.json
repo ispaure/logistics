@@ -46,27 +46,27 @@
       "desktop.browser.export"
     ],
     [
-      "Python/features/rclone/desktop/remote_browser.py",
+      "Python/features/rclone/remote/desktop/browser.py",
       "desktop.browser.file_browser"
     ],
     [
-      "Python/features/rclone/desktop/remote_browser.py",
+      "Python/features/rclone/remote/desktop/browser.py",
       "desktop.browser.location_context"
     ],
     [
-      "Python/features/rclone/desktop/remote_browser.py",
+      "Python/features/rclone/remote/desktop/browser.py",
       "desktop.browser.export"
     ],
     [
-      "Python/features/rclone/desktop/remote_browser.py",
+      "Python/features/rclone/remote/desktop/browser.py",
       "desktop.browser.drop_targets"
     ],
     [
-      "Python/features/rclone/desktop/remote_uploads.py",
+      "Python/features/rclone/remote/desktop/uploads.py",
       "desktop.browser.transfer_view"
     ],
     [
-      "Python/features/rclone/desktop/workspace_unlock.py",
+      "Python/features/rclone/credentials/desktop/workspace_unlock.py",
       "desktop.browser.file_browser"
     ],
     [
@@ -283,16 +283,16 @@
     "features.lm.generation.streaming",
     "features.pdf.search.text_search",
     "features.pdf.search.controller",
-    "features.rclone.credential_loading",
-    "features.rclone.diagnostics",
+    "features.rclone.credentials.loading",
+    "features.rclone.credentials.diagnostics",
     "features.rclone.localcrypt.mapping",
     "features.rclone.localcrypt.read_cache",
     "features.rclone.localcrypt.transport",
     "features.rclone.localcrypt.mobile.copies",
     "features.rclone.mobile.activity",
-    "features.rclone.mobile.credential_catalog",
-    "features.rclone.mobile.credential_workflow",
-    "features.rclone.mobile.bridge_protocol",
+    "features.rclone.credentials.mobile.catalog",
+    "features.rclone.credentials.mobile.workflow",
+    "features.rclone.remote.mobile.bridge_protocol",
     "features.rclone.transfers.launch",
     "features.rclone.transfers.presentation",
     "features.rclone.transfers.remote_download",
@@ -303,8 +303,8 @@
     "features.rclone.transfers.mobile.records",
     "features.rclone.transfers.mobile.transport",
     "features.rclone.transfers.mobile.execution",
-    "features.rclone.remote_access",
-    "features.rclone.service",
+    "features.rclone.remote.access",
+    "features.rclone.composition.service",
     "features.rclone.transfers.local_policy",
     "features.rclone.transfers.scope",
     "features.rclone.transfers.transfer_options",

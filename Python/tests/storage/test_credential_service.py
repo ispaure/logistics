@@ -21,10 +21,10 @@ import unittest
 from unittest.mock import patch
 
 from commonUtils.runtime.operations import OperationCancelled
-from features.rclone import session
-from features.rclone.credential_loading import CredentialContext
-from features.rclone.desktop_credentials import DesktopCredentialLoad, DesktopCredentials
-from features.rclone.service import CredentialService
+from features.rclone.credentials import application_session as session
+from features.rclone.credentials.loading import CredentialContext
+from features.rclone.credentials.desktop_publication import DesktopCredentialLoad, DesktopCredentials
+from features.rclone.composition.service import CredentialService
 
 
 class CredentialServiceTests(unittest.TestCase):
@@ -124,7 +124,7 @@ class CredentialServiceTests(unittest.TestCase):
         self.assertEqual(session.names(self.key), ['Files'])
 
     def test_lock_retains_zip_shortcut_but_explicit_forget_erases_it(self):
-        from features.rclone import desktop_catalog
+        from features.rclone.remote import desktop_catalog
         package = self.root / 'Account.zip'
         session.remember(self.key, {'Files': {'type': 'local'}}, package_path=package)
         desktop_catalog.remember(self.key, package, ['Files'])
@@ -204,7 +204,7 @@ class CredentialServiceTests(unittest.TestCase):
                 self.assertEqual(list(session.credentials(self.key)), ['Old'])
 
     def test_inflight_publication_refuses_other_loads_without_waiting(self):
-        from features.rclone.credential_loading import CredentialBusyError
+        from features.rclone.credentials.loading import CredentialBusyError
         started, release = Event(), Event()
         prepared, _ = self.prepare()
         remember = session.remember

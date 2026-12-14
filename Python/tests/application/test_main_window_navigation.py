@@ -456,7 +456,7 @@ class MainWindowNavigationTests(MainWindowFixture, QtTestCase):
         from pathlib import Path
         from tempfile import TemporaryDirectory
         from features import rclone
-        from features.rclone import credentials
+        from features.rclone.credentials import packages as credentials
         from desktop.pages.workspaces import sources as folder_sources
         with TemporaryDirectory() as tmp:
             root = Path(tmp)

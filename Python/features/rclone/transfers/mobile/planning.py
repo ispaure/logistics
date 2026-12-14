@@ -13,7 +13,7 @@ from uuid import uuid4
 from services.documents.collection_drive import collection_path
 from features.rclone.transfers.scope import pull_name, push_scope
 from .models import CopyMapping, MAX_COPIES
-from features.rclone.mobile.bridge_protocol import mirror_info
+from features.rclone.remote.mobile.bridge_protocol import mirror_info
 
 
 def resolved_job(client, job):

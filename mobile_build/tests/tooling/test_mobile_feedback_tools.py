@@ -29,7 +29,7 @@ class MobileFeedbackToolsTests(unittest.TestCase):
         from types import SimpleNamespace
         import toga
         from commonUtils.testing.event_loop import close_loop
-        from features.rclone.mobile.cloud_ui import CloudUI
+        from features.rclone.remote.mobile.browser_view import CloudUI
         from mobile.app.application import LogisticsMobile
         from mobile_build.native_tests.tests.logisticsmobile import comic_guidance_probe as probe
 

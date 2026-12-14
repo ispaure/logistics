@@ -14,7 +14,7 @@ from pathlib import Path
 from uuid import uuid4
 from commonUtils.filesystem.snapshots import verified_file_snapshot
 from commonUtils.persistence.publication import mutation_lock
-from features.rclone.mobile.cloud import download_name
+from features.rclone.remote.mobile.cloud_bridge import download_name
 from services.documents.mobile_reading import DocumentReadCapabilities
 
 
@@ -29,7 +29,7 @@ class LocalCryptCopies:
         return getattr(self.client, 'session_privacy', None)
 
     def privacy_gate_for(self, key):
-        from features.rclone.mobile.session_privacy import remote_privacy_gate
+        from features.rclone.credentials.mobile.session_privacy import remote_privacy_gate
         if getattr(self.client, 'credential_state', None) is None:
             return remote_privacy_gate(self.client, None)  # Single-account compatibility clients.
         record = self.record(key)
@@ -109,7 +109,7 @@ class LocalCryptCopies:
         return ProviderDocuments(provider), provider.name
 
     def capture_access(self, key):
-        from features.rclone.service import CredentialGrant
+        from features.rclone.composition.service import CredentialGrant
         client, generation = self.client, getattr(self.client, 'generation', None)
         return CredentialGrant(key, lambda: self.client is not client or getattr(client, 'generation', None) != generation).check
 

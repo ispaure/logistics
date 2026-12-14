@@ -19,8 +19,8 @@ from tempfile import TemporaryDirectory
 from unittest.mock import patch
 from features.rclone.localcrypt import backend as local_crypt
 from features.rclone.localcrypt import mapping as copy_mapping
-from features.rclone import actions
-from features.rclone import session
+from features.rclone.transfers import actions
+from features.rclone.credentials import application_session as session
 from tests.local_crypt_fixture import crypt_fixture
 
 

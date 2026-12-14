@@ -103,7 +103,7 @@ def direct_replacements(root, stop, block, expected, *, workers, durable):
 
 async def rclone_replacements(root, cache, stop, block, expected):
     from commonUtils.runtime.resources.documents import LocalDocuments
-    from features.rclone.mobile.cloud import CloudClient
+    from features.rclone.remote.mobile.cloud_bridge import CloudClient
 
     client = CloudClient()
     root = root.resolve(strict=True)

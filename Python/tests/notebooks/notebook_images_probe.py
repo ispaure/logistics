@@ -27,7 +27,7 @@ from features.notebooks.ink.commands import Editor
 from features.notebooks.documents.storage import NotebookDocument
 from features.notebooks.documents.recovery import Repository
 from features.notebooks.desktop.workspace import NotebookWorkspace
-from features.rclone import executable
+from features.rclone.remote import executable
 from logistics_build.build_retention import scratch
 from services.documents.storage import DocumentResource
 from tests.local_crypt_fixture import crypt_fixture

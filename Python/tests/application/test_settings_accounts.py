@@ -42,7 +42,7 @@ class AccountsTests(unittest.TestCase):
     def test_servers_list_reflects_records_and_actions(self):
         connected = Mock(connected=True, encrypted=b'x'); connected.name = 'NAS'
         saved = Mock(connected=False, encrypted=b'x'); saved.name = 'Mac'
-        with patch('features.rclone.desktop_smb.records', return_value=[saved, connected]):
+        with patch('features.rclone.smb.desktop_servers.records', return_value=[saved, connected]):
             panel = ServersPanel(); self.addCleanup(panel.deleteLater)
             self.assertEqual(panel.list.topLevelItemCount(), 2)
             self.assertTrue(panel.empty.isHidden())
@@ -50,7 +50,7 @@ class AccountsTests(unittest.TestCase):
             self.assertTrue(panel.connect_button.isEnabled())
             self.assertFalse(panel.lock_button.isEnabled())
             self.assertEqual(panel.list.topLevelItem(0).text(1), 'Not connected · credentials saved')
-        with patch('features.rclone.desktop_smb.records', return_value=[]):
+        with patch('features.rclone.smb.desktop_servers.records', return_value=[]):
             panel.refresh()
             self.assertFalse(panel.empty.isHidden())
             self.assertFalse(panel.forget_button.isEnabled())

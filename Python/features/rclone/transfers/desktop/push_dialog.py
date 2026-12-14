@@ -18,7 +18,7 @@ from commonUtils import ui
 from commonUtils.ui import pyside
 from commonUtils.ui.settings.forms import settings_form
 
-from features.rclone import actions
+from features.rclone.transfers import actions
 from services.folders.managed_folders import FolderEntry
 
 

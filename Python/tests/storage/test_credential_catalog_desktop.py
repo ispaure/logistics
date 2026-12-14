@@ -21,11 +21,12 @@ from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import patch
 
-from features.rclone import desktop_catalog, session
+from features.rclone.remote import desktop_catalog
+from features.rclone.credentials import application_session as session
 from features.rclone.config import rclone_conf
-from features.rclone.desktop_credentials import DesktopCredentialLoad
-from features.rclone.desktop_service import service
-from features.rclone.credential_loading import CredentialContext
+from features.rclone.credentials.desktop_publication import DesktopCredentialLoad
+from features.rclone.composition.desktop_service import service
+from features.rclone.credentials.loading import CredentialContext
 
 
 class DesktopCredentialCatalogTests(unittest.TestCase):
@@ -65,10 +66,11 @@ class DesktopCredentialCatalogTests(unittest.TestCase):
 from pathlib import Path
 import sys
 from unittest.mock import patch
-from features.rclone import desktop_catalog, session
+from features.rclone.remote import desktop_catalog
+from features.rclone.credentials import application_session as session
 from features.rclone.config import rclone_conf
-from features.rclone.desktop.workspace_unlock import unlock_target
-from features.rclone.desktop.remote_browser import RemoteLocation
+from features.rclone.credentials.desktop.workspace_unlock import unlock_target
+from features.rclone.remote.desktop.browser import RemoteLocation
 context, package = map(Path, sys.argv[1:])
 with patch.object(rclone_conf, 'get_rclone_config_dir', return_value=context.parent):
     assert desktop_catalog.contexts() == [context]

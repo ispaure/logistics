@@ -84,7 +84,7 @@ def open_reader_choice(choice, parent, kind, *, password=None):
                         transferred = True
                 else:
                     if getattr(choice.provider, 'remote_storage', False):
-                        from features.rclone.remote_policy import LOCAL_COPY_MESSAGE
+                        from features.rclone.remote.policy import LOCAL_COPY_MESSAGE
                         error = error + '\n\n' + LOCAL_COPY_MESSAGE
                     show_error(parent, 'Open', error)
                 return

@@ -17,9 +17,9 @@ from typing import Callable
 
 from commonUtils.persistence import atomic_write_bytes
 from commonUtils.persistence.locking import file_lock
-from features.rclone.mobile.download_recovery import SavedTransferCipher, download_origins, mobile_queue
+from features.rclone.remote.mobile.download_recovery import SavedTransferCipher, download_origins, mobile_queue
 from features.rclone.mobile.service import native_service
-from features.rclone.remote_access import NativeRemoteLocation
+from features.rclone.remote.access import NativeRemoteLocation
 from features.rclone.transfers.download_recovery import RestartRequired
 
 

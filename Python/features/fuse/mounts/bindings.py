@@ -17,7 +17,7 @@ from pathlib import Path
 from threading import RLock
 
 from commonUtils.runtime.streams import file_sha256
-from features.rclone import session
+from features.rclone.credentials import application_session as session
 
 
 def _path(path):

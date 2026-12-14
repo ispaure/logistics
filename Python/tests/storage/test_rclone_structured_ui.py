@@ -24,7 +24,7 @@ from commonUtils.ui import pyside as qt
 from commonUtils.ui.tasks.process_progress import ProcessProgressWindow
 from commonUtils.ui.tasks.process_runner import ProcessRunner
 from features.rclone.transfers.progress import RcloneProgressParser
-from features.rclone.executable import get_rclone_path
+from features.rclone.remote.executable import get_rclone_path
 
 
 class StructuredParserTests(QtTestCase):

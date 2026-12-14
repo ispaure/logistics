@@ -24,8 +24,8 @@ from commonUtils.integrations.wrappers.cmdShellWrapper.process import ProcessSup
 from commonUtils.persistence.publication import rename_exclusive
 from commonUtils.runtime.platform.capabilities import Capability, require_capability
 from commonUtils.runtime.operations import check_cancelled
-from features.rclone import session
-from features.rclone.remote_resources import remote_failure
+from features.rclone.credentials import application_session as session
+from features.rclone.remote.resources import remote_failure
 
 
 def _copy(arguments, environment, check, progress, *, smb=False, observe=None):

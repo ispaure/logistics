@@ -301,7 +301,7 @@ class MountIdentityTests(unittest.TestCase):
 
     def test_same_session_values_do_not_reactivate_an_old_generation(self):
         from features.fuse.mounts.bindings import MountBinding
-        from features.rclone import session
+        from features.rclone.credentials import application_session as session
         with TemporaryDirectory() as directory:
             context = Path(directory) / 'account.session'
             values = {'A': {'type': 'local'}}

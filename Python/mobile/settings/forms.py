@@ -295,7 +295,7 @@ def switch_row(app, title, switch, explanation):
 class CredentialStorageContent(toga.Box):
     """Whole-card credential choices with a separate, always visible Cancel."""
     def __init__(self, package, saved, finish):
-        from features.rclone.credential_storage import (
+        from features.rclone.credentials.retention import (
             SESSION_TITLE, SESSION_DESCRIPTION, PERSISTENT_TITLE,
             PERSISTENT_DESCRIPTION, SAVED_COPY_NOTE, SHARED_NOTE,
         )

@@ -10,7 +10,7 @@ __email__ = "marcandre.voyer@gmail.com"
 __status__ = "Production"
 
 from commonUtils.ui import pyside as qt
-from features.rclone import actions
+from features.rclone.transfers import actions
 
 
 def pull_new_copy(remote, config_path):

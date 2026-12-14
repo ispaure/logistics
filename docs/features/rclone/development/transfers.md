@@ -1,6 +1,6 @@
 # Transfer planning, review and execution
 
-Desktop **Workspaces → Cloud → Pull** follows `declaration.py:_get_actions` through `actions.py` to `transfers/workflow.py:sync_transfer`. Mobile starts in `transfers/mobile/review_ui.py`.
+Desktop **Workspaces → Cloud → Pull** follows `declaration.py:_get_actions` through `transfers/actions.py` to `transfers/workflow.py:sync_transfer`. Mobile starts in `transfers/mobile/review_ui.py`.
 
 ## Follow a transfer
 
@@ -59,7 +59,7 @@ recovery journal continues to own resumable work.
 ## Download selected items
 
 Desktop **Download locally…** runs `transfers/remote_download.py` under the browser's
-credential grant. Mobile starts in `mobile/remote_downloads.py` and uses the
+credential grant. Mobile starts in `remote/mobile/downloads.py` and uses the
 existing Transfers execution, cancellation and progress controls. Small files,
 directories and explicitly approved full restarts use the staged CLI or native
 rclone copy. Folder downloads include empty directories. Completion refreshes
@@ -193,7 +193,7 @@ Old `transfers.sync._watch_transfer` and `transfers.progress.add_removal_statist
 
 ## Python–Go boundary
 
-`mobile/bridge_protocol.py` validates wire envelopes, sizes and outcomes.
+`remote/mobile/bridge_protocol.py` validates wire envelopes, sizes and outcomes.
 `CloudClient` frees the native buffer after decoding and before returning or
 publishing the result. Go `protocol.go` handles admission, `requests.go`
 dispatches and `operation_scope.go` owns cancellation and publication.

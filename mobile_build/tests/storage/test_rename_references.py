@@ -369,7 +369,7 @@ class MobileRenameReferenceTests(unittest.TestCase):
 
     @unittest.skipUnless(os.environ.get('LOGISTICS_MOBILE_BRIDGE'), 'Host native bridge required')
     def test_native_localcrypt_browser_and_notes_rename_encrypted_references(self):
-        from features.rclone.mobile.cloud import CloudClient
+        from features.rclone.remote.mobile.cloud_bridge import CloudClient
         from features.rclone.localcrypt.mobile.resources import encrypted_storage
         fixture = json.loads(Path('mobile_build/native_tests/tests/logisticsmobile/localcrypt_fixture.json').read_text())
         self.app.show_cloud(present=False)

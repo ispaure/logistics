@@ -344,7 +344,7 @@ class RcloneTransferProbe(LogisticsMobile):
     async def selected_downloads(self, report, evidence):
         from commonUtils.runtime.operations import check_cancelled
         from commonUtils.runtime.resources.documents import LocalDocuments
-        from features.rclone.mobile import remote_downloads
+        from features.rclone.remote.mobile import downloads as remote_downloads
         from services.documents.collection_drive import collection_path
         from services.documents.phone_storage_paths import enabled, phone_path
         from mobile.files.local_sources import device_files_label
@@ -404,7 +404,7 @@ class RcloneTransferProbe(LogisticsMobile):
         assert await self.show_files(location=(browser_storage, parent.name))
         browser = self.file_browser
 
-        from features.rclone.mobile import folder_recovery
+        from features.rclone.remote.mobile import folder_recovery
         copy_file = remote_downloads.sync_copy
         copy_folder = folder_recovery.run_folder_download
         for dark in (False, True):

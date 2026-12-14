@@ -67,8 +67,8 @@ class RenameReferenceTests(RenameCase):
         from commonUtils.runtime.resources.provider import capabilities
         from commonUtils.runtime.resources.mutations import rename_resource
         from commonUtils.ui.resources.browser import ResourceBrowser
-        from features.rclone.remote_resources import RemoteResources
-        from features.rclone.mobile.remote_resources import NativeRemoteResources
+        from features.rclone.remote.resources import RemoteResources
+        from features.rclone.remote.mobile.resources import NativeRemoteResources
         for provider_type in (RemoteResources, NativeRemoteResources):
             provider = object.__new__(provider_type)
             provider.root = Path('/synthetic-remote')

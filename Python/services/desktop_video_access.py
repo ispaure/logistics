@@ -11,7 +11,7 @@ __status__ = "Production"
 
 
 def session_contexts():
-    from features.rclone import session
+    from features.rclone.credentials import application_session as session
     return tuple(sorted((path for path in session.paths() if path.suffix == '.session'), key=str))
 
 
@@ -22,8 +22,8 @@ def require_external(content):
 
 
 def process_authorization():
-    from features.rclone import session
-    from features.rclone.desktop_credentials import SessionResumeProof
+    from features.rclone.credentials import application_session as session
+    from features.rclone.credentials.desktop_publication import SessionResumeProof
     contexts = session_contexts()
     if not contexts:
         return None, ()

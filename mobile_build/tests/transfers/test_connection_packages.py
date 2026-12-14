@@ -22,7 +22,7 @@ import toga
 from unittest.mock import AsyncMock, Mock, patch
 
 from mobile.app.application import LogisticsMobile
-from features.rclone.mobile.credential_dialog import CredentialStorageDialog
+from features.rclone.credentials.mobile.dialog import CredentialStorageDialog
 from mobile_build.tests.transfers.test_credential_packages import CacheClient, PACKAGE
 
 

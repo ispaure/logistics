@@ -37,7 +37,7 @@ class DesktopVideoPrivacyTests(QtTestCase):
         window = qt.QMainWindow()
         window.setCentralWidget(qt.QWidget())
         window.setWindowTitle("private.mp4")
-        from features.rclone.desktop_credentials import SessionResumeProof
+        from features.rclone.credentials.desktop_publication import SessionResumeProof
         proof = SessionResumeProof(package)
         window.content = SimpleNamespace(provider=SimpleNamespace(
             document_protection=SimpleNamespace(resume_authorization=lambda: proof)), check_access=Mock())

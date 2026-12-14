@@ -339,15 +339,15 @@ class LandingRenderingTests(QtTestCase):
     def test_landing_retires_private_favourite_labels_on_credential_lock(self):
         from pathlib import Path
         from types import SimpleNamespace
-        from features.rclone.credential_sessions import CredentialSessions
+        from features.rclone.credentials.sessions import CredentialSessions
         from services.documents.credential_state import DesktopCredentialCipher
         from desktop.shell.landing import LandingPage
         from services.documents.catalog import DocumentCatalog
         sessions = CredentialSessions()
         context = Path('/fixture/landing.session')
-        with self.temporary_directory() as directory, patch('features.rclone.session.registry', sessions), \
-                patch('features.rclone.session.paths', sessions.paths), \
-                patch('features.rclone.session.on_forget', sessions.on_forget), \
+        with self.temporary_directory() as directory, patch('features.rclone.credentials.application_session.registry', sessions), \
+                patch('features.rclone.credentials.application_session.paths', sessions.paths), \
+                patch('features.rclone.credentials.application_session.on_forget', sessions.on_forget), \
                 patch('desktop.documents.catalog.cache_directory', return_value=Path(directory)):
             sessions.remember(context, {}, state_password='secret', state_identity='c' * 64)
             cipher = DesktopCredentialCipher(SimpleNamespace(context=context))

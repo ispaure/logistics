@@ -73,7 +73,7 @@ def refresh_notebook_thumbnails(app):
 @lru_cache(maxsize=1)
 def local_image_bridge():
     # The descriptor/image bridge works even with Connections disabled or locked.
-    from features.rclone.mobile.cloud import CloudClient
+    from features.rclone.remote.mobile.cloud_bridge import CloudClient
     return CloudClient()
 
 

@@ -22,7 +22,7 @@ import toga
 
 from commonUtils.runtime.resources.local import LocalFiles
 from features.text_editor.documents.text_sessions import LocalTextCopies
-from features.rclone.mobile.remote_readers import RemoteReaders
+from features.rclone.remote.mobile.readers import RemoteReaders
 from mobile_build.tests.support.app import create_app
 from mobile_build.tests.support.localcrypt import seed_offline_copy
 from mobile_build.tests.support.readers import RemoteClient, open_legacy_import

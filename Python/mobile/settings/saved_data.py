@@ -169,7 +169,7 @@ class _UnlockWatcher:
 
 def watch_unlocks(app):
     """Register once per app; credential changes then sort older data in the background."""
-    from features.rclone.mobile.cloud import CloudClient
+    from features.rclone.remote.mobile.cloud_bridge import CloudClient
     watcher = getattr(app, '_saved_data_unlocks', None)
     if watcher is None:
         watcher = app._saved_data_unlocks = _UnlockWatcher(app)

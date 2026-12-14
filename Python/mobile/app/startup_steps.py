@@ -182,7 +182,7 @@ class ApplicationStartup:
             workspace_root, private_root=root, shared=primary.recent_documents if primary is not self else None)
         self.workspace = models['workspace'] if models is not None else Workspace(workspace_root)
         self._startup_display = models['display'] if models is not None else {}
-        from features.rclone.mobile.document_lists import (
+        from features.rclone.remote.mobile.document_lists import (
             CredentialDocumentLists,
             forget_cache,
         )

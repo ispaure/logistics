@@ -22,9 +22,9 @@ from commonUtils.testing.stages import TestStage
 from commonUtils.archives.zip_access import open_archive
 from commonUtils.runtime.resources.local import LocalFiles
 from features.rclone.localcrypt.mobile.resources import encrypted_storage
-from features.rclone.mobile.cloud import CloudClient
+from features.rclone.remote.mobile.cloud_bridge import CloudClient
 from features.rclone.mobile.service import native_service
-from features.rclone.remote_access import NativeRemoteLocation
+from features.rclone.remote.access import NativeRemoteLocation
 from features.rclone.transfers.mobile.transport import sync_copy
 from features.rclone.transfers.playback import TransferFiles
 from features.rclone.transfers.transfer_options import TransferOptions
@@ -46,7 +46,7 @@ class PlaybackRangeRevisionTests(unittest.TestCase):
     def test_source_replaced_after_opening_native_range_is_not_played(self):
         from types import SimpleNamespace
         from unittest.mock import Mock
-        from features.rclone.mobile.download_recovery import NativeRanges
+        from features.rclone.remote.mobile.download_recovery import NativeRanges
         source = SimpleNamespace(client=Mock(), remote='Cloud', identity='synthetic')
         source.client.request.side_effect = [base64.b64encode(b'old bytes').decode(),
                                             dict(size=MIB, version='replacement')]
@@ -112,7 +112,7 @@ class MobileTransferPlaybackTests(unittest.TestCase):
                     raise TimeoutError('fixture remained held')
         report.transfer_files = files
         with ThreadPoolExecutor(1) as pool:
-            from features.rclone.mobile.remote_downloads import RemoteDownload
+            from features.rclone.remote.mobile.downloads import RemoteDownload
             request = RemoteDownload(self.secret, 'season/source.mp4', False)
             worker = pool.submit(request.execute, self.client, destination, 'episode.mp4', lambda: False,
                                  report, root=self.root/'app')
@@ -205,7 +205,7 @@ class MobileTransferPlaybackTests(unittest.TestCase):
                     if not release.wait(10):
                         raise TimeoutError('fixture remained held')
         progress.transfer_files = files
-        from features.rclone.mobile.remote_downloads import RemoteDownload
+        from features.rclone.remote.mobile.downloads import RemoteDownload
         request = RemoteDownload(self.cloud, 'season', True)
         with ThreadPoolExecutor(1) as pool:
             worker = pool.submit(request.execute, self.client, LocalFiles(local), 'Saved', lambda: False, progress,

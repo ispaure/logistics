@@ -206,8 +206,8 @@ class TransferVideoTests(QtTestCase):
                 source.release.set()
 
     def test_selected_copyto_publishes_under_changed_destination_name(self):
-        from features.rclone.executable import get_rclone_path
-        from features.rclone.remote_resources import RemoteResources
+        from features.rclone.remote.executable import get_rclone_path
+        from features.rclone.remote.resources import RemoteResources
         from features.rclone.transfers.remote_download import download_remote_item
         binary = get_rclone_path()
         if not binary.is_file():
@@ -237,7 +237,7 @@ class TransferVideoTests(QtTestCase):
 
     def test_real_desktop_workspace_pull_retains_all_matches(self):
         from commonUtils.ui.tasks.process_progress import _windows
-        from features.rclone.executable import get_rclone_path
+        from features.rclone.remote.executable import get_rclone_path
         from features.rclone.transfers.sync import rclone_sync
         binary = get_rclone_path()
         if not binary.is_file() or not shutil.which('ffmpeg'):

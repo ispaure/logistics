@@ -27,8 +27,9 @@ class CloudVideoDecodeTests(QtTestCase):
         from tests.readers.video_fixtures import bundled_movie
         from tests.readers.decoder_fixtures import headless_vlc_playback
         from tests.local_crypt_fixture import crypt_fixture
-        from features.rclone import executable, session
-        from features.rclone.remote_resources import RemoteResources
+        from features.rclone.remote import executable
+        from features.rclone.credentials import application_session as session
+        from features.rclone.remote.resources import RemoteResources
         from commonUtils.integrations.wrappers.cmdShellWrapper.binary import run_bytes
         from features.video.playback.content import VideoContent
         from features.video.playback.transport import VideoTransport

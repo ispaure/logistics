@@ -57,7 +57,7 @@ class DocumentArchitectureTests(unittest.TestCase):
     def test_backend_imports_relative_lazy_and_dynamic_factories_are_rejected(self):
         for source in (
             'from features.rclone.localcrypt import copies as storage',
-            'import features.rclone.remote_access as backend',
+            'import features.rclone.remote.access as backend',
             'def edit():\n from ...rclone import service',
             "FACTORY = 'features.rclone.localcrypt.copies:Copies'",
             "import importlib\nbackend = importlib.import_module('features.rclone.localcrypt.copies')",

@@ -14,7 +14,7 @@ from commonUtils.testing.stages import TestStage
 TEST_STAGE = TestStage.REGRESSION
 import unittest
 
-from features.rclone.mobile.credential_catalog import CredentialCatalog, remember_association
+from features.rclone.credentials.mobile.catalog import CredentialCatalog, remember_association
 
 
 class CredentialCatalogTests(unittest.TestCase):

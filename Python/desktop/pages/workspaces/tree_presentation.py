@@ -66,7 +66,7 @@ class FolderTreePresentation:
             _, _, sources = selected_source
             entries, entry_labels = self._selected_remote_entries(sources, credential)
 
-        from features.rclone.desktop_smb import is_server_context
+        from features.rclone.smb.desktop_servers import is_server_context
 
         managed_server_keys = {
             page._entry_key(entry)

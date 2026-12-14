@@ -20,7 +20,7 @@ import unittest
 
 from features.rclone.transfers.review import ReviewRequest, ReviewScan, unchanged
 from features.rclone.transfers.review_cli import scanner
-from features.rclone.session import NULL_CONFIG
+from features.rclone.credentials.application_session import NULL_CONFIG
 
 
 class ReviewTests(unittest.TestCase):
@@ -98,7 +98,7 @@ class ReviewTests(unittest.TestCase):
         self.assertEqual(result.changes, (('add', 'valid.txt'),))
 
     def test_directory_membership_type_conflicts_and_stable_revisions(self):
-        from features.rclone.executable import get_rclone_path
+        from features.rclone.remote.executable import get_rclone_path
         binary = get_rclone_path()
         if not binary.is_file():
             self.skipTest('Pinned rclone is not installed')
@@ -147,7 +147,7 @@ class ReviewTests(unittest.TestCase):
 
     def test_real_sync_preserves_empty_folders_for_push_and_pull(self):
         import subprocess
-        from features.rclone.executable import get_rclone_path
+        from features.rclone.remote.executable import get_rclone_path
         from features.rclone.transfers.sync import build_sync_arguments
         binary = get_rclone_path()
         if not binary.is_file():
@@ -190,7 +190,7 @@ class ReviewTests(unittest.TestCase):
         self.assertIn('Additional replacements and deletions', request.confirmation(incomplete=True))
 
     def test_cli_review_is_read_only_and_detects_changed_source(self):
-        from features.rclone.executable import get_rclone_path
+        from features.rclone.remote.executable import get_rclone_path
         binary = get_rclone_path()
         if not binary.is_file():
             self.skipTest('Pinned rclone is not installed')
@@ -219,7 +219,7 @@ class ReviewTests(unittest.TestCase):
             self.assertFalse(proposed.exists())
 
     def test_excluded_files_do_not_appear_or_invalidate_a_completed_review(self):
-        from features.rclone.executable import get_rclone_path
+        from features.rclone.remote.executable import get_rclone_path
         from features.rclone.transfers.transfer_options import TransferOptions
         binary = get_rclone_path()
         if not binary.is_file():
@@ -237,7 +237,7 @@ class ReviewTests(unittest.TestCase):
             self.assertTrue(unchanged(first, self.finish(ReviewScan(compare))))
 
     def test_desktop_push_reviews_and_deletes_excluded_destination_files(self):
-        from features.rclone.executable import get_rclone_path
+        from features.rclone.remote.executable import get_rclone_path
         from features.rclone.transfers.desktop_planning import DesktopTransferRequest, _compare
         from features.rclone.transfers.sync import rclone_sync
         from features.rclone.transfers.transfer_options import DEFAULT_EXCLUDES, TransferOptions
@@ -295,10 +295,10 @@ class ReviewDialogTests(QtTestCase):
 
     def test_crypt_directory_review_decodes_each_supported_name_mode(self):
         from unittest.mock import patch
-        from features.rclone import executable
+        from features.rclone.remote import executable
         from features.rclone.localcrypt import backend as local_crypt
         from features.rclone.localcrypt import mapping as copy_mapping
-        from features.rclone import session
+        from features.rclone.credentials import application_session as session
         from features.rclone.transfers import workflow
         from tests.local_crypt_fixture import crypt_fixture
         binary = executable.get_rclone_path()
@@ -345,7 +345,7 @@ class ReviewDialogTests(QtTestCase):
 
     def test_early_review_approval_skips_crypt_integrity_and_launches_push(self):
         from unittest.mock import patch
-        from features.rclone import executable
+        from features.rclone.remote import executable
         from features.rclone.localcrypt import backend as local_crypt
         from features.rclone.localcrypt import mapping as copy_mapping
         from features.rclone.transfers import sync, push_policy
@@ -371,7 +371,8 @@ class ReviewDialogTests(QtTestCase):
 
     def test_identical_credential_reload_invalidates_prepared_transfer(self):
         from unittest.mock import patch
-        from features.rclone import executable, session
+        from features.rclone.remote import executable
+        from features.rclone.credentials import application_session as session
         from features.rclone.transfers import workflow, sync
         from tests.local_crypt_fixture import crypt_fixture
         binary = executable.get_rclone_path()
@@ -393,10 +394,10 @@ class ReviewDialogTests(QtTestCase):
     def test_crypt_push_review_includes_cleanup_and_its_remote_deletion(self):
         from io import BytesIO
         from unittest.mock import patch
-        from features.rclone import executable
+        from features.rclone.remote import executable
         from features.rclone.localcrypt import backend as local_crypt
         from features.rclone.localcrypt import mapping as copy_mapping
-        from features.rclone import session
+        from features.rclone.credentials import application_session as session
         from features.rclone.transfers import workflow
         from tests.local_crypt_fixture import crypt_fixture
         binary = executable.get_rclone_path()
@@ -428,8 +429,8 @@ class ReviewDialogTests(QtTestCase):
 
     def test_competing_local_account_claim_blocks_pull_before_execution(self):
         from unittest.mock import patch
-        from features.rclone import actions
-        from features.rclone import executable
+        from features.rclone.transfers import actions
+        from features.rclone.remote import executable
         from features.rclone.localcrypt import connections as local_connections
         from features.rclone.transfers import sync
         from tests.local_crypt_fixture import crypt_fixture
@@ -458,7 +459,7 @@ class ReviewDialogTests(QtTestCase):
     def test_new_crypt_pull_reviews_without_creating_its_local_folder(self):
         import shutil
         from unittest.mock import patch
-        from features.rclone import executable
+        from features.rclone.remote import executable
         from features.rclone.localcrypt import backend as local_crypt
         from features.rclone.localcrypt import mapping as copy_mapping
         from features.rclone.transfers import sync

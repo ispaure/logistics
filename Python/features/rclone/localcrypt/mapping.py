@@ -24,12 +24,12 @@ from commonUtils.persistence import atomic_write_json
 from commonUtils.filesystem.names import filename_error
 from commonUtils.filesystem.native_paths import native_path
 from commonUtils.persistence.publication import serialize_mutation
-from features.rclone import session
+from features.rclone.credentials import application_session as session
 from features.rclone.config import rclone_conf
 
 
 def storage_root():
-    from features.rclone.storage import crypt_root
+    from features.rclone.localcrypt.storage_locations import crypt_root
     return crypt_root()
 
 
@@ -88,7 +88,7 @@ class Connection:
 
     @serialize_mutation
     def publish(self):
-        from features.rclone.storage import install_local_storage_policy
+        from features.rclone.localcrypt.storage_locations import install_local_storage_policy
         install_local_storage_policy(self.root)
         if is_linked(self.record.parent):
             raise ValueError('LocalCrypt credential mappings cannot be stored through a link.')
@@ -180,8 +180,8 @@ def unlock(item, password=None):
     if values is None or session.package_path(item.context) != item.package:
         if password is None:
             raise ValueError('Unlock the matching credential ZIP for this session.')
-        from features.rclone.desktop_service import service
-        from features.rclone.desktop_credentials import DesktopCredentialLoad
+        from features.rclone.composition.desktop_service import service
+        from features.rclone.credentials.desktop_publication import DesktopCredentialLoad
         service.credentials.load(DesktopCredentialLoad(item.package, item.context, crypt_remote=item.remote), password)
         values = session.credentials(item.context)
     backing_target(values, item.remote)

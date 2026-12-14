@@ -17,7 +17,7 @@ from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import patch
 from commonUtils.archives.zip_access import open_archive
-from features.rclone import credentials
+from features.rclone.credentials import packages as credentials
 
 
 class ArchiveCredentialsTests(unittest.TestCase):

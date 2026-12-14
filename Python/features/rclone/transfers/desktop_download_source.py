@@ -17,8 +17,8 @@ from urllib.error import HTTPError
 from urllib.parse import quote, urlsplit
 from urllib.request import Request, urlopen
 
-from features.rclone.storage import application_root
-from features.rclone import session
+from features.rclone.localcrypt.storage_locations import application_root
+from features.rclone.credentials import application_session as session
 from services.documents.credential_state import credential_authority
 from services.location_cache.sealing import keeping_for, session_only
 from .download_recovery import DownloadQueue, RestartRequired

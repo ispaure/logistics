@@ -13,7 +13,7 @@ from commonUtils.testing.event_loop import close_loop
 from commonUtils.testing.stages import TestStage
 
 TEST_STAGE = TestStage.REGRESSION
-from features.rclone.mobile.credentials_ui import CredentialWorkflow
+from features.rclone.credentials.mobile.presentation import CredentialWorkflow
 """Credential publication updates retained Home controls and uses published metadata."""
 import json
 from pathlib import Path
@@ -22,7 +22,7 @@ from types import SimpleNamespace
 from unittest import TestCase, IsolatedAsyncioTestCase
 from unittest.mock import Mock, patch
 
-from features.rclone.mobile.cloud_ui import CloudUI
+from features.rclone.remote.mobile.browser_view import CloudUI
 from features.rclone.transfers.mobile.transfers_screen import MirrorUI
 from mobile.app.application import LogisticsMobile
 from mobile.documents.workspace import Session
@@ -139,7 +139,7 @@ class CredentialFreshnessTests(IsolatedAsyncioTestCase):
 
     async def test_restore_rechecks_generation_after_metadata_preparation(self):
         from unittest.mock import AsyncMock
-        from features.rclone.credential_loading import CredentialResult
+        from features.rclone.credentials.loading import CredentialResult
         client = SimpleNamespace(generation=1)
         async def metadata():
             client.generation = 2
@@ -147,8 +147,8 @@ class CredentialFreshnessTests(IsolatedAsyncioTestCase):
             set_cloud_busy=Mock(), _load_crypt_remote_names=metadata, set_loaded_remote_names=Mock(),
             _publish_restored_connections=Mock())
         result = CredentialResult('Original.zip', ('Original',), True, 1)
-        with patch('features.rclone.mobile.credentials_ui.native_service'), \
-             patch('features.rclone.mobile.credentials_ui.run_credentials', new=AsyncMock(return_value=result)):
+        with patch('features.rclone.credentials.mobile.presentation.native_service'), \
+             patch('features.rclone.credentials.mobile.presentation.run_credentials', new=AsyncMock(return_value=result)):
             await CredentialWorkflow(app).restore_cloud(initial=True)
         app.set_loaded_remote_names.assert_not_called()
         app._publish_restored_connections.assert_not_called()
@@ -156,7 +156,7 @@ class CredentialFreshnessTests(IsolatedAsyncioTestCase):
 
     async def test_late_restore_preserves_current_status_and_busy_owner(self):
         from unittest.mock import AsyncMock
-        from features.rclone.credential_loading import CredentialResult
+        from features.rclone.credentials.loading import CredentialResult
 
         for change in ('host', 'client', 'generation'):
             for outcome in ('success', 'restore error', 'metadata error'):
@@ -187,9 +187,9 @@ class CredentialFreshnessTests(IsolatedAsyncioTestCase):
                             raise OSError('synthetic metadata failure')
 
                     app._load_crypt_remote_names = AsyncMock(side_effect=metadata)
-                    with patch('features.rclone.mobile.credentials_ui.native_service'), \
-                         patch('features.rclone.mobile.credentials_ui.run_credentials', new=restore), \
-                         patch('features.rclone.mobile.credentials_ui.report_failure'):
+                    with patch('features.rclone.credentials.mobile.presentation.native_service'), \
+                         patch('features.rclone.credentials.mobile.presentation.run_credentials', new=restore), \
+                         patch('features.rclone.credentials.mobile.presentation.report_failure'):
                         await CredentialWorkflow(app).restore_cloud(initial=True)
                     self.assertEqual(app.cloud_status.value, 'Current')
                     self.assertEqual(app._cloud_restore_error, '')
@@ -224,15 +224,15 @@ class CredentialFreshnessTests(IsolatedAsyncioTestCase):
                         raise OSError('synthetic metadata failure')
 
                     app.refresh_hub_crypt_locations = fail if stage == 'hub' else AsyncMock()
-                    with patch('features.rclone.mobile.credentials_ui.native_service'), \
-                         patch('features.rclone.mobile.credentials_ui.run_credentials', new=fail):
+                    with patch('features.rclone.credentials.mobile.presentation.native_service'), \
+                         patch('features.rclone.credentials.mobile.presentation.run_credentials', new=fail):
                         self.assertFalse(await CredentialWorkflow(app)._load_crypt_remote_names())
                     self.assertEqual(app.folder_hub_error, 'Current')
                     app.refresh_cloud_remote_help.assert_not_called()
 
     async def test_import_rechecks_generation_before_preferences_or_retention(self):
         from unittest.mock import AsyncMock
-        from features.rclone.credential_loading import CredentialResult
+        from features.rclone.credentials.loading import CredentialResult
         client = SimpleNamespace(generation=1)
         selected = SimpleNamespace(name='Original.zip')
         async def metadata(*, valid):
@@ -253,8 +253,8 @@ class CredentialFreshnessTests(IsolatedAsyncioTestCase):
         workflow._load_crypt_remote_names = metadata
         workflow.remember_loaded_packages = Mock()
         result = CredentialResult('Original.zip', ('Original',), False, 1)
-        with patch('features.rclone.mobile.credential_workflow.native_service'), \
-             patch('features.rclone.mobile.credential_workflow.run_credentials', new=AsyncMock(return_value=result)):
+        with patch('features.rclone.credentials.mobile.workflow.native_service'), \
+             patch('features.rclone.credentials.mobile.workflow.run_credentials', new=AsyncMock(return_value=result)):
             await workflow.import_cloud_package()
         workflow.remember_loaded_packages.assert_not_called()
         # Only the read of the package's saved state before loading; nothing is retained after.
@@ -269,9 +269,9 @@ class CredentialFreshnessTests(IsolatedAsyncioTestCase):
 class RetainedCredentialWorkflowTests(IsolatedAsyncioTestCase):
     async def test_wrong_package_refreshes_loaded_remotes_without_resuming_connection(self):
         from unittest.mock import AsyncMock
-        from features.rclone.credential_loading import CredentialResult
-        from features.rclone.mobile.credential_loading import NativeCredentialLoad
-        from features.rclone.mobile.credential_workflow import CredentialLoadWorkflow
+        from features.rclone.credentials.loading import CredentialResult
+        from features.rclone.credentials.mobile.loading import NativeCredentialLoad
+        from features.rclone.credentials.mobile.workflow import CredentialLoadWorkflow
         client = SimpleNamespace(generation=2)
         view = Mock()
         view.current.return_value = True

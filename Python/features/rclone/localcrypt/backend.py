@@ -24,7 +24,8 @@ from commonUtils.runtime.streams import copy_stream
 from commonUtils.runtime.resources.local import LocalFiles
 from commonUtils.filesystem.native_paths import native_path
 from commonUtils.persistence.publication import mutation_lock, rename_exclusive, serialize_mutation
-from features.rclone import executable, session
+from features.rclone.remote import executable
+from features.rclone.credentials import application_session as session
 from features.rclone.config import rclone_conf
 from .mapping import guard_ciphertext_path, is_linked, unlock, validate_ciphertext_tree
 from .read_cache import PrivateReadCache
@@ -58,7 +59,7 @@ class CryptResources(CryptNoteLookup, LocalFiles):
         # Initial password unlock may publish the first parent generation. Bind
         # only the final snapshot to a grant captured after that load completes.
         unlock(item, password)
-        from features.rclone.desktop_service import service
+        from features.rclone.composition.desktop_service import service
         parent_grant = service.credentials.capture(item.context)
         values = unlock(item)
         self.binary = binary or executable.get_rclone_path()
@@ -68,7 +69,7 @@ class CryptResources(CryptNoteLookup, LocalFiles):
         # The public root is a decoded document/URL namespace. Extended Windows
         # paths belong only to ciphertext I/O, not Markdown file URLs.
         self.root = item.data
-        from features.rclone.storage import install_local_storage_policy
+        from features.rclone.localcrypt.storage_locations import install_local_storage_policy
         install_local_storage_policy(item.root)
         self.storage_id = str(item.data.resolve())
         self.context = rclone_conf.get_rclone_config_dir() / ('private-' + uuid4().hex + '.session')
@@ -84,7 +85,7 @@ class CryptResources(CryptNoteLookup, LocalFiles):
             self._leases = ResourceLeases(validate=self._check_active, close=self.close)
             self._unsubscribe = session.on_forget(self.context, self.close)
             self.credential_grant = service.credentials.capture(self.context)
-            from features.rclone.document_protection import DesktopDocumentProtection
+            from features.rclone.credentials.document_protection import DesktopDocumentProtection
             self.document_protection = DesktopDocumentProtection(self)
             from commonUtils.filesystem.storage import cache_directory
             from services.location_cache.sealing import cipher_for

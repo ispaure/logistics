@@ -18,7 +18,7 @@ import threading
 import unittest
 from unittest.mock import Mock
 
-from features.rclone.mobile.cloud import CloudClient, CredentialBusyError
+from features.rclone.remote.mobile.cloud_bridge import CloudClient, CredentialBusyError
 
 
 class CredentialLoadingTests(unittest.TestCase):
@@ -68,7 +68,7 @@ class CredentialLoadingTests(unittest.TestCase):
 
     def test_real_request_notifies_after_releasing_the_credential_publication_lock(self):
         from concurrent.futures import ThreadPoolExecutor
-        from features.rclone.mobile.credential_state import NativeCredentialState
+        from features.rclone.credentials.mobile.state import NativeCredentialState
         from mobile.privacy.protection import for_credentials
         client = CloudClient.__new__(CloudClient)
         state = client.credential_state = NativeCredentialState()
@@ -91,7 +91,7 @@ class CredentialLoadingTests(unittest.TestCase):
     def test_clear_and_package_forget_notify_after_outer_lock_and_vault_work(self):
         from concurrent.futures import ThreadPoolExecutor
         from types import SimpleNamespace
-        from features.rclone.mobile.credential_state import NativeCredentialState
+        from features.rclone.credentials.mobile.state import NativeCredentialState
         for operation in ('clear', 'forget_package', 'service_clear', 'service_forget_package'):
             with self.subTest(operation=operation):
                 client = CloudClient.__new__(CloudClient)
@@ -110,7 +110,7 @@ class CredentialLoadingTests(unittest.TestCase):
                     observer = Observer()
                     state.observers.add(observer)
                     from features.rclone.mobile.service import native_service
-                    from features.rclone.mobile.credential_retention import NativeCredentialForget
+                    from features.rclone.credentials.mobile.retention import NativeCredentialForget
                     if operation in ('clear', 'service_clear'):
                         if operation == 'clear':
                             client.clear()
@@ -134,8 +134,8 @@ class CloudRestoreRetirementTests(unittest.IsolatedAsyncioTestCase):
         import asyncio
         from types import SimpleNamespace
 
-        from features.rclone.mobile.cloud_ui import CloudUI
-        from features.rclone.mobile.credentials_ui import CredentialWorkflow
+        from features.rclone.remote.mobile.browser_view import CloudUI
+        from features.rclone.credentials.mobile.presentation import CredentialWorkflow
         from mobile.app.lifecycle import HostLifecycle
 
         for failed in (False, True):
@@ -198,8 +198,8 @@ class CloudRestoreRetirementTests(unittest.IsolatedAsyncioTestCase):
         import asyncio
         from types import SimpleNamespace
 
-        from features.rclone.mobile.cloud_ui import CloudUI
-        from features.rclone.mobile.credentials_ui import CredentialWorkflow
+        from features.rclone.remote.mobile.browser_view import CloudUI
+        from features.rclone.credentials.mobile.presentation import CredentialWorkflow
 
         client = SimpleNamespace(vault=object(), restore=Mock())
         replacement = SimpleNamespace(vault=object(), restore=Mock())

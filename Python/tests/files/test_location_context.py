@@ -123,7 +123,7 @@ class LocationContextTests(QtTestCase):
                                    encrypted=True, context=Path('keys.session'), closed=False,
                                    session_only=True)
         row.provider = provider
-        with patch('features.rclone.session.credentials', return_value={'Books': {}}):
+        with patch('features.rclone.credentials.application_session.credentials', return_value={'Books': {}}):
             row.refresh()
             self.assertEqual(row.label.text(), 'Cloud · Unlocked · Books · 🕵️ Session-Only')
             self.assertFalse(row.icon.pixmap().isNull())
@@ -135,7 +135,7 @@ class LocationContextTests(QtTestCase):
             row.refresh()
             self.assertTrue(row.label.text().startswith('Home Server · Unlocked'))
             provider.storage_label = 'Cloud'
-        with patch('features.rclone.session.credentials', return_value=None):
+        with patch('features.rclone.credentials.application_session.credentials', return_value=None):
             row.refresh()
             self.assertEqual(row.label.text(), 'Cloud · Locked · 🕵️ Session-Only')
             self.assertNotIn('Books', row.toolTip())

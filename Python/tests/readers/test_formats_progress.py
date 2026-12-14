@@ -242,7 +242,7 @@ from dataclasses import asdict
 from pathlib import Path
 from unittest.mock import patch
 import json, sys
-from features.rclone import session
+from features.rclone.credentials import application_session as session
 from features.rclone.localcrypt import backend
 from features.rclone.localcrypt.mapping import Connection
 from features.video.playback.content import VideoContent

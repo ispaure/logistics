@@ -18,7 +18,7 @@ from io import BytesIO
 from threading import Event
 import unittest
 
-from features.rclone.mobile.credential_loading import NativeCredentialLoad, run_credentials
+from features.rclone.credentials.mobile.loading import NativeCredentialLoad, run_credentials
 from features.rclone.mobile.service import native_service
 from commonUtils.runtime.operations import check_cancelled
 

@@ -64,7 +64,7 @@ class LegacyRuleTests(unittest.TestCase):
 
 class HiddenCredentialTests(unittest.TestCase):
     def test_catalog_hides_remotes_only_legacy_packages_provide(self):
-        from features.rclone.mobile.credential_catalog import CredentialCatalog
+        from features.rclone.credentials.mobile.catalog import CredentialCatalog
         catalog = CredentialCatalog([dict(package_name='keys.zip', remotes=['Books', 'Shared']),
                                      dict(package_name='Legacy keys.zip', remotes=['Old', 'Shared'])])
         def visible(name):
@@ -136,7 +136,7 @@ class DesktopListTests(unittest.TestCase):
         from commonUtils.ui import pyside as qt
         qt.QApplication.instance() or qt.QApplication([])
         from ui_toolkit.qt.workspace_visibility import workspace_visibility
-        from features.rclone.desktop.remote_browser import choose_remote
+        from features.rclone.remote.desktop.browser import choose_remote
         remotes = {'keys': ['Books', 'Legacy-Old'], 'Legacy keys': ['Archive']}
         visibility = workspace_visibility()
         self.addCleanup(visibility.set_show_legacy, False)
@@ -144,11 +144,11 @@ class DesktopListTests(unittest.TestCase):
                                (True, ['keys / Books (conf)', 'keys / Legacy-Old (conf)',
                                        'Legacy keys / Archive (conf)'])):
             visibility.set_show_legacy(show)
-            with patch('features.rclone.credentials.get_loaded_credential_config_paths',
+            with patch('features.rclone.credentials.packages.get_loaded_credential_config_paths',
                        return_value=[Path(name + '.conf') for name in remotes]), \
                  patch('features.rclone.config.rclone_conf.get_rclone_remote_names',
                        side_effect=lambda config: remotes[Path(config).stem]), \
-                 patch('features.rclone.desktop_smb.records', return_value=[]), \
+                 patch('features.rclone.smb.desktop_servers.records', return_value=[]), \
                  patch.object(qt.QInputDialog, 'getItem', return_value=('', False)) as ask:
                 choose_remote()
             self.assertEqual(ask.call_args.args[3], expected)

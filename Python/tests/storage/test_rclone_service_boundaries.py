@@ -23,8 +23,8 @@ class ServiceBoundaryTests(unittest.TestCase):
         providers = {'CryptResources', 'CryptFiles', 'DownloadedCryptFile', 'RemoteResources',
                      'NativeRemoteResources', 'RemoteReaders'}
         adapters = {
-            'features/rclone/desktop_service.py', 'features/rclone/mobile/service.py',
-            'features/rclone/mobile/remote_resources.py',
+            'features/rclone/composition/desktop_service.py', 'features/rclone/mobile/service.py',
+            'features/rclone/remote/mobile/resources.py',
             'features/rclone/transfers/desktop_planning.py', 'features/rclone/transfers/push_policy.py',
         }
         violations = []

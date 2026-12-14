@@ -46,8 +46,9 @@ class CloudVideoTests(unittest.TestCase):
 
     @stage(TestStage.EXTENDED)
     def test_real_rclone_plain_and_crypt_ranges_and_session_revocation(self):
-        from features.rclone import executable, session
-        from features.rclone.remote_resources import RemoteResources
+        from features.rclone.remote import executable
+        from features.rclone.credentials import application_session as session
+        from features.rclone.remote.resources import RemoteResources
         from tests.local_crypt_fixture import crypt_fixture
         binary = executable.get_rclone_path()
         if not binary.is_file():
@@ -110,7 +111,7 @@ class CloudVideoTests(unittest.TestCase):
 
     def test_native_remote_ranges_revision_and_credential_generation(self):
         from features.rclone.mobile.service import native_service
-        from features.rclone.remote_access import NativeRemoteLocation
+        from features.rclone.remote.access import NativeRemoteLocation
         raw = bytes(range(256)) * 9000
 
         class Client:

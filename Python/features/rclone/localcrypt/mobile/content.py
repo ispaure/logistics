@@ -60,7 +60,7 @@ class CryptContentProvider:
 
     @property
     def privacy_gate(self):
-        from features.rclone.mobile.session_privacy import remote_privacy_gate
+        from features.rclone.credentials.mobile.session_privacy import remote_privacy_gate
         return remote_privacy_gate(self.client, self.remote, self.identity, cipher=True)
 
     def _ciphertext_temporary(self, path):

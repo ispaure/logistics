@@ -17,7 +17,7 @@ from threading import Thread
 from types import SimpleNamespace
 
 from commonUtils.runtime.resources.paths import resource_path
-from features.rclone.mobile.session_privacy import remote_privacy_gate
+from features.rclone.credentials.mobile.session_privacy import remote_privacy_gate
 
 
 @contextmanager

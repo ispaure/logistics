@@ -29,7 +29,7 @@ def catalog(*, recent=False):
 
 def unlocked_ciphers():
     """The key of every unlocked session-only credential (the cache manager decides)."""
-    from features.rclone import session
+    from features.rclone.credentials import application_session as session
     return [keep.cipher for keep in unlocked(contexts=session.paths())]
 
 
@@ -174,12 +174,12 @@ def provider_for(source):
     if source['type'] == 'local':
         path = Path(source['path'])
         return LocalFiles(path.parent), path.name
-    from features.rclone.desktop_service import service
+    from features.rclone.composition.desktop_service import service
     if source['type'] == 'crypt':
         from features.rclone.localcrypt.mapping import Connection
         return service.localcrypt.open(Connection(Path(source['package']), source['remote'], Path(source['root']))), source['path']
     if source['type'] == 'remote':
-        from features.rclone.remote_access import DesktopRemoteLocation
+        from features.rclone.remote.access import DesktopRemoteLocation
         return service.remotes.open(DesktopRemoteLocation(Path(source['config']), source['remote'])), source['path']
     raise ValueError('Unknown document source.')
 

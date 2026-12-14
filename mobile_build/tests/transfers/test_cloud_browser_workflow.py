@@ -21,7 +21,7 @@ from threading import Event
 
 from features.rclone.mobile.service import native_service
 
-from features.rclone.mobile.browser_workflow import RemoteBrowserState, RemoteBrowserWorkflow
+from features.rclone.remote.mobile.browser_workflow import RemoteBrowserState, RemoteBrowserWorkflow
 
 
 class BrowserWorkflowTests(unittest.IsolatedAsyncioTestCase):

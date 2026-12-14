@@ -15,7 +15,7 @@ TEST_STAGE = TestStage.REGRESSION
 from pathlib import Path
 import unittest
 from unittest.mock import patch
-from features.rclone.credential_sessions import CredentialSessions
+from features.rclone.credentials.sessions import CredentialSessions
 
 
 class CredentialSessionsTests(unittest.TestCase):

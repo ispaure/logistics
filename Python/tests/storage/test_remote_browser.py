@@ -22,16 +22,17 @@ from unittest.mock import patch
 from commonUtils.tests.qt_test_case import QtTestCase
 from commonUtils.ui import pyside as qt
 from commonUtils.runtime.resources.provider import capabilities
-from features.rclone import executable, session
-from features.rclone.remote_resources import RemoteResources
-from features.rclone.remote_policy import direct_kind, LocalCopyRequired
+from features.rclone.remote import executable
+from features.rclone.credentials import application_session as session
+from features.rclone.remote.resources import RemoteResources
+from features.rclone.remote.policy import direct_kind, LocalCopyRequired
 from tests.local_crypt_fixture import crypt_fixture
 
 
 class RemoteFailureTests(unittest.TestCase):
     def test_provider_errors_become_fixed_recovery_messages_without_private_details(self):
         from commonUtils.integrations.wrappers.cmdShellWrapper.binary import BinaryCommandError
-        from features.rclone.remote_resources import remote_failure
+        from features.rclone.remote.resources import remote_failure
         for diagnostic, expected in [
             ('oauth2: invalid_grant', 'renew the underlying Drive remote authorization'),
             ('empty token found', 'account authorization'),
@@ -60,8 +61,8 @@ class RemoteBrowserTests(QtTestCase):
             raise unittest.SkipTest('Pinned rclone is not installed')
 
     def test_shared_service_sessions_are_independent_and_identical_reload_revokes(self):
-        from features.rclone.desktop_service import service
-        from features.rclone.remote_access import DesktopRemoteLocation
+        from features.rclone.composition.desktop_service import service
+        from features.rclone.remote.access import DesktopRemoteLocation
         with TemporaryDirectory() as folder:
             root = Path(folder)
             (root / 'note.txt').write_bytes(b'note')
@@ -69,7 +70,7 @@ class RemoteBrowserTests(QtTestCase):
             values = {'Files': {'type': 'alias', 'remote': str(root)}}
             session.remember(config, values)
             self.addCleanup(session.forget, config)
-            with patch('features.rclone.executable.ensure_rclone', return_value=self.binary):
+            with patch('features.rclone.remote.executable.ensure_rclone', return_value=self.binary):
                 first = service.remotes.open(DesktopRemoteLocation(config, 'Files'))
                 second = service.remotes.open(DesktopRemoteLocation(config, 'Files'))
             self.addCleanup(first.close)
@@ -194,7 +195,7 @@ class RemoteBrowserTests(QtTestCase):
 
     def test_tab_duplication_current_folder_filter_and_read_only_text(self):
         from desktop.browser.file_browser import FileBrowserWindow, _new_browser_tab
-        from features.rclone.desktop.remote_browser import RemoteLocation
+        from features.rclone.remote.desktop.browser import RemoteLocation
         with self.temporary_directory() as folder:
             data = Path(folder) / 'files'
             data.mkdir()
@@ -232,7 +233,7 @@ class RemoteBrowserTests(QtTestCase):
     def test_drops_upload_to_remote_tabs_and_replace_whole_items_only_when_confirmed(self):
         from desktop.browser.drop_targets import BrowserDropTargets, MIME, SESSION
         from desktop.browser.file_browser import FileBrowserWindow
-        from features.rclone.desktop.remote_browser import RemoteLocation
+        from features.rclone.remote.desktop.browser import RemoteLocation
         with self.temporary_directory() as folder:
             root = Path(folder)
             store, local = root / 'store', root / 'local'
@@ -266,7 +267,7 @@ class RemoteBrowserTests(QtTestCase):
                 mime.setData(MIME, SESSION)
                 event = qt.QDropEvent(qt.QPointF(corner), actions, mime, qt.Qt.MouseButton.LeftButton,
                                       qt.Qt.KeyboardModifier.NoModifier)
-                with patch('features.rclone.desktop.remote_uploads.replace_choice', return_value=choice) as asked:
+                with patch('features.rclone.remote.desktop.uploads.replace_choice', return_value=choice) as asked:
                     self.assertTrue(controller.eventFilter(viewport, event))
                     self.assertTrue(event.isAccepted())
                     self.assertEqual(event.dropAction(), qt.Qt.DropAction.CopyAction)
@@ -297,7 +298,7 @@ class RemoteBrowserTests(QtTestCase):
             self.assertEqual([path.name for path in store.iterdir() if path.name.startswith('.logistics-upload-')], [])
 
     def test_replace_prompt_says_folders_are_replaced_not_merged(self):
-        from features.rclone.desktop.remote_uploads import replace_choice
+        from features.rclone.remote.desktop.uploads import replace_choice
         seen = {}
         def respond(label):
             def click():
@@ -369,8 +370,8 @@ class RemoteBrowserTests(QtTestCase):
         from commonUtils.ui.tasks.process_progress import ProcessProgressWindow
         from desktop.browser.file_browser import BrowserView, FileBrowserWindow
         from desktop.pages.workspace_actions import WorkspaceActionsPage
-        from features.rclone.desktop.remote_browser import RemoteLocation
-        from features.rclone.remote_policy import LOCAL_COPY_MESSAGE
+        from features.rclone.remote.desktop.browser import RemoteLocation
+        from features.rclone.remote.policy import LOCAL_COPY_MESSAGE
         from features.rclone.transfers import remote_download
         with self.temporary_directory() as folder:
             root = Path(folder)
@@ -538,14 +539,14 @@ class RemoteBrowserTests(QtTestCase):
 
     def test_real_reader_menus_corrupt_files_and_recovery(self):
         from desktop.browser.file_browser import FileBrowserWindow
-        from features.rclone.desktop.remote_browser import RemoteLocation
+        from features.rclone.remote.desktop.browser import RemoteLocation
         from features.books.reader.desktop.reader import BookWindow
         from features.comics.reader.desktop.window import ComicReaderWindow
         from tests.books_fixture import make_book
         from io import BytesIO
         from zipfile import ZipFile
         from PIL import Image
-        from features.rclone.remote_policy import LOCAL_COPY_MESSAGE
+        from features.rclone.remote.policy import LOCAL_COPY_MESSAGE
         with self.temporary_directory() as folder:
             root = Path(folder)
             source = root / 'remote'

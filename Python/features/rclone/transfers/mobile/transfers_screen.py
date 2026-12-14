@@ -220,7 +220,7 @@ class MirrorUI(TransferReviewUI):
             elif action == 'downloads':
                 await self.refresh_transfer_history()
             elif action in ('resume-download', 'discard-download') and not self.transfer_busy:
-                from features.rclone.mobile.download_recovery import queue_command
+                from features.rclone.remote.mobile.download_recovery import queue_command
                 await queue_command(self, action, args, visible)
                 await self.refresh_transfer_history()
             elif action == 'clear-history' and not self.transfer_busy:
@@ -268,7 +268,7 @@ class MirrorUI(TransferReviewUI):
                                  percentage=model['percentage']))
 
     async def refresh_transfer_history(self, *, clear_through=None, write_failed=False):
-        from features.rclone.mobile.download_recovery import available_jobs
+        from features.rclone.remote.mobile.download_recovery import available_jobs
         from .history import visible_history
 
         surface = getattr(self, '_transfers_overview', None)

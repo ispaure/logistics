@@ -39,9 +39,9 @@ def local_document_choice(path):
 
 def choose_editor_resource(parent, mode, provider=None, name='', *, markdown=False, extensions=None, directory=None):
     from features.rclone.localcrypt.mapping import connections
-    from features.rclone.desktop_service import service
+    from features.rclone.composition.desktop_service import service
     from features.rclone.localcrypt.desktop.views import ensure_session
-    from features.rclone.storage import install_local_storage_policy
+    from features.rclone.localcrypt.storage_locations import install_local_storage_policy
     install_local_storage_policy()
     locations = []
     if provider is not None:
@@ -218,7 +218,7 @@ def open_linked_text(path, parent=None):
 
 
 def install_editor_dialogs():
-    from features.rclone.storage import install_local_storage_policy
+    from features.rclone.localcrypt.storage_locations import install_local_storage_policy
     install_local_storage_policy()
     app = qt.QApplication.instance()
     if app:

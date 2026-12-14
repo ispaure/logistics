@@ -18,7 +18,7 @@ from tempfile import TemporaryDirectory
 from types import SimpleNamespace
 import unittest
 
-from features.rclone import session
+from features.rclone.credentials import application_session as session
 from services.documents.credential_state import CredentialState
 from services.documents.history_controls import (
     clear_saved_positions,

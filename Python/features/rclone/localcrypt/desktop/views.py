@@ -16,8 +16,9 @@ from commonUtils.ui import pyside as qt
 from commonUtils.ui.resources.browser import ResourceBrowser
 from commonUtils.ui.tasks.operation_progress import OperationProgress
 from commonUtils.ui.document_host import show_document
-from features.rclone import session, executable
-from features.rclone.desktop_service import service
+from features.rclone.credentials import application_session as session
+from features.rclone.remote import executable
+from features.rclone.composition.desktop_service import service
 
 _windows = []
 
@@ -33,7 +34,7 @@ def ensure_session(config_path, *, package=None, parent=None):
         qt.QMessageBox.warning(parent, 'Unlock credentials', 'Select and unlock the matching credential ZIP in Settings first.')
         return False
     from ui_toolkit.qt.documents.archive_password import ask_validated_password
-    from features.rclone.desktop_credentials import DesktopCredentialLoad
+    from features.rclone.credentials.desktop_publication import DesktopCredentialLoad
     values = ask_validated_password(package, 'Unlock the crypt settings and cloud credentials in this ZIP.',
                                     lambda password: service.credentials.prepare_load(DesktopCredentialLoad(package, path), password), parent)
     if values is None:

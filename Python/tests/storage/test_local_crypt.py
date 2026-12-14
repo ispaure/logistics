@@ -28,7 +28,7 @@ class LocalCryptNamingTests(unittest.TestCase):
         with TemporaryDirectory() as directory:
             root = Path(directory).resolve()
             item = copy_mapping.Connection(root / 'one.zip', 'Secret', root / 'LocalCrypt')
-            with patch('features.rclone.storage.install_local_storage_policy'), \
+            with patch('features.rclone.localcrypt.storage_locations.install_local_storage_policy'), \
                  patch.object(copy_mapping, 'storage_root', return_value=item.root):
                 item.publish()
                 target = root / 'relocated'
@@ -44,7 +44,7 @@ class LocalCryptNamingTests(unittest.TestCase):
         with TemporaryDirectory() as directory:
             root = Path(directory) / 'LocalCrypt'
             first = copy_mapping.Connection(Path(directory) / 'one.zip', 'Legacy-ComicRack', root)
-            with patch('features.rclone.storage.install_local_storage_policy'):
+            with patch('features.rclone.localcrypt.storage_locations.install_local_storage_policy'):
                 first.publish()
                 self.assertEqual(first.data, root / 'Legacy-ComicRack')
                 (first.data / 'sentinel').write_bytes(b'ciphertext')
@@ -71,7 +71,7 @@ class LocalCryptNamingTests(unittest.TestCase):
             old_data = root / 'old-package-hash' / 'Secret-oldhash'
             old_data.mkdir(parents=True)
             (old_data / 'sentinel').write_bytes(b'preserve old ciphertext')
-            with patch('features.rclone.storage.install_local_storage_policy'):
+            with patch('features.rclone.localcrypt.storage_locations.install_local_storage_policy'):
                 self.assertEqual(copy_mapping.connections(root), [])
                 with self.assertRaisesRegex(ValueError, 'existing LocalCrypt credential mapping is invalid'):
                     current.publish()

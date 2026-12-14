@@ -19,7 +19,7 @@ import unittest
 from unittest.mock import patch
 
 from commonUtils.runtime.resources.local import LocalFiles
-from features.rclone import session
+from features.rclone.credentials import application_session as session
 from tests.local_crypt_fixture import crypt_fixture, require_pinned_rclone
 from features.notebooks.documents.notebook import Notebook, MAX_ARCHIVE
 from features.notebooks.documents.storage import NotebookDocument

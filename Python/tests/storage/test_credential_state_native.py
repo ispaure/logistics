@@ -23,7 +23,7 @@ import unittest
 from unittest.mock import patch
 
 from commonUtils.runtime.resources.documents import LocalDocuments
-from features.rclone.mobile.cloud import CloudClient
+from features.rclone.remote.mobile.cloud_bridge import CloudClient
 from services.documents.credential_state import CredentialState, MobileCredentialCipher
 from services.documents.state_migration import migrate
 from services.documents.history_controls import (

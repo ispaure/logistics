@@ -18,8 +18,9 @@ from time import monotonic, sleep
 
 from logistics_build.build_retention import scratch
 from mobile_build.validation.video_chrome_tools import run
-from features.rclone import executable, session
-from features.rclone.remote_resources import RemoteResources
+from features.rclone.remote import executable
+from features.rclone.credentials import application_session as session
+from features.rclone.remote.resources import RemoteResources
 from features.video.playback.content import VideoContent
 from features.video.playback.transport import VideoTransport
 from tests.local_crypt_fixture import crypt_fixture

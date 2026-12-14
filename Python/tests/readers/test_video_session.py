@@ -98,7 +98,7 @@ class VideoSessionTests(unittest.TestCase):
             self.assertEqual(PlaybackSettings.from_dict({}).subtitle_brightness, "default")
 
     def test_desktop_resume_key_and_progress_file_are_unchanged(self):
-        from features.rclone import session
+        from features.rclone.credentials import application_session as session
 
         values = {"type": "sftp", "host": "example.invalid", "user": "synthetic"}
         context = Path("/fixture/import.session")

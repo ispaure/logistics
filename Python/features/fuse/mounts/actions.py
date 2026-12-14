@@ -75,7 +75,7 @@ def mount_and_open_remote(
         return False
 
     # Dependency prompts belong to the GUI thread, before starting the worker.
-    from features.rclone.executable import ensure_rclone
+    from features.rclone.remote.executable import ensure_rclone
     rclone_path = ensure_rclone()
     if rclone_path is None:
         return False

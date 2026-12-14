@@ -241,7 +241,7 @@ class LandingPage(qt.QWidget):
 
     def refresh_saved_lists(self):
         from ..documents.catalog import populate, unlocked_ciphers
-        from features.rclone import session
+        from features.rclone.credentials import application_session as session
         for unsubscribe in self._catalog_subscriptions:
             unsubscribe()
         self._catalog_subscriptions = [session.on_forget(cipher.provider.context, self._catalog_locked)

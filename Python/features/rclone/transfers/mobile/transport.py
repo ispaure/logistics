@@ -13,7 +13,7 @@ from features.rclone.transfers.playback import transfer_listing
 from contextlib import nullcontext
 from threading import Event, Thread
 from uuid import uuid4
-from features.rclone.mobile.bridge_protocol import mirror_progress, validate_result
+from features.rclone.remote.mobile.bridge_protocol import mirror_progress, validate_result
 from features.rclone.transfers.transfer_options import TransferOptions, DEFAULT_EXCLUDES
 
 

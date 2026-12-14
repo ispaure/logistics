@@ -21,8 +21,8 @@ import unittest
 from unittest.mock import patch
 
 from features.rclone.mobile.service import native_service
-from features.rclone.mobile.remote_readers import RemoteSource
-from features.rclone.remote_access import NativeRemoteLocation
+from features.rclone.remote.mobile.readers import RemoteSource
+from features.rclone.remote.access import NativeRemoteLocation
 
 
 class Client:
@@ -100,7 +100,7 @@ class RemoteServiceTests(unittest.TestCase):
             self.open()
 
     def test_reader_store_rejects_another_clients_resource(self):
-        from features.rclone.mobile.remote_readers import RemoteReaders
+        from features.rclone.remote.mobile.readers import RemoteReaders
         with self.assertRaisesRegex(ValueError, 'another connection'):
             RemoteReaders(Client(), 'Files', resource=self.open())
 
@@ -157,7 +157,7 @@ class RemoteServiceTests(unittest.TestCase):
         readers = self.open().readers()
         opened = readers.resource.reopen()
         with patch.object(readers.resource, 'reopen', return_value=opened), patch(
-                'features.rclone.mobile.remote_readers.direct_kind', side_effect=asyncio.CancelledError):
+                'features.rclone.remote.mobile.readers.direct_kind', side_effect=asyncio.CancelledError):
             with self.assertRaises(asyncio.CancelledError):
                 readers.open('note.txt')
         self.assertTrue(opened.closed)
@@ -182,7 +182,7 @@ class RemoteServiceTests(unittest.TestCase):
             prepared.append(reader)
             return reader
 
-        with patch('features.rclone.mobile.remote_readers.PrivateReader', side_effect=construct):
+        with patch('features.rclone.remote.mobile.readers.PrivateReader', side_effect=construct):
             with self.assertRaises(ValueError):
                 readers.open('note.txt')
         self.assertTrue(prepared[0].source.closed)

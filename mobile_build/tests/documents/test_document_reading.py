@@ -20,7 +20,7 @@ from unittest.mock import Mock
 
 from commonUtils.runtime.resources.local import LocalFiles
 from features.rclone.localcrypt.mobile.copies import LocalCryptCopies
-from features.rclone.mobile.remote_readers import RemoteReaders
+from features.rclone.remote.mobile.readers import RemoteReaders
 from services.documents.mobile_reading import (
     DocumentReadCapabilities, reading_capabilities, close_document_reader,
 )

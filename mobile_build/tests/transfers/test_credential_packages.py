@@ -23,8 +23,8 @@ from types import SimpleNamespace
 import unittest
 from unittest.mock import patch, Mock, AsyncMock
 from mobile.app.application import LogisticsMobile
-from features.rclone.mobile.credential_packages import CredentialPackages
-from features.rclone.mobile.credentials_ui import SelectedCredentialZIP
+from features.rclone.credentials.mobile.packages import CredentialPackages
+from features.rclone.credentials.mobile.presentation import SelectedCredentialZIP
 from commonUtils.runtime.resources.documents import LocalDocuments
 
 
@@ -259,7 +259,7 @@ class CredentialPackageTests(unittest.TestCase):
                 app.cloud_client.loaded = False
                 resumed = Mock()
                 with patch.object(app, 'retained_packages', return_value=cache), \
-                        patch('features.rclone.mobile.credentials_ui.CredentialWorkflow.choose_credential_storage',
+                        patch('features.rclone.credentials.mobile.presentation.CredentialWorkflow.choose_credential_storage',
                               new_callable=AsyncMock) as choose, \
                         patch.object(app.cloud_client, 'import_package', wraps=app.cloud_client.import_package) as load:
                     self.assertIn('Personal', app.credential_groups())

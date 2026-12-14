@@ -18,7 +18,7 @@ from commonUtils.persistence.publication import mutation_lock
 from commonUtils.runtime.operations import check_cancelled
 from commonUtils.runtime.resources.mutations import delete_resource, inventory
 from commonUtils.integrations.wrappers.cmdShellWrapper.binary import run_bytes
-from features.rclone import session
+from features.rclone.credentials import application_session as session
 from features.rclone.config import rclone_conf
 from features.rclone.transfers.local_policy import inventory as _inventory
 from features.rclone.transfers.transfer_options import CLEANUP_NAMES, DEFAULT_EXCLUDES, validate_excludes

@@ -147,7 +147,7 @@ class TransferFeedbackTests(TestCase):
         from threading import Event
         from types import SimpleNamespace
         from commonUtils.runtime.operations import check_cancelled
-        from features.rclone.mobile.remote_downloads import RemoteDownload
+        from features.rclone.remote.mobile.downloads import RemoteDownload
         from features.rclone.transfers.mobile.models import TransferOutcome
 
         app = self.app
@@ -596,7 +596,7 @@ class TransferFeedbackTests(TestCase):
 
     def test_new_and_retained_uncached_remote_sessions_explain_transfer_block(self):
         import asyncio
-        from features.rclone.mobile.remote_readers import RemoteReaders
+        from features.rclone.remote.mobile.readers import RemoteReaders
         app = self.app
         copies = RemoteReaders(app.cloud_client, 'Files')
         self.assertTrue(app.loop.run_until_complete(app.open_crypt(copies=copies, key='note.txt')))

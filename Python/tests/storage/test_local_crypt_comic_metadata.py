@@ -17,8 +17,8 @@ os.environ.setdefault('QT_QPA_PLATFORM', 'offscreen')
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
 from commonUtils.ui import pyside as qt
-from features.rclone import actions
-from features.rclone import session
+from features.rclone.transfers import actions
+from features.rclone.credentials import application_session as session
 from features.comics.metadata.comic_document import ComicDocument
 from features.comics.reader.pages import ComicPages
 from tests.local_crypt_fixture import crypt_fixture

@@ -33,7 +33,7 @@ BUNDLE = 'io.github.ispaure.logisticsmobile'
 
 
 def cloud_fixtures(workspace, *, rclone=None):
-    from features.rclone import executable
+    from features.rclone.remote import executable
     tool = Path(rclone or executable.get_rclone_path()).resolve()
     if not tool.is_file():
         raise FileNotFoundError('Cloud fixtures require the pinned rclone tool; supply --rclone when running a source snapshot.')

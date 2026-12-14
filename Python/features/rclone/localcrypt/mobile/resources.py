@@ -29,7 +29,7 @@ from commonUtils.runtime.operations import check_cancelled
 from commonUtils.runtime.streams import read_up_to
 from .content import CryptContentProvider
 from features.rclone.localcrypt.note_lookup import CryptNoteLookup
-from features.rclone.access import ResourceAccess
+from features.rclone.credentials.access import ResourceAccess
 from features.rclone.localcrypt.mobile.locations import LocalCryptLocation, OfflineCryptLocation
 from features.rclone.mobile.service import native_service
 

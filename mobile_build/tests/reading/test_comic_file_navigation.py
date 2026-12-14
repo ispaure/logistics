@@ -20,8 +20,8 @@ from unittest.mock import AsyncMock, patch
 
 from mobile.app.application import LogisticsMobile
 from features.rclone.localcrypt.mobile.resources import CryptFiles, ManagedCopies
-from features.rclone.mobile.remote_resources import NativeRemoteResources
-from features.rclone.remote_access import NativeRemoteLocation
+from features.rclone.remote.mobile.resources import NativeRemoteResources
+from features.rclone.remote.access import NativeRemoteLocation
 from mobile_build.native_tests.tests.logisticsmobile.fixtures import make_books
 from mobile_build.tests.support.localcrypt import ReaderClient
 from mobile_build.tests.support.readers import RemoteClient

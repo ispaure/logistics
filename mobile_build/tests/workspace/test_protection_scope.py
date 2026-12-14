@@ -132,7 +132,7 @@ class ProtectionScopeTests(unittest.TestCase):
 
     def test_application_composes_shared_scope_and_credentials_publish_before_ui_observers(self):
         from mobile.privacy.protection import for_credentials
-        from features.rclone.mobile.credential_state import NativeCredentialState
+        from features.rclone.credentials.mobile.state import NativeCredentialState
         state = NativeCredentialState()
         scope = for_credentials(state)
         self.assertIs(for_credentials(state), scope)
@@ -176,7 +176,7 @@ class ProtectionScopeTests(unittest.TestCase):
 
     def test_failed_protection_effect_does_not_skip_document_publication_observers(self):
         from mobile.privacy.protection import for_credentials
-        from features.rclone.mobile.credential_state import NativeCredentialState
+        from features.rclone.credentials.mobile.state import NativeCredentialState
         state = NativeCredentialState()
         scope = for_credentials(state)
         events = []
@@ -253,7 +253,7 @@ class AuthenticationTests(unittest.TestCase):
 
     def test_credential_observers_can_read_from_another_thread(self):
         from concurrent.futures import ThreadPoolExecutor
-        from features.rclone.mobile.credential_state import NativeCredentialState
+        from features.rclone.credentials.mobile.state import NativeCredentialState
         state = NativeCredentialState()
         with ThreadPoolExecutor(max_workers=1) as pool:
             class Observer:

@@ -139,7 +139,7 @@ class Server(BaseHTTPRequestHandler):
 
 
 def worker(workspace, mode, stop):
-    from features.rclone.remote_access import NativeRemoteLocation
+    from features.rclone.remote.access import NativeRemoteLocation
     root = Path(workspace)
     accept_restart = stop == -1
     package = root / 'Fixture.zip'
@@ -147,9 +147,9 @@ def worker(workspace, mode, stop):
         if stop > 0 and done >= stop:
             os._exit(73)  # A real lost process, including live handles and locks.
     if mode.startswith('native'):
-        from features.rclone.mobile.cloud import CloudClient
-        from features.rclone.mobile.download_recovery import available_jobs, restored_destination
-        from features.rclone.mobile.remote_downloads import RemoteDownload
+        from features.rclone.remote.mobile.cloud_bridge import CloudClient
+        from features.rclone.remote.mobile.download_recovery import available_jobs, restored_destination
+        from features.rclone.remote.mobile.downloads import RemoteDownload
         from features.rclone.mobile.service import native_service
         from features.rclone.localcrypt.mobile.resources import encrypted_storage
         from services.documents.collection_drive import CollectionFiles
@@ -230,11 +230,11 @@ def worker(workspace, mode, stop):
         print(json.dumps(dict(digest=digest.hexdigest(), restored=bool(jobs), accepted_restart=accept_restart, controls=controls)))
         return
 
-    from features.rclone import session
-    from features.rclone.remote_resources import RemoteResources
+    from features.rclone.credentials import application_session as session
+    from features.rclone.remote.resources import RemoteResources
     from features.rclone.transfers.desktop_download_source import desktop_queue
     from features.rclone.transfers.remote_download import download_remote_item
-    from features.rclone.executable import get_rclone_path
+    from features.rclone.remote.executable import get_rclone_path
     config = root/'Fixture.session'
     try:
         RemoteResources(config, 'Server', binary=get_rclone_path())
@@ -248,7 +248,7 @@ def worker(workspace, mode, stop):
         session.remember(config, session.read_package(package, PASSWORD), package_path=package,
                          state_password=PASSWORD, state_identity=sha256(package.read_bytes()).hexdigest())
     with patch('features.rclone.transfers.desktop_download_source.application_root', return_value=root/'App'), \
-            patch('features.rclone.storage.crypt_root', return_value=root/'LocalCrypt'):
+            patch('features.rclone.localcrypt.storage_locations.crypt_root', return_value=root/'LocalCrypt'):
         source = RemoteResources(config, 'Secret' if mode == 'desktop-crypt' else 'Server', binary=get_rclone_path())
         release = source.acquire()
         jobs = desktop_queue(source).jobs()
@@ -257,7 +257,7 @@ def worker(workspace, mode, stop):
             from time import monotonic, sleep
             from commonUtils.ui import pyside as qt
             from commonUtils.ui.tasks.process_progress import ProcessProgressWindow
-            from features.rclone.desktop.remote_browser import RemoteBrowserView, RemoteLocation
+            from features.rclone.remote.desktop.browser import RemoteBrowserView, RemoteLocation
             from features.rclone.transfers.desktop.progress import open_download_progress
             app = qt.QApplication.instance() or qt.QApplication([])
             if jobs:
@@ -313,7 +313,7 @@ def worker(workspace, mode, stop):
 
 def exercise(root, size, mode):
     from commonUtils.archives.zip_access import open_archive
-    from features.rclone.executable import get_rclone_path
+    from features.rclone.remote.executable import get_rclone_path
     from mobile_build.cloud_build import run
     server = ThreadingHTTPServer(('127.0.0.1', 0), Server)
     native = mode.startswith('native')

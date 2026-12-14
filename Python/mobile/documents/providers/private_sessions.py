@@ -520,7 +520,7 @@ class PrivateSessions:
             and local_read_available(self.app, private=not ordinary_local_copies(copies)))
         if self.app.cloud_busy and not independent:
             if reading_capabilities(copies).remote:
-                from features.rclone.mobile.cloud_ui import explain_remote_busy
+                from features.rclone.remote.mobile.browser_view import explain_remote_busy
                 await explain_remote_busy(self.app)
             return None
         try:
@@ -747,7 +747,7 @@ class PrivateSessions:
         local = ordinary_local_copies(getattr(owner, '_crypt_reader_store', None))
         if not self.available(key) or (self.app.cloud_busy and not (local or ((getattr(self.app, 'transfer_busy', False) or getattr(self.app, 'remote_read_busy', False)) and self.offline_owner(owner)))):
             if self.available(key) and reading_capabilities(getattr(owner, '_crypt_reader_store', None)).remote:
-                from features.rclone.mobile.cloud_ui import explain_remote_busy
+                from features.rclone.remote.mobile.browser_view import explain_remote_busy
                 self.app.loop.create_task(explain_remote_busy(self.app))
             return False
         owner.presentation_destination = destination

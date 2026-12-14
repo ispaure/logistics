@@ -23,7 +23,7 @@ Format controls belong to the feature.
 
 | Source | Reader path |
 | --- | --- |
-| Remote or rclone crypt | `features/rclone/mobile/remote_resources.py` → `remote_readers.py` → `RemoteSource`, with generation-bound ranges or RAM archive snapshot |
+| Remote or rclone crypt | `features/rclone/remote/mobile/resources.py` → `remote_readers.py` → `RemoteSource`, with generation-bound ranges or RAM archive snapshot |
 | Offline LocalCrypt | `CryptContentProvider.content_source()` → `NativeSource` or bounded `DecodedContent` |
 | Generic provider | `services/documents/provider_documents.py` → commonUtils `ProviderContent` → provider content factory |
 

@@ -204,7 +204,7 @@ class SavedFilesTests(unittest.TestCase):
 
     def test_remote_preview_never_becomes_a_saved_import_or_recent_after_restart(self):
         from mobile_build.tests.support.readers import RemoteClient
-        from features.rclone.mobile.remote_readers import RemoteReaders
+        from features.rclone.remote.mobile.readers import RemoteReaders
         for remote in ('Cloud', 'Secret'):
             with self.subTest(remote=remote), TemporaryDirectory() as directory:
                 root = Path(directory).resolve()

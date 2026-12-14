@@ -17,7 +17,7 @@ from types import SimpleNamespace
 from unittest import TestCase
 from services.documents.catalog import DocumentCatalog
 from services.documents.credential_state import DesktopCredentialCipher
-from features.rclone.credential_sessions import CredentialSessions
+from features.rclone.credentials.sessions import CredentialSessions
 from unittest.mock import patch
 
 
@@ -129,7 +129,7 @@ class DocumentCatalogTests(TestCase):
         context = Path('/fixture/session')
         source = dict(type='crypt', path='private-sentinel.md')
         identity = 'a' * 64
-        with TemporaryDirectory() as directory, patch('features.rclone.session.registry', sessions):
+        with TemporaryDirectory() as directory, patch('features.rclone.credentials.application_session.registry', sessions):
             sessions.remember(context, {}, state_password='secret', state_identity=identity)
             cipher = DesktopCredentialCipher(SimpleNamespace(context=context))
             catalog = DocumentCatalog(directory)
@@ -153,7 +153,7 @@ class DocumentCatalogTests(TestCase):
         sessions = CredentialSessions()
         context = Path('/fixture/manifest-session')
         source = dict(type='crypt', remote='Vault', path='private-sentinel.md')
-        with TemporaryDirectory() as directory, patch('features.rclone.session.registry', sessions):
+        with TemporaryDirectory() as directory, patch('features.rclone.credentials.application_session.registry', sessions):
             sessions.remember(context, {}, state_password='secret', state_identity='c' * 64)
             cipher = DesktopCredentialCipher(SimpleNamespace(context=context))
             catalog = DocumentCatalog(directory)
@@ -193,7 +193,7 @@ class DocumentCatalogTests(TestCase):
     def test_swapped_credential_bucket_and_revoke_during_save_preserve_ciphertext(self):
         sessions = CredentialSessions()
         context = Path('/fixture/catalog-session')
-        with TemporaryDirectory() as directory, patch('features.rclone.session.registry', sessions):
+        with TemporaryDirectory() as directory, patch('features.rclone.credentials.application_session.registry', sessions):
             sessions.remember(context, {}, state_password='shared password', state_identity='a' * 64)
             cipher = DesktopCredentialCipher(SimpleNamespace(context=context))
             catalog = DocumentCatalog(directory)

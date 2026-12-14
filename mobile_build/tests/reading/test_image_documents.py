@@ -83,7 +83,7 @@ class ImageDocumentTests(unittest.TestCase):
 
     def test_home_server_image_navigation_is_read_only_and_session_only(self):
         from mobile_build.tests.support.readers import RemoteClient
-        from features.rclone.mobile.remote_readers import RemoteReaders
+        from features.rclone.remote.mobile.readers import RemoteReaders
         class ServerClient(RemoteClient):
             package_records = [dict(package_name='Session network shares', remotes=['Photos'], saved=False)]
             def entries(self, remote, path=''):
@@ -158,7 +158,7 @@ class UnboundedImageViewingTests(unittest.TestCase):
         from features.images.viewer.document import ImageReader
         from features.images.viewer.mobile.decoding import ANDROID_DRAW_PIXELS, sample_size, viewer_target
         from features.images.viewer.validation import image_dimensions
-        from features.rclone.remote_policy import LocalCopyRequired, direct_kind
+        from features.rclone.remote.policy import LocalCopyRequired, direct_kind
         from features.notes_library.files.previews import FilePreview
         wide, heavy = self.large_images()
         for data in (wide, heavy):

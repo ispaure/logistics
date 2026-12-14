@@ -66,8 +66,8 @@ from mobile.files.folder_listing import FolderListing
 assert not any(name.startswith(('PySide', 'toga')) for name in sys.modules)
 from features.rclone.transfers.transfer_options import TransferOptions
 assert TransferOptions().copy_links
-from features.rclone.mobile.cloud import CloudClient
-from features.rclone.mobile.cloud_ui import CloudUI
+from features.rclone.remote.mobile.cloud_bridge import CloudClient
+from features.rclone.remote.mobile.browser_view import CloudUI
 from mobile.documents.providers.provider_ui.provider_ui import ProviderUI
 from mobile.documents.providers.private_sessions import PrivateController
 from features.rclone.localcrypt.mobile.ui import LocalCryptUI

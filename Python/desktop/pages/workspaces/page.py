@@ -405,7 +405,7 @@ class WorkspacesPage(pyside.QWidget):
                     association = getattr(selected_credential, 'item', None)
                     same_account = False
                     if association is not None and isinstance(current, Path):
-                        from features.rclone import session
+                        from features.rclone.credentials import application_session as session
                         same_account = current == association.context and session.package_path(current) == association.package
                     if current == selected_credential or same_account:
                         self.credential_combo.setCurrentIndex(index)
@@ -476,7 +476,7 @@ class WorkspacesPage(pyside.QWidget):
         source = self._get_selected_source()
         online = source is not None and source[0] == 'remote'
         if online and entry.remote_source == 'rclone':
-            from features.rclone import session
+            from features.rclone.credentials import application_session as session
             context = Path(entry.remote_context) if entry.remote_context is not None else None
             association = getattr(entry.remote_context, 'item', None)
             if context is None or (context.suffix == '.session' and
@@ -488,7 +488,7 @@ class WorkspacesPage(pyside.QWidget):
                     for source in self._remote_sources):
                 state = 'unlocked'
         elif private:
-            from features.rclone import session
+            from features.rclone.credentials import application_session as session
             connection = entry.local.connection
             unlocked = (session.credentials(connection.context) is not None
                         and session.package_path(connection.context) == connection.package)
@@ -538,7 +538,7 @@ class WorkspacesPage(pyside.QWidget):
         if online:
             if entry.remote_context is None:
                 raise ValueError('Load the matching credential package in Settings, then refresh folders.')
-            from features.rclone.desktop.remote_browser import RemoteLocation
+            from features.rclone.remote.desktop.browser import RemoteLocation
             location = RemoteLocation(Path(entry.remote_context), entry.remote_name)
         elif getattr(entry.local, 'private', False):
             from desktop.browser.file_browser import _PrivateBrowserLocation
@@ -556,8 +556,8 @@ class WorkspacesPage(pyside.QWidget):
         view = self._create_browser(location, package=package) if package is not None else self._create_browser(location)
         if view is None:
             return None
-        from features.rclone.desktop.workspace_unlock import WorkspaceUnlockView
-        from features.rclone.desktop.smb_connection import ServerReconnectView
+        from features.rclone.credentials.desktop.workspace_unlock import WorkspaceUnlockView
+        from features.rclone.smb.desktop.connection import ServerReconnectView
         self.panes.set_actions_available(not isinstance(view, (WorkspaceUnlockView, ServerReconnectView)))
         self._browser_view = view
         self.browser_stack.addWidget(view)
@@ -568,9 +568,9 @@ class WorkspacesPage(pyside.QWidget):
 
     def _create_browser(self, location, *, package=None):
         from desktop.browser.file_browser import _browser_view
-        from features.rclone.desktop_smb import record_for
-        from features.rclone.desktop.smb_connection import ServerReconnectView
-        from features.rclone.desktop.workspace_unlock import unlock_target, WorkspaceUnlockView
+        from features.rclone.smb.desktop_servers import record_for
+        from features.rclone.smb.desktop.connection import ServerReconnectView
+        from features.rclone.credentials.desktop.workspace_unlock import unlock_target, WorkspaceUnlockView
         config = getattr(location, 'config', None)
         server = record_for(config) if config is not None else None
         if server is not None and not server.connected:
@@ -617,8 +617,8 @@ class WorkspacesPage(pyside.QWidget):
 
     @staticmethod
     def _entry_unlock_target(entry):
-        from features.rclone.desktop.workspace_unlock import unlock_target
-        from features.rclone.desktop.remote_browser import RemoteLocation
+        from features.rclone.credentials.desktop.workspace_unlock import unlock_target
+        from features.rclone.remote.desktop.browser import RemoteLocation
         from desktop.browser.file_browser import _PrivateBrowserLocation
         if getattr(entry.local, 'private', False):
             return unlock_target(_PrivateBrowserLocation(entry.local.connection, entry.local.path))
@@ -676,7 +676,7 @@ class WorkspacesPage(pyside.QWidget):
 
     @staticmethod
     def _server_record(entry):
-        from features.rclone.desktop_smb import record_for
+        from features.rclone.smb.desktop_servers import record_for
         if entry is not None and entry.remote_source == 'rclone' and entry.remote_context is not None:
             return record_for(Path(entry.remote_context))
         return None
@@ -697,7 +697,7 @@ class WorkspacesPage(pyside.QWidget):
         menu.addAction('Forget connection…', lambda: self._disconnect_server(record, forget=True))
 
     def _connect_server(self, record=None):
-        from features.rclone.desktop.smb_connection import ServerConnectionDialog
+        from features.rclone.smb.desktop.connection import ServerConnectionDialog
         dialog = ServerConnectionDialog(self, record)
         if dialog.exec() == pyside.QDialog.DialogCode.Accepted:
             from services.folders.managed_folders import FolderEntry
@@ -709,8 +709,8 @@ class WorkspacesPage(pyside.QWidget):
         dialog.deleteLater()
 
     def _disconnect_server(self, record, *, forget=False):
-        from features.rclone import desktop_smb
-        from features.rclone.desktop_service import service
+        from features.rclone.smb import desktop_servers as desktop_smb
+        from features.rclone.composition.desktop_service import service
         from ui_toolkit.qt.documents.protection.private_views import prepare_credential_lock
         if forget:
             buttons = pyside.QMessageBox.StandardButton
@@ -815,7 +815,7 @@ class WorkspacesPage(pyside.QWidget):
             label.setText('Load the matching credential package in Settings to load this workspace’s actions.')
         elif not online and not getattr(entry.local, 'private', False):
             # Plain local files remain browsable; only the remote actions need a password.
-            from features.rclone.desktop.workspace_unlock import WorkspaceUnlockView
+            from features.rclone.credentials.desktop.workspace_unlock import WorkspaceUnlockView
             view = WorkspaceUnlockView(*target, parent=widget, purpose='load this workspace’s actions',
                                        workspace_name=entry.name)
             self._actions_unlock_view = view

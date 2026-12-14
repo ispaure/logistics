@@ -76,7 +76,7 @@ class FolderController:
         config = Path(config) if config is not None else None
         revoked = None
         if config is not None and config.suffix == '.session':
-            from features.rclone import session
+            from features.rclone.credentials import application_session as session
             revoked = session.revocation_check(config)
         target = unlock_target(entry)
         missing_credentials = scope == 'remote' and entry.remote_source == 'rclone' and entry.remote_context is None

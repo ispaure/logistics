@@ -75,7 +75,7 @@ class LocalCryptBrowserTests(LocalCryptCase):
     def test_browser_move_verifies_localcrypt_and_preserves_source_on_locked_destination(self):
         from commonUtils.runtime.resources.local import LocalFiles
         from desktop.browser.moves import MoveSource, move_selection
-        from features.rclone import session
+        from features.rclone.credentials import application_session as session
 
         with self.temporary_directory() as directory, crypt_fixture(directory, self.binary, pull=False) as f:
             source = f.root / 'ordinary.txt'
@@ -278,7 +278,7 @@ class LocalCryptBrowserTests(LocalCryptCase):
     def test_hub_refresh_reads_local_and_crypt_folders_once_for_many_accounts(self):
         from features.rclone.declaration import _get_remote_sources
         with TemporaryDirectory() as directory, crypt_fixture(directory, self.binary, pull=False) as f, \
-             patch('features.rclone.credentials.get_loaded_credential_config_paths',
+             patch('features.rclone.credentials.packages.get_loaded_credential_config_paths',
                    return_value=[f.context, *(f.root / f'account{i}.session' for i in range(7))]), \
              patch('services.folders.entries.get_local_folders', return_value=[]) as ordinary, \
              patch.object(copy_mapping, 'connections', wraps=copy_mapping.connections) as copies:
@@ -292,7 +292,7 @@ class LocalCryptBrowserTests(LocalCryptCase):
         from features.rclone.declaration import _get_remote_sources, CopyContext
         from types import SimpleNamespace
         with TemporaryDirectory() as directory, crypt_fixture(directory, self.binary, pull=False) as f, \
-             patch('features.rclone.credentials.get_loaded_credential_config_paths', return_value=[f.context]), \
+             patch('features.rclone.credentials.packages.get_loaded_credential_config_paths', return_value=[f.context]), \
              patch('services.folders.entries.get_local_folders', return_value=[]) as local:
             sources = _get_remote_sources()
             self.assertEqual(len(sources), 1)
@@ -301,7 +301,7 @@ class LocalCryptBrowserTests(LocalCryptCase):
             sources = _get_remote_sources()
             self.assertEqual(len(sources), 2)
             self.assertIsInstance(sources[1].context, CopyContext)
-            with patch('features.rclone.credentials.get_loaded_credential_config_paths', return_value=[]):
+            with patch('features.rclone.credentials.packages.get_loaded_credential_config_paths', return_value=[]):
                 self.assertEqual(len(_get_remote_sources()), 1)
 
     def test_private_browser_shared_views_render_comic_covers_in_memory(self):

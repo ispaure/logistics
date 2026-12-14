@@ -14,7 +14,7 @@ from commonUtils.testing.event_loop import close_loop
 from commonUtils.testing.stages import TestStage
 
 TEST_STAGE = TestStage.REGRESSION
-from features.rclone.mobile.credentials_ui import CredentialWorkflow
+from features.rclone.credentials.mobile.presentation import CredentialWorkflow
 """Home/local actions stay usable while cloud-backed reopens await credentials."""
 import asyncio
 from pathlib import Path
@@ -23,8 +23,8 @@ from types import SimpleNamespace
 from unittest import IsolatedAsyncioTestCase, TestCase
 from unittest.mock import AsyncMock, Mock, patch
 
-from features.rclone.mobile.cloud_ui import CloudUI
-from features.rclone.mobile.document_lists import CredentialDocumentLists
+from features.rclone.remote.mobile.browser_view import CloudUI
+from features.rclone.remote.mobile.document_lists import CredentialDocumentLists
 from mobile.app.application import LogisticsMobile
 from mobile.documents.sources import _reopen_file, source_icons
 from mobile.documents.workspace import Session

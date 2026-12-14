@@ -20,7 +20,7 @@ import traceback
 from uuid import uuid4
 
 from commonUtils.runtime.resources.documents import LocalDocuments
-from features.rclone.mobile.cloud_ui import SelectedCredentialZIP
+from features.rclone.remote.mobile.browser_view import SelectedCredentialZIP
 from mobile.app.application import LogisticsMobile
 
 # Existing encrypted test fixture: one synthetic in-memory remote, no server.

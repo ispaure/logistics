@@ -25,7 +25,7 @@ imported book libraries).
 Desktop connection credentials follow the same idea without the mobile shell.
 rclone owns them; `connection_credentials.credentials(context)` answers with
 the unlocked settings for a credential context, through the lookup that
-`features/rclone/session.py` provides when it loads. Video resume keys derive
+`features/rclone/credentials/application_session.py` provides when it loads. Video resume keys derive
 from those settings, so the video resume code never imports rclone. No provider means no
 credentials are loaded.
 

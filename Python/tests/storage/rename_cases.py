@@ -22,7 +22,7 @@ from commonUtils.ui import pyside as qt
 from commonUtils.runtime.resources.local import LocalFiles
 from services.documents.catalog import DocumentCatalog
 from desktop.documents.catalog import source_reference
-from features.rclone import executable
+from features.rclone.remote import executable
 from tests.local_crypt_fixture import crypt_fixture
 
 
@@ -44,7 +44,7 @@ class RenameCase(QtTestCase):
         factory = (lambda: CryptResources(fixture.item, binary=provider.binary)) if fixture else lambda: LocalFiles(root)
         with patch('desktop.documents.catalog.catalog', side_effect=lambda recent=False: stores[recent]), \
                 patch('feature_registry.application.registry.get_browser_extensions', return_value=[]), \
-                (patch('features.rclone.executable.get_rclone_path', return_value=provider.binary) if fixture else nullcontext()):
+                (patch('features.rclone.remote.executable.get_rclone_path', return_value=provider.binary) if fixture else nullcontext()):
             view = (NotesLibraryWindow(factory, 'Rename test') if notes else
                     CryptBrowserView(fixture.item) if fixture else BrowserView(root_path=root))
             self.addCleanup(lambda: view.close() if __import__('shiboken6').isValid(view) else None)

@@ -41,7 +41,7 @@ class TVProbe(LogisticsMobile):
                 await asyncio.sleep(.1)
             await asyncio.sleep(1)
             from commonUtils.runtime.resources.documents import LocalDocuments
-            from features.rclone.mobile.cloud import CloudClient
+            from features.rclone.remote.mobile.cloud_bridge import CloudClient
             from services.session_auth import ResumePassword
             from mobile.system.external_display import sync, comic_canvas
             assert self.preferences.values['comic_layout'] == 'auto'

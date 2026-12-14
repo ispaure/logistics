@@ -1,0 +1,1 @@
+"""Desktop SMB connection dialog."""

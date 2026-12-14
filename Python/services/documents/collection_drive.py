@@ -191,7 +191,7 @@ class MobileLocalFiles(LocalFiles):
             if not android_fat_storage(self.root):
                 raise
             from commonUtils.persistence.publication import mutation_lock
-            from features.rclone.mobile.cloud import CloudClient
+            from features.rclone.remote.mobile.cloud_bridge import CloudClient
             with mutation_lock:
                 CloudClient().request('sd_publish', local_path=str(self._locate(path)))
                 row = super().entry(path)
@@ -205,7 +205,7 @@ class MobileLocalFiles(LocalFiles):
         if not android_fat_storage(self.root):
             return super().replace_created(staged, path, expected_revision)
         from commonUtils.persistence.publication import mutation_lock
-        from features.rclone.mobile.cloud import CloudClient
+        from features.rclone.remote.mobile.cloud_bridge import CloudClient
         with mutation_lock:
             row = self.entry(path)
             if row['directory'] or row['revision'] != expected_revision:

@@ -20,7 +20,7 @@ import os
 
 from commonUtils.runtime.operations import OperationCancelled
 from commonUtils.runtime.resources.lifetime import WorkerCancellation
-from features.rclone import session
+from features.rclone.credentials import application_session as session
 from features.rclone.localcrypt.transport import CryptCommand
 
 

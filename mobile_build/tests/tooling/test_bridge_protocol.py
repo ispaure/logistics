@@ -20,11 +20,11 @@ import unittest
 from unittest.mock import Mock
 
 from commonUtils.archives.zip_access import ArchivePasswordError
-from features.rclone.mobile.bridge_protocol import (
+from features.rclone.remote.mobile.bridge_protocol import (
     ACTIONS, decode_envelope, mirror_info, mirror_progress, request_limit_bytes,
 )
-from features.rclone.mobile.cloud import CloudClient, CredentialBusyError
-from features.rclone.mobile.credential_state import NativeCredentialState
+from features.rclone.remote.mobile.cloud_bridge import CloudClient, CredentialBusyError
+from features.rclone.credentials.mobile.state import NativeCredentialState
 from features.rclone.transfers.download_recovery import RestartRequired
 
 BRIDGE = Path(__file__).resolve().parents[2] / 'rclone_bridge'
@@ -167,7 +167,7 @@ class BridgeProtocolTests(unittest.TestCase):
         client.free.assert_called_once()
 
     def test_credential_diagnostics_never_include_exception_text_or_secrets(self):
-        from features.rclone.diagnostics import report_failure
+        from features.rclone.credentials.diagnostics import report_failure
         from unittest.mock import patch
         try:
             raise ValueError('synthetic-secret-token')
@@ -180,7 +180,7 @@ class BridgeProtocolTests(unittest.TestCase):
         self.assertNotIn('synthetic-secret-token', text)
 
     def test_diagnostic_sink_failure_cannot_replace_the_credential_error(self):
-        from features.rclone.diagnostics import report_failure
+        from features.rclone.credentials.diagnostics import report_failure
         from unittest.mock import patch
         with patch('commonUtils.runtime.diagnostics.log', side_effect=OSError('log unavailable')):
             report_failure('restore saved credentials', ValueError('synthetic-secret-token'))

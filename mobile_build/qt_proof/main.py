@@ -41,7 +41,7 @@ from commonUtils.ui.code_editor import CodeEdit
 from commonUtils.ui.code_editor.syntax import SyntaxHighlighter
 from commonUtils.ui.markdown.viewer import MarkdownViewer
 from commonUtils.ui.workspaces.scoped_tabs import ScopedTabBar
-from features.rclone.mobile.cloud import CloudClient
+from features.rclone.remote.mobile.cloud_bridge import CloudClient
 
 source = root / 'sample.py'
 if not source.exists():

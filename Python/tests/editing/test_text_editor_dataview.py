@@ -224,7 +224,7 @@ class DataViewTests(QtTestCase):
 
     def test_localcrypt_source_editor_reads_and_saves_through_provider(self):
         from io import BytesIO
-        from features.rclone import executable
+        from features.rclone.remote import executable
         from features.rclone.localcrypt.backend import CryptResources
         from tests.local_crypt_fixture import crypt_fixture
         binary = executable.get_rclone_path()

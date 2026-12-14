@@ -27,7 +27,7 @@ import unittest
 from unittest.mock import Mock, patch
 
 from mobile.app.application import LogisticsMobile
-from features.rclone.mobile.remote_readers import RemoteReaders
+from features.rclone.remote.mobile.readers import RemoteReaders
 from mobile_build.tests.support.readers import RemoteClient
 from mobile_build.tests.support.localcrypt import seed_offline_copy
 from mobile_build.tests.support.pdf import PDF, native_pdf

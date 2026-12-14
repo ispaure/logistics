@@ -17,7 +17,8 @@ from commonUtils.runtime.platform import OS, get_os
 from commonUtils.integrations.wrappers import cmdShellWrapper
 from commonUtils.runtime.diagnostics import Severity, log
 
-from features.rclone import executable, session
+from features.rclone.remote import executable
+from features.rclone.credentials import application_session as session
 from features.rclone.transfers.transfer_options import TransferOptions
 from .launch import LaunchMode, SyncOutcome, SyncState, transfer_concurrency
 

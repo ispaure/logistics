@@ -20,7 +20,7 @@ from tempfile import TemporaryDirectory
 import unittest
 from commonUtils.runtime.resources.local import LocalFiles
 from commonUtils.runtime.resources.mutations import move_resource, delete_resource
-from features.rclone import executable
+from features.rclone.remote import executable
 from tests.local_crypt_fixture import crypt_fixture
 
 
@@ -213,7 +213,7 @@ class DesktopFileOperationsTests(LocalCryptBatchChecks, unittest.TestCase):
 @unittest.skipUnless(os.environ.get('LOGISTICS_MOBILE_BRIDGE'), 'Host native bridge required')
 class MobileFileOperationsTests(unittest.TestCase):
     def test_existing_copy_managed_tree_and_plain_round_trip(self):
-        from features.rclone.mobile.cloud import CloudClient
+        from features.rclone.remote.mobile.cloud_bridge import CloudClient
         from features.rclone.localcrypt.mobile.copies import LocalCryptCopies
         from features.rclone.localcrypt.mobile.resources import CryptFiles, DownloadedCryptFile, ManagedCopies
         fixture = json.loads(Path('mobile_build/native_tests/tests/logisticsmobile/localcrypt_fixture.json').read_text())

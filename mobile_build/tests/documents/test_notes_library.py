@@ -1369,7 +1369,7 @@ class NotesLibraryTests(unittest.TestCase):
         from io import BytesIO
         from pathlib import Path
         from uuid import uuid4
-        from features.rclone.mobile.cloud import CloudClient
+        from features.rclone.remote.mobile.cloud_bridge import CloudClient
         from features.rclone.localcrypt.mobile.resources import encrypted_storage
         fixture_path = Path(__file__).resolve().parents[2] / 'native_tests/tests/logisticsmobile/localcrypt_fixture.json'
         fixture = json.loads(fixture_path.read_text())

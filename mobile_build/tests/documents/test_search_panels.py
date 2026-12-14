@@ -352,7 +352,7 @@ class SearchPanelTests(TestCase):
         from zipfile import ZipFile
 
         from features.rclone.localcrypt.mobile.resources import encrypted_storage
-        from features.rclone.mobile.cloud import CloudClient
+        from features.rclone.remote.mobile.cloud_bridge import CloudClient
         from mobile.files.browser_preview import LocalThumbnails
         from mobile.files.document_search import scan_local_documents
         from mobile_build.native_tests.tests.logisticsmobile.browser_thumbnail_checks import png

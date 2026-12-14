@@ -389,7 +389,7 @@ class PDFReaderTests(QtTestCase):
         self.assertTrue(search.controller.disposed)
 
     def test_remote_policy(self):
-        from features.rclone.remote_policy import direct_kind, LocalCopyRequired
+        from features.rclone.remote.policy import direct_kind, LocalCopyRequired
         self.assertEqual(direct_kind('report.PDF', 2048), 'pdf')
         with self.assertRaises(LocalCopyRequired):
             direct_kind('report.pdf', 32 * 1024 * 1024 + 1)

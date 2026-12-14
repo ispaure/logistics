@@ -246,7 +246,7 @@ class LocalDocumentSearchTests(TestCase):
         from collections import Counter
         from commonUtils.search.providers import search_resources
         from features.rclone.localcrypt.mobile.resources import CryptFiles
-        from features.rclone.mobile.credential_state import NativeCredentialState
+        from features.rclone.credentials.mobile.state import NativeCredentialState
         from mobile.files.device_name_cache import device_name_listing
         from mobile.files.document_search import _scan_locations
         from mobile_build.tests.transfers.test_localcrypt_access import Client

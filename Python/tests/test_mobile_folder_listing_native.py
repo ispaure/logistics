@@ -21,9 +21,10 @@ import unittest
 from unittest.mock import patch
 from zipfile import ZipFile
 
-from features.rclone import executable, session
+from features.rclone.remote import executable
+from features.rclone.credentials import application_session as session
 from features.rclone.localcrypt.mobile.resources import CryptFiles
-from features.rclone.mobile.cloud import CloudClient
+from features.rclone.remote.mobile.cloud_bridge import CloudClient
 from local_crypt_fixture import crypt_fixture
 
 

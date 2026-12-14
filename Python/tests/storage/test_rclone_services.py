@@ -17,9 +17,9 @@ from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import patch
 
-from features.rclone import session
-from features.rclone.document_protection import DesktopDocumentProtection
-from features.rclone.desktop_service import service
+from features.rclone.credentials import application_session as session
+from features.rclone.credentials.document_protection import DesktopDocumentProtection
+from features.rclone.composition.desktop_service import service
 from commonUtils.tests.qt_test_case import QtTestCase
 from commonUtils.ui import pyside as qt
 from ui_toolkit.qt.documents.protection.private_views import prepare_credential_lock, protect_private_view

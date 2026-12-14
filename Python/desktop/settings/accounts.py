@@ -94,7 +94,7 @@ class ServersPanel(qt.QWidget):
         return item.data(0, qt.Qt.ItemDataRole.UserRole) if item is not None else None
 
     def refresh(self):
-        from features.rclone import desktop_smb
+        from features.rclone.smb import desktop_servers as desktop_smb
         selected = getattr(self._selected(), 'name', None)
         self.list.clear()
         for record in desktop_smb.records():
@@ -120,7 +120,7 @@ class ServersPanel(qt.QWidget):
         record = None if adding else self._selected()
         if not adding and (record is None or record.connected):
             return
-        from features.rclone.desktop.smb_connection import ServerConnectionDialog
+        from features.rclone.smb.desktop.connection import ServerConnectionDialog
         dialog = ServerConnectionDialog(self.window(), record)
         try:
             if dialog.exec() == qt.QDialog.DialogCode.Accepted:
@@ -132,8 +132,8 @@ class ServersPanel(qt.QWidget):
         record = self._selected()
         if record is None:
             return
-        from features.rclone import desktop_smb
-        from features.rclone.desktop_service import service
+        from features.rclone.smb import desktop_servers as desktop_smb
+        from features.rclone.composition.desktop_service import service
         from ui_toolkit.qt.documents.protection.private_views import prepare_credential_lock
         if forget:
             buttons = qt.QMessageBox.StandardButton

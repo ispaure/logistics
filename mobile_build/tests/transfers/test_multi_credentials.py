@@ -19,7 +19,7 @@ from tempfile import TemporaryDirectory
 from types import SimpleNamespace
 import unittest
 from unittest.mock import Mock, patch
-from features.rclone.mobile.credential_state import NativeCredentialState
+from features.rclone.credentials.mobile.state import NativeCredentialState
 from mobile.app.application import LogisticsMobile
 
 
@@ -126,7 +126,7 @@ class MultiCredentialUITests(unittest.TestCase):
 class PackagePrivacyTests(unittest.TestCase):
     def test_remote_gate_uses_owner_and_saved_accounts_do_not_inherit_another_password(self):
         from services.session_auth import ResumePassword
-        from features.rclone.mobile.session_privacy import remote_privacy_gate
+        from features.rclone.credentials.mobile.session_privacy import remote_privacy_gate
         state = NativeCredentialState()
         first, second = ResumePassword('first'), ResumePassword('second')
         state.package_privacy = {'First.zip': first, 'Second.zip': second}
@@ -149,9 +149,9 @@ class PackagePrivacyTests(unittest.TestCase):
             remote_privacy_gate(client, 'Second', 'b' * 64)
 
     def test_remote_provider_keeps_owning_gate_after_other_packages_change(self):
-        from features.rclone.mobile.remote_resources import NativeRemoteResources
-        from features.rclone.remote_access import NativeRemoteLocation
-        from features.rclone.mobile.remote_readers import RemoteReaders
+        from features.rclone.remote.mobile.resources import NativeRemoteResources
+        from features.rclone.remote.access import NativeRemoteLocation
+        from features.rclone.remote.mobile.readers import RemoteReaders
         from services.session_auth import ResumePassword
         state = NativeCredentialState()
         first, second = ResumePassword('first'), ResumePassword('second')

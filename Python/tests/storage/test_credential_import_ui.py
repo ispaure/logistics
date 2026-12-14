@@ -20,10 +20,10 @@ from zipfile import ZipFile
 
 from commonUtils.tests.qt_test_case import QtTestCase
 from commonUtils.ui import pyside as qt
-from features.rclone import credentials, session
+from features.rclone.credentials import packages as credentials, application_session as session
 from features.rclone.config import rclone_conf
 from features.rclone.desktop.page import RclonePage
-from features.rclone.desktop.credential_unlock import CredentialUnlockDialog, choose_credential_retention
+from features.rclone.credentials.desktop.unlock import CredentialUnlockDialog, choose_credential_retention
 
 
 class CredentialImportTests(QtTestCase):
@@ -34,7 +34,7 @@ class CredentialImportTests(QtTestCase):
         page = self.page()
         self.assertTrue(page.change_password_button.isEnabled())
         with patch.object(qt.QInputDialog, 'getText', side_effect=[('new', True), ('different', True)]) as prompt, \
-                patch('features.rclone.credential_password.change_password') as change:
+                patch('features.rclone.credentials.password.change_password') as change:
             page.change_password_button.click()
         self.assertEqual(prompt.call_count, 2)
         change.assert_not_called()
@@ -139,14 +139,14 @@ class CredentialImportTests(QtTestCase):
         for remember in (False, True, None):
             page.password_input.setText('fixture-password')
             with self.subTest(remember=remember), patch(
-                    'features.rclone.desktop.credential_unlock.choose_credential_retention', return_value=remember), \
+                    'features.rclone.credentials.desktop.unlock.choose_credential_retention', return_value=remember), \
                     patch.object(page, '_load_selected_credentials') as load:
                 page.load_button.click()
                 if remember is None:
                     load.assert_not_called()
                 else:
                     load.assert_called_once_with(remember=remember)
-        with patch('features.rclone.desktop.credential_unlock.choose_credential_retention') as choose:
+        with patch('features.rclone.credentials.desktop.unlock.choose_credential_retention') as choose:
             page.password_input.clear()
             page.load_button.click()
             choose.assert_not_called()
@@ -163,7 +163,7 @@ class CredentialImportTests(QtTestCase):
         self.wait_until(lambda: not page.load_operation.busy)
         for remember in (False, True):
             page.password_input.setText('fixture-password')
-            with patch('features.rclone.desktop.credential_unlock.choose_credential_retention', return_value=remember):
+            with patch('features.rclone.credentials.desktop.unlock.choose_credential_retention', return_value=remember):
                 page.load_button.click()
             self.wait_until(lambda: not page.load_operation.busy)
             self.assertEqual(page.loaded_status.text(), 'Persistent save' if remember else 'Session-Only')
@@ -187,7 +187,7 @@ class CredentialImportTests(QtTestCase):
         self.assertEqual((self.packages / 'Account.zip').read_bytes(), b'existing package wins')
 
     def test_locked_package_details_and_management_are_collapsed_and_forget_removes_names(self):
-        from features.rclone import desktop_catalog
+        from features.rclone.remote import desktop_catalog
         copied = credentials.import_credential_package(self.make_zip())
         context = self.configs / 'Account.session'
         desktop_catalog.remember(context, copied, ['Books'])

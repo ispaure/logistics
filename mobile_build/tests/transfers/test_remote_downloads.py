@@ -18,8 +18,8 @@ import unittest
 from unittest.mock import AsyncMock, Mock, patch
 
 from commonUtils.runtime.resources.local import LocalFiles
-from features.rclone.mobile.remote_downloads import RemoteDownload
-from features.rclone.mobile.cloud_ui import CloudUI
+from features.rclone.remote.mobile.downloads import RemoteDownload
+from features.rclone.remote.mobile.browser_view import CloudUI
 from mobile_build.tests.support.app import create_app
 
 TEST_STAGE = TestStage.REGRESSION
@@ -45,7 +45,7 @@ class RemoteDownloadTests(unittest.TestCase):
     def test_file_pull_publishes_only_selected_file_and_keeps_siblings(self):
         (Path(self.folder)/'keep.txt').write_text('keep')
         request = RemoteDownload(self.source, 'nested/note.txt', False)
-        with patch('features.rclone.mobile.remote_downloads.sync_copy', side_effect=self.transfer):
+        with patch('features.rclone.remote.mobile.downloads.sync_copy', side_effect=self.transfer):
             outcome = request.execute(self.client, self.destination, 'renamed.txt', lambda:False, Mock())
         self.assertEqual(outcome.operation, 'download')
         self.assertEqual((Path(self.folder)/'renamed.txt').read_bytes(), b'only selected contents')
@@ -63,7 +63,7 @@ class RemoteDownloadTests(unittest.TestCase):
         destination.remote, destination.identity = 'OtherCrypt', 'b'*64
         destination._access = NS(check=Mock())
         request = RemoteDownload(self.source, 'nested/folder', True)
-        with patch('features.rclone.mobile.remote_downloads.sync_copy', side_effect=self.transfer):
+        with patch('features.rclone.remote.mobile.downloads.sync_copy', side_effect=self.transfer):
             request.execute(self.client, destination, 'folder', lambda:False, Mock())
         self.assertEqual((Path(self.folder)/'folder/note.txt').read_bytes(), b'only selected contents')
         values=self.arguments[1]['download']
@@ -74,7 +74,7 @@ class RemoteDownloadTests(unittest.TestCase):
     def test_existing_item_changed_credentials_and_cancellation_do_not_overwrite(self):
         request = RemoteDownload(self.source, 'note.txt', False)
         (Path(self.folder)/'note.txt').write_text('keep')
-        with patch('features.rclone.mobile.remote_downloads.sync_copy') as transfer:
+        with patch('features.rclone.remote.mobile.downloads.sync_copy') as transfer:
             with self.assertRaises(ValueError):
                 request.execute(self.client,self.destination,'note.txt',lambda:False,Mock())
             transfer.assert_not_called()
@@ -93,7 +93,7 @@ class RemoteDownloadTests(unittest.TestCase):
         def fail(job,client,**kwargs):
             (kwargs['local_path']()/'partial.txt').write_text('partial')
             raise OSError('offline')
-        with patch('features.rclone.mobile.remote_downloads.sync_copy',side_effect=fail):
+        with patch('features.rclone.remote.mobile.downloads.sync_copy',side_effect=fail):
             with self.assertRaises(OSError):
                 RemoteDownload(self.source,'folder',True).execute(self.client,self.destination,'new',lambda:False,Mock())
         self.assertEqual([p.name for p in Path(self.folder).iterdir()],['keep.txt'])

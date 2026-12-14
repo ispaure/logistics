@@ -18,7 +18,7 @@ from pathlib import Path
 from unittest.mock import patch
 from commonUtils.tests.qt_test_case import QtTestCase
 from commonUtils.ui import pyside as qt
-from features.rclone import actions
+from features.rclone.transfers import actions
 from features.rclone.transfers.desktop.pull_dialog import pull_new_copy
 from features.rclone.declaration import _get_actions
 from services.folders.managed_folders import FolderEntry
@@ -31,7 +31,7 @@ class PullChoiceTests(QtTestCase):
             with self.subTest(suffix=suffix, crypt=crypt):
                 context = Path('/fixture/accounts' + suffix)
                 entry = FolderEntry('Secret', remote_name='Secret', remote_source='rclone', remote_context=context)
-                with patch('features.rclone.session.credentials', return_value={'Secret': {'type': 'crypt' if crypt else 'drive'}}), \
+                with patch('features.rclone.credentials.application_session.credentials', return_value={'Secret': {'type': 'crypt' if crypt else 'drive'}}), \
                      patch('features.rclone.transfers.desktop.pull_dialog.pull_new_copy') as choice, \
                      patch.object(actions, 'pull_remote') as local:
                     offered = _get_actions(entry)

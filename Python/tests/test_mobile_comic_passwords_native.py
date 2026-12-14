@@ -20,7 +20,7 @@ from tempfile import TemporaryDirectory
 import unittest
 from commonUtils.archives.zip_access import ArchivePasswordError
 from commonUtils.runtime.resources.documents import LocalDocuments
-from features.rclone.mobile.cloud import CloudClient
+from features.rclone.remote.mobile.cloud_bridge import CloudClient
 from mobile.libraries.imported_books import LibraryStore
 
 

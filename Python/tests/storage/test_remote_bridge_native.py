@@ -21,17 +21,17 @@ from uuid import uuid4
 from zipfile import ZipFile
 
 from commonUtils.runtime.resources.documents import LocalDocuments
-from features.rclone.mobile.cloud import CloudClient
-from features.rclone.mobile.remote_readers import RemoteReaders
+from features.rclone.remote.mobile.cloud_bridge import CloudClient
+from features.rclone.remote.mobile.readers import RemoteReaders
 
 
 @unittest.skipUnless(os.environ.get('LOGISTICS_REMOTE_BRIDGE'), 'Set LOGISTICS_REMOTE_BRIDGE to a rebuilt host bridge')
 class RemoteNativeBridgeTests(unittest.TestCase):
     def test_service_saved_vault_and_retained_zip_forgetting(self):
         from types import SimpleNamespace
-        from features.rclone.mobile.credential_loading import NativeCredentialLoad
-        from features.rclone.mobile.credential_retention import NativeCredentialRetention, NativeCredentialForget
-        from features.rclone.mobile.credential_packages import CredentialPackages
+        from features.rclone.credentials.mobile.loading import NativeCredentialLoad
+        from features.rclone.credentials.mobile.retention import NativeCredentialRetention, NativeCredentialForget
+        from features.rclone.credentials.mobile.packages import CredentialPackages
         from services.protected_vault import ProtectedVault
         from features.rclone.mobile.service import native_service
 
@@ -113,7 +113,7 @@ class RemoteNativeBridgeTests(unittest.TestCase):
                     run=uuid4().hex, local_path=str(upload), push=True, decrypted=True)
                 # Exercise the native maximum through the Go library.
                 from features.rclone.mobile.service import native_service
-                from features.rclone.remote_access import NativeRemoteLocation
+                from features.rclone.remote.access import NativeRemoteLocation
                 from features.video.playback.buffering import BufferingPolicy
                 from features.video.playback.content import VideoContent
                 resource = native_service(client).remotes.open(NativeRemoteLocation(remote))
@@ -161,7 +161,7 @@ class RemoteNativeBridgeTests(unittest.TestCase):
                 archive.writestr('Cloud.txt', '[Cloud]\ntype=memory\n')
                 archive.writestr('Secret.txt', '[Secret]\ntype=crypt\nremote=Cloud:encrypted\n'
                     'password=kbLdY_D-MRsrDH6_akD3SfOzlJ0VseUk2jfUrywMSTOLmTrSvFOxCkP94a-Ul-w\n')
-            from features.rclone.mobile.credential_loading import NativeCredentialLoad
+            from features.rclone.credentials.mobile.loading import NativeCredentialLoad
             loaded = native_service(client).credentials.load(
                 NativeCredentialLoad(LocalDocuments(), package, False), '')
             self.assertEqual(set(loaded.remotes), {'Cloud', 'Secret'})

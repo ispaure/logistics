@@ -1245,7 +1245,7 @@ class CloudVideoDispatchTests(unittest.IsolatedAsyncioTestCase):
     async def test_cloud_browser_dispatches_video_without_document_materialization(self):
         from contextlib import asynccontextmanager
         from unittest.mock import AsyncMock
-        from features.rclone.mobile.cloud_ui import CloudUI
+        from features.rclone.remote.mobile.browser_view import CloudUI
         app = SimpleNamespace(require_feature=lambda name: True)
         resource = Mock()
         resource.readers.side_effect = AssertionError('Video must not use a document snapshot')

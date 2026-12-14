@@ -15,7 +15,7 @@ TEST_STAGE = TestStage.REGRESSION
 import unittest
 from unittest.mock import patch
 
-from features.rclone.mobile.credential_state import NativeCredentialState
+from features.rclone.credentials.mobile.state import NativeCredentialState
 from features.rclone.localcrypt.backend import CryptResources
 from features.rclone.localcrypt.read_cache import PrivateReadCache
 
@@ -48,7 +48,7 @@ class CredentialPublicationTests(unittest.TestCase):
         provider._cache.remember_block(('file', ('revision',), 0, 19), b'synthetic plaintext')
         provider._cache.remember_size('file', ('revision',), 10)
         provider._cache.remember_path('file', 'ciphertext')
-        with patch('features.rclone.session.forget', side_effect=ValueError('synthetic observer failure')):
+        with patch('features.rclone.credentials.application_session.forget', side_effect=ValueError('synthetic observer failure')):
             with self.assertRaisesRegex(ValueError, 'synthetic observer failure'):
                 provider.close()
         self.assertTrue(provider.closed)

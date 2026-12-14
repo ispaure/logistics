@@ -112,7 +112,8 @@ class VideoContracts(unittest.TestCase):
 
     @stage(TestStage.EXTENDED)
     def test_real_localcrypt_video_ranges_and_encrypted_resume(self):
-        from features.rclone import executable, session
+        from features.rclone.remote import executable
+        from features.rclone.credentials import application_session as session
         from tests.local_crypt_fixture import crypt_fixture
         binary = executable.get_rclone_path()
         if not binary.is_file():

@@ -217,7 +217,7 @@ async def reopen_file(app, source, *, kind=None):
         if not await local_open_available(app, local_document_path(app, source['path'])):
             return False
     if source.get('type') == 'remote' and getattr(app, 'cloud_busy', False):
-        from features.rclone.mobile.cloud_ui import explain_remote_busy
+        from features.rclone.remote.mobile.browser_view import explain_remote_busy
         await explain_remote_busy(app)
         return False
     with opening_status(app, source):
@@ -297,7 +297,7 @@ async def _reopen_file(app, source, *, kind=None):
         remote = client.resolve_remote(remote, identity, cipher=True) if cipher else client.resolve_remote(remote, identity)
     if source['type'] == 'remote':
         from features.rclone.mobile.service import native_service
-        from features.rclone.remote_access import NativeRemoteLocation
+        from features.rclone.remote.access import NativeRemoteLocation
         resource = native_service(client).remotes.open(NativeRemoteLocation(remote, identity=identity))
         try:
             copies = resource.readers()
@@ -547,7 +547,7 @@ async def show_folder_location(app, location, *, on_selected=None, document_orig
                     if app.native_host.state.destination != document_origin:
                         return False
                 if remote:
-                    from features.rclone.mobile.remote_resources import remote_readers
+                    from features.rclone.remote.mobile.resources import remote_readers
                     return await app.open_crypt(copies=remote_readers(app.cloud_client, remote), key=key)
                 return await open_provider_document(app, local_provider, key)
             except (OSError, ValueError) as error:

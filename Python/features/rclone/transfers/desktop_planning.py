@@ -18,7 +18,7 @@ from uuid import uuid4
 
 from commonUtils.integrations.wrappers.cmdShellWrapper.binary import BinaryCommandError
 from commonUtils.runtime.operations import check_cancelled
-from features.rclone import session
+from features.rclone.credentials import application_session as session
 from . import sync
 from .review import ReviewRequest
 from .review_cli import scanner

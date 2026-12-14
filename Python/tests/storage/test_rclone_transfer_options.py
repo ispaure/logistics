@@ -25,7 +25,7 @@ class TransferOptionTests(unittest.TestCase):
     def test_mobile_backend_imports_do_not_initialize_the_app_or_ui(self):
         code = '''
 import sys
-from features.rclone.mobile.cloud import CloudClient
+from features.rclone.remote.mobile.cloud_bridge import CloudClient
 from features.rclone.localcrypt.mobile.copies import LocalCryptCopies
 from features.rclone.localcrypt.mobile.resources import CryptFiles
 from features.rclone.transfers.mobile.jobs import MirrorJobs

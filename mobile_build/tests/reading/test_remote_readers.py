@@ -24,7 +24,7 @@ from unittest.mock import AsyncMock, patch
 from zipfile import ZipFile
 
 from mobile.app.application import LogisticsMobile
-from features.rclone.mobile.remote_readers import RemoteSource
+from features.rclone.remote.mobile.readers import RemoteSource
 from mobile_build.tests.support.app import mobile_app
 from mobile_build.tests.support.readers import RemoteClient, assert_preview_only_ui
 
@@ -164,7 +164,7 @@ class RemoteReaderTests(unittest.TestCase):
 
     def test_comic_is_cached_once_then_pages_use_memory_and_close_releases_it(self):
         from PIL import Image
-        from features.rclone.mobile.remote_readers import RemoteReaders
+        from features.rclone.remote.mobile.readers import RemoteReaders
         pages = []
         comic = BytesIO()
         with ZipFile(comic, 'w') as archive:
@@ -195,7 +195,7 @@ class RemoteReaderTests(unittest.TestCase):
 
     def test_epub_snapshot_survives_remote_removal_and_releases_on_close(self):
         from mobile_build.native_tests.tests.logisticsmobile.fixtures import make_books
-        from features.rclone.mobile.remote_readers import RemoteReaders
+        from features.rclone.remote.mobile.readers import RemoteReaders
         with TemporaryDirectory() as folder:
             epub, _ = make_books(Path(folder))
             client = RemoteClient()
@@ -213,7 +213,7 @@ class RemoteReaderTests(unittest.TestCase):
             self.assertFalse(client.cached)
 
     def test_comic_download_failure_releases_partial_cache(self):
-        from features.rclone.mobile.remote_readers import RemoteReaders
+        from features.rclone.remote.mobile.readers import RemoteReaders
         class BrokenClient(RemoteClient):
             def request(self, action, **values):
                 result = super().request(action, **values)
@@ -301,7 +301,7 @@ class RemoteReaderTests(unittest.TestCase):
 
     def test_folder_tap_opens_directly_and_comic_prompts_for_inner_password(self):
         from commonUtils.archives.zip_access import ArchivePasswordError
-        from features.rclone.mobile.remote_readers import RemoteReaders
+        from features.rclone.remote.mobile.readers import RemoteReaders
         with TemporaryDirectory() as folder:
             LogisticsMobile.storage_root = Path(folder)
             self.addCleanup(setattr, LogisticsMobile, 'storage_root', None)
@@ -592,7 +592,7 @@ class RemoteReaderTests(unittest.TestCase):
                              'cloud_download', 'crypt_download', 'cloud_copy_button',
                              'copy_current_folder', 'download_current_folder_crypt', 'confirm_cloud_copy'):
                     self.assertFalse(hasattr(app, name), name)
-                from features.rclone.mobile.cloud import CloudClient
+                from features.rclone.remote.mobile.cloud_bridge import CloudClient
                 from features.rclone.localcrypt.mobile.copies import LocalCryptCopies
                 for name in ('download', 'download_into', 'download_decrypted_into'):
                     self.assertFalse(hasattr(CloudClient, name), name)

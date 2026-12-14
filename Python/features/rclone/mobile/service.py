@@ -9,10 +9,10 @@ __maintainer__ = "Marc-André Voyer"
 __email__ = "marcandre.voyer@gmail.com"
 __status__ = "Production"
 
-from features.rclone.service import CredentialService, LocalCryptService, RcloneService
-from features.rclone.remote_access import NativeRemoteLocation, RemoteService
+from features.rclone.composition.service import CredentialService, LocalCryptService, RcloneService
+from features.rclone.remote.access import NativeRemoteLocation, RemoteService
 from features.rclone.localcrypt.mobile.locations import LocalCryptLocation, OfflineCryptLocation
-from .credentials import NativeCredentials
+from ..credentials.mobile.adapter import NativeCredentials
 
 
 def native_service(client):
@@ -35,7 +35,7 @@ def native_service(client):
         def open_remote(location):
             if not isinstance(location, NativeRemoteLocation):
                 raise TypeError('Choose a native remote location.')
-            from .remote_resources import NativeRemoteResources
+            from ..remote.mobile.resources import NativeRemoteResources
             return NativeRemoteResources(client, location)
 
         def transfer_plan(request):

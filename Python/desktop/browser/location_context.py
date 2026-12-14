@@ -193,7 +193,7 @@ class BrowserLocationRow(qt.QWidget):
             return
         context = location_context(self.browser.navigation.directory, self.provider)
         if self.provider is not None and getattr(self.provider, 'private', False):
-            from features.rclone import session
+            from features.rclone.credentials import application_session as session
             locked = (getattr(self.provider, 'closed', False)
                       or session.credentials(self.provider.context) is None)
             if locked:

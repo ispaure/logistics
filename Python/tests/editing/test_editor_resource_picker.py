@@ -33,7 +33,7 @@ class EditorResourcePickerTests(QtTestCase):
         copies = [SimpleNamespace(remote=name, package=Path(package)) for name, package in
                   [('Personal', 'keys.zip'), ('Shared', 'one.zip'), ('Shared', 'two.zip')]]
         with patch('features.rclone.localcrypt.mapping.connections', return_value=copies), \
-             patch('features.rclone.storage.install_local_storage_policy'), \
+             patch('features.rclone.localcrypt.storage_locations.install_local_storage_policy'), \
              patch('feature_registry.application.registry.is_feature_enabled', return_value=True), \
              patch('ui_toolkit.qt.documents.opening.editors.choose_resource') as choose:
             choose_editor_resource(None, 'save')
@@ -54,7 +54,7 @@ class EditorResourcePickerTests(QtTestCase):
 
         def storages():
             with patch('features.rclone.localcrypt.mapping.connections', return_value=copies), \
-                 patch('features.rclone.storage.install_local_storage_policy'), \
+                 patch('features.rclone.localcrypt.storage_locations.install_local_storage_policy'), \
                  patch('feature_registry.application.registry.is_feature_enabled', return_value=True), \
                  patch('ui_toolkit.qt.documents.opening.editors.choose_resource') as choose:
                 choose_editor_resource(None, 'folder')

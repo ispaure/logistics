@@ -6,7 +6,7 @@ and [LocalCrypt](localcrypt.md) for encrypted offline copies.
 
 ## Desktop browser and unlock
 
-`RemoteBrowserView` clones `RemoteLocation` with account, remote and relative path intact. `desktop/workspace_unlock.py:WorkspaceUnlockView` uses cancellable ZIP preparation and publishes only while active. Invalid passwords stay inline; source changes retire callbacks. Standalone uses its unlock dialog. Workspaces restores loaded/saved sources and remembered sessions; local copy associations alone create no Cloud placeholders.
+`RemoteBrowserView` clones `RemoteLocation` with account, remote and relative path intact. `credentials/desktop/workspace_unlock.py:WorkspaceUnlockView` uses cancellable ZIP preparation and publishes only while active. Invalid passwords stay inline; source changes retire callbacks. Standalone uses its unlock dialog. Workspaces restores loaded/saved sources and remembered sessions; local copy associations alone create no Cloud placeholders.
 
 Use isolated child credentials, process-private aliases and null config. Check saved revisions and live grants before/after I/O. Readers keep leases beyond tab closure; revocation retires existing readers. CLI failures expose sanitized recovery or exit status, with revocation taking precedence. Keep remote paths out of local mutations, indexes and external launchers.
 
@@ -14,7 +14,7 @@ For **Download locally…**, see [selected-item transfers](transfers.md#download
 
 ## Desktop drop uploads
 
-`desktop/remote_uploads.py:RemoteUploads` is the remote tab's `move_actions` drop
+`remote/desktop/uploads.py:RemoteUploads` is the remote tab's `move_actions` drop
 destination (`upload_only`), so `desktop/browser/drop_targets.py` always copies and
 rejects private or remote sources. It lists the destination on a worker, asks
 once through `replace_choice` (Replace, Skip Existing, Cancel), then uploads.
@@ -34,7 +34,7 @@ exercise credential revocation while the desktop browser and a reader are open.
 
 ## Mobile listings and connection admission
 
-`mobile/browser_workflow.py` owns captured-location requests; `CloudBrowserPresentation` adapts controls. Restore a failed listing only for the same host, client and credential generation. `mobile/activity.py` owns status and rejects late callbacks. Online rows skip thumbnails; identity checks and native decoding run off the UI thread.
+`remote/mobile/browser_workflow.py` owns captured-location requests; `CloudBrowserPresentation` adapts controls. Restore a failed listing only for the same host, client and credential generation. `mobile/activity.py` owns status and rejects late callbacks. Online rows skip thumbnails; identity checks and native decoding run off the UI thread.
 
 A listing in flight publishes `RemoteBrowserState.abandon_listing`. The app's route change (`LogisticsMobile._cancel_abandoned_cloud_listing`) calls it when the new screen or tab no longer contains the Cloud browser; the listing then restores the previous folder silently. The browser has no Cancel button, and its **Search this folder** opens as a field above the list (`_open_inline_search`), since a field placed in iOS's navigation bar action row is not shown.
 
@@ -42,7 +42,7 @@ Loaded and retained packages supply Cloud rows. A matching copy scopes only its 
 
 ## Mobile reader opening and cache
 
-`remote_readers.py:RemoteReaders` hands off an independent grant. `remote_source.py:RemoteSource` owns revision-bound ranges and remains re-exported by `remote_readers`. EPUB/ZIP uses `remote_cache_open` to fetch a validated RAM snapshot (128 MiB per file and across the shared cache); member reads use opaque tokens without further network I/O. Release on failure, close or revocation. Keep plaintext out of temporary files. [Reader lifecycle](../../../development/architecture/document-storage.md#trace-a-mobile-provider-reader)
+`remote/mobile/readers.py:RemoteReaders` hands off an independent grant. `remote/mobile/source.py:RemoteSource` owns revision-bound ranges and remains re-exported by `readers`. EPUB/ZIP uses `remote_cache_open` to fetch a validated RAM snapshot (128 MiB per file and across the shared cache); member reads use opaque tokens without further network I/O. Release on failure, close or revocation. Keep plaintext out of temporary files. [Reader lifecycle](../../../development/architecture/document-storage.md#trace-a-mobile-provider-reader)
 
 Remote editors and metadata saves are read-only. Unsupported files offer a local copy. Archive password retry binds the item and generation and clears the field. [Selected-item transfers](transfers.md#download-selected-items)
 

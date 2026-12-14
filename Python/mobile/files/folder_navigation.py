@@ -163,7 +163,7 @@ class FolderPreview:
                 if self.entry.kind != 'remote-browser':
                     return
                 from features.rclone.mobile.service import native_service
-                from features.rclone.remote_access import NativeRemoteLocation
+                from features.rclone.remote.access import NativeRemoteLocation
                 self.provider = owned = native_service(self.client).remotes.open(
                     NativeRemoteLocation(self.entry.source, generation=self.generation))
             if hasattr(self.provider, 'acquire'):

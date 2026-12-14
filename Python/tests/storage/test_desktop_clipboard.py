@@ -22,7 +22,7 @@ from PySide6.QtTest import QTest
 from shiboken6 import isValid
 
 from ui_toolkit.qt.documents.protection import clipboard
-from features.rclone import session
+from features.rclone.credentials import application_session as session
 from ui_toolkit.qt.documents.protection.private_views import protect_private_view
 
 MARKER = 'generated clipboard QA selection'

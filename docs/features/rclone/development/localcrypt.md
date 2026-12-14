@@ -16,7 +16,7 @@ New session-only crypt remotes offer LocalCrypt (recommended) or Local. Saved cr
 
 `localcrypt/mapping.py` binds schema-2 `.connections` records to absolute ZIP path and remote, under user application support `LocalCrypt/<remote-name>`. Refuse unsupported same-account mappings, case-insensitive ownership conflicts and untracked destinations; preserve existing ciphertext. Root relocation links are allowed; inner links and hard links fail. Moving a ZIP changes identity.
 
-`localcrypt/connections.py` stores schema-1 associations for decrypted `Server/Local` copies in `Connections/Local`. Publish after Pull acceptance; partial GUI jobs retain the association for retry. Reject conflicting ownership before launch. `storage.py` migrates legacy `Server/LocalCrypt` and `Server/.local-connections` without clobbering. Cross-filesystem migration verifies staged hashes and rebased links before removing originals. On failure keep the source; reopen readers after relocation.
+`localcrypt/connections.py` stores schema-1 associations for decrypted `Server/Local` copies in `Connections/Local`. Publish after Pull acceptance; partial GUI jobs retain the association for retry. Reject conflicting ownership before launch. `localcrypt/storage_locations.py` migrates legacy `Server/LocalCrypt` and `Server/.local-connections` without clobbering. Cross-filesystem migration verifies staged hashes and rebased links before removing originals. On failure keep the source; reopen readers after relocation.
 
 ## Desktop private reads and saves
 

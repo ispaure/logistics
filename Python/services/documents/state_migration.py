@@ -311,7 +311,7 @@ def migrate(root, previous_password, *, app=None, context=None, identity=None):
     if not candidates:
         raise ValueError("Unlock the updated password-protected credential ZIP first.")
     files = _source_paths(root, include_document_lists=app is not None)
-    from features.rclone.mobile.document_lists import _cache_io_lock
+    from features.rclone.remote.mobile.document_lists import _cache_io_lock
     from .catalog import _lock as _catalog_lock
 
     migrated, preserved = 0, 0

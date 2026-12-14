@@ -18,7 +18,7 @@ import os
 
 from commonUtils.integrations.wrappers.cmdShellWrapper.binary import run_bytes
 from commonUtils.runtime.operations import check_cancelled
-from features.rclone import session
+from features.rclone.credentials import application_session as session
 from .path_batches import map_path_entries
 
 

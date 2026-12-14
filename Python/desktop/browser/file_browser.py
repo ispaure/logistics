@@ -143,10 +143,10 @@ def _sqlite_readonly_paths():
 
 
 def _browser_view(path=None, *, root_path=None, filesystem_scope=False):
-    from features.rclone.storage import install_local_storage_policy
+    from features.rclone.localcrypt.storage_locations import install_local_storage_policy
     install_local_storage_policy()
     initial = path or root_path or Path.home()
-    from features.rclone.desktop.remote_browser import RemoteLocation, RemoteBrowserView
+    from features.rclone.remote.desktop.browser import RemoteLocation, RemoteBrowserView
     if isinstance(initial, RemoteLocation):
         return RemoteBrowserView(initial, published=refresh_download_directory)
     if isinstance(initial, _PrivateBrowserLocation):
@@ -166,7 +166,7 @@ def _browser_view(path=None, *, root_path=None, filesystem_scope=False):
 def _new_browser_tab(workspace):
     active = workspace.active_view
     browser = getattr(active, 'file_browser', None)
-    from features.rclone.desktop.remote_browser import RemoteLocation
+    from features.rclone.remote.desktop.browser import RemoteLocation
     if isinstance(getattr(active, 'location', None), RemoteLocation):
         return workspace.add_view(replace(active.location,
             directory=active.provider.relative(browser.navigation.directory)))

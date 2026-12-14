@@ -240,7 +240,7 @@ class SoftwareTests(QtTestCase):
             self.assertFalse(destination.exists())
 
     def test_existing_configs_do_not_require_credential_zips(self):
-        from features.rclone import credentials
+        from features.rclone.credentials import packages as credentials
         from features.rclone.config import rclone_conf
         with TemporaryDirectory() as root:
             path = Path(root) / 'Personal.conf'

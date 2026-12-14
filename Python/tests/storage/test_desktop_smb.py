@@ -21,18 +21,19 @@ from unittest.mock import patch
 
 from commonUtils.integrations.wrappers.cmdShellWrapper.binary import BinaryCommandError
 from commonUtils.runtime.operations import OperationCancelled
-from features.rclone import desktop_smb as smb, session
-from features.rclone.credential_loading import CredentialContext
-from features.rclone.desktop_credentials import DesktopCredentials
-from features.rclone.remote_resources import remote_failure
-from features.rclone.service import CredentialService
+from features.rclone.smb import desktop_servers as smb
+from features.rclone.credentials import application_session as session
+from features.rclone.credentials.loading import CredentialContext
+from features.rclone.credentials.desktop_publication import DesktopCredentials
+from features.rclone.remote.resources import remote_failure
+from features.rclone.composition.service import CredentialService
 
 
 class DesktopSMBTests(unittest.TestCase):
     def setUp(self):
         self.root = Path(self.enterContext(TemporaryDirectory()))
         self.enterContext(patch.object(smb, 'application_root', return_value=self.root))
-        self.provider = self.enterContext(patch('features.rclone.remote_resources.RemoteResources'))
+        self.provider = self.enterContext(patch('features.rclone.remote.resources.RemoteResources'))
         self.run = self.enterContext(patch.object(smb, 'run_bytes', return_value=b'officially-obscured-test-password\n'))
         self.credentials = CredentialService(DesktopCredentials())
         self.record = smb.ServerRecord.new('Fixture')

@@ -24,7 +24,7 @@ _workspaces = WeakSet()
 def clear_recent_files(root, *, mobile=False):
     root = Path(root)
     if mobile:
-        from features.rclone.mobile.document_lists import clear_recent_cache
+        from features.rclone.remote.mobile.document_lists import clear_recent_cache
 
         clear_recent_cache(root / "CredentialDocumentLists")
         # Include unloaded scenes, not only the current window's models.

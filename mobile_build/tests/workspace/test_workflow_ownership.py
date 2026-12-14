@@ -23,7 +23,7 @@ from unittest.mock import AsyncMock, Mock, call, patch
 
 from mobile.app.application import LogisticsMobile
 from features.lm.mobile.chat_screen import ChatUI
-from features.rclone.mobile.cloud_ui import CloudUI
+from features.rclone.remote.mobile.browser_view import CloudUI
 
 
 class WorkflowOwnershipTests(unittest.TestCase):
@@ -130,7 +130,7 @@ class WorkflowOwnershipTests(unittest.TestCase):
         client = SimpleNamespace(vault=None, generation=0, cancel=lambda: None)
         vault = SimpleNamespace(root=Path(self.directory.name) / 'packages')
         with patch('services.protected_vault.ProtectedVault.for_app', return_value=vault) as factory, patch(
-                'features.rclone.mobile.cloud_ui.CloudClient', return_value=client) as engine:
+                'features.rclone.remote.mobile.browser_view.CloudClient', return_value=client) as engine:
             app.show_cloud(present=False)
             factory.assert_called_once_with(app)
             engine.assert_called_once_with(vault=vault)

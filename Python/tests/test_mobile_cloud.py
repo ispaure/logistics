@@ -22,7 +22,7 @@ import unittest
 from unittest.mock import patch, Mock
 
 from commonUtils.runtime.resources.documents import LocalDocuments
-from features.rclone.mobile.cloud import CloudClient, Downloads, download_name, PACKAGE_LIMIT
+from features.rclone.remote.mobile.cloud_bridge import CloudClient, Downloads, download_name, PACKAGE_LIMIT
 
 
 def seed_download(store, name, data):

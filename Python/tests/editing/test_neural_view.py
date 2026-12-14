@@ -364,7 +364,7 @@ class NeuralViewTests(unittest.TestCase):
                 library.close()
 
     def test_localcrypt_revocation_retires_the_live_index_and_queued_body(self):
-        from features.rclone import session
+        from features.rclone.credentials import application_session as session
         from tests.local_crypt_fixture import crypt_fixture, require_pinned_rclone
 
         binary = require_pinned_rclone()

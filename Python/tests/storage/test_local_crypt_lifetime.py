@@ -18,10 +18,10 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
 from commonUtils.ui import pyside as qt
-from features.rclone import executable
+from features.rclone.remote import executable
 from features.rclone.localcrypt import backend as local_crypt
 from features.rclone.localcrypt import mapping as copy_mapping
-from features.rclone import session
+from features.rclone.credentials import application_session as session
 from tests.local_crypt_fixture import crypt_fixture
 
 
@@ -47,7 +47,7 @@ class LocalCryptConstructionTests(TestCase):
         self.children, self.caches = [], []
         self.before = set(session.paths())
         self.enterContext(patch.object(local_crypt.rclone_conf, 'get_rclone_config_dir', return_value=self.root))
-        self.enterContext(patch('features.rclone.storage.install_local_storage_policy'))
+        self.enterContext(patch('features.rclone.localcrypt.storage_locations.install_local_storage_policy'))
         remember, cache = session.remember, local_crypt.PrivateReadCache
         def track_child(context, values, **options):
             if options.get('private'):
@@ -113,7 +113,7 @@ class LocalCryptConstructionTests(TestCase):
         self.assertEqual(session.credentials(provider.context)['view']['password'], 'synthetic-new')
 
     def test_final_snapshot_revalidates_package_remote_and_password(self):
-        from features.rclone.desktop_service import service
+        from features.rclone.composition.desktop_service import service
         capture = service.credentials.capture
         cases = [('package', self.values, self.root / 'unrelated.zip'),
                  ('remote', {'Secret': {'type': 'local'}}, self.item.package),
@@ -187,7 +187,7 @@ class LocalCryptConstructionTests(TestCase):
 
 class LocalCryptLifetimeTests(LocalCryptCase):
     def test_service_open_views_close_independently_and_lock_together(self):
-        from features.rclone.desktop_service import service
+        from features.rclone.composition.desktop_service import service
         with TemporaryDirectory() as directory, crypt_fixture(directory, self.binary, pull=False) as f, patch.object(
                 executable, 'get_rclone_path', return_value=self.binary):
             first = service.localcrypt.open(f.item)
@@ -233,7 +233,7 @@ class LocalCryptLifetimeTests(LocalCryptCase):
             second = SimpleNamespace(private=True, context=Path(directory) / 'second.session')
             for provider in (first, second):
                 session.remember(provider.context, {'view': {'type': 'local'}})
-                from features.rclone.document_protection import DesktopDocumentProtection
+                from features.rclone.credentials.document_protection import DesktopDocumentProtection
                 provider.document_protection = DesktopDocumentProtection(provider)
                 self.addCleanup(session.forget, provider.context)
             window = qt.QMainWindow()

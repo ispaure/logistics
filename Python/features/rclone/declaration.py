@@ -20,7 +20,8 @@ from feature_registry.contributions import (
     UIAction,
     WorkflowContribution,
 )
-from features.rclone import actions, credentials
+from features.rclone.transfers import actions
+from features.rclone.credentials import packages as credentials
 from features.rclone.config import rclone_conf
 from services.folders.managed_folders import FolderEntry
 
@@ -40,7 +41,7 @@ def _get_config_path(entry: FolderEntry) -> Path | None:
 def _is_available(entry: FolderEntry) -> bool:
     """Return whether rclone has sync actions for this logical folder."""
 
-    from .desktop_smb import is_server_context
+    from .smb.desktop_servers import is_server_context
     path = _get_config_path(entry)
     return entry.has_remote and path is not None and not is_server_context(path)
 
@@ -68,7 +69,7 @@ def _get_actions(entry: FolderEntry) -> list[UIAction]:
         )
 
     if entry.remote_name is not None:
-        from . import session
+        from .credentials import application_session as session
         from features.rclone.localcrypt.backend import LocalCryptFolder
         values = session.credentials(config_path)
         is_crypt = bool(config_path.suffix == '.session' and values
@@ -112,7 +113,7 @@ def _matching_local_folders(config_path, *, local_folders=None, copies=None, loc
     from services.folders.entries import get_local_folders
     from features.rclone.localcrypt.mapping import connections
     from features.rclone.localcrypt.backend import LocalCryptFolder
-    from . import session
+    from .credentials import application_session as session
     folders = list(get_local_folders() if local_folders is None else local_folders)
     names = {folder.name for folder in folders}
     package = session.package_path(config_path)
@@ -137,7 +138,7 @@ def _get_remote_sources() -> list[RemoteFolderSource]:
     sources = []
     represented_copies = set()
     configs = credentials.get_loaded_credential_config_paths()
-    from . import session
+    from .credentials import application_session as session
     copies = connections()
     from features.rclone.localcrypt.connections import connections as local_connections
     links = local_connections()
@@ -152,7 +153,7 @@ def _get_remote_sources() -> list[RemoteFolderSource]:
             context=config_path,
             get_local_folders=lambda folders=folders: folders,
             get_encrypted_remote_names=lambda path=config_path: rclone_conf.get_crypt_remote_names(path)))
-    from .desktop_smb import records
+    from .smb.desktop_servers import records
     for server in records():
         sources.append(RemoteFolderSource(
             name=server.name,
@@ -160,7 +161,7 @@ def _get_remote_sources() -> list[RemoteFolderSource]:
             get_remote_names=lambda name=server.name: [name],
             get_local_folders=list))
     from services.folders.managed_folders import LocalFolder
-    from . import session
+    from .credentials import application_session as session
     for item in links:
         if any(session.package_path(path) == item.package for path in configs):
             continue
@@ -179,7 +180,7 @@ def _get_remote_sources() -> list[RemoteFolderSource]:
 
 
 def _open_browse_workflow(data=None, parent=None):
-    from .desktop.remote_browser import open_remote
+    from .remote.desktop.browser import open_remote
     association = getattr(data.remote_context, 'item', None)
     return open_remote(_get_config_path(data), data.remote_name, parent,
                        package=association.package if association else None)
@@ -209,7 +210,7 @@ def create_software_settings(parent):
 
 def initialize() -> None:
     """Initialize the rclone feature."""
-    from . import api
+    from .config import initialization as api
     api.initialize()
 
 

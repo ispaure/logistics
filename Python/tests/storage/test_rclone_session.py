@@ -21,8 +21,8 @@ from unittest.mock import patch
 from commonUtils.archives.zip_access import open_archive
 from commonUtils.integrations.wrappers.cmdShellWrapper import CommandResult
 from features.rclone.config import rclone_conf
-from features.rclone import credentials
-from features.rclone import session
+from features.rclone.credentials import packages as credentials
+from features.rclone.credentials import application_session as session
 from features.rclone.transfers import sync
 
 
@@ -58,7 +58,7 @@ class RcloneSessionTests(unittest.TestCase):
                 sync.rclone_sync('Synthetic:', root / 'local', config_path=context, executable_path='fixture-rclone')
 
     def test_real_cli_session_transfer_when_pinned_rclone_is_installed(self):
-        from features.rclone.executable import get_rclone_path
+        from features.rclone.remote.executable import get_rclone_path
         binary = get_rclone_path()
         if not binary.is_file():
             self.skipTest('Pinned rclone executable not installed')

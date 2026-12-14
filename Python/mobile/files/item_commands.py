@@ -95,7 +95,7 @@ def _resolve_reference(app, source):
         path = local_document_path(app, source['path'])
         return FileItem(LocalFiles(path.parent), path.name), lambda: None
     from features.rclone.mobile.service import native_service
-    from features.rclone.remote_access import NativeRemoteLocation
+    from features.rclone.remote.access import NativeRemoteLocation
     from features.rclone.localcrypt.mobile.locations import LocalCryptLocation, OfflineCryptLocation
     from services.documents.collection_drive import collection_path
 

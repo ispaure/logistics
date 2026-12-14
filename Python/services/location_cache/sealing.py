@@ -109,7 +109,7 @@ def unlocked(app=None, *, contexts=()):
     """Sealed keepings for every unlocked session-only credential, one per key.
 
     Mobile reads the app's credential records; desktop passes its session's
-    credential ``contexts`` (``features.rclone.session.paths()``).
+    credential ``contexts`` (``features.rclone.credentials.application_session.paths()``).
     """
     found, seen = [], set()
     for protected in _session_sources(app, contexts):

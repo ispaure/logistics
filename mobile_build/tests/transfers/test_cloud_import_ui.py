@@ -24,7 +24,7 @@ from unittest.mock import AsyncMock, Mock, patch
 
 from commonUtils.runtime.resources.documents import LocalDocuments
 from mobile.app.application import LogisticsMobile
-from features.rclone.mobile.credentials_ui import SelectedCredentialZIP
+from features.rclone.credentials.mobile.presentation import SelectedCredentialZIP
 
 
 class AutomaticCredentialImportTests(unittest.TestCase):
@@ -210,7 +210,7 @@ class AutomaticCredentialImportTests(unittest.TestCase):
         self.dialog.assert_not_awaited()
 
     def test_retiring_plain_route_during_preparation_refuses_native_commit(self):
-        from features.rclone.mobile.credentials import NativeCredentials
+        from features.rclone.credentials.mobile.adapter import NativeCredentials
         prepare = NativeCredentials.prepare
         started, release = Event(), Event()
         stages = []
@@ -281,8 +281,8 @@ class AutomaticCredentialImportTests(unittest.TestCase):
         self.app.loop.run_until_complete(exercise())
 
     def test_retiring_persistent_import_during_vault_attachment_stops_zip_submission(self):
-        from features.rclone.mobile.cloud import CloudClient
-        from features.rclone.mobile.credential_state import NativeCredentialState
+        from features.rclone.remote.mobile.cloud_bridge import CloudClient
+        from features.rclone.credentials.mobile.state import NativeCredentialState
 
         client = CloudClient.__new__(CloudClient)
         client.credential_state = NativeCredentialState()

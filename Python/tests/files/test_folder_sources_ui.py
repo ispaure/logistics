@@ -282,7 +282,8 @@ class FolderSourceTests(QtTestCase):
         self.browser_factory.assert_not_called()
 
     def test_remembered_names_remain_discoverable_while_credentials_are_locked(self):
-        from features.rclone import desktop_catalog, session
+        from features.rclone.remote import desktop_catalog
+        from features.rclone.credentials import application_session as session
         from features.rclone.config import rclone_conf
         from features.rclone.declaration import _get_remote_sources
         context, package = self.root / 'Account.session', self.root / 'Account.zip'
@@ -313,7 +314,7 @@ class FolderSourceTests(QtTestCase):
         self.assertEqual([entry.name for entry in self.entries(page)], ['Books', 'Legacy-Books'])
 
     def test_rclone_discovery_keeps_encrypted_names_on_live_sources_only(self):
-        from features.rclone import credentials, session
+        from features.rclone.credentials import packages as credentials, application_session as session
         from features.rclone.localcrypt.connections import LocalConnection
         from features.rclone.localcrypt.mapping import Connection
         from features.rclone.declaration import _get_remote_sources
@@ -515,7 +516,7 @@ class FolderSourceTests(QtTestCase):
         self.assertEqual(len(self.entries(page)), 1)
         loaded = next(entry for entry in self.entries(page) if entry.remote_context == self.root / 'keys.conf')
         page.folder_tree.setCurrentItem(page._entry_items[page._entry_key(loaded)])
-        from features.rclone.desktop.remote_browser import RemoteLocation
+        from features.rclone.remote.desktop.browser import RemoteLocation
         self.assertEqual(self.browser_factory.call_args.args,
                          (RemoteLocation(self.root / 'keys.conf', 'Shared'),))
 
@@ -700,7 +701,7 @@ class FolderSourceTests(QtTestCase):
         self.assertIsNone(tree.currentItem())
 
     def test_folder_refresh_updates_lock_icon_on_retained_row(self):
-        from features.rclone import session
+        from features.rclone.credentials import application_session as session
 
         config, package = self.root / 'keys.session', self.root / 'keys.zip'
         self.remote(['Private'], str(config), feature='rclone')
@@ -753,9 +754,9 @@ class FolderSourceTests(QtTestCase):
 
     def test_locked_workspace_unlocks_in_files_and_retries_inline(self):
         from types import SimpleNamespace
-        from features.rclone import session
+        from features.rclone.credentials import application_session as session
         from features.rclone.localcrypt.backend import LocalCryptFolder
-        from features.rclone.desktop.workspace_unlock import WorkspaceUnlockView
+        from features.rclone.credentials.desktop.workspace_unlock import WorkspaceUnlockView
         self.browser_patcher.stop()
         cipher = self.root / 'cipher'
         cipher.mkdir()
@@ -784,7 +785,7 @@ class FolderSourceTests(QtTestCase):
         with patch('feature_registry.application.registry.get_folder_features', return_value=page._folder_features), patch(
                 'desktop.browser.file_browser._browser_view', return_value=opened) as factory, patch(
                 'features.rclone.localcrypt.desktop.views.ensure_session', side_effect=AssertionError('Popup requested')), patch(
-                'features.rclone.session.read_package', side_effect=[ValueError('bad password'), {'Private': {'type': 'crypt'}}]):
+                'features.rclone.credentials.application_session.read_package', side_effect=[ValueError('bad password'), {'Private': {'type': 'crypt'}}]):
             self.select_first(page)
             view = page._browser_view
             self.assertIsInstance(view, WorkspaceUnlockView)
@@ -820,7 +821,7 @@ class FolderSourceTests(QtTestCase):
     def test_unlock_refreshes_icons_and_actions_even_if_browser_cannot_open(self):
         from types import SimpleNamespace
         from feature_registry.contributions import FolderFeatureContribution, UIAction
-        from features.rclone import session
+        from features.rclone.credentials import application_session as session
         from features.rclone.localcrypt.backend import LocalCryptFolder
         self.browser_patcher.stop()
         config, package = self.root / 'keys.session', self.root / 'keys.zip'
@@ -839,7 +840,7 @@ class FolderSourceTests(QtTestCase):
             supports_private_folders=True)
         with patch('feature_registry.application.registry.get_folder_features', return_value=[RegisteredContribution('test', 'Test', tool)]), patch(
                 'desktop.browser.file_browser._browser_view', side_effect=OSError('synthetic browser failure')), patch(
-                'features.rclone.session.read_package', return_value={name: {'type': 'crypt'} for name in ('One', 'Two')}):
+                'features.rclone.credentials.application_session.read_package', return_value={name: {'type': 'crypt'} for name in ('One', 'Two')}):
             page = self.page()
             page.show()
             self.select_first(page)
@@ -859,7 +860,7 @@ class FolderSourceTests(QtTestCase):
         from threading import Event
         from types import SimpleNamespace
         from feature_registry.contributions import FolderFeatureContribution, UIAction
-        from features.rclone import session
+        from features.rclone.credentials import application_session as session
         from features.rclone.declaration import CopyContext
         from services.folders.managed_folders import FolderEntry
         config, package = self.root / 'local.session', self.root / 'local.zip'
@@ -891,7 +892,7 @@ class FolderSourceTests(QtTestCase):
     def test_replaced_credentials_redetect_actions_instead_of_publishing_stale_result(self):
         from threading import Event
         from feature_registry.contributions import FolderFeatureContribution, UIAction
-        from features.rclone import session
+        from features.rclone.credentials import application_session as session
         from services.folders.managed_folders import FolderEntry
         config = self.root / 'account.session'
         session.remember(config, {'Plain': {'type': 'local', 'label': 'Old'}})
@@ -921,7 +922,7 @@ class FolderSourceTests(QtTestCase):
     def test_detector_failure_after_lock_returns_actions_to_unlock(self):
         from threading import Event
         from feature_registry.contributions import FolderFeatureContribution
-        from features.rclone import session
+        from features.rclone.credentials import application_session as session
         from services.folders.managed_folders import FolderEntry
         config = self.root / 'account.session'
         session.remember(config, {'Plain': {'type': 'local'}})
@@ -949,7 +950,7 @@ class FolderSourceTests(QtTestCase):
     def test_latest_queued_selection_recaptures_replaced_credentials(self):
         from threading import Event
         from feature_registry.contributions import FolderFeatureContribution, UIAction
-        from features.rclone import session
+        from features.rclone.credentials import application_session as session
         from services.folders.managed_folders import FolderEntry
         config = self.root / 'account.session'
         session.remember(config, {'Latest': {'type': 'local', 'label': 'Old'}})
@@ -994,7 +995,7 @@ class FolderSourceTests(QtTestCase):
         from threading import Event
         from types import SimpleNamespace
         from feature_registry.contributions import FolderFeatureContribution
-        from features.rclone import session
+        from features.rclone.credentials import application_session as session
         from features.rclone.declaration import CopyContext
         from services.folders.managed_folders import FolderEntry
         config, package = self.root / 'local.session', self.root / 'local.zip'
@@ -1013,7 +1014,7 @@ class FolderSourceTests(QtTestCase):
         self.assertFalse(page.panes.docks[1].isHidden())
         self.assertTrue(any('load this workspace’s actions' in label.text() for label in view.findChildren(qt.QLabel)))
         available.assert_not_called()
-        with patch('features.rclone.session.read_package', return_value={'Plain': {'type': 'local'}}):
+        with patch('features.rclone.credentials.application_session.read_package', return_value={'Plain': {'type': 'local'}}):
             view.password.setText('correct')
             view.submit()
             self.until(lambda: not view.operation.busy and not page.details.busy)
@@ -1028,7 +1029,7 @@ class FolderSourceTests(QtTestCase):
             entered.set()
             release.wait(5)
             return {'Plain': {'type': 'local'}}
-        with patch('features.rclone.session.read_package', side_effect=delayed):
+        with patch('features.rclone.credentials.application_session.read_package', side_effect=delayed):
             old_view.password.setText('correct')
             old_view.submit()
             self.until(entered.is_set)
@@ -1041,7 +1042,7 @@ class FolderSourceTests(QtTestCase):
     def test_cloud_browser_keeps_associated_package_for_inline_unlock(self):
         from types import SimpleNamespace
         from features.rclone.declaration import CopyContext
-        from features.rclone.desktop.remote_browser import RemoteLocation
+        from features.rclone.remote.desktop.browser import RemoteLocation
         from services.folders.managed_folders import FolderEntry
         config, package = self.root / 'cloud.session', self.root / 'cloud.zip'
         association = SimpleNamespace(context=config, package=package, data=self.root / 'copy')
@@ -1056,9 +1057,9 @@ class FolderSourceTests(QtTestCase):
 
     def test_leaving_unlock_discards_late_credentials(self):
         from threading import Event
-        from features.rclone import session
-        from features.rclone.desktop.remote_browser import RemoteLocation
-        from features.rclone.desktop.workspace_unlock import WorkspaceUnlockView
+        from features.rclone.credentials import application_session as session
+        from features.rclone.remote.desktop.browser import RemoteLocation
+        from features.rclone.credentials.desktop.workspace_unlock import WorkspaceUnlockView
         self.browser_patcher.stop()
         config, package = self.root / 'remote.session', self.root / 'remote.zip'
         self.make_package(package)
@@ -1073,9 +1074,9 @@ class FolderSourceTests(QtTestCase):
             return {'Remote': {'type': 'alias'}}
         page = self.page()
         page.show()
-        with patch('features.rclone.session.read_package', side_effect=read), patch(
+        with patch('features.rclone.credentials.application_session.read_package', side_effect=read), patch(
                 'features.rclone.localcrypt.desktop.views.ensure_session', side_effect=AssertionError('Popup requested')):
-            from features.rclone.desktop.remote_browser import open_remote
+            from features.rclone.remote.desktop.browser import open_remote
             view = open_remote(config, 'Remote', page, package=package)
             self.assertIsInstance(view, WorkspaceUnlockView)
             self.assertTrue(page.panes.docks[1].isHidden())
@@ -1113,7 +1114,7 @@ class FolderSourceTests(QtTestCase):
         self.wait(page)
         entry = next(entry for entry in self.entries(page) if entry.remote_context == Path('profile'))
         page.folder_tree.setCurrentItem(page._entry_items[page._entry_key(entry)])
-        from features.rclone.desktop.remote_browser import RemoteLocation
+        from features.rclone.remote.desktop.browser import RemoteLocation
         self.assertTrue(all(isinstance(call.args[0], RemoteLocation)
                             for call in self.browser_factory.call_args_list))
         self.assertIn('Connection unavailable', page.browser_notice.text())
@@ -1175,8 +1176,8 @@ class FolderSourceTests(QtTestCase):
 
     def test_managed_server_stays_visible_when_locked_and_never_matches_a_local_copy(self):
         import json
-        from features.rclone import desktop_smb
-        from features.rclone.desktop.smb_connection import ServerReconnectView
+        from features.rclone.smb import desktop_servers as desktop_smb
+        from features.rclone.smb.desktop.connection import ServerReconnectView
 
         self.enterContext(patch.object(desktop_smb, 'application_root', return_value=self.root))
         self.browser_patcher.stop()
@@ -1200,7 +1201,7 @@ class FolderSourceTests(QtTestCase):
 
     def test_local_account_copies_become_cloud_destinations_only_after_loading(self):
         from types import SimpleNamespace
-        from features.rclone import session
+        from features.rclone.credentials import application_session as session
         from features.rclone.declaration import CopyContext
         from features.rclone.localcrypt.backend import LocalCryptFolder
         local = self.folder('Shared')
@@ -1269,7 +1270,8 @@ class FolderSourceTests(QtTestCase):
     def test_real_credential_zip_unlock_browses_remote_contents_in_workspaces(self):
         from types import SimpleNamespace
         from commonUtils.archives.zip_access import open_archive
-        from features.rclone import executable, session
+        from features.rclone.remote import executable
+        from features.rclone.credentials import application_session as session
         from features.rclone.declaration import CopyContext
         binary = executable.get_rclone_path()
         if not binary.is_file():
@@ -1438,7 +1440,7 @@ class FolderSourceTests(QtTestCase):
         tools.append(RegisteredContribution('notes_library', 'Notes Library', vault_actions.folder_feature()))
         rclone_tool = rclone_declaration().folder_features[0]
         tools.append(RegisteredContribution('rclone', 'rclone', rclone_tool))
-        from features.rclone import session
+        from features.rclone.credentials import application_session as session
         config, package = self.root / 'keys.session', self.root / 'keys.zip'
         self.make_package(package)
         session.remember(config, {'Legacy': {'type': 'crypt'}}, package_path=package)

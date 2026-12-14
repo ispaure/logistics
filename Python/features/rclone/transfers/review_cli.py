@@ -17,7 +17,7 @@ import subprocess
 from threading import Thread
 
 from features.rclone.transfers.review import replace_changes
-from features.rclone import session
+from features.rclone.credentials import application_session as session
 from features.rclone.transfers.transfer_options import DOWNLOAD_PARTIAL, TransferOptions
 
 

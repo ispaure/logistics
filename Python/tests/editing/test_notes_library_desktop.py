@@ -1639,7 +1639,7 @@ class NotesLibraryDesktopTests(QtTestCase):
     def test_action_uses_only_selected_storage_context(self):
         from dataclasses import replace
         from features.notes_library.desktop.folder_actions import sources
-        from features.rclone.desktop_service import service
+        from features.rclone.composition.desktop_service import service
         with self.temporary_directory() as directory:
             root = Path(directory)
             self.fixture(root)

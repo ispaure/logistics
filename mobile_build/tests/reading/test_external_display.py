@@ -18,7 +18,7 @@ import unittest
 from unittest.mock import Mock, patch
 
 from mobile.system.external_display import ExternalComicDisplay, comic_canvas, sync
-from features.rclone.mobile.cloud import CloudClient
+from features.rclone.remote.mobile.cloud_bridge import CloudClient
 
 
 class Host:

@@ -35,10 +35,10 @@ def stage(destination):
         shutil.copy2(path, target)
     for relative in ('services/__init__.py', 'services/session_auth.py',
                      'features/__init__.py', 'features/rclone/__init__.py',
-                     'features/rclone/mobile/__init__.py', 'features/rclone/mobile/cloud.py',
-                     'features/rclone/mobile/bridge_protocol.py',
-                     'features/rclone/mobile/credential_state.py',
-                     'features/rclone/credential_loading.py'):
+                     'features/rclone/mobile/__init__.py', 'features/rclone/remote/mobile/cloud_bridge.py',
+                     'features/rclone/remote/mobile/bridge_protocol.py',
+                     'features/rclone/credentials/mobile/state.py',
+                     'features/rclone/credentials/loading.py'):
         target = destination / relative
         target.parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(REPO / 'Python' / relative, target)

@@ -16,7 +16,7 @@ FEATURE_DESCRIPTION = 'Browse cloud storage and transfer files with rclone.'
 
 def desktop_session():
     """Resolve desktop credential ownership only at the desktop host boundary."""
-    from . import session
+    from .credentials import application_session as session
     return session
 
 

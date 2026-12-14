@@ -20,7 +20,7 @@ from unittest.mock import patch
 from commonUtils.ui import pyside as qt
 from features.rclone.localcrypt import backend as local_crypt
 from features.rclone.localcrypt import mapping as copy_mapping
-from features.rclone import actions
+from features.rclone.transfers import actions
 from features.comics.metadata.comic_document import ComicDocument
 from features.comics.reader.pages import ComicPages
 from tests.local_crypt_fixture import crypt_fixture

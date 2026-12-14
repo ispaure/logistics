@@ -11,7 +11,7 @@ __status__ = "Production"
 
 from functools import partial
 
-from features.rclone import session
+from features.rclone.credentials import application_session as session
 
 
 def open_download_progress(provider, path, destination, *, published=lambda destination: None,
@@ -142,8 +142,8 @@ def open_transfer_progress(arguments, *, source, destination, dry_run,
     observer = None
     if playback_config is not None:
         from pathlib import Path
-        from features.rclone.desktop_service import open_remote
-        from features.rclone.remote_access import DesktopRemoteLocation
+        from features.rclone.composition.desktop_service import open_remote
+        from features.rclone.remote.access import DesktopRemoteLocation
         from ..desktop_playback import DesktopCopyFiles
         from ..playback import TransferFiles
         remote, _, folder = source.partition(':')

@@ -355,7 +355,7 @@ class LibraryStore(LibraryEdits):
                 raise ValueError('Comic password exceeds its length limit.')
             from features.comics.reader.mobile.password_archive import LocalComicSource
             if self.archive_client is None:
-                from features.rclone.mobile.cloud import CloudClient
+                from features.rclone.remote.mobile.cloud_bridge import CloudClient
                 self.archive_client = CloudClient()
             source = LocalComicSource(path, self.archive_client, password)
         else:

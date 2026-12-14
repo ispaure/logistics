@@ -715,7 +715,7 @@ class ShowInFolderTests(TestCase):
         app.loop.run_until_complete(exercise())
 
     def test_remote_reader_reveals_original_remote_and_selects_file(self):
-        from features.rclone.mobile.remote_readers import RemoteReaders
+        from features.rclone.remote.mobile.readers import RemoteReaders
         from mobile_build.tests.support.readers import RemoteClient
         from mobile.documents.sources import show_in_folder, folder_action
         app = self.app

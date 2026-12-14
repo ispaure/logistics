@@ -24,7 +24,7 @@ from unittest.mock import patch
 
 from commonUtils.runtime.resources.local import LocalFiles
 from commonUtils.testing.stages import TestStage
-from features.rclone import session
+from features.rclone.credentials import application_session as session
 from services.documents.credential_state import CredentialState, DesktopCredentialCipher
 from services.documents.history_controls import clear_saved_positions
 from services.documents.collection_drive import use_shared_local

@@ -26,8 +26,8 @@ from uuid import uuid4
 from zipfile import ZipFile
 
 from commonUtils.runtime.resources.documents import LocalDocuments
-from features.rclone.mobile.cloud import CloudClient
-from features.rclone.mobile.remote_readers import RemoteReaders
+from features.rclone.remote.mobile.cloud_bridge import CloudClient
+from features.rclone.remote.mobile.readers import RemoteReaders
 from mobile.app.application import LogisticsMobile
 from .reader_parity_probe import image_bytes, book_bytes
 

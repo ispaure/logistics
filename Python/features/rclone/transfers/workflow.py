@@ -10,8 +10,8 @@ __email__ = "marcandre.voyer@gmail.com"
 __status__ = "Production"
 
 from pathlib import Path
-from features.rclone import executable
-from features.rclone.desktop_service import service
+from features.rclone.remote import executable
+from features.rclone.composition.desktop_service import service
 from .desktop_planning import DesktopTransferRequest
 from .service import TransferContext
 from .transfer_options import TransferOptions

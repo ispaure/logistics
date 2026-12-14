@@ -20,7 +20,7 @@ from unittest.mock import patch
 
 from commonUtils.filesystem.native_paths import native_path
 from commonUtils.runtime.resources.lifetime import WorkerCancellation
-from features.rclone import session
+from features.rclone.credentials import application_session as session
 from features.rclone.localcrypt import backend, transport
 from features.rclone.localcrypt.read_cache import PrivateReadCache
 from features.rclone.localcrypt.transport import CryptCommand

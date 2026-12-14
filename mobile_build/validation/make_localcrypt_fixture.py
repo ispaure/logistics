@@ -38,7 +38,8 @@ def stage_encrypted_package(source, destination, password):
 
 
 def generate(destination):
-    from features.rclone import executable, session
+    from features.rclone.remote import executable
+    from features.rclone.credentials import application_session as session
     from local_crypt_fixture import crypt_fixture
     from books_fixture import make_book
 

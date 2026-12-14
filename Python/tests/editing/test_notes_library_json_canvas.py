@@ -203,7 +203,8 @@ class CanvasHostTests(QtTestCase):
         from io import BytesIO
         from shiboken6 import isValid
         from features.notes_library.browser.desktop.window import NotesLibraryWindow
-        from features.rclone import executable, session
+        from features.rclone.remote import executable
+        from features.rclone.credentials import application_session as session
         from features.rclone.localcrypt.backend import CryptResources
         from tests.local_crypt_fixture import crypt_fixture
 

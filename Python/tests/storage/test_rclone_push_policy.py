@@ -19,7 +19,7 @@ from commonUtils.filesystem.native_paths import native_path
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
 import unittest
-from features.rclone import executable
+from features.rclone.remote import executable
 from features.rclone.transfers import push_policy
 from features.rclone.transfers import sync
 from tests.local_crypt_fixture import crypt_fixture
@@ -71,7 +71,7 @@ class PushPolicyTests(unittest.TestCase):
 
     def test_raw_and_decoded_junk_cleanup_preserves_folders_and_other_files(self):
         from io import BytesIO
-        from features.rclone import actions
+        from features.rclone.transfers import actions
         from features.rclone.localcrypt import backend as local_crypt
         from features.rclone.localcrypt import mapping as copy_mapping
         binary = executable.get_rclone_path()

@@ -320,7 +320,7 @@ class RecoveryObserver:
 def make_package(root, settings):
     """The desktop environment owns WinZip AES and the independent rclone writer."""
     from commonUtils.archives.zip_access import open_archive
-    from features.rclone.executable import get_rclone_path
+    from features.rclone.remote.executable import get_rclone_path
 
     rclone = get_rclone_path()
     obscure = subprocess.check_output([rclone, 'obscure', '-'], input=secrets.token_urlsafe(24), text=True).strip()

@@ -199,7 +199,7 @@ class ReopenSourceTests(IsolatedAsyncioTestCase):
 
     async def test_cloud_history_uses_current_connection_for_all_formats(self):
         from unittest.mock import patch
-        from features.rclone.mobile.credential_state import NativeCredentialState
+        from features.rclone.credentials.mobile.state import NativeCredentialState
         state = NativeCredentialState()
         state.package_records = [dict(remotes=['Drive'], aliases={'Drive': 'Drive'},
                                       identities={'Drive': 'b' * 64})]

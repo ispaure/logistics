@@ -12,12 +12,12 @@ __status__ = "Production"
 from dataclasses import dataclass
 from typing import Any
 from services.workflow_host import HostAttribute, HostService, StateAttribute
-from .smb_connection import SMBConnection, SMBFormState, SMBSettings
-from .downloads import DownloadWorkflow, DownloadState
-from .credentials_ui import CredentialWorkflow
-from features.rclone.mobile.cloud_ui import CloudUI, CloudBrowserPresentation, CloudActivityPresentation
+from ..smb.mobile.connection import SMBConnection, SMBFormState, SMBSettings
+from ..remote.mobile.offline_copies import DownloadWorkflow, DownloadState
+from ..credentials.mobile.presentation import CredentialWorkflow
+from features.rclone.remote.mobile.browser_view import CloudUI, CloudBrowserPresentation, CloudActivityPresentation
 from .activity import RemoteActivity
-from .browser_workflow import RemoteBrowserState, RemoteBrowserWorkflow
+from ..remote.mobile.browser_workflow import RemoteBrowserState, RemoteBrowserWorkflow
 
 
 @dataclass

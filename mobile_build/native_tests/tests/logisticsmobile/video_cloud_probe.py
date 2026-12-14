@@ -55,7 +55,7 @@ async def exercise(app):
         report['remote_listing_count'] = len(await asyncio.to_thread(app.cloud_client.entries, 'Cloud', 'plain'))
         app.cloud_crypt_remotes = set(await asyncio.to_thread(app.cloud_client.crypt_remotes))
         from features.rclone.mobile.service import native_service
-        from features.rclone.remote_access import NativeRemoteLocation
+        from features.rclone.remote.access import NativeRemoteLocation
         from services.documents.mobile_storage import open_provider_document
         from features.video.playback.content import SubtitleContent
         android = type(app._impl).__module__.startswith('toga_android.')

@@ -18,7 +18,7 @@ from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
 from services import personal_paths as marcUtils
-from features.rclone import credentials
+from features.rclone.credentials import packages as credentials
 
 
 class CredentialDiscoveryTests(unittest.TestCase):

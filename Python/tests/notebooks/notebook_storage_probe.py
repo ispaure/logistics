@@ -20,7 +20,7 @@ from logistics_build.build_retention import scratch
 from tests.notebooks.webengine_driver import javascript, wait_until
 from features.notebooks.documents.notebook import Notebook, MAX_ARCHIVE
 from features.notebooks.desktop.workspace import open_workspace
-from features.rclone import executable
+from features.rclone.remote import executable
 from commonUtils.runtime.resources.local import LocalFiles
 from commonUtils.runtime.resources.selection import ResourceChoice
 from services.documents.storage import DocumentResource

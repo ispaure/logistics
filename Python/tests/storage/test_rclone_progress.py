@@ -124,7 +124,7 @@ class RcloneProgressTests(QtTestCase):
 
     def test_real_local_rclone_sync_and_failure_when_executable_available(self):
         import time
-        from features.rclone.executable import get_rclone_path
+        from features.rclone.remote.executable import get_rclone_path
         from commonUtils.ui.tasks.process_progress import _windows
         executable = get_rclone_path()
         if not executable.is_file():

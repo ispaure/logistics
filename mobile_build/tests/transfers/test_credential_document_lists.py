@@ -24,8 +24,8 @@ from unittest.mock import AsyncMock, patch
 
 from mobile.app.application import LogisticsMobile
 from mobile.documents.workspace import Session
-from features.rclone.mobile.document_lists import forget_cache
-from features.rclone.mobile.credential_packages import CredentialPackages
+from features.rclone.remote.mobile.document_lists import forget_cache
+from features.rclone.credentials.mobile.packages import CredentialPackages
 
 
 class ListBridge:

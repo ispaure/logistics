@@ -19,7 +19,7 @@ from pathlib import Path
 from commonUtils.persistence import atomic_write_json
 from commonUtils.persistence.publication import serialize_mutation
 from features.rclone.localcrypt.mapping import Connection, is_linked
-from features.rclone.storage import local_records
+from features.rclone.localcrypt.storage_locations import local_records
 
 
 def storage_root():

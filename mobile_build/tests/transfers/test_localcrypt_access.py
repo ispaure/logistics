@@ -449,8 +449,8 @@ class LocalCryptAccessTests(unittest.TestCase):
                     reader.close()
 
     def test_localcrypt_index_receives_credential_changes_without_refreshing_as_a_window(self):
-        from features.rclone.mobile.cloud import CloudClient
-        from features.rclone.mobile.credential_state import NativeCredentialState
+        from features.rclone.remote.mobile.cloud_bridge import CloudClient
+        from features.rclone.credentials.mobile.state import NativeCredentialState
         from mobile.privacy.screen_privacy import ScreenPrivacy
 
         with TemporaryDirectory() as root:
@@ -472,7 +472,7 @@ class LocalCryptAccessTests(unittest.TestCase):
                 provider.indexed_list()
 
     def test_session_only_folder_names_survive_new_views_until_credentials_change(self):
-        from features.rclone.mobile.credential_state import NativeCredentialState
+        from features.rclone.credentials.mobile.state import NativeCredentialState
 
         with TemporaryDirectory() as directory:
             root = Path(directory)
@@ -545,7 +545,7 @@ class LocalCryptAccessTests(unittest.TestCase):
                 self.assertEqual([row['name'] for row in reader.search_listing(names_only=True)], [updated.name])
 
     def test_session_cache_keeps_tree_root_when_large_share_evicts_subfolders(self):
-        from features.rclone.mobile.credential_state import DirectoryNameMemory
+        from features.rclone.credentials.mobile.state import DirectoryNameMemory
 
         memory = DirectoryNameMemory()
         snapshot = ('revision', b'[]', ())
@@ -558,7 +558,7 @@ class LocalCryptAccessTests(unittest.TestCase):
     def test_batched_cache_reuses_encrypted_names_and_keeps_copy_budgets_separate(self):
         from contextlib import closing
         from sqlite3 import connect
-        from features.rclone.mobile.credential_state import NativeCredentialState
+        from features.rclone.credentials.mobile.state import NativeCredentialState
         from mobile_build.tests.transfers.test_credential_document_lists import ListBridge
 
         with TemporaryDirectory() as directory:

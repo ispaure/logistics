@@ -18,8 +18,8 @@ import unittest
 from unittest.mock import Mock, patch
 
 from commonUtils.runtime.operations import OperationCancelled
-from features.rclone import session
-from features.rclone.desktop_service import service
+from features.rclone.credentials import application_session as session
+from features.rclone.composition.desktop_service import service
 from features.rclone.transfers.desktop_planning import DesktopTransferRequest
 from features.rclone.transfers.transfer_options import TransferOptions
 

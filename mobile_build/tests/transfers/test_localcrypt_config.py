@@ -137,8 +137,8 @@ class LocalCryptConfigurationTests(unittest.TestCase):
             (folder / 'encoded-file').write_bytes(b'ciphertext fixture')
             provider = object.__new__(CryptFiles)
             LocalFiles.__init__(provider, root)
-            from features.rclone.access import ResourceAccess
-            from features.rclone.service import CredentialGrant
+            from features.rclone.credentials.access import ResourceAccess
+            from features.rclone.composition.service import CredentialGrant
             provider._access = ResourceAccess(CredentialGrant('fixture', lambda: False))
             provider.collection_storage_root = None
             provider.mapping = lambda path, directory=False, decode=False: path
@@ -167,8 +167,8 @@ class LocalCryptConfigurationTests(unittest.TestCase):
             vanished.write_bytes(b'old ciphertext')
             provider = object.__new__(CryptFiles)
             LocalFiles.__init__(provider, root)
-            from features.rclone.access import ResourceAccess
-            from features.rclone.service import CredentialGrant
+            from features.rclone.credentials.access import ResourceAccess
+            from features.rclone.composition.service import CredentialGrant
             provider._access = ResourceAccess(CredentialGrant('fixture', lambda: False))
             provider.collection_storage_root = None
             def mapping(path, directory=False, decode=False):

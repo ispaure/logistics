@@ -455,7 +455,7 @@ class DocumentMenuTests(TestCase):
         self.run_async(exercise())
 
     def test_reveal_remote_file_returns_to_its_cloud_or_server_tab(self):
-        from features.rclone.mobile.remote_readers import RemoteReaders
+        from features.rclone.remote.mobile.readers import RemoteReaders
         app = self.app
         app.cloud_client = client = RemoteClient()
         app.set_loaded_remote_names(['Files'])

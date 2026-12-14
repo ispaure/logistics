@@ -215,7 +215,7 @@ class ToolbarProbe(LogisticsMobile):
             (root / 'Image.png').write_bytes(png_page())
             def opened(key, **kwargs):
                 if key.endswith('.png'):
-                    from features.rclone.mobile.remote_readers import RemoteImageReader
+                    from features.rclone.remote.mobile.readers import RemoteImageReader
                     reader = RemoteImageReader(key, (root / key).read_bytes(), SimpleNamespace(check=lambda: None))
                 else:
                     reader = PrivateReader(key, (root / key).read_bytes())

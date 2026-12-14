@@ -17,7 +17,7 @@ from commonUtils.runtime.resources.documents import LocalDocuments
 
 
 async def exercise_connections(app, fixtures, background_comic, passed):
-    from features.rclone.mobile.cloud import CloudClient
+    from features.rclone.remote.mobile.cloud_bridge import CloudClient
     from .fixtures import AES_CREDENTIALS
     from unittest.mock import AsyncMock, patch
     app.cloud_client = CloudClient()

@@ -1,16 +1,16 @@
 # Credential loading and lifetime
 
-`service.py:CredentialService` owns admission. `desktop_credentials.py:DesktopCredentials` and `mobile/credentials.py` own publication.
+`composition/service.py:CredentialService` owns admission. `credentials/desktop_publication.py:DesktopCredentials` and `credentials/mobile/adapter.py` own publication.
 
 ## Desktop credential import and unlock presentation
 
-`credentials.import_credential_package` copies a validated ZIP (1 MiB cap) without extraction, reuses identical bytes and rejects same-name replacements atomically. Discovery/import prefer the configured Dropbox credential root when present, otherwise the local root. `desktop/page.py:RclonePage` uses cancellable refresh and preserves rows and selection on failure. `desktop/credential_unlock.py` offers session or persistent unlock; existing saved config survives session-only unlock. [Import UI check](development.md#follow-credential-import-and-unlock)
+`credentials/packages.py:import_credential_package` copies a validated ZIP (1 MiB cap) without extraction, reuses identical bytes and rejects same-name replacements atomically. Discovery/import prefer the configured Dropbox credential root when present, otherwise the local root. `desktop/page.py:RclonePage` uses cancellable refresh and preserves rows and selection on failure. `credentials/desktop/unlock.py` offers session or persistent unlock; existing saved config survives session-only unlock. [Import UI check](development.md#follow-credential-import-and-unlock)
 
 ## Prepare and publish credentials
 
 `prepare_load` validates in memory and returns a service-owned one-use admission. `unlock` publishes it; `load` combines both. Pass passwords separately; keep them out of requests, results and logs. Desktop requires protected credential TXT members and captures ZIP revision/digest plus validated crypt settings. Persistent writes atomically publish per-package `.conf`; session-only uses virtual `.session` paths without plaintext extraction. Desktop publishes sessions on the GUI thread. Revocation, competing publication and cancellation invalidate pending work before commit. Committed credentials survive post-commit cancellation.
 
-Native `mobile/credential_loading.py` adapts ZIP, vault and SMB admission. Active network/local-reader scopes return `credentials_busy`; retry when idle. Import performs no online I/O. Go `credential_sets.go` copies alias maps while live token updates keep origin-generation checks. Retention stores the original protected ZIP via `NativeCredentialRetention`, validates package identity and captured generation, and reports storage failure independently of successful load. Diagnostics exclude exception text, payload and credential values. [Backend lifetime](remote-browsing.md#native-connection-and-archive-errors)
+Native `credentials/mobile/loading.py` adapts ZIP, vault and SMB admission. Active network/local-reader scopes return `credentials_busy`; retry when idle. Import performs no online I/O. Go `credential_sets.go` copies alias maps while live token updates keep origin-generation checks. Retention stores the original protected ZIP via `NativeCredentialRetention`, validates package identity and captured generation, and reports storage failure independently of successful load. Diagnostics exclude exception text, payload and credential values. [Backend lifetime](remote-browsing.md#native-connection-and-archive-errors)
 
 ## Forget and lock
 
@@ -22,7 +22,7 @@ python3 dev.py test desktop --exact-file Python/tests/storage/test_credential_se
 
 ## Remembered desktop session destinations
 
-`desktop_catalog` stores schema, ZIP path and remote names in `<account>.session.json`. Lock retains it; Forget removes it. Saved configs suppress duplicate inactive placeholders. Legacy visibility still applies. `WorkspaceUnlockView` resumes the selected route. Check `test_credential_catalog_desktop.py` and `test_folder_sources_ui.py`.
+`remote/desktop_catalog.py` stores schema, ZIP path and remote names in `<account>.session.json`. Lock retains it; Forget removes it. Saved configs suppress duplicate inactive placeholders. Legacy visibility still applies. `WorkspaceUnlockView` resumes the selected route. Check `test_credential_catalog_desktop.py` and `test_folder_sources_ui.py`.
 
 ## Mobile SMB connections
 
@@ -31,13 +31,13 @@ shares` packages. `add_smb` appends one remote and `remove_smb` removes one,
 reinstalling the package or forgetting it when it becomes empty. Both publish
 under the credential lock and advance the credential epoch. `CloudClient.remove_smb`
 attaches the device vault first so a saved share can be removed while locked.
-`SMBSettings` in `features/rclone/mobile/smb_connection.py` owns **Settings → SMB shares**
+`SMBSettings` in `features/rclone/smb/mobile/connection.py` owns **Settings → SMB shares**
 and prunes the matching `remote_packages` associations. Desktop removal uses
 **Forget connection…** from the server menu (below).
 
 ## Desktop SMB connections
 
-`desktop_smb.py` validates SMB host and NTLM account settings, obscures the
+`smb/desktop_servers.py` validates SMB host and NTLM account settings, obscures the
 password via rclone's standard input and probes the share root with private
 credentials. `CredentialService` admits the result only after a successful probe.
 The Home Server record keeps the connection name and, when requested, an
@@ -52,7 +52,7 @@ python3 dev.py test desktop --exact-file Python/tests/storage/test_desktop_smb.p
 
 ## Mobile credential import
 
-`mobile/credential_panels.py` builds the buttons; `cloud_ui.py` presents connection, picker and password routes. `credentials_ui.py:CredentialWorkflow` opens the system picker first. Protected ZIPs take the password route; plain ZIPs go directly to Session-Only/Persistent. Retries reuse the admitted ZIP and choice. Route retirement advances the import epoch and clears pending ZIP, choice and password. Guard callbacks by epoch, client, route and generation through native submission. A stale view skips presentation, metadata and retention after commit. Compatibility callers can import without widgets. A mismatched unlocked package cannot resume a transfer.
+`credentials/mobile/panels.py` builds the buttons; `remote/mobile/browser_view.py` presents connection, picker and password routes. `credentials/mobile/presentation.py:CredentialWorkflow` opens the system picker first. Protected ZIPs take the password route; plain ZIPs go directly to Session-Only/Persistent. Retries reuse the admitted ZIP and choice. Route retirement advances the import epoch and clears pending ZIP, choice and password. Guard callbacks by epoch, client, route and generation through native submission. A stale view skips presentation, metadata and retention after commit. Compatibility callers can import without widgets. A mismatched unlocked package cannot resume a transfer.
 
 ```sh
 python3 dev.py test mobile test_cloud_import_ui.py

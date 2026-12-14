@@ -58,7 +58,7 @@ class ScreenPrivacy:
                 ('resume-lock', id(self)), self, lambda owner, frame: owner.fit_lock_view(frame.width))
             from .trusted_wifi import WifiResume
             self.wifi_resume = WifiResume()
-            from features.rclone.mobile.cloud import CloudClient
+            from features.rclone.remote.mobile.cloud_bridge import CloudClient
             self.credential_observers = CloudClient.credential_state.observers
             self.credential_observers.add(self)
             self.install_native_observers()
@@ -309,7 +309,7 @@ class ScreenPrivacy:
         self.refresh_other_windows()
 
     def refresh_other_windows(self):
-        from features.rclone.mobile.cloud import CloudClient
+        from features.rclone.remote.mobile.cloud_bridge import CloudClient
         for observer in tuple(CloudClient.credential_state.observers):
             if observer is not self and not observer.disposed and not observer.app.loop.is_closed():
                 observer.app.loop.call_soon_threadsafe(observer.refresh)

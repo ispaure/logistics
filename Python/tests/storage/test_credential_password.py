@@ -17,10 +17,10 @@ from types import SimpleNamespace
 from unittest import TestCase
 from unittest.mock import patch
 import pyzipper
-from features.rclone import session
-from features.rclone.credential_password import change_password
-from features.rclone.desktop_credentials import DesktopCredentialLoad
-from features.rclone.desktop_service import service
+from features.rclone.credentials import application_session as session
+from features.rclone.credentials.password import change_password
+from features.rclone.credentials.desktop_publication import DesktopCredentialLoad
+from features.rclone.composition.desktop_service import service
 from services.documents.catalog import DocumentCatalog
 from services.documents.credential_state import CredentialState, DesktopCredentialCipher
 from services.documents.state_migration import migrate, previous_password_needed

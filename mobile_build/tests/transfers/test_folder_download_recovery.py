@@ -22,9 +22,9 @@ from unittest.mock import AsyncMock, Mock, patch
 
 from commonUtils.runtime.resources.local import LocalFiles
 from commonUtils.testing.stages import TestStage
-from features.rclone.mobile.download_recovery import available_jobs, queue_command
-from features.rclone.mobile.folder_recovery import FolderQueue, run_folder_download
-from features.rclone.mobile.remote_downloads import RemoteDownload
+from features.rclone.remote.mobile.download_recovery import available_jobs, queue_command
+from features.rclone.remote.mobile.folder_recovery import FolderQueue, run_folder_download
+from features.rclone.remote.mobile.downloads import RemoteDownload
 from features.rclone.transfers.download_recovery import CHUNK, DownloadQueue, RestartRequired
 
 TEST_STAGE = TestStage.REGRESSION
@@ -120,7 +120,7 @@ class FolderDownloadRecoveryTests(unittest.TestCase):
         self.records = self.root / 'private'
         self.records.mkdir()
         self.queue = FolderQueue(self.new_queue())
-        self.enterContext(patch('features.rclone.mobile.folder_recovery.mobile_queue',
+        self.enterContext(patch('features.rclone.remote.mobile.folder_recovery.mobile_queue',
                                 side_effect=lambda root, source: self.new_queue()))
         self.progress = []
 
@@ -243,7 +243,7 @@ class FolderDownloadRecoveryTests(unittest.TestCase):
     def test_complete_folder_checkpoint_reuses_saved_bytes_after_failed_publish(self):
         from features.rclone.transfers import download_recovery as file_recovery
 
-        with patch('features.rclone.mobile.folder_recovery.rename_exclusive',
+        with patch('features.rclone.remote.mobile.folder_recovery.rename_exclusive',
                    side_effect=OSError('Interrupted before directory publish')), patch.object(
                        file_recovery, '_verify_bytes', wraps=file_recovery._verify_bytes) as verified:
             with self.assertRaisesRegex(OSError, 'before directory publish'):
@@ -275,7 +275,7 @@ class FolderDownloadRecoveryTests(unittest.TestCase):
         self.assertEqual(self.queue.load(job['id'])['offset'], job['offset'])
 
     def test_changes_after_file_verification_are_rejected_at_folder_publication(self):
-        from features.rclone.mobile import folder_recovery
+        from features.rclone.remote.mobile import folder_recovery
 
         def change_after_check(folder, entries, check):
             result = tree(folder, entries, check)
@@ -323,7 +323,7 @@ class FolderDownloadRecoveryTests(unittest.TestCase):
         controller = SimpleNamespace(app=app, _progress_surface=surface, transfer_busy=False,
                                      rclone_ui=SimpleNamespace(refresh_download_directory=refresh))
         native = SimpleNamespace(remotes=SimpleNamespace(open=Mock(return_value=self.source)))
-        with patch('features.rclone.mobile.download_recovery.mobile_queue', return_value=self.new_queue()), \
+        with patch('features.rclone.remote.mobile.download_recovery.mobile_queue', return_value=self.new_queue()), \
                 patch('features.rclone.mobile.service.native_service', return_value=native):
             records = app.cloud_client.package_records
             app.cloud_client.package_records = ()
@@ -362,7 +362,7 @@ class FolderDownloadRecoveryTests(unittest.TestCase):
         controller = SimpleNamespace(app=app, _progress_surface=surface, transfer_busy=False,
                                      rclone_ui=SimpleNamespace(refresh_download_directory=refresh))
         native = SimpleNamespace(remotes=SimpleNamespace(open=Mock(return_value=self.source)))
-        with patch('features.rclone.mobile.download_recovery.mobile_queue', return_value=self.new_queue()), \
+        with patch('features.rclone.remote.mobile.download_recovery.mobile_queue', return_value=self.new_queue()), \
                 patch('features.rclone.mobile.service.native_service', return_value=native):
             asyncio.run(queue_command(controller, 'resume-download', {'id': job['id']}, lambda: True))
         self.assertEqual(self.source.reads, [('fixture/large/data.bin', CHUNK)])
@@ -387,7 +387,7 @@ class FolderDownloadRecoveryTests(unittest.TestCase):
             main_window=SimpleNamespace(dialog=dialog))
         controller = SimpleNamespace(app=app, _progress_surface=SimpleNamespace(closed=False), transfer_busy=False)
         native = SimpleNamespace(remotes=SimpleNamespace(open=Mock(return_value=self.source)))
-        with patch('features.rclone.mobile.download_recovery.mobile_queue', return_value=self.new_queue()), \
+        with patch('features.rclone.remote.mobile.download_recovery.mobile_queue', return_value=self.new_queue()), \
                 patch('features.rclone.mobile.service.native_service', return_value=native):
             asyncio.run(queue_command(controller, 'discard-download', {'id': job['id']}, lambda: True))
             self.assertEqual(self.queue.jobs(), [job])

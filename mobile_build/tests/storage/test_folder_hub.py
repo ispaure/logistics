@@ -94,7 +94,7 @@ class FolderHubTests(unittest.TestCase):
 
     def test_cold_workspace_unlock_retries_and_resumes_localcrypt_browser(self):
         from mobile.app.application import LogisticsMobile
-        from features.rclone.mobile.credential_packages import CredentialPackages
+        from features.rclone.credentials.mobile.packages import CredentialPackages
         from mobile_build.tests.transfers.test_credential_packages import CacheClient, PACKAGE
         from types import SimpleNamespace
         with mobile_app() as app:
@@ -704,7 +704,7 @@ class FolderHubTests(unittest.TestCase):
                 close_loop(app.loop)
 
     def test_pulled_ciphertext_stays_browsable_after_replacing_cloud_account(self):
-        from features.rclone.mobile.credential_state import NativeCredentialState
+        from features.rclone.credentials.mobile.state import NativeCredentialState
         class Client(MirrorClient):
             def crypt_remotes(self):
                 return ['Renamed']

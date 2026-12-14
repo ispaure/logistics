@@ -24,7 +24,7 @@ from services.session_auth import ResumePassword
 
 class ScreenPrivacyTests(unittest.TestCase):
     def setUp(self):
-        from features.rclone.mobile.cloud import CloudClient
+        from features.rclone.remote.mobile.cloud_bridge import CloudClient
         self.addCleanup(setattr, CloudClient.credential_state, 'session_privacy', CloudClient.credential_state.session_privacy)
         CloudClient.credential_state.session_privacy = None
 
@@ -51,7 +51,7 @@ class ScreenPrivacyTests(unittest.TestCase):
         return app, patch.dict(sys.modules, {'rubicon.objc': objc})
 
     def assert_constructor_rollback(self, app, native, failure, refresh_error=None):
-        from features.rclone.mobile.cloud import CloudClient
+        from features.rclone.remote.mobile.cloud_bridge import CloudClient
         from mobile.privacy.protection import for_credentials
 
         credentials = CloudClient.credential_state
@@ -180,7 +180,7 @@ class ScreenPrivacyTests(unittest.TestCase):
                     reveal.assert_not_called()
 
     def test_disposal_retries_failed_observer_and_blocks_queued_delivery(self):
-        from features.rclone.mobile.cloud import CloudClient
+        from features.rclone.remote.mobile.cloud_bridge import CloudClient
         tokens = [object() for _ in range(6)]
         center = SimpleNamespace(addObserverForName=Mock(side_effect=tokens),
                                  removeObserver=Mock(side_effect=[RuntimeError('removal failed')] + [None] * 6))
@@ -368,7 +368,7 @@ class ScreenPrivacyTests(unittest.TestCase):
         self.assertFalse(privacy.sensitive())
 
     def test_scene_without_client_observes_process_session_credentials(self):
-        from features.rclone.mobile.cloud import CloudClient
+        from features.rclone.remote.mobile.cloud_bridge import CloudClient
         privacy = self.privacy(SimpleNamespace(), 'dummy')
         self.assertFalse(privacy.sensitive())
         CloudClient.credential_state.session_privacy = ResumePassword('other-scene-password')
@@ -387,7 +387,7 @@ class ResumeLockTests(unittest.TestCase):
         from pathlib import Path
         from tempfile import TemporaryDirectory
         from mobile.app.application import LogisticsMobile
-        from features.rclone.mobile.cloud import CloudClient
+        from features.rclone.remote.mobile.cloud_bridge import CloudClient
         directory = TemporaryDirectory()
         self.addCleanup(directory.cleanup)
         LogisticsMobile.storage_root = Path(directory.name)

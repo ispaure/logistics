@@ -949,7 +949,7 @@ class NotesLibraryTabTests(QtTestCase):
 
     def test_private_tabs_share_a_lease_until_all_documents_close(self):
         from io import BytesIO
-        from features.rclone import executable
+        from features.rclone.remote import executable
         from tests.local_crypt_fixture import crypt_fixture
         binary = executable.get_rclone_path()
         if not binary.is_file():
