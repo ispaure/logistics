@@ -54,8 +54,8 @@ class PortableDocuments(unittest.TestCase):
             save_metadata(book, {'title': ['Stale edit']})
 
     def test_comic_pages_and_metadata_work_without_image_decoder(self):
-        from features.comics.pages import ComicPages
-        from features.comics.library import ComicDocument
+        from features.comics.reader.pages import ComicPages
+        from features.comics.metadata.comic_document import ComicDocument
         path = self.root / 'comic.cbz'
         with ZipFile(path, 'w') as archive:
             archive.writestr('page10.png', b'page ten bytes')

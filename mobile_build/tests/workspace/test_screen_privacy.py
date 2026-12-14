@@ -70,7 +70,7 @@ class ScreenPrivacyTests(unittest.TestCase):
 
     def test_ordinary_reader_interruption_clears_guidance_and_repeat(self):
         import asyncio
-        from features.comics.mobile.boundary_feedback import boundary, clear
+        from features.comics.reader.mobile.boundary_feedback import boundary, clear
 
         class Host:
             pass
@@ -89,7 +89,7 @@ class ScreenPrivacyTests(unittest.TestCase):
         privacy = app.screen_privacy = self.privacy(app, 'toga_dummy.app')
         self.assertFalse(privacy.sensitive())
         adjacent, native = AsyncMock(), Mock()
-        with patch('features.comics.mobile.boundary_cue.present', side_effect=[native, Mock()]) as present, \
+        with patch('features.comics.reader.mobile.boundary_cue.present', side_effect=[native, Mock()]) as present, \
                 patch.object(privacy, 'conceal') as conceal:
             app.loop.run_until_complete(boundary(owner, 1, right_to_left=False,
                 available=True, adjacent=adjacent))

@@ -24,7 +24,7 @@ from unittest.mock import patch
 import zipfile
 from PIL import Image
 
-from features.comics.pages import ComicPages
+from features.comics.reader.pages import ComicPages
 from tests.comics.fixtures import comic_library, encoded_page
 
 
@@ -62,7 +62,7 @@ class ReaderTests(ReaderFixture, QtTestCase):
 
     def native_reader(self, manga=''):
         from commonUtils.ui import pyside as qt
-        from features.comics.desktop.reader import ComicReaderWindow
+        from features.comics.reader.desktop.window import ComicReaderWindow
         self.app = qt.QApplication.instance() or qt.QApplication([])
         self.archive(manga)
         reader = ComicReaderWindow(ComicPages(self.path))
@@ -215,14 +215,14 @@ class ReaderTests(ReaderFixture, QtTestCase):
 
     def test_native_windows_reused_and_changed_archives_show_errors(self):
         from commonUtils.ui import pyside as qt
-        from features.comics.desktop import reader_opening as reader
+        from features.comics.reader.desktop import opening as reader
         self.app = qt.QApplication.instance() or qt.QApplication([])
         first = reader.open_reader(self.path)
         self.wait_reader(first)
         first.toggle_fullscreen()
         self.assertIs(reader.open_reader(self.path), first)
         from features.comics.reader import open_reader as legacy_open
-        with self.assertWarnsRegex(FutureWarning, r'features\.comics\.desktop\.reader_opening\.open_reader'):
+        with self.assertWarnsRegex(FutureWarning, r'features\.comics\.reader\.desktop\.opening\.open_reader'):
             self.assertIs(legacy_open(self.path), first)
         self.assertTrue(first.isFullScreen())
         self.assertTrue(first.fullscreen_action.isChecked())
@@ -247,7 +247,7 @@ class ReaderTests(ReaderFixture, QtTestCase):
     @contextmanager
     def blocked_page_load(self, reader):
         from threading import Event
-        from features.comics.desktop import reader as ui_reader
+        from features.comics.reader.desktop import window as ui_reader
         reader.page_cache.stop()
         self.wait_until(lambda: not reader.page_cache.busy)
         entered, released = Event(), Event()
@@ -493,7 +493,7 @@ class BrowserViewTests(ReaderFixture, QtTestCase):
         from threading import Event
         from PySide6.QtTest import QTest
         from commonUtils.ui import pyside as qt
-        from features.comics.pages import load_preview
+        from features.comics.reader.pages import load_preview
         window = comic_library(self.root)
         window.show()
         self.wait(window)
@@ -502,7 +502,7 @@ class BrowserViewTests(ReaderFixture, QtTestCase):
         def delayed(path):
             released.wait(2)
             return load_preview(path)
-        with patch('features.comics.pages.load_preview', delayed), patch('features.comics.desktop.browser_services.open_reader') as opened:
+        with patch('features.comics.reader.pages.load_preview', delayed), patch('features.comics.desktop.browser_services.open_reader') as opened:
             point = window.tree.visualRect(source).center()
             QTest.mouseClick(window.tree.viewport(), qt.Qt.MouseButton.LeftButton, pos=point)
             self.assertTrue(window.busy)

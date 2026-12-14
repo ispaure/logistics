@@ -41,7 +41,7 @@ def choose_reader_document(parent, kind, *, current=None, open_local=None):
             if controller is None:
                 controller = owner._books_controller = BooksController(owner)
             return controller.open(path)
-        from features.comics.desktop.reader_opening import open_reader
+        from features.comics.reader.desktop.opening import open_reader
         return open_reader(path)
     return open_reader_choice(choice, parent, kind)
 
@@ -62,8 +62,8 @@ def open_reader_choice(choice, parent, kind, *, password=None):
             if kind == 'epub':
                 from features.books.epub.package import EPUBBook
                 return EPUBBook(path, source=choice.provider, password=password)
-            from features.comics.library import ComicDocument
-            from features.comics.pages import ComicPages
+            from features.comics.metadata.comic_document import ComicDocument
+            from features.comics.reader.pages import ComicPages
             return ComicPages(path, ComicDocument(path, source=choice.provider, password=password))
     def done(document, error):
         transferred = False
@@ -107,7 +107,7 @@ def open_reader_choice(choice, parent, kind, *, password=None):
                 transferred = True
                 opened.append(window)
             else:
-                from features.comics.desktop.reader_opening import open_reader
+                from features.comics.reader.desktop.opening import open_reader
                 window = open_reader(document)
                 from ui_toolkit.qt.documents.protection.private_views import protect_private_view
                 protect_private_view(window, choice.provider)

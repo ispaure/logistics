@@ -21,7 +21,7 @@ from commonUtils.tests.qt_test_case import QtTestCase
 from unittest.mock import patch
 import zipfile
 from commonUtils.archives.zip_access import open_archive, is_encrypted
-from features.comics.encryption import plan_encryption, execute_encryption, encrypt_comic
+from features.comics.archive.encryption import plan_encryption, execute_encryption, encrypt_comic
 
 
 class EncryptionFixture:
@@ -74,7 +74,7 @@ class ComicEncryptionTests(EncryptionFixture, unittest.TestCase):
     def test_failed_verification_preserves_original(self):
         path = self.comic('Comic.cbz')
         before = path.read_bytes()
-        with patch('features.comics.encryption.stream_signature', side_effect=ValueError('verification failed')):
+        with patch('features.comics.archive.encryption.stream_signature', side_effect=ValueError('verification failed')):
             with self.assertRaises(ValueError):
                 encrypt_comic(path, 'secret')
         self.assertEqual(path.read_bytes(), before)
@@ -105,7 +105,7 @@ class ComicEncryptionTests(EncryptionFixture, unittest.TestCase):
         def encrypt(path, password):
             cancel.set()  # User cancellation arriving during the first archive.
             return encrypt_comic(path, password)
-        with patch('features.comics.encryption.encrypt_comic', side_effect=encrypt):
+        with patch('features.comics.archive.encryption.encrypt_comic', side_effect=encrypt):
             result = execute_encryption(plan, 'shared', cancelled=cancel.is_set,
                                         progress=lambda *args: updates.append(args))
         self.assertTrue(result['cancelled'])
@@ -140,7 +140,7 @@ class EncryptionDialogTests(EncryptionFixture, QtTestCase):
 
 
     def test_comic_dialog_refuses_missing_configured_password(self):
-        from features.comics.desktop.encryption import EncryptComicsDialog
+        from features.comics.archive.desktop.encryption import EncryptComicsDialog
         path = self.comic('one.cbz')
         original = path.read_bytes()
         dialog = EncryptComicsDialog([path])
@@ -153,7 +153,7 @@ class EncryptionDialogTests(EncryptionFixture, QtTestCase):
         self.assertEqual(path.read_bytes(), original)
 
     def test_comic_dialog_assesses_on_open(self):
-        from features.comics.desktop.encryption import EncryptComicsDialog
+        from features.comics.archive.desktop.encryption import EncryptComicsDialog
         path = self.comic('one.cbz')
         with patch.object(EncryptComicsDialog, '_run') as run:
             dialog = EncryptComicsDialog([path])
@@ -167,7 +167,7 @@ class EncryptionDialogTests(EncryptionFixture, QtTestCase):
 
     def test_background_dialog_cancel_waits_for_current_comic(self):
         from threading import Event
-        from features.comics.desktop.encryption import EncryptComicsDialog
+        from features.comics.archive.desktop.encryption import EncryptComicsDialog
         first, second = self.comic('one.cbz'), self.comic('two.cbz')
         (self.root / 'remoteConfig.ini').write_text('[LogisticsZIP]\narchive_password=shared\n')
         original = second.read_bytes()
@@ -180,7 +180,7 @@ class EncryptionDialogTests(EncryptionFixture, QtTestCase):
             if not release.wait(5):
                 raise RuntimeError('Test did not release encryption')
             return encrypt_comic(path, password)
-        with patch('features.comics.encryption.encrypt_comic', side_effect=encrypt):
+        with patch('features.comics.archive.encryption.encrypt_comic', side_effect=encrypt):
             dialog._start()
             try:
                 self.wait_until(entered.is_set, message='Encryption worker did not start')

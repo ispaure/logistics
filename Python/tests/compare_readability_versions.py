@@ -28,7 +28,7 @@ from unittest.mock import patch
 from PIL import Image, ImageCms
 from commonUtils.filesystem import files, directories
 from commonUtils.runtime.diagnostics import noninteractive_logging
-from features.comics import sanitization
+from features.comics.archive import sanitization
 from features.images.processing import image_files as processing
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -145,7 +145,7 @@ def main():
     parser.add_argument('--baseline-ref', required=True)
     parser.add_argument('--output', type=Path, required=True)
     args = parser.parse_args()
-    baseline_cleanup = archived_module(args.baseline_ref, 'Python/features/comics/sanitization.py')
+    baseline_cleanup = archived_module(args.baseline_ref, 'Python/features/comics/archive/sanitization.py')
     baseline_images = archived_module(args.baseline_ref, 'Python/features/images/processing/image_files.py')
     with TemporaryDirectory(prefix='logistics-readability-parity-') as temporary, redirect_stdout(StringIO()), noninteractive_logging():
         root = Path(temporary)

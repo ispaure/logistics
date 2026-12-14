@@ -123,7 +123,7 @@ class LogisticsMobile(ApplicationStartup, ScreenSwitching, DocumentSessionComman
         return self._provider_book_controller
 
     def provider_comic_controller(self):
-        from features.comics.mobile.provider_controller import ProviderComicController
+        from features.comics.reader.mobile.provider_controller import ProviderComicController
         if not hasattr(self, '_provider_comic_controller'):
             self._provider_comic_controller = ProviderComicController(self)
         return self._provider_comic_controller

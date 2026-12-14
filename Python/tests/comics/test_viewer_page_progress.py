@@ -13,8 +13,8 @@ from commonUtils.testing.stages import TestStage
 
 TEST_STAGE = TestStage.REGRESSION
 import unittest
-from features.comics.reading import page_progress
-from features.comics.mobile.navigation import ComicNavigation
+from features.comics.reader.spreads import page_progress
+from features.comics.reader.mobile.navigation import ComicNavigation
 
 
 class ViewerPageProgressTests(unittest.TestCase):

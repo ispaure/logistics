@@ -27,7 +27,9 @@ from xml.etree import ElementTree
 
 from PIL import Image
 from commonUtils.filesystem.files import File
-from features.comics import actions, archive_io, cbz, conversion, metadata
+from features.comics.archive import transactions as archive_io, cbz, conversion
+from features.comics.library_tools import actions
+from features.comics.metadata import folder_names as metadata
 
 
 COMICINFO = '''<?xml version="1.0" encoding="utf-8"?>
@@ -79,7 +81,7 @@ class ComicsTests(unittest.TestCase):
         self.assertEqual(path.read_bytes(), before)
 
     def test_nondecimal_numeric_symbols_keep_comic_page_ordering_available(self):
-        from features.comics.pages import comic_page_names
+        from features.comics.reader.pages import comic_page_names
         path = self.archive({name: image_bytes() for name in ('page10.png', 'page1²2.png', 'page2.png')})
         before = path.read_bytes()
         with zipfile.ZipFile(path) as archive:
@@ -148,7 +150,7 @@ class ComicsTests(unittest.TestCase):
         self.assertEqual(bad.read_bytes(), b'not a zip')
 
     def test_nonrecursive_selection_includes_explicit_nested_files(self):
-        from features.comics.selection import selected_comics
+        from features.comics.metadata.selection import selected_comics
         top = self.archive(name='top.cbz')
         (self.root / 'nested').mkdir()
         nested = self.archive(name='nested/child.cbz')
@@ -450,7 +452,7 @@ class ComicsTests(unittest.TestCase):
             self.assertEqual(archive.read('01.png'), image_bytes())
 
     def test_padding_width_cutoffs_are_preserved(self):
-        from features.comics.sanitization import page_padding_width
+        from features.comics.archive.sanitization import page_padding_width
         for count, width in [(89, 2), (90, 3), (949, 3), (950, 5)]:
             with self.subTest(count=count):
                 self.assertEqual(page_padding_width(count), width)

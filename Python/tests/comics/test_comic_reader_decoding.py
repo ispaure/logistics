@@ -26,8 +26,8 @@ import zipfile
 
 from PIL import Image, ImageCms, features
 from commonUtils.ui import pyside as qt
-from features.comics.pages import ComicPages
-from features.comics.desktop import reader_pages
+from features.comics.reader.pages import ComicPages
+from features.comics.reader.desktop import page_canvas as reader_pages
 
 
 class MissingQtDecoder:

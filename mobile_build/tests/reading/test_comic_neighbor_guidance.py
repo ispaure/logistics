@@ -16,9 +16,9 @@ import unittest
 from unittest.mock import AsyncMock, Mock, patch
 
 from commonUtils.testing.stages import TestStage
-from features.comics.mobile.navigation import folder_comics
-from features.comics.mobile.provider_controller import ProviderComicController
-from features.comics.mobile.reader_controller import ComicController
+from features.comics.reader.mobile.navigation import folder_comics
+from features.comics.reader.mobile.provider_controller import ProviderComicController
+from features.comics.reader.mobile.reader_controller import ComicController
 
 TEST_STAGE = TestStage.REGRESSION
 

@@ -21,8 +21,8 @@ from features.rclone.localcrypt import mapping as copy_mapping
 from features.rclone.localcrypt import transport
 from features.rclone import actions
 from features.rclone import session
-from features.comics.library import ComicDocument
-from features.comics.pages import ComicPages
+from features.comics.metadata.comic_document import ComicDocument
+from features.comics.reader.pages import ComicPages
 from tests.local_crypt_fixture import crypt_fixture
 
 

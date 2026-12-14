@@ -11,7 +11,7 @@ __status__ = "Production"
 
 from commonUtils.runtime.platform import OS, get_os
 
-from features.comics import actions, detection
+from features.comics.library_tools import actions, detection
 from features.comics.config.library_folders import has_library_configuration
 from commonUtils.filesystem.directories import Directory
 from commonUtils.ui.features import FileType, BrowserExtension, SelectionAction, FileActivation
@@ -153,7 +153,7 @@ def _can_encrypt(context):
 
 
 def _encrypt(context):
-    from features.comics.desktop.encryption import EncryptComicsDialog
+    from features.comics.archive.desktop.encryption import EncryptComicsDialog
     dialog = EncryptComicsDialog(context.paths, parent=context.host or context.browser)
     try:
         return dialog.exec()
@@ -168,8 +168,8 @@ def _read(context):
 
 def declare() -> Feature:
     # Deferred class references keep discovery independent of Images/UI imports.
-    comic_type = 'features.comics.cbz:CBZFile'
-    from features.comics.browser_support import folder_fields
+    comic_type = 'features.comics.archive.cbz:CBZFile'
+    from features.comics.archive.browser_support import folder_fields
     return Feature(
         id='comics', label='Books & Comics', requires=('images',),
         document_launchers=[DocumentLauncherContribution('comic', 'Comic Reader', launch, 'comic', 40, description='Read comics and image archives.')],

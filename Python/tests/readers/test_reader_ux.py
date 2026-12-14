@@ -25,8 +25,8 @@ from PySide6.QtTest import QTest
 from commonUtils.ui import pyside as qt
 from features.books.epub.package import EPUBBook
 from features.books.reader.desktop.reader import BooksPage
-from features.comics.pages import ComicPages
-from features.comics.desktop.reader import ComicReaderWindow
+from features.comics.reader.pages import ComicPages
+from features.comics.reader.desktop.window import ComicReaderWindow
 from tests.books_fixture import make_book
 
 

@@ -19,8 +19,8 @@ from unittest.mock import patch
 from commonUtils.ui import pyside as qt
 from features.rclone import actions
 from features.rclone import session
-from features.comics.library import ComicDocument
-from features.comics.pages import ComicPages
+from features.comics.metadata.comic_document import ComicDocument
+from features.comics.reader.pages import ComicPages
 from tests.local_crypt_fixture import crypt_fixture
 
 
@@ -76,8 +76,8 @@ class LocalCryptComicMetadataTests(LocalCryptCase):
 
     def test_private_folder_metadata_selection_uses_provider_and_deduplicates_zip_cbz(self):
         from io import BytesIO
-        from features.comics.selection import ComicSelection
-        from features.comics.desktop.metadata_editor import MetadataEditor
+        from features.comics.metadata.selection import ComicSelection
+        from features.comics.metadata.desktop.editor import MetadataEditor
         with TemporaryDirectory() as directory, crypt_fixture(directory, self.binary, pull=False) as f:
             f.provider.mkdir('Comics')
             f.provider.mkdir('Comics/Nested')
@@ -110,8 +110,8 @@ class LocalCryptComicMetadataTests(LocalCryptCase):
     def test_bulk_metadata_user_input_persists_all_fields_in_localcrypt(self):
         from io import BytesIO
         from PySide6.QtTest import QTest
-        from features.comics.comicinfo import ComicInfoXML
-        from features.comics.desktop.metadata_editor import MetadataEditor
+        from features.comics.metadata.comicinfo import ComicInfoXML
+        from features.comics.metadata.desktop.editor import MetadataEditor
         from commonUtils.archives.zip_access import is_encrypted
         with TemporaryDirectory() as directory, crypt_fixture(directory, self.binary, pull=False) as f:
             f.provider.create_file('second.cbz', BytesIO(f.provider.read_bytes('encrypted.cbz')))
@@ -230,7 +230,7 @@ class LocalCryptComicMetadataTests(LocalCryptCase):
 
     def test_private_batch_reports_missing_inner_password_without_modifying_archives(self):
         from io import BytesIO
-        from features.comics.selection import ComicSelection
+        from features.comics.metadata.selection import ComicSelection
         with TemporaryDirectory() as directory, crypt_fixture(directory, self.binary, pull=False) as f:
             f.provider.create_file('second.zip', BytesIO(f.provider.read_bytes('encrypted.cbz')))
             paths = [f.item.data / name for name in ('encrypted.cbz', 'second.zip')]

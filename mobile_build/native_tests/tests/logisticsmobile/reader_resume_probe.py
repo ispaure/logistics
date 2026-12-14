@@ -110,7 +110,7 @@ class ReaderResumeProbe(LogisticsMobile):
                 self.wake_count += 1
             privacy.conceal, privacy.reveal = paused, resumed
             # The old sampler overflowed Android's int for a one-pixel target.
-            from features.comics.mobile.composite import compose_spread
+            from features.comics.reader.mobile.composite import compose_spread
             tiny = compose_spread([png_page()])
             assert tiny._impl.native.getWidth() == tiny._impl.native.getHeight() == 1
             self.result['one_pixel_native_decode'] = True

@@ -13,7 +13,7 @@ from commonUtils.testing.stages import TestStage
 
 TEST_STAGE = TestStage.REGRESSION
 import unittest
-from features.comics.mobile.composite import spread_geometry, MAX_PIXELS, MAX_SIDE
+from features.comics.reader.mobile.composite import spread_geometry, MAX_PIXELS, MAX_SIDE
 
 
 class CompositeGeometryTests(unittest.TestCase):

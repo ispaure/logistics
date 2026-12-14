@@ -221,7 +221,7 @@ def reading_presentation(owner):
     from ...documents.providers.provider_ui.paging import speech_session_valid
 
     app = getattr(owner, "app", owner)
-    from features.comics.mobile.boundary_feedback import boundary, clear
+    from features.comics.reader.mobile.boundary_feedback import boundary, clear
     from ...system.external_display import sharing
 
     return ReadingPresentation(

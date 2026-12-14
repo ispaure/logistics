@@ -217,7 +217,7 @@ def exercise_sampled_apple_decode(app):
     if not backend.startswith('toga_iOS.'):
         return
     from .reader_parity_probe import image_bytes
-    from features.comics.mobile.decoding import decode_page
+    from features.comics.reader.mobile.decoding import decode_page
     data = image_bytes(b'\xff\x00\x00\xff', width=1024, height=1536)
     image = decode_page(data, (1024, 1536), (64, 96), backend)
     assert (image.width, image.height) == (64, 96), (image.width, image.height)

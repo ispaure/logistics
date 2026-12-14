@@ -25,7 +25,7 @@ from tests.books_fixture import make_book
 from commonUtils.runtime.resources.documents import LocalDocuments
 from features.books.epub.locations import ChapterText, contents, link_destination, utf16_length
 from features.books.reader.mobile.content import chapter_html
-from features.comics.mobile.navigation import ComicNavigation, adjacent_comic
+from features.comics.reader.mobile.navigation import ComicNavigation, adjacent_comic
 from mobile.libraries.imported_books import LibraryStore
 from tests.test_mobile_readers import png_page
 

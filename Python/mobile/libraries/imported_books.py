@@ -345,15 +345,15 @@ class LibraryStore(LibraryEdits):
         return state, restored
 
     def comic_reader(self, path, *, password=None, protected=False):
-        from features.comics.library import ComicDocument
-        from features.comics.pages import ComicPages
+        from features.comics.metadata.comic_document import ComicDocument
+        from features.comics.reader.pages import ComicPages
         if protected:
             from commonUtils.archives.zip_access import ArchivePasswordError
             if not password:
                 raise ArchivePasswordError('Enter the comic ZIP password.')
             if not isinstance(password, str) or len(password) > 4096:
                 raise ValueError('Comic password exceeds its length limit.')
-            from features.comics.mobile.password_archive import LocalComicSource
+            from features.comics.reader.mobile.password_archive import LocalComicSource
             if self.archive_client is None:
                 from features.rclone.mobile.cloud import CloudClient
                 self.archive_client = CloudClient()

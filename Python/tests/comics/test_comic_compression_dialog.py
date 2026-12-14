@@ -19,7 +19,7 @@ from commonUtils.tests.qt_test_case import QtTestCase
 from unittest.mock import patch
 from commonUtils.ui import pyside as qt
 from features.comics.desktop.dialogs import CompressCbzDialog
-from features.comics.compression_stats import CompressionStats
+from features.comics.archive.compression_stats import CompressionStats
 
 
 class CompressionDialogTests(QtTestCase):
@@ -41,7 +41,7 @@ class CompressionDialogTests(QtTestCase):
         self.assertFalse(dialog.always_keep.isChecked())
         dialog.recursive.setChecked(False)
         with patch.object(dialog, '_confirm', return_value=True), patch(
-                'features.comics.cbz.compress_selected_cbz', return_value=CompressionStats()) as compress:
+                'features.comics.archive.cbz.compress_selected_cbz', return_value=CompressionStats()) as compress:
             dialog._execute()
             self.wait(dialog)
         self.assertEqual(compress.call_args.args, (targets,))
@@ -57,7 +57,7 @@ class CompressionDialogTests(QtTestCase):
         dialog = CompressCbzDialog(targets=[self.root])
         dialog.always_keep.setChecked(True)
         with patch('features.comics.desktop.dialogs.ui.display_msg_box_ok') as message, patch(
-                'features.comics.cbz.compress_selected_cbz') as compress:
+                'features.comics.archive.cbz.compress_selected_cbz') as compress:
             dialog._execute()
             message.assert_called_once()
             compress.assert_not_called()
@@ -66,7 +66,7 @@ class CompressionDialogTests(QtTestCase):
         stats.error_during_compression = 1
         with patch.object(dialog, '_confirm', return_value=True), patch(
                 'features.comics.desktop.dialogs.ui.display_msg_box_ok') as message, patch(
-                'features.comics.cbz.compress_selected_cbz', return_value=stats):
+                'features.comics.archive.cbz.compress_selected_cbz', return_value=stats):
             dialog._execute()
             self.wait(dialog)
             self.assertIn('1 failed', dialog.task.message.text())

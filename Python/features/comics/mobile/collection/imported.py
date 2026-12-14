@@ -40,7 +40,7 @@ class ImportedComicBatch:
             return
         finally:
             self.set_book_busy(False)
-        from features.comics.mobile.metadata import batch_form
+        from features.comics.metadata.mobile.form_values import batch_form
         import threading
 
         cancel = threading.Event()

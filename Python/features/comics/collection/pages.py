@@ -10,7 +10,7 @@ __email__ = "marcandre.voyer@gmail.com"
 __status__ = "Production"
 
 from pathlib import Path
-from features.comics.pages import comic_page_names
+from features.comics.reader.pages import comic_page_names
 
 PAGE_TYPES = frozenset({".png", ".jpg", ".jpeg", ".webp"})
 

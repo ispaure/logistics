@@ -16,8 +16,8 @@ from types import SimpleNamespace as NS
 import unittest
 
 from mobile.ui.fold_layout import seam_fraction, reading_seam, comic_mode, page_region
-from features.comics.mobile.composite import spread_geometry
-from features.comics.mobile.navigation import ComicNavigation
+from features.comics.reader.mobile.composite import spread_geometry
+from features.comics.reader.mobile.navigation import ComicNavigation
 from mobile_build.native_tests.tests.logisticsmobile.reader_parity_probe import image_bytes
 
 
@@ -119,7 +119,7 @@ class FoldLayoutTests(unittest.TestCase):
                     self.assertLessEqual(rects[1][0] + rects[1][2], 900)
 
     def test_composed_pixels_have_no_gutter_and_keep_manga_order(self):
-        from features.comics.mobile.composite import compose_spread
+        from features.comics.reader.mobile.composite import compose_spread
         red = image_bytes(b'\xff\x00\x00\xff', 100, 200)
         blue = image_bytes(b'\x00\x00\xff\xff', 80, 200)
         for rtl in (False, True):
@@ -147,7 +147,7 @@ class FoldLayoutTests(unittest.TestCase):
                 self.assertEqual(rects, [(0, 0, 300, 200)])
 
     def test_wide_page_pixels_span_the_fold_in_both_reading_directions(self):
-        from features.comics.mobile.composite import compose_spread
+        from features.comics.reader.mobile.composite import compose_spread
         page = image_bytes(b'\xff\x00\x00\xff', 300, 200)
         for rtl in (False, True):
             image = compose_spread([page], right_to_left=rtl, anchor_right=True,

@@ -21,8 +21,8 @@ from commonUtils.tests.qt_test_case import QtTestCase
 from unittest.mock import patch
 import zipfile
 from xml.etree import ElementTree as ET
-from features.comics.comicinfo import ComicInfoXML
-from features.comics.library import ComicDocument
+from features.comics.metadata.comicinfo import ComicInfoXML
+from features.comics.metadata.comic_document import ComicDocument
 from tests.comics.fixtures import comic_library
 
 
@@ -114,7 +114,7 @@ class MetadataTests(ComicFixture, unittest.TestCase):
         self.archive()
         document = ComicDocument(self.path)
         before = self.path.read_bytes()
-        with patch('features.comics.library.os.replace', side_effect=OSError('failed')):
+        with patch('features.comics.metadata.comic_document.os.replace', side_effect=OSError('failed')):
             with self.assertRaises(OSError):
                 document.save({'Writer': 'New'})
         self.assertEqual(self.path.read_bytes(), before)
@@ -150,7 +150,7 @@ class MetadataTests(ComicFixture, unittest.TestCase):
         self.assertEqual(ComicDocument(self.path).info.writer, 'Old')
 
     def test_batch_size_admission_preserves_earlier_archives(self):
-        from features.comics.selection import ComicSelection
+        from features.comics.metadata.selection import ComicSelection
         self.archive()
         second = self.path.with_name('large.cbz')
         with zipfile.ZipFile(second, 'w', compression=zipfile.ZIP_DEFLATED) as archive:
@@ -221,7 +221,7 @@ class WindowTests(ComicFixture, QtTestCase):
 
     def test_apply_ok_cancel_and_close_do_not_ask_for_confirmation(self):
         from commonUtils.ui import pyside as qt
-        from features.comics.desktop.metadata_editor import MetadataEditor
+        from features.comics.metadata.desktop.editor import MetadataEditor
         self.archive()
         editor = MetadataEditor(self.path)
         editor.show()
@@ -282,7 +282,7 @@ class WindowTests(ComicFixture, QtTestCase):
 
     def test_cancel_apply_navigation_and_ok(self):
         from commonUtils.ui import pyside as qt
-        from features.comics.desktop.metadata_editor import MetadataEditor
+        from features.comics.metadata.desktop.editor import MetadataEditor
         app = self.app
         self.archive()
         second = self.path.with_name('second.cbz')
@@ -314,8 +314,8 @@ class WindowTests(ComicFixture, QtTestCase):
         app.processEvents()
 
     def test_combo_mapping_unknown_values_and_hidden_fields(self):
-        from features.comics.desktop.metadata_widgets import editor_value
-        from features.comics.desktop.metadata_editor import MetadataEditor
+        from features.comics.metadata.desktop.widgets import editor_value
+        from features.comics.metadata.desktop.editor import MetadataEditor
         app = self.app
         xml = ('<ComicInfo><LanguageISO>zh-Hant</LanguageISO><Manga>legacy</Manga>'
                '<Summary>a&#13;b\u2028c</Summary><GTIN>123456</GTIN>'
@@ -347,7 +347,7 @@ class WindowTests(ComicFixture, QtTestCase):
 
     def test_failed_ok_save_keeps_dialog_and_edits(self):
         from commonUtils.ui import pyside as qt
-        from features.comics.desktop.metadata_editor import MetadataEditor
+        from features.comics.metadata.desktop.editor import MetadataEditor
         app = self.app
         self.archive()
         before = self.path.read_bytes()
@@ -355,7 +355,7 @@ class WindowTests(ComicFixture, QtTestCase):
         editor.show()
         self.wait_for(editor)
         editor.editors['Writer'].setText('Keep unsaved')
-        with patch('features.comics.library.os.replace', side_effect=OSError('simulated failure')), \
+        with patch('features.comics.metadata.comic_document.os.replace', side_effect=OSError('simulated failure')), \
                 patch.object(qt.QMessageBox, 'warning') as warning:
             editor._ok()
             self.wait_for(editor)
@@ -370,11 +370,11 @@ class WindowTests(ComicFixture, QtTestCase):
         app.processEvents()
 
     def test_numeric_controls_reject_text_and_preserve_missing_and_legacy_values(self):
-        from features.comics.desktop.metadata_widgets import editor_value
+        from features.comics.metadata.desktop.widgets import editor_value
         from commonUtils.ui import pyside as qt
         from PySide6.QtTest import QTest
-        from features.comics.desktop.metadata_editor import MetadataEditor
-        from features.comics.desktop.metadata_widgets import OptionalIntegerSpinBox, IssueNumberSpinBox
+        from features.comics.metadata.desktop.editor import MetadataEditor
+        from features.comics.metadata.desktop.widgets import OptionalIntegerSpinBox, IssueNumberSpinBox
         app = self.app
         self.archive(b'<ComicInfo><Volume>-1</Volume><Month>legacy</Month><Number>1A</Number></ComicInfo>')
         editor = MetadataEditor(self.path)
@@ -423,8 +423,8 @@ class WindowTests(ComicFixture, QtTestCase):
 
 
     def test_bulk_mixed_shared_and_reverted_fields_apply_only_explicit_changes(self):
-        from features.comics.desktop.metadata_editor import MetadataEditor
-        from features.comics.desktop.metadata_widgets import editor_value
+        from features.comics.metadata.desktop.editor import MetadataEditor
+        from features.comics.metadata.desktop.widgets import editor_value
         self.archive(b'<ComicInfo><Writer>Shared</Writer><Series>First</Series><Count>2</Count><GTIN>one</GTIN></ComicInfo>')
         second = self.path.with_name('second.cbz')
         with zipfile.ZipFile(second, 'w') as archive:
@@ -464,7 +464,7 @@ class WindowTests(ComicFixture, QtTestCase):
     def test_bulk_apply_persists_every_editable_field_from_user_input(self):
         from commonUtils.ui import pyside as qt
         from PySide6.QtTest import QTest
-        from features.comics.desktop.metadata_editor import MetadataEditor
+        from features.comics.metadata.desktop.editor import MetadataEditor
         self.archive()
         second = self.path.with_name('second.cbz')
         second.write_bytes(self.path.read_bytes())
@@ -507,7 +507,7 @@ class WindowTests(ComicFixture, QtTestCase):
 
     def test_explicit_clear_mixed_field_and_cancel_discard_pending_changes(self):
         from commonUtils.ui import pyside as qt
-        from features.comics.desktop.metadata_editor import MetadataEditor
+        from features.comics.metadata.desktop.editor import MetadataEditor
         self.archive(b'<ComicInfo><Writer>First</Writer></ComicInfo>')
         second = self.path.with_name('second.cbz')
         with zipfile.ZipFile(second, 'w') as archive:
@@ -529,7 +529,7 @@ class WindowTests(ComicFixture, QtTestCase):
 
     def test_field_markers_revert_and_mixed_colors_follow_light_and_dark_palettes(self):
         from commonUtils.ui import pyside as qt
-        from features.comics.desktop.metadata_form import MetadataForm
+        from features.comics.metadata.desktop.form import MetadataForm
         for dark in (False, True):
             original = self.app.palette()
             palette = qt.QPalette(original)
@@ -584,7 +584,7 @@ class WindowTests(ComicFixture, QtTestCase):
 
     def test_partial_save_rebases_revert_and_retains_failure_feedback(self):
         from commonUtils.ui import pyside as qt
-        from features.comics.desktop.metadata_editor import MetadataEditor
+        from features.comics.metadata.desktop.editor import MetadataEditor
         self.archive()
         second = self.path.with_name('second.cbz')
         second.write_bytes(self.path.read_bytes())
@@ -596,7 +596,7 @@ class WindowTests(ComicFixture, QtTestCase):
             if Path(destination) == second:
                 raise OSError('simulated write failure')
             actual_replace(source, destination)
-        with patch('features.comics.library.os.replace', replace), patch.object(qt.QMessageBox, 'warning'):
+        with patch('features.comics.metadata.comic_document.os.replace', replace), patch.object(qt.QMessageBox, 'warning'):
             editor.apply_button.click()
             self.wait_for(editor)
         self.assertEqual(editor._changes(), {'Writer': 'Unified'})
@@ -612,7 +612,7 @@ class WindowTests(ComicFixture, QtTestCase):
 
 class BulkSelectionTests(ComicFixture, unittest.TestCase):
     def test_folder_file_overlap_case_and_recursive_resolution(self):
-        from features.comics.selection import ComicSelection, selected_comics
+        from features.comics.metadata.selection import ComicSelection, selected_comics
         self.archive()
         folder = self.path.parent / 'nested'
         folder.mkdir()
@@ -629,7 +629,7 @@ class BulkSelectionTests(ComicFixture, unittest.TestCase):
             self.assertEqual(ComicDocument(document.path).info.writer, 'All ten')
 
     def test_preflight_rejects_invalid_or_changed_archive_before_any_write(self):
-        from features.comics.selection import ComicSelection
+        from features.comics.metadata.selection import ComicSelection
         self.archive()
         second = self.path.with_name('second.cbz')
         second.write_bytes(self.path.read_bytes())
@@ -644,7 +644,7 @@ class BulkSelectionTests(ComicFixture, unittest.TestCase):
         self.assertEqual(self.path.read_bytes(), before)
 
     def test_partial_io_failure_reports_paths_without_losing_successful_state(self):
-        from features.comics.selection import ComicSelection
+        from features.comics.metadata.selection import ComicSelection
         self.archive()
         second = self.path.with_name('second.cbz')
         second.write_bytes(self.path.read_bytes())
@@ -655,7 +655,7 @@ class BulkSelectionTests(ComicFixture, unittest.TestCase):
             if Path(destination) == second:
                 raise OSError('simulated write failure')
             actual_replace(source, destination)
-        with patch('features.comics.library.os.replace', replace):
+        with patch('features.comics.metadata.comic_document.os.replace', replace):
             result = selection.save({'Writer': 'New'})
         self.assertEqual(result.saved, [self.path])
         self.assertIn(second, result.failed)
@@ -669,7 +669,7 @@ class BulkSelectionTests(ComicFixture, unittest.TestCase):
 
 class EditStateTests(QtTestCase):
     def test_shared_mixed_clear_and_revert_only_patch_explicit_changes(self):
-        from features.comics.edit_state import MetadataEditState
+        from features.comics.metadata.edit_state import MetadataEditState
         state = MetadataEditState()
         state.reset([{'Writer': 'A', 'Series': 'Shared'},
                      {'Writer': 'B', 'Series': 'Shared'}], ['Writer', 'Series'])
@@ -688,7 +688,7 @@ class EditStateTests(QtTestCase):
 
 class SelectionEdgeTests(ComicFixture, unittest.TestCase):
     def test_save_uses_loaded_folder_snapshot_until_explicit_reload(self):
-        from features.comics.selection import ComicSelection
+        from features.comics.metadata.selection import ComicSelection
         self.archive()
         selection = ComicSelection(self.path.parent)
         added = self.path.with_name('added.cbz')
@@ -698,19 +698,19 @@ class SelectionEdgeTests(ComicFixture, unittest.TestCase):
         self.assertEqual(len(ComicSelection(self.path.parent).documents), 2)
 
     def test_parent_child_overlap_walks_once_and_normalizes_dot_segments(self):
-        from features.comics.selection import selected_comics
+        from features.comics.metadata.selection import selected_comics
         self.archive()
         folder = self.path.parent / 'nested'
         folder.mkdir()
         actual_walk = os.walk
-        with patch('features.comics.selection.os.walk', wraps=actual_walk) as walk:
+        with patch('features.comics.metadata.selection.os.walk', wraps=actual_walk) as walk:
             paths = selected_comics([folder, self.path, self.path.parent,
                                      folder / '..' / self.path.name])
         self.assertEqual(paths, (self.path,))
         walk.assert_called_once()
 
     def test_explicit_links_empty_selection_and_invalid_archives_report_errors(self):
-        from features.comics.selection import ComicSelection, selected_comics
+        from features.comics.metadata.selection import ComicSelection, selected_comics
         self.archive()
         with self.assertRaisesRegex(ValueError, 'at least one'):
             selected_comics([])

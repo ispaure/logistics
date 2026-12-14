@@ -91,7 +91,7 @@ Document and in the rail's document tree.
 | Markdown | `ui_toolkit/qt/documents/markdown/window.py:ProgressMarkdownWindow` | ui-toolkit | Built-in launcher in `desktop/documents/catalog.py:document_launchers` |
 | Text Editor | `features/text_editor/desktop/window.py:EditorWindow`, `ui_toolkit/qt/documents/opening/editors.py:choose_editor_resource` | text_editor | New / Open Document; File Browser open |
 | EPUB Reader | `features/books/reader/desktop/reader.py:BookWindow`, `ui_toolkit/qt/documents/opening/readers.py:choose_reader_document` | books | New / Open Document; File Browser open |
-| Comic Reader | `features/comics/desktop/reader.py:ComicReaderWindow` | comics | New / Open Document; File Browser open |
+| Comic Reader | `features/comics/reader/desktop/window.py:ComicReaderWindow` | comics | New / Open Document; File Browser open |
 | PDF Reader | `features/pdf/reader/desktop/window.py:PDFWindow` | pdf | New / Open Document; File Browser open |
 | Image Viewer | `features/images/viewer/desktop/viewer.py:ImageWindow` | images | New / Open Document; File Browser open |
 | Video Player | `features/video/playback/desktop/player.py:VideoWindow` | video | New / Open Document; File Browser open |
@@ -117,8 +117,8 @@ open lives in `ui_toolkit/qt/`.
 | Unlock credentials | `features/rclone/desktop/credential_unlock.py:CredentialUnlockDialog` | rclone | Workspaces or Settings → Cloud credentials |
 | SMB server | `features/rclone/desktop/smb_connection.py:ServerConnectionDialog` | rclone | Settings → Servers → Add Server… |
 | Comic library | `features/comics/desktop/library.py:ComicLibraryWindow` | comics | Workspaces → Actions |
-| Comic metadata | `features/comics/desktop/metadata_editor.py:MetadataEditor` | comics | Comic reader and File Browser |
-| Encrypt comics | `features/comics/desktop/encryption.py:EncryptComicsDialog` | comics | File Browser selection |
+| Comic metadata | `features/comics/metadata/desktop/editor.py:MetadataEditor` | comics | Comic reader and File Browser |
+| Encrypt comics | `features/comics/archive/desktop/encryption.py:EncryptComicsDialog` | comics | File Browser selection |
 | Comic tools (Convert CBR, Author, Series, Folders, Compress) | `features/comics/desktop/dialogs.py:ComicsToolDialog` | comics | Debug page |
 | Book metadata | `features/books/metadata/desktop/window.py:MetadataWindow` | books | EPUB reader and File Browser |
 | New archive | `features/archives/desktop/create.py:NewArchiveDialog` | archives | Archives → Create Archive… |

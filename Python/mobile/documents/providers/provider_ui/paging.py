@@ -303,7 +303,7 @@ class ProviderPaging:
             return 'pdf', reader.pdf_navigation.load(index)
         if reader.book is not None or reader.editable or getattr(reader, 'image_document', False):
             return reader.page(index)
-        from features.comics.mobile.navigation import provider_navigation
+        from features.comics.reader.mobile.navigation import provider_navigation
         if not hasattr(reader, 'comic_navigation'):
             reader.comic_navigation = provider_navigation(reader)
         viewport = getattr(self, '_provider_viewport', (1, 1))

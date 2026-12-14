@@ -28,7 +28,7 @@ class ProviderMetadataEditing:
             initial, self.crypt_metadata_values = values(reader.book)
         else:
             try:
-                from features.comics.mobile.metadata import values
+                from features.comics.metadata.mobile.form_values import values
                 initial = values(reader.comic)
             except Exception as error:
                 self.crypt_title.text = private_label('Cannot edit metadata: ' + str(error)[:200])
@@ -63,7 +63,7 @@ class ProviderMetadataEditing:
             from features.books.library.metadata import patch
             changes = patch(self.crypt_metadata_initial, edited, self.crypt_metadata_values)
         else:
-            from features.comics.mobile.metadata import patch
+            from features.comics.metadata.mobile.form_values import patch
             changes = patch(self.crypt_metadata_initial, edited)
         if not changes:
             self.crypt_metadata_status.text = 'No changes to save.'

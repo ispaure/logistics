@@ -26,7 +26,7 @@ from commonUtils.ui.features import ActionContext
 from feature_registry.application import registry
 from features import books, comics, images
 from features.books.epub.file_type import EPUBFile
-from features.comics.cbz import CBZFile
+from features.comics.archive.cbz import CBZFile
 
 
 class ReadingFeatureTests(QtTestCase):

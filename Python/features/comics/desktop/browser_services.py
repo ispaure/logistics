@@ -12,10 +12,10 @@ __status__ = "Production"
 from pathlib import Path
 
 from commonUtils.ui import pyside as qt
-from features.comics.pages import ComicPages
-from features.comics.desktop.reader_opening import open_reader
-from features.comics.selection import normalize_targets
-from .metadata_editor import MetadataEditor
+from features.comics.reader.pages import ComicPages
+from features.comics.reader.desktop.opening import open_reader
+from features.comics.metadata.selection import normalize_targets
+from ..metadata.desktop.editor import MetadataEditor
 from commonUtils.ui.tasks.operations import Operation
 from services.documents.zip_passwords import is_password_error
 from ui_toolkit.qt.documents.archive_password import ask_password

@@ -44,8 +44,8 @@ class ComicSplitTests(unittest.TestCase):
                                      ('YesAndRightToLeft' if rtl else 'No') + '</Manga></ComicInfo>')
                 record = app.reader_manager().catalog.library_store.import_book(LocalDocuments(), source)
                 async def exercise():
-                    with patch('features.comics.mobile.reader_controller.ComicController.comic_viewport', return_value=(400, 800)), \
-                            patch('features.comics.mobile.provider_controller.ProviderComicController.private_comic_viewport', return_value=(400, 800)):
+                    with patch('features.comics.reader.mobile.reader_controller.ComicController.comic_viewport', return_value=(400, 800)), \
+                            patch('features.comics.reader.mobile.provider_controller.ProviderComicController.private_comic_viewport', return_value=(400, 800)):
                         await app.open_book(record['id'])
                         imported = app.readers.active
                         for provider in (False, True):
@@ -107,8 +107,8 @@ class ComicSplitTests(unittest.TestCase):
                     return view.canvas.image._impl.native.raw
 
                 async def exercise():
-                    with patch('features.comics.mobile.reader_controller.ComicController.comic_viewport', return_value=(400, 800)), \
-                            patch('features.comics.mobile.provider_controller.ProviderComicController.private_comic_viewport', return_value=(400, 800)):
+                    with patch('features.comics.reader.mobile.reader_controller.ComicController.comic_viewport', return_value=(400, 800)), \
+                            patch('features.comics.reader.mobile.provider_controller.ProviderComicController.private_comic_viewport', return_value=(400, 800)):
                         await app.open_book(record['id'])
                         imported = app.readers.active
                         self.assertEqual(app.preferences.values['comic_split_wide'], 'true')
@@ -151,7 +151,7 @@ class ComicSplitTests(unittest.TestCase):
                             await move(1)
                             self.assertEqual((nav.page, nav.half), (1, 0))
                             self.assertTrue(owner.next_page.enabled)
-                            with patch('features.comics.mobile.composite.compose_spread', side_effect=ValueError('decode')):
+                            with patch('features.comics.reader.mobile.composite.compose_spread', side_effect=ValueError('decode')):
                                 previous = pixels(owner, provider)
                                 await move(1)
                             self.assertEqual((nav.page, nav.half), (1, 0))
@@ -195,7 +195,7 @@ class ComicSplitTests(unittest.TestCase):
                         await app.open_book(record['id'])
                         owner = app.readers.active
                         self.assertEqual(owner.comic_navigation.half, 1)
-                        with patch('features.comics.mobile.reader_controller.ComicController.comic_viewport', return_value=(800, 400)):
+                        with patch('features.comics.reader.mobile.reader_controller.ComicController.comic_viewport', return_value=(800, 400)):
                             await owner.move_book_page(0)
                             self.assertFalse(owner.comic_navigation.split)
                             self.assertEqual(owner.book_content.children[0].image.size, (1000, 600))
@@ -281,8 +281,8 @@ class ComicSplitTests(unittest.TestCase):
                     LogisticsMobile.storage_root = None
 
     def test_duo_wide_half_survives_relayout_and_fold_margin_is_blank(self):
-        from features.comics.mobile.navigation import ComicNavigation
-        from features.comics.mobile.composite import compose_spread
+        from features.comics.reader.mobile.navigation import ComicNavigation
+        from features.comics.reader.mobile.composite import compose_spread
         from mobile_build.native_tests.tests.logisticsmobile.reader_parity_probe import image_bytes
         page = image_bytes(b'\xff\x00\x00\xff', 300, 200)
         nav = ComicNavigation(lambda i: (page, 'image'), 1)
@@ -302,7 +302,7 @@ class ComicSplitTests(unittest.TestCase):
         self.assertEqual(pixels.getpixel((840, 600)), (255, 0, 0, 255))
 
     def test_split_eligibility_and_one_page_boundaries(self):
-        from features.comics.mobile.navigation import ComicNavigation
+        from features.comics.reader.mobile.navigation import ComicNavigation
         encoded = BytesIO()
         Image.new('RGB', (1000, 600), 'red').save(encoded, format='PNG')
         nav = ComicNavigation(lambda index: (encoded.getvalue(), 'image'), 1)

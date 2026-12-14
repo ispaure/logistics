@@ -196,7 +196,7 @@ def callbacks(provider, client, password='', *, archive_passwords=None):
                         member = EPUBBook(row['path'], source=content).cover_path()
                     else:
                         from features.comics.collection.pages import PAGE_TYPES
-                        from features.comics.pages import comic_page_names
+                        from features.comics.reader.pages import comic_page_names
                         # A cover needs only archive headers. Reader metadata
                         # and unsupported pages elsewhere need not suppress it.
                         with content.open_archive(row['path']) as archive:
@@ -290,7 +290,7 @@ def callbacks(provider, client, password='', *, archive_passwords=None):
                     book = EPUBBook(row['path'], source=content)
                     fields = [('Title', book.title), ('Author', ', '.join(book.values('creator')))]
             else:
-                from features.comics.library import ComicDocument
+                from features.comics.metadata.comic_document import ComicDocument
                 document = ComicDocument(provider.root / row['path'], source=provider, password=password or None)
                 fields = [(field, document.info.get_field(field)) for field in ('Title', 'Series', 'Writer', 'Publisher', 'Summary') if document.info.get_field(field)]
         check_cancelled(cancelled)

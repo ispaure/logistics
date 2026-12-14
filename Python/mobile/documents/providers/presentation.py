@@ -329,7 +329,7 @@ def prepare_comic_spread(controller, view, content):
     authoritative if preparation fails or publication rejects the reader token.
     """
     publish_spread = None
-    from features.comics.mobile.presentation import SpreadView
+    from features.comics.reader.mobile.presentation import SpreadView
     from commonUtils.ui.native.image_canvas import ImageCanvas
     _, data = content
     # Decode/compose before retiring the displayed private pixels. Native

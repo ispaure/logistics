@@ -61,7 +61,7 @@ class ComicBatchController:
             open_local_comic,
         )
         from features.comics.collection.metadata import metadata_fields
-        from features.comics.mobile.metadata import batch_form
+        from features.comics.metadata.mobile.form_values import batch_form
 
         provider = self.file_provider
         if not local_folder_storage(provider):
@@ -154,10 +154,10 @@ class ComicBatchController:
         from contextlib import contextmanager
         from services.documents.mobile_storage import document_source
         from services.documents.storage import DocumentPolicy
-        from features.comics.mobile.private_batch import PrivateCollectionBatch
+        from features.comics.metadata.mobile.private_batch import PrivateCollectionBatch
         from features.comics.collection.metadata import metadata_fields
         from features.comics.collection import suggestions
-        from features.comics.mobile.metadata import batch_form
+        from features.comics.metadata.mobile.form_values import batch_form
         from commonUtils.runtime.operations import OperationCancelled
 
         provider = self.file_provider

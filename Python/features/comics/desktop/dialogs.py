@@ -14,8 +14,9 @@ __status__ = "Production"
 from commonUtils import ui
 from commonUtils.ui import pyside
 
-from features.comics import actions as comics_actions
-from features.comics import cbz, conversion, metadata
+from features.comics.library_tools import actions as comics_actions
+from features.comics.archive import cbz, conversion
+from features.comics.metadata import folder_names as metadata
 from commonUtils.ui.tasks.tool_dialog import ToolDialog, coerce_initial_path
 
 
@@ -157,7 +158,7 @@ class CompressCbzDialog(ComicsToolDialog):
             parent
         )
 
-        from features.comics.selection import normalize_targets
+        from features.comics.metadata.selection import normalize_targets
         self.targets = normalize_targets(targets) if targets is not None else None
         self.target_dir = None
         if self.targets is None:

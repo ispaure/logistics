@@ -23,7 +23,7 @@ from commonUtils.filesystem.directories import Directory
 from commonUtils.filesystem.files import File
 from commonUtils.formats.registry import file_from_path
 from feature_registry.application import registry
-from features.comics.cbz import CBZFile
+from features.comics.archive.cbz import CBZFile
 
 
 class ComicFileTypeTests(unittest.TestCase):
@@ -33,7 +33,7 @@ class ComicFileTypeTests(unittest.TestCase):
             (root / 'example.CBZ').write_bytes(b'not yet a valid archive')
             directory = Directory(root)
             registry.get_feature_definition('comics').register_types()
-            with patch('features.comics.library.ComicDocument', side_effect=AssertionError('listing must not parse metadata')):
+            with patch('features.comics.metadata.comic_document.ComicDocument', side_effect=AssertionError('listing must not parse metadata')):
                 self.assertIsInstance(directory.list_files()[0], CBZFile)
                 self.assertIsInstance(file_from_path(root / 'example.CBZ'), CBZFile)
                 self.assertIs(type(File(root / 'example.CBZ')), File)

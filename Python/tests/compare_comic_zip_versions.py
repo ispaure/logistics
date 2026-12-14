@@ -54,7 +54,16 @@ from unittest.mock import patch
 import zipfile
 import pyzipper
 import importlib
-from features.comics import cbz
+def first_module(*names):
+    for name in names:
+        try:
+            if importlib.util.find_spec(name) is not None:
+                return name
+        except ModuleNotFoundError:
+            pass
+# The worktree keeps comic archives under archive/; older baselines at the feature root.
+archive_package = first_module('features.comics.archive.cbz', 'features.comics.cbz').rsplit('.', 1)[0]
+cbz = importlib.import_module(archive_package + '.cbz')
 
 path, output, password, keep, baseline = sys.argv[1:]
 # The archived baseline has its own original module layout.
@@ -100,7 +109,7 @@ def replace(source, *args, **kwargs):
     records['staged_result'] = tree(Path(source))
     return real_replace(source, *args, **kwargs)
 before = path.read_bytes()
-with patch.object(Path, 'open', writable_flush_open), (patch.object(zipUtils, 'unzip_file', side_effect=unzip) if zipUtils else patch.object(ZIPFile, 'extract', unzip)), patch.object(cbz.CBZFile, 'sanitize_extracted_cbz', sanitize), patch.object(cbz, 'replace_archive', side_effect=replace), patch('features.comics.compression_stats.datetime') as clock:
+with patch.object(Path, 'open', writable_flush_open), (patch.object(zipUtils, 'unzip_file', side_effect=unzip) if zipUtils else patch.object(ZIPFile, 'extract', unzip)), patch.object(cbz.CBZFile, 'sanitize_extracted_cbz', sanitize), patch.object(cbz, 'replace_archive', side_effect=replace), patch(archive_package + '.compression_stats.datetime') as clock:
     clock.now.return_value = datetime(2020, 1, 2, 3, 4, 5)
     records['compression_success'] = cbz.CBZFile(path).compress_to_webp(keep, not keep)
 records['original_unchanged'] = path.read_bytes() == before

@@ -34,8 +34,8 @@ class ComicPasswordUITests(QtTestCase):
         self.wait_until(lambda: not dialog.busy, message='Comic password operation did not finish')
 
     def test_reader_retries_password_on_gui_thread_then_cancel_is_safe(self):
-        from features.comics.desktop import reader_opening as reader
-        from features.comics.pages import ComicPages
+        from features.comics.reader.desktop import opening as reader
+        from features.comics.reader.pages import ComicPages
         source = self.root / 'comic.cbz'
         with open_archive(source, 'w', password='test-only') as archive:
             archive.writestr('ComicInfo.xml', '<ComicInfo/>')
@@ -58,8 +58,8 @@ class ComicPasswordUITests(QtTestCase):
         self.assertEqual(source.read_bytes(), before)
 
     def test_single_metadata_editor_prompts_then_saves_with_session_password(self):
-        from features.comics.desktop.metadata_editor import MetadataEditor
-        from features.comics.library import ComicDocument
+        from features.comics.metadata.desktop.editor import MetadataEditor
+        from features.comics.metadata.comic_document import ComicDocument
         source = self.root / 'comic.cbz'
         with open_archive(source, 'w', password='test-only') as archive:
             archive.writestr('ComicInfo.xml', '<ComicInfo><Writer>Old</Writer></ComicInfo>')
@@ -67,7 +67,7 @@ class ComicPasswordUITests(QtTestCase):
         def prompt(*args):
             self.assertEqual(qt.QThread.currentThread(), self.app.thread())
             return 'test-only'
-        with patch('features.comics.desktop.metadata_editor.ask_password', side_effect=prompt) as ask:
+        with patch('features.comics.metadata.desktop.editor.ask_password', side_effect=prompt) as ask:
             editor = MetadataEditor(source)
             self.addCleanup(editor.deleteLater)
             self.wait(editor)
@@ -84,8 +84,8 @@ class ComicPasswordUITests(QtTestCase):
     def test_adjacent_reader_unlock_retry_preserves_current_comic_on_cancel(self):
         from io import BytesIO
         from PIL import Image
-        from features.comics.pages import ComicPages
-        from features.comics.desktop.reader import ComicReaderWindow
+        from features.comics.reader.pages import ComicPages
+        from features.comics.reader.desktop.window import ComicReaderWindow
         image = BytesIO()
         Image.new('RGB', (20, 30), 'orange').save(image, 'PNG')
         first, second = self.root / 'first.cbz', self.root / 'second.cbz'
@@ -94,13 +94,13 @@ class ComicPasswordUITests(QtTestCase):
                 archive.writestr('1.png', image.getvalue())
         reader = ComicReaderWindow(ComicPages(first))
         self.wait(reader)
-        with patch('features.comics.desktop.reader.ask_password', return_value=None) as ask:
+        with patch('features.comics.reader.desktop.window.ask_password', return_value=None) as ask:
             reader._request_file(second)
             self.wait(reader)
             ask.assert_called_once()
         self.assertEqual(reader.pages.path, first)
         self.assertFalse(reader.busy)
-        with patch('features.comics.desktop.reader.ask_password', side_effect=['wrong-test', 'test-only']) as ask:
+        with patch('features.comics.reader.desktop.window.ask_password', side_effect=['wrong-test', 'test-only']) as ask:
             reader._request_file(second)
             self.wait(reader)
             self.assertEqual(ask.call_count, 2)

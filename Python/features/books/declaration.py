@@ -46,7 +46,7 @@ def declare():
                    browser=BrowserExtension(
                        actions=(SelectionAction('read', 'Open in EPUB Reader', kind, read, is_available=single, category='open', order=5),
                                 SelectionAction('metadata', 'Edit Metadata…',
-                                    (kind, 'features.comics.cbz:CBZFile', 'commonUtils.filesystem.directories:Directory'),
+                                    (kind, 'features.comics.archive.cbz:CBZFile', 'commonUtils.filesystem.directories:Directory'),
                                     edit, order=10, shared_key='books.edit_metadata')),
                        activation=(FileActivation(kind, read),), create_controller=create_controller),
                    settings=[SettingsContribution('Reader defaults', 'books_reader', create_settings,

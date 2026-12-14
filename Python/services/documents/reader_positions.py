@@ -23,7 +23,7 @@ class PrivateComicState:
         self.state = desktop_state(pages.document.source, pages.path, "comic")
 
     def position(self, pages):
-        from features.comics.reading_state import _position
+        from features.comics.reader.reading_state import _position
 
         return _position(self.state.load(), pages)
 

@@ -19,9 +19,9 @@ from types import SimpleNamespace
 import unittest
 
 from mobile.app.application import LogisticsMobile
-from features.comics.comicinfo import ComicInfoXML
-from features.comics.mobile.metadata import batch_form
-from features.comics.mobile.private_batch import PrivateCollectionBatch
+from features.comics.metadata.comicinfo import ComicInfoXML
+from features.comics.metadata.mobile.form_values import batch_form
+from features.comics.metadata.mobile.private_batch import PrivateCollectionBatch
 from services.session_auth import ResumePassword
 
 

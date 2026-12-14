@@ -21,8 +21,8 @@ from commonUtils.ui import pyside as qt
 from features.rclone.localcrypt import backend as local_crypt
 from features.rclone.localcrypt import mapping as copy_mapping
 from features.rclone import actions
-from features.comics.library import ComicDocument
-from features.comics.pages import ComicPages
+from features.comics.metadata.comic_document import ComicDocument
+from features.comics.reader.pages import ComicPages
 from tests.local_crypt_fixture import crypt_fixture
 
 
@@ -80,7 +80,7 @@ class LocalCryptComicMetadataTests(LocalCryptCase):
                     self.assertTrue(window.pages.document.private)
                     self.assertTrue(window.windowTitle().startswith('🕵️ Private - '))
                     from services.documents.progress import ProgressMode, ProgressStatus
-                    from features.comics.reading_state import comic_location
+                    from features.comics.reader.reading_state import comic_location
                     progress = window._state
                     self.assertIs(progress.mode, ProgressMode.SESSION_MEMORY)
                     location = comic_location(window.pages, 0)

@@ -88,7 +88,7 @@ class PrivateReader:
     def comic(self):
         # Malformed metadata must not prevent reading otherwise valid comic pages.
         if not hasattr(self, '_comic'):
-            from features.comics.library import ComicDocument
+            from features.comics.metadata.comic_document import ComicDocument
             self._comic = ComicDocument(self.path, source=self.source)
         return self._comic
 

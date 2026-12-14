@@ -15,7 +15,7 @@ __status__ = "Production"
 
 
 def comic_metadata(document, changes):
-    from features.comics.mutations import metadata_plan
+    from features.comics.metadata.mutations import metadata_plan
     return metadata_plan(document, changes)
 
 
@@ -28,5 +28,5 @@ def rewrite_metadata(original, output, member, data, *, epub=False, cancelled=la
     if epub:
         from features.books.epub.mutations import rewrite_metadata as rewrite
     else:
-        from features.comics.mutations import rewrite_metadata as rewrite
+        from features.comics.metadata.mutations import rewrite_metadata as rewrite
     return rewrite(original, output, member, data, cancelled=cancelled)

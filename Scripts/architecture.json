@@ -268,13 +268,13 @@
     "features.books.epub.metadata",
     "features.books.epub.mutations",
     "features.books.reader.mobile.content",
-    "features.comics.archive_io",
-    "features.comics.catalog_values",
-    "features.comics.comicinfo",
-    "features.comics.mutations",
-    "features.comics.reading_state",
-    "features.comics.sanitization",
-    "features.comics.selection",
+    "features.comics.archive.transactions",
+    "features.comics.metadata.catalog_values",
+    "features.comics.metadata.comicinfo",
+    "features.comics.metadata.mutations",
+    "features.comics.reader.reading_state",
+    "features.comics.archive.sanitization",
+    "features.comics.metadata.selection",
     "features.images.viewer.validation",
     "features.lm.conversations.records",
     "features.lm.generation.orchestration",
@@ -443,78 +443,78 @@
       "reason": "Ordinary reader resume/bookmark state; shared persistence policy excludes private and remote documents."
     },
     {
-      "module": "features.comics.archive_io",
+      "module": "features.comics.archive.transactions",
       "scope": "replace_archive",
       "operation": "raw-call:os.replace",
       "reason": "Existing comic filesystem rebuild tool owns verified staging and atomic publication; separate from provider metadata editing."
     },
     {
-      "module": "features.comics.archive_io",
+      "module": "features.comics.archive.transactions",
       "scope": "replace_archive",
       "operation": "raw-method:open",
       "reason": "Existing comic filesystem rebuild tool owns verified staging and atomic publication; separate from provider metadata editing."
     },
     {
-      "module": "features.comics.encryption",
+      "module": "features.comics.archive.encryption",
       "scope": "encrypt_comic",
       "operation": "archive-write:commonUtils.archives.zip_access.open_archive",
       "reason": "Existing inner ZIP encryption filesystem tool owns staging and full member verification."
     },
     {
-      "module": "features.comics.encryption",
+      "module": "features.comics.archive.encryption",
       "scope": "encrypt_comic",
       "operation": "raw-call:os.replace",
       "reason": "Existing inner ZIP encryption filesystem tool verifies every member before replacement; unrelated to storage-provider encryption."
     },
     {
-      "module": "features.comics.encryption",
+      "module": "features.comics.archive.encryption",
       "scope": "encrypt_comic",
       "operation": "raw-method:open",
       "reason": "Existing inner ZIP encryption filesystem tool verifies every member before replacement; unrelated to storage-provider encryption."
     },
     {
-      "module": "features.comics.library",
+      "module": "features.comics.metadata.comic_document",
       "scope": "ComicDocument._save_source.write",
       "operation": "archive-write:commonUtils.archives.zip_access.open_archive",
       "reason": "Format archive rewrite callback retains shared verified publication.",
       "via": "services.documents.storage.publish_document_stream"
     },
     {
-      "module": "features.comics.library",
+      "module": "features.comics.metadata.comic_document",
       "scope": "ComicDocument.save",
       "operation": "raw-call:os.replace",
       "reason": "Ordinary comic verified transaction callback: fsync, publication or staged-file cleanup.",
       "via": "services.documents.storage.document_transaction"
     },
     {
-      "module": "features.comics.library",
+      "module": "features.comics.metadata.comic_document",
       "scope": "ComicDocument.save",
       "operation": "raw-method:unlink",
       "reason": "Ordinary comic verified transaction callback: fsync, publication or staged-file cleanup.",
       "via": "services.documents.storage.document_transaction"
     },
     {
-      "module": "features.comics.library",
+      "module": "features.comics.metadata.comic_document",
       "scope": "ComicDocument.save.stage",
       "operation": "archive-write:commonUtils.archives.zip_access.open_archive",
       "reason": "Format archive rewrite callback retains shared verified publication.",
       "via": "services.documents.storage.document_transaction"
     },
     {
-      "module": "features.comics.library",
+      "module": "features.comics.metadata.comic_document",
       "scope": "ComicDocument.save.verify",
       "operation": "raw-method:open",
       "reason": "Ordinary comic verified transaction callback: fsync, publication or staged-file cleanup.",
       "via": "services.documents.storage.document_transaction"
     },
     {
-      "module": "features.comics.reading_state",
+      "module": "features.comics.reader.reading_state",
       "scope": "ReadingState._load",
       "operation": "raw-method:open",
       "reason": "Ordinary reader resume/bookmark state; shared persistence policy excludes private and remote documents."
     },
     {
-      "module": "features.comics.reading_state",
+      "module": "features.comics.reader.reading_state",
       "scope": "ReadingState.save",
       "operation": "raw-call:commonUtils.persistence.atomic_write_json",
       "reason": "Ordinary reader resume/bookmark state; shared persistence policy excludes private and remote documents."

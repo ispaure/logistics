@@ -91,7 +91,7 @@ class DocumentExportTests(unittest.TestCase):
     def test_comic_ordinary_provider_is_not_private(self):
         from io import BytesIO
         from zipfile import ZipFile
-        from features.comics.library import ComicDocument
+        from features.comics.metadata.comic_document import ComicDocument
         from services.documents.readers import MemorySource
         output = BytesIO()
         with ZipFile(output, 'w') as archive:

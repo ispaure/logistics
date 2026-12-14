@@ -11,7 +11,7 @@ __status__ = "Production"
 
 from ..app.composition.assembly import composed_workflow
 from features.books.reader.mobile.reader_controller import EpubController
-from features.comics.mobile.reader_controller import ComicController
+from features.comics.reader.mobile.reader_controller import ComicController
 
 from .library_reader_controls import ReaderUI
 from .reader_host import ReaderHost

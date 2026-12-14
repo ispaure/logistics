@@ -1,0 +1,1 @@
+"""Desktop comic encryption."""

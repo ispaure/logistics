@@ -23,7 +23,7 @@ from unittest.mock import patch
 from commonUtils.ui import pyside as qt
 from commonUtils.archives.zip_access import open_archive, archive_manifest, is_encrypted
 from commonUtils.runtime.operations import BatchResult
-from features.comics import cbz, archive_io
+from features.comics.archive import cbz, transactions as archive_io
 from features.comics.desktop.dialogs import CompressCbzDialog, ComicAuthorDialog, ComicSeriesDialog, ConvertCbrDialog, CbzIndividualFoldersDialog
 from tests.comics.fixtures import encoded_page
 
@@ -120,10 +120,10 @@ class AsyncComicTests(QtTestCase):
 
 
     def test_other_comic_tools_capture_inputs_and_run_on_worker_threads(self):
-        cases = [(ConvertCbrDialog, 'features.comics.conversion.dir_batch_convert_cbr_to_cbz'),
-                 (ComicAuthorDialog, 'features.comics.metadata.batch_rename_author_to_dir_name'),
-                 (ComicSeriesDialog, 'features.comics.metadata.batch_rename_series_to_dir_name'),
-                 (CbzIndividualFoldersDialog, 'features.comics.actions.move_cbz_to_individual_folders')]
+        cases = [(ConvertCbrDialog, 'features.comics.archive.conversion.dir_batch_convert_cbr_to_cbz'),
+                 (ComicAuthorDialog, 'features.comics.metadata.folder_names.batch_rename_author_to_dir_name'),
+                 (ComicSeriesDialog, 'features.comics.metadata.folder_names.batch_rename_series_to_dir_name'),
+                 (CbzIndividualFoldersDialog, 'features.comics.library_tools.actions.move_cbz_to_individual_folders')]
         for cls, function in cases:
             with self.subTest(dialog=cls.__name__):
                 dialog = cls(initial_path=self.root)

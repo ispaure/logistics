@@ -23,9 +23,9 @@ import zipfile
 
 from commonUtils.tests.qt_test_case import QtTestCase
 from commonUtils.ui import pyside as qt
-from features.comics.pages import ComicPages
-from features.comics.reading_state import ReadingState, open_comic_progress
-from features.comics.desktop.reader import ComicReaderWindow
+from features.comics.reader.pages import ComicPages
+from features.comics.reader.reading_state import ReadingState, open_comic_progress
+from features.comics.reader.desktop.window import ComicReaderWindow
 from tests.comics.fixtures import encoded_page
 
 
@@ -102,7 +102,7 @@ class ComicResumeTests(QtTestCase):
         self.assertEqual(index, 2)
         before = progress.load()
         progress.retire()
-        with patch('features.comics.desktop.reader.remember_position', return_value=False):
+        with patch('features.comics.reader.desktop.window.remember_position', return_value=False):
             reader = self.reader()
         self.assertEqual(reader.shown_page, 0)
         reader.go(1)
@@ -181,8 +181,8 @@ class ComicResumeTests(QtTestCase):
         self.assertEqual(state.position(pages), 3)
 
     def test_thumbnail_progress_tracks_resume_page_and_legacy_state(self):
-        from features.comics.cbz import CBZFile
-        with patch('features.comics.reading_state.cache_directory', return_value=self.root / 'cache'):
+        from features.comics.archive.cbz import CBZFile
+        with patch('features.comics.reader.reading_state.cache_directory', return_value=self.root / 'cache'):
             state = ReadingState(self.path)
             item = CBZFile(self.path)
             self.assertEqual(item.browser_thumbnail_badge(), '')

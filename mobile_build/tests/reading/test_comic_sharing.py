@@ -87,8 +87,8 @@ class ComicSharingTests(unittest.TestCase):
                 record = app.reader_manager().catalog.library_store.import_book(LocalDocuments(), source)
 
                 async def exercise():
-                    with patch('features.comics.mobile.reader_controller.ComicController.comic_viewport', return_value=(400, 800)), \
-                            patch('features.comics.mobile.provider_controller.ProviderComicController.private_comic_viewport', return_value=(400, 800)):
+                    with patch('features.comics.reader.mobile.reader_controller.ComicController.comic_viewport', return_value=(400, 800)), \
+                            patch('features.comics.reader.mobile.provider_controller.ProviderComicController.private_comic_viewport', return_value=(400, 800)):
                         await app.open_book(record['id'])
                         imported = app.readers.active
                         for provider in (False, True):

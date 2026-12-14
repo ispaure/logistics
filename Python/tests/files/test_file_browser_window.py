@@ -878,7 +878,7 @@ class BrowserWindowTests(QtTestCase):
     def test_comics_toggle_updates_existing_browser_and_restores_same_controller(self):
         from commonUtils.filesystem.files import File
         from commonUtils.formats.registry import file_from_path
-        from features.comics.cbz import CBZFile
+        from features.comics.archive.cbz import CBZFile
         window = FileBrowserWindow(self.root)
         window.show()
         self.addCleanup(self.close_window, window)

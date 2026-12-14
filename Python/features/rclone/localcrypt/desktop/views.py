@@ -159,8 +159,8 @@ class CryptBrowserView(qt.QMainWindow):
         suffix = path.suffix.lower()
         check_cancelled(cancelled)
         if suffix in {'.cbz', '.zip'}:
-            from features.comics.library import ComicDocument
-            from features.comics.pages import ComicPages
+            from features.comics.metadata.comic_document import ComicDocument
+            from features.comics.reader.pages import ComicPages
 
             def lookup(path):
                 return self._thumbnail_passwords.resolve(path, self.provider.archive_password, cancelled=cancelled)
@@ -186,8 +186,8 @@ class CryptBrowserView(qt.QMainWindow):
         with self.provider.operation(cancelled):
             check_cancelled(cancelled)
             if path.suffix.lower() in {'.cbz', '.zip'}:
-                from features.comics.library import ComicDocument
-                from features.comics.pages import ComicPages
+                from features.comics.metadata.comic_document import ComicDocument
+                from features.comics.reader.pages import ComicPages
                 document = ComicDocument(path, source=self.provider)
                 pages = ComicPages(path, document)
                 fields = [('Pages', len(pages.pages))]
@@ -284,7 +284,7 @@ class CryptBrowserView(qt.QMainWindow):
         return window
 
     def edit_metadata(self, path):
-        from features.comics.desktop.metadata_editor import MetadataEditor
+        from features.comics.metadata.desktop.editor import MetadataEditor
         rows = self.file_browser.selected_rows() if self.file_browser else []
         selected = [self.provider.root / row['path'] for row in rows]
         targets = [self.provider.root / row['path'] for row in rows

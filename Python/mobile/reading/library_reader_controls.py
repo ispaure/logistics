@@ -627,7 +627,7 @@ class ReaderUI(LibraryCatalog, ReaderChrome):
             from features.books.library.metadata import values
             self.book_metadata_initial, self.book_metadata_original = values(self.book_reader)
         else:
-            from features.comics.mobile.metadata import values
+            from features.comics.metadata.mobile.form_values import values
             self.book_metadata_initial = values(self.book_reader.document)
         self.book_metadata_fields = {key: toga.MultilineTextInput(value=value, style=Pack(height=80))
             for key, value in self.book_metadata_initial.items()}
@@ -641,7 +641,7 @@ class ReaderUI(LibraryCatalog, ReaderChrome):
         for key, field in self.book_metadata_fields.items():
             children.extend([toga.Label(key), field])
             if choices.get(key):
-                from features.comics.mobile.metadata import suggestion_picker
+                from features.comics.metadata.mobile.form_values import suggestion_picker
                 children.append(suggestion_picker(key, field, choices[key]))
         children.extend([toga.Button('Save metadata', on_press=self.save_book_metadata, style=Pack(height=BUTTON_HEIGHT)),
             toga.Button('Return to reading', on_press=self.show_library, style=Pack(height=BUTTON_HEIGHT))])
@@ -661,7 +661,7 @@ class ReaderUI(LibraryCatalog, ReaderChrome):
             from features.books.library.metadata import patch
             changes = patch(self.book_metadata_initial, edited, self.book_metadata_original)
         else:
-            from features.comics.mobile.metadata import patch
+            from features.comics.metadata.mobile.form_values import patch
             changes = patch(self.book_metadata_initial, edited)
         if not changes:
             self.book_metadata_status.text = 'No changes to save.'

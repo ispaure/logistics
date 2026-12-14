@@ -26,8 +26,8 @@ import zipfile
 import pyzipper
 
 from commonUtils.filesystem.local_access import protect_local_root
-from features.comics.catalog import LibraryCatalog, split_values
-from features.comics.library import ComicDocument
+from features.comics.metadata.catalog import LibraryCatalog, split_values
+from features.comics.metadata.comic_document import ComicDocument
 
 
 class CatalogTests(unittest.TestCase):
@@ -139,7 +139,7 @@ class CatalogTests(unittest.TestCase):
             return (info.st_dev, info.st_ino, info.st_size, info.st_mtime_ns,
                     info.st_ctime_ns // 1_000_000_000 * 1_000_000_000)
 
-        with patch('features.comics.catalog._revision', side_effect=whole_second_revision):
+        with patch('features.comics.metadata.catalog._revision', side_effect=whole_second_revision):
             self.catalog.refresh()
             before = json.loads(self.catalog.path.read_text())
             self.assertIsNone(before['files']['comic.cbz'][0])
@@ -337,7 +337,7 @@ class PopupTests(QtTestCase):
         self.app = qt.QApplication.instance() or qt.QApplication([])
 
     def form(self, values=None):
-        from features.comics.desktop.metadata_form import MetadataForm
+        from features.comics.metadata.desktop.form import MetadataForm
         form = MetadataForm()
         form.load_values(values or [{field: '' for field in form.editors}])
         self.addCleanup(form.deleteLater)
@@ -386,7 +386,7 @@ class PopupTests(QtTestCase):
         self.assertEqual(form.changes(), {'Publisher': 'Pending'})
 
     def test_publisher_display_is_normalized_while_original_xml_value_is_retained(self):
-        from features.comics.desktop.metadata_widgets import editor_value
+        from features.comics.metadata.desktop.widgets import editor_value
         form = self.form()
         values = {field: '' for field in form.editors}
         values['Publisher'] = '  Publisher\n'
@@ -397,7 +397,7 @@ class PopupTests(QtTestCase):
         self.assertFalse(form.changes())
 
     def test_characters_display_lines_preserve_original_and_save_comma_separated_edits(self):
-        from features.comics.desktop.metadata_widgets import editor_value
+        from features.comics.metadata.desktop.widgets import editor_value
         form = self.form()
         values = {field: '' for field in form.editors}
         values['Characters'] = 'Pepper,  Carrot'

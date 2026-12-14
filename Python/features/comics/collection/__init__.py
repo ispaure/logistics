@@ -10,7 +10,7 @@ __email__ = "marcandre.voyer@gmail.com"
 __status__ = "Production"
 
 from pathlib import PurePosixPath
-from features.comics.catalog_values import (
+from features.comics.metadata.catalog_values import (
     CATALOG_FIELDS,
     LIST_FIELDS,
     split_values,
@@ -120,7 +120,7 @@ class CollectionBatch:
 def open_local_comic(path):
     """Ordinary folder batches require a supported unencrypted archive writer."""
     from zipfile import ZipFile
-    from features.comics.library import ComicDocument
+    from features.comics.metadata.comic_document import ComicDocument
 
     with ZipFile(path) as archive:
         from .pages import page_names

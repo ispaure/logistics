@@ -134,7 +134,7 @@ class ProviderPresentationTests(unittest.TestCase):
         from mobile.documents.providers.provider_ui.provider_ui import ProviderUI
         controller, view, old = self.comic()
         old.prepare_replacement.side_effect = ValueError('Synthetic decoding failure')
-        with patch('features.comics.mobile.presentation.SpreadView', Surface), \
+        with patch('features.comics.reader.mobile.presentation.SpreadView', Surface), \
                 patch('mobile.reading.magnifier.bind'), patch('mobile.reading.page_animation.begin_page_slide') as begin:
             with self.assertRaisesRegex(ValueError, 'Synthetic decoding failure'):
                 ProviderUI._show_crypt_content(controller, 'spread', ((0, 1), b'new'), view=view)
@@ -151,10 +151,10 @@ class ProviderPresentationTests(unittest.TestCase):
         publish = old.prepare_replacement.return_value
         def retire(*args):
             controller.active_host = False
-        with patch('features.comics.mobile.presentation.SpreadView', Surface), \
+        with patch('features.comics.reader.mobile.presentation.SpreadView', Surface), \
                 patch('mobile.reading.magnifier.bind'), patch('mobile.reading.page_animation.begin_page_slide'), \
                 patch('mobile.reading.page_animation.cancel_page_slide') as cancel, \
-                patch('features.comics.mobile.presentation.place_page', side_effect=retire), \
+                patch('features.comics.reader.mobile.presentation.place_page', side_effect=retire), \
                 patch.object(ReadingPublication, 'chrome') as chrome:
             ProviderUI._show_crypt_content(controller, 'spread', ((0, 1), b'new'), view=view)
         publish.assert_not_called()

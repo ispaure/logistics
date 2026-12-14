@@ -322,8 +322,8 @@ with patch.object(backend.rclone_conf, 'get_credential_config_path', return_valu
         from PIL import Image
         from PySide6.QtTest import QTest
         from zipfile import ZipFile
-        from features.comics.pages import ComicPages
-        from features.comics.desktop.reader import ComicReaderWindow
+        from features.comics.reader.pages import ComicPages
+        from features.comics.reader.desktop.window import ComicReaderWindow
 
         path = self.root / 'comic.cbz'
         def write(pages):

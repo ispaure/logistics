@@ -51,7 +51,7 @@ class ReaderParityUITests(unittest.TestCase):
                     archive.writestr('ComicInfo.xml', '<ComicInfo><Manga>' + ('YesAndRightToLeft' if rtl else 'No') + '</Manga></ComicInfo>')
                 record = app.reader_manager().catalog.library_store.import_book(LocalDocuments(), source)
                 async def exercise():
-                    with patch('features.comics.mobile.reader_controller.ComicController.comic_viewport', return_value=(1100, 1000)):
+                    with patch('features.comics.reader.mobile.reader_controller.ComicController.comic_viewport', return_value=(1100, 1000)):
                         await app.open_book(record['id'])
                         owner = app.readers.active
                         self.assertEqual(owner.book_reader.right_to_left, rtl)
@@ -405,7 +405,7 @@ class ReaderBridgeLifecycleTests(unittest.TestCase):
             PrivateWebView.set_content(view, "", "")
 
     def test_layout_refresh_defers_while_zoomed_and_stops_after_session_end(self):
-        from features.comics.mobile.presentation import watch_layout
+        from features.comics.reader.mobile.presentation import watch_layout
         from types import SimpleNamespace
         import asyncio
 
@@ -467,19 +467,19 @@ class ReaderBridgeLifecycleTests(unittest.TestCase):
 
 class CompositeRenderingTests(unittest.TestCase):
     def test_sampled_decode_keeps_draw_resolution(self):
-        from features.comics.mobile.decoding import sample_size
+        from features.comics.reader.mobile.decoding import sample_size
         self.assertEqual(sample_size((8000, 12000), (1000, 1500)), 8)
         self.assertEqual(sample_size((8000, 12000), (1500, 3000)), 4)
         self.assertEqual(sample_size((80, 120), (100, 150)), 1)
 
     def test_single_pixel_target_keeps_android_sampling_factor_bounded(self):
-        from features.comics.mobile.decoding import sample_size
+        from features.comics.reader.mobile.decoding import sample_size
         for source, expected in (((1, 1), 1), ((32, 48), 32), ((1, 8192), 8192)):
             with self.subTest(source=source):
                 self.assertEqual(sample_size(source, (1, 1)), expected)
 
     def test_native_composite_preserves_manga_order_without_a_gutter(self):
-        from features.comics.mobile.composite import compose_spread
+        from features.comics.reader.mobile.composite import compose_spread
         from mobile_build.native_tests.tests.logisticsmobile.reader_parity_probe import (
             image_bytes,
         )
@@ -502,7 +502,7 @@ class CompositeRenderingTests(unittest.TestCase):
 
     def test_composite_uses_one_zoom_owner_and_retires_pixels_and_callbacks(self):
         import toga
-        from features.comics.mobile.presentation import SpreadView
+        from features.comics.reader.mobile.presentation import SpreadView
         from mobile_build.native_tests.tests.logisticsmobile.reader_parity_probe import (
             image_bytes,
         )
@@ -540,7 +540,7 @@ class CompositeRenderingTests(unittest.TestCase):
         self.assertIs(view.canvas, canvas)
         self.assertEqual(canvas.zoom_scale, 1)
         previous = canvas.image
-        with patch('features.comics.mobile.composite.compose_spread', side_effect=ValueError('decode')):
+        with patch('features.comics.reader.mobile.composite.compose_spread', side_effect=ValueError('decode')):
             with self.assertRaises(ValueError):
                 view.replace([data])
         self.assertIs(canvas.image, previous)
@@ -577,7 +577,7 @@ class CompositeRenderingTests(unittest.TestCase):
                 before = owner.provider_spread
                 image = before.canvas.image
                 with patch(
-                    "features.comics.mobile.composite.compose_spread",
+                    "features.comics.reader.mobile.composite.compose_spread",
                     side_effect=ValueError("native allocation failed"),
                 ):
                     owner.page_footer.slider.value = 2
@@ -644,7 +644,7 @@ class SpeechAndLibraryUITests(unittest.TestCase):
         from mobile_build.native_tests.tests.logisticsmobile.reader_parity_probe import (
             image_bytes,
         )
-        from features.comics.library import ComicDocument
+        from features.comics.metadata.comic_document import ComicDocument
 
         with TemporaryDirectory() as directory:
             root = Path(directory)
@@ -689,7 +689,7 @@ class SpeechAndLibraryUITests(unittest.TestCase):
             app.loop.run_until_complete(exercise())
 
     def test_batch_suggestions_are_explicit_and_apply_cannot_reenter(self):
-        from features.comics.mobile.metadata import batch_form
+        from features.comics.metadata.mobile.form_values import batch_form
         from types import SimpleNamespace
         import asyncio
 

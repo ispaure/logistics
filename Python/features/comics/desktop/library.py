@@ -13,7 +13,7 @@ from pathlib import Path
 from commonUtils.ui import pyside as qt
 from commonUtils.ui.file_browser import FileBrowser
 from feature_registry.application import registry
-from features.comics.catalog import LibraryCatalog
+from features.comics.metadata.catalog import LibraryCatalog
 from features.comics.config.library_folders import configured_libraries
 from commonUtils.ui.tasks.operations import Operation
 from .browser_services import ComicBrowserServices

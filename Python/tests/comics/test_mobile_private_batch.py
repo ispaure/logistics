@@ -20,8 +20,8 @@ import unittest
 
 from commonUtils.runtime.resources.local import LocalFiles
 from commonUtils.runtime.operations import OperationCancelled
-from features.comics.comicinfo import ComicInfoXML
-from features.comics.mobile.private_batch import PrivateCollectionBatch
+from features.comics.metadata.comicinfo import ComicInfoXML
+from features.comics.metadata.mobile.private_batch import PrivateCollectionBatch
 
 
 class PrivateBatchTests(unittest.TestCase):

@@ -517,8 +517,8 @@ class DocumentWorkspaceTests(QtTestCase):
         from io import BytesIO
         from zipfile import ZipFile
         from PIL import Image
-        from features.comics.pages import ComicPages
-        from features.comics.desktop.reader import ComicReaderWindow
+        from features.comics.reader.pages import ComicPages
+        from features.comics.reader.desktop.window import ComicReaderWindow
         from time import monotonic, sleep
         with TemporaryDirectory() as temporary:
             path = Path(temporary) / 'sample.cbz'

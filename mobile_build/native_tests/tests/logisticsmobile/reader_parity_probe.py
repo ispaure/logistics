@@ -465,7 +465,7 @@ class ReaderProbe(LogisticsMobile):
                 await owner.move_book_page(0)
                 await self.rotate(True)
                 await asyncio.sleep(.6)
-                from features.comics.reading import visible_pages
+                from features.comics.reader.spreads import visible_pages
                 expected_pages = visible_pages(0, owner.comic_navigation.sizes, owner.comic_viewport(), 'auto')
                 assert owner.comic_navigation.visible == expected_pages, (owner.comic_navigation.visible, expected_pages, owner.comic_viewport())
                 await self.rotate(False)
@@ -539,7 +539,7 @@ class ReaderProbe(LogisticsMobile):
                 batch.metadata_switches['Title'].value = True
                 await batch.metadata_apply(None)
                 assert '2 saved; 0 failed' in batch.metadata_status.text, batch.metadata_status.text
-                from features.comics.library import ComicDocument
+                from features.comics.metadata.comic_document import ComicDocument
                 for path in [batch_root / 'one.cbz', batch_root / 'nested/two.cbz']:
                     assert ComicDocument(path).info.get_field('Title') == 'Native recursive edit'
                     with ZipFile(path) as edited, ZipFile(comic) as original:

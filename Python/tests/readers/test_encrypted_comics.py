@@ -24,12 +24,12 @@ import pyzipper
 from PIL import Image
 
 from commonUtils.archives.zip_access import ArchivePasswordError, archive_manifest, open_archive, is_encrypted
-from features.comics.cbz import CBZFile, compress_selected_cbz
-from features.comics.library import ComicDocument
-from features.comics.pages import ComicPages
-from features.comics.catalog import LibraryCatalog
-from features.comics.metadata import comic_info_xml_replace_author
-from features.comics.compression_stats import CompressionLog
+from features.comics.archive.cbz import CBZFile, compress_selected_cbz
+from features.comics.metadata.comic_document import ComicDocument
+from features.comics.reader.pages import ComicPages
+from features.comics.metadata.catalog import LibraryCatalog
+from features.comics.metadata.folder_names import comic_info_xml_replace_author
+from features.comics.archive.compression_stats import CompressionLog
 from services.documents.zip_passwords import clear_passwords, configured_password, resolve_password
 
 
@@ -126,7 +126,7 @@ class EncryptedComicTests(unittest.TestCase):
         self.archive()
         document = ComicDocument(self.path)
         before = self.path.read_bytes()
-        with patch('features.comics.library.archive_manifest', return_value={}):
+        with patch('features.comics.metadata.comic_document.archive_manifest', return_value={}):
             with self.assertRaisesRegex(ValueError, 'verification'):
                 document.save({'Writer': 'Changed'})
         self.assertEqual(self.path.read_bytes(), before)
@@ -149,7 +149,7 @@ class EncryptedComicTests(unittest.TestCase):
             encrypted = self.root / ('encrypted-' + str(keep)) / 'comic.cbz'
             self.archive(plain, password=None)
             self.archive(encrypted)
-            with patch('features.comics.compression_stats.datetime') as clock:
+            with patch('features.comics.archive.compression_stats.datetime') as clock:
                 clock.now.return_value = datetime(2020, 1, 2, 3, 4, 5)
                 self.assertTrue(CBZFile(plain).compress_to_webp(keep, preserve))
                 self.assertTrue(CBZFile(encrypted).compress_to_webp(keep, preserve))
@@ -199,7 +199,7 @@ class EncryptedComicTests(unittest.TestCase):
         self.assertEqual(ComicDocument(self.path).info.get_field('Writer'), 'Edited')
 
     def test_batch_reports_locked_comics_and_saves_accessible_ones_without_prompting(self):
-        from features.comics.selection import ComicSelection
+        from features.comics.metadata.selection import ComicSelection
         self.archive()
         other = self.archive(self.path.parent / 'locked.cbz', password='different-test-password')
         selection = ComicSelection([self.path.parent])
@@ -232,15 +232,15 @@ class EncryptedComicTests(unittest.TestCase):
 
     def test_sibling_thumbnails_share_one_config_lookup_and_open_each_comic(self):
         from concurrent.futures import ThreadPoolExecutor
-        from features.comics.browser_support import local_thumbnail_passwords
-        from features.comics.locked_preview import locked_preview
+        from features.comics.archive.browser_support import local_thumbnail_passwords
+        from features.comics.archive.locked_preview import locked_preview
 
         path = self.archive()
         sibling = self.archive(path.with_name('second.cbz'))
         different_password = self.archive(path.with_name('other.cbz'), password='other-test-password')
         self.addCleanup(local_thumbnail_passwords.discard, path.parent)
         size = (120, 165)
-        with patch('features.comics.browser_support.configured_password', wraps=configured_password) as lookup:
+        with patch('features.comics.archive.browser_support.configured_password', wraps=configured_password) as lookup:
             with ThreadPoolExecutor(max_workers=2) as pool:
                 covers = list(pool.map(lambda item: CBZFile(item).browser_thumbnail(size), (path, sibling)))
             self.assertTrue(all(cover != locked_preview(size) for cover in covers))

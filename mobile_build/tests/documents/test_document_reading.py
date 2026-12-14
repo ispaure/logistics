@@ -216,7 +216,7 @@ class ProviderWorkerLifetimeTests(unittest.IsolatedAsyncioTestCase):
                     if outcome == 'close-reenters':
                         original.source.close.side_effect = lambda: owner.workspace.invalidate('doc')
                     with patch('services.documents.access.can_write', return_value=True), \
-                            patch('features.comics.mobile.metadata.patch', return_value={'title': 'Submitted'}):
+                            patch('features.comics.metadata.mobile.form_values.patch', return_value={'title': 'Submitted'}):
                         task = asyncio.create_task(owner.save_crypt_metadata() if metadata else owner.save_crypt())
                         try:
                             await asyncio.wait_for(entered.wait(), 2)
@@ -283,7 +283,7 @@ class ProviderWorkerLifetimeTests(unittest.IsolatedAsyncioTestCase):
                 raise RuntimeError('Fixture not released')
             return 'image', 'synthetic'
         owner.provider_page_content = page
-        with patch('features.comics.mobile.metadata.patch', return_value={'title': 'Submitted'}):
+        with patch('features.comics.metadata.mobile.form_values.patch', return_value={'title': 'Submitted'}):
             task = asyncio.create_task(owner.save_crypt_metadata())
             try:
                 await asyncio.wait_for(entered.wait(), 2)
@@ -373,7 +373,7 @@ class ProviderWorkerLifetimeTests(unittest.IsolatedAsyncioTestCase):
                         return successor
                     previous.replace_with = Mock(side_effect=replace)
                     with patch('services.documents.access.can_write', return_value=True), \
-                            patch('features.comics.mobile.metadata.patch', return_value={'title': 'Submitted'}), \
+                            patch('features.comics.metadata.mobile.form_values.patch', return_value={'title': 'Submitted'}), \
                             patch('mobile.documents.providers.progress.ProviderProgress', return_value=replacement):
                         task = asyncio.create_task(owner.save_crypt_metadata() if metadata else owner.save_crypt())
                         try:

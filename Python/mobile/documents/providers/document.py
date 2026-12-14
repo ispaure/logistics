@@ -289,7 +289,7 @@ class ProviderDocumentSession:
         def resource(name, target, method):
             if target is not None:
                 clean(name, getattr(target, method))
-        from features.comics.mobile.boundary_feedback import clear as clear_comic_feedback
+        from features.comics.reader.mobile.boundary_feedback import clear as clear_comic_feedback
         clean('comic-guidance', lambda: clear_comic_feedback(getattr(owner, 'app', owner), owner=owner))
         resource('footer', getattr(getattr(owner, 'crypt_view', None), 'page_footer', None), 'dispose')
         resource('progress', progress, 'retire' if self.terminal else 'close')

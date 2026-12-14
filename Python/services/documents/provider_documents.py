@@ -110,7 +110,7 @@ class ProviderDocuments:
             from features.books.epub.mutations import metadata_plan
             member, data = metadata_plan(reader.book, changes)
         else:
-            from features.comics.mutations import metadata_plan
+            from features.comics.metadata.mutations import metadata_plan
             member, data = metadata_plan(reader.comic, changes)
         source = reader.source
         source.check()
