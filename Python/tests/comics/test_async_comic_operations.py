@@ -50,11 +50,11 @@ class AsyncComicTests(QtTestCase):
         first, second = self.comic('first.cbz', password), self.comic('second.cbz', password)
         original_second = second.read_bytes()
         cancel = Event()
-        real_zip = archive_io.zipUtils.zip_file
+        real_zip = archive_io.write_directory
         def build(*args, **kwargs):
             cancel.set()  # User cancellation while the current comic's ZIP is being built.
             return real_zip(*args, **kwargs)
-        with patch.object(archive_io.zipUtils, 'zip_file', side_effect=build):
+        with patch.object(archive_io, 'write_directory', side_effect=build):
             stats = cbz.compress_selected_cbz([first, second], always_keep_compressed=True,
                                             cancelled=cancel.is_set)
         self.assertTrue(stats.cancelled)
@@ -73,7 +73,7 @@ class AsyncComicTests(QtTestCase):
         def fail(*args, **kwargs):
             cancel.set()
             raise OSError('simulated ZIP write failure')
-        with patch.object(archive_io.zipUtils, 'zip_file', side_effect=fail):
+        with patch.object(archive_io, 'write_directory', side_effect=fail):
             stats = cbz.compress_selected_cbz([first, second], cancelled=cancel.is_set)
         self.assertTrue(stats.cancelled)
         self.assertEqual(stats.error_during_compression, 1)

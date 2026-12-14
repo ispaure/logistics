@@ -32,7 +32,7 @@ class ArchiveCredentialsTests(unittest.TestCase):
             self.package(source)
             before = source.read_bytes()
             with patch.object(credentials.configuration, 'get_credential_config_path', return_value=output), patch(
-                    'commonUtils.archives.legacy.unzip_file', side_effect=AssertionError('Must not extract')):
+                    'commonUtils.formats.zipType.ZIPFile.extract', side_effect=AssertionError('Must not extract')):
                 self.assertTrue(credentials.load_remote_from_zip_to_config(source, 'test-only-password'))
             self.assertEqual(output.read_text().strip(), '[TestRemote]\ntype = local')
             self.assertEqual(source.read_bytes(), before)

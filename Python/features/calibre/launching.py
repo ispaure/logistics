@@ -14,7 +14,7 @@ import shutil
 import subprocess
 
 import config
-from commonUtils.archives import legacy as zipUtils
+from commonUtils.formats.zipType import ZIPFile
 from commonUtils.runtime.platform import OS, get_os
 
 
@@ -26,7 +26,7 @@ def launch_library(path: Path) -> None:
         executable = Path('/Applications/calibre.app/Contents/MacOS/calibre')
         if not executable.is_file():
             archive = config.LogisticsConfig().path_logistics_software_mac / 'calibre.app.zip'
-            if not zipUtils.unzip_file(archive, Path('/Applications')):
+            if not ZIPFile(archive).extract(Path('/Applications')):
                 raise OSError('Could not install the bundled Calibre application')
     elif platform == OS.LINUX:
         executable = shutil.which('calibre')

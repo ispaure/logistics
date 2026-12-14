@@ -21,7 +21,7 @@ from typing import List
 import config
 
 from commonUtils.filesystem import directories, files, links
-from commonUtils.archives import legacy as zipUtils
+from commonUtils.formats.zipType import ZIPFile
 from commonUtils.runtime.diagnostics import Severity, log
 from commonUtils.integrations.wrappers import cmdShellWrapper
 
@@ -68,13 +68,13 @@ def open_yac_reader_library(folder: LocalFolder) -> bool:
     install_path = Path('/Applications', 'YACReader.app')
     if not install_path.exists():
         zip_path = Path(config.LogisticsConfig().path_logistics_software_mac, 'YACReader.app.zip')
-        if not zipUtils.unzip_file(zip_path, install_path):
+        if not ZIPFile(zip_path).extract(install_path):
             return False
 
     install_path = Path('/Applications', 'YACReaderLibrary.app')
     if not install_path.exists():
         zip_path = Path(config.LogisticsConfig().path_logistics_software_mac, 'YACReaderLibrary.app.zip')
-        if not zipUtils.unzip_file(zip_path, install_path):
+        if not ZIPFile(zip_path).extract(install_path):
             return False
 
     yac_prefs_dir_path = detection.get_yac_reader_library_prefs_path()

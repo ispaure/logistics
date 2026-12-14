@@ -21,7 +21,6 @@ from commonUtils.filesystem.storage import temporary_workspace
 import config
 
 from commonUtils.filesystem import directories, files
-from commonUtils.archives import legacy as zipUtils
 from commonUtils.runtime.diagnostics import Severity, log
 from .archive_io import replace_archive, archive_unchanged
 from commonUtils.runtime.operations import run_batch
@@ -41,6 +40,12 @@ def get_temp_convert_path(convert_name) -> Path:
     return temp_convert_path
 
 
+def _extract_rar(source: Path, destination: Path):
+    """Extract a RAR with the optional patool package, which picks an installed extractor."""
+    import patoolib
+    return patoolib.extract_archive(str(source), outdir=str(destination))
+
+
 def convert_cbr_to_cbz(target_file_path: Path) -> bool:
     """Delete a CBR only after its CBZ has been built and verified successfully."""
     source = Path(target_file_path)
@@ -54,8 +59,8 @@ def convert_cbr_to_cbz(target_file_path: Path) -> bool:
             extracted = Path(workspace)
             # Let patool discover an installed extractor on the current platform.
             # The old Windows software path was also passed on macOS/Linux.
-            result = zipUtils.unrar_file(source, extracted)
-            # unrar_file returns None on success; an explicit False is a failure.
+            result = _extract_rar(source, extracted)
+            # patool returns None or the output folder on success; an explicit False is a failure.
             if result is False:
                 raise OSError(f'Could not extract {source}')
             if not archive_unchanged(source, original_stat):

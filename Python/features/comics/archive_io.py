@@ -15,16 +15,8 @@ import stat
 from tempfile import TemporaryDirectory
 import zipfile
 
-from commonUtils.archives.zip_access import validate_members, open_archive
+from commonUtils.archives.zip_access import validate_members, open_archive, write_directory
 from commonUtils.runtime.streams import stream_signature
-
-
-def __getattr__(name):
-    # Retain the legacy module alias for consumers without loading it for reads.
-    if name == 'zipUtils':
-        from commonUtils.archives import legacy
-        return legacy
-    raise AttributeError(f'module {__name__!r} has no attribute {name!r}')
 
 
 def _file_signature(snapshot):
@@ -48,8 +40,6 @@ def validate_archive_members(path: Path):
 def replace_archive(source_dir: Path, destination: Path, *, overwrite: bool = True,
                     expected_stat=None, password=None):
     """Keep the original intact until a complete, verified ZIP is ready beside it."""
-    from commonUtils.archives import legacy as zipUtils
-
     source_dir, destination = Path(source_dir), Path(destination)
     if destination.is_symlink():
         raise ValueError(f'Refusing to replace an archive symlink: {destination}')
@@ -64,10 +54,7 @@ def replace_archive(source_dir: Path, destination: Path, *, overwrite: bool = Tr
         staged_archive = Path(staging) / 'result.zip'
         if any(path.is_symlink() for path in source_dir.rglob('*')):
             raise ValueError('Cannot build a comic archive from symbolic links')
-        if password is None:
-            zipUtils.zip_file(source_dir, staged_archive, keep_root=False)
-        else:
-            zipUtils.zip_file(source_dir, staged_archive, keep_root=False, password=password)
+        write_directory(source_dir, staged_archive, keep_root=False, password=password)
         expected = {
             path.relative_to(source_dir).as_posix(): path
             for path in source_dir.rglob('*') if path.is_file()

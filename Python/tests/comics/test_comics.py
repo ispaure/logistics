@@ -321,7 +321,7 @@ class ComicsTests(unittest.TestCase):
     def test_archive_build_failure_preserves_original(self):
         path = self.archive()
         before = path.read_bytes()
-        with patch.object(archive_io.zipUtils, 'zip_file', side_effect=OSError('disk full')):
+        with patch.object(archive_io, 'write_directory', side_effect=OSError('disk full')):
             self.assertFalse(cbz.CBZFile(path).compress_to_webp(True))
         self.assertEqual(path.read_bytes(), before)
         self.assertFalse(list(self.root.glob('.logistics-comic-*')))
@@ -332,7 +332,7 @@ class ComicsTests(unittest.TestCase):
         def incomplete(source, destination, **kwargs):
             with zipfile.ZipFile(destination, 'w') as archive:
                 archive.writestr('wrong.txt', b'wrong')
-        with patch.object(archive_io.zipUtils, 'zip_file', incomplete):
+        with patch.object(archive_io, 'write_directory', incomplete):
             self.assertFalse(cbz.CBZFile(path).compress_to_webp(True))
         self.assertEqual(path.read_bytes(), before)
 
@@ -344,7 +344,7 @@ class ComicsTests(unittest.TestCase):
                 for page in source.rglob('*'):
                     if page.is_file():
                         archive.writestr(page.relative_to(source).as_posix(), b'x' * page.stat().st_size)
-        with patch.object(archive_io.zipUtils, 'zip_file', wrong_content):
+        with patch.object(archive_io, 'write_directory', wrong_content):
             self.assertFalse(cbz.CBZFile(path).compress_to_webp(True))
         self.assertEqual(path.read_bytes(), before)
 
@@ -411,7 +411,7 @@ class ComicsTests(unittest.TestCase):
     def test_metadata_failure_preserves_original(self):
         path = self.archive({'01.png': image_bytes(), 'ComicInfo.xml': COMICINFO})
         before = path.read_bytes()
-        with patch.object(metadata.zipUtils, 'unzip_file', return_value=False):
+        with patch.object(metadata.ZIPFile, 'extract', return_value=False):
             self.assertFalse(metadata.comic_info_xml_replace_author(path, 'Old'))
         self.assertEqual(path.read_bytes(), before)
 
@@ -433,7 +433,7 @@ class ComicsTests(unittest.TestCase):
     def test_conversion_extract_failure_preserves_source(self):
         source = self.root / 'comic.cbr'
         source.write_bytes(b'cbr original')
-        with patch.object(conversion.zipUtils, 'unrar_file', return_value=False):
+        with patch.object(conversion, '_extract_rar', return_value=False):
             self.assertFalse(conversion.convert_cbr_to_cbz(source))
         self.assertEqual(source.read_bytes(), b'cbr original')
         self.assertFalse(source.with_suffix('.cbz').exists())
@@ -443,7 +443,7 @@ class ComicsTests(unittest.TestCase):
         source.write_bytes(b'cbr original')
         def extract(source, destination, **kwargs):
             (destination / '01.png').write_bytes(image_bytes())
-        with patch.object(conversion.zipUtils, 'unrar_file', extract):
+        with patch.object(conversion, '_extract_rar', extract):
             self.assertTrue(conversion.convert_cbr_to_cbz(source), self.output.getvalue())
         self.assertFalse(source.exists())
         with zipfile.ZipFile(source.with_suffix('.cbz')) as archive:

@@ -16,7 +16,7 @@ from xml.sax.saxutils import escape
 
 import config
 from commonUtils.filesystem import directories
-from commonUtils.archives import legacy as zipUtils
+from commonUtils.formats.zipType import ZIPFile
 from commonUtils.runtime.diagnostics import Severity, log
 from commonUtils.formats import txtType
 from .archive_io import replace_archive, validate_archive_members
@@ -40,7 +40,7 @@ def _replace_tag(file_path: Path, tag: str, search: str, replacement: str) -> bo
             authenticate(file_path, password, all_members=True, for_rewrite=True)
         with temporary_workspace(prefix='logistics-comicinfo-', ignore_cleanup_errors=True) as workspace:
             extracted = Path(workspace)
-            if not zipUtils.unzip_file(file_path, extracted, pwd=password):
+            if not ZIPFile(file_path).extract(extracted, password=password):
                 raise OSError(f'Could not extract {file_path}')
             xml_file = txtType.TXTFile(extracted / 'ComicInfo.xml')
             xml_file.read_lines()

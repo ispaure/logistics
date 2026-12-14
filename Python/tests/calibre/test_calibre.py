@@ -245,17 +245,18 @@ class CalibreLaunchTests(unittest.TestCase):
         with patch.object(launching, 'get_os', return_value=OS.MAC), patch.object(
                 launching.config, 'LogisticsConfig', return_value=SimpleNamespace(path_logistics_software_mac=Path('/software'))), patch.object(
                 Path, 'is_file', side_effect=[False, True]), patch.object(
-                launching.zipUtils, 'unzip_file', return_value=True) as extract, patch.object(
+                launching, 'ZIPFile') as archive, patch.object(
                 launching.subprocess, 'Popen') as start:
             launching.launch_library(Path('/books'))
-        extract.assert_called_once_with(Path('/software/calibre.app.zip'), Path('/Applications'))
+        archive.assert_called_once_with(Path('/software/calibre.app.zip'))
+        archive.return_value.extract.assert_called_once_with(Path('/Applications'))
         self.assertEqual(start.call_args.args[0][0], str(Path('/Applications/calibre.app/Contents/MacOS/calibre')))
 
     def test_failed_mac_extraction_does_not_launch(self):
         with patch.object(launching, 'get_os', return_value=OS.MAC), patch.object(
                 launching.config, 'LogisticsConfig', return_value=SimpleNamespace(path_logistics_software_mac=Path('/software'))), patch.object(
                 Path, 'is_file', return_value=False), patch.object(
-                launching.zipUtils, 'unzip_file', return_value=False), patch.object(launching.subprocess, 'Popen') as start:
+                launching.ZIPFile, 'extract', return_value=False), patch.object(launching.subprocess, 'Popen') as start:
             with self.assertRaisesRegex(OSError, 'Could not install'):
                 launching.launch_library(Path('/books'))
         start.assert_not_called()

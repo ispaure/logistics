@@ -58,8 +58,10 @@ from features.comics import cbz
 
 path, output, password, keep, baseline = sys.argv[1:]
 # The archived baseline has its own original module layout.
-zip_module = 'zipUtils' if importlib.util.find_spec('commonUtils.zipUtils') is not None else 'archives.legacy'
-zipUtils = importlib.import_module('commonUtils.' + zip_module)
+zip_module = next((name for name in ('commonUtils.zipUtils', 'commonUtils.archives.legacy')
+                   if importlib.util.find_spec(name) is not None), None)
+zipUtils = importlib.import_module(zip_module) if zip_module else None
+from commonUtils.formats.zipType import ZIPFile
 path, output = Path(path), Path(output)
 password = None if password == '-' else password
 keep = keep == '1'
@@ -77,12 +79,14 @@ def tree(root):
             None if item.is_dir() else [item.stat().st_size, sha256(item.read_bytes()).hexdigest()]
             for item in sorted(root.rglob('*'))}
 probe = path.parent / 'explicit-password-extraction'
-records['explicit_extract_success'] = zipUtils.unzip_file(path, probe, pwd=password)
+records['explicit_extract_success'] = (zipUtils.unzip_file(path, probe, pwd=password) if zipUtils
+                                       else ZIPFile(path).extract(probe, password=password))
 records['explicit_extraction'] = tree(probe) if probe.exists() else {}
-real_unzip = zipUtils.unzip_file
+real_unzip = zipUtils.unzip_file if zipUtils else ZIPFile.extract
 real_sanitize = cbz.CBZFile.sanitize_extracted_cbz
 real_replace = cbz.replace_archive
 def unzip(source, destination, *args, **kwargs):
+    # Baselines extract through unzip_file(source, ...); the worktree through ZIPFile.extract(self, ...).
     result = real_unzip(source, destination, *args, **kwargs)
     records['compression_extraction_success'] = result
     records['compression_extraction'] = tree(Path(destination))
@@ -96,7 +100,7 @@ def replace(source, *args, **kwargs):
     records['staged_result'] = tree(Path(source))
     return real_replace(source, *args, **kwargs)
 before = path.read_bytes()
-with patch.object(Path, 'open', writable_flush_open), patch.object(zipUtils, 'unzip_file', side_effect=unzip), patch.object(cbz.CBZFile, 'sanitize_extracted_cbz', sanitize), patch.object(cbz, 'replace_archive', side_effect=replace), patch('features.comics.compression_stats.datetime') as clock:
+with patch.object(Path, 'open', writable_flush_open), (patch.object(zipUtils, 'unzip_file', side_effect=unzip) if zipUtils else patch.object(ZIPFile, 'extract', unzip)), patch.object(cbz.CBZFile, 'sanitize_extracted_cbz', sanitize), patch.object(cbz, 'replace_archive', side_effect=replace), patch('features.comics.compression_stats.datetime') as clock:
     clock.now.return_value = datetime(2020, 1, 2, 3, 4, 5)
     records['compression_success'] = cbz.CBZFile(path).compress_to_webp(keep, not keep)
 records['original_unchanged'] = path.read_bytes() == before
