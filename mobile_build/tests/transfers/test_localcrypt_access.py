@@ -222,7 +222,7 @@ class LocalCryptAccessTests(unittest.TestCase):
 
     def notes_index_journey(self, root):
         from features.notes_library import library_files, notes_links
-        from features.notes_library.notes import NotesLibrary
+        from features.notes_library.core.library import NotesLibrary
 
         today = '2026-11-13'
         note = 'Topics/Target.md'
@@ -732,7 +732,7 @@ class LocalCryptAccessTests(unittest.TestCase):
 
     def test_dataview_discovery_batches_sibling_folders_and_refreshes(self):
         from features.notes_library.dataview import ViewFiles
-        from features.notes_library.notes import NotesLibrary
+        from features.notes_library.core.library import NotesLibrary
         from commonUtils.runtime.operations import OperationCancelled
         with TemporaryDirectory() as root:
             client = Client()
@@ -785,7 +785,7 @@ class LocalCryptAccessTests(unittest.TestCase):
                 provider.note_file_paths()
 
     def test_note_lookup_decodes_only_candidate_paths_and_preserves_matching_rules(self):
-        from features.notes_library.notes import NotesLibrary
+        from features.notes_library.core.library import NotesLibrary
         from commonUtils.runtime.operations import OperationCancelled
         with TemporaryDirectory() as root:
             client = Client()

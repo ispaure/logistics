@@ -20,7 +20,7 @@ from pathlib import PurePosixPath
 
 from toga.style.pack import NONE, PACK
 
-from features.notes_library.notes import MARKDOWN
+from features.notes_library.core.documents import MARKDOWN
 from services.mobile_sizes import COMPACT_BUTTON_HEIGHT
 
 

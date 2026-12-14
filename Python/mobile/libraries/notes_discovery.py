@@ -16,7 +16,7 @@ from typing import Callable
 
 import toga
 from toga.style import Pack
-from features.notes_library.notes import find_libraries
+from features.notes_library.core.discovery import find_libraries
 from commonUtils.runtime.operations import check_cancelled, OperationCancelled
 from commonUtils.ui.native.forms import FittedLabel, fit_text
 from commonUtils.ui.native.adaptive import allocated_width

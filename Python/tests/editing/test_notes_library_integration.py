@@ -235,8 +235,8 @@ class NotesLibraryIntegrationTests(QtTestCase):
 
     def test_localcrypt_preview_batches_fallback_images_into_one_recursive_listing(self):
         from io import BytesIO
-        from features.notes_library.notes import NotesLibrary
-        from features.notes_library.preparation import prepare_document
+        from features.notes_library.core.library import NotesLibrary
+        from features.notes_library.core.preparation import prepare_document
         from tests.local_crypt_fixture import crypt_fixture, require_pinned_rclone
         from logistics_build.build_retention import scratch
 

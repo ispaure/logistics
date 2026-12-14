@@ -15,7 +15,7 @@ from commonUtils.runtime.operations import OperationCancelled, check_cancelled
 from services.documents.storage import DocumentResource
 
 from .catalog import Catalog, allowed, canvas_content, markdown_scopes
-from .notes import operation
+from services.documents.storage import document_operation
 
 CHUNK = 32 * 1024
 log = logging.getLogger(__name__)
@@ -296,7 +296,7 @@ class GraphFeed:
                     self.wake.clear()
                     continue
                 try:
-                    with operation(self.library.provider, self.cancelled):
+                    with document_operation(self.library.provider, self.cancelled):
                         full = refresh or changed is None or catalog is None
                         edits = (
                             None if full else catalog.update(changed, self.cancelled)

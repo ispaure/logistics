@@ -703,7 +703,7 @@ class LocalDocumentSearchTests(TestCase):
         libraries = [w.text for w in widgets(app.document_libraries_list) if isinstance(w, toga.Button)]
         self.assertIn('Vault', libraries)
         self.assertNotIn('TooDeep', libraries)
-        from features.notes_library.notes import NotesLibrary
+        from features.notes_library.core.library import NotesLibrary
         from services.documents.collection_drive import CollectionFiles
         library = NotesLibrary(CollectionFiles(app.private_root), 'One/Vault')
         self.addCleanup(library.close)

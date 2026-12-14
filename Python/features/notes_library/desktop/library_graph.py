@@ -14,7 +14,7 @@ from commonUtils.ui import pyside as qt
 from commonUtils.ui.appearance.icons import set_painted_icon
 from .library_icons import ActionArtwork
 from ..graph import GraphFeed, graph_html
-from ..notes import GRAPH_ENTRY, GRAPH_TITLE
+from ..core.documents import GRAPH_ENTRY, GRAPH_TITLE
 
 
 def install_graph_button(owner):

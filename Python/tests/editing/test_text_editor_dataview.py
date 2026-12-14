@@ -17,7 +17,7 @@ from commonUtils.tests.qt_test_case import QtTestCase
 from commonUtils.ui import pyside as qt
 from commonUtils.runtime.resources.local import LocalFiles
 from commonUtils.ui.native.markdown_preview import markdown_preview
-from features.notes_library.notes import NotesLibrary
+from features.notes_library.core.library import NotesLibrary
 from features.notes_library.dataview import ViewFiles, view_plan, runtime_script, javascript
 from features.notes_library.dataview_script import POLL, worker_policy
 from features.notes_library.desktop.notes_library import NotesLibraryWindow

@@ -19,7 +19,7 @@ from toga.style import Pack
 from toga.style.pack import COLUMN, NONE, PACK, ROW
 
 from .library_drag import NativeRowDrag
-from ..notes import document_kind
+from ..core.documents import document_kind
 from services.documents.authoring.document_dialogs import DocumentTypeDialog
 
 

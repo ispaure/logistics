@@ -24,7 +24,7 @@ from services.mobile_busy import busy_bar
 from toga.style.pack import COLUMN, ROW
 from commonUtils.runtime.operations import OperationCancelled
 from features.notes_library import library_files
-from ..navigation import PathChange
+from ..core.path_changes import PathChange
 from ..better_canvas.members import split_board_path
 from .library_destination import LibraryDestination
 from .playlist_panel import PlaylistPanel

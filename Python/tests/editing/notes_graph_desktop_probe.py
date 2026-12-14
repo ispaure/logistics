@@ -49,7 +49,7 @@ def index_only(args, scratch):
     from unittest.mock import patch
     from commonUtils.runtime.resources.local import LocalFiles
     from features.notes_library.catalog import Catalog
-    from features.notes_library.notes import NotesLibrary
+    from features.notes_library.core.library import NotesLibrary
 
     os.environ["COMMONUTILS_STORAGE_ROOT"] = str(scratch / "app-data")
     vault = scratch / "vault"

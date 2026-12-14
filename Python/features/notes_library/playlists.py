@@ -24,7 +24,8 @@ from services.documents.progress_identity import progress_source
 from services.documents.mutations import delete_document_tree
 from services.documents.storage import DocumentResource, check_document_access, create_document_folder
 
-from .notes import LIBRARY_MARKER, MARKDOWN
+from .core.discovery import LIBRARY_MARKER
+from .core.documents import MARKDOWN
 
 # Playlists live inside their library's own settings folder (.noteslibrary),
 # so they follow it when it is moved, synced or copied, and a LocalCrypt
@@ -289,7 +290,7 @@ class LibraryPlaylists:
 
     def _prepare(self):
         """Make .noteslibrary a folder holding playlists/ (see ``library_settings``)."""
-        from .library_settings import ensure_settings_folder
+        from .core.settings import ensure_settings_folder
         ensure_settings_folder(self.provider, self.settings)
         try:
             self.provider.entry(self.folder)

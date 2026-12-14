@@ -17,7 +17,7 @@ from tempfile import TemporaryDirectory
 from unittest.mock import patch
 from commonUtils.testing.stages import TestStage
 from commonUtils.runtime.resources.local import LocalFiles
-from features.notes_library.notes import NotesLibrary
+from features.notes_library.core.library import NotesLibrary
 from features.notes_library.notes_links import connections, outgoing_connections
 
 TEST_STAGE = TestStage.REGRESSION

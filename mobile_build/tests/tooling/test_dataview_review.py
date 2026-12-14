@@ -18,7 +18,8 @@ from zipfile import ZipFile
 from commonUtils.runtime.resources.local import LocalFiles
 from commonUtils.testing.stages import TestStage
 from features.notes_library.dataview import ViewFiles, view_plan
-from features.notes_library.notes import NotesLibrary, vault_root
+from features.notes_library.core.library import NotesLibrary
+from features.notes_library.core.discovery import vault_root
 from mobile_build.validation.dataview_review import write_archive
 
 TEST_STAGE = TestStage.REGRESSION

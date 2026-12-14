@@ -1,0 +1,1 @@
+"""The Notes Library model every screen shares: the library itself, its document types, how libraries are found, breadcrumbs, history after moves, document preparation and the library's own settings."""

@@ -18,8 +18,8 @@ from ..better_canvas.pens import PreferencePens
 from ..canvas.runtime import canvas_snapshot, editor_options, query, save_canvas, serialize, slow_request
 from ..canvas.surface import canvas_html, script
 from ..canvas.json_canvas import CanvasSource
-from ..notes import MAX_NOTE, document_limit
-from ..preparation import PreparedDocument
+from ..core.documents import MAX_NOTE, document_limit
+from ..core.preparation import PreparedDocument
 from .preparation import read_prepared
 
 

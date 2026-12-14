@@ -19,7 +19,7 @@ import unittest
 
 from commonUtils.runtime.resources.local import LocalFiles
 from services.documents.access import can_write
-from features.notes_library.notes import NotesLibrary
+from features.notes_library.core.library import NotesLibrary
 from features.text_editor.resources import LocalTextCopies
 
 

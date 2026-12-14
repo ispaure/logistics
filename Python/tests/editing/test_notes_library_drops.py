@@ -20,7 +20,7 @@ from commonUtils.testing.stages import TestStage
 from commonUtils.tests.qt_test_case import QtTestCase
 from commonUtils.ui import pyside as qt
 from features.notes_library import drops
-from features.notes_library.notes import NotesLibrary
+from features.notes_library.core.library import NotesLibrary
 from ui_toolkit.qt.documents.file_drops import REFUSED_TITLE
 
 TEST_STAGE = TestStage.REGRESSION
@@ -107,7 +107,7 @@ class LinkResolutionTests(TestCase):
 
 class AttachmentTests(TestCase):
     def test_attachment_folder_follows_the_vault_setting(self):
-        from features.notes_library.library_settings import attachment_folder
+        from features.notes_library.core.settings import attachment_folder
         cases = [(None, 'Notes/Trip'), ('/', ''), ('', ''), ('./', 'Notes/Trip'), ('./files', 'Notes/Trip/files'),
                  ('Attachments', 'Attachments'), ('Assets/img/', 'Assets/img'), ('../../outside', 'Notes/Trip')]
         for setting, folder in cases:
@@ -135,7 +135,7 @@ class AttachmentTests(TestCase):
 
     def test_library_settings_choose_the_attachment_folder(self):
         from features.notes_library.attachments import attachments_for
-        from features.notes_library.library_settings import (
+        from features.notes_library.core.settings import (
             LibrarySettings, clean_folder, read_settings, save_settings)
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
@@ -172,7 +172,7 @@ class AttachmentTests(TestCase):
     def test_pasted_pictures_are_saved_in_the_attachment_folder(self):
         from datetime import datetime
         from services.documents.dropped_files import PastedFile
-        from features.notes_library.library_settings import LibrarySettings, save_settings
+        from features.notes_library.core.settings import LibrarySettings, save_settings
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             library_files(root, ['Notes/Day.md'])
@@ -192,7 +192,7 @@ class AttachmentTests(TestCase):
     def test_plain_canvas_uploads_are_saved_as_attachments(self):
         import base64
         from features.notes_library.canvas.runtime import canvas_snapshot, query
-        from features.notes_library.library_settings import LibrarySettings, save_settings
+        from features.notes_library.core.settings import LibrarySettings, save_settings
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             library_files(root, ['Plans/Board.canvas'])
@@ -470,7 +470,7 @@ class PasteAndSettingsTests(QtTestCase):
         return mime
 
     def test_pasted_picture_goes_to_the_attachment_folder(self):
-        from features.notes_library.library_settings import LibrarySettings, save_settings
+        from features.notes_library.core.settings import LibrarySettings, save_settings
         with self.temporary_directory() as directory:
             root = Path(directory)
             library_files(root)

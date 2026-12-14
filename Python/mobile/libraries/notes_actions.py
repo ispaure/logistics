@@ -12,7 +12,7 @@ __status__ = "Production"
 import asyncio
 from contextlib import contextmanager
 from pathlib import Path
-from features.notes_library.notes import vault_root, local_library
+from features.notes_library.core.discovery import vault_root, local_library
 from commonUtils.runtime.operations import OperationCancelled
 
 

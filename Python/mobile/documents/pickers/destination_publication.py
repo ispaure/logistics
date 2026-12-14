@@ -68,7 +68,7 @@ class DestinationRequest:
             if getattr(provider, 'remote_storage', False):
                 raise ValueError('Cloud files are read-only. Create locally and use Push.')
             if suffix in STRUCTURED_SUFFIXES and not data:
-                from features.notes_library.notes import new_document_data
+                from features.notes_library.core.documents import new_document_data
                 data = new_document_data(suffix.lstrip('.'))
         return cls(provider, folder, filename, bytes(data), tuple(extensions), notebook,
                    creating, maximum, store, source_document,

@@ -21,7 +21,7 @@ from toga.style import Pack
 from toga.style.pack import CENTER, ROW
 
 from commonUtils.search.names import search_terms
-from ..notes import document_kind
+from ..core.documents import document_kind
 from ..better_canvas.members import is_board_path
 from .library_panels import ENTRY_ICON_SIZE, FILENAME_SIZE
 

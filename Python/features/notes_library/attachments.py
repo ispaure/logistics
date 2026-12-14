@@ -18,7 +18,7 @@ from pathlib import PurePosixPath
 
 from commonUtils.runtime.operations import check_cancelled
 
-from .library_settings import attachment_folder, attachment_rule
+from .core.settings import attachment_folder, attachment_rule
 
 # Files copied in from outside the library are read whole; keep that bounded.
 IMPORT_LIMIT = 256 * 1024 * 1024

@@ -44,7 +44,7 @@ async def open_provider_document(app, provider, path, *, destination=None, fulls
     if _opens_in_notes(app, provider, path):
         # Canvas, Better Canvas and base files open in their structured editor,
         # rooted at the nearest Notes Library (or their own folder).
-        from features.notes_library.notes import standalone_root
+        from features.notes_library.core.discovery import standalone_root
         from features.notes_library.mobile.library_sessions import open_vault_note
         return await open_vault_note(app, provider, standalone_root(provider, path), path, destination)
     if document.kind == 'notebook':
@@ -60,7 +60,8 @@ async def open_provider_document(app, provider, path, *, destination=None, fulls
 
 def _opens_in_notes(app, provider, path):
     from pathlib import PurePosixPath
-    from features.notes_library.notes import STANDALONE, local_library
+    from features.notes_library.core.documents import STANDALONE
+    from features.notes_library.core.discovery import local_library
     return (PurePosixPath(path).suffix.lower() in STANDALONE and app.feature_enabled('notes_library')
             and local_library(provider))
 

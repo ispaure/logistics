@@ -24,8 +24,8 @@ def prepare_board_notebook(library, board, member, *, cancelled=lambda: False):
     """
     from commonUtils.runtime.operations import check_cancelled
     from .members import AttachmentResource
-    from ..notes import breadcrumb_folders
-    from ..preparation import PreparedDocument
+    from ..core.breadcrumbs import breadcrumb_folders
+    from ..core.preparation import PreparedDocument
     from features.notebooks.notebook import DESKTOP_MAX_ARCHIVE
     board = library.contained(board)
     result = PreparedDocument(board + '/' + member, 'notebook')

@@ -21,7 +21,7 @@ from toga.style.pack import COLUMN
 from commonUtils.runtime.operations import OperationCancelled
 from services.documents.names import document_name
 from ..library_files import renamed_path
-from ..notes import DOCUMENT_LABELS, MARKDOWN, document_suffix
+from ..core.documents import DOCUMENT_LABELS, MARKDOWN, document_suffix
 from .library_destination import LibraryDestination
 
 

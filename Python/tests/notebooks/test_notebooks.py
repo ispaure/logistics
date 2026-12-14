@@ -53,8 +53,8 @@ class NotebookTests(unittest.TestCase):
         from commonUtils.runtime.resources.local import LocalFiles
         from features.notebooks.desktop_storage import desktop_repository, open_draft_notebook, open_file_notebook
         from features.notebooks.notebook import DESKTOP_MAX_ARCHIVE
-        from features.notes_library.notes import NotesLibrary
-        from features.notes_library.preparation import prepare_document
+        from features.notes_library.core.library import NotesLibrary
+        from features.notes_library.core.preparation import prepare_document
         from services.documents.storage import local_document_resource
 
         with TemporaryDirectory() as directory:

@@ -19,7 +19,7 @@ from commonUtils.runtime.operations import OperationCancelled
 from commonUtils.runtime.resources.local import LocalFiles
 from commonUtils.testing.stages import TestStage
 from features.notes_library import library_files
-from features.notes_library.notes import NotesLibrary
+from features.notes_library.core.library import NotesLibrary
 
 TEST_STAGE = TestStage.REGRESSION
 

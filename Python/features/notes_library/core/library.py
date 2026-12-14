@@ -13,219 +13,11 @@ import posixpath
 import os
 from pathlib import PurePosixPath
 from threading import RLock
-from services.documents.storage import DocumentResource, DocumentSizeExceeded, document_remote
+from services.documents.storage import DocumentResource, DocumentSizeExceeded, document_operation, document_remote
 from services.documents.access import can_write
+from .discovery import local_library
+from .documents import DOCUMENT_LABELS, MARKDOWN, MAX_NOTE, MAX_NOTE_IMAGES, document_kind, document_limit, document_suffix, new_document_data
 
-LIBRARY_MARKER = '.noteslibrary'
-# Document history entry for the library graph. It cannot name a real file, so
-# remaps, deletes and link resolution never match it.
-GRAPH_ENTRY = '\x00graph'
-GRAPH_TITLE = 'Library Graph'
-
-
-def entry_name(path):
-    """Display name of a document history entry: a file name or the graph."""
-    return GRAPH_TITLE if path == GRAPH_ENTRY else posixpath.basename(path.rstrip('/')) or path
-
-
-MARKDOWN = {'.md', '.markdown'}
-TEXT = {'.json', '.jsonc', '.js', '.mjs', '.cjs', '.css', '.txt', '.csv',
-        '.yaml', '.yml', '.toml', '.ini', '.xml', '.html', '.py', '.ts'}
-CANVAS = {'.canvas', '.bettercanvas'}
-DOCUMENTS = MARKDOWN | TEXT | CANVAS | {'.rmdoc', '.base'}
-DOCUMENT_LABELS = {'md': 'Markdown', 'rmdoc': 'Remarkable Document', 'canvas': 'Canvas', 'bettercanvas': 'Better Canvas', 'base': 'Base',
-                   'kanban': 'Kanban'}
-# Document types stored with another type's filename suffix.
-DOCUMENT_SUFFIXES = {'kanban': 'md'}
-
-
-def document_suffix(kind):
-    """The filename extension a creatable document type is saved with."""
-    return DOCUMENT_SUFFIXES.get(kind, kind)
-MAX_NOTE = 16 * 1024 * 1024
-
-
-def document_limit(path):
-    """Largest file the library reads for a document; board packages hold media."""
-    from .better_canvas.package import MAX_FILE, SUFFIX
-    return MAX_FILE if PurePosixPath(path).suffix.lower() == SUFFIX else MAX_NOTE
-MAX_NOTE_IMAGES = 48 * 1024 * 1024
-MAX_RENDERED_HTML = 96 * 1024 * 1024
-MAX_IMAGE_HTML = 66 * 1024 * 1024  # Base64 expansion plus markup for 48 MiB.
-MAX_PREVIEW_HTML = 128 * 1024 * 1024  # Room for host links, styling and scripts.
-
-
-def breadcrumb_folders(root, path):
-    """Ancestors below the selected library root, ordered from outermost."""
-    parent = PurePosixPath(path).parent
-    boundary = PurePosixPath(root or '.')
-    parent.relative_to(boundary)
-    folders = []
-    while parent != boundary:
-        folders.append(parent.as_posix())
-        parent = parent.parent
-    folders.reverse()
-    # A notebook stored in a board shows the board as its folder.
-    board = next((index for index, folder in enumerate(folders)
-                  if folder.lower().endswith('.bettercanvas')), None)
-    return folders if board is None else folders[:board + 1]
-
-
-def fit_breadcrumbs(labels, width, measure=len, *, minimum=0, padding=0):
-    """Shorten ancestors first, retaining the current filename and path order."""
-    if not labels:
-        return []
-    def elide(text, available):
-        if measure(text) <= available:
-            return text
-        while text and measure(text + '…') > available:
-            text = text[:-1]
-        return text + '…' if measure('…') <= available else ''
-    separator = measure(' / ')
-    current = labels[-1]
-    if len(labels) == 1:
-        return [elide(current, width)]
-    # Keep the complete filename whenever it fits, even if that means omitting
-    # the oldest ancestors. Only shorten the filename when it exceeds the row.
-    current = elide(current, width)
-    remaining = max(0, width - measure(current))
-    count = len(labels) - 1
-    while count and remaining < count * (separator + max(minimum, measure('…')) + padding):
-        count -= 1
-    result = [''] * (len(labels) - 1 - count)
-    for i, label in enumerate(labels[len(result):-1]):
-        available = max(0, (remaining - separator * (count - i)) / (count - i) - padding)
-        value = elide(label, available)
-        result.append(value)
-        remaining -= max(minimum, measure(value)) + padding + separator
-    return result + [current]
-
-
-def document_kind(path):
-    """The library's shared, filename-only document routing contract."""
-    suffix = PurePosixPath(path).suffix.lower()
-    if suffix in MARKDOWN:
-        return 'markdown'
-    if suffix in TEXT:
-        return 'text'
-    if suffix in CANVAS:
-        return 'canvas'
-    return {'.rmdoc': 'notebook', '.base': 'base'}.get(suffix)
-
-
-def library_name(provider, root='', fallback='Notes Library'):
-    if root:
-        return PurePosixPath(root).name
-    if getattr(provider, 'remote', None):
-        from services.documents.storage import display_path
-        return display_path(provider, '').rstrip(':')
-    connection = getattr(provider, 'connection', None)
-    if getattr(connection, 'remote', None):
-        return connection.remote.rstrip(':')
-    return provider.root.name or fallback
-
-
-def operation(provider, cancelled):
-    from services.documents.storage import document_operation
-    return document_operation(provider, cancelled)
-
-
-def local_library(provider):
-    from services.documents.storage import document_remote
-    return not document_remote(provider)
-
-
-def vault_root(provider, directory, rows):
-    if not local_library(provider):
-        return None
-    provider = getattr(provider, 'provider', provider)
-    if not callable(getattr(provider, 'relative', None)):
-        return None
-    directory = provider.relative(directory)
-    marker = posixpath.join(directory, LIBRARY_MARKER)
-    obsidian = posixpath.join(directory, '.obsidian')
-    # .noteslibrary is a marker file in older libraries and a settings folder in newer ones.
-    if any(row['path'] == marker or (row['directory'] and row['path'] == obsidian) for row in rows):
-        return directory
-    return None
-
-
-def find_libraries(provider, *, cancelled=lambda: False):
-    """Inspect root and two folder levels; never traverse a library's contents."""
-    from collections import deque
-    from commonUtils.runtime.operations import check_cancelled
-    pending, found, seen = deque([('', 0)]), [], set()
-    with operation(provider, cancelled):
-        while pending:
-            check_cancelled(cancelled)
-            folder, depth = pending.popleft()
-            if folder in seen:
-                continue
-            seen.add(folder)
-            rows = provider.list(folder, cancelled=cancelled)
-            if vault_root(provider, folder, rows) is not None:
-                found.append(folder)
-                # A library owns its subtree; nested notebooks aren't libraries.
-                continue
-            if depth < 2:
-                pending.extend((row['path'], depth + 1) for row in rows
-                               if row['directory'] and not row['name'].startswith('.'))
-    return found
-
-
-def new_document_data(extension):
-    """Initial bytes of a new library document of the given type."""
-    if extension == 'canvas':
-        from .canvas.json_canvas import NEW_CANVAS
-        return NEW_CANVAS
-    if extension == 'bettercanvas':
-        from .better_canvas.package import new_board
-        return new_board()
-    if extension == 'base':
-        from .bases.query import NEW_BASE
-        return NEW_BASE
-    if extension == 'kanban':
-        from .kanban.board import NEW_KANBAN
-        return NEW_KANBAN
-    return b''
-
-
-# Documents that open in a structured editor, in or outside a library window.
-STANDALONE = CANVAS | {'.base'}
-
-
-def standalone_root(provider, path):
-    """Library root used to resolve links when a document opens on its own.
-
-    The nearest enclosing folder marked as a Notes Library (or an Obsidian
-    vault) wins, so vault-root file paths keep working; otherwise the
-    document's own folder is the root.
-    """
-    folder = posixpath.dirname(provider.relative(path))
-    candidate = folder
-    while True:
-        for marker in (LIBRARY_MARKER, '.obsidian'):
-            try:
-                provider.entry(posixpath.join(candidate, marker))
-                return candidate
-            except (OSError, KeyError, ValueError):
-                pass
-        if not candidate:
-            return folder
-        candidate = posixpath.dirname(candidate)
-
-
-def create_library(provider, parent, name, *, cancelled=lambda: False):
-    from commonUtils.runtime.resources.paths import resource_name
-    from services.documents.storage import create_marked_document_folder
-
-    name = resource_name(name.strip())
-    if name.startswith('.'):
-        raise ValueError('Choose a folder name that does not start with a dot.')
-    if not local_library(provider):
-        raise ValueError('Choose an on-device location.')
-    folder = posixpath.join(provider.relative(parent), name)
-    return create_marked_document_folder(provider, folder, LIBRARY_MARKER, cancelled=cancelled)
 
 
 class NotesLibrary:
@@ -242,13 +34,13 @@ class NotesLibrary:
         self._link_lock = RLock()
         self._links_closed = False
         self._media = {}
-        from .connection_index import ConnectionIndex
+        from ..connection_index import ConnectionIndex
         self.connection_index = connection_index if connection_index is not None else ConnectionIndex(provider)
         self._owns_connection_index = connection_index is None
 
     def close(self):
         """Retire in-memory names, including work completing after revocation."""
-        from .library_files import clear_focus
+        from ..library_files import clear_focus
         clear_focus(self)
         with self._link_lock:
             self._links_closed = True
@@ -318,7 +110,7 @@ class NotesLibrary:
 
     def folders(self, path, *, cancelled=lambda: False):
         path = self.contained(path)
-        with operation(self.provider, cancelled):
+        with document_operation(self.provider, cancelled):
             # Browsing, calendar and link inventories use names/types/sizes;
             # document admission obtains its own fresh revision through entry().
             listing = (getattr(self.provider, 'indexed_list', None)
@@ -354,7 +146,7 @@ class NotesLibrary:
                  for folder in folders]
         probe = getattr(self.provider, 'existing_files', None)
         if callable(probe):
-            with operation(self.provider, cancelled):
+            with document_operation(self.provider, cancelled):
                 existing = probe(paths, cancelled=cancelled)
             return {folder: path if path in existing else None for folder, path in zip(folders, paths)}
         return {folder: self.folder_page(folder, cancelled=cancelled) for folder in folders}
@@ -364,7 +156,7 @@ class NotesLibrary:
         folder = self.contained(folder)
         path = self.contained(posixpath.join(folder, PurePosixPath(folder).name + '.md'))
         try:
-            with operation(self.provider, cancelled):
+            with document_operation(self.provider, cancelled):
                 info = self.entry(path)
             return None if info.get('directory', False) else path
         except (FileNotFoundError, NotADirectoryError):
@@ -424,7 +216,7 @@ class NotesLibrary:
         with DocumentResource(self.provider, path, max_bytes=document_limit(path), independent=False) as resource:
             data = resource.read(cancelled=cancelled)
             if kind == 'canvas':
-                from .canvas.json_canvas import canvas_index
+                from ..canvas.json_canvas import canvas_index
                 return canvas_index(data)[0]
             return decode_bytes(data).text
 
@@ -468,7 +260,7 @@ class NotesLibrary:
         """Publish the move and return the paths needed to reconcile open notes."""
         from commonUtils.persistence.publication import mutation_lock
         from services.documents.storage import move_document_resource
-        from .navigation import PathChange
+        from .path_changes import PathChange
 
         if not self.supports('rename'):
             raise ValueError('This Notes Library cannot move notes.')
@@ -479,7 +271,7 @@ class NotesLibrary:
             raise ValueError('Choose a different destination outside the selected folder.')
         old_name, new_name = PurePosixPath(source).name, PurePosixPath(destination).name
         with mutation_lock:
-            with operation(self.provider, cancelled):
+            with document_operation(self.provider, cancelled):
                 directory = self.entry(source)['directory']
                 if not directory and PurePosixPath(destination).suffix.lower() != PurePosixPath(source).suffix.lower():
                     raise ValueError('Keep the document filename extension.')
@@ -526,7 +318,7 @@ class NotesLibrary:
         requested_cancelled = cancelled
         cancelled = lambda: self._links_closed or requested_cancelled()
         check_cancelled(cancelled)
-        with operation(self.provider, cancelled):
+        with document_operation(self.provider, cancelled):
             media = self._document_media(path, cancelled=cancelled)
             result = media(target, cancelled=cancelled, replace_oldest=True,
                 resolve=lambda reference: self.link(path, reference, cancelled=cancelled)[0])
@@ -536,7 +328,7 @@ class NotesLibrary:
         """Stream a library video that ``document`` shows by exact path, such as a canvas card."""
         from commonUtils.runtime.operations import check_cancelled
         check_cancelled(cancelled)
-        with operation(self.provider, cancelled):
+        with document_operation(self.provider, cancelled):
             media = self._document_media(document, cancelled=cancelled)
             # The name only carries the suffix; the resolver supplies the checked path.
             result = media('video' + PurePosixPath(path).suffix.lower(), cancelled=cancelled,
@@ -617,11 +409,11 @@ class NotesLibrary:
             source.close()
 
     def link(self, current, target, *, cancelled=lambda: False, media_matches=None):
-        from .link_policy import resolve_link
+        from ..link_policy import resolve_link
         from commonUtils.runtime.operations import check_cancelled
         requested_cancelled = cancelled
         cancelled = lambda: self._links_closed or requested_cancelled()
-        with operation(self.provider, cancelled):
+        with document_operation(self.provider, cancelled):
             check_cancelled(cancelled)
             cacheable = (media_matches is None and not document_remote(self.provider)
                          and callable(getattr(self.provider, 'transfer_location', None))

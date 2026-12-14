@@ -26,11 +26,13 @@ from services.mobile_sizes import BUTTON_HEIGHT, COMPACT_BUTTON_HEIGHT
 from toga.style import Pack
 from services.mobile_busy import busy_spinner
 from toga.style.pack import COLUMN, ROW, CENTER
-from features.notes_library.notes import NotesLibrary, MARKDOWN, document_kind
+from features.notes_library.core.library import NotesLibrary
+from features.notes_library.core.documents import MARKDOWN, document_kind
 from features.notes_library import library_files
-from ..notes import GRAPH_ENTRY, GRAPH_TITLE, breadcrumb_folders
+from ..core.documents import GRAPH_ENTRY, GRAPH_TITLE
+from ..core.breadcrumbs import breadcrumb_folders
 from ..better_canvas.members import is_board_path, split_board_path, split_member_path
-from ..navigation import MutationResult
+from ..core.path_changes import MutationResult
 from commonUtils.runtime.operations import OperationCancelled
 from commonUtils.search.names import search_terms
 from commonUtils.search.providers import SearchResult
@@ -140,7 +142,7 @@ class VaultBrowser(LibraryFileForms, LibraryPanels):
         self._moving_entry = False
         self.library = NotesLibrary(provider, root, index_database=index_database, filename_listing=filename_listing)
         self.root = self.library.root
-        from features.notes_library.notes import library_name
+        from features.notes_library.core.discovery import library_name
         self.library_title = library_name(provider, self.root)
         self.history, self.history_index = [], -1
         self.recent_notes = []

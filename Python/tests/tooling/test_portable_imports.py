@@ -87,10 +87,10 @@ class PortableImportTests(unittest.TestCase):
                 self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
 
     def test_notes_library_registration_and_model_are_independent_of_editor_and_gui(self):
-        result = self.probe(['features.notes_library', 'features.notes_library.notes'],
+        result = self.probe(['features.notes_library', 'features.notes_library.core.library'],
                             forbidden=('features.text_editor',), allow_feature_declarations=True, checks='''
 from features.notes_library import register
-from features.notes_library.notes import NotesLibrary
+from features.notes_library.core.library import NotesLibrary
 feature = register()
 if feature.id != 'notes_library' or feature.requires:
     raise AssertionError('Notes Library must retain its identity without required features')

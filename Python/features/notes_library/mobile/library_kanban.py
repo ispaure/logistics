@@ -1,7 +1,7 @@
 """Touch and keyboard Kanban board embedded in the guarded Notes document pane."""
 
 from ..kanban.surface import NAMESPACE, KanbanSession, execute, surface_html
-from ..notes import MAX_NOTE
+from ..core.documents import MAX_NOTE
 from .library_base import LibraryBase
 
 

@@ -19,8 +19,8 @@ from commonUtils.persistence.text import decode_bytes
 from commonUtils.runtime.operations import OperationCancelled
 from services.documents.storage import DocumentResource
 from commonUtils.runtime.operations import drain_worker
-from ..notes import MAX_NOTE
-from ..preparation import PreparedDocument
+from ..core.documents import MAX_NOTE
+from ..core.preparation import PreparedDocument
 from .preparation import read_prepared
 from .library_tools import LibraryTools
 

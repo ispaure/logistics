@@ -11,8 +11,9 @@ __status__ = "Production"
 
 from dataclasses import dataclass, field
 from pathlib import PurePosixPath
-from .kanban.board import is_kanban
-from .notes import MAX_NOTE, breadcrumb_folders, document_kind, document_limit
+from ..kanban.board import is_kanban
+from .documents import MAX_NOTE, document_kind, document_limit
+from .breadcrumbs import breadcrumb_folders
 
 
 @dataclass
@@ -67,8 +68,8 @@ def prepare_document(library, path, *, current='', resolve_link=False,
             result.resource = DocumentResource(provider, path, max_bytes=document_limit(path))
             data = result.resource.read(cancelled=cancelled)
             if result.kind == 'canvas':
-                from .canvas.json_canvas import CanvasSource
-                from .canvas.runtime import canvas_snapshot
+                from ..canvas.json_canvas import CanvasSource
+                from ..canvas.runtime import canvas_snapshot
                 result.snapshot = canvas_snapshot(data, provider.root / path)
                 result.rendered = CanvasSource(result.snapshot.text)
             else:

@@ -23,7 +23,7 @@ from commonUtils.runtime.resources.local import LocalFiles
 from commonUtils.runtime.resources.selection import ResourceSelection
 from mobile_build.tests.support import notes as fixtures
 from mobile.files.browser.file_browser import FileBrowser
-from features.notes_library.notes import vault_root
+from features.notes_library.core.discovery import vault_root
 from features.notes_library.mobile.library_sessions import open_vault
 from mobile.app.composition.notes import hosted_vault_browser
 
@@ -149,7 +149,7 @@ class ObsidianTests(unittest.TestCase):
 
     def test_private_note_render_can_expand_beyond_source_limit(self):
         from PIL import Image
-        from features.notes_library.notes import MAX_PREVIEW_HTML
+        from features.notes_library.core.documents import MAX_PREVIEW_HTML
         class PrivateFiles(LocalFiles):
             private = True
         self.app.cloud_client = SimpleNamespace(generation=1, cancel=lambda: None)
@@ -174,7 +174,7 @@ class ObsidianTests(unittest.TestCase):
         self.run_async(exercise())
 
     def test_note_source_above_two_mib_reaches_renderer_and_enforces_new_bound(self):
-        from features.notes_library.notes import MAX_NOTE
+        from features.notes_library.core.documents import MAX_NOTE
         from unittest.mock import AsyncMock
         text = '# Big note\n\n' + 'plain text ' * 200000 + '\n\n# End sentinel'
         self.assertGreater(len(text.encode('utf-8')), 2 * 1024 * 1024)
@@ -492,7 +492,7 @@ class ObsidianTests(unittest.TestCase):
         self.assertIn('Vault/Projects/Overview.md', [child.vault_path for row in owner.rows.children for child in row.children if hasattr(child, 'vault_path')])
 
     def test_oversized_and_linked_notes_do_not_replace_the_current_preview(self):
-        from features.notes_library.notes import MAX_NOTE
+        from features.notes_library.core.documents import MAX_NOTE
         owner = self.run_async(open_vault(self.app, self.provider, 'Vault', 'files'))
         self.assertTrue(self.run_async(owner.open_note('Vault/Home.md')))
         (self.vault / 'Huge.md').write_bytes(b'x' * (MAX_NOTE + 1))

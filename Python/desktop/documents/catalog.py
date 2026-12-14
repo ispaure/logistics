@@ -217,7 +217,8 @@ def open_resource(provider, path, parent=None, *, editor=''):
 def _opens_standalone(provider, suffix):
     """Canvas, Better Canvas and base files open in their structured editor."""
     from feature_registry.application import registry
-    from features.notes_library.notes import STANDALONE, local_library
+    from features.notes_library.core.documents import STANDALONE
+    from features.notes_library.core.discovery import local_library
     return (suffix in STANDALONE and registry.is_feature_enabled('notes_library')
             and local_library(provider))
 

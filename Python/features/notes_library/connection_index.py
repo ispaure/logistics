@@ -14,7 +14,8 @@ from collections import OrderedDict, deque
 from pathlib import PurePosixPath
 from threading import Lock, RLock
 from commonUtils.runtime.operations import check_cancelled
-from .notes import CANVAS, operation
+from .core.documents import CANVAS
+from services.documents.storage import document_operation
 
 MAX_RETAINED = 8 * 1024 * 1024
 MAX_RESOLUTIONS = 16384
@@ -163,7 +164,7 @@ class ConnectionIndex:
 
         requested = cancelled
         cancelled = lambda: self._closed or library._links_closed or requested()
-        with self.reading(cancelled), operation(library.provider, cancelled):
+        with self.reading(cancelled), document_operation(library.provider, cancelled):
             check_cancelled(cancelled)
             # Completed inventory results already carry the provider's checked
             # revision. Name-only listings still require an individual stat.

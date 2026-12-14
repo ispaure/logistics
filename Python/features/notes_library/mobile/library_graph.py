@@ -14,7 +14,7 @@ from toga.style.pack import COLUMN
 from commonUtils.ui.native.inline_html import set_inline_html
 from services.documents.mobile_views import retire_webview
 from ..graph import GraphFeed, graph_html
-from ..notes import GRAPH_ENTRY
+from ..core.documents import GRAPH_ENTRY
 
 
 class MobileGraph:

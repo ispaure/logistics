@@ -142,7 +142,7 @@ class NotesLibraryDesktopTests(QtTestCase):
             self.assertFalse((root / 'Vault/Renamed.md').exists())
 
     def test_nested_images_and_videos_use_navigation_resolution_and_reject_ambiguity(self):
-        from features.notes_library.notes import NotesLibrary
+        from features.notes_library.core.library import NotesLibrary
         from commonUtils.tests.formats.test_gif_headers import GIF
         from commonUtils.ui.native.markdown_preview import markdown_body
         with self.temporary_directory() as directory:
@@ -563,7 +563,7 @@ class NotesLibraryDesktopTests(QtTestCase):
             window.close()
 
     def test_breadcrumbs_link_only_folder_notes_and_follow_every_document_kind(self):
-        from features.notes_library.notes import fit_breadcrumbs
+        from features.notes_library.core.breadcrumbs import fit_breadcrumbs
         with self.temporary_directory() as directory:
             root = Path(directory)
             (root / 'Topics/Plain').mkdir(parents=True)
@@ -1576,7 +1576,7 @@ class NotesLibraryDesktopTests(QtTestCase):
                 release.set()
 
     def test_remarkable_document_uses_the_same_library_window(self):
-        from features.notes_library.notes import NotesLibrary
+        from features.notes_library.core.library import NotesLibrary
         from features.notebooks.notebook import Notebook
         with self.temporary_directory() as directory:
             root = Path(directory)
@@ -1701,7 +1701,8 @@ class NotesLibraryDesktopTests(QtTestCase):
     def test_note_reads_complete_short_chunks_and_enforce_the_total_preview_limit(self):
         from contextlib import contextmanager
         from io import BytesIO
-        from features.notes_library.notes import NotesLibrary, MAX_NOTE
+        from features.notes_library.core.library import NotesLibrary
+        from features.notes_library.core.documents import MAX_NOTE
         class ShortReads(BytesIO):
             def read(self, count):
                 return super().read(min(3, count))
@@ -1717,7 +1718,7 @@ class NotesLibraryDesktopTests(QtTestCase):
                     yield stream
             for limit in (4, MAX_NOTE):
                 with self.subTest(limit=limit), patch.object(provider, 'open', side_effect=opened), \
-                        patch('features.notes_library.notes.MAX_NOTE', limit):
+                        patch('features.notes_library.core.library.MAX_NOTE', limit):
                     if limit < len(data):
                         with self.assertRaisesRegex(ValueError, 'too large'):
                             library.read('Note.md')
@@ -1762,7 +1763,7 @@ class NotesLibraryDesktopTests(QtTestCase):
 
     def test_plus_menu_and_new_library_creates_marked_folder_and_opens_it(self):
         from features.notes_library.desktop.page import NotesLibraryPage
-        from features.notes_library.notes import LIBRARY_MARKER
+        from features.notes_library.core.discovery import LIBRARY_MARKER
         with self.temporary_directory() as directory:
             host = NotesLibraryPage(); host.show()
             try:

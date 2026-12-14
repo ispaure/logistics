@@ -23,7 +23,7 @@ class LocalCryptBatchChecks:
     def check_dataview_discovery_batches_names_across_folders(self, settings):
         from unittest.mock import patch
         from features.notes_library.dataview import ViewFiles
-        from features.notes_library.notes import NotesLibrary
+        from features.notes_library.core.library import NotesLibrary
         from logistics_build.build_retention import scratch
         with self.subTest(settings=settings), scratch(Path.cwd()) as directory, crypt_fixture(
                 directory, self.binary, crypt_settings=settings) as fixture:
@@ -67,7 +67,7 @@ class LocalCryptBatchChecks:
 
     def check_notes_link_lookup_shares_ciphertext_scan_and_bounded_fallback(self, settings):
         from unittest.mock import patch
-        from features.notes_library.notes import NotesLibrary
+        from features.notes_library.core.library import NotesLibrary
         from logistics_build.build_retention import scratch
         with self.subTest(settings=settings), scratch(Path.cwd()) as directory, crypt_fixture(
                 directory, self.binary, crypt_settings=settings) as fixture:

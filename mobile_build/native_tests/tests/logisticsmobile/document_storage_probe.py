@@ -143,7 +143,7 @@ class DocumentStorageProbe(LogisticsMobile):
                 assert self.close_session(owner.session.id, choice='discard')
                 await asyncio.sleep(.2)
                 report['cases'].append(('localcrypt' if provider.private else 'local') + '-text-save-' + suffix)
-        from features.notes_library.notes import NotesLibrary
+        from features.notes_library.core.library import NotesLibrary
         from services.documents.mobile_storage import document_source
         from features.notes_library.mobile.library_sessions import open_vault
         for provider in (local, crypt):

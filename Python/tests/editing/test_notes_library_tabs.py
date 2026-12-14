@@ -371,7 +371,7 @@ class NotesLibraryTabTests(QtTestCase):
 
     def test_loading_tab_restores_cancel_footer_and_clears_previous_projection(self):
         from threading import Event
-        from features.notes_library.notes import NotesLibrary
+        from features.notes_library.core.library import NotesLibrary
         from commonUtils.runtime.operations import OperationCancelled
         with self.temporary_directory() as directory:
             owner = self.opened(Path(directory))
@@ -701,7 +701,7 @@ class NotesLibraryTabTests(QtTestCase):
             owner.close()
 
     def test_graph_is_a_history_entry_of_the_active_tab(self):
-        from features.notes_library.notes import GRAPH_ENTRY
+        from features.notes_library.core.documents import GRAPH_ENTRY
         with self.temporary_directory() as directory:
             self.enterContext(patch.dict('os.environ', {'COMMONUTILS_STORAGE_ROOT': str(Path(directory) / 'storage')}))
             owner = self.opened(Path(directory))

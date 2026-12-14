@@ -66,7 +66,7 @@ class MobileGraphTests(unittest.TestCase):
         self.run_async(exercise())
 
     def test_graph_is_a_note_history_entry_with_library_header(self):
-        from features.notes_library.notes import GRAPH_ENTRY
+        from features.notes_library.core.documents import GRAPH_ENTRY
 
         async def exercise():
             owner = await open_vault(self.app, self.provider, "Vault", "files")

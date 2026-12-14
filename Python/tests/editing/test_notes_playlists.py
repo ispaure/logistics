@@ -23,7 +23,8 @@ from commonUtils.runtime.resources.local import LocalFiles
 from commonUtils.runtime.resources.provider import ResourceCapabilities
 from commonUtils.testing.stages import TestStage
 
-from features.notes_library.notes import NotesLibrary, vault_root
+from features.notes_library.core.library import NotesLibrary
+from features.notes_library.core.discovery import vault_root
 from features.notes_library.playlist_queue import PlaylistQueue
 from features.notes_library.playlists import PlaylistStore
 

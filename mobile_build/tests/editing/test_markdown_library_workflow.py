@@ -591,7 +591,7 @@ class MarkdownLibraryWorkflowTests(unittest.TestCase):
         self.run_async(exercise())
 
     def test_remarkable_document_is_contained_and_uses_embedded_canvas(self):
-        from features.notes_library.notes import NotesLibrary
+        from features.notes_library.core.library import NotesLibrary
         from features.notebooks.notebook import Notebook
         path = NotesLibrary(self.provider, 'Vault').create('Sketch', 'Vault/Projects', extension='rmdoc')
         self.assertEqual(Notebook.read((self.root / path).read_bytes()).name, 'Sketch')
@@ -699,13 +699,13 @@ class MarkdownLibraryWorkflowTests(unittest.TestCase):
         async def exercise():
             library = await open_vault(self.app, self.provider, 'Vault', 'files')
             self.assertIsNone(library)
-            from features.notes_library.notes import NotesLibrary
+            from features.notes_library.core.library import NotesLibrary
             with self.assertRaisesRegex(ValueError, 'local copy'):
                 NotesLibrary(self.provider, 'Vault')
         self.run_async(exercise())
 
     def test_create_is_contained_and_never_overwrites_an_existing_note(self):
-        from features.notes_library.notes import NotesLibrary
+        from features.notes_library.core.library import NotesLibrary
         model = NotesLibrary(self.provider, 'Vault')
         path = model.create('New note', 'Vault/Projects')
         self.assertEqual(path, 'Vault/Projects/New note.md')

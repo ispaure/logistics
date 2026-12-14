@@ -27,7 +27,7 @@ from commonUtils.runtime.operations import OperationCancelled, check_cancelled
 from commonUtils.ui.native.inline_html import set_inline_html
 from ..kanban.board import is_kanban
 from ..better_canvas.members import split_board_path
-from ..notes import MAX_PREVIEW_HTML, MARKDOWN, document_kind
+from ..core.documents import MAX_PREVIEW_HTML, MARKDOWN, document_kind
 from ..dataview import ViewPlan, view_plan
 from ..dataview_script import worker_policy
 from .dataview import PageDataViews
@@ -586,7 +586,7 @@ class LibraryDocuments:
             videos[key] = target
             return 'video/mp4', VideoPlaceholder(key)
 
-        from ..property_types import load_property_types
+        from ..core.property_types import load_property_types
         types = load_property_types(self.browser.library, writable=False, cancelled=cancelled)
         html = self.browser.host.preview(text, image_source=media, properties=True, property_types=types)
         html = self.data_view_html(html, active=active, base=base)

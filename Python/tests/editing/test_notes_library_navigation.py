@@ -11,7 +11,7 @@ __status__ = "Production"
 
 import unittest
 from commonUtils.testing.stages import TestStage
-from features.notes_library.navigation import PathChange
+from features.notes_library.core.path_changes import PathChange
 
 TEST_STAGE = TestStage.REGRESSION
 

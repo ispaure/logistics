@@ -19,8 +19,10 @@ from commonUtils.ui.markdown.navigation import MarkdownNavigation
 from .dataview import NotesMarkdownViewer
 from .library_connections import LibraryConnections
 from .library_icons import breadcrumb_chevron_source, breadcrumb_icon_source
-from ..preparation import prepare_document
-from ..notes import GRAPH_ENTRY, GRAPH_TITLE, NotesLibrary, MAX_NOTE, breadcrumb_folders
+from ..core.preparation import prepare_document
+from ..core.documents import GRAPH_ENTRY, GRAPH_TITLE, MAX_NOTE
+from ..core.library import NotesLibrary
+from ..core.breadcrumbs import breadcrumb_folders
 
 
 class BreadcrumbViewport(qt.QScrollArea):
@@ -267,7 +269,7 @@ class DocumentPresentation:
         from commonUtils.formats.markdown.property_editing import PropertyTypes
         types = PropertyTypes()
         if self.library is not None:
-            from ..property_types import load_property_types
+            from ..core.property_types import load_property_types
             types = load_property_types(self.library, writable=self.viewer.allow_edit)
         self.viewer.properties.set_types(types)
 

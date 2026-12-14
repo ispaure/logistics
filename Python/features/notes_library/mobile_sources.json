@@ -55,7 +55,7 @@
     "kanban/board.py",
     "kanban/surface.py",
     "library_files.py",
-    "library_settings.py",
+    "core/settings.py",
     "link_policy.py",
     "mobile/__init__.py",
     "mobile/breadcrumbs.py",
@@ -90,14 +90,18 @@
     "mobile/playlist_speech.py",
     "mobile/preparation.py",
     "mobile/tree_rows.py",
-    "navigation.py",
-    "notes.py",
+    "core/path_changes.py",
+    "core/library.py",
+    "core/documents.py",
+    "core/discovery.py",
+    "core/breadcrumbs.py",
     "notes_links.py",
     "playlist_queue.py",
     "playlists.py",
-    "preparation.py",
-    "property_types.py",
+    "core/preparation.py",
+    "core/property_types.py",
     "mobile/notes_return.py",
-    "file_preview.py"
+    "file_preview.py",
+    "core/__init__.py"
   ]
 }

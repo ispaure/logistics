@@ -13,7 +13,7 @@ from commonUtils.runtime.operations import drain_worker
 from ..bases.config import MAX_BASE
 from ..bases.query import BaseSession
 from ..bases.surface import execute, request, script, surface_html
-from ..preparation import PreparedDocument
+from ..core.preparation import PreparedDocument
 from .preparation import read_prepared
 
 CONTENT_URL = "https://logistics.invalid/bases/"

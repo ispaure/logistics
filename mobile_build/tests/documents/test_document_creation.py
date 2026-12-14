@@ -495,7 +495,7 @@ class DocumentCreationTests(unittest.TestCase):
 
     def test_notes_library_creation_uses_storage_picker_and_opens_marked_folder(self):
         import toga
-        from features.notes_library.notes import LIBRARY_MARKER, vault_root
+        from features.notes_library.core.discovery import LIBRARY_MARKER, vault_root
         from features.rclone.localcrypt.mobile.resources import CryptFiles
         from mobile.system.incoming_files import inbox_path
         from services.documents.collection_drive import collection_path, use_shared_local, _shared_local_roots
@@ -552,7 +552,7 @@ class DocumentCreationTests(unittest.TestCase):
 
     def test_tablet_notes_picker_and_local_tab_use_individual_folders(self):
         import toga
-        from features.notes_library.notes import LIBRARY_MARKER
+        from features.notes_library.core.discovery import LIBRARY_MARKER
         from services.documents.phone_storage_paths import _enabled
         from services.documents.migrations.mobile_layout import prepare_android
 
@@ -620,7 +620,7 @@ class DocumentCreationTests(unittest.TestCase):
 
     def test_creation_forms_share_actual_synced_copy_destinations(self):
         import toga
-        from features.notes_library.notes import LIBRARY_MARKER
+        from features.notes_library.core.discovery import LIBRARY_MARKER
 
         app = self.app
         app.cloud_client = client = CreationClient()
@@ -745,7 +745,7 @@ class DocumentCreationTests(unittest.TestCase):
 
     def test_failed_notes_marker_write_removes_only_new_empty_folder(self):
         from commonUtils.runtime.resources.local import LocalFiles
-        from features.notes_library.notes import create_library
+        from features.notes_library.core.discovery import create_library
 
         provider = LocalFiles(self.root)
         with patch.object(provider, 'create_file', side_effect=OSError('Storage unavailable')):

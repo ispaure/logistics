@@ -10,7 +10,8 @@ from commonUtils.runtime.resources.local import LocalFiles
 from commonUtils.tests.qt_test_case import QtTestCase
 from commonUtils.ui import pyside as qt
 from features.notes_library.canvas.json_canvas import CanvasSource, canvas_file, canvas_index
-from features.notes_library.notes import NotesLibrary, document_kind
+from features.notes_library.core.library import NotesLibrary
+from features.notes_library.core.documents import document_kind
 from features.notes_library.desktop.library_workspace import TabbedNotesLibrary
 
 TEST_STAGE = TestStage.REGRESSION
@@ -117,7 +118,7 @@ class CanvasFormatTests(TestCase):
 
     def test_literal_vault_file_with_nested_canvas_conflict_and_read_only(self):
         from tempfile import TemporaryDirectory
-        from features.notes_library.preparation import prepare_document
+        from features.notes_library.core.preparation import prepare_document
 
         with TemporaryDirectory() as tmp:
             root = Path(tmp)

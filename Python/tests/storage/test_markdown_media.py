@@ -25,7 +25,7 @@ TEST_STAGE = TestStage.REGRESSION
 
 class MarkdownMediaTests(TestCase):
     def test_cancelled_render_lookup_does_not_poison_later_render(self):
-        from features.notes_library.notes import NotesLibrary
+        from features.notes_library.core.library import NotesLibrary
         from commonUtils.runtime.operations import OperationCancelled
         from threading import Event
         library = NotesLibrary(self.provider)
@@ -39,7 +39,7 @@ class MarkdownMediaTests(TestCase):
         self.assertIsNotNone(library.image_source('Home.md')('clip.mp4'))
 
     def test_library_resolution_failure_retires_deleted_cached_video(self):
-        from features.notes_library.notes import NotesLibrary
+        from features.notes_library.core.library import NotesLibrary
         library = NotesLibrary(self.provider)
         self.addCleanup(library.close)
         source = library.image_source('Home.md')
@@ -136,13 +136,13 @@ class MarkdownMediaTests(TestCase):
             return SimpleNamespace(stat=lambda: stamps[path])
         # Windows can defer directory timestamps across create/delete. Keep
         # them fixed so only a fresh names inventory can invalidate the cache.
-        with patch('features.notes_library.notes.os', SimpleNamespace(name='nt')), \
+        with patch('features.notes_library.core.library.os', SimpleNamespace(name='nt')), \
                 patch.object(self.provider, 'transfer_location', side_effect=frozen_location), \
                 patch.object(self.provider, 'open', side_effect=AssertionError('Link validation read document content')):
             self.assert_link_resolution_cache()
 
     def assert_link_resolution_cache(self):
-        from features.notes_library.notes import NotesLibrary
+        from features.notes_library.core.library import NotesLibrary
         from features.notes_library.link_policy import resolve_link
         (self.root / 'Home.md').write_text('[[Target]]')
         (self.root / 'nested').mkdir()

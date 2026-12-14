@@ -102,8 +102,9 @@ class StandaloneDocumentWindow(qt.QMainWindow):
 def open_standalone_document(choice, parent=None):
     """Open ``choice`` in its own editor window; returns the window or None."""
     from commonUtils.ui.resources.picker import ResourceTaskDialog
-    from ..notes import NotesLibrary, standalone_root
-    from ..preparation import prepare_document
+    from ..core.library import NotesLibrary
+    from ..core.discovery import standalone_root
+    from ..core.preparation import prepare_document
 
     dialog = ResourceTaskDialog(parent, "Opening document")
     opened = []
@@ -160,7 +161,7 @@ def new_format(kind, parent=None):
     """Ask where to save a new document, create it there, then open it."""
     from services.documents.storage import DocumentResource
     from ui_toolkit.qt.documents.opening.editors import choose_editor_resource
-    from ..notes import MAX_NOTE, new_document_data
+    from ..core.documents import MAX_NOTE, new_document_data
     title, suffix = _FORMATS[kind]
     choice = choose_editor_resource(parent, "save", name="Untitled" + suffix, extensions=(suffix,))
     if choice is None:

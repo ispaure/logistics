@@ -15,7 +15,7 @@ from commonUtils.runtime.resources.local import LocalFiles
 from commonUtils.testing.stages import TestStage
 from features.notes_library.catalog import Catalog, markdown_scopes
 from features.notes_library.graph import GraphFeed, vault_exclusions
-from features.notes_library.notes import NotesLibrary
+from features.notes_library.core.library import NotesLibrary
 
 TEST_STAGE = TestStage.REGRESSION
 

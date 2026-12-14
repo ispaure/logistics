@@ -13,7 +13,7 @@ from commonUtils.testing.stages import TestStage
 from features.notes_library.bases.config import change, configuration, dump_yaml, load_yaml
 from features.notes_library.bases.expression import Evaluation, ExpressionError, compile_expression
 from features.notes_library.bases.query import BaseSession, NEW_BASE, Projection, base_card
-from features.notes_library.notes import NotesLibrary
+from features.notes_library.core.library import NotesLibrary
 from services.documents.storage import DocumentResource
 
 TEST_STAGE = TestStage.REGRESSION
@@ -198,7 +198,7 @@ class BaseTests(unittest.TestCase):
     def test_shared_dispatch_and_canvas_read_the_real_index_and_note_revisions(self):
         from features.notes_library.canvas.surface import preview_card
         from features.notes_library.connection_index import ConnectionIndex
-        from features.notes_library.preparation import prepare_document
+        from features.notes_library.core.preparation import prepare_document
 
         self.lib.connection_index = ConnectionIndex()
         board = self.lib.create("Board", parent="Work", extension="canvas")

@@ -24,7 +24,8 @@ from markdown_it import MarkdownIt
 from commonUtils.formats.markdown import split_frontmatter
 from commonUtils.runtime.operations import check_cancelled
 from services.documents.storage import DocumentResource, DocumentSizeExceeded
-from .notes import MARKDOWN, operation
+from .core.documents import MARKDOWN
+from services.documents.storage import document_operation
 
 MAX_FILE = 2 * 1024 * 1024
 MAX_TOTAL = 8 * 1024 * 1024
@@ -92,7 +93,7 @@ class ViewFiles:
             return dict(file=file)
         pages, folders, visited = [], [self.library.root], set()
         count = 0
-        with operation(self.library.provider, cancelled):
+        with document_operation(self.library.provider, cancelled):
             discover_metadata = getattr(self.library.provider, 'note_file_entries', None)
             discover = getattr(self.library.provider, 'note_file_paths', None)
             if metadata and callable(discover_metadata):
@@ -160,7 +161,7 @@ class ViewFiles:
 
     def read(self, path, cancelled):
         check_cancelled(cancelled)
-        with operation(self.library.provider, cancelled):
+        with document_operation(self.library.provider, cancelled):
             try:
                 info = self.library.entry(path)
             except FileNotFoundError:
@@ -188,7 +189,7 @@ class ViewFiles:
         """Match explicit path components only; never scan descendants."""
         folder, visited = self.library.root, 0
         parts = PurePosixPath(path).relative_to(folder or '.').parts
-        with operation(self.library.provider, cancelled):
+        with document_operation(self.library.provider, cancelled):
             for index, name in enumerate(parts):
                 check_cancelled(cancelled)
                 try:

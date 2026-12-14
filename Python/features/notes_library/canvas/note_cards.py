@@ -23,7 +23,7 @@ def note_query(library, request, *, visible, cancelled):
     """Answer one in-place note request with a page method and its arguments."""
     from ..kanban.board import is_kanban, stamp
     from ..kanban.surface import KanbanSession
-    from ..notes import MAX_NOTE
+    from ..core.documents import MAX_NOTE
 
     op, key = request["op"], request.get("key")
     try:

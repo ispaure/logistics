@@ -23,7 +23,7 @@ from unittest.mock import patch
 from mobile_build.tests.support import notes as fixtures
 from commonUtils.runtime.resources.local import LocalFiles
 from mobile.libraries.notes_actions import RemoteNotes, offer_notes
-from features.notes_library.notes import NotesLibrary
+from features.notes_library.core.library import NotesLibrary
 import toga
 from toga.style import Pack
 
@@ -392,7 +392,7 @@ class NotesLibraryTests(unittest.TestCase):
         from dataclasses import replace
         from features.notes_library.mobile.library_sessions import open_vault
         async def exercise():
-            with patch('features.notes_library.notes.can_write', return_value=False):
+            with patch('features.notes_library.core.library.can_write', return_value=False):
                 owner = await open_vault(self.app, self.provider, 'Vault', 'documents')
                 self.assertTrue(await owner.open_note('Vault/Home.md'))
                 current, = owner.breadcrumbs.children
@@ -850,7 +850,7 @@ class NotesLibraryTests(unittest.TestCase):
         self.run_async(exercise())
 
     def test_documents_discovers_libraries_two_folders_down_without_reading_notes(self):
-        from features.notes_library.notes import find_libraries
+        from features.notes_library.core.discovery import find_libraries
         (self.root / 'One/Two').mkdir(parents=True)
         (self.root / 'One/Two/.noteslibrary').touch()
         # .noteslibrary is a marker file in older libraries and a settings folder
@@ -1583,7 +1583,7 @@ class NotesLibraryTests(unittest.TestCase):
         self.assertEqual(client.calls, [])
 
     def test_expanded_private_html_is_refused_without_replacing_note(self):
-        from features.notes_library.notes import MAX_PREVIEW_HTML
+        from features.notes_library.core.documents import MAX_PREVIEW_HTML
         from unittest.mock import AsyncMock
         from types import SimpleNamespace
         from features.notes_library.mobile.library_sessions import open_vault

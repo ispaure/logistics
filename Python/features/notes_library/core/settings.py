@@ -38,7 +38,7 @@ import json
 import posixpath
 from dataclasses import dataclass
 
-from .notes import LIBRARY_MARKER
+from .discovery import LIBRARY_MARKER
 
 SETTINGS_FILE = 'settings.json'
 MAX_SETTINGS = 256 * 1024

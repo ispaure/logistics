@@ -51,7 +51,7 @@ async def check_json_canvas(probe, owner, root, evidence):
         assert await owner.open_note('Home.md')
     assert editor.closed and editor.source is None and editor.resource.closed
 
-    from features.notes_library.notes import new_document_data
+    from features.notes_library.core.documents import new_document_data
     (root / 'Brush.bettercanvas').write_bytes(new_document_data('bettercanvas'))
     assert await owner.open_note('Brush.bettercanvas')
     brush = owner.embedded

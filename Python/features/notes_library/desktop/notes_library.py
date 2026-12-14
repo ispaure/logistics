@@ -11,9 +11,10 @@ __status__ = "Production"
 
 from pathlib import PurePosixPath
 from commonUtils.ui import pyside as qt
-from features.notes_library.notes import NotesLibrary, operation
+from features.notes_library.core.library import NotesLibrary
+from services.documents.storage import document_operation
 from .library_panels import LibraryPanels, FolderPageTree
-from ..navigation import PathChange, MutationResult
+from ..core.path_changes import PathChange, MutationResult
 
 # Rows inside a board in Files carry the stored member they show.
 BOARD_MEMBER_ROLE = qt.Qt.ItemDataRole.UserRole + 7
@@ -185,7 +186,7 @@ class NotesLibraryWindow(LibraryPanels, DocumentPresentation, qt.QMainWindow):
             library = None
             try:
                 library = NotesLibrary(provider, root)
-                with operation(provider, cancelled):
+                with document_operation(provider, cancelled):
                     rows = provider.list(library.root, cancelled=cancelled)
                 notes = library.visible_rows(rows)
                 if cancelled():
@@ -464,7 +465,7 @@ class NotesLibraryWindow(LibraryPanels, DocumentPresentation, qt.QMainWindow):
             return
         if kind == 'initial':
             self.provider, self.release, self.library, rows, pages = result
-            from features.notes_library.notes import library_name
+            from features.notes_library.core.discovery import library_name
             self.document_container_title = library_name(self.provider, self.library.root)
             self.setWindowTitle(self.document_container_title)
             self.welcome_title.setText(self.document_container_title)
@@ -531,7 +532,7 @@ class NotesLibraryWindow(LibraryPanels, DocumentPresentation, qt.QMainWindow):
         """Add one action per creatable document type to a menu."""
         from commonUtils.ui.appearance.icons import painted_icon
         from feature_registry.application import registry
-        from ..notes import DOCUMENT_LABELS
+        from ..core.documents import DOCUMENT_LABELS
         from .library_icons import ActionArtwork
 
         for extension in ('rmdoc', 'md', 'canvas', 'bettercanvas', 'base', 'kanban'):
@@ -561,7 +562,7 @@ class NotesLibraryWindow(LibraryPanels, DocumentPresentation, qt.QMainWindow):
             return
         if self.progress.busy or self.locked or self.library is None or not self.library.supports('create'):
             return
-        from ..notes import DOCUMENT_LABELS
+        from ..core.documents import DOCUMENT_LABELS
         title = 'New folder' if folder else 'New ' + DOCUMENT_LABELS[extension]
         name, accepted = qt.QInputDialog.getText(self, title, 'Folder name' if folder else 'File name')
         if not accepted:

@@ -119,7 +119,7 @@ def _stat(path):
 def _plan(private_root, base, phone, *, old_copies):
     from ..collection_drive import _unlinked
     from features.rclone.transfers.mobile.records import CopyRecords
-    from features.notes_library.notes import LIBRARY_MARKER
+    from features.notes_library.core.discovery import LIBRARY_MARKER
     moves = {}
     legacy = _unlinked(base / old_copies)
     copies = _unlinked(base / COPIES)

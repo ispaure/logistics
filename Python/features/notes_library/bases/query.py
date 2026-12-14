@@ -29,7 +29,8 @@ from .config import (
     sort_keys,
 )
 from .expression import Evaluation, ExpressionError, Link, compile_expression, display, equal, instant
-from ..notes import MARKDOWN, MAX_NOTE, operation
+from ..core.documents import MARKDOWN, MAX_NOTE
+from services.documents.storage import document_operation
 
 PAGE = 40
 FILE_KEYS = (
@@ -253,7 +254,7 @@ class BaseSession:
         for index, old in enumerate(self.records):
             if old["path"] == path:
                 try:
-                    with operation(self.library.provider, cancelled):
+                    with document_operation(self.library.provider, cancelled):
                         entry = self.library.entry(path)
                 except (FileNotFoundError, NotADirectoryError):
                     return False

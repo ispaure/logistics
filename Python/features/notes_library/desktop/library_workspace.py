@@ -15,7 +15,7 @@ from commonUtils.ui import pyside as qt
 from commonUtils.ui.workspaces.scoped_tabs import ScopedTabBar
 from .notes_library import NotesLibraryWindow
 from .document import NotesDocumentPane
-from ..notes import GRAPH_ENTRY, entry_name
+from ..core.documents import GRAPH_ENTRY, entry_name
 
 
 class LibraryTabs(qt.QStackedWidget):

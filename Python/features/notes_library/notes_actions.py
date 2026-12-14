@@ -10,7 +10,7 @@ __email__ = "marcandre.voyer@gmail.com"
 __status__ = "Production"
 
 from feature_registry.contributions import UIAction
-from features.notes_library.notes import vault_root, local_library
+from features.notes_library.core.discovery import vault_root, local_library
 
 
 def sources(entry):

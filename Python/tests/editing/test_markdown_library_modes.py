@@ -19,7 +19,7 @@ from commonUtils.tests.qt_test_case import QtTestCase
 from commonUtils.ui import pyside as qt
 from commonUtils.runtime.resources.local import LocalFiles
 from commonUtils.ui.markdown.window import MarkdownWindow
-from features.notes_library.notes import NotesLibrary
+from features.notes_library.core.library import NotesLibrary
 from features.notes_library.desktop.notes_library import NotesLibraryWindow
 
 
@@ -29,7 +29,7 @@ class LibraryModeTests(QtTestCase):
 
     def test_windows_link_cache_detects_new_names_when_directory_times_do_not_change(self):
         from types import SimpleNamespace
-        from features.notes_library import notes
+        from features.notes_library.core import library as library_module
         with self.temporary_directory() as directory:
             root = Path(directory)
             (root / 'Vault/Topics').mkdir(parents=True)
@@ -39,7 +39,7 @@ class LibraryModeTests(QtTestCase):
             library = NotesLibrary(provider, 'Vault')
             stamp = SimpleNamespace(st_dev=1, st_ino=2, st_mtime_ns=3, st_ctime_ns=4)
             location = SimpleNamespace(stat=lambda: stamp)
-            with patch.object(notes, 'os', SimpleNamespace(name='nt')), \
+            with patch.object(library_module, 'os', SimpleNamespace(name='nt')), \
                     patch.object(provider, 'transfer_location', return_value=location), \
                     patch.object(provider, 'list', wraps=provider.list) as listing:
                 self.assertEqual(library.link('Vault/Home.md', 'Tech')[0], 'Vault/Topics/Tech.md')

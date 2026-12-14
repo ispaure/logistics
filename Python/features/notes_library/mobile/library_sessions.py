@@ -16,11 +16,11 @@ from services.mobile_prompts import choose as prompt_choose
 import asyncio
 from pathlib import PurePosixPath
 from uuid import uuid4
-from features.notes_library.notes import vault_root, local_library
+from features.notes_library.core.discovery import vault_root, local_library
 
 
 def find_note_library(provider, path):
-    from features.notes_library.notes import LIBRARY_MARKER
+    from features.notes_library.core.discovery import LIBRARY_MARKER
     from services.documents.storage import document_operation
     if not local_library(provider):
         return None

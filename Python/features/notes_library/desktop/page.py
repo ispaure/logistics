@@ -111,7 +111,7 @@ class NotesLibraryPage(DocumentsPage):
         if not ok or not name.strip():
             return None
         from services.documents.storage import local_document_provider
-        from features.notes_library.notes import create_library
+        from features.notes_library.core.discovery import create_library
         try:
             folder = create_library(local_document_provider(Path(location)), '', name)
         except (OSError, ValueError, PermissionError) as error:
@@ -139,7 +139,7 @@ class NotesLibraryPage(DocumentsPage):
 
     def open_library(self, factory, label, *, root='', remote=False):
         from .library_workspace import TabbedNotesLibrary
-        from features.notes_library.notes import local_library
+        from features.notes_library.core.discovery import local_library
         from feature_registry.application import registry
         if self.closing or not registry.is_feature_enabled('notes_library'):
             raise ValueError('Enable Notes Library to open a library.')

@@ -16,7 +16,8 @@ from commonUtils.ui import pyside as qt
 from features.notes_library.better_canvas.package import BOARD, MANIFEST, BoardArchive, new_board
 from features.notes_library.canvas.runtime import canvas_snapshot, validate_canvas
 from features.notes_library.canvas.json_canvas import canvas_index
-from features.notes_library.notes import NotesLibrary, document_kind
+from features.notes_library.core.library import NotesLibrary
+from features.notes_library.core.documents import document_kind
 
 TEST_STAGE = TestStage.REGRESSION
 
@@ -353,7 +354,7 @@ class BoardHostTests(QtTestCase):
             self.wait_until(lambda: not isValid(editor) or not editor.settling, timeout=5)
 
     def test_open_on_a_card_uses_a_new_tab_and_keeps_the_board(self):
-        from features.notes_library.notes import NotesLibrary
+        from features.notes_library.core.library import NotesLibrary
         from features.notes_library.desktop.library_workspace import TabbedNotesLibrary
         from shiboken6 import isValid
 
@@ -450,7 +451,7 @@ class BoardHostTests(QtTestCase):
 
 class StandaloneTests(QtTestCase):
     def test_standalone_root_prefers_marked_library_folder(self):
-        from features.notes_library.notes import standalone_root
+        from features.notes_library.core.discovery import standalone_root
         with self.temporary_directory() as directory:
             root = Path(directory)
             (root / "Vault/Trips").mkdir(parents=True)
@@ -461,7 +462,7 @@ class StandaloneTests(QtTestCase):
             self.assertEqual(standalone_root(provider, "Loose/Map.canvas"), "Loose")
 
     def test_new_document_data_and_creation_suffixes(self):
-        from features.notes_library.notes import new_document_data
+        from features.notes_library.core.documents import new_document_data
         from mobile.documents.pickers.destination_publication import DestinationRequest
         validate_canvas(new_document_data("bettercanvas"))
         validate_canvas(new_document_data("canvas"))
@@ -475,8 +476,8 @@ class StandaloneTests(QtTestCase):
 
     def test_window_edits_and_saves_a_board_outside_a_library(self):
         from commonUtils.runtime.resources.selection import ResourceChoice
-        from features.notes_library.notes import standalone_root
-        from features.notes_library.preparation import prepare_document
+        from features.notes_library.core.discovery import standalone_root
+        from features.notes_library.core.preparation import prepare_document
         from features.notes_library.desktop.standalone_document import StandaloneDocumentWindow
 
         self.app = qt.QApplication.instance() or qt.QApplication([])
@@ -663,8 +664,8 @@ class PaperAppearanceCardTests(QtTestCase):
     def test_pdf_cards_follow_the_pdf_paper_choice_live(self):
         from pypdf import PdfWriter
         from commonUtils.runtime.resources.selection import ResourceChoice
-        from features.notes_library.notes import standalone_root
-        from features.notes_library.preparation import prepare_document
+        from features.notes_library.core.discovery import standalone_root
+        from features.notes_library.core.preparation import prepare_document
         from features.notes_library.desktop.standalone_document import StandaloneDocumentWindow
         from ui_toolkit.qt.documents import paper_appearance as paper
 
@@ -958,8 +959,8 @@ class EmbeddedNotebookTests(QtTestCase):
         from commonUtils.runtime.resources.selection import ResourceChoice
         from features.notebooks.notebook import Notebook
         from features.notebooks.remarkable_export import save_rmdoc
-        from features.notes_library.notes import standalone_root
-        from features.notes_library.preparation import prepare_document
+        from features.notes_library.core.discovery import standalone_root
+        from features.notes_library.core.preparation import prepare_document
         from features.notes_library.desktop.standalone_document import StandaloneDocumentWindow
 
         self.app = qt.QApplication.instance() or qt.QApplication([])

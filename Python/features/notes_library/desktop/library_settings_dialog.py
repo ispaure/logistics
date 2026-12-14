@@ -14,7 +14,7 @@ from pathlib import Path
 from commonUtils.ui import pyside as qt
 from commonUtils.ui.settings.forms import settings_form
 from ui_toolkit.qt.prompts import show_error
-from ..library_settings import (
+from ..core.settings import (
     BESIDE_NOTE, DEFAULT_ATTACHMENT_FOLDER, LibrarySettings, clean_folder, read_settings, save_settings,
     vault_attachment_setting)
 

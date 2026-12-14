@@ -22,7 +22,8 @@ import unittest
 from features.notes_library.mobile.drawer_gestures import install_dismiss_swipe, clear_dismiss_swipes
 from commonUtils.testing.stages import TestStage
 from commonUtils.runtime.operations import OperationCancelled
-from features.notes_library.notes import NotesLibrary, vault_root
+from features.notes_library.core.library import NotesLibrary
+from features.notes_library.core.discovery import vault_root
 from features.notes_library.notes_links import connections
 from features.notes_library.mobile.library_sessions import open_vault
 from mobile_build.tests.support import notes as fixtures

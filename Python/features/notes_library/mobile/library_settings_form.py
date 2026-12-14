@@ -1,7 +1,7 @@
 """Library settings on mobile (the document menu's Library settings…).
 
 The same ``.noteslibrary/settings.json`` the desktop Library Settings dialog
-edits (see ``features.notes_library.library_settings``).
+edits (see ``features.notes_library.core.settings``).
 """
 
 # AUTHORSHIP INFORMATION
@@ -21,7 +21,7 @@ from toga.style import Pack
 from toga.style.pack import COLUMN
 
 from services.mobile_sizes import BUTTON_HEIGHT
-from ..library_settings import (
+from ..core.settings import (
     BESIDE_NOTE, DEFAULT_ATTACHMENT_FOLDER, LibrarySettings, read_settings, save_settings,
     vault_attachment_setting)
 

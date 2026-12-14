@@ -15,7 +15,7 @@ from toga.style.pack import CENTER, COLUMN, ROW
 from services.documents.mobile_views import retire_webview
 from commonUtils.ui.native.inline_html import set_inline_html
 from features.notes_library.file_preview import FilePreview
-from ..preparation import PreparedDocument
+from ..core.preparation import PreparedDocument
 from .preparation import read_prepared
 from features.images.validation import VIEWER_READ_LIMIT
 
