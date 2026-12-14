@@ -282,7 +282,7 @@ class NotesLibraryIntegrationTests(QtTestCase):
             with patch('features.rclone.executable.get_rclone_path', return_value=binary):
                 view = CryptBrowserView(fixture.item)
             view.show()
-            self.assertIsNone(view.notes_offer)
+            self.assertFalse(hasattr(view, 'notes_offer'))
             self.wait_until(lambda: view.file_browser.views.root is not None)
             view.close()
             # Seed the synthetic cloud crypt with the same vault marker and nested note.

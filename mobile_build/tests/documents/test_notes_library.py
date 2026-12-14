@@ -22,7 +22,6 @@ import shutil
 from unittest.mock import patch
 from mobile_build.tests.support import notes as fixtures
 from commonUtils.runtime.resources.local import LocalFiles
-from mobile.libraries.notes_actions import RemoteNotes, offer_notes
 from features.notes_library.core.library import NotesLibrary
 import toga
 from toga.style import Pack
@@ -1449,30 +1448,19 @@ class NotesLibraryTests(unittest.TestCase):
                     self.assertEqual(NotesLibrary(provider).link('Home.md', 'Next'), ('Nested/Next.md', ''))
                 client.request('mirror_sync', remote='Secret', path='', identity=client.connection_identity('Secret'),
                                local_path=str(provider.root.resolve()), run=uuid4().hex, push=True)
-                for kind, source, value in [('crypt', 'Local', 'Secret'), ('remote', 'Cloud', ('Secret', ''))]:
-                    with self.subTest(kind=kind):
-                        status = toga.Label('')
-                        button = toga.Button('Open as Notes Library')
-                        box = toga.Box(children=[status])
-                        self.app.show_view(box, destination='files', route='encrypted-notes-action')
-                        entry = dict(source=source, kind=kind, value=value, name='Secret')
-                        await offer_notes(self.app, entry, box, button, status)
-                        if kind == 'remote':
-                            self.assertNotIn(button, box.children)
-                            continue
-                        self.assertIn(button, box.children, status.text)
-                        await button.on_press()
-                        owner = self.app.notes_library_browser
-                        self.assertIsNotNone(owner)
-                        self.assertTrue(await owner.open_note('Home.md'), owner.notice.text)
-                        await owner.toggle_folder('Nested')
-                        self.assertTrue(await owner.open_note('Nested/Next.md'), owner.notice.text)
-                        owner.back_button.on_press()
-                        for _ in range(100):
-                            if owner.path == 'Home.md':
-                                break
-                            await asyncio.sleep(.01)
-                        self.assertEqual(owner.path, 'Home.md')
+                from features.notes_library.mobile.sessions import open_library_session
+                local = encrypted_storage(self.app.private_root, client, 'Secret', create=False)
+                owner = await open_library_session(self.app, local, '', title='Secret', rows=local.list(''))
+                self.assertIsNotNone(owner)
+                self.assertTrue(await owner.open_note('Home.md'), owner.notice.text)
+                await owner.toggle_folder('Nested')
+                self.assertTrue(await owner.open_note('Nested/Next.md'), owner.notice.text)
+                owner.back_button.on_press()
+                for _ in range(100):
+                    if owner.path == 'Home.md':
+                        break
+                    await asyncio.sleep(.01)
+                self.assertEqual(owner.path, 'Home.md')
                 remote_update = self.root / 'remote-update'
                 (remote_update / '.obsidian').mkdir(parents=True)
                 (remote_update / 'Home.md').write_text('# Pulled while open')
@@ -1540,47 +1528,6 @@ class NotesLibraryTests(unittest.TestCase):
             self.assertTrue(owner.page_search.closed)
             self.assertEqual(owner.page_search.query.value, '')
         self.run_async(exercise())
-
-    def test_remote_action_has_no_search_and_never_lists_unopened_children(self):
-        self.app.show_cloud(present=False)
-        async def exercise():
-            restore = getattr(self.app, 'cloud_restore_task', None)
-            if restore is not None:await restore
-            client = self.app.cloud_client = Client(self.vault)
-            status = toga.Label('');button = toga.Button('Open as Notes Library');box = toga.Box(children=[status], style=Pack())
-            self.app.show_view(box, destination='files', route='notes-action')
-            entry = dict(source='Remote', kind='remote', value=('remote', ''), name='Remote')
-            await offer_notes(self.app, entry, box, button, status)
-            self.assertNotIn(button, box.children)
-            self.assertEqual(client.calls, [])
-        self.run_async(exercise())
-
-    def test_missing_or_file_marker_does_not_offer_and_stale_probe_cannot_present(self):
-        self.app.show_cloud(present=False)
-        async def exercise():
-            restore = getattr(self.app, 'cloud_restore_task', None)
-            if restore is not None:await restore
-            client = self.app.cloud_client = Client(self.vault)
-            status = toga.Label('');button = toga.Button('Open as Notes Library');box = toga.Box(children=[status])
-            self.app.show_view(box, destination='files', route='notes-action')
-            entry = dict(source='Remote', kind='remote', value=('remote', ''), name='Remote')
-            with patch.object(client, 'entries', return_value=[dict(path='.obsidian', directory=False)]):
-                await offer_notes(self.app, entry, box, button, status)
-            self.assertNotIn(button, box.children)
-            original = client.entries
-            def stale(remote, path):
-                client.generation += 1
-                return original(remote, path)
-            with patch.object(client, 'entries', side_effect=stale):
-                await offer_notes(self.app, entry, box, button, status)
-            self.assertNotIn(button, box.children)
-        self.run_async(exercise())
-
-    def test_shared_bounds_and_links_are_enforced_for_remote(self):
-        client = Client(self.vault)
-        with self.assertRaisesRegex(ValueError, 'local copy'):
-            NotesLibrary(RemoteNotes(client, 'remote'))
-        self.assertEqual(client.calls, [])
 
     def test_expanded_private_html_is_refused_without_replacing_note(self):
         from features.notes_library.core.documents import MAX_PREVIEW_HTML

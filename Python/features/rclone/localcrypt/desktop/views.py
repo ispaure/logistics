@@ -123,7 +123,6 @@ class CryptBrowserView(qt.QMainWindow):
         from desktop.browser.location_context import install_browser_location
         install_browser_location(self.file_browser, self.provider)
         from feature_registry.application import registry
-        self.notes_offer = None
         self._private_view_guard.revoked.connect(self.file_browser.storage_location.refresh)
         self.workspace_controls = self.file_browser.workspace_controls
         from commonUtils.ui.file_browser.controls import navigation_button
@@ -423,15 +422,13 @@ class CryptBrowserView(qt.QMainWindow):
         self.closing = True
         self.open_operation.request_cancel()
         browser_busy = self.file_browser.stop() if self.file_browser else False
-        notes = getattr(self, 'notes_offer', None)
-        notes_ready = notes is None or notes.prepare_close()
         move_actions = getattr(self, 'move_actions', None)
         if move_actions is not None:
             move_actions.clear_private_cut()
         move_busy = move_actions is not None and move_actions.stop()
         browser_export = getattr(self, 'browser_export', None)
         export_busy = browser_export is not None and browser_export.stop()
-        ready = not (browser_busy or self.open_operation.busy or move_busy or export_busy) and notes_ready
+        ready = not (browser_busy or self.open_operation.busy or move_busy or export_busy)
         if ready and self.provider is not None:
             self._thumbnail_passwords.clear()
             self._release_provider()

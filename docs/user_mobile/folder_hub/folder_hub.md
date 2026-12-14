@@ -70,9 +70,9 @@ progress, completed transfers and interrupted downloads.
 
 ## Notes Library
 
-For a folder marked as a Notes Library, or a vault (see
-[the compatibility page](../../features/notes_library/obsidian_compat.md)), choose
-**… → Open as Notes Library**. Search filenames and note text in local
+Folders marked as a Notes Library, and vaults (see
+[the compatibility page](../../features/notes_library/obsidian_compat.md)), are
+listed under **Documents → Libraries**; open one there. Search filenames and note text in local
 or unlocked encrypted libraries. Use **Names only** to skip text search.
 See [Notes Library on mobile](../../features/notes_library/user_mobile/user_mobile.md)
 for supported files, editing and size limits.

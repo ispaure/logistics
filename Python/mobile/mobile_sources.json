@@ -176,7 +176,6 @@
     "platform/ios/clipboard.py",
     "platform/ios/media_picker.py",
     "app/navigation.py",
-    "libraries/notes_actions.py",
     "libraries/notes_discovery.py",
     "system/outbound_share.py",
     "reading/page_animation.py",
