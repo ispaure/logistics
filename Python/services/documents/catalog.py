@@ -147,7 +147,26 @@ class CredentialBuckets:
         atomic_write_bytes(path, data)
 
 
+def reference_identity(source, *, archive=False):
+    """Stable id of a saved document reference.
+
+    Favourites, desktop recents (``DocumentCatalog``) and mobile recents
+    (``mobile.hubs.recent_documents.RecentDocuments``) all key rows by this
+    id. An archive opened as a folder counts as its own document.
+    """
+    if archive:
+        source = dict(source, opener='archive')
+    return sha256(json.dumps(source, sort_keys=True).encode()).hexdigest()
+
+
 class DocumentCatalog(CredentialBuckets):
+    """Favourite documents, or with ``recent=True`` the desktop recent list.
+
+    Rows live in per-credential buckets under ``DocumentCatalog`` or
+    ``DocumentRecent``. Mobile recents keep their own session-aware store in
+    ``RecentDocuments``; both share ``reference_identity``.
+    """
+
     def __init__(self, root, *, recent=False, normalize=None):
         super().__init__(Path(root) / ('DocumentRecent' if recent else 'DocumentCatalog'), 'lists')
         self.errors = []
@@ -205,9 +224,7 @@ class DocumentCatalog(CredentialBuckets):
 
     @staticmethod
     def identity(source, opener=None):
-        if isinstance(opener, dict) and opener.get('kind') == 'archive':
-            source = dict(source, opener='archive')
-        return sha256(json.dumps(source, sort_keys=True).encode()).hexdigest()
+        return reference_identity(source, archive=isinstance(opener, dict) and opener.get('kind') == 'archive')
 
     def remember(self, source, title, opener, *, favourite=False, cipher=None):
         with _lock:

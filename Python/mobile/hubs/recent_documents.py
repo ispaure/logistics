@@ -13,8 +13,8 @@ import json
 from pathlib import Path, PurePosixPath
 from time import time_ns
 from commonUtils.persistence import atomic_write_json
+from services.documents.catalog import reference_identity
 from ..documents.workspace import Session, uuid, KINDS, PROVIDERS
-from hashlib import sha256
 
 MAX_RECENT = 20
 MAX_HISTORY_BYTES = 64 * 1024
@@ -22,6 +22,13 @@ REFERENCE_KINDS = KINDS | {'video', 'archive'}
 
 
 class RecentDocuments:
+    """Mobile recent documents: open sessions and file references, newest first.
+
+    Stored in ``recent-documents.json`` beside the workspace. Favourites and
+    desktop recents use ``services.documents.catalog.DocumentCatalog``; both
+    key file references by ``reference_identity``.
+    """
+
     def __init__(self, root, *, private_root=None, shared=None):
         self.private_root = root if private_root is None else private_root
         self.path = root / 'recent-documents.json'
@@ -258,9 +265,7 @@ class RecentDocuments:
 
     @staticmethod
     def reference_id(source, kind=None):
-        if kind == 'archive':
-            source = dict(source, opener='archive')
-        return sha256(json.dumps(source, sort_keys=True).encode()).hexdigest()
+        return reference_identity(source, archive=kind == 'archive')
 
     def remember_file(self, session, source, *, opener=None):
         if self.error or source is None or (self.shared is not None and source.get('type') != 'local'):

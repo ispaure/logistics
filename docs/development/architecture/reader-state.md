@@ -44,7 +44,9 @@ Clear Recent separately across credential caches and windows. Legacy unloaded
 reopen records may also retire; active readers and saved positions remain.
 
 `DocumentCatalog` retains favourites independently of desktop `DocumentRecent`
-(ten entries). Private rows require unlocked credential access. iOS resolves
+(ten entries). Mobile recents stay in `mobile/hubs/recent_documents.py:RecentDocuments`
+(`recent-documents.json`, sessions and file references). Both stores key file
+references by `services/documents/catalog.py:reference_identity`. Private rows require unlocked credential access. iOS resolves
 existing relocated Documents paths before deduplication and keeps the newest row.
 
 Run `python3 dev.py test desktop test_unified_progress_core.py` for publication,
