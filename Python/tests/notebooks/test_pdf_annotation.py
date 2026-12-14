@@ -79,9 +79,9 @@ class PDFAnnotationTests(QtTestCase):
             Notebook.new().copy_page(book, 0)
 
     def test_desktop_reader_overflow_dispatches_annotation_command(self):
-        from features.pdf.ui.reader import PDFWindow
+        from features.pdf.desktop.reader import PDFWindow
         provider = object()
-        with patch('features.pdf.ui.annotation.annotate_pdf') as annotate:
+        with patch('features.pdf.desktop.annotation.annotate_pdf') as annotate:
             window = PDFWindow('paper.pdf', pdf_bytes(), annotation_provider=provider, annotation_path='paper.pdf')
             self.addCleanup(window.close)
             action, = window.actions_menu.actions()
@@ -90,7 +90,7 @@ class PDFAnnotationTests(QtTestCase):
             annotate.assert_called_once_with(provider, 'paper.pdf', window)
 
     def test_desktop_browser_offers_single_pdf_action(self):
-        from features.pdf.ui.annotation import annotation_actions
+        from features.pdf.desktop.annotation import annotation_actions
         with TemporaryDirectory() as directory:
             path = Path(directory) / 'paper.pdf'
             path.write_bytes(pdf_bytes())

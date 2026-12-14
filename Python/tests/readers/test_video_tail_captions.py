@@ -30,8 +30,8 @@ TEST_STAGE = TestStage.EXTENDED
 class TailCaptionTests(QtTestCase):
     @stage(TestStage.REGRESSION)
     def test_unknown_tail_end_times_out_without_claiming_completion(self):
-        from features.video.ui.backend import SEEK_TIMEOUT
-        from features.video.ui.vlc_backend import OutputObservation, VLCPlayer
+        from features.video.desktop.backend import SEEK_TIMEOUT
+        from features.video.desktop.vlc_backend import OutputObservation, VLCPlayer
         owner = qt.QWidget()
         self.addCleanup(owner.deleteLater)
         owner.content = NS(media_bounds=None)
@@ -49,9 +49,9 @@ class TailCaptionTests(QtTestCase):
         statuses = []
         player.mediaStatusChanged.connect(statuses.append)
         player.stats.played_abuffers += 1
-        with patch('features.video.ui.vlc_backend.monotonic', return_value=SEEK_TIMEOUT + 1):
+        with patch('features.video.desktop.vlc_backend.monotonic', return_value=SEEK_TIMEOUT + 1):
             self.assertFalse(player.observe_output(10000), 'Delivered audio still proves live output')
-        with patch('features.video.ui.vlc_backend.monotonic', return_value=SEEK_TIMEOUT * 2 + 2):
+        with patch('features.video.desktop.vlc_backend.monotonic', return_value=SEEK_TIMEOUT * 2 + 2):
             self.assertTrue(player.observe_output(10000))
         self.assertEqual(player.playbackState(), player.PlaybackState.PausedState)
         self.assertEqual(player.error(), player.Error.ResourceError)
@@ -59,7 +59,7 @@ class TailCaptionTests(QtTestCase):
 
     @stage(TestStage.REGRESSION)
     def test_explicit_seek_after_completion_overrides_replay_at_zero(self):
-        from features.video.ui.vlc_backend import VLCPlayer
+        from features.video.desktop.vlc_backend import VLCPlayer
         player = NS(retired=False, _completed=True, _external_route=False,
                     in_audio_tail=lambda target: False, reopen_at=Mock(), seek_at=Mock())
         VLCPlayer.setPosition(player, 4500)
@@ -68,7 +68,7 @@ class TailCaptionTests(QtTestCase):
 
     @skipUnless(shutil.which('ffmpeg'), 'FFmpeg synthetic fixture generator required')
     def test_vlc_audio_tail_pause_and_normal_video_caption_restoration(self):
-        from features.video.ui.player import VideoWindow
+        from features.video.desktop.player import VideoWindow
         from logistics_build.build_retention import scratch
         from tests.readers.decoder_fixtures import headless_vlc_playback
 

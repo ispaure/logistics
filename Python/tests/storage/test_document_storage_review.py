@@ -83,7 +83,7 @@ class StorageTransitionTests(QtTestCase):
         from features.notebooks.editor import Editor
         from features.notebooks.notebook import Notebook, MAX_ARCHIVE
         from features.notebooks.storage import NotebookDocument
-        from features.notebooks.ui.workspace import NotebookWorkspace, NotebookWindow
+        from features.notebooks.desktop.workspace import NotebookWorkspace, NotebookWindow
         from services.documents.storage import DocumentResource
         with TemporaryDirectory() as directory:
             provider = LocalFiles(directory)
@@ -152,7 +152,7 @@ class StorageTransitionTests(QtTestCase):
                 window.close()
 
     def test_invalid_notebook_open_releases_resource_and_failed_window(self):
-        from features.notebooks.ui.workspace import open_workspace, _windows
+        from features.notebooks.desktop.workspace import open_workspace, _windows
         before = list(_windows)
         resource = Mock()
         resource.read.return_value = b'Invalid notebook archive'

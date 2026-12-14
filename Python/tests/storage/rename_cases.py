@@ -30,8 +30,8 @@ class RenameCase(QtTestCase):
     def exercise_renames(self, root, *, fixture=None, notes=False):
         root = root.resolve()
         from desktop.browser.file_browser import BrowserView
-        from features.notes_library.ui.notes_library import NotesLibraryWindow
-        from features.rclone.localcrypt.ui.views import CryptBrowserView
+        from features.notes_library.desktop.notes_library import NotesLibraryWindow
+        from features.rclone.localcrypt.desktop.views import CryptBrowserView
         from features.rclone.localcrypt.backend import CryptResources
         provider = fixture.provider if fixture else LocalFiles(root)
         provider.mkdir('Folder Ω')

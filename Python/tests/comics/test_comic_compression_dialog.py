@@ -18,7 +18,7 @@ from pathlib import Path
 from commonUtils.tests.qt_test_case import QtTestCase
 from unittest.mock import patch
 from commonUtils.ui import pyside as qt
-from features.comics.ui.dialogs import CompressCbzDialog
+from features.comics.desktop.dialogs import CompressCbzDialog
 from features.comics.compression_stats import CompressionStats
 
 
@@ -56,7 +56,7 @@ class CompressionDialogTests(QtTestCase):
     def test_validation_and_partial_failure_keep_dialog_open(self):
         dialog = CompressCbzDialog(targets=[self.root])
         dialog.always_keep.setChecked(True)
-        with patch('features.comics.ui.dialogs.ui.display_msg_box_ok') as message, patch(
+        with patch('features.comics.desktop.dialogs.ui.display_msg_box_ok') as message, patch(
                 'features.comics.cbz.compress_selected_cbz') as compress:
             dialog._execute()
             message.assert_called_once()
@@ -65,7 +65,7 @@ class CompressionDialogTests(QtTestCase):
         stats = CompressionStats()
         stats.error_during_compression = 1
         with patch.object(dialog, '_confirm', return_value=True), patch(
-                'features.comics.ui.dialogs.ui.display_msg_box_ok') as message, patch(
+                'features.comics.desktop.dialogs.ui.display_msg_box_ok') as message, patch(
                 'features.comics.cbz.compress_selected_cbz', return_value=stats):
             dialog._execute()
             self.wait(dialog)

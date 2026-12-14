@@ -21,7 +21,7 @@ from features.notebooks.canvas import editor_html
 from features.notebooks.notebook import Notebook
 from features.notebooks.editor import Editor
 from features.notebooks.mobile.surface import mobile_editor_html
-from features.notebooks.ui.workspace import QWebEngineView
+from features.notebooks.desktop.workspace import QWebEngineView
 
 
 CHECKS = r'''

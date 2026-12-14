@@ -169,7 +169,7 @@ class CredentialRevocationTests(QtTestCase):
 
     def test_gui_transfer_retains_the_callers_access_guard_until_completion(self):
         from commonUtils.ui.tasks.process_progress import open_process
-        from features.rclone.transfers.ui.progress import watch_transfer
+        from features.rclone.transfers.desktop.progress import watch_transfer
         active = [True]
         with TemporaryDirectory() as directory:
             ready = Path(directory) / 'ready'

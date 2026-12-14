@@ -319,7 +319,7 @@ if typing.TYPE_CHECKING:
             local_manifest = mobile_tools.stage(repo, base / 'dirty-native-local', allow_dirty=True)
             self.assertTrue(local_manifest['commonUtils_dirty'])
             self.assertNotEqual(manifest['source_sha256'], local_manifest['source_sha256'])
-            self.assertFalse((payload / 'features/books/ui/reader.py').exists())
+            self.assertFalse((payload / 'features/books/desktop/reader.py').exists())
             (app / 'documents.py').write_text('# uncommitted change')
             with self.assertRaises(ValueError):
                 mobile_tools.stage(repo, base / 'dirty')
@@ -339,7 +339,7 @@ if typing.TYPE_CHECKING:
             target.write_text(json.dumps(dict(schema=1, modules=['epub.py'])))
             _, sources = mobile_tools.load_source_modules(repo)
             self.assertIn('features/books/epub.py', sources)
-            self.assertNotIn('features/books/ui/reader.py', sources)
+            self.assertNotIn('features/books/desktop/reader.py', sources)
 
     def test_service_dependencies_are_checked_as_well_as_feature_adapters(self):
         selected = tuple(name for name in mobile_tools.DOCUMENT_MODULES

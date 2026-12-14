@@ -44,7 +44,7 @@ class NotebookDesktopTests(unittest.TestCase):
             create.assert_called_once_with(None)
 
     def test_retired_canvas_cannot_edit_replacement_notebook_or_library(self):
-        from features.notebooks.ui.workspace import NotebookWorkspace
+        from features.notebooks.desktop.workspace import NotebookWorkspace
         old, current = object(), object()
         owner = NS(web=NS(page=lambda: current), perform=Mock())
         NotebookWorkspace.deliver(owner, old, dict(op='delete-page'))
@@ -58,7 +58,7 @@ class NotebookDesktopTests(unittest.TestCase):
 
     def test_save_completion_from_retired_canvas_closes_result_without_retargeting(self):
         from features.notebooks.bridge import Bridge
-        from features.notebooks.ui.workspace import NotebookWorkspace
+        from features.notebooks.desktop.workspace import NotebookWorkspace
         old = Bridge()
         old.retire()
         current = Bridge()
@@ -77,9 +77,9 @@ class NotebookDesktopTests(unittest.TestCase):
         from features.notebooks.editor import Editor
         from features.notebooks.notebook import Notebook
         window = Mock()
-        with patch('features.notebooks.ui.workspace.open_workspace', return_value=window) as open_workspace, \
+        with patch('features.notebooks.desktop.workspace.open_workspace', return_value=window) as open_workspace, \
                 patch('ui_toolkit.qt.documents.opening.editors.choose_editor_resource') as choose, \
-                patch('features.notebooks.ui.setup.choose_new_notebook', return_value=Notebook.new()):
+                patch('features.notebooks.desktop.setup.choose_new_notebook', return_value=Notebook.new()):
             self.assertIs(declaration.new_document(), window)
         choose.assert_not_called()
         document = open_workspace.call_args.kwargs['document']
@@ -95,7 +95,7 @@ class NotebookDesktopTests(unittest.TestCase):
         from features.notebooks.notebook import Notebook
         from features.notebooks.storage import NotebookDocument
         from features.notebooks.editor import Editor
-        from features.notebooks.ui.workspace import NotebookWorkspace, NotebookWindow
+        from features.notebooks.desktop.workspace import NotebookWorkspace, NotebookWindow
         from commonUtils.ui import pyside as qt
         document = NotebookDocument(Notebook.new())
         editor = Editor(document.book, document.checkpoint)
@@ -124,7 +124,7 @@ class NotebookDesktopTests(unittest.TestCase):
         from features.notebooks.notebook import Notebook, MAX_ARCHIVE
         from features.notebooks.recovery import Repository
         from features.notebooks.storage import NotebookDocument
-        from features.notebooks.ui.workspace import NotebookWindow
+        from features.notebooks.desktop.workspace import NotebookWindow
         from services.documents.storage import local_document_resource
 
         for conflict in (False, True):
@@ -170,7 +170,7 @@ class NotebookDesktopTests(unittest.TestCase):
     def test_untouched_new_draft_closes_without_save_prompt(self):
         from features.notebooks.notebook import Notebook
         from features.notebooks.storage import NotebookDocument
-        from features.notebooks.ui.workspace import NotebookWindow
+        from features.notebooks.desktop.workspace import NotebookWindow
         from commonUtils.ui import pyside as qt
         panel = NS(document=NotebookDocument(Notebook.new()), busy=False, dispose=Mock())
         event = Mock()
@@ -181,7 +181,7 @@ class NotebookDesktopTests(unittest.TestCase):
         event.accept.assert_called_once()
 
     def test_unconfirmed_library_checkpoint_blocks_close_and_navigation(self):
-        from features.notebooks.ui.workspace import NotebookWorkspace, NotebookWindow
+        from features.notebooks.desktop.workspace import NotebookWorkspace, NotebookWindow
         from commonUtils.ui import pyside as qt
         panel = NS(document=None, editor=NS(checkpoint_unconfirmed=True), busy=False, dispose=Mock())
         event = Mock()
@@ -203,7 +203,7 @@ class NotebookMenuTests(unittest.TestCase):
 
     def owner(self, *, index=0, count=1, undo=False):
         from commonUtils.ui import pyside as qt
-        from features.notebooks.ui.menus import NotebookMenus
+        from features.notebooks.desktop.menus import NotebookMenus
         window = qt.QMainWindow()
         panel = qt.QWidget()
         panel.editor = NS(index=index)
@@ -227,7 +227,7 @@ class NotebookMenuTests(unittest.TestCase):
         from features.notebooks.images import add_picture
         from features.notebooks.notebook import Notebook
         from features.notebooks.storage import NotebookDocument
-        from features.notebooks.ui.workspace import NotebookWorkspace
+        from features.notebooks.desktop.workspace import NotebookWorkspace
         from Python.tests.notebooks.image_fixtures import png_source
         from Python.tests.notebooks.webengine_driver import javascript, wait_until
 
@@ -264,7 +264,7 @@ class NotebookMenuTests(unittest.TestCase):
         from commonUtils.ui import pyside as qt
         from features.notebooks.notebook import Notebook
         from features.notebooks.storage import NotebookDocument
-        from features.notebooks.ui.workspace import NotebookWorkspace
+        from features.notebooks.desktop.workspace import NotebookWorkspace
         from tempfile import TemporaryDirectory
         app = qt.QApplication.instance()
         original = app.palette()
@@ -351,7 +351,7 @@ class NotebookAcknowledgementTests(unittest.TestCase):
         from features.notebooks.protocol import document_state
         from features.notebooks.recovery import Repository
         from features.notebooks.storage import NotebookDocument
-        from features.notebooks.ui.workspace import NotebookWorkspace
+        from features.notebooks.desktop.workspace import NotebookWorkspace
 
         with TemporaryDirectory() as directory, patch('features.notebooks.notebook.time.time', return_value=1234567890):
             original = Notebook.new('Imported notebook')
@@ -407,7 +407,7 @@ class NotebookAcknowledgementTests(unittest.TestCase):
             self.assertEqual(book.metadata['opaque'], original.metadata['opaque'])
 
     def test_save_and_export_keep_worker_busy_ownership_until_completion(self):
-        from features.notebooks.ui.workspace import NotebookWorkspace
+        from features.notebooks.desktop.workspace import NotebookWorkspace
         for op in ('save', 'save-as', 'export'):
             with self.subTest(op=op):
                 owner = NS(busy=False, web=Mock(), state=Mock())
@@ -434,7 +434,7 @@ class NotebookAcknowledgementTests(unittest.TestCase):
         from features.notebooks.bridge import Bridge
         from features.notebooks.notebook import Notebook
         from features.notebooks.editor import Editor
-        from features.notebooks.ui.workspace import NotebookWorkspace
+        from features.notebooks.desktop.workspace import NotebookWorkspace
         editor = Editor(Notebook.new())
         bridge = Bridge()
         owner = NS(busy=True, editor=editor, document=None, document_window=None, web=Mock(), progress=None,
@@ -457,7 +457,7 @@ class NotebookAcknowledgementTests(unittest.TestCase):
     def test_stroke_delta_avoids_full_state_but_failure_resynchronizes(self):
         from features.notebooks.notebook import Notebook
         from features.notebooks.editor import Editor
-        from features.notebooks.ui.workspace import NotebookWorkspace
+        from features.notebooks.desktop.workspace import NotebookWorkspace
         editor = Editor(Notebook.new())
         owner = NS(busy=False, editor=editor, document_window=None, web=Mock(), progress=None,
                    state=Mock(side_effect=editor.state), acknowledge_stroke=Mock())

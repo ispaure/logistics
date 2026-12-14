@@ -221,7 +221,7 @@ class WindowTests(ComicFixture, QtTestCase):
 
     def test_apply_ok_cancel_and_close_do_not_ask_for_confirmation(self):
         from commonUtils.ui import pyside as qt
-        from features.comics.ui.metadata_editor import MetadataEditor
+        from features.comics.desktop.metadata_editor import MetadataEditor
         self.archive()
         editor = MetadataEditor(self.path)
         editor.show()
@@ -282,7 +282,7 @@ class WindowTests(ComicFixture, QtTestCase):
 
     def test_cancel_apply_navigation_and_ok(self):
         from commonUtils.ui import pyside as qt
-        from features.comics.ui.metadata_editor import MetadataEditor
+        from features.comics.desktop.metadata_editor import MetadataEditor
         app = self.app
         self.archive()
         second = self.path.with_name('second.cbz')
@@ -314,8 +314,8 @@ class WindowTests(ComicFixture, QtTestCase):
         app.processEvents()
 
     def test_combo_mapping_unknown_values_and_hidden_fields(self):
-        from features.comics.ui.metadata_widgets import editor_value
-        from features.comics.ui.metadata_editor import MetadataEditor
+        from features.comics.desktop.metadata_widgets import editor_value
+        from features.comics.desktop.metadata_editor import MetadataEditor
         app = self.app
         xml = ('<ComicInfo><LanguageISO>zh-Hant</LanguageISO><Manga>legacy</Manga>'
                '<Summary>a&#13;b\u2028c</Summary><GTIN>123456</GTIN>'
@@ -347,7 +347,7 @@ class WindowTests(ComicFixture, QtTestCase):
 
     def test_failed_ok_save_keeps_dialog_and_edits(self):
         from commonUtils.ui import pyside as qt
-        from features.comics.ui.metadata_editor import MetadataEditor
+        from features.comics.desktop.metadata_editor import MetadataEditor
         app = self.app
         self.archive()
         before = self.path.read_bytes()
@@ -370,11 +370,11 @@ class WindowTests(ComicFixture, QtTestCase):
         app.processEvents()
 
     def test_numeric_controls_reject_text_and_preserve_missing_and_legacy_values(self):
-        from features.comics.ui.metadata_widgets import editor_value
+        from features.comics.desktop.metadata_widgets import editor_value
         from commonUtils.ui import pyside as qt
         from PySide6.QtTest import QTest
-        from features.comics.ui.metadata_editor import MetadataEditor
-        from features.comics.ui.metadata_widgets import OptionalIntegerSpinBox, IssueNumberSpinBox
+        from features.comics.desktop.metadata_editor import MetadataEditor
+        from features.comics.desktop.metadata_widgets import OptionalIntegerSpinBox, IssueNumberSpinBox
         app = self.app
         self.archive(b'<ComicInfo><Volume>-1</Volume><Month>legacy</Month><Number>1A</Number></ComicInfo>')
         editor = MetadataEditor(self.path)
@@ -423,8 +423,8 @@ class WindowTests(ComicFixture, QtTestCase):
 
 
     def test_bulk_mixed_shared_and_reverted_fields_apply_only_explicit_changes(self):
-        from features.comics.ui.metadata_editor import MetadataEditor
-        from features.comics.ui.metadata_widgets import editor_value
+        from features.comics.desktop.metadata_editor import MetadataEditor
+        from features.comics.desktop.metadata_widgets import editor_value
         self.archive(b'<ComicInfo><Writer>Shared</Writer><Series>First</Series><Count>2</Count><GTIN>one</GTIN></ComicInfo>')
         second = self.path.with_name('second.cbz')
         with zipfile.ZipFile(second, 'w') as archive:
@@ -464,7 +464,7 @@ class WindowTests(ComicFixture, QtTestCase):
     def test_bulk_apply_persists_every_editable_field_from_user_input(self):
         from commonUtils.ui import pyside as qt
         from PySide6.QtTest import QTest
-        from features.comics.ui.metadata_editor import MetadataEditor
+        from features.comics.desktop.metadata_editor import MetadataEditor
         self.archive()
         second = self.path.with_name('second.cbz')
         second.write_bytes(self.path.read_bytes())
@@ -507,7 +507,7 @@ class WindowTests(ComicFixture, QtTestCase):
 
     def test_explicit_clear_mixed_field_and_cancel_discard_pending_changes(self):
         from commonUtils.ui import pyside as qt
-        from features.comics.ui.metadata_editor import MetadataEditor
+        from features.comics.desktop.metadata_editor import MetadataEditor
         self.archive(b'<ComicInfo><Writer>First</Writer></ComicInfo>')
         second = self.path.with_name('second.cbz')
         with zipfile.ZipFile(second, 'w') as archive:
@@ -529,7 +529,7 @@ class WindowTests(ComicFixture, QtTestCase):
 
     def test_field_markers_revert_and_mixed_colors_follow_light_and_dark_palettes(self):
         from commonUtils.ui import pyside as qt
-        from features.comics.ui.metadata_form import MetadataForm
+        from features.comics.desktop.metadata_form import MetadataForm
         for dark in (False, True):
             original = self.app.palette()
             palette = qt.QPalette(original)
@@ -584,7 +584,7 @@ class WindowTests(ComicFixture, QtTestCase):
 
     def test_partial_save_rebases_revert_and_retains_failure_feedback(self):
         from commonUtils.ui import pyside as qt
-        from features.comics.ui.metadata_editor import MetadataEditor
+        from features.comics.desktop.metadata_editor import MetadataEditor
         self.archive()
         second = self.path.with_name('second.cbz')
         second.write_bytes(self.path.read_bytes())

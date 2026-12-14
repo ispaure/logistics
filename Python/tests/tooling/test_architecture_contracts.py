@@ -139,7 +139,7 @@ class ArchitectureTests(unittest.TestCase):
             for path, source, message in (
                     ('ui_toolkit/qt/shell.py', "FACTORY = 'desktop.dialogs:prompt'\n",
                      'toolkit-to-shell-or-feature dependency: Python/ui_toolkit/qt/shell.py -> desktop.dialogs'),
-                    ('ui_toolkit/qt/feature.py', 'def open():\n    from features.pdf.ui import reader\n',
+                    ('ui_toolkit/qt/feature.py', 'def open():\n    from features.pdf.desktop import reader\n',
                      'toolkit-to-shell-or-feature dependency: Python/ui_toolkit/qt/feature.py -> features.pdf'),
                     ('services/upward.py', 'def ask():\n    from ui_toolkit.qt import prompts\n',
                      'services-to-toolkit dependency: Python/services/upward.py -> ui_toolkit.qt.prompts')):
@@ -193,7 +193,7 @@ class ArchitectureTests(unittest.TestCase):
                       'portable_modules': ['features.books.data']}
             (root / 'Scripts/architecture.json').write_text(json.dumps(policy))
             for factory in ('commonUtils.ui.native.forms:FittedLabel', 'PySide6.QtWidgets:QWidget',
-                            'toga', 'features.books.ui.panel:Reader', 'services.documents.ui.dialogs:Picker',
+                            'toga', 'features.books.desktop.panel:Reader', 'services.documents.ui.dialogs:Picker',
                             'ui_toolkit.qt.prompts:show_error'):
                 with self.subTest(factory=factory):
                     (folder / 'data.py').write_text(f'FACTORY = {factory!r}\n')

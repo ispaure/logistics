@@ -20,7 +20,7 @@ from commonUtils.integrations.wrappers import piexifWrapper
 from commonUtils.testing.stages import TestStage
 from commonUtils.tests.qt_test_case import QtTestCase
 from features.images import actions
-from features.images.ui.dialogs import ExifCommentsDialog, ImageCompressDialog
+from features.images.desktop.dialogs import ExifCommentsDialog, ImageCompressDialog
 
 TEST_STAGE = TestStage.REGRESSION
 
@@ -108,7 +108,7 @@ class ImageFolderDialogTests(QtTestCase):
                     dialog.always_keep.setChecked(True)
                 else:
                     dialog.quality_color.setText('0')
-                with patch('features.images.ui.dialogs.ui.display_msg_box_ok') as feedback, \
+                with patch('features.images.desktop.dialogs.ui.display_msg_box_ok') as feedback, \
                         patch.object(dialog, '_confirm') as confirm, \
                         patch.object(dialog, '_run_background') as background, \
                         patch.object(actions, 'compress_folders') as compress:

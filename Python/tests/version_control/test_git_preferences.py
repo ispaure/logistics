@@ -122,7 +122,7 @@ class PreferenceUITests(QtTestCase):
     open = GitUIFixture.open
     commit_fixture = GitUIFixture.commit_fixture
     def settings_panel(self):
-        from features.git.ui.application_settings import GitPreferencesPanel
+        from features.git.desktop.application_settings import GitPreferencesPanel
         panel = GitPreferencesPanel(preferences_path=self.page.preferences.path)
         self.addCleanup(panel.deleteLater)
         self.wait_panel(panel)

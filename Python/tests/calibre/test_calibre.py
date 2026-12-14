@@ -296,7 +296,7 @@ class CalibreLaunchTests(unittest.TestCase):
 
 class CalibreDialogFailureTests(QtTestCase):
     def test_confirmed_export_failure_requires_a_fresh_review(self):
-        from features.calibre.ui import export_dialog
+        from features.calibre.desktop import export_dialog
 
         root = Path(self.temporary_directory().name).resolve()
         library_path = root / 'Library'
@@ -337,7 +337,7 @@ class CalibreDialogFailureTests(QtTestCase):
         self.assertEqual(dialog.action_button.text(), 'Apply reviewed export')
 
     def test_management_dialog_reports_export_failure(self):
-        from features.calibre.ui.manage_dialog import CalibreManageDialog
+        from features.calibre.desktop.manage_dialog import CalibreManageDialog
         from commonUtils.ui import pyside as qt
         from services.folders.managed_folders import LocalFolder
         from features.calibre import actions
@@ -346,7 +346,7 @@ class CalibreDialogFailureTests(QtTestCase):
         with patch.object(actions, 'get_libraries', return_value=[book_library]):
             dialog = CalibreManageDialog(LocalFolder('/local/Books'))
         self.addCleanup(dialog.deleteLater)
-        with patch('features.calibre.ui.manage_dialog.ui.display_msg_box_ok_cancel', return_value=True), patch.object(actions, 'echo_epubs_to_boox_sd', side_effect=OSError('device disconnected')), patch('features.calibre.ui.manage_dialog.ui.display_msg_box_ok') as message:
+        with patch('features.calibre.desktop.manage_dialog.ui.display_msg_box_ok_cancel', return_value=True), patch.object(actions, 'echo_epubs_to_boox_sd', side_effect=OSError('device disconnected')), patch('features.calibre.desktop.manage_dialog.ui.display_msg_box_ok') as message:
             dialog._echo_to_boox()
         message.assert_called_once_with('Calibre Export Failed', 'device disconnected')
         app.processEvents()

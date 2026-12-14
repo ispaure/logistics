@@ -18,8 +18,8 @@ from unittest.mock import patch
 from commonUtils.ui import pyside as qt
 from logistics_build.build_retention import scratch
 from features.notebooks.notebook import Notebook
-from features.notebooks.ui.workspace import NotebookWindow
-from features.pdf.ui.reader import open_pdf
+from features.notebooks.desktop.workspace import NotebookWindow
+from features.pdf.desktop.reader import open_pdf
 from Python.tests.readers.test_pdf_reader import pdf_bytes
 from Python.tests.notebooks.notebook_desktop_stress_probe import Probe
 

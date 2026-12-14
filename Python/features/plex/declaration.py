@@ -58,7 +58,7 @@ def _get_folder_actions(entry: FolderEntry) -> list[UIAction]:
     ]
 
 def _open_manage_pms(data=None, parent=None):
-    from features.plex.ui.manage_pms_dialog import PlexManagePMSDialog
+    from features.plex.desktop.manage_pms_dialog import PlexManagePMSDialog
 
     dialog = PlexManagePMSDialog(data, parent=parent)
     return dialog.exec()

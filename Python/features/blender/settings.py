@@ -122,7 +122,7 @@ class BlenderSettings(qt.QWidget):
         self.library = None
         self._close_pending = False
         if scope == 'personal':
-            from .ui.page import BlenderPage
+            from .desktop.page import BlenderPage
             self.presets = BlenderPage(self, manager=manager, settings_mode=True)
             self.presets.idle.connect(self._resume_close)
             self.tabs.insertTab(0, self.presets, 'Presets')

@@ -11,7 +11,7 @@ from commonUtils.tests.qt_test_case import QtTestCase
 from commonUtils.ui import pyside as qt
 from features.notes_library.canvas.json_canvas import CanvasSource, canvas_file, canvas_index
 from features.notes_library.notes import NotesLibrary, document_kind
-from features.notes_library.ui.library_workspace import TabbedNotesLibrary
+from features.notes_library.desktop.library_workspace import TabbedNotesLibrary
 
 TEST_STAGE = TestStage.REGRESSION
 
@@ -201,7 +201,7 @@ class CanvasHostTests(QtTestCase):
     def test_localcrypt_save_and_lock_retire_an_unsaved_canvas(self):
         from io import BytesIO
         from shiboken6 import isValid
-        from features.notes_library.ui.notes_library import NotesLibraryWindow
+        from features.notes_library.desktop.notes_library import NotesLibraryWindow
         from features.rclone import executable, session
         from features.rclone.localcrypt.backend import CryptResources
         from tests.local_crypt_fixture import crypt_fixture

@@ -41,7 +41,7 @@ class LocalCryptFolder:
         self.name = item.remote
 
     def open(self):
-        from features.rclone.localcrypt.ui.views import open_browser
+        from features.rclone.localcrypt.desktop.views import open_browser
         return open_browser(self.connection)
 
 

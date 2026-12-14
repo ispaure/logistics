@@ -18,8 +18,8 @@ from commonUtils.tests.qt_test_case import QtTestCase
 from commonUtils.ui import pyside as qt
 from commonUtils.ui.readers.read_aloud import ReadAloud
 from desktop.shell.speech_outputs import monitor_private_speech
-from features.lm.ui.answer_speech import AnswerSpeech
-from features.video.ui.lifecycle import DesktopLifecycle
+from features.lm.desktop.answer_speech import AnswerSpeech
+from features.video.desktop.lifecycle import DesktopLifecycle
 from ui_toolkit.qt.documents.protection.private_views import protect_private_view
 
 TEST_STAGE = TestStage.REGRESSION

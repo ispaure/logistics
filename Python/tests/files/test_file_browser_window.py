@@ -799,7 +799,7 @@ class BrowserWindowTests(QtTestCase):
             time.sleep(.01)
         self.assertEqual(editor.editors['Writer'].text(), 'Old')
         editor.reject()
-        with patch('features.comics.ui.dialogs.CompressCbzDialog') as dialog:
+        with patch('features.comics.desktop.dialogs.CompressCbzDialog') as dialog:
             next(action for action in menu.actions() if action.text() == 'Compress Comics…').trigger()
             self.assertEqual(dialog.call_args.kwargs['targets'], (self.path,))
         self.wait(window)
@@ -852,8 +852,8 @@ class BrowserWindowTests(QtTestCase):
         def load(path):
             release.wait(5)
             return object()
-        with patch('features.comics.ui.browser_services.ComicPages', side_effect=load), patch(
-                'features.comics.ui.browser_services.open_reader'):
+        with patch('features.comics.desktop.browser_services.ComicPages', side_effect=load), patch(
+                'features.comics.desktop.browser_services.open_reader'):
             controller._read(self.path)
             window.close()
             self.assertTrue(isValid(window))

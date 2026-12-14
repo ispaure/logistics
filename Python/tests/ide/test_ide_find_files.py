@@ -26,7 +26,7 @@ class FindFilesTests(QtTestCase):
         super().setUp()
         self.app = qt.QApplication.instance() or qt.QApplication([])
         from features.ide.projects import Project
-        from features.ide.ui.workspace import ProjectWorkspace
+        from features.ide.desktop.workspace import ProjectWorkspace
         self.directory = self.temporary_directory()
         self.root = Path(self.directory.name).resolve()
         self.path = self.root / 'file.py'
@@ -65,7 +65,7 @@ class FindFilesTests(QtTestCase):
         self.workspace.current.document().setModified(False)
 
     def test_search_worker_start_failure_is_visible_and_retryable(self):
-        from features.ide.ui import find_files
+        from features.ide.desktop import find_files
         self.workspace.find_project()
         dialog = self.workspace.project_find
         for error in (OSError('synthetic startup failure'), RuntimeError()):
@@ -101,7 +101,7 @@ class FindFilesTests(QtTestCase):
 
         self.workspace.find_project()
         dialog = self.workspace.project_find
-        with patch('features.ide.ui.find_files.search_files', side_effect=search):
+        with patch('features.ide.desktop.find_files.search_files', side_effect=search):
             try:
                 dialog.query.setText('old')
                 self.wait_until(lambda: published.is_set() and dialog.open_button.isEnabled())
@@ -195,7 +195,7 @@ class FindFilesTests(QtTestCase):
         self.assertEqual(result.hits, ())
 
     def test_preview_worker_start_failure_is_visible_and_retryable(self):
-        from features.ide.ui import find_files
+        from features.ide.desktop import find_files
         self.workspace.find_project()
         dialog = self.workspace.project_find
         dialog.debounce.stop()
@@ -215,7 +215,7 @@ class FindFilesTests(QtTestCase):
                 self.assertEqual(dialog.preview.toPlainText(), 'old\n')
 
     def test_superseded_preview_cannot_replace_the_selected_file(self):
-        from features.ide.ui import find_files
+        from features.ide.desktop import find_files
         other = self.root / 'other.py'
         other.write_text('new\n')
         hits = [search_files([self.root], [], query).hits[0] for query in ('old', 'new')]
@@ -249,7 +249,7 @@ class FindFilesTests(QtTestCase):
         self.assertEqual(dialog.jobs, [])
 
     def test_superseded_search_cannot_publish_hits_before_latest_search_finishes(self):
-        from features.ide.ui import find_files
+        from features.ide.desktop import find_files
         from commonUtils.search.files import SearchResult
         stale, latest = Future(), Future()
         def finish_requests():
@@ -296,7 +296,7 @@ class FindFilesTests(QtTestCase):
             return SearchResult((hit,), 1, False)
         self.workspace.find_project()
         dialog = self.workspace.project_find
-        with patch('features.ide.ui.find_files.search_files', side_effect=delayed):
+        with patch('features.ide.desktop.find_files.search_files', side_effect=delayed):
             try:
                 dialog.query.setText('old')
                 dialog.debounce.stop(); dialog.start_search()

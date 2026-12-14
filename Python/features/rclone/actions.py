@@ -29,7 +29,7 @@ def _transfer(source, destination, *, review=False, operation='Push', **kwargs):
 def pull_remote(remote_name: str, config_path: str | Path, *, package=None, review=False) -> bool:
     """Pull an rclone remote to its matching local Logistics folder."""
 
-    from features.rclone.localcrypt.ui.views import ensure_session
+    from features.rclone.localcrypt.desktop.views import ensure_session
     if not ensure_session(config_path, package=package):
         return False
     source_path = remote_name + ':'
@@ -63,7 +63,7 @@ def push_to_cloud(
 ) -> bool:
     """Push a local Logistics folder to its rclone remote."""
 
-    from features.rclone.localcrypt.ui.views import ensure_session
+    from features.rclone.localcrypt.desktop.views import ensure_session
     from features.rclone.localcrypt.connections import for_path as local_connection
     association = local_connection(folder.path) if getattr(folder, 'path', None) is not None else None
     if association:
@@ -105,7 +105,7 @@ def push_specific_directory(
     if bandwidth_limit == '':
         bandwidth_limit = None
 
-    from features.rclone.localcrypt.ui.views import ensure_session
+    from features.rclone.localcrypt.desktop.views import ensure_session
     from features.rclone.localcrypt.connections import for_path as local_connection
     association = local_connection(folder.path) if getattr(folder, 'path', None) is not None else None
     if association:
@@ -127,7 +127,7 @@ def push_specific_directory(
 
 def pull_encrypted_copy(remote_name, config_path, *, item=None, review=False):
     from features.rclone.localcrypt.mapping import connection, backing_target, unlock
-    from features.rclone.localcrypt.ui.views import ensure_session
+    from features.rclone.localcrypt.desktop.views import ensure_session
     if not ensure_session(config_path, package=item.package if item else None):
         return False
     item = item or connection(config_path, remote_name)

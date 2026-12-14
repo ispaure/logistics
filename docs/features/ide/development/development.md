@@ -19,11 +19,11 @@ python3 dev.py test desktop --exact-file Python/tests/ide/test_ide.py --exact-fi
 
 ## Owners
 
-Under `Python/features/ide/`, `ui/page.py` registers and retains projects. `projects.py` owns checkpoint admission. `ui/workspace.py` owns restore, editor groups and workers. See [architecture and validation](ide.md#validation), [user controls](../user/user.md) and [mobile availability](../user_mobile/user_mobile.md).
+Under `Python/features/ide/`, `desktop/page.py` registers and retains projects. `projects.py` owns checkpoint admission. `desktop/workspace.py` owns restore, editor groups and workers. See [architecture and validation](ide.md#validation), [user controls](../user/user.md) and [mobile availability](../user_mobile/user_mobile.md).
 
-`ui/project_settings.py` shares a staged configuration dialog between project
-registration and the Project menu. `ui/project_structure.py` keeps excluded
-folders visible for editing. `ui/project_interpreter.py` loads the local
+`desktop/project_settings.py` shares a staged configuration dialog between project
+registration and the Project menu. `desktop/project_structure.py` keeps excluded
+folders visible for editing. `desktop/project_interpreter.py` loads the local
 package inventory on request and retires its probe on close.
 
 ## Workspace checkpoint admission

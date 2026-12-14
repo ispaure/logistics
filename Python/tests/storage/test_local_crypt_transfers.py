@@ -52,10 +52,10 @@ class LocalCryptTransfersTests(LocalCryptCase):
                 with patch.object(actions, 'pull_remote', return_value=True) as pull:
                     next(action for action in declaration._get_actions(entry) if action.name == 'Pull').callback()
                 pull.assert_called_once_with('Secret', item.context, package=f.package, review=True)
-                with patch('features.rclone.localcrypt.ui.views.ensure_session', return_value=False) as unlock:
+                with patch('features.rclone.localcrypt.desktop.views.ensure_session', return_value=False) as unlock:
                     self.assertFalse(actions.push_to_cloud(LocalFolder(item.data), f.context))
                     unlock.assert_called_once_with(item.context, package=f.package)
-                with patch('features.rclone.localcrypt.ui.views.ensure_session', return_value=True), \
+                with patch('features.rclone.localcrypt.desktop.views.ensure_session', return_value=True), \
                      patch('features.rclone.transfers.workflow.sync_transfer', return_value=True) as push:
                     self.assertTrue(actions.push_to_cloud(LocalFolder(item.data), f.context))
                     self.assertEqual(push.call_args.args, (item.data, 'Secret:'))
@@ -110,7 +110,7 @@ class LocalCryptTransfersTests(LocalCryptCase):
 
     def test_specific_push_preview_matches_execution_and_reports_lost_mapping(self):
         from types import SimpleNamespace
-        from features.rclone.transfers.ui.push_dialog import RclonePushDialog
+        from features.rclone.transfers.desktop.push_dialog import RclonePushDialog
         with self.temporary_directory() as directory, crypt_fixture(directory, self.binary) as f:
             entry = SimpleNamespace(name='Secret', local=SimpleNamespace(path=f.plain, name='Secret'),
                                     remote_source='rclone', remote_context=f.context, remote_name='Secret')
@@ -119,7 +119,7 @@ class LocalCryptTransfersTests(LocalCryptCase):
             dialog.specific_path.setText(str(f.item.data))
             self.assertEqual(dialog.result_destination.text(), 'Cloud:' + str(f.cloud))
             f.item.record.unlink()
-            with patch('features.rclone.transfers.ui.push_dialog.ui.display_msg_box_ok') as message, \
+            with patch('features.rclone.transfers.desktop.push_dialog.ui.display_msg_box_ok') as message, \
                  patch('features.rclone.transfers.workflow.sync_transfer') as transfer:
                 dialog._push()
                 transfer.assert_not_called()

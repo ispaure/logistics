@@ -98,7 +98,7 @@ if feature.id != 'notes_library' or feature.requires:
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
 
     def test_chat_storage_reads_without_importing_presentation(self):
-        result = self.probe(['features.lm.storage'], forbidden=('features.lm.ui',), checks='''
+        result = self.probe(['features.lm.storage'], forbidden=('features.lm.desktop',), checks='''
 from tempfile import TemporaryDirectory
 from features.lm.storage import Store
 

@@ -20,14 +20,14 @@ from unittest.mock import patch
 from commonUtils.tests.qt_test_case import QtTestCase
 from commonUtils.ui import pyside as qt
 from features.youtube_downloader import downloader
-from features.youtube_downloader.ui.dialog import YouTubeDownloaderDialog
+from features.youtube_downloader.desktop.dialog import YouTubeDownloaderDialog
 from services.folders.managed_folders import FolderEntry
 from services.folders.managed_folders import LocalFolder
 
 
 class DownloaderWorkerTests(QtTestCase):
     def test_remote_buttons_use_review_on_the_gui_thread(self):
-        from features.youtube_downloader.ui import dialog
+        from features.youtube_downloader.desktop import dialog
         for method, operation in (('_push_seasons', 'push_seasons'), ('_push_config', 'push_config'),
                                   ('_pull_config', 'pull_config')):
             for confirmed in (True, False):

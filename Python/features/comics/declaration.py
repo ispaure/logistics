@@ -94,7 +94,7 @@ def _get_actions(entry: FolderEntry) -> list[UIAction]:
     return ui_actions
 
 def _open_dialog(dialog_name: str, data=None, parent=None):
-    from features.comics.ui import dialogs
+    from features.comics.desktop import dialogs
 
     dialog_type = getattr(dialogs, dialog_name)
     dialog = dialog_type(initial_path=data, parent=parent)
@@ -122,7 +122,7 @@ def _open_compress_cbz(data=None, parent=None):
 
 
 def _open_library(data=None, parent=None):
-    from features.comics.ui.library import ComicLibraryWindow
+    from features.comics.desktop.library import ComicLibraryWindow
     window = ComicLibraryWindow(data, parent)
     # Keep a Python reference for the lifetime of this independent window.
     _library_windows.append(window)
@@ -135,7 +135,7 @@ _library_windows = []
 
 
 def _create_browser_controller(host):
-    from features.comics.ui.browser_extension import ComicBrowserExtension
+    from features.comics.desktop.browser_extension import ComicBrowserExtension
     return ComicBrowserExtension(host)
 
 
@@ -153,7 +153,7 @@ def _can_encrypt(context):
 
 
 def _encrypt(context):
-    from features.comics.ui.encryption import EncryptComicsDialog
+    from features.comics.desktop.encryption import EncryptComicsDialog
     dialog = EncryptComicsDialog(context.paths, parent=context.host or context.browser)
     try:
         return dialog.exec()
@@ -202,7 +202,7 @@ def declare() -> Feature:
 
 
 def _edit_shared_metadata(context):
-    from features.books.ui.metadata_actions import edit_metadata
+    from features.books.desktop.metadata_actions import edit_metadata
     return edit_metadata(context)
 
 

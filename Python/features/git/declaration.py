@@ -10,12 +10,12 @@ __email__ = "marcandre.voyer@gmail.com"
 __status__ = "Production"
 
 def create_page(parent=None):
-    from .ui.page import GitPage
+    from .desktop.page import GitPage
     return GitPage(parent)
 
 
 def create_settings(parent=None):
-    from .ui.application_settings import GitPreferencesPanel
+    from .desktop.application_settings import GitPreferencesPanel
     return GitPreferencesPanel(parent)
 
 

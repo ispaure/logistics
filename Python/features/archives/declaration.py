@@ -38,7 +38,7 @@ def _can_activate(context):
 
 
 def _create_browser_controller(host):
-    from .ui.browser import ArchiveBrowserController
+    from .desktop.browser import ArchiveBrowserController
     return ArchiveBrowserController(host)
 
 
@@ -66,5 +66,5 @@ def launch(parent):
     from commonUtils.archives import ARCHIVE_FILTER
     path, _ = qt.QFileDialog.getOpenFileName(parent, 'Open archive', '', ARCHIVE_FILTER)
     if path:
-        from .ui.window import open_archive_window
+        from .desktop.window import open_archive_window
         return open_archive_window(path)

@@ -25,7 +25,7 @@ class LMAppearanceTests(QtTestCase):
         self.root = Path(self.temp.name)
 
     def test_multiline_draft_grows_to_half_the_chat_area_then_scrolls_and_shrinks(self):
-        from features.lm.ui.page import LMPage
+        from features.lm.desktop.page import LMPage
         from features.lm.storage import Store
         page = LMPage(store=Store(self.root / 'chat'))
         self.addCleanup(page.deleteLater)
@@ -74,7 +74,7 @@ class LMAppearanceTests(QtTestCase):
                         page.composer.verticalScrollBar().maximum() == 0)
 
     def test_sidebar_uses_height_beside_the_compact_chat_footer(self):
-        from features.lm.ui.page import LMPage
+        from features.lm.desktop.page import LMPage
         from features.lm.storage import Store
         page = LMPage(store=Store(self.root / 'chat'))
         self.addCleanup(page.deleteLater)
@@ -91,7 +91,7 @@ class LMAppearanceTests(QtTestCase):
         self.assertLessEqual(page.height() - list_bottom, 10)
 
     def test_model_picker_opens_on_label_click_and_wraps_long_model_names(self):
-        from features.lm.ui.page import LMPage
+        from features.lm.desktop.page import LMPage
         from features.lm.storage import Store
         from PySide6.QtTest import QTest
         page = LMPage(store=Store(self.root / 'chat'))
@@ -146,7 +146,7 @@ class LMAppearanceTests(QtTestCase):
 
     def test_floating_composer_clears_last_message_and_keeps_scrollbar_accessible(self):
         from commonUtils.ui.appearance.theme import apply_theme
-        from features.lm.ui.page import LMPage
+        from features.lm.desktop.page import LMPage
         from features.lm.storage import Store
         from features.lm.domain import message
         theme = apply_theme(self.app, mode='light')
@@ -196,7 +196,7 @@ class LMAppearanceTests(QtTestCase):
             self.assertEqual(page.composer.toPlainText(), draft)
 
     def test_streamed_message_keeps_a_stable_text_width(self):
-        from features.lm.ui.conversation_view import MessageBrowser
+        from features.lm.desktop.conversation_view import MessageBrowser
         browser = MessageBrowser()
         self.addCleanup(browser.deleteLater)
         browser.resize(900, 100)
@@ -216,7 +216,7 @@ class LMAppearanceTests(QtTestCase):
     def test_duplicate_appearance_signals_preserve_document_and_selection(self):
         from commonUtils.ui.appearance.theme import apply_theme
         from commonUtils.ui.appearance.styling import styling
-        from features.lm.ui.conversation_view import MessageBrowser
+        from features.lm.desktop.conversation_view import MessageBrowser
         theme = apply_theme(self.app, mode='light')
         controller = styling()
         original_values = dict(controller.values)
@@ -261,7 +261,7 @@ class LMAppearanceTests(QtTestCase):
 
     def test_chat_surfaces_and_code_follow_theme_and_short_bubbles_fit_text(self):
         from commonUtils.ui.appearance.theme import apply_theme
-        from features.lm.ui.page import LMPage
+        from features.lm.desktop.page import LMPage
         from features.lm.storage import Store
         from features.lm.domain import conversation, message
         theme = apply_theme(self.app, mode='dark')

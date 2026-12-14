@@ -21,7 +21,7 @@ from zipfile import ZipFile
 
 from tests.books_fixture import make_book
 from commonUtils.runtime.resources.documents import LocalDocuments
-from features.books.ui.content import chapter_html as desktop_html
+from features.books.desktop.content import chapter_html as desktop_html
 from features.books.mobile.content import chapter_html, chapter_text
 from features.books.mobile.navigation import chapter_labels
 from features.books.epub import BookError

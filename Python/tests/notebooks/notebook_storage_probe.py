@@ -19,7 +19,7 @@ from PySide6.QtTest import QTest
 from logistics_build.build_retention import scratch
 from tests.notebooks.webengine_driver import javascript, wait_until
 from features.notebooks.notebook import Notebook, MAX_ARCHIVE
-from features.notebooks.ui.workspace import open_workspace
+from features.notebooks.desktop.workspace import open_workspace
 from features.rclone import executable
 from commonUtils.runtime.resources.local import LocalFiles
 from commonUtils.runtime.resources.selection import ResourceChoice

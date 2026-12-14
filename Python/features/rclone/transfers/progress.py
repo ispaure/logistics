@@ -105,13 +105,13 @@ def add_removal_statistics(window, *, dry_run):
     """Compatibility for the former Qt statistics owner.
 
     Before: features.rclone.transfers.progress.add_removal_statistics(window, dry_run=False)
-    After: features.rclone.transfers.ui.progress.add_removal_statistics(window, dry_run=False)
+    After: features.rclone.transfers.desktop.progress.add_removal_statistics(window, dry_run=False)
     Arguments and progress connections are unchanged.
     """
     import warnings
-    from .ui.progress import add_removal_statistics as add_statistics
+    from .desktop.progress import add_removal_statistics as add_statistics
     warnings.warn(
         'features.rclone.transfers.progress.add_removal_statistics is deprecated; use '
-        'features.rclone.transfers.ui.progress.add_removal_statistics with the same arguments.',
+        'features.rclone.transfers.desktop.progress.add_removal_statistics with the same arguments.',
         FutureWarning, stacklevel=2)
     return add_statistics(window, dry_run=dry_run)

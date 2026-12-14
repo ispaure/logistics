@@ -29,7 +29,7 @@ class StandaloneSaveTests(QtTestCase):
             reader.close()
 
     def test_text_editor_puts_save_at_the_top_right(self):
-        from features.text_editor.ui.window import EditorWindow
+        from features.text_editor.desktop.window import EditorWindow
         with self.temporary_directory() as directory:
             root = Path(directory)
             window = EditorWindow(history_path=root / 'recent.json', preferences_path=root / 'preferences.ini')
@@ -38,7 +38,7 @@ class StandaloneSaveTests(QtTestCase):
             self.assertIs(window.save_button.defaultAction(), window.actions['save'])
 
     def test_notebook_save_icon_shows_only_in_its_own_window(self):
-        from features.notebooks.ui.workspace import NotebookWorkspace
+        from features.notebooks.desktop.workspace import NotebookWorkspace
         page = Path('Python/features/notebooks/assets/desktop.html').read_text()
         self.assertIn('id="saveDocument"', page)
         with self.temporary_directory() as directory:
@@ -48,7 +48,7 @@ class StandaloneSaveTests(QtTestCase):
             # state() reports standalone from the window the workspace sits in.
             self.assertIs(alone.document_window, window)
             self.assertIsNone(embedded.document_window)
-            source = Path('Python/features/notebooks/ui/workspace.py').read_text()
+            source = Path('Python/features/notebooks/desktop/workspace.py').read_text()
             self.assertIn("value['standalone'] = self.document_window is not None", source)
 
 
@@ -73,7 +73,7 @@ class CodeZoomTests(QtTestCase):
 
     def test_ide_view_menu_has_zoom_keys(self):
         from pathlib import Path
-        source = Path('Python/features/ide/ui/menus.py').read_text()
+        source = Path('Python/features/ide/desktop/menus.py').read_text()
         for line in ("'Zoom In', lambda: zoom_code_font(1), key.ZoomIn", "'Reset Zoom', lambda: zoom_code_font(0), 'Ctrl+0'"):
             self.assertIn(line, source)
 

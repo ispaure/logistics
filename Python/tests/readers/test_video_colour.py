@@ -20,7 +20,7 @@ import unittest
 from commonUtils.testing.stages import TestStage
 from features.video.session import PlaybackSettings
 from services.mpv_runtime import DIGEST, installation_valid, macho_dependencies
-from features.video.ui.mpv_binding import Node, NodeList, Value, node_value
+from features.video.desktop.mpv_binding import Node, NodeList, Value, node_value
 
 TEST_STAGE = TestStage.REGRESSION
 

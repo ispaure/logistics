@@ -36,7 +36,7 @@ def _create_service():
     credentials = CredentialService(DesktopCredentials())
 
     def transfer_plan(request):
-        from .transfers.desktop import build_plan
+        from .transfers.desktop_planning import build_plan
         return build_plan(request, credentials)
 
     return RcloneService(

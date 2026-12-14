@@ -18,7 +18,7 @@ from features.notebooks.remarkable_send import SendDestination, SendRejected, pr
 from features.notebooks.remarkable_store import ROOT, TabletSnapshot
 from features.notebooks.remarkable_transfer import prepare_upload
 from features.notebooks.remarkable_upload import ConflictChoice, UploadBatch, plan_upload
-from features.notebooks.ui import remarkable_retrieval, remarkable_upload
+from features.notebooks.desktop import remarkable_retrieval, remarkable_upload
 from Python.tests.notebooks.test_remarkable_retrieval import FakeTablet, FOLDER, OTHER
 from Python.tests.notebooks.test_remarkable_transfer import fixture
 

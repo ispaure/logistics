@@ -13,7 +13,7 @@ from feature_registry.contributions import Feature, PageContribution
 
 
 def create_page(parent=None):
-    from .ui.page import AviationToolsPage
+    from .desktop.page import AviationToolsPage
     return AviationToolsPage(parent)
 
 

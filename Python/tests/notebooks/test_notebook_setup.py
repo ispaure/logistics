@@ -23,7 +23,7 @@ TEST_STAGE = TestStage.REGRESSION
 
 class NotebookSetupTests(QtTestCase):
     def test_desktop_creation_dialog_builds_selected_first_page(self):
-        from features.notebooks.ui.setup import NotebookSetup
+        from features.notebooks.desktop.setup import NotebookSetup
         dialog = NotebookSetup(name='Field notes')
         self.addCleanup(dialog.deleteLater)
         dialog.template.setCurrentIndex(dialog.template.findData('Logistics Cornell notes'))
@@ -44,8 +44,8 @@ class NotebookSetupTests(QtTestCase):
 
     def test_cancel_draft_creation_does_not_open_workspace(self):
         from ui_toolkit.qt.documents.opening.notebooks import new_notebook_document, open_notebook_choice
-        with patch('features.notebooks.ui.setup.choose_new_notebook', return_value=None), \
-                patch('features.notebooks.ui.workspace.open_workspace') as opening:
+        with patch('features.notebooks.desktop.setup.choose_new_notebook', return_value=None), \
+                patch('features.notebooks.desktop.workspace.open_workspace') as opening:
             self.assertIsNone(new_notebook_document())
             choice = Mock(path='Notes.rmdoc')
             self.assertIsNone(open_notebook_choice(choice, create=True))

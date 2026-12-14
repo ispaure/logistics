@@ -8,7 +8,7 @@ and sets the lifetime of grants used by browsers, transfer jobs and readers.
 ## Follow credential import and unlock
 
 **Settings → Accounts & connections → Cloud credentials → Import credential ZIP…** (`desktop/settings/accounts.py` hosts `RclonePage`) calls
-`credentials.import_credential_package` through `ui/page.py:RclonePage`.
+`credentials.import_credential_package` through `desktop/page.py:RclonePage`.
 Import validates and copies the encrypted ZIP and selects the imported
 package. Unlock is a separate action that loads credentials for use. The
 desktop tests exercise import without unlocking, identical reimport, and

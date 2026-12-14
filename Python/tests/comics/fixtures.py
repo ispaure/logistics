@@ -27,7 +27,7 @@ def encoded_page(color='orange', size=(80, 120)):
 def comic_library(root, *, folder_sizes=False):
     """Use real comic/browser UI; opt in to the shared persistent size index."""
     from commonUtils.ui.file_browser import FileBrowser
-    from features.comics.ui import library
+    from features.comics.desktop import library
 
     def browser(*args, **kwargs):
         return FileBrowser(*args, calculate_folder_sizes=folder_sizes, **kwargs)

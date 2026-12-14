@@ -13,7 +13,7 @@ from feature_registry.contributions import DebugActionContribution, Feature, Wor
 
 
 def _open_rename_mka(data=None, parent=None):
-    from features.media.ui.dialogs import RenameMkaDialog
+    from features.media.desktop.dialogs import RenameMkaDialog
 
     dialog = RenameMkaDialog(initial_path=data, parent=parent)
     return dialog.exec()

@@ -17,7 +17,7 @@ from unittest.mock import patch
 from commonUtils.tests.qt_test_case import QtTestCase
 from commonUtils.ui import pyside as qt
 from features.lm.domain import conversation, message
-from features.lm.ui.conversation_view import ConversationView
+from features.lm.desktop.conversation_view import ConversationView
 
 
 class SilentSpeech:
@@ -49,7 +49,7 @@ class AnswerSpeechTests(QtTestCase):
         self.addCleanup(self.view.deleteLater)
         self.addCleanup(self.view.close)
         self.engine = SilentSpeech()
-        factory = patch('features.lm.ui.answer_speech.AnswerSpeech.create_adapter', return_value=self.engine)
+        factory = patch('features.lm.desktop.answer_speech.AnswerSpeech.create_adapter', return_value=self.engine)
         self.factory = factory.start()
         self.addCleanup(factory.stop)
         self.data = conversation(model='fixture')

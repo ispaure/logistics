@@ -21,7 +21,7 @@ from commonUtils.tests.qt_test_case import QtTestCase
 from commonUtils.ui import pyside as qt
 from features.blender import register
 from features.blender.presets.manager import BlenderManager
-from features.blender.ui.page import BlenderPage
+from features.blender.desktop.page import BlenderPage
 from features.blender.installation.releases import load_releases
 
 
@@ -34,13 +34,13 @@ class BlenderPageTests(QtTestCase):
         self.temporary = self.temporary_directory()
         self.manager = BlenderManager(Path(self.temporary.name))
         from features.blender.addons.library import AddonLibrary
-        library = patch('features.blender.ui.page.AddonLibrary', side_effect=lambda manager: AddonLibrary(manager, provided_root=Path(self.temporary.name) / 'provided'))
+        library = patch('features.blender.desktop.page.AddonLibrary', side_effect=lambda manager: AddonLibrary(manager, provided_root=Path(self.temporary.name) / 'provided'))
         library.start(); self.addCleanup(library.stop)
         disabled = patch('features.blender.addons.bluehole.DEFAULT', {'enabled': False, 'branch': 'main'})
         disabled.start()
         self.addCleanup(disabled.stop)
         self.builds = load_releases(platform='windows-x64')
-        self.patched = patch('features.blender.ui.page.load_releases', return_value=self.builds)
+        self.patched = patch('features.blender.desktop.page.load_releases', return_value=self.builds)
         self.patched.start()
         self.addCleanup(self.patched.stop)
 
@@ -49,7 +49,7 @@ class BlenderPageTests(QtTestCase):
         self.assertEqual(feature.id, 'blender')
         self.assertEqual(feature.pages[0].navigation_icon, 'blender')
         with patch.object(self.manager, 'install') as install, \
-                patch('features.blender.ui.page.inspect_addons') as inspect, \
+                patch('features.blender.desktop.page.inspect_addons') as inspect, \
                 patch('features.blender.addons.bluehole.update') as update:
             page = BlenderPage(manager=self.manager)
         install.assert_not_called()
@@ -62,7 +62,7 @@ class BlenderPageTests(QtTestCase):
     def test_preset_selection_shows_installed_files_without_loading_addons(self):
         root = self.manager.create_preset(self.builds[0], 'Default')
         (root / 'scripts/addons/demo.py').write_text('bl_info={"name":"Demo","version":(1,0)}')
-        with patch('features.blender.ui.page.inspect_addons') as inspect:
+        with patch('features.blender.desktop.page.inspect_addons') as inspect:
             page = BlenderPage(manager=self.manager)
         inspect.assert_not_called()
         self.assertEqual(page.preset.currentText(), 'Default')
@@ -110,7 +110,7 @@ class BlenderPageTests(QtTestCase):
     def test_settings_refresh_does_not_construct_hidden_launch_cards(self):
         self.manager.create_preset(self.builds[0], 'Art')
         self.manager.create_preset(self.builds[1], 'Other')
-        with patch('features.blender.ui.page.LaunchCard') as card:
+        with patch('features.blender.desktop.page.LaunchCard') as card:
             page = BlenderPage(manager=self.manager, settings_mode=True)
             page.refresh()
         card.assert_not_called()
@@ -168,7 +168,7 @@ class BlenderPageTests(QtTestCase):
         self.assertFalse(page.bluehole_form.isRowVisible(page.bluehole_branch))
         self.assertFalse(page.bluehole_form.isRowVisible(page.bluehole_auto_update))
         self.assertTrue(page.bluehole_form.isRowVisible(page.bluehole_checkout_row))
-        with patch('features.blender.ui.page.qt.QFileDialog.getExistingDirectory', return_value=str(checkout)):
+        with patch('features.blender.desktop.page.qt.QFileDialog.getExistingDirectory', return_value=str(checkout)):
             page._browse_bluehole_checkout()
         self.manager.create_preset(self.builds[0], 'Other')
         page.refresh()
@@ -243,7 +243,7 @@ class BlenderPageTests(QtTestCase):
         self.assertEqual(group.child(0).text(5), 'Shared')
         self.assertEqual([group.child(i).text(4) for i in range(2)], ['Extension', 'Legacy addon'])
         group.setExpanded(True)
-        with patch('features.blender.ui.page.qt.QFileDialog.getOpenFileName', return_value=(str(personal), '')):
+        with patch('features.blender.desktop.page.qt.QFileDialog.getOpenFileName', return_value=(str(personal), '')):
             page.add_addon.click()
         self._wait_for_operation(page)
         self.assertEqual(page.choices.item(0, 3).text(), '3.0.0')
@@ -378,7 +378,7 @@ class BlenderPageTests(QtTestCase):
         self.app.processEvents()
         item = page.preset_list.item(0)
         menu = qt.QMenu(page)
-        with patch('features.blender.ui.page.qt.QMenu', return_value=menu), patch.object(menu, 'exec'):
+        with patch('features.blender.desktop.page.qt.QMenu', return_value=menu), patch.object(menu, 'exec'):
             page._preset_context_menu(page.preset_list.visualItemRect(item).center())
         self.assertEqual([a.text() for a in menu.actions()], ['Rename…', 'Duplicate…', 'Copy to Another Version…', 'Delete…'])
         with patch.object(page, '_confirm', return_value=True):
@@ -588,7 +588,7 @@ class BlenderPageTests(QtTestCase):
         page = BlenderPage(manager=self.manager)
         rows = [{'name': 'Tool', 'module': 'tool', 'version': '1.0', 'kind': 'Legacy addon',
                  'enabled': True, 'path': str(root / 'scripts/addons/tool.py')}]
-        with patch('features.blender.ui.page.inspect_addons', return_value=(rows, 'Saved state')):
+        with patch('features.blender.desktop.page.inspect_addons', return_value=(rows, 'Saved state')):
             page._inspect()
             self._wait_for_operation(page)
         self.assertEqual(page.table.item(0, 3).text(), 'Yes')

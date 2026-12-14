@@ -140,7 +140,7 @@ class EncryptionDialogTests(EncryptionFixture, QtTestCase):
 
 
     def test_comic_dialog_refuses_missing_configured_password(self):
-        from features.comics.ui.encryption import EncryptComicsDialog
+        from features.comics.desktop.encryption import EncryptComicsDialog
         path = self.comic('one.cbz')
         original = path.read_bytes()
         dialog = EncryptComicsDialog([path])
@@ -153,7 +153,7 @@ class EncryptionDialogTests(EncryptionFixture, QtTestCase):
         self.assertEqual(path.read_bytes(), original)
 
     def test_comic_dialog_assesses_on_open(self):
-        from features.comics.ui.encryption import EncryptComicsDialog
+        from features.comics.desktop.encryption import EncryptComicsDialog
         path = self.comic('one.cbz')
         with patch.object(EncryptComicsDialog, '_run') as run:
             dialog = EncryptComicsDialog([path])
@@ -167,7 +167,7 @@ class EncryptionDialogTests(EncryptionFixture, QtTestCase):
 
     def test_background_dialog_cancel_waits_for_current_comic(self):
         from threading import Event
-        from features.comics.ui.encryption import EncryptComicsDialog
+        from features.comics.desktop.encryption import EncryptComicsDialog
         first, second = self.comic('one.cbz'), self.comic('two.cbz')
         (self.root / 'remoteConfig.ini').write_text('[LogisticsZIP]\narchive_password=shared\n')
         original = second.read_bytes()

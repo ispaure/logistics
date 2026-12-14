@@ -34,7 +34,7 @@ def protected_document(control):
 
 def stop_private_speech():
     from commonUtils.ui.readers.read_aloud import ReadAloud
-    from features.lm.ui.answer_speech import AnswerSpeech
+    from features.lm.desktop.answer_speech import AnswerSpeech
 
     process_private = bool(session_contexts())
     for window in qt.QApplication.topLevelWidgets():

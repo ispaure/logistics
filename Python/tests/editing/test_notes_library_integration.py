@@ -25,7 +25,7 @@ from commonUtils.testing.stages import TestStage
 from commonUtils.tests.qt_test_case import QtTestCase
 from commonUtils.ui import pyside as qt
 from commonUtils.runtime.resources.local import LocalFiles
-from features.notes_library.ui.notes_library import NotesLibraryWindow
+from features.notes_library.desktop.notes_library import NotesLibraryWindow
 
 TEST_STAGE = TestStage.EXTENDED
 
@@ -158,11 +158,11 @@ class NotesLibraryIntegrationTests(QtTestCase):
             self.assertEqual(window.viewer.markdown_text(), source)
             media = window.library.image_source('Home.md')
             transports = [transport for _, transport in media.videos.values()]
-            from features.video.ui.player import VideoWindow
+            from features.video.desktop.player import VideoWindow
             from commonUtils.runtime.resources.selection import ResourceChoice
             players = []
             def open_player(provider, path, parent):
-                from features.video.ui.vlc_backend import VLCPlayback
+                from features.video.desktop.vlc_backend import VLCPlayback
                 player = VideoWindow(ResourceChoice(provider, path),
                                      backend_factory=lambda owner: VLCPlayback(owner, interactive=False))
                 player.player.native.audio_output_set('adummy')
@@ -278,7 +278,7 @@ class NotesLibraryIntegrationTests(QtTestCase):
             fixture.provider.mkdir('Nested')
             fixture.provider.create_file('Nested/Next.md', BytesIO(b'# Nested note'))
             fixture.provider.create_file('Nested/Tech.md', BytesIO(b'# Tech'))
-            from features.rclone.localcrypt.ui.views import CryptBrowserView
+            from features.rclone.localcrypt.desktop.views import CryptBrowserView
             with patch('features.rclone.executable.get_rclone_path', return_value=binary):
                 view = CryptBrowserView(fixture.item)
             view.show()

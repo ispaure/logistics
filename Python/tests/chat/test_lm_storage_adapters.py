@@ -28,7 +28,7 @@ class StorageAdapterTests(TestCase):
         import warnings
         from PySide6.QtCore import QLockFile
         from features.lm.desktop_locks import lock_file
-        from features.lm.ui.leases import lock_file as legacy_lock_file
+        from features.lm.desktop.leases import lock_file as legacy_lock_file
 
         with TemporaryDirectory() as directory:
             compatibility_path = Path(directory) / 'legacy.lock'

@@ -21,9 +21,9 @@ from commonUtils.ui import pyside as qt
 from commonUtils.archives.zip_access import is_encrypted, open_archive
 from services.documents.zip_passwords import clear_passwords
 from commonUtils.archives import create
-from features.archives.ui.create import NewArchiveDialog
+from features.archives.desktop.create import NewArchiveDialog
 
-PROMPT = 'features.archives.ui.create.confirmed_password'
+PROMPT = 'features.archives.desktop.create.confirmed_password'
 
 
 class ArchivePasswordUITests(QtTestCase):
@@ -124,7 +124,7 @@ class ArchivePasswordUITests(QtTestCase):
         self.assertEqual(source.read_bytes(), b'Original source')
 
     def test_password_prompt_requires_nonempty_matching_confirmation(self):
-        from features.archives.ui.password_prompt import confirmed_password
+        from features.archives.desktop.password_prompt import confirmed_password
         def interact(dialog):
             fields = dialog.findChildren(qt.QLineEdit)
             buttons = dialog.findChild(qt.QDialogButtonBox)

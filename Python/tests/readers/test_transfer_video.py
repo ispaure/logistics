@@ -74,7 +74,7 @@ class HeldSource:
 
 class TransferVideoTests(QtTestCase):
     def test_real_player_keeps_decoder_and_tracks_when_paused_or_playing(self):
-        from features.video.ui.player import VideoWindow
+        from features.video.desktop.player import VideoWindow
         from tests.readers.decoder_fixtures import headless_vlc_playback
         if not shutil.which('ffmpeg'):
             self.skipTest('FFmpeg fixture generator required')

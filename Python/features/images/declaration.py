@@ -14,7 +14,7 @@ from commonUtils.ui.features import BrowserExtension, SelectionAction, FileType,
 from commonUtils.filesystem.directories import Directory
 
 def _open_compress(context):
-    from features.images.ui.dialogs import ImageCompressDialog
+    from features.images.desktop.dialogs import ImageCompressDialog
     dialog = ImageCompressDialog(initial_path=context.paths, parent=context.host or context.browser)
     try:
         return dialog.exec()
@@ -24,19 +24,19 @@ def _open_compress(context):
 
 
 def _open_exif_comments(data=None, parent=None):
-    from features.images.ui.dialogs import ExifCommentsDialog
+    from features.images.desktop.dialogs import ExifCommentsDialog
 
     dialog = ExifCommentsDialog(initial_path=data, parent=parent)
     return dialog.exec()
 
 
 def _open_image(context):
-    from .ui.viewer import open_image
+    from .desktop.viewer import open_image
     return open_image(context.path, context.host or context.browser)
 
 
 def launch(parent):
-    from .ui.viewer import launch as open_viewer
+    from .desktop.viewer import launch as open_viewer
     return open_viewer(parent)
 
 

@@ -19,10 +19,10 @@ def open_notebook_choice(choice, parent=None, *, create=False):
     from features.notebooks.notebook import Notebook, DESKTOP_MAX_ARCHIVE
     from features.notebooks.remarkable_export import save_rmdoc
     from features.notebooks.desktop_storage import open_file_notebook
-    from features.notebooks.ui.workspace import open_workspace
+    from features.notebooks.desktop.workspace import open_workspace
     created_book = None
     if create:
-        from features.notebooks.ui.setup import choose_new_notebook
+        from features.notebooks.desktop.setup import choose_new_notebook
         created_book = choose_new_notebook(parent, name=Path(choice.path).stem, fixed_name=True)
         if created_book is None:
             choice.close()
@@ -64,8 +64,8 @@ def open_notebook_choice(choice, parent=None, *, create=False):
 
 def new_notebook_document(parent=None):
     from features.notebooks.storage import NotebookDocument
-    from features.notebooks.ui.workspace import open_workspace
-    from features.notebooks.ui.setup import choose_new_notebook
+    from features.notebooks.desktop.workspace import open_workspace
+    from features.notebooks.desktop.setup import choose_new_notebook
     book = choose_new_notebook(parent)
     if book is None:
         return None

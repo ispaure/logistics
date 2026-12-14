@@ -10,7 +10,7 @@ __email__ = "marcandre.voyer@gmail.com"
 __status__ = "Production"
 
 def create_page(parent=None):
-    from features.ide.ui.page import IDEPage
+    from features.ide.desktop.page import IDEPage
     return IDEPage(parent)
 
 

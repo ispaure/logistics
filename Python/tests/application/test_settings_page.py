@@ -194,7 +194,7 @@ class SettingsPageTests(QtTestCase):
 
     def test_git_preferences_are_hosted_in_feature_settings(self):
         from features.git import register
-        from features.git.ui.application_settings import GitPreferencesPanel
+        from features.git.desktop.application_settings import GitPreferencesPanel
         from time import monotonic, sleep
         contribution = register().settings[0]
         self.assertEqual(contribution.scope, 'personal')

@@ -33,7 +33,7 @@ class MarkdownCompletionTests(TestCase):
 
     def setUp(self):
         from services.documents.markdown import MarkdownResources
-        from features.rclone.localcrypt.ui import views
+        from features.rclone.localcrypt.desktop import views
         self.views = views
         self.resources = MarkdownResources()
         self.media = Mock()
@@ -145,7 +145,7 @@ class MarkdownCompletionTests(TestCase):
 
 class LocalCryptLifetimeTests(LocalCryptCase):
     def test_private_markdown_save_as_retargets_local_and_crypt_without_overwrite(self):
-        from features.rclone.localcrypt.ui.views import MarkdownStorage, PrivateMarkdownWindow
+        from features.rclone.localcrypt.desktop.views import MarkdownStorage, PrivateMarkdownWindow
         from commonUtils.runtime.resources.local import LocalFiles
         with TemporaryDirectory() as directory, crypt_fixture(directory, self.binary, pull=False) as f:
             path = f.item.data / 'note.md'

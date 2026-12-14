@@ -280,9 +280,9 @@ class LocalCryptLifetimeTests(LocalCryptCase):
 
     def test_cancelled_open_never_presents_a_document(self):
         from threading import Event
-        from features.rclone.localcrypt.ui.views import CryptBrowserView
+        from features.rclone.localcrypt.desktop.views import CryptBrowserView
         with self.temporary_directory() as directory, crypt_fixture(directory, self.binary, pull=False) as f:
-            with patch('features.rclone.localcrypt.ui.views.executable.get_rclone_path', return_value=self.binary):
+            with patch('features.rclone.localcrypt.desktop.views.executable.get_rclone_path', return_value=self.binary):
                 view = CryptBrowserView(f.item)
                 self.wait_until(lambda: not view.file_browser.operation.busy)
                 entered, finish = Event(), Event()
@@ -290,8 +290,8 @@ class LocalCryptLifetimeTests(LocalCryptCase):
                     entered.set()
                     finish.wait(5)
                     return f.original, {}
-                with patch('features.rclone.localcrypt.ui.views.prepare_markdown', side_effect=prepare), \
-                     patch('features.rclone.localcrypt.ui.views.show_document') as show:
+                with patch('features.rclone.localcrypt.desktop.views.prepare_markdown', side_effect=prepare), \
+                     patch('features.rclone.localcrypt.desktop.views.show_document') as show:
                     view.open_document(f.item.data / 'note.md')
                     self.wait_until(entered.is_set)
                     view.open_operation.request_cancel()

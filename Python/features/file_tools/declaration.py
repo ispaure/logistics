@@ -24,12 +24,12 @@ def _open_tool(context, dialog_class):
 
 
 def _open_weird_characters(context):
-    from .ui.dialogs import WeirdCharactersDialog
+    from .desktop.dialogs import WeirdCharactersDialog
     return _open_tool(context, WeirdCharactersDialog)
 
 
 def _open_delete_pyc(context):
-    from .ui.dialogs import DeletePycDialog
+    from .desktop.dialogs import DeletePycDialog
     return _open_tool(context, DeletePycDialog)
 
 

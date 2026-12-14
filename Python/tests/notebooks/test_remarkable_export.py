@@ -33,14 +33,14 @@ FIXTURES = Path(__file__).with_name('fixtures')
 
 class RemarkableExportTests(unittest.TestCase):
     def test_desktop_export_action_uses_portable_copy_encoder(self):
-        from features.notebooks.ui.workspace import NotebookWorkspace
+        from features.notebooks.desktop.workspace import NotebookWorkspace
         book, editor = self.fixture()
         owner = SimpleNamespace(confirm_export=lambda: True, editor=editor,
                                 bridge=object(), operation=Mock(), busy=False)
         owner.operation.start.side_effect = lambda work, **kw: work(Mock(), lambda: False)
-        with patch('features.notebooks.ui.workspace.qt.QFileDialog.getSaveFileName',
+        with patch('features.notebooks.desktop.workspace.qt.QFileDialog.getSaveFileName',
                    return_value=('/synthetic/QA.rmdoc', '')), \
-                patch('features.notebooks.ui.workspace.export_local_document') as publish:
+                patch('features.notebooks.desktop.workspace.export_local_document') as publish:
             NotebookWorkspace.export_document(owner)
         exported = Notebook.read(publish.call_args.args[1])
         self.assertEqual(exported.content['fileType'], 'pdf')

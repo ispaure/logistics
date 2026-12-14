@@ -22,7 +22,7 @@ import unittest
 
 from commonUtils.ui import pyside as qt
 from features.git.repository import Repository, initialize
-from features.git.ui.repository_view import RepositoryView
+from features.git.desktop.repository_view import RepositoryView
 
 
 @unittest.skipUnless(shutil.which("git"), "Git executable required")

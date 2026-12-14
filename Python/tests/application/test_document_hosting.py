@@ -29,7 +29,7 @@ class DocumentHostingTests(MainWindowFixture, QtTestCase):
         from tempfile import TemporaryDirectory
         from PySide6.QtTest import QTest
         from features.text_editor import register
-        from features.text_editor.ui.service import EditorService
+        from features.text_editor.desktop.service import EditorService
         launcher = RegisteredContribution('text_editor', 'Text Editor', register().document_launchers[0])
         with TemporaryDirectory() as temporary, patch.object(main_window.registry,
                 'get_document_launchers', return_value=[launcher]), patch(
@@ -83,7 +83,7 @@ class DocumentHostingTests(MainWindowFixture, QtTestCase):
         from PySide6.QtTest import QTest
         from commonUtils.ui.document_host import show_document
         from commonUtils.ui.markdown.window import MarkdownWindow
-        from features.text_editor.ui.window import EditorWindow
+        from features.text_editor.desktop.window import EditorWindow
         with TemporaryDirectory() as temporary, patch('commonUtils.ui.workspaces.workspace_menus.sys.platform', 'darwin'):
             root = Path(temporary)
             window = self.window(); window.dlg.show(); window.dlg.activateWindow()
@@ -241,7 +241,7 @@ class DocumentHostingTests(MainWindowFixture, QtTestCase):
 
     def test_notebook_document_appears_under_its_launcher(self):
         from features import notebooks
-        from features.notebooks.ui.workspace import NotebookWindow
+        from features.notebooks.desktop.workspace import NotebookWindow
         from commonUtils.ui.document_host import show_document
         launcher = RegisteredContribution('notebooks', 'Notebooks', notebooks.register().document_launchers[0])
         with patch.object(main_window.registry, 'get_document_launchers', return_value=[launcher]):
@@ -331,7 +331,7 @@ class DocumentHostingTests(MainWindowFixture, QtTestCase):
         window.dlg.close(); self.app.processEvents()
 
     def test_document_popup_lists_and_selects_individual_text_buffers(self):
-        from features.text_editor.ui.window import EditorWindow
+        from features.text_editor.desktop.window import EditorWindow
         from desktop.documents.workspace import show_document
         window = self.browser_window(); self.wait_browser(window.tabs.widget(0))
         editor = EditorWindow(history_path=self.root/'recent.json', preferences_path=self.root/'editor.ini')

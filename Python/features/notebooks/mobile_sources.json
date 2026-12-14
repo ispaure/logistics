@@ -46,7 +46,7 @@
     "notebook.py",
     "storage.py",
     "source_binding.py",
-    "ui/__init__.py",
+    "desktop/__init__.py",
     "assets.py",
     "editor.py",
     "eraser.py",

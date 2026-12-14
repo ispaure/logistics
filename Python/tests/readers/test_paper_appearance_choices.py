@@ -108,7 +108,7 @@ class DesktopPDFDarkPaperTests(unittest.TestCase):
         from pypdf import PdfWriter
         from commonUtils.ui import pyside as qt
         app = qt.QApplication.instance() or qt.QApplication([])
-        from features.pdf.ui.reader_view import PDFReaderView
+        from features.pdf.desktop.reader_view import PDFReaderView
         writer = PdfWriter()
         writer.add_blank_page(200, 300)
         data = io.BytesIO()

@@ -238,7 +238,7 @@ class ReviewTests(unittest.TestCase):
 
     def test_desktop_push_reviews_and_deletes_excluded_destination_files(self):
         from features.rclone.executable import get_rclone_path
-        from features.rclone.transfers.desktop import DesktopTransferRequest, _compare
+        from features.rclone.transfers.desktop_planning import DesktopTransferRequest, _compare
         from features.rclone.transfers.sync import rclone_sync
         from features.rclone.transfers.transfer_options import DEFAULT_EXCLUDES, TransferOptions
 
@@ -319,7 +319,7 @@ class ReviewDialogTests(QtTestCase):
                     self.assertTrue(valid())
                     return False
                 with patch.object(executable, 'ensure_rclone', return_value=binary), patch(
-                        'features.rclone.transfers.ui.review.confirm_review', side_effect=confirm):
+                        'features.rclone.transfers.desktop.review.confirm_review', side_effect=confirm):
                     self.assertFalse(workflow.reviewed_sync(f.item.data,
                         copy_mapping.backing_target(session.credentials(f.context), 'Secret'),
                         operation='Push', config_path=f.context, copy_links=False))
@@ -327,7 +327,7 @@ class ReviewDialogTests(QtTestCase):
 
     def test_skip_preview_retires_scan_without_confirmation(self):
         from unittest.mock import patch
-        from features.rclone.transfers.ui.review import ReviewDialog
+        from features.rclone.transfers.desktop.review import ReviewDialog
         retired = Event()
         def slow(emit, cancelled):
             emit('delete', 'existing.txt')
@@ -361,7 +361,7 @@ class ReviewDialogTests(QtTestCase):
         with self.temporary_directory() as directory, crypt_fixture(directory, binary) as f:
             (f.item.data / 'rogue.txt').write_bytes(b'fixture skipped by explicit approval')
             with patch.object(executable, 'ensure_rclone', return_value=binary), patch(
-                    'features.rclone.transfers.ui.review.confirm_review', side_effect=self.approve_prepared), patch.object(
+                    'features.rclone.transfers.desktop.review.confirm_review', side_effect=self.approve_prepared), patch.object(
                     sync, 'rclone_sync', side_effect=execute), patch.object(sync, '_run_sync', return_value=True) as run, patch.object(
                     push_policy, 'validate_localcrypt_push') as validate:
                 self.assertTrue(workflow.reviewed_sync(f.item.data, copy_mapping.backing_target(copy_mapping.unlock(f.item), 'Secret'),
@@ -384,7 +384,7 @@ class ReviewDialogTests(QtTestCase):
                 session.remember(f.context, values, package_path=f.package)
                 return prepared
             with patch.object(executable, 'ensure_rclone', return_value=binary), patch(
-                    'features.rclone.transfers.ui.review.confirm_review', side_effect=confirm), patch.object(
+                    'features.rclone.transfers.desktop.review.confirm_review', side_effect=confirm), patch.object(
                     sync, 'rclone_sync') as run:
                 with self.assertRaisesRegex(ValueError, 'Connection or review changed'):
                     workflow.reviewed_sync(f.plain, 'Secret:', operation='Push', config_path=f.context)
@@ -420,7 +420,7 @@ class ReviewDialogTests(QtTestCase):
                 return False
             with patch.object(executable, 'ensure_rclone', return_value=binary), patch(
                     'features.rclone.transfers.push_policy.load_excludes', return_value=('Thumbs.db',)), patch(
-                    'features.rclone.transfers.ui.review.confirm_review', side_effect=confirm):
+                    'features.rclone.transfers.desktop.review.confirm_review', side_effect=confirm):
                 self.assertFalse(workflow.reviewed_sync(f.item.data,
                     copy_mapping.backing_target(session.credentials(f.context), 'Secret'),
                     operation='Push', config_path=f.context, copy_links=False))
@@ -441,9 +441,9 @@ class ReviewDialogTests(QtTestCase):
             def confirm(prepared):
                 local_connections.LocalConnection(Path(directory) / 'Other.zip', 'Cloud', root).publish()
                 return self.approve_prepared(prepared)
-            with patch('features.rclone.localcrypt.ui.views.ensure_session', return_value=True), patch.object(
+            with patch('features.rclone.localcrypt.desktop.views.ensure_session', return_value=True), patch.object(
                     executable, 'ensure_rclone', return_value=binary), patch(
-                    'features.rclone.transfers.ui.review.confirm_review', side_effect=confirm), patch.object(sync, '_run_sync') as run:
+                    'features.rclone.transfers.desktop.review.confirm_review', side_effect=confirm), patch.object(sync, '_run_sync') as run:
                 with self.assertRaisesRegex(ValueError, 'belongs to another credential package'):
                     actions.pull_remote('Cloud', f.context, review=True)
                 run.assert_not_called()
@@ -483,7 +483,7 @@ class ReviewDialogTests(QtTestCase):
                 self.assertTrue(valid())
                 return self.approve_prepared(prepared)
             with patch.object(executable, 'ensure_rclone', return_value=binary), patch(
-                    'features.rclone.transfers.ui.review.confirm_review', side_effect=confirm), patch.object(
+                    'features.rclone.transfers.desktop.review.confirm_review', side_effect=confirm), patch.object(
                     sync, 'rclone_sync', side_effect=execute):
                 self.assertTrue(workflow.reviewed_sync(
                     copy_mapping.backing_target(copy_mapping.unlock(f.item), 'Secret'), f.item.data,
@@ -494,7 +494,7 @@ class ReviewDialogTests(QtTestCase):
 
     def test_changed_review_does_not_execute_without_another_confirmation(self):
         from unittest.mock import patch
-        from features.rclone.transfers.ui.review import ReviewDialog
+        from features.rclone.transfers.desktop.review import ReviewDialog
         count = 0
         def changing(emit, cancelled):
             nonlocal count
@@ -518,7 +518,7 @@ class ReviewDialogTests(QtTestCase):
         dialog.deleteLater()
 
     def test_change_table_filters_and_searches_without_hiding_total_counts(self):
-        from features.rclone.transfers.ui.review import ReviewDialog
+        from features.rclone.transfers.desktop.review import ReviewDialog
         def scan(emit, cancelled):
             for action, path in (('add', 'docs/new.md'), ('replace', 'docs/readme.md'),
                                  ('delete', 'old.txt'), ('cleanup', 'generated.tmp'), ('match', 'same.txt'), ('add', 'docs/empty/')):
@@ -559,7 +559,7 @@ class ReviewDialogTests(QtTestCase):
         dialog.deleteLater()
 
     def test_large_desktop_review_pages_without_truncating_total_counts(self):
-        from features.rclone.transfers.ui.review import ReviewDialog
+        from features.rclone.transfers.desktop.review import ReviewDialog
         def scan(emit, cancelled):
             for index in range(10000):
                 emit('add', f'folder/{index:05}.txt')
@@ -584,7 +584,7 @@ class ReviewDialogTests(QtTestCase):
         dialog.deleteLater()
 
     def test_revocation_clears_displayed_paths(self):
-        from features.rclone.transfers.ui.review import ReviewDialog
+        from features.rclone.transfers.desktop.review import ReviewDialog
         active = [True]
         def scan(emit, cancelled):
             emit('replace', 'private-name.md')

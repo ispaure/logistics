@@ -18,7 +18,7 @@ from commonUtils.runtime.resources.local import LocalFiles
 from commonUtils.testing.stages import TestStage
 from commonUtils.tests.qt_test_case import QtTestCase
 from commonUtils.ui import pyside as qt
-from features.notes_library.ui.library_workspace import TabbedNotesLibrary
+from features.notes_library.desktop.library_workspace import TabbedNotesLibrary
 
 TEST_STAGE = TestStage.REGRESSION
 

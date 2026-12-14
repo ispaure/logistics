@@ -25,7 +25,7 @@ class ServiceBoundaryTests(unittest.TestCase):
         adapters = {
             'features/rclone/desktop_service.py', 'features/rclone/mobile/service.py',
             'features/rclone/mobile/remote_resources.py',
-            'features/rclone/transfers/desktop.py', 'features/rclone/transfers/push_policy.py',
+            'features/rclone/transfers/desktop_planning.py', 'features/rclone/transfers/push_policy.py',
         }
         violations = []
         for owner in ('features/rclone', 'features/text_editor', 'features/youtube_downloader',

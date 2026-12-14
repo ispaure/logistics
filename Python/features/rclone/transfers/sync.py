@@ -26,14 +26,14 @@ def _watch_transfer(window, config_path, revoked, cancelled, *, session_bound):
     """Compatibility for the former desktop guard owner.
 
     Before: features.rclone.transfers.sync._watch_transfer(window, ...)
-    After: features.rclone.transfers.ui.progress.watch_transfer(window, ...)
+    After: features.rclone.transfers.desktop.progress.watch_transfer(window, ...)
     Arguments and cancellation connections are unchanged.
     """
     import warnings
-    from .ui.progress import watch_transfer
+    from .desktop.progress import watch_transfer
     warnings.warn(
         'features.rclone.transfers.sync._watch_transfer is deprecated; use '
-        'features.rclone.transfers.ui.progress.watch_transfer with the same arguments.',
+        'features.rclone.transfers.desktop.progress.watch_transfer with the same arguments.',
         FutureWarning, stacklevel=2)
     return watch_transfer(window, config_path, revoked, cancelled, session_bound=session_bound)
 
@@ -188,7 +188,7 @@ def _execute_sync(
         from commonUtils.ui import pyside as qt
         application = qt.QApplication.instance()
         if application is not None and qt.QThread.currentThread() == application.thread():
-            from .ui.progress import open_transfer_progress
+            from .desktop.progress import open_transfer_progress
             if cancelled():
                 return SyncOutcome(SyncState.CANCELLED)
             window = open_transfer_progress(arguments,

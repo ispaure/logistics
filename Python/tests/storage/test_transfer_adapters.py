@@ -20,7 +20,7 @@ from unittest.mock import Mock, patch
 from commonUtils.runtime.operations import OperationCancelled
 from features.rclone import session
 from features.rclone.desktop_service import service
-from features.rclone.transfers.desktop import DesktopTransferRequest
+from features.rclone.transfers.desktop_planning import DesktopTransferRequest
 from features.rclone.transfers.transfer_options import TransferOptions
 
 
@@ -41,8 +41,8 @@ class DesktopTransferTests(unittest.TestCase):
                     self.assertTrue(prepared.review.approved)
                     return prepared
                 with patch('features.rclone.localcrypt.mapping.for_path', return_value=item), patch(
-                        'features.rclone.transfers.desktop._compare', return_value='revision'), patch(
-                        'features.rclone.transfers.ui.review.confirm_review', side_effect=confirm), patch.object(
+                        'features.rclone.transfers.desktop_planning._compare', return_value='revision'), patch(
+                        'features.rclone.transfers.desktop.review.confirm_review', side_effect=confirm), patch.object(
                         push_policy, 'validate_localcrypt_push') as validate, patch.object(
                         sync, '_run_sync', return_value=True) as launch:
                     self.assertTrue(workflow.reviewed_sync(root, 'Files:', operation='Push',
@@ -75,7 +75,7 @@ class DesktopTransferTests(unittest.TestCase):
             config = Path(root) / 'account.conf'
             config.write_text('[Files]\ntype = local\n')
             transfer = DesktopTransferRequest(root, 'Files:', 'Push', config, Path('/rclone'))
-            with patch('features.rclone.transfers.desktop.scanner', return_value=lambda emit, cancelled: 'revision'), patch(
+            with patch('features.rclone.transfers.desktop_planning.scanner', return_value=lambda emit, cancelled: 'revision'), patch(
                     'features.rclone.transfers.sync.rclone_sync') as execute:
                 prepared = service.transfers.review(transfer)
                 self.approve(prepared)
@@ -92,7 +92,7 @@ class DesktopTransferTests(unittest.TestCase):
             config.write_text('[Files]\ntype = local\n')
             transfer = DesktopTransferRequest(root, 'Files:', 'Push', config, Path('/rclone'),
                 before_start=lambda: service.credentials.lock(config))
-            with patch('features.rclone.transfers.desktop.scanner') as scan, patch(
+            with patch('features.rclone.transfers.desktop_planning.scanner') as scan, patch(
                     'features.rclone.transfers.sync.rclone_sync') as execute:
                 with self.assertRaises(OperationCancelled):
                     service.transfers.run(transfer)
@@ -121,7 +121,7 @@ class DesktopTransferTests(unittest.TestCase):
             transfer = DesktopTransferRequest(root, 'Files:', 'Push', config, Path('/rclone'),
                 before_start=lambda: session.remember(config, values))
             with patch('features.rclone.localcrypt.mapping.for_path', return_value=None), patch(
-                    'features.rclone.transfers.desktop.scanner', return_value=lambda emit, cancelled: 'revision'), patch(
+                    'features.rclone.transfers.desktop_planning.scanner', return_value=lambda emit, cancelled: 'revision'), patch(
                     'features.rclone.transfers.sync.rclone_sync') as execute:
                 prepared = service.transfers.review(transfer)
                 self.approve(prepared)
@@ -141,7 +141,7 @@ class DesktopTransferTests(unittest.TestCase):
             transfer = DesktopTransferRequest(root, 'Files:', 'Push', config, Path('/rclone'), options, launch=launch)
             launch['wait_for_output'] = False
             with patch('features.rclone.localcrypt.mapping.for_path', return_value=None), patch(
-                    'features.rclone.transfers.desktop.scanner', return_value=lambda emit, cancelled: 'revision'), patch(
+                    'features.rclone.transfers.desktop_planning.scanner', return_value=lambda emit, cancelled: 'revision'), patch(
                     'features.rclone.transfers.sync.rclone_sync', return_value=True) as execute:
                 prepared = service.transfers.review(transfer)
                 self.approve(prepared)
@@ -170,7 +170,7 @@ class DesktopTransferTests(unittest.TestCase):
                 kwargs['on_launch'](window)
                 return True
             with patch('features.rclone.localcrypt.mapping.for_path', return_value=None), patch(
-                    'features.rclone.transfers.desktop.scanner', side_effect=scanner), patch(
+                    'features.rclone.transfers.desktop_planning.scanner', side_effect=scanner), patch(
                     'features.rclone.transfers.sync.rclone_sync', side_effect=execute):
                 prepared = service.transfers.review(transfer)
                 self.approve(prepared)

@@ -22,7 +22,7 @@ from xml.etree import ElementTree as ET
 from tests.books_fixture import make_book
 from features.books.epub import EPUBBook, BookError, OPF, DC, resolve_href
 from features.books.metadata import save_metadata, package_metadata
-from features.books.ui.content import chapter_html
+from features.books.desktop.content import chapter_html
 from features.books.preferences import ReadingState
 
 

@@ -35,7 +35,7 @@ class FormatProgressTests(QtTestCase):
 
     def test_read_only_pdf_reopens_visible_page_and_clear_fences_stale_window(self):
         from pypdf import PdfWriter
-        from features.pdf.ui.reader import open_pdf
+        from features.pdf.desktop.reader import open_pdf
         from services.documents.history_controls import clear_saved_positions
 
         path = self.root / 'paper.pdf'
@@ -289,7 +289,7 @@ with patch.object(backend.configuration, 'get_credential_config_path', return_va
     def test_epub_migrates_legacy_passage_and_bookmarks_then_clear_retains_bookmarks(self):
         from features.books.epub import EPUBBook
         from features.books.preferences import ReadingState
-        from features.books.ui.reader import BooksPage
+        from features.books.desktop.reader import BooksPage
         from services.documents.history_controls import clear_saved_positions
         from tests.books_fixture import make_book
 
@@ -323,7 +323,7 @@ with patch.object(backend.configuration, 'get_credential_config_path', return_va
         from PySide6.QtTest import QTest
         from zipfile import ZipFile
         from features.comics.pages import ComicPages
-        from features.comics.ui.reader import ComicReaderWindow
+        from features.comics.desktop.reader import ComicReaderWindow
 
         path = self.root / 'comic.cbz'
         def write(pages):
@@ -366,7 +366,7 @@ with patch.object(backend.configuration, 'get_credential_config_path', return_va
 
     def test_desktop_text_reopens_the_same_cursor_and_scroll(self):
         from PySide6.QtTest import QTest
-        from features.text_editor.ui.window import EditorWindow
+        from features.text_editor.desktop.window import EditorWindow
 
         path = self.root / 'sample.txt'
         path.write_text(''.join(f'Line {index}.\n' for index in range(400)))

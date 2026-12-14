@@ -19,7 +19,7 @@ from shiboken6 import isValid
 from commonUtils.tests.qt_test_case import QtTestCase
 from commonUtils.ui import pyside as qt
 from commonUtils.runtime.resources.local import LocalFiles
-from features.notes_library.ui.library_workspace import TabbedNotesLibrary
+from features.notes_library.desktop.library_workspace import TabbedNotesLibrary
 
 
 def wait_for_cancellation(cancelled):
@@ -465,7 +465,7 @@ class NotesLibraryTabTests(QtTestCase):
 
     def test_data_view_loading_uses_bottom_footer_and_follows_active_tab(self):
         from threading import Event
-        from features.notes_library.ui.dataview import DesktopViews
+        from features.notes_library.desktop.dataview import DesktopViews
         with self.temporary_directory() as directory:
             owner = self.opened(Path(directory))
             first = self.note(owner, 'A.md')
@@ -502,7 +502,7 @@ class NotesLibraryTabTests(QtTestCase):
 
     def test_concurrent_loading_and_notice_share_one_footer_row(self):
         from threading import Event
-        from features.notes_library.ui.dataview import DesktopViews
+        from features.notes_library.desktop.dataview import DesktopViews
         with self.temporary_directory() as directory:
             owner = self.opened(Path(directory))
             child = self.note(owner, 'A.md')
@@ -774,7 +774,7 @@ class NotesLibraryTabTests(QtTestCase):
 
     def test_independent_drafts_scoped_groups_and_cancelled_close(self):
         # The prompt path, as on storage that cannot autosave.
-        self.enterContext(patch('features.notes_library.ui.autosave.autosaves', return_value=False))
+        self.enterContext(patch('features.notes_library.desktop.autosave.autosaves', return_value=False))
         with self.temporary_directory() as directory:
             root = Path(directory)
             owner = self.opened(root)

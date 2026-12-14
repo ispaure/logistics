@@ -136,7 +136,7 @@ class DesktopListTests(unittest.TestCase):
         from commonUtils.ui import pyside as qt
         qt.QApplication.instance() or qt.QApplication([])
         from ui_toolkit.qt.workspace_visibility import workspace_visibility
-        from features.rclone.ui.remote_browser import choose_remote
+        from features.rclone.desktop.remote_browser import choose_remote
         remotes = {'keys': ['Books', 'Legacy-Old'], 'Legacy keys': ['Archive']}
         visibility = workspace_visibility()
         self.addCleanup(visibility.set_show_legacy, False)

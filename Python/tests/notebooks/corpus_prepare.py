@@ -119,8 +119,8 @@ def conservative_page_receipt(expected, measured):
 def desktop_inspector(workspace, *, synthetic=False, max_bytes=MAX_ARCHIVE):
     """Open arbitrary documents conservatively; strict fixture assertions opt in."""
     from commonUtils.ui import pyside as qt
-    from features.notebooks.ui.workspace import NotebookWorkspace, NotebookWindow
-    from features.notebooks.ui.menus import NotebookMenus
+    from features.notebooks.desktop.workspace import NotebookWorkspace, NotebookWindow
+    from features.notebooks.desktop.menus import NotebookMenus
     from features.notebooks.storage import NotebookDocument
     from services.documents.storage import local_document_resource
     from tests.notebooks.notebook_desktop_stress_probe import Probe

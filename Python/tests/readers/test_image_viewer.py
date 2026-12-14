@@ -18,7 +18,7 @@ from commonUtils.tests.qt_test_case import QtTestCase
 from commonUtils.ui import pyside as qt
 from commonUtils.runtime.resources.local import LocalFiles
 from commonUtils.runtime.resources.selection import ResourceChoice
-from features.images.ui.viewer import ImageWindow
+from features.images.desktop.viewer import ImageWindow
 from desktop.documents.workspace import DocumentsPage
 
 

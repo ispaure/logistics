@@ -10,99 +10,99 @@
   "host_adapter_policy": "Existing desktop presentation adapters; new dependencies require review. Mobile features must not import the mobile application.",
   "host_adapters": [
     [
-      "Python/features/lm/ui/page.py",
+      "Python/features/lm/desktop/page.py",
       "desktop.notifications.routing"
     ],
     [
-      "Python/features/archives/ui/page.py",
+      "Python/features/archives/desktop/page.py",
       "desktop.notifications.routing"
     ],
     [
-      "Python/features/blender/ui/layout.py",
+      "Python/features/blender/desktop/layout.py",
       "desktop.shell.landing"
     ],
     [
-      "Python/features/blender/ui/page.py",
+      "Python/features/blender/desktop/page.py",
       "desktop.shell.landing"
     ],
     [
-      "Python/features/books/ui/reader.py",
+      "Python/features/books/desktop/reader.py",
       "desktop.notifications.routing"
     ],
     [
-      "Python/features/comics/ui/library.py",
+      "Python/features/comics/desktop/library.py",
       "desktop.bulk_rename"
     ],
     [
-      "Python/features/git/ui/application_settings.py",
+      "Python/features/git/desktop/application_settings.py",
       "desktop.settings.window"
     ],
     [
-      "Python/features/rclone/localcrypt/ui/views.py",
+      "Python/features/rclone/localcrypt/desktop/views.py",
       "desktop.browser.location_context"
     ],
     [
-      "Python/features/rclone/localcrypt/ui/views.py",
+      "Python/features/rclone/localcrypt/desktop/views.py",
       "desktop.browser.moves"
     ],
     [
-      "Python/features/rclone/localcrypt/ui/views.py",
+      "Python/features/rclone/localcrypt/desktop/views.py",
       "desktop.browser.export"
     ],
     [
-      "Python/features/rclone/ui/remote_browser.py",
+      "Python/features/rclone/desktop/remote_browser.py",
       "desktop.browser.file_browser"
     ],
     [
-      "Python/features/rclone/ui/remote_browser.py",
+      "Python/features/rclone/desktop/remote_browser.py",
       "desktop.browser.location_context"
     ],
     [
-      "Python/features/rclone/ui/remote_browser.py",
+      "Python/features/rclone/desktop/remote_browser.py",
       "desktop.browser.export"
     ],
     [
-      "Python/features/rclone/ui/remote_browser.py",
+      "Python/features/rclone/desktop/remote_browser.py",
       "desktop.browser.drop_targets"
     ],
     [
-      "Python/features/rclone/ui/remote_uploads.py",
+      "Python/features/rclone/desktop/remote_uploads.py",
       "desktop.browser.transfer_view"
     ],
     [
-      "Python/features/rclone/ui/workspace_unlock.py",
+      "Python/features/rclone/desktop/workspace_unlock.py",
       "desktop.browser.file_browser"
     ],
     [
-      "Python/features/text_editor/ui/editing.py",
+      "Python/features/text_editor/desktop/editing.py",
       "desktop.settings.window"
     ],
     [
-      "Python/features/notes_library/ui/page.py",
+      "Python/features/notes_library/desktop/page.py",
       "desktop.documents.workspace"
     ],
     [
-      "Python/features/notes_library/ui/notes_library.py",
+      "Python/features/notes_library/desktop/notes_library.py",
       "desktop.documents.catalog"
     ],
     [
-      "Python/features/notes_library/ui/landing.py",
+      "Python/features/notes_library/desktop/landing.py",
       "desktop.documents.catalog"
     ],
     [
-      "Python/features/notes_library/ui/landing.py",
+      "Python/features/notes_library/desktop/landing.py",
       "desktop.pages.workspaces.icons"
     ],
     [
-      "Python/features/notes_library/ui/landing.py",
+      "Python/features/notes_library/desktop/landing.py",
       "desktop.shell.sidebar"
     ],
     [
-      "Python/features/notes_library/ui/page.py",
+      "Python/features/notes_library/desktop/page.py",
       "desktop.documents.catalog"
     ],
     [
-      "Python/features/notes_library/ui/standalone_document.py",
+      "Python/features/notes_library/desktop/standalone_document.py",
       "desktop.documents.catalog"
     ]
   ],
@@ -694,31 +694,31 @@
       "reason": "Opens the notebook's owned temporary PDF backing for Android PdfRenderer."
     },
     {
-      "module": "features.text_editor.ui.commands",
+      "module": "features.text_editor.desktop.commands",
       "scope": "CommandControls._build_command_controls",
       "operation": "raw-method:read_text",
       "reason": "User keyboard shortcut preference JSON, not document content."
     },
     {
-      "module": "features.text_editor.ui.commands",
+      "module": "features.text_editor.desktop.commands",
       "scope": "CommandControls._save_shortcuts",
       "operation": "raw-call:commonUtils.persistence.atomic_write_json",
       "reason": "User keyboard shortcut preference JSON, not document content."
     },
     {
-      "module": "features.text_editor.ui.session",
+      "module": "features.text_editor.desktop.session",
       "scope": "EditorSession.finished",
       "operation": "raw-method:unlink",
       "reason": "Remove owned ordinary editor recovery checkpoints during privacy transition or successful recovery handoff."
     },
     {
-      "module": "features.text_editor.ui.session",
+      "module": "features.text_editor.desktop.session",
       "scope": "EditorSession.privatize.scrub",
       "operation": "raw-method:unlink",
       "reason": "Remove owned ordinary editor recovery checkpoints during privacy transition or successful recovery handoff."
     },
     {
-      "module": "features.text_editor.ui.syntax_settings",
+      "module": "features.text_editor.desktop.syntax_settings",
       "scope": "SyntaxSettings.reset_preferences",
       "operation": "raw-method:unlink",
       "reason": "Reset user syntax preferences, not document content."

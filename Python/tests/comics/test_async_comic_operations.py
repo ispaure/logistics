@@ -24,7 +24,7 @@ from commonUtils.ui import pyside as qt
 from commonUtils.archives.zip_access import open_archive, archive_manifest, is_encrypted
 from commonUtils.runtime.operations import BatchResult
 from features.comics import cbz, archive_io
-from features.comics.ui.dialogs import CompressCbzDialog, ComicAuthorDialog, ComicSeriesDialog, ConvertCbrDialog, CbzIndividualFoldersDialog
+from features.comics.desktop.dialogs import CompressCbzDialog, ComicAuthorDialog, ComicSeriesDialog, ConvertCbrDialog, CbzIndividualFoldersDialog
 from tests.comics.fixtures import encoded_page
 
 

@@ -30,10 +30,10 @@ from tests.storage.localcrypt_cases import LocalCryptCase
 class LocalCryptComicMetadataTests(LocalCryptCase):
     def test_bulk_metadata_action_keeps_selected_encrypted_zip_comics(self):
         from io import BytesIO
-        from features.rclone.localcrypt.ui.views import CryptBrowserView
+        from features.rclone.localcrypt.desktop.views import CryptBrowserView
         from commonUtils.archives.zip_access import is_encrypted
         with TemporaryDirectory() as directory, crypt_fixture(directory, self.binary, pull=False) as f, \
-             patch('features.rclone.localcrypt.ui.views.executable.get_rclone_path', return_value=self.binary):
+             patch('features.rclone.localcrypt.desktop.views.executable.get_rclone_path', return_value=self.binary):
             f.provider.create_file('second.zip', BytesIO(f.provider.read_bytes('encrypted.cbz')))
             f.provider.rename('encrypted.cbz', 'first.zip')
             paths = [f.item.data / name for name in ('first.zip', 'second.zip')]
@@ -77,7 +77,7 @@ class LocalCryptComicMetadataTests(LocalCryptCase):
     def test_private_folder_metadata_selection_uses_provider_and_deduplicates_zip_cbz(self):
         from io import BytesIO
         from features.comics.selection import ComicSelection
-        from features.comics.ui.metadata_editor import MetadataEditor
+        from features.comics.desktop.metadata_editor import MetadataEditor
         with TemporaryDirectory() as directory, crypt_fixture(directory, self.binary, pull=False) as f:
             f.provider.mkdir('Comics')
             f.provider.mkdir('Comics/Nested')
@@ -111,7 +111,7 @@ class LocalCryptComicMetadataTests(LocalCryptCase):
         from io import BytesIO
         from PySide6.QtTest import QTest
         from features.comics.comicinfo import ComicInfoXML
-        from features.comics.ui.metadata_editor import MetadataEditor
+        from features.comics.desktop.metadata_editor import MetadataEditor
         from commonUtils.archives.zip_access import is_encrypted
         with TemporaryDirectory() as directory, crypt_fixture(directory, self.binary, pull=False) as f:
             f.provider.create_file('second.cbz', BytesIO(f.provider.read_bytes('encrypted.cbz')))
@@ -165,9 +165,9 @@ class LocalCryptComicMetadataTests(LocalCryptCase):
                 editor.close()
 
     def test_bulk_metadata_save_refreshes_localcrypt_browser_information(self):
-        from features.rclone.localcrypt.ui.views import CryptBrowserView
+        from features.rclone.localcrypt.desktop.views import CryptBrowserView
         with TemporaryDirectory() as directory, crypt_fixture(directory, self.binary, pull=False) as f, \
-             patch('features.rclone.localcrypt.ui.views.executable.get_rclone_path', return_value=self.binary):
+             patch('features.rclone.localcrypt.desktop.views.executable.get_rclone_path', return_value=self.binary):
             view = CryptBrowserView(f.item)
             view.show()
             browser = view.file_browser
@@ -195,9 +195,9 @@ class LocalCryptComicMetadataTests(LocalCryptCase):
 
     def test_pulled_comic_metadata_is_fresh_after_browser_refresh_and_editor_reopen(self):
         from commonUtils.integrations.wrappers.cmdShellWrapper.binary import run_bytes
-        from features.rclone.localcrypt.ui.views import CryptBrowserView
+        from features.rclone.localcrypt.desktop.views import CryptBrowserView
         with TemporaryDirectory() as directory, crypt_fixture(directory, self.binary, pull=False) as f, \
-             patch('features.rclone.localcrypt.ui.views.executable.get_rclone_path', return_value=self.binary):
+             patch('features.rclone.localcrypt.desktop.views.executable.get_rclone_path', return_value=self.binary):
             view = CryptBrowserView(f.item)
             view.show()
             browser = view.file_browser

@@ -72,7 +72,7 @@ def _get_actions(entry: FolderEntry) -> list[UIAction]:
 
 
 def _open_conflicts(data=None, parent=None):
-    from features.dropbox.ui.dialogs import DropboxConflictsDialog
+    from features.dropbox.desktop.dialogs import DropboxConflictsDialog
 
     dialog = DropboxConflictsDialog(initial_path=data, parent=parent)
     return dialog.exec()

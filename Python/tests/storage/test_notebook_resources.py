@@ -141,7 +141,7 @@ class NotebookResourceTests(unittest.TestCase):
     def test_private_browser_routes_notebooks_and_source_text_without_opening_thumbnails(self):
         from types import SimpleNamespace
         from unittest.mock import Mock
-        from features.rclone.localcrypt.ui.views import CryptBrowserView
+        from features.rclone.localcrypt.desktop.views import CryptBrowserView
         release = Mock()
         provider = SimpleNamespace(root=Path('/virtual'), relative=lambda path: Path(path).name,
                                    acquire=lambda: release)

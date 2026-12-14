@@ -36,7 +36,7 @@ def _get_actions(entry: FolderEntry) -> list[UIAction]:
     ]
 
 def _open_manage(data=None, parent=None):
-    from features.youtube_downloader.ui.dialog import YouTubeDownloaderDialog
+    from features.youtube_downloader.desktop.dialog import YouTubeDownloaderDialog
 
     dialog = YouTubeDownloaderDialog(data, parent=parent)
     return dialog.exec()

@@ -337,7 +337,7 @@ class PopupTests(QtTestCase):
         self.app = qt.QApplication.instance() or qt.QApplication([])
 
     def form(self, values=None):
-        from features.comics.ui.metadata_form import MetadataForm
+        from features.comics.desktop.metadata_form import MetadataForm
         form = MetadataForm()
         form.load_values(values or [{field: '' for field in form.editors}])
         self.addCleanup(form.deleteLater)
@@ -386,7 +386,7 @@ class PopupTests(QtTestCase):
         self.assertEqual(form.changes(), {'Publisher': 'Pending'})
 
     def test_publisher_display_is_normalized_while_original_xml_value_is_retained(self):
-        from features.comics.ui.metadata_widgets import editor_value
+        from features.comics.desktop.metadata_widgets import editor_value
         form = self.form()
         values = {field: '' for field in form.editors}
         values['Publisher'] = '  Publisher\n'
@@ -397,7 +397,7 @@ class PopupTests(QtTestCase):
         self.assertFalse(form.changes())
 
     def test_characters_display_lines_preserve_original_and_save_comma_separated_edits(self):
-        from features.comics.ui.metadata_widgets import editor_value
+        from features.comics.desktop.metadata_widgets import editor_value
         form = self.form()
         values = {field: '' for field in form.editors}
         values['Characters'] = 'Pepper,  Carrot'

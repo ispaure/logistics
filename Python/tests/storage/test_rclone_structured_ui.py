@@ -82,7 +82,7 @@ class RealStructuredRcloneTests(QtTestCase):
         source=source or self.source;destination=self.root/f'destination-{len(self.windows)}'
         destination.mkdir()
         if operation=='sync':(destination/'obsolete.txt').write_text('remove this fixture')
-        from features.rclone.transfers.ui.progress import transfer_presentation
+        from features.rclone.transfers.desktop.progress import transfer_presentation
         dry_run = '--dry-run' in options.get('extra', [])
         window=ProcessProgressWindow(f'rclone {operation}',runner=ProcessRunner(parser=RcloneProgressParser()),
             context={'operation':operation.capitalize(),'source':str(source),'destination':str(destination)},

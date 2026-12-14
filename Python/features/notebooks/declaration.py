@@ -23,12 +23,12 @@ def new_document(parent=None):
 
 
 def activate(context):
-    from .ui.workspace import open_workspace
+    from .desktop.workspace import open_workspace
     return open_workspace(path=context.path)
 
 
 def retrieve_remarkable(data=None, parent=None):
-    from .ui.remarkable_retrieval import RetrievalDialog
+    from .desktop.remarkable_retrieval import RetrievalDialog
     return RetrievalDialog(parent).exec()
 
 

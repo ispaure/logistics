@@ -102,7 +102,7 @@ class FolderActionTests(QtTestCase):
         from threading import Event
         from features.rclone.transfers.review import ReviewRequest
         from features.rclone.transfers.service import TransferPlan, TransferService
-        from features.rclone.transfers.ui.review import confirm_review, finish_setup_for_review
+        from features.rclone.transfers.desktop.review import confirm_review, finish_setup_for_review
 
         scanned = Event()
         def scanner(emit, cancelled):
@@ -210,7 +210,7 @@ class FolderActionTests(QtTestCase):
 
         from commonUtils.runtime.notifications import Completion
         from desktop.notifications.routing import notification_service
-        from features.rclone.transfers.ui.progress import open_transfer_progress
+        from features.rclone.transfers.desktop.progress import open_transfer_progress
 
         center = notification_service()
         now = 0

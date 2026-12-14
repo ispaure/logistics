@@ -428,7 +428,7 @@ class WorkspacesPage(pyside.QWidget):
     def _show_tablet(self, visible):
         """Server › reMarkable: connect to and browse the tablet in the files area."""
         if visible and self.tablet_panel is None:
-            from features.notebooks.ui.remarkable_retrieval import RetrievalDialog
+            from features.notebooks.desktop.remarkable_retrieval import RetrievalDialog
             self.tablet_panel = RetrievalDialog(self.browser_stack).embed()
             self.browser_stack.addWidget(self.tablet_panel)
         if visible:
@@ -538,7 +538,7 @@ class WorkspacesPage(pyside.QWidget):
         if online:
             if entry.remote_context is None:
                 raise ValueError('Load the matching credential package in Settings, then refresh folders.')
-            from features.rclone.ui.remote_browser import RemoteLocation
+            from features.rclone.desktop.remote_browser import RemoteLocation
             location = RemoteLocation(Path(entry.remote_context), entry.remote_name)
         elif getattr(entry.local, 'private', False):
             from desktop.browser.file_browser import _PrivateBrowserLocation
@@ -556,8 +556,8 @@ class WorkspacesPage(pyside.QWidget):
         view = self._create_browser(location, package=package) if package is not None else self._create_browser(location)
         if view is None:
             return None
-        from features.rclone.ui.workspace_unlock import WorkspaceUnlockView
-        from features.rclone.ui.smb_connection import ServerReconnectView
+        from features.rclone.desktop.workspace_unlock import WorkspaceUnlockView
+        from features.rclone.desktop.smb_connection import ServerReconnectView
         self.panes.set_actions_available(not isinstance(view, (WorkspaceUnlockView, ServerReconnectView)))
         self._browser_view = view
         self.browser_stack.addWidget(view)
@@ -569,8 +569,8 @@ class WorkspacesPage(pyside.QWidget):
     def _create_browser(self, location, *, package=None):
         from desktop.browser.file_browser import _browser_view
         from features.rclone.desktop_smb import record_for
-        from features.rclone.ui.smb_connection import ServerReconnectView
-        from features.rclone.ui.workspace_unlock import unlock_target, WorkspaceUnlockView
+        from features.rclone.desktop.smb_connection import ServerReconnectView
+        from features.rclone.desktop.workspace_unlock import unlock_target, WorkspaceUnlockView
         config = getattr(location, 'config', None)
         server = record_for(config) if config is not None else None
         if server is not None and not server.connected:
@@ -617,8 +617,8 @@ class WorkspacesPage(pyside.QWidget):
 
     @staticmethod
     def _entry_unlock_target(entry):
-        from features.rclone.ui.workspace_unlock import unlock_target
-        from features.rclone.ui.remote_browser import RemoteLocation
+        from features.rclone.desktop.workspace_unlock import unlock_target
+        from features.rclone.desktop.remote_browser import RemoteLocation
         from desktop.browser.file_browser import _PrivateBrowserLocation
         if getattr(entry.local, 'private', False):
             return unlock_target(_PrivateBrowserLocation(entry.local.connection, entry.local.path))
@@ -697,7 +697,7 @@ class WorkspacesPage(pyside.QWidget):
         menu.addAction('Forget connection…', lambda: self._disconnect_server(record, forget=True))
 
     def _connect_server(self, record=None):
-        from features.rclone.ui.smb_connection import ServerConnectionDialog
+        from features.rclone.desktop.smb_connection import ServerConnectionDialog
         dialog = ServerConnectionDialog(self, record)
         if dialog.exec() == pyside.QDialog.DialogCode.Accepted:
             from services.folders.managed_folders import FolderEntry
@@ -815,7 +815,7 @@ class WorkspacesPage(pyside.QWidget):
             label.setText('Load the matching credential package in Settings to load this workspace’s actions.')
         elif not online and not getattr(entry.local, 'private', False):
             # Plain local files remain browsable; only the remote actions need a password.
-            from features.rclone.ui.workspace_unlock import WorkspaceUnlockView
+            from features.rclone.desktop.workspace_unlock import WorkspaceUnlockView
             view = WorkspaceUnlockView(*target, parent=widget, purpose='load this workspace’s actions',
                                        workspace_name=entry.name)
             self._actions_unlock_view = view

@@ -26,7 +26,7 @@ from features.lm.changes import file_change
 from features.lm.domain import conversation, defaults, message, validate_conversation, build_request
 from features.lm.project_tools import ProjectTools
 from features.lm.storage import Store
-from features.lm.ui.page import LMPage
+from features.lm.desktop.page import LMPage
 from features.git.diff_view import present_diff
 
 
@@ -126,7 +126,7 @@ class ChangesUITests(QtTestCase):
         self.assertIn('Edited 1 file', card.header.text())
         pane = self.page.changes_pane
         self.assertTrue(pane.isVisible())
-        from features.git.ui.preview import Preview
+        from features.git.desktop.preview import Preview
         self.assertIsInstance(pane.preview, Preview)
         self.assertEqual(pane.preview.raw_patch, self.change['patch'])
         self.assertFalse(pane.preview.stage_button.isVisible())

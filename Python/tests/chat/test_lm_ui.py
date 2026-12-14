@@ -25,8 +25,8 @@ from commonUtils.tests.qt_test_case import QtTestCase
 from commonUtils.ui import pyside as qt
 from PySide6.QtTest import QTest
 from features.lm.domain import conversation, message
-from features.lm.ui.page import LMPage
-from features.lm.ui.profiles import ProfilesDialog
+from features.lm.desktop.page import LMPage
+from features.lm.desktop.profiles import ProfilesDialog
 from features.lm.storage import Store
 
 
@@ -213,8 +213,8 @@ class LMPageFixture(QtTestCase):
         from features.ide.projects import Project
         project = Project('Project fixture', self.temp.name, id='project-fixture')
         (Path(self.temp.name) / 'main.py').write_text('disk value\nsecond line\n')
-        registered = patch('features.lm.ui.page.registered_projects', return_value={project.id: project})
-        snapshots = patch('features.lm.ui.page.editor_context', return_value=({'main.py': 'unsaved value\nsecond line\n'},
+        registered = patch('features.lm.desktop.page.registered_projects', return_value={project.id: project})
+        snapshots = patch('features.lm.desktop.page.editor_context', return_value=({'main.py': 'unsaved value\nsecond line\n'},
                                                                          [('main.py', 1, 'unsaved value')]))
         registered.start()
         snapshots.start()
@@ -330,7 +330,7 @@ class LMUITests(LMPageFixture):
         self.assertFalse(self.page.allow_edits.isChecked())
         self.page.allow_edits.setChecked(True)
         self.server.mode = 'tools_edit'
-        with patch('features.lm.ui.page.editor_context', return_value=({}, [])):
+        with patch('features.lm.desktop.page.editor_context', return_value=({}, [])):
             self.chat('Change disk value to edited value')
             self.until(lambda: not self.page.client.busy)
         self.assertEqual(self.page.data['messages'][-1]['status'], 'complete')
@@ -396,10 +396,10 @@ class LMUITests(LMPageFixture):
         self.assertEqual(self.page.data['messages'][-1]['status'], 'failed')
 
     def test_code_uses_real_ide_registration_buffer_and_selection(self):
-        from features.ide.ui.page import IDEPage
+        from features.ide.desktop.page import IDEPage
         from features.ide.projects import Project
-        from features.lm.ui.ide_context import registered_projects
-        from features.lm.ui.ide_context import editor_context
+        from features.lm.desktop.ide_context import registered_projects
+        from features.lm.desktop.ide_context import editor_context
         root = Path(self.temp.name) / 'source'
         root.mkdir()
         path = root / 'main.py'
@@ -850,7 +850,7 @@ class LMUITests(LMPageFixture):
         saved = self.store.load(self.page.data['id'])['messages'][-1]
         self.assertEqual(saved['reasoning'], 'Provider notes')
         self.assertGreaterEqual(saved['elapsed_seconds'], 0)
-        from features.lm.ui.conversation_view import Bubble
+        from features.lm.desktop.conversation_view import Bubble
         reopened = Bubble(saved)
         self.addCleanup(reopened.deleteLater)
         self.assertTrue(reopened.reasoning_browser.isHidden())
@@ -941,8 +941,8 @@ class LMWidgetTests(LMPageFixture):
         project = object()
         self.page.project_context = SimpleNamespace(
             projects=lambda: {'fixture': project}, buffers=lambda selected: ({'file.py': 'unsaved'}, []))
-        with patch('features.lm.ui.page.registered_projects', side_effect=AssertionError('IDE discovery')), \
-             patch('features.lm.ui.page.editor_context', side_effect=AssertionError('IDE buffers')):
+        with patch('features.lm.desktop.page.registered_projects', side_effect=AssertionError('IDE discovery')), \
+             patch('features.lm.desktop.page.editor_context', side_effect=AssertionError('IDE buffers')):
             self.assertEqual(self.page.context_projects(), {'fixture': project})
             self.assertEqual(self.page.context_buffers(project), ({'file.py': 'unsaved'}, []))
 
@@ -960,7 +960,7 @@ class LMWidgetTests(LMPageFixture):
         self.configure_code()
         self.page.attach_selection()
         self.assertIn('IDE selection: main.py', self.page.composer.toPlainText())
-        with patch('features.lm.ui.page.qt.QFileDialog.getOpenFileNames', return_value=([str(Path(self.temp.name) / 'main.py')], '')):
+        with patch('features.lm.desktop.page.qt.QFileDialog.getOpenFileNames', return_value=([str(Path(self.temp.name) / 'main.py')], '')):
             self.page.attach_files()
         self.assertIn('Project file: main.py (editor snapshot)', self.page.composer.toPlainText())
         self.assertTrue(self.page.persist())
@@ -1262,7 +1262,7 @@ class LMWidgetTests(LMPageFixture):
         self.assertEqual(bar.value(), 0)
 
     def test_long_stream_only_updates_and_fits_the_active_reply(self):
-        from features.lm.ui.conversation_view import Bubble, MessageBrowser
+        from features.lm.desktop.conversation_view import Bubble, MessageBrowser
 
         self.page.conversations.new_conversation()
         history = [message('user' if i % 2 == 0 else 'assistant', f'Prior message {i}')
@@ -1377,7 +1377,7 @@ class LMWidgetTests(LMPageFixture):
         self.assertEqual(len(self.page.draft_images), 1)
 
     def test_code_panels_copy_only_their_contents_in_both_message_roles(self):
-        from features.lm.ui.conversation_view import Bubble
+        from features.lm.desktop.conversation_view import Bubble
         source = ('Prose with `inline code`.\n\n````python\n'
                   'def example():\n    return "😀"\n\n# done\n````\n\n'
                   'Between panels.\n\n~~~\nsecond block\n~~~\n')
@@ -1411,7 +1411,7 @@ class LMWidgetTests(LMPageFixture):
                 self.assertEqual(browser.code_buttons, [])
 
     def test_markdown_recovers_from_an_unrelated_root_frame_wrapper(self):
-        from features.lm.ui.conversation_view import MessageBrowser
+        from features.lm.desktop.conversation_view import MessageBrowser
         browser = MessageBrowser(self.page)
         browser.set_source('Initial reply')
         cursor = browser.textCursor()
@@ -1427,7 +1427,7 @@ class LMWidgetTests(LMPageFixture):
         self.assertEqual(self.app.clipboard().text(), 'updated')
 
     def test_user_messages_keep_pasted_headers_and_line_breaks_literal(self):
-        from features.lm.ui.conversation_view import Bubble
+        from features.lm.desktop.conversation_view import Bubble
         source = ('Please add this header:\n\n'
                   '# ' + '-' * 110 + '\n'
                   '# AUTHORSHIP INFORMATION\n\n'

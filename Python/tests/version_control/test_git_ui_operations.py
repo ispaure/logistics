@@ -109,7 +109,7 @@ class GitUIOperationsTests(GitUIFixture, QtTestCase):
         self.assertIn('active branch changed', dialog.widget.status.text())
 
     def test_browser_remote_addresses_accept_http_and_ssh_only(self):
-        from features.git.ui.chrome import browser_remote_url
+        from features.git.desktop.chrome import browser_remote_url
         self.assertEqual(browser_remote_url('https://github.com/example/repo.git'),'https://github.com/example/repo')
         self.assertEqual(browser_remote_url('git@github.com:example/repo.git'),'https://github.com/example/repo')
         self.assertEqual(browser_remote_url('ssh://git@github.com/example/repo.git'),'https://github.com/example/repo')

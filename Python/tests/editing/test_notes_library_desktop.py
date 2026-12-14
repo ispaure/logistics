@@ -17,7 +17,7 @@ from unittest.mock import patch
 from commonUtils.tests.qt_test_case import QtTestCase
 from commonUtils.ui import pyside as qt
 from commonUtils.runtime.resources.local import LocalFiles
-from features.notes_library.ui.notes_library import NotesLibraryWindow
+from features.notes_library.desktop.notes_library import NotesLibraryWindow
 from features.notes_library.notes_actions import actions
 from services.folders.managed_folders import FolderEntry
 from services.folders.managed_folders import LocalFolder
@@ -248,7 +248,7 @@ class NotesLibraryDesktopTests(QtTestCase):
         from threading import Event
         from shiboken6 import isValid
         from features.notebooks.notebook import Notebook
-        from features.notes_library.ui.library_workspace import TabbedNotesLibrary
+        from features.notes_library.desktop.library_workspace import TabbedNotesLibrary
         with self.temporary_directory() as directory:
             root = Path(directory)
             (root / '.obsidian').mkdir()
@@ -413,7 +413,7 @@ class NotesLibraryDesktopTests(QtTestCase):
                                      panel.rows.visualItemRect(panel.rows.item(1)).top()), 1)
             panel.rows.drop_slot = None
             panel.rows.viewport().update()
-            from features.notes_library.ui.playlist_panel import actions_rect
+            from features.notes_library.desktop.playlist_panel import actions_rect
             self.assertFalse(any(panel.rows.itemWidget(panel.rows.item(row)) for row in range(panel.rows.count())))
             opened = window.history[window.index]
             with patch.object(panel, 'show_entry_actions') as show_actions:
@@ -460,7 +460,7 @@ class NotesLibraryDesktopTests(QtTestCase):
 
     def test_playlist_speech_follows_file_boundaries_and_yields_to_standalone(self):
         from commonUtils.tests.appearance.test_read_aloud import SilentEngine
-        from features.notes_library.ui.library_workspace import TabbedNotesLibrary
+        from features.notes_library.desktop.library_workspace import TabbedNotesLibrary
         with self.temporary_directory() as directory:
             root = Path(directory)
             for name, source in (
@@ -913,7 +913,7 @@ class NotesLibraryDesktopTests(QtTestCase):
     def test_attachment_image_decodes_on_worker_then_publishes_oriented_pixels(self):
         from threading import get_ident
         from PIL import Image
-        from features.images.ui import decoding
+        from features.images.desktop import decoding
 
         with self.temporary_directory() as directory:
             root = Path(directory)
@@ -972,7 +972,7 @@ class NotesLibraryDesktopTests(QtTestCase):
             window.viewer.set_edit_mode('source')
             window.viewer.editor.insertPlainText('Saved draft ')
             # Storage that cannot autosave asks before leaving.
-            no_autosave = patch('features.notes_library.ui.autosave.autosaves', return_value=False)
+            no_autosave = patch('features.notes_library.desktop.autosave.autosaves', return_value=False)
             no_autosave.start()
             self.addCleanup(no_autosave.stop)
             with patch.object(qt.QMessageBox, 'warning', return_value=qt.QMessageBox.StandardButton.Save) as prompt:
@@ -995,7 +995,7 @@ class NotesLibraryDesktopTests(QtTestCase):
             window.close()
 
     def test_save_shows_only_where_documents_do_not_save_themselves(self):
-        from features.notes_library.ui import autosave
+        from features.notes_library.desktop import autosave
         with self.temporary_directory() as directory:
             root = Path(directory)
             (root / 'Home.md').write_text('# Home')
@@ -1024,7 +1024,7 @@ class NotesLibraryDesktopTests(QtTestCase):
             window.close()
 
     def test_library_notes_and_text_save_themselves(self):
-        from features.notes_library.ui import autosave
+        from features.notes_library.desktop import autosave
         with self.temporary_directory() as directory:
             root = Path(directory)
             (root / 'Home.md').write_text('# Home')
@@ -1599,7 +1599,7 @@ class NotesLibraryDesktopTests(QtTestCase):
             # Library notebooks on local storage save themselves: no Save button,
             # and the change is written once input has paused.
             self.assertFalse(window.save_button.isVisible())
-            from features.notes_library.ui import autosave
+            from features.notes_library.desktop import autosave
             with patch.object(autosave, 'QUIET_MS', 0):
                 window.autosave.check()
             self.wait_until(lambda: not window.canvas.busy and not window.canvas.document.dirty)
@@ -1652,7 +1652,7 @@ class NotesLibraryDesktopTests(QtTestCase):
                 cloud_actions = actions(replace(entry, storage_scope='remote'))
                 remote.assert_not_called()
                 self.assertEqual(cloud_actions, [])
-                with patch('features.notes_library.ui.notes_library.open_notes') as opened:
+                with patch('features.notes_library.desktop.notes_library.open_notes') as opened:
                     local_actions[0].callback()
                     self.assertFalse(opened.call_args.kwargs['remote'])
             self.assertEqual([item[0] for item in sources(replace(entry, local=None, storage_scope='local'))], [])
@@ -1678,7 +1678,7 @@ class NotesLibraryDesktopTests(QtTestCase):
                 self.assertFalse(window.viewer.is_modified)
                 window.viewer.editor.insertPlainText('Unsaved ')
                 # The prompt path, as on storage that cannot autosave.
-                no_autosave = patch('features.notes_library.ui.autosave.autosaves', return_value=False)
+                no_autosave = patch('features.notes_library.desktop.autosave.autosaves', return_value=False)
                 no_autosave.start()
                 self.addCleanup(no_autosave.stop)
                 with patch.object(qt.QMessageBox, 'warning', return_value=qt.QMessageBox.StandardButton.Cancel):
@@ -1733,7 +1733,7 @@ class NotesLibraryDesktopTests(QtTestCase):
 
     def test_location_action_and_library_host_open_library(self):
         from commonUtils.ui.document_host import register_document_host
-        from features.notes_library.ui.page import NotesLibraryPage
+        from features.notes_library.desktop.page import NotesLibraryPage
         with self.temporary_directory() as directory:
             root=Path(directory);self.fixture(root)
             commands=actions(FolderEntry('Notes',local=LocalFolder(root)))
@@ -1761,12 +1761,12 @@ class NotesLibraryDesktopTests(QtTestCase):
                 host.deleteLater()
 
     def test_plus_menu_and_new_library_creates_marked_folder_and_opens_it(self):
-        from features.notes_library.ui.page import NotesLibraryPage
+        from features.notes_library.desktop.page import NotesLibraryPage
         from features.notes_library.notes import LIBRARY_MARKER
         with self.temporary_directory() as directory:
             host = NotesLibraryPage(); host.show()
             try:
-                with patch('features.notes_library.ui.landing.recent_libraries', return_value=[]):
+                with patch('features.notes_library.desktop.landing.recent_libraries', return_value=[]):
                     menu = host.new_document_chooser(host.workspace)
                     texts = [action.text() for action in menu.actions()]
                     menu.close()

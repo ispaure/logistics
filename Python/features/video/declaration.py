@@ -13,12 +13,12 @@ from . import FEATURE_DESCRIPTION
 
 
 def _open(context):
-    from .ui.player import open_video
+    from .desktop.player import open_video
     return open_video(context.path, context.host or context.browser)
 
 
 def launch(parent):
-    from .ui.player import launch as open_player
+    from .desktop.player import launch as open_player
     return open_player(parent)
 
 

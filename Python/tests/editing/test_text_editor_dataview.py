@@ -20,7 +20,7 @@ from commonUtils.ui.native.markdown_preview import markdown_preview
 from features.notes_library.notes import NotesLibrary
 from features.notes_library.dataview import ViewFiles, view_plan, runtime_script, javascript
 from features.notes_library.dataview_script import POLL, worker_policy
-from features.notes_library.ui.notes_library import NotesLibraryWindow
+from features.notes_library.desktop.notes_library import NotesLibraryWindow
 
 TEST_STAGE = TestStage.REGRESSION
 

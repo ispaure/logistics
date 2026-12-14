@@ -194,7 +194,7 @@ class RemoteBrowserTests(QtTestCase):
 
     def test_tab_duplication_current_folder_filter_and_read_only_text(self):
         from desktop.browser.file_browser import FileBrowserWindow, _new_browser_tab
-        from features.rclone.ui.remote_browser import RemoteLocation
+        from features.rclone.desktop.remote_browser import RemoteLocation
         with self.temporary_directory() as folder:
             data = Path(folder) / 'files'
             data.mkdir()
@@ -232,7 +232,7 @@ class RemoteBrowserTests(QtTestCase):
     def test_drops_upload_to_remote_tabs_and_replace_whole_items_only_when_confirmed(self):
         from desktop.browser.drop_targets import BrowserDropTargets, MIME, SESSION
         from desktop.browser.file_browser import FileBrowserWindow
-        from features.rclone.ui.remote_browser import RemoteLocation
+        from features.rclone.desktop.remote_browser import RemoteLocation
         with self.temporary_directory() as folder:
             root = Path(folder)
             store, local = root / 'store', root / 'local'
@@ -266,7 +266,7 @@ class RemoteBrowserTests(QtTestCase):
                 mime.setData(MIME, SESSION)
                 event = qt.QDropEvent(qt.QPointF(corner), actions, mime, qt.Qt.MouseButton.LeftButton,
                                       qt.Qt.KeyboardModifier.NoModifier)
-                with patch('features.rclone.ui.remote_uploads.replace_choice', return_value=choice) as asked:
+                with patch('features.rclone.desktop.remote_uploads.replace_choice', return_value=choice) as asked:
                     self.assertTrue(controller.eventFilter(viewport, event))
                     self.assertTrue(event.isAccepted())
                     self.assertEqual(event.dropAction(), qt.Qt.DropAction.CopyAction)
@@ -297,7 +297,7 @@ class RemoteBrowserTests(QtTestCase):
             self.assertEqual([path.name for path in store.iterdir() if path.name.startswith('.logistics-upload-')], [])
 
     def test_replace_prompt_says_folders_are_replaced_not_merged(self):
-        from features.rclone.ui.remote_uploads import replace_choice
+        from features.rclone.desktop.remote_uploads import replace_choice
         seen = {}
         def respond(label):
             def click():
@@ -369,7 +369,7 @@ class RemoteBrowserTests(QtTestCase):
         from commonUtils.ui.tasks.process_progress import ProcessProgressWindow
         from desktop.browser.file_browser import BrowserView, FileBrowserWindow
         from desktop.pages.workspace_actions import WorkspaceActionsPage
-        from features.rclone.ui.remote_browser import RemoteLocation
+        from features.rclone.desktop.remote_browser import RemoteLocation
         from features.rclone.remote_policy import LOCAL_COPY_MESSAGE
         from features.rclone.transfers import remote_download
         with self.temporary_directory() as folder:
@@ -538,9 +538,9 @@ class RemoteBrowserTests(QtTestCase):
 
     def test_real_reader_menus_corrupt_files_and_recovery(self):
         from desktop.browser.file_browser import FileBrowserWindow
-        from features.rclone.ui.remote_browser import RemoteLocation
-        from features.books.ui.reader import BookWindow
-        from features.comics.ui.reader import ComicReaderWindow
+        from features.rclone.desktop.remote_browser import RemoteLocation
+        from features.books.desktop.reader import BookWindow
+        from features.comics.desktop.reader import ComicReaderWindow
         from tests.books_fixture import make_book
         from io import BytesIO
         from zipfile import ZipFile
@@ -591,7 +591,7 @@ class RemoteBrowserTests(QtTestCase):
                         dialog = warning if warning.called else info
                         self.assertTrue(dialog.called, name)
                         if name == 'broken.png':
-                            from features.images.ui.viewer import ImageWindow
+                            from features.images.desktop.viewer import ImageWindow
                             self.assertIsInstance(opened, ImageWindow)
                             self.assertTrue(opened.document_read_only)
                             self.assertIs(opened.choice.provider, view.provider)

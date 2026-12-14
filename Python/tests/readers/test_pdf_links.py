@@ -148,7 +148,7 @@ class PDFDesktopLinkTests(QtTestCase):
         from PySide6.QtCore import QPoint
         from PySide6.QtTest import QTest
         from commonUtils.ui import pyside as qt
-        from features.pdf.ui.reader import PDFWindow
+        from features.pdf.desktop.reader import PDFWindow
         window = PDFWindow('linked.pdf', linked_pdf())
         self.addCleanup(window.close)
         window.show()

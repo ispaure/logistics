@@ -23,8 +23,8 @@ from commonUtils.tests.qt_test_case import QtTestCase
 from commonUtils.ui import pyside as qt
 from features.archives import register
 from commonUtils import archives
-from features.archives.ui.page import ArchivePage
-from features.archives.ui.create import NewArchiveDialog
+from features.archives.desktop.page import ArchivePage
+from features.archives.desktop.create import NewArchiveDialog
 from services.documents.zip_passwords import clear_passwords
 
 
@@ -94,7 +94,7 @@ class ArchiveWorkspaceUITests(QtTestCase):
         def prompt(*args):
             self.assertEqual(qt.QThread.currentThread(), self.app.thread())
             return next(answers)
-        with patch('features.archives.ui.session.ask_password', side_effect=prompt) as ask:
+        with patch('features.archives.desktop.session.ask_password', side_effect=prompt) as ask:
             self.page.test()
             self.wait()
             self.assertEqual(ask.call_count, 2)
@@ -105,7 +105,7 @@ class ArchiveWorkspaceUITests(QtTestCase):
         archives.create([self.root / 'source'], encrypted, password='secret')
         self.page.open_archive(encrypted)
         self.wait()
-        with patch('features.archives.ui.session.ask_password', return_value=None), \
+        with patch('features.archives.desktop.session.ask_password', return_value=None), \
              patch('desktop.notifications.routing.notify') as notification:
             self.page.test()
             self.wait()
@@ -132,12 +132,12 @@ class ArchiveWorkspaceUITests(QtTestCase):
         self.assertFalse(self.page.commands['open'].isEnabled())
 
     def test_close_prevents_queued_password_retry_from_starting(self):
-        from features.archives.ui.session import ArchiveJob
+        from features.archives.desktop.session import ArchiveJob
         session = self.page.session
         session._pending = ArchiveJob('test', self.path, lambda *args: None, unlock=True)
         idle = []
         session.idle.connect(lambda: idle.append(True))
-        with patch('features.archives.ui.session.ask_password', return_value='secret') as prompt, \
+        with patch('features.archives.desktop.session.ask_password', return_value='secret') as prompt, \
              patch.object(session, 'start') as start:
             session._completed(None, 'Archive password required: sample.zip')
             prompt.assert_called_once()
@@ -212,7 +212,7 @@ class ArchiveWorkspaceUITests(QtTestCase):
         self.wait()
         extra = self.root / 'extra.txt'
         extra.write_text('new')
-        with patch('features.archives.ui.session.ask_password', return_value='secret') as ask:
+        with patch('features.archives.desktop.session.ask_password', return_value='secret') as ask:
             opened = []
             self.page.session.completed.connect(lambda kind, *args: opened.append(kind) if kind == 'open' else None)
             self.page._edit(sources=[extra])
@@ -230,7 +230,7 @@ class ArchiveWorkspaceUITests(QtTestCase):
         self.assertIn('Integrity check passed', self.page.status.text())
 
     def test_standalone_window_waits_for_its_worker_before_deletion(self):
-        from features.archives.ui.window import ArchiveWindow, _windows
+        from features.archives.desktop.window import ArchiveWindow, _windows
         from threading import Event
         window = ArchiveWindow()
         window.show()
@@ -251,7 +251,7 @@ class ArchiveWorkspaceUITests(QtTestCase):
         from features.archives.declaration import _manage
         from commonUtils.ui.features import ActionContext
         from commonUtils.filesystem.files import File
-        from features.archives.ui.window import _windows
+        from features.archives.desktop.window import _windows
         host = qt.QWidget()
         self.addCleanup(host.deleteLater)
         context = ActionContext(host, host, None, (File(self.path),))
@@ -265,7 +265,7 @@ class ArchiveWorkspaceUITests(QtTestCase):
         self.assertEqual(len([view for view in _windows if not view.page.closing]), 1)
 
     def test_standalone_window_reuses_only_its_current_archive(self):
-        from features.archives.ui.window import open_archive_window
+        from features.archives.desktop.window import open_archive_window
 
         first = self.path
         second = self.root / 'other.zip'
@@ -287,7 +287,7 @@ class ArchiveWorkspaceUITests(QtTestCase):
         self.assertIs(open_archive_window(first), reopened)
 
     def test_standalone_launcher_retries_failed_initial_open_in_same_window(self):
-        from features.archives.ui.window import open_archive_window
+        from features.archives.desktop.window import open_archive_window
 
         path = self.root / 'missing.zip'
         window = open_archive_window(path)
@@ -303,7 +303,7 @@ class ArchiveWorkspaceUITests(QtTestCase):
     def test_standalone_launcher_skips_closing_window_for_same_archive(self):
         from threading import Event
         from commonUtils.ui.document_host import document_is_open
-        from features.archives.ui.window import open_archive_window, _windows
+        from features.archives.desktop.window import open_archive_window, _windows
 
         path = self.path
         window = open_archive_window(path)

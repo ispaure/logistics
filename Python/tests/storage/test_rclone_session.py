@@ -103,7 +103,7 @@ class RcloneCredentialScreenTests(unittest.TestCase):
         import threading
         from commonUtils.ui import pyside as qt
         from commonUtils.filesystem.files import File
-        from features.rclone.ui.page import RclonePage
+        from features.rclone.desktop.page import RclonePage
         app = qt.QApplication.instance() or qt.QApplication([])
         started, release = threading.Event(), threading.Event()
         gui_thread = threading.get_ident()
@@ -163,7 +163,7 @@ class RcloneCredentialScreenTests(unittest.TestCase):
         from types import SimpleNamespace
         from commonUtils.ui import pyside as qt
         from commonUtils.filesystem.files import File
-        from features.rclone.ui.page import RclonePage
+        from features.rclone.desktop.page import RclonePage
         app = qt.QApplication.instance() or qt.QApplication([])
         with TemporaryDirectory() as directory:
             root = Path(directory)
@@ -193,7 +193,7 @@ class RcloneCredentialScreenTests(unittest.TestCase):
                     layout = page.remove_button.parentWidget().layout()
                     self.assertLess(layout.indexOf(page.clear_all_button), layout.indexOf(page.remove_button))
                     self.assertLess(layout.indexOf(page.remove_button), layout.indexOf(page.clear_sessions_button))
-                    with patch('features.rclone.ui.page.ui.display_msg_box_ok_cancel', return_value=True):
+                    with patch('features.rclone.desktop.page.ui.display_msg_box_ok_cancel', return_value=True):
                         page.remove_button.click()
                     self._wait_for_load(page, app)
                     self.assertEqual(session.paths(), [])

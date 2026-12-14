@@ -30,7 +30,7 @@ from tests.storage.localcrypt_batch_cases import LocalCryptBatchChecks
 class DesktopFileOperationsTests(LocalCryptBatchChecks, unittest.TestCase):
     def test_encrypted_transfer_preview_batches_cleanup_and_directory_names(self):
         from unittest.mock import patch
-        from features.rclone.transfers.desktop import DesktopTransferRequest, _compare
+        from features.rclone.transfers.desktop_planning import DesktopTransferRequest, _compare
         from features.rclone.localcrypt import transport
         from logistics_build.build_retention import scratch
         with scratch(Path.cwd()) as directory, crypt_fixture(directory, executable.get_rclone_path()) as fixture:

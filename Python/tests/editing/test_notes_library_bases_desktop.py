@@ -12,7 +12,7 @@ from commonUtils.testing.stages import TestStage
 from commonUtils.tests.qt_test_case import QtTestCase
 from commonUtils.ui import pyside as qt
 from features.notes_library.notes import NotesLibrary
-from features.notes_library.ui.library_base import LibraryBaseEditor
+from features.notes_library.desktop.library_base import LibraryBaseEditor
 from services.documents.storage import DocumentResource
 
 TEST_STAGE = TestStage.REGRESSION

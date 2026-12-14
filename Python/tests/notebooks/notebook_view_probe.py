@@ -26,7 +26,7 @@ from features.notebooks.canvas import editor_html
 from features.notebooks.editor import Editor
 from features.notebooks.mobile.surface import mobile_editor_html
 from features.notebooks.notebook import Notebook
-from features.notebooks.ui.workspace import NotebookWorkspace
+from features.notebooks.desktop.workspace import NotebookWorkspace
 from logistics_build.build_retention import scratch
 from tests.notebooks.webengine_driver import composited_image, javascript, wait_until
 from mobile.ui.palette import DARK, LIGHT, css_variables

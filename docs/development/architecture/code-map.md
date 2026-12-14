@@ -42,7 +42,7 @@ For example, the plain text file opened in the
 [first document walkthrough](../setup/getting-started.md) enters through
 `Python/desktop/browser/file_browser.py`. Text Editor's browser declaration lives in
 `Python/features/text_editor/declaration.py`; its handler calls the editor
-service under `Python/features/text_editor/ui/`. That service keeps the
+service under `Python/features/text_editor/desktop/`. That service keeps the
 editor available even after the file browser is closed. The
 [Text Editor development guide](../../features/text_editor/development/development.md)
 separates browser actions, editor lifetime and saving, and lists their tests.

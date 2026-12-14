@@ -25,7 +25,7 @@ from commonUtils.tests.qt_test_case import QtTestCase
 from commonUtils.ui import pyside as qt
 from features.comics.pages import ComicPages
 from features.comics.reading_state import ReadingState, open_comic_progress
-from features.comics.ui.reader import ComicReaderWindow
+from features.comics.desktop.reader import ComicReaderWindow
 from tests.comics.fixtures import encoded_page
 
 
@@ -102,7 +102,7 @@ class ComicResumeTests(QtTestCase):
         self.assertEqual(index, 2)
         before = progress.load()
         progress.retire()
-        with patch('features.comics.ui.reader.remember_position', return_value=False):
+        with patch('features.comics.desktop.reader.remember_position', return_value=False):
             reader = self.reader()
         self.assertEqual(reader.shown_page, 0)
         reader.go(1)

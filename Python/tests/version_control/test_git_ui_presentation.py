@@ -48,7 +48,7 @@ class GitUIPresentationTests(GitUIFixture, QtTestCase):
         self.assertNotIn('last changed', (self.repo.path / 'file.txt').read_text())
 
     def test_toolbar_icons_have_native_retina_resolution(self):
-        from features.git.ui.chrome import action_icon
+        from features.git.desktop.chrome import action_icon
         for name in ('commit', 'branch', 'merge', 'stash', 'terminal', 'settings'):
             image = action_icon(name).pixmap(qt.QSize(28, 28), 2.0)
             self.assertEqual(image.width(), 56)

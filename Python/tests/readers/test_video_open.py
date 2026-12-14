@@ -17,8 +17,8 @@ from commonUtils.runtime.resources.local import LocalFiles
 from commonUtils.runtime.resources.selection import ResourceChoice
 from commonUtils.testing.stages import TestStage
 from commonUtils.tests.qt_test_case import QtTestCase
-from features.video.ui.backend import OPEN_ERROR, VIDEO_TRACK_ERROR
-from features.video.ui.player import VideoWindow
+from features.video.desktop.backend import OPEN_ERROR, VIDEO_TRACK_ERROR
+from features.video.desktop.player import VideoWindow
 from logistics_build.build_retention import scratch
 from tests.readers.decoder_fixtures import headless_vlc_playback
 from tests.readers.video_fixtures import bundled_movie
@@ -138,7 +138,7 @@ class VideoOpenTests(QtTestCase):
                             yield stream
 
                     with patch.object(window.content, 'open', open_range), patch(
-                            'features.video.ui.player.OPEN_TIMEOUT', 2 if pause else .1):
+                            'features.video.desktop.player.OPEN_TIMEOUT', 2 if pause else .1):
                         try:
                             self.wait_until(lambda: entered.is_set())
                             if pause:

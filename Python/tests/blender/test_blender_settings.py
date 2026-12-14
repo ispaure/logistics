@@ -58,8 +58,8 @@ class BlenderReleaseSettingsTests(_ReleaseStoreFixture, QtTestCase):
         self.enterContext(patch('features.blender.settings.settings_store', side_effect=self.store))
         self.manager = BlenderManager(self.root / 'managed')
         for target, options in (
-                ('features.blender.ui.page.get_manager', {'return_value': self.manager}),
-                ('features.blender.ui.page.AddonLibrary', {'side_effect': lambda manager: AddonLibrary(
+                ('features.blender.desktop.page.get_manager', {'return_value': self.manager}),
+                ('features.blender.desktop.page.AddonLibrary', {'side_effect': lambda manager: AddonLibrary(
                     manager, provided_root=self.root / 'provided')})):
             mocked = patch(target, **options)
             mocked.start(); self.addCleanup(mocked.stop)

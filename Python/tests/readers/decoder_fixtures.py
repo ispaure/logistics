@@ -11,7 +11,7 @@ __status__ = "Production"
 
 def headless_vlc_playback(owner):
     """Exercise the production decoder without requiring a host speaker device."""
-    from features.video.ui.vlc_backend import VLCPlayback
+    from features.video.desktop.vlc_backend import VLCPlayback
     backend = VLCPlayback(owner, interactive=False)
     backend.player.native.audio_output_set('adummy')
     return backend

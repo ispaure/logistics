@@ -15,7 +15,7 @@ def launch(parent):
 
 
 def activate(context):
-    from .ui.reader import open_pdf
+    from .desktop.reader import open_pdf
     return open_pdf(context.path)
 
 

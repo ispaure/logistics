@@ -21,9 +21,9 @@ import subprocess
 from commonUtils.tests.qt_test_case import QtTestCase
 from commonUtils.ui import pyside as qt
 from features.ide.projects import Project
-from features.ide.ui.workspace import ProjectWorkspace
+from features.ide.desktop.workspace import ProjectWorkspace
 from features.lm.project_tools import ProjectTools
-from features.lm.ui.project_edits import ProjectEditDispatcher
+from features.lm.desktop.project_edits import ProjectEditDispatcher
 
 
 class LMEditTests(QtTestCase):
@@ -41,7 +41,7 @@ class LMEditTests(QtTestCase):
         self.dispatcher = ProjectEditDispatcher(self.owner)
         self.workspace = ProjectWorkspace(self.project)
         self.addCleanup(self.dispose)
-        self.pages = patch('features.lm.ui.project_edits.ide_pages',
+        self.pages = patch('features.lm.desktop.project_edits.ide_pages',
                            return_value=[SimpleNamespace(views=[self.workspace])])
         self.pages.start()
         self.addCleanup(self.pages.stop)

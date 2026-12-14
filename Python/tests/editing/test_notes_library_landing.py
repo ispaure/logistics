@@ -6,7 +6,7 @@ from pathlib import Path
 from types import SimpleNamespace
 from unittest import mock
 
-from features.notes_library.ui import landing
+from features.notes_library.desktop import landing
 from commonUtils.testing.stages import TestStage
 TEST_STAGE = TestStage.REGRESSION
 

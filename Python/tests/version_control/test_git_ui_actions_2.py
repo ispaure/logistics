@@ -26,5 +26,5 @@ class GitUIActionsTests(GitUIFixture, QtTestCase):
     def test_all_repository_tool_dialogs_use_workspace_as_parent(self):
         self.commit_fixture(); self.open()
         for method in (self.page.repository_tools.worktrees_dialog, self.page.repository_tools.submodules_dialog):
-            with patch('features.git.ui.repository_tools.FormDialog.submitted', return_value=False) as submitted:
+            with patch('features.git.desktop.repository_tools.FormDialog.submitted', return_value=False) as submitted:
                 method(); self.wait(); submitted.assert_called_once()

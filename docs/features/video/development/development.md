@@ -2,7 +2,7 @@
 
 Open a local video through **File Browser** on desktop or **Workspaces**
 on Android/iOS. The same feature owns decoder selection, subtitles and resume.
-For visual controls, start in `ui/` on desktop or `mobile/` on the phone or tablet.
+For visual controls, start in `desktop/` on desktop or `mobile/` on the phone or tablet.
 For file behavior, start with the portable modules.
 
 ## Change how a subtitle is found
@@ -14,7 +14,7 @@ changes and the subtitle basename still matches.
 
 To change that fallback, edit
 `Python/features/video/sidecars.py:discover_sidecars`. Desktop
-`ui/player.py` and mobile `mobile/player.py` call it. Use a synthetic
+`desktop/player.py` and mobile `mobile/player.py` call it. Use a synthetic
 movie name and short caption fixture to exercise the old saved path and the new
 location. Run the portable contracts from the repository root:
 
@@ -33,7 +33,7 @@ changing a renderer.
 | Change | Start here |
 | --- | --- |
 | Enable, open or activate a video | `declaration.py` declares Video Player and `formats.py` owns recognized types. The legacy mobile Media disable preference migrates to Video. |
-| Desktop surface or controls | `ui/backend.py`, `ui/player.py`, `ui/chrome.py`, `ui/panels.py`, `ui/presentation.py` |
+| Desktop surface or controls | `desktop/backend.py`, `desktop/player.py`, `desktop/chrome.py`, `desktop/panels.py`, `desktop/presentation.py` |
 | Mobile playback or controls | `mobile/player.py`, `mobile/controls.py`, `mobile/ios.py`, `mobile/android.py`; native `PlaybackControls`, `PausePresentation` and iOS `DuoDeck.m` |
 | Android video view hierarchy and native events | In Android `VideoPlayer.java`, the view setup builds the overlay and controls, `applyControlInsets()` fits the controls to the safe area, `show()` attaches VLC to the mounted view, and `onPlayerEvent()` handles VLC events. |
 | iOS video view hierarchy and layout | The `VideoChrome` category in `mobile/ios/VideoPlayer.m` builds the inline surface and controls, resolves the fold and safe-area geometry, and sizes the inline picture and control deck. |
@@ -45,7 +45,7 @@ changing a renderer.
 
 macOS prefers libmpv for color output. Windows/Linux use VLC. The VLC runtime
 owner verifies the pinned archives and payloads on macOS/Windows. Linux uses
-distribution LibVLC 3. `ui/surface.py` paints bounded SDR memory frames with
+distribution LibVLC 3. `desktop/surface.py` paints bounded SDR memory frames with
 aspect, padding and rotation correction. Captions can require software decoding
 when VLC cannot blend on an opaque hardware surface. Font changes replace the
 instance at its held position.
@@ -58,10 +58,10 @@ ownership order. External receiver admission rechecks source permission.
 
 ## macOS HDR and tone mapping
 
-`ui/mpv_binding.py` serializes libmpv commands and `ui/mpv_surface.py` uses a
+`desktop/mpv_binding.py` serializes libmpv commands and `desktop/mpv_surface.py` uses a
 16-bit float Cocoa framebuffer. The renderer maps to BT.709/PQ at
 203 × screen EDR headroom with BT.2390 and converts to extended sRGB in
-`ui/extended_srgb.glsl`. SDR caps at 203 nits. Reevaluate headroom on display
+`desktop/extended_srgb.glsl`. SDR caps at 203 nits. Reevaluate headroom on display
 changes and explicitly repaint paused output. Free the render context while
 its GL context is current, then stop the worker. Renderer handoff carries
 position, Pause and fullscreen with a fresh provider lease.

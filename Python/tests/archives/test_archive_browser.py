@@ -22,8 +22,8 @@ from commonUtils.ui import pyside as qt
 from commonUtils.ui.file_browser import FileBrowser
 from commonUtils import archives
 from features.archives import register
-from features.archives.ui.page import ArchivePage
-from features.archives.ui.window import _windows
+from features.archives.desktop.page import ArchivePage
+from features.archives.desktop.window import _windows
 from feature_registry.application import registry
 from feature_registry.contributions import BrowserExtensionContribution, RegisteredContribution
 from desktop.browser.file_browser import BrowserView
@@ -153,7 +153,7 @@ class ArchiveBrowserTests(QtTestCase):
         destination = self.root / 'unpacked'
         menu = self.menu(self.tar)
         self.addCleanup(menu.deleteLater)
-        with patch('features.archives.ui.page.extraction_destination', return_value=destination), \
+        with patch('features.archives.desktop.page.extraction_destination', return_value=destination), \
              patch.object(self.browser, 'refresh_item') as refresh, \
              patch.object(self.browser, 'refresh_changed') as changed:
             next(action for action in menu.actions() if action.text() == 'Extract Archive…').trigger()
@@ -183,9 +183,9 @@ class ArchiveBrowserTests(QtTestCase):
         destination = self.root / 'unlocked'
         menu = self.menu(encrypted)
         self.addCleanup(menu.deleteLater)
-        with patch('features.archives.ui.page.extraction_destination', return_value=destination), \
-             patch('features.archives.ui.session.resolve_password', side_effect=[None, 'browser-secret']), \
-             patch('features.archives.ui.session.ask_password', return_value='browser-secret') as prompt:
+        with patch('features.archives.desktop.page.extraction_destination', return_value=destination), \
+             patch('features.archives.desktop.session.resolve_password', side_effect=[None, 'browser-secret']), \
+             patch('features.archives.desktop.session.ask_password', return_value='browser-secret') as prompt:
             next(action for action in menu.actions() if action.text() == 'Extract Archive…').trigger()
             self.wait_for_archive(encrypted)
         prompt.assert_called_once()
@@ -203,8 +203,8 @@ class ArchiveBrowserTests(QtTestCase):
                     (destination / 'keep.txt').write_text('Existing output')
                 original = path.read_bytes()
                 existing = set(_windows)
-                with patch('features.archives.ui.page.extraction_destination', return_value=destination), \
-                     patch('features.archives.ui.session.ask_password', return_value=None) as prompt, \
+                with patch('features.archives.desktop.page.extraction_destination', return_value=destination), \
+                     patch('features.archives.desktop.session.ask_password', return_value=None) as prompt, \
                      patch.object(self.browser, 'refresh_item') as refresh, \
                      patch.object(self.browser, 'refresh_changed') as changed:
                     self.binding.controller.open([path], extract=True)

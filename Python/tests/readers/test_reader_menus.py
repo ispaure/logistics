@@ -17,7 +17,7 @@ def labels(window, menu):
 
 class ReaderMenuTests(QtTestCase):
     def test_pdf_window_menus_come_from_the_reader(self):
-        from features.pdf.ui.reader import PDFWindow
+        from features.pdf.desktop.reader import PDFWindow
         window = PDFWindow('fixture.pdf', pdf_bytes())
         window.show()
         self.addCleanup(window.close)
@@ -31,7 +31,7 @@ class ReaderMenuTests(QtTestCase):
         self.assertEqual(window.index, 1)
 
     def test_library_preview_publishes_the_reader_in_front(self):
-        from features.notes_library.ui.file_preview import LibraryFilePreview
+        from features.notes_library.desktop.file_preview import LibraryFilePreview
         host = qt.QWidget()
         self.addCleanup(host.deleteLater)
         preview = LibraryFilePreview(host)

@@ -40,7 +40,7 @@ class ViewerOrientationTests(unittest.TestCase):
     def test_desktop_decoded_corners_for_every_rotation_and_mirror(self):
         import json
         from commonUtils.ui import pyside as qt
-        from features.images.ui.decoding import read_oriented, image_thumbnail
+        from features.images.desktop.decoding import read_oriented, image_thumbnail
         from logistics_build.build_retention import scratch
         from tests.readers.video_fixtures import orientation_fixtures
         with scratch() as root:
@@ -77,11 +77,11 @@ class ViewerOrientationTests(unittest.TestCase):
         image = ImageFile.__new__(ImageFile)
         image.path = Path('fixture.png')
         with patch('services.documents.storage.read_local_bytes', return_value=b'image') as read, \
-                patch('features.images.ui.decoding.image_thumbnail', return_value=b'preview') as decode:
+                patch('features.images.desktop.decoding.image_thumbnail', return_value=b'preview') as decode:
             self.assertEqual(image.browser_thumbnail((40, 50)), b'preview')
             read.assert_called_once_with(image.path, max_bytes=16 * 1024 * 1024)
             decode.assert_called_once_with(b'image', (40, 50))
         with patch('services.documents.storage.read_local_bytes', side_effect=ValueError('too large')), \
-                patch('features.images.ui.decoding.image_thumbnail') as decode:
+                patch('features.images.desktop.decoding.image_thumbnail') as decode:
             self.assertEqual(image.browser_thumbnail((40, 50)), b'')
             decode.assert_not_called()

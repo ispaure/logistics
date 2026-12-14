@@ -1,6 +1,6 @@
 """Library documents save themselves while you edit (mobile).
 
-The mobile counterpart of ``ui/autosave.py``: while an editor is shown in the
+The mobile counterpart of ``desktop/autosave.py``: while an editor is shown in the
 library, a small loop saves it once it has unsaved changes and has not been
 edited for a moment. Editors record ``edited_at`` (``mark_edited``) when they
 change; one without it counts from when it first became dirty. Only writable

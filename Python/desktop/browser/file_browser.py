@@ -146,17 +146,17 @@ def _browser_view(path=None, *, root_path=None, filesystem_scope=False):
     from features.rclone.storage import install_local_storage_policy
     install_local_storage_policy()
     initial = path or root_path or Path.home()
-    from features.rclone.ui.remote_browser import RemoteLocation, RemoteBrowserView
+    from features.rclone.desktop.remote_browser import RemoteLocation, RemoteBrowserView
     if isinstance(initial, RemoteLocation):
         return RemoteBrowserView(initial, published=refresh_download_directory)
     if isinstance(initial, _PrivateBrowserLocation):
-        from features.rclone.localcrypt.ui.views import CryptBrowserView, ensure_session
+        from features.rclone.localcrypt.desktop.views import CryptBrowserView, ensure_session
         if not ensure_session(initial.item.context, package=initial.item.package, parent=qt.QApplication.activeWindow()):
             return None
         return CryptBrowserView(initial.item, directory=initial.directory)
     item, _managed = _crypt_location(initial)
     if item is not None:
-        from features.rclone.localcrypt.ui.views import CryptBrowserView, ensure_session
+        from features.rclone.localcrypt.desktop.views import CryptBrowserView, ensure_session
         if not ensure_session(item.context, package=item.package, parent=qt.QApplication.activeWindow()):
             return None
         return CryptBrowserView(item, directory=item.data)
@@ -166,7 +166,7 @@ def _browser_view(path=None, *, root_path=None, filesystem_scope=False):
 def _new_browser_tab(workspace):
     active = workspace.active_view
     browser = getattr(active, 'file_browser', None)
-    from features.rclone.ui.remote_browser import RemoteLocation
+    from features.rclone.desktop.remote_browser import RemoteLocation
     if isinstance(getattr(active, 'location', None), RemoteLocation):
         return workspace.add_view(replace(active.location,
             directory=active.provider.relative(browser.navigation.directory)))
@@ -188,7 +188,7 @@ class _BrowserHost:
         self.closing = False
         self.filesystem_scope = filesystem_scope
         from desktop.bulk_rename import bulk_rename_actions
-        from features.pdf.ui.annotation import annotation_actions
+        from features.pdf.desktop.annotation import annotation_actions
         self.file_browser = _LogisticsFileBrowser(parent=self, action_providers=(bulk_rename_actions, annotation_actions),
                                        directory_handler=self._route_directory,
                                        directory_boundary=self._directory_boundary,
@@ -268,7 +268,7 @@ class _BrowserHost:
                     return
                 if item is None:
                     raise ValueError('This encrypted copy has no valid credential mapping. Open a mapped copy or pull it again.')
-                from features.rclone.localcrypt.ui.views import ensure_session
+                from features.rclone.localcrypt.desktop.views import ensure_session
                 if not ensure_session(item.context, package=item.package, parent=self):
                     return
                 from commonUtils.ui.workspaces.workspace import WorkspaceDock
@@ -292,7 +292,7 @@ class _BrowserHost:
                         opener(_PrivateBrowserLocation(item, item.data))
                         return
                     host = host.parentWidget()
-                from features.rclone.localcrypt.ui.views import open_browser
+                from features.rclone.localcrypt.desktop.views import open_browser
                 open_browser(item, self)
             except Exception as error:
                 qt.QMessageBox.warning(self, 'Cannot open encrypted copy', str(error))

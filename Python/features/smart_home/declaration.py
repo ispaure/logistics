@@ -17,7 +17,7 @@ UI contributions exposed by the Logistics Smart Home feature.
 from feature_registry.contributions import Feature, PageContribution, SettingsContribution
 
 def create_page(parent=None):
-    from features.smart_home.ui.page import SmartHomePage
+    from features.smart_home.desktop.page import SmartHomePage
 
     return SmartHomePage(parent=parent)
 

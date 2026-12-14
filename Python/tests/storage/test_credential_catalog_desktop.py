@@ -65,8 +65,8 @@ from pathlib import Path
 import sys
 from unittest.mock import patch
 from features.rclone import desktop_catalog, session, configuration
-from features.rclone.ui.workspace_unlock import unlock_target
-from features.rclone.ui.remote_browser import RemoteLocation
+from features.rclone.desktop.workspace_unlock import unlock_target
+from features.rclone.desktop.remote_browser import RemoteLocation
 context, package = map(Path, sys.argv[1:])
 with patch.object(configuration, 'get_rclone_config_dir', return_value=context.parent):
     assert desktop_catalog.contexts() == [context]

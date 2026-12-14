@@ -22,7 +22,7 @@ def create_settings(parent=None):
 
 
 def create_controller(binding):
-    from features.books.ui.controller import BooksController
+    from features.books.desktop.controller import BooksController
     return BooksController(binding)
 
 
@@ -31,7 +31,7 @@ def read(context):
 
 
 def edit(context):
-    from features.books.ui.metadata_actions import edit_metadata
+    from features.books.desktop.metadata_actions import edit_metadata
     return edit_metadata(context)
 
 

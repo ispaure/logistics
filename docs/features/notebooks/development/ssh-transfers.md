@@ -1,6 +1,6 @@
 # reMarkable upload preparation and mutation qualification
 
-The desktop **Debug → Notebooks → Retrieve RMDOC from reMarkable Tablet…** browser shows the current folder under **My files** and keeps **Retrieve…** available for selected notebooks. `remarkable_ssh.list_snapshot` builds the display tree from native UUID metadata. `export_document` streams opaque members unchanged. `ui/remarkable_destination.py` uses native Save mode, sets the suffix before confirmation and checks destination revision. See [streaming local exports](../../../development/architecture/document-storage.md#streaming-local-exports).
+The desktop **Debug → Notebooks → Retrieve RMDOC from reMarkable Tablet…** browser shows the current folder under **My files** and keeps **Retrieve…** available for selected notebooks. `remarkable_ssh.list_snapshot` builds the display tree from native UUID metadata. `export_document` streams opaque members unchanged. `desktop/remarkable_destination.py` uses native Save mode, sets the suffix before confirmation and checks destination revision. See [streaming local exports](../../../development/architecture/document-storage.md#streaming-local-exports).
 
 ```sh
 python3 dev.py test desktop --exact-file Python/tests/notebooks/test_remarkable_retrieval.py

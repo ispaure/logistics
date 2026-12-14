@@ -26,7 +26,7 @@ from PIL import Image
 from commonUtils.ui import pyside as qt
 from features.comics.pages import ComicPages, load_preview
 from features.comics.reading import comic_siblings, visible_pages
-from features.comics.ui.reader import ComicReaderWindow, read_previous
+from features.comics.desktop.reader import ComicReaderWindow, read_previous
 from tests.comics.fixtures import encoded_page
 
 
@@ -98,7 +98,7 @@ class MobileSpreadTests(TestCase):
 
 class SpreadTests(QtTestCase):
     def test_desktop_pages_touch_at_the_center(self):
-        from features.comics.ui.reader_pages import PageCanvas
+        from features.comics.desktop.reader_pages import PageCanvas
         canvas = PageCanvas()
         canvas.resize(400, 200)
         left, right = qt.QPixmap(100, 200), qt.QPixmap(100, 200)
@@ -192,7 +192,7 @@ class SpreadTests(QtTestCase):
 
     def test_current_spread_stays_visible_during_load_resize_and_failure(self):
         from threading import Event
-        from features.comics.ui import reader as reader_module
+        from features.comics.desktop import reader as reader_module
         reader = self.reader(self.archive('loading.cbz'))
         before = reader.canvas.visual_pages
         old_image = reader.canvas.pixmap.cacheKey()
@@ -254,7 +254,7 @@ class SpreadTests(QtTestCase):
         reader = self.reader(first)
         self.assertFalse(reader.previous_file_button.isEnabled())
         self.assertTrue(reader.next_file_button.isEnabled())
-        with patch('features.comics.ui.reader.time') as clock:
+        with patch('features.comics.desktop.reader.time') as clock:
             clock.monotonic.side_effect = [10.0, 10.5, 10.7]
             reader.step(1)
             self.assertEqual(reader.pages.path, first)
@@ -281,7 +281,7 @@ class SpreadTests(QtTestCase):
         portrait = qt.QImage(800, 1200, qt.QImage.Format.Format_RGB32)
         landscape = qt.QImage(1600, 1000, qt.QImage.Format.Format_RGB32)
         images = {0: portrait, 1: portrait, 2: landscape, 3: portrait, 4: portrait}
-        with patch('features.comics.ui.reader_pages.read_image', side_effect=lambda pages, index: images[index]):
+        with patch('features.comics.desktop.reader_pages.read_image', side_effect=lambda pages, index: images[index]):
             start, _ = read_previous(pages, 3, (1500, 900), 'auto')
             self.assertEqual(start, 3)
             start, _ = read_previous(pages, 2, (1500, 900), 'auto')
@@ -330,7 +330,7 @@ class SpreadTests(QtTestCase):
 
     def test_holding_arrows_uses_steady_timer_and_stops_on_release_for_both_directions(self):
         from PySide6.QtTest import QTest
-        from features.comics.ui.reader_keys import PAGE_TURN_INTERVAL_MS
+        from features.comics.desktop.reader_keys import PAGE_TURN_INTERVAL_MS
         for rtl in (False, True):
             reader = self.reader(self.archive(f'held-{rtl}.cbz', colors=('red',) * 12, rtl=rtl), wide=False)
             reader.set_mode('single')
@@ -367,7 +367,7 @@ class SpreadTests(QtTestCase):
 
     def test_hold_timer_dispatches_and_release_stops_ticks(self):
         from PySide6.QtTest import QTest
-        from features.comics.ui.reader_keys import PAGE_TURN_INTERVAL_MS
+        from features.comics.desktop.reader_keys import PAGE_TURN_INTERVAL_MS
         reader = self.reader(self.archive('timer.cbz'), wide=False)
         self.wait_cache(reader)
         ticks = []
@@ -390,7 +390,7 @@ class SpreadTests(QtTestCase):
 
     def test_holding_page_button_and_boundary_never_automatically_opens_next_comic(self):
         from PySide6.QtTest import QTest
-        from features.comics.ui.reader_keys import PAGE_TURN_INTERVAL_MS
+        from features.comics.desktop.reader_keys import PAGE_TURN_INTERVAL_MS
         path = self.archive('1-held.cbz')
         self.archive('2-held.cbz')
         reader = self.reader(path, wide=False)
@@ -414,7 +414,7 @@ class SpreadTests(QtTestCase):
     def test_hold_does_not_queue_or_skip_pages_when_loading_is_slow(self):
         from threading import Event
         from PySide6.QtTest import QTest
-        from features.comics.ui import reader as module
+        from features.comics.desktop import reader as module
         reader = self.reader(self.archive('slow.cbz'), wide=False)
         entered, release = Event(), Event()
         original = module.read_candidates
@@ -442,7 +442,7 @@ class SpreadTests(QtTestCase):
         self.assertEqual(reader.shown_page, 1)
 
     def test_preloaded_pages_turn_without_archive_reads_and_reset_for_new_file(self):
-        from features.comics.ui import reader_cache, reader_pages
+        from features.comics.desktop import reader_cache, reader_pages
         first = self.archive('1-cache.cbz', colors=('red',) * 12)
         second = self.archive('2-cache.cbz', colors=('blue',) * 12)
         reader = self.reader(first, wide=False)
@@ -476,7 +476,7 @@ class SpreadTests(QtTestCase):
         self.assertEqual(reader.controls.layout().contentsMargins().bottom(), 3)
 
     def test_preload_memory_budget_keeps_nearest_pages_without_reloading_evictions(self):
-        from features.comics.ui import reader_cache
+        from features.comics.desktop import reader_cache
         reader = self.reader(self.archive('budget.cbz', colors=('orange',) * 12), wide=False)
         self.wait_cache(reader)
         cache = reader.page_cache
@@ -494,7 +494,7 @@ class SpreadTests(QtTestCase):
     def test_close_waits_for_inflight_preload_and_discards_its_result(self):
         from threading import Event
         from shiboken6 import isValid
-        from features.comics.ui import reader_cache
+        from features.comics.desktop import reader_cache
         reader = self.reader(self.archive('closing.cbz'), wide=False)
         self.wait_cache(reader)
         cache = reader.page_cache

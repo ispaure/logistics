@@ -72,7 +72,7 @@ class MkaRenameTests(unittest.TestCase):
 
 class MkaRenameDialogTests(QtTestCase):
     def test_confirmed_rename_failure_requires_a_fresh_review(self):
-        from features.media.ui import dialogs
+        from features.media.desktop import dialogs
 
         root = Path(self.temporary_directory().name)
         source = root / 'Chapter_1.mka'
@@ -119,7 +119,7 @@ class MkaRenameDialogTests(QtTestCase):
         self.assertEqual((root / '1 - First.mka').read_bytes(), b'changed after review')
 
     def test_cancelled_and_unresolved_rollback_results_are_visible(self):
-        from features.media.ui import dialogs
+        from features.media.desktop import dialogs
 
         root = Path(self.temporary_directory().name)
         source = root / 'Chapter_1.mka'

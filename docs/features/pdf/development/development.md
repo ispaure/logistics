@@ -9,7 +9,7 @@ See the [desktop guide](../user/user.md) and [mobile guide](../user_mobile/user_
 ## Follow an internal page link
 
 Click an internal link in a disposable PDF.
-`Python/features/pdf/ui/reader.py:PDFWindow.offer_link_return` offers a short
+`Python/features/pdf/desktop/reader.py:PDFWindow.offer_link_return` offers a short
 return to the previous page; an explicit navigation clears it. The linked-PDF
 fixtures exercise the real click path and return behavior:
 
@@ -23,11 +23,11 @@ python3 dev.py test desktop --exact-file Python/tests/readers/test_pdf_links.py
 
 ## One reader, several hosts
 
-Desktop `ui/reader_view.py:PDFReaderView` is the reader: page field, Find, link undo, drag to scroll and the zoom bar. `PDFWindow` wraps it with full screen, annotation and the saved position; the Notes Library preview embeds it unchanged, so its controls row (page field and Find) is the row under the library's breadcrumbs ([editor control placement](../../../development/architecture/editor-controls.md)). On mobile, `mobile/page_bar.py:PDFPageBar` is the page bar of both the standalone reader (beside **Pages & search**, no arrows: the page rail has them) and the library preview (with arrows). Desktop images likewise share `features/images/ui/image_view.py:ImageView` between the image window and the library (fit to the page width there), and the mobile library shows still images on the image viewer's `ImageCanvas`.
+Desktop `desktop/reader_view.py:PDFReaderView` is the reader: page field, Find, link undo, drag to scroll and the zoom bar. `PDFWindow` wraps it with full screen, annotation and the saved position; the Notes Library preview embeds it unchanged, so its controls row (page field and Find) is the row under the library's breadcrumbs ([editor control placement](../../../development/architecture/editor-controls.md)). On mobile, `mobile/page_bar.py:PDFPageBar` is the page bar of both the standalone reader (beside **Pages & search**, no arrows: the page rail has them) and the library preview (with arrows). Desktop images likewise share `features/images/desktop/image_view.py:ImageView` between the image window and the library (fit to the page width there), and the mobile library shows still images on the image viewer's `ImageCanvas`.
 
 ## Continuous pages
 
-Desktop `ui/continuous.py:ContinuousPDFView` and mobile `mobile/continuous.py:PDFScroll` rasterize around the viewport. Mobile rejects stale work and evicts distant pixels. Observed scroll updates controls without seeking. Checkpoints support within-page offsets and older page-only records. Paged mobile layout is in `mobile/canvas.py`. See [reader state](../../../development/architecture/reader-state.md).
+Desktop `desktop/continuous.py:ContinuousPDFView` and mobile `mobile/continuous.py:PDFScroll` rasterize around the viewport. Mobile rejects stale work and evicts distant pixels. Observed scroll updates controls without seeking. Checkpoints support within-page offsets and older page-only records. Paged mobile layout is in `mobile/canvas.py`. See [reader state](../../../development/architecture/reader-state.md).
 
 ```sh
 python3 dev.py test desktop --exact-file Python/tests/readers/test_pdf_reader.py

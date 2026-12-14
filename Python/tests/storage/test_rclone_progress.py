@@ -83,7 +83,7 @@ class RcloneProgressTests(QtTestCase):
             destination = Path(temp) / 'destination'
             with patch('features.rclone.transfers.sync.executable.ensure_rclone', return_value=Path('/rclone')), \
                     patch('commonUtils.ui.tasks.process_progress.open_process') as opened, \
-                    patch('features.rclone.transfers.ui.progress.watch_transfer') as watch, \
+                    patch('features.rclone.transfers.desktop.progress.watch_transfer') as watch, \
                     patch('features.rclone.transfers.sync.cmdShellWrapper.exec_cmd') as console:
                 with warnings.catch_warnings(record=True) as caught:
                     warnings.simplefilter('always')
@@ -98,8 +98,8 @@ class RcloneProgressTests(QtTestCase):
     def test_legacy_presentation_helpers_delegate_and_warn_once_per_call_site(self):
         from features.rclone.transfers import progress, sync
         window, config_path, revoked, cancelled = object(), Path('/selected.conf'), object(), object()
-        with patch('features.rclone.transfers.ui.progress.watch_transfer') as watch, \
-                patch('features.rclone.transfers.ui.progress.add_removal_statistics') as statistics, \
+        with patch('features.rclone.transfers.desktop.progress.watch_transfer') as watch, \
+                patch('features.rclone.transfers.desktop.progress.add_removal_statistics') as statistics, \
                 warnings.catch_warnings(record=True) as caught:
             warnings.simplefilter('default', FutureWarning)
             for _ in range(2):
@@ -114,8 +114,8 @@ class RcloneProgressTests(QtTestCase):
         for warning, old, new in zip(caught, (
                 'features.rclone.transfers.sync._watch_transfer',
                 'features.rclone.transfers.progress.add_removal_statistics'), (
-                'features.rclone.transfers.ui.progress.watch_transfer',
-                'features.rclone.transfers.ui.progress.add_removal_statistics')):
+                'features.rclone.transfers.desktop.progress.watch_transfer',
+                'features.rclone.transfers.desktop.progress.add_removal_statistics')):
             self.assertIs(warning.category, FutureWarning)
             self.assertIn(old, str(warning.message))
             self.assertIn(new, str(warning.message))

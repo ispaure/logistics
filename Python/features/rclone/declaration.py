@@ -79,7 +79,7 @@ def _get_actions(entry: FolderEntry) -> list[UIAction]:
                 callback=lambda: actions.pull_encrypted_copy(entry.remote_name, config_path, item=item, review=True),
                 description='Cloud → encrypted copy: update this encrypted copy. Review changes before downloading.'))
         elif is_crypt and entry.local is None:
-            from features.rclone.transfers.ui.pull_dialog import pull_new_copy
+            from features.rclone.transfers.desktop.pull_dialog import pull_new_copy
             ui_actions.append(UIAction(name='Pull',
                 callback=lambda: pull_new_copy(entry.remote_name, config_path),
                 description='Cloud → this device: choose an encrypted copy or readable local files, then review.'))
@@ -178,15 +178,15 @@ def _get_remote_sources() -> list[RemoteFolderSource]:
 
 
 def _open_browse_workflow(data=None, parent=None):
-    from .ui.remote_browser import open_remote
+    from .desktop.remote_browser import open_remote
     association = getattr(data.remote_context, 'item', None)
     return open_remote(_get_config_path(data), data.remote_name, parent,
                        package=association.package if association else None)
 
 
 def _open_push_workflow(data=None, parent=None):
-    from features.rclone.transfers.ui.push_dialog import RclonePushDialog
-    from features.rclone.localcrypt.ui.views import ensure_session
+    from features.rclone.transfers.desktop.push_dialog import RclonePushDialog
+    from features.rclone.localcrypt.desktop.views import ensure_session
     package = getattr(data.remote_context, "item", None)
     if not ensure_session(Path(data.remote_context), package=package.package if package else None, parent=parent):
         return False
@@ -195,7 +195,7 @@ def _open_push_workflow(data=None, parent=None):
 
 
 def create_push_settings(parent=None):
-    from features.rclone.transfers.ui.push_settings import PushSettings
+    from features.rclone.transfers.desktop.push_settings import PushSettings
     return PushSettings(parent)
 
 

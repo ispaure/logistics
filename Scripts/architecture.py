@@ -205,7 +205,7 @@ def presentation_dependency(module):
     parts = module.split('.')
     return (parts[0] in {'PySide6', 'toga', 'desktop', 'mobile', 'ui_toolkit'}
             or parts[:2] == ['commonUtils', 'ui']
-            or (parts[0] in {'features', 'services'} and 'ui' in parts[1:]))
+            or (parts[0] in {'features', 'services'} and {'ui', 'desktop'} & set(parts[1:])))
 
 
 def check(root=ROOT):

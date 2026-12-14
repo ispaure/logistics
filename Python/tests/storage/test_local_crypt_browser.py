@@ -31,10 +31,10 @@ from tests.storage.localcrypt_cases import LocalCryptCase
 class LocalCryptBrowserTests(LocalCryptCase):
     def test_native_drop_copies_nested_files_into_unlocked_storage(self):
         from commonUtils.ui.tasks.process_progress import _windows
-        from features.rclone.localcrypt.ui.views import CryptBrowserView
+        from features.rclone.localcrypt.desktop.views import CryptBrowserView
 
         with self.temporary_directory() as directory, crypt_fixture(directory, self.binary, pull=False) as f, \
-             patch('features.rclone.localcrypt.ui.views.executable.get_rclone_path', return_value=self.binary):
+             patch('features.rclone.localcrypt.desktop.views.executable.get_rclone_path', return_value=self.binary):
             source = f.root / 'Incoming'
             (source / 'sub').mkdir(parents=True)
             original = source / 'sub' / 'data.txt'
@@ -115,10 +115,10 @@ class LocalCryptBrowserTests(LocalCryptCase):
 
     def test_regular_browser_routes_navigation_and_reuses_private_tab(self):
         from desktop.browser.file_browser import FileBrowserPage, _browser_view, _new_browser_tab, _crypt_location
-        from features.rclone.localcrypt.ui.views import CryptBrowserView
+        from features.rclone.localcrypt.desktop.views import CryptBrowserView
         with TemporaryDirectory() as directory, crypt_fixture(directory, self.binary, pull=False) as f, \
              patch('feature_registry.application.registry.get_browser_extensions', return_value=[]), \
-             patch('features.rclone.localcrypt.ui.views.executable.get_rclone_path', return_value=self.binary):
+             patch('features.rclone.localcrypt.desktop.views.executable.get_rclone_path', return_value=self.binary):
             page = FileBrowserPage(root_path=f.root)
             original = page.workspace.active_view
             browser = original.file_browser
@@ -195,10 +195,10 @@ class LocalCryptBrowserTests(LocalCryptCase):
         from desktop.browser.drop_targets import BrowserDropTargets, MIME, SESSION
         from desktop.browser.moves import MoveSource, PrivateMoveMime
         from desktop.browser.file_browser import FileBrowserPage, _PrivateBrowserLocation
-        from features.rclone.localcrypt.ui.views import CryptBrowserView
+        from features.rclone.localcrypt.desktop.views import CryptBrowserView
         with TemporaryDirectory() as directory, crypt_fixture(directory, self.binary, pull=False) as f, \
              patch('feature_registry.application.registry.get_browser_extensions', return_value=[]), \
-             patch('features.rclone.localcrypt.ui.views.executable.get_rclone_path', return_value=self.binary):
+             patch('features.rclone.localcrypt.desktop.views.executable.get_rclone_path', return_value=self.binary):
             self.assertEqual(f.item.context.suffix, '.session')
             plain = f.root / 'Regular tab'
             plain.mkdir()
@@ -305,11 +305,11 @@ class LocalCryptBrowserTests(LocalCryptCase):
                 self.assertEqual(len(_get_remote_sources()), 1)
 
     def test_private_browser_shared_views_render_comic_covers_in_memory(self):
-        from features.rclone.localcrypt.ui.views import CryptBrowserView
+        from features.rclone.localcrypt.desktop.views import CryptBrowserView
         from commonUtils.ui.file_browser.views import BrowserViews
         from commonUtils.ui.readers.reader_menus import RecentFiles
         with TemporaryDirectory() as directory, crypt_fixture(directory, self.binary, pull=False) as f, \
-             patch('features.rclone.localcrypt.ui.views.executable.get_rclone_path', return_value=self.binary), \
+             patch('features.rclone.localcrypt.desktop.views.executable.get_rclone_path', return_value=self.binary), \
              patch.object(RecentFiles, 'add', side_effect=AssertionError('Private thumbnails wrote recents')):
             with (f.plain / 'encrypted.cbz').open('rb') as comic:
                 f.provider.create_file('sibling.cbz', comic)
@@ -391,18 +391,18 @@ class LocalCryptBrowserTests(LocalCryptCase):
                     timer.deleteLater()
 
     def test_browser_markdown_and_metadata_use_memory_only_hosts(self):
-        from features.rclone.localcrypt.ui.views import CryptBrowserView
-        from features.comics.ui.metadata_editor import MetadataEditor
+        from features.rclone.localcrypt.desktop.views import CryptBrowserView
+        from features.comics.desktop.metadata_editor import MetadataEditor
         from commonUtils.ui.readers.reader_menus import RecentFiles
         with TemporaryDirectory() as directory, crypt_fixture(directory, self.binary, pull=False) as f:
-            with patch('features.rclone.localcrypt.ui.views.executable.get_rclone_path', return_value=self.binary), \
+            with patch('features.rclone.localcrypt.desktop.views.executable.get_rclone_path', return_value=self.binary), \
                  patch.object(RecentFiles, 'add', side_effect=AssertionError('Private reader must not persist a recent filename')):
                 view = CryptBrowserView(f.item)
                 self.wait(lambda: not view.file_browser.operation.busy)
                 self.assertFalse(view.file_browser.persistent_index)
                 self.assertEqual(view.file_browser.tree.topLevelItemCount(), 5)
                 self.assertFalse(hasattr(view.file_browser, 'index_search'))
-                with patch('features.rclone.localcrypt.ui.views.show_document') as present:
+                with patch('features.rclone.localcrypt.desktop.views.show_document') as present:
                     view.open_document(f.item.data / 'note.md')
                     self.wait(lambda: not view.open_operation.busy)
                 window = present.call_args.args[0]

@@ -6,7 +6,7 @@ and [LocalCrypt](localcrypt.md) for encrypted offline copies.
 
 ## Desktop browser and unlock
 
-`RemoteBrowserView` clones `RemoteLocation` with account, remote and relative path intact. `ui/workspace_unlock.py:WorkspaceUnlockView` uses cancellable ZIP preparation and publishes only while active. Invalid passwords stay inline; source changes retire callbacks. Standalone uses its unlock dialog. Workspaces restores loaded/saved sources and remembered sessions; local copy associations alone create no Cloud placeholders.
+`RemoteBrowserView` clones `RemoteLocation` with account, remote and relative path intact. `desktop/workspace_unlock.py:WorkspaceUnlockView` uses cancellable ZIP preparation and publishes only while active. Invalid passwords stay inline; source changes retire callbacks. Standalone uses its unlock dialog. Workspaces restores loaded/saved sources and remembered sessions; local copy associations alone create no Cloud placeholders.
 
 Use isolated child credentials, process-private aliases and null config. Check saved revisions and live grants before/after I/O. Readers keep leases beyond tab closure; revocation retires existing readers. CLI failures expose sanitized recovery or exit status, with revocation taking precedence. Keep remote paths out of local mutations, indexes and external launchers.
 
@@ -14,7 +14,7 @@ For **Download locally…**, see [selected-item transfers](transfers.md#download
 
 ## Desktop drop uploads
 
-`ui/remote_uploads.py:RemoteUploads` is the remote tab's `move_actions` drop
+`desktop/remote_uploads.py:RemoteUploads` is the remote tab's `move_actions` drop
 destination (`upload_only`), so `desktop/browser/drop_targets.py` always copies and
 rejects private or remote sources. It lists the destination on a worker, asks
 once through `replace_choice` (Replace, Skip Existing, Cancel), then uploads.

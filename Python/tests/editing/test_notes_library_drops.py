@@ -232,7 +232,7 @@ class AttachmentTests(TestCase):
 class DesktopDropTests(QtTestCase):
     def library_window(self, root):
         from shiboken6 import isValid
-        from features.notes_library.ui.library_workspace import TabbedNotesLibrary
+        from features.notes_library.desktop.library_workspace import TabbedNotesLibrary
         self.app = qt.QApplication.instance() or qt.QApplication([])
         no_prompts(self)
         window = TabbedNotesLibrary(lambda: LocalFiles(root), 'Drop tests')
@@ -511,7 +511,7 @@ class PasteAndSettingsTests(QtTestCase):
             pane.viewer.save_document()
 
     def test_settings_dialog_saves_where_attachments_go(self):
-        from features.notes_library.ui.library_settings_dialog import LibrarySettingsDialog
+        from features.notes_library.desktop.library_settings_dialog import LibrarySettingsDialog
         self.app = qt.QApplication.instance() or qt.QApplication([])
         no_prompts(self)
         with self.temporary_directory() as directory, tempfile.TemporaryDirectory() as outside:
@@ -525,7 +525,7 @@ class PasteAndSettingsTests(QtTestCase):
             self.assertTrue(dialog.folder.isEnabled())
             # Choose… keeps to the library; a folder elsewhere is explained, not saved.
             with patch.object(qt.QFileDialog, 'getExistingDirectory', return_value=outside), \
-                    patch('features.notes_library.ui.library_settings_dialog.show_error') as error:
+                    patch('features.notes_library.desktop.library_settings_dialog.show_error') as error:
                 dialog.choose_folder()
             error.assert_called_once()
             self.assertEqual(dialog.folder.text(), 'attachments')

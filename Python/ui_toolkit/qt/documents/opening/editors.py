@@ -40,7 +40,7 @@ def local_document_choice(path):
 def choose_editor_resource(parent, mode, provider=None, name='', *, markdown=False, extensions=None, directory=None):
     from features.rclone.localcrypt.mapping import connections
     from features.rclone.desktop_service import service
-    from features.rclone.localcrypt.ui.views import ensure_session
+    from features.rclone.localcrypt.desktop.views import ensure_session
     from features.rclone.storage import install_local_storage_policy
     install_local_storage_policy()
     locations = []
@@ -213,7 +213,7 @@ def publish_handoff(choice, data, parent, *, markdown=False, completed=lambda: N
 
 
 def open_linked_text(path, parent=None):
-    from features.text_editor.ui.service import editor_service
+    from features.text_editor.desktop.service import editor_service
     return editor_service().open(path)
 
 

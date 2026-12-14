@@ -8,7 +8,7 @@ Blender with the preset's configuration.
 ## Follow a first launch
 
 In **Blender → Configure Blender… → Presets**, a preset for an uninstalled
-release reaches `Python/features/blender/ui/page.py:BlenderPage._launch`.
+release reaches `Python/features/blender/desktop/page.py:BlenderPage._launch`.
 The focused page fixtures check approval, decline, installation failure and
 cancellation, plus the already-installed path. Use their mocked installation
 work when changing this flow:

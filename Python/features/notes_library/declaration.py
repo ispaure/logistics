@@ -13,7 +13,7 @@ from . import FEATURE_DESCRIPTION
 
 
 def create_page(parent=None):
-    from .ui.page import NotesLibraryPage
+    from .desktop.page import NotesLibraryPage
     return NotesLibraryPage(parent)
 
 
@@ -23,7 +23,7 @@ def _document_launchers():
     from feature_registry.contributions import DocumentLauncherContribution
 
     def launch(action, kind, parent):
-        from .ui import standalone_document
+        from .desktop import standalone_document
         return getattr(standalone_document, action)(kind, parent)
 
     return [DocumentLauncherContribution(kind, name, partial(launch, 'open_format', kind), 'notes_library', order,

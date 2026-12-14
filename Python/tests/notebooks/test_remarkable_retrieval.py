@@ -30,8 +30,8 @@ from features.notebooks.notebook import Notebook, json_bytes, read_archive
 from features.notebooks.remarkable_send import SendDestination, SendRejected
 from features.notebooks.remarkable_store import ROOT, TabletSnapshot
 from features.notebooks.remarkable_transfer import prepare_upload
-from features.notebooks.ui import remarkable_destination, remarkable_retrieval
-from features.notebooks.ui.remarkable_browser import TabletBrowser
+from features.notebooks.desktop import remarkable_destination, remarkable_retrieval
+from features.notebooks.desktop.remarkable_browser import TabletBrowser
 from Python.tests.notebooks.test_remarkable_transfer import fixture as upload_fixture
 
 TEST_STAGE = TestStage.REGRESSION

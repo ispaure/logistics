@@ -76,7 +76,7 @@ class PDFReaderTests(QtTestCase):
         self.assertEqual(reopened.page(0).text_highlights, (original,))
 
     def test_desktop_page_turn_animates_only_the_pdf_viewport(self):
-        from features.pdf.ui.reader import PDFWindow
+        from features.pdf.desktop.reader import PDFWindow
         from ui_toolkit.qt.documents.page_transition import page_slide
         window = PDFWindow('fixture.pdf', pdf_bytes())
         window.show()
@@ -175,7 +175,7 @@ class PDFReaderTests(QtTestCase):
                 page_index(value, 3)
 
     def test_desktop_navigation_and_close_clear_buffer(self):
-        from features.pdf.ui.reader import PDFWindow
+        from features.pdf.desktop.reader import PDFWindow
         from PySide6.QtCore import QPoint, QPointF, Qt
         from PySide6.QtGui import QWheelEvent
         from PySide6.QtWidgets import QApplication
@@ -209,7 +209,7 @@ class PDFReaderTests(QtTestCase):
         self.assertEqual(bytes(window.buffer.data()), b'')
 
     def test_ctrl_wheel_eases_in_small_steps_around_the_pointer(self):
-        from features.pdf.ui.reader import PDFWindow
+        from features.pdf.desktop.reader import PDFWindow
         from PySide6.QtCore import QPoint, QPointF, Qt
         from PySide6.QtGui import QWheelEvent
         from PySide6.QtWidgets import QApplication
@@ -268,7 +268,7 @@ class PDFReaderTests(QtTestCase):
             search_pdf(pdf_bytes(), 'needle', cancelled=lambda: True)
 
     def test_search_worker_start_failure_retains_retryable_controls(self):
-        from features.pdf.ui.search import PDFSearchBar
+        from features.pdf.desktop.search import PDFSearchBar
         for error in (RuntimeError('thread unavailable'), RuntimeError()):
             with self.subTest(error=str(error)):
                 search = PDFSearchBar(pdf_bytes(), lambda page: None)
@@ -290,7 +290,7 @@ class PDFReaderTests(QtTestCase):
     def test_search_query_edit_rejects_late_worker_success_and_error(self):
         from concurrent.futures import Future
         from features.pdf.search import search_pdf
-        from features.pdf.ui.search import PDFSearchBar
+        from features.pdf.desktop.search import PDFSearchBar
         for failure in (False, True):
             with self.subTest(failure=failure):
                 pages = []
@@ -317,7 +317,7 @@ class PDFReaderTests(QtTestCase):
 
     def test_search_navigation_error_does_not_overwrite_changed_query(self):
         from features.pdf.search import search_pdf
-        from features.pdf.ui.search import PDFSearchBar
+        from features.pdf.desktop.search import PDFSearchBar
         def navigate(page):
             search.input.setText('new query')
             raise ValueError('obsolete page error')
@@ -335,7 +335,7 @@ class PDFReaderTests(QtTestCase):
     def test_search_dispose_rejects_inflight_completion(self):
         from concurrent.futures import Future
         from features.pdf.search import search_pdf
-        from features.pdf.ui.search import PDFSearchBar
+        from features.pdf.desktop.search import PDFSearchBar
         pages = []
         search = PDFSearchBar(pdf_bytes(), pages.append)
         self.addCleanup(search.deleteLater)
@@ -359,7 +359,7 @@ class PDFReaderTests(QtTestCase):
         # PySide's module-inspection hook on a fresh Fedora runtime.
         from importlib import import_module
         import_module('pypdf')
-        from features.pdf.ui.reader import PDFWindow
+        from features.pdf.desktop.reader import PDFWindow
         window = PDFWindow('search.pdf', pdf_bytes())
         self.addCleanup(window.close)
         window.show()

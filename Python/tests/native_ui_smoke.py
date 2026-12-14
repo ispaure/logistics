@@ -73,8 +73,8 @@ def main():
                     raise AssertionError(f'Unexpected native UI font size: {ui_pixels}, expected {expected_pixels}')
                 # Record native list metrics independently of window geometry.
                 # This distinguishes font/style density from display scaling.
-                from features.git.ui.history import HistoryPanel
-                from features.git.ui.chrome import WORKSPACE_STYLE
+                from features.git.desktop.history import HistoryPanel
+                from features.git.desktop.chrome import WORKSPACE_STYLE
                 from features.git.models import Commit
                 history = HistoryPanel(window.dlg)
                 history.details.setParent(history)

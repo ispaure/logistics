@@ -257,8 +257,8 @@ def worker(workspace, mode, stop):
             from time import monotonic, sleep
             from commonUtils.ui import pyside as qt
             from commonUtils.ui.tasks.process_progress import ProcessProgressWindow
-            from features.rclone.ui.remote_browser import RemoteBrowserView, RemoteLocation
-            from features.rclone.transfers.ui.progress import open_download_progress
+            from features.rclone.desktop.remote_browser import RemoteBrowserView, RemoteLocation
+            from features.rclone.transfers.desktop.progress import open_download_progress
             app = qt.QApplication.instance() or qt.QApplication([])
             if jobs:
                 published = []

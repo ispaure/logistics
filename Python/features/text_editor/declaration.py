@@ -17,7 +17,7 @@ from pathlib import Path
 
 
 def create_controller(host):
-    from features.text_editor.ui.service import BrowserController
+    from features.text_editor.desktop.service import BrowserController
 
     return BrowserController(host)
 
@@ -82,7 +82,7 @@ def declare():
 
 
 def _service(parent):
-    from features.text_editor.ui.service import EditorService
+    from features.text_editor.desktop.service import EditorService
     parent = getattr(parent, 'document_service_owner', parent)
     service = getattr(parent, '_text_editor_service', None)
     if service is None:
@@ -98,7 +98,7 @@ def launch(parent):
 
 
 def new_document(parent):
-    from features.text_editor.ui.window import EditorWindow
+    from features.text_editor.desktop.window import EditorWindow
     from commonUtils.ui.document_host import show_document
     window = EditorWindow(service=_service(parent))
     show_document(window)

@@ -18,7 +18,7 @@ import unittest
 
 from commonUtils.ui import pyside as qt
 from commonUtils.tests.qt_test_case import QtTestCase
-from features.git.ui.preview import Preview
+from features.git.desktop.preview import Preview
 
 
 def patch_with_hunks(count, text='replacement'):

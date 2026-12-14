@@ -9,7 +9,7 @@ Aviation Tools incorporates the former `ft` / Flight Tools project by Marc-AndrÃ
 ## Follow a distance calculation
 
 Open **Aviation Tools â†’ Distance** and enter origin `0, 0` and destination
-`0, 1`. `Python/features/aviation_tools/ui/page.py:distance` formats the result
+`0, 1`. `Python/features/aviation_tools/desktop/page.py:distance` formats the result
 from the navigation calculation. The focused fixtures check the numerical
 reference (about 60.04046 NM), invalid input and retry without needing a service:
 

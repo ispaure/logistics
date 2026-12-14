@@ -48,14 +48,14 @@ Declared as `PageContribution` in each feature's `declaration.py`, built by its
 
 | Screen | File | Owner | Reached from |
 | --- | --- | --- | --- |
-| Aviation Tools | `features/aviation_tools/ui/page.py:AviationToolsPage` | aviation_tools | Rail and Home card |
-| Blender | `features/blender/ui/page.py:BlenderPage` | blender | Rail and Home card |
-| Git | `features/git/ui/page.py:GitPage` | git | Rail and Home card |
-| IDE | `features/ide/ui/page.py:IDEPage` | ide | Rail and Home card |
-| Links | `features/links/ui/page.py:LinksPage` | links | Rail and Home card |
-| LM Chat | `features/lm/ui/page.py:LMPage` | lm | Rail and Home card |
-| Notes Library | `features/notes_library/ui/page.py:NotesLibraryPage` | notes_library | Rail and Home card |
-| Smart Home | `features/smart_home/ui/page.py:SmartHomePage` | smart_home | Rail and Home card |
+| Aviation Tools | `features/aviation_tools/desktop/page.py:AviationToolsPage` | aviation_tools | Rail and Home card |
+| Blender | `features/blender/desktop/page.py:BlenderPage` | blender | Rail and Home card |
+| Git | `features/git/desktop/page.py:GitPage` | git | Rail and Home card |
+| IDE | `features/ide/desktop/page.py:IDEPage` | ide | Rail and Home card |
+| Links | `features/links/desktop/page.py:LinksPage` | links | Rail and Home card |
+| LM Chat | `features/lm/desktop/page.py:LMPage` | lm | Rail and Home card |
+| Notes Library | `features/notes_library/desktop/page.py:NotesLibraryPage` | notes_library | Rail and Home card |
+| Smart Home | `features/smart_home/desktop/page.py:SmartHomePage` | smart_home | Rail and Home card |
 
 ### Settings sections
 
@@ -77,9 +77,9 @@ from its `SettingsContribution` entries.
 | Feature overrides | `desktop/settings/feature_overrides.py:FeatureOverridesPanel` | desktop-shell | Settings → Advanced |
 | Configuration | `desktop/settings/configuration.py:ConfigurationPanel` | desktop-shell | Settings → Advanced |
 | Open-source licenses | `desktop/settings/licenses.py:LicensesPanel` | desktop-shell | Settings → Advanced |
-| Git preferences | `features/git/ui/application_settings.py:GitPreferencesPanel` | git | Settings → Features → Git |
+| Git preferences | `features/git/desktop/application_settings.py:GitPreferencesPanel` | git | Settings → Features → Git |
 | Blender configuration | `features/blender/settings.py:BlenderSettings` | blender | Settings → Features → Blender |
-| Push exclusions | `features/rclone/transfers/ui/push_settings.py:PushSettings` | rclone | Settings → Features → rclone |
+| Push exclusions | `features/rclone/transfers/desktop/push_settings.py:PushSettings` | rclone | Settings → Features → rclone |
 
 ### Document windows
 
@@ -89,17 +89,17 @@ Document and in the rail's document tree.
 | Screen | File | Owner | Reached from |
 | --- | --- | --- | --- |
 | Markdown | `ui_toolkit/qt/documents/markdown/window.py:ProgressMarkdownWindow` | ui-toolkit | Built-in launcher in `desktop/documents/catalog.py:document_launchers` |
-| Text Editor | `features/text_editor/ui/window.py:EditorWindow`, `ui_toolkit/qt/documents/opening/editors.py:choose_editor_resource` | text_editor | New / Open Document; File Browser open |
-| EPUB Reader | `features/books/ui/reader.py:BookWindow`, `ui_toolkit/qt/documents/opening/readers.py:choose_reader_document` | books | New / Open Document; File Browser open |
-| Comic Reader | `features/comics/ui/reader.py:ComicReaderWindow` | comics | New / Open Document; File Browser open |
-| PDF Reader | `features/pdf/ui/reader.py:PDFWindow` | pdf | New / Open Document; File Browser open |
-| Image Viewer | `features/images/ui/viewer.py:ImageWindow` | images | New / Open Document; File Browser open |
-| Video Player | `features/video/ui/player.py:VideoWindow` | video | New / Open Document; File Browser open |
-| Notebook (.rmdoc) | `features/notebooks/ui/workspace.py:NotebookWindow`, `ui_toolkit/qt/documents/opening/notebooks.py:choose_notebook_document` | notebooks | New / Open Document; File Browser open |
-| Canvas | `features/notes_library/ui/standalone_document.py:StandaloneDocumentWindow` | notes_library | New / Open Document |
-| Better Canvas | `features/notes_library/ui/standalone_document.py:StandaloneDocumentWindow` | notes_library | New / Open Document |
-| Base | `features/notes_library/ui/standalone_document.py:StandaloneDocumentWindow` | notes_library | New / Open Document |
-| Archives | `features/archives/ui/window.py:ArchiveWindow` | archives | New / Open Document; File Browser open |
+| Text Editor | `features/text_editor/desktop/window.py:EditorWindow`, `ui_toolkit/qt/documents/opening/editors.py:choose_editor_resource` | text_editor | New / Open Document; File Browser open |
+| EPUB Reader | `features/books/desktop/reader.py:BookWindow`, `ui_toolkit/qt/documents/opening/readers.py:choose_reader_document` | books | New / Open Document; File Browser open |
+| Comic Reader | `features/comics/desktop/reader.py:ComicReaderWindow` | comics | New / Open Document; File Browser open |
+| PDF Reader | `features/pdf/desktop/reader.py:PDFWindow` | pdf | New / Open Document; File Browser open |
+| Image Viewer | `features/images/desktop/viewer.py:ImageWindow` | images | New / Open Document; File Browser open |
+| Video Player | `features/video/desktop/player.py:VideoWindow` | video | New / Open Document; File Browser open |
+| Notebook (.rmdoc) | `features/notebooks/desktop/workspace.py:NotebookWindow`, `ui_toolkit/qt/documents/opening/notebooks.py:choose_notebook_document` | notebooks | New / Open Document; File Browser open |
+| Canvas | `features/notes_library/desktop/standalone_document.py:StandaloneDocumentWindow` | notes_library | New / Open Document |
+| Better Canvas | `features/notes_library/desktop/standalone_document.py:StandaloneDocumentWindow` | notes_library | New / Open Document |
+| Base | `features/notes_library/desktop/standalone_document.py:StandaloneDocumentWindow` | notes_library | New / Open Document |
+| Archives | `features/archives/desktop/window.py:ArchiveWindow` | archives | New / Open Document; File Browser open |
 
 ### Dialogs and tool windows
 
@@ -110,32 +110,32 @@ open lives in `ui_toolkit/qt/`.
 | --- | --- | --- | --- |
 | Archive password | `ui_toolkit/qt/documents/archive_password.py:ValidatedPasswordDialog` | ui-toolkit | Opening a protected archive, comic or book |
 | Hunk review | `ui_toolkit/qt/code_editors/hunk_review.py:HunkReview` | ui-toolkit | IDE, Text Editor and Git change markers |
-| Remote browser | `features/rclone/ui/remote_browser.py:RemoteBrowserView` | rclone | Workspaces → Cloud → Browse |
-| Encrypted copy browser | `features/rclone/localcrypt/ui/views.py:CryptBrowserView` | rclone | Workspaces → LocalCrypt source |
-| Review changes (Pull) | `features/rclone/transfers/ui/review.py:ReviewDialog` | rclone | Workspaces → Cloud → Pull |
-| Push | `features/rclone/transfers/ui/push_dialog.py:RclonePushDialog` | rclone | Workspaces → Cloud → Push |
-| Unlock credentials | `features/rclone/ui/credential_unlock.py:CredentialUnlockDialog` | rclone | Workspaces or Settings → Cloud credentials |
-| SMB server | `features/rclone/ui/smb_connection.py:ServerConnectionDialog` | rclone | Settings → Servers → Add Server… |
-| Comic library | `features/comics/ui/library.py:ComicLibraryWindow` | comics | Workspaces → Actions |
-| Comic metadata | `features/comics/ui/metadata_editor.py:MetadataEditor` | comics | Comic reader and File Browser |
-| Encrypt comics | `features/comics/ui/encryption.py:EncryptComicsDialog` | comics | File Browser selection |
-| Comic tools (Convert CBR, Author, Series, Folders, Compress) | `features/comics/ui/dialogs.py:ComicsToolDialog` | comics | Debug page |
-| Book metadata | `features/books/ui/metadata_window.py:MetadataWindow` | books | EPUB reader and File Browser |
-| New archive | `features/archives/ui/create.py:NewArchiveDialog` | archives | Archives → Create Archive… |
-| Calibre library | `features/calibre/ui/manage_dialog.py:CalibreManageDialog` | calibre | Workspaces → Actions |
-| Image compression, EXIF comments | `features/images/ui/dialogs.py:ImageCompressDialog` | images | File Browser selection → Compress images; Debug page (EXIF comments) |
-| LM profiles | `features/lm/ui/profiles.py:ProfilesDialog` | lm | LM Chat page |
-| Notes Library settings | `features/notes_library/ui/library_settings_dialog.py:LibrarySettingsDialog` | notes_library | Notes Library → File → Library Settings… |
-| Retrieve from reMarkable | `features/notebooks/ui/remarkable_retrieval.py:RetrievalDialog` | notebooks | Debug page |
-| Notebook setup | `features/notebooks/ui/setup.py:NotebookSetup` | notebooks | New / Open Document → new Notebook |
-| Repository settings | `features/git/ui/settings.py:RepositorySettingsDialog` | git | Git page |
-| IDE project settings | `features/ide/ui/project_settings.py:ProjectSettings` | ide | IDE page |
-| Video source folder | `features/video/ui/source_folder.py:VideoSourceFolder` | video | Video Player |
-| Plex manage PMS | `features/plex/ui/manage_pms_dialog.py:PlexManagePMSDialog` | plex | Workspaces → Actions |
-| YouTube Downloader | `features/youtube_downloader/ui/dialog.py:YouTubeDownloaderDialog` | youtube_downloader | Workspaces → Actions |
-| Dropbox conflicts | `features/dropbox/ui/dialogs.py:DropboxConflictsDialog` | dropbox | Debug page |
-| File tools (weird characters, .pyc) | `features/file_tools/ui/dialogs.py:WeirdCharactersDialog` | file_tools | File Browser selection menu |
-| Rename MKA from CSV | `features/media/ui/dialogs.py:RenameMkaDialog` | media | Debug page |
+| Remote browser | `features/rclone/desktop/remote_browser.py:RemoteBrowserView` | rclone | Workspaces → Cloud → Browse |
+| Encrypted copy browser | `features/rclone/localcrypt/desktop/views.py:CryptBrowserView` | rclone | Workspaces → LocalCrypt source |
+| Review changes (Pull) | `features/rclone/transfers/desktop/review.py:ReviewDialog` | rclone | Workspaces → Cloud → Pull |
+| Push | `features/rclone/transfers/desktop/push_dialog.py:RclonePushDialog` | rclone | Workspaces → Cloud → Push |
+| Unlock credentials | `features/rclone/desktop/credential_unlock.py:CredentialUnlockDialog` | rclone | Workspaces or Settings → Cloud credentials |
+| SMB server | `features/rclone/desktop/smb_connection.py:ServerConnectionDialog` | rclone | Settings → Servers → Add Server… |
+| Comic library | `features/comics/desktop/library.py:ComicLibraryWindow` | comics | Workspaces → Actions |
+| Comic metadata | `features/comics/desktop/metadata_editor.py:MetadataEditor` | comics | Comic reader and File Browser |
+| Encrypt comics | `features/comics/desktop/encryption.py:EncryptComicsDialog` | comics | File Browser selection |
+| Comic tools (Convert CBR, Author, Series, Folders, Compress) | `features/comics/desktop/dialogs.py:ComicsToolDialog` | comics | Debug page |
+| Book metadata | `features/books/desktop/metadata_window.py:MetadataWindow` | books | EPUB reader and File Browser |
+| New archive | `features/archives/desktop/create.py:NewArchiveDialog` | archives | Archives → Create Archive… |
+| Calibre library | `features/calibre/desktop/manage_dialog.py:CalibreManageDialog` | calibre | Workspaces → Actions |
+| Image compression, EXIF comments | `features/images/desktop/dialogs.py:ImageCompressDialog` | images | File Browser selection → Compress images; Debug page (EXIF comments) |
+| LM profiles | `features/lm/desktop/profiles.py:ProfilesDialog` | lm | LM Chat page |
+| Notes Library settings | `features/notes_library/desktop/library_settings_dialog.py:LibrarySettingsDialog` | notes_library | Notes Library → File → Library Settings… |
+| Retrieve from reMarkable | `features/notebooks/desktop/remarkable_retrieval.py:RetrievalDialog` | notebooks | Debug page |
+| Notebook setup | `features/notebooks/desktop/setup.py:NotebookSetup` | notebooks | New / Open Document → new Notebook |
+| Repository settings | `features/git/desktop/settings.py:RepositorySettingsDialog` | git | Git page |
+| IDE project settings | `features/ide/desktop/project_settings.py:ProjectSettings` | ide | IDE page |
+| Video source folder | `features/video/desktop/source_folder.py:VideoSourceFolder` | video | Video Player |
+| Plex manage PMS | `features/plex/desktop/manage_pms_dialog.py:PlexManagePMSDialog` | plex | Workspaces → Actions |
+| YouTube Downloader | `features/youtube_downloader/desktop/dialog.py:YouTubeDownloaderDialog` | youtube_downloader | Workspaces → Actions |
+| Dropbox conflicts | `features/dropbox/desktop/dialogs.py:DropboxConflictsDialog` | dropbox | Debug page |
+| File tools (weird characters, .pyc) | `features/file_tools/desktop/dialogs.py:WeirdCharactersDialog` | file_tools | File Browser selection menu |
+| Rename MKA from CSV | `features/media/desktop/dialogs.py:RenameMkaDialog` | media | Debug page |
 
 ## Mobile
 

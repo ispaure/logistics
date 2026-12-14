@@ -32,7 +32,7 @@ class AppState(qt.QObject):
 
 class DesktopVideoPrivacyTests(QtTestCase):
     def guard(self, package=None):
-        from features.video.ui.privacy import VideoResumeGuard
+        from features.video.desktop.privacy import VideoResumeGuard
 
         window = qt.QMainWindow()
         window.setCentralWidget(qt.QWidget())
@@ -50,7 +50,7 @@ class DesktopVideoPrivacyTests(QtTestCase):
         app = AppState()
         with (
             patch(
-                "features.video.ui.privacy.qt.QApplication.instance", return_value=app
+                "features.video.desktop.privacy.qt.QApplication.instance", return_value=app
             ),
         ):
             guard = VideoResumeGuard(window)

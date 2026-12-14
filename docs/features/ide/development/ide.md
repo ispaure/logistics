@@ -6,15 +6,15 @@ Start with the [project settings walkthrough](development.md#follow-a-project-se
 
 `ProjectWorkspace` keeps one buffer per resolved file per project. Splits share source, undo and modified state. Cursor, selection and scroll belong to views. Detach the closing editor before Qt deletes it. Prompt once per buffer on close. Opens retain requested group and cursor, fall back to a surviving group and place the cursor before callbacks.
 
-`ui/workspace.py` decodes the saved layout once at the start of restore. It queues opens with their saved cursor positions, then uses the decoded plan to apply scroll positions, tab selection, and editor-group widths against the live groups. The file tree's width is not part of the plan: `ui_toolkit/qt/pane_widths.py` keeps it (key `ide.browser`) in logical pixels once dragged; the legacy `splitter` entry is still written for older versions but not restored. Unavailable file records keep their saved data for a future restore. See [checkpoint admission](development.md#workspace-checkpoint-admission).
+`desktop/workspace.py` decodes the saved layout once at the start of restore. It queues opens with their saved cursor positions, then uses the decoded plan to apply scroll positions, tab selection, and editor-group widths against the live groups. The file tree's width is not part of the plan: `ui_toolkit/qt/pane_widths.py` keeps it (key `ide.browser`) in logical pixels once dragged; the legacy `splitter` entry is still written for older versions but not restored. Unavailable file records keep their saved data for a future restore. See [checkpoint admission](development.md#workspace-checkpoint-admission).
 
 Git validates the working path before routing. IDE chooses the deepest registered root. Text Editor can serve as fallback. Historical Git previews remain selected.
 
 ## Tree, search and navigation
 
-`ui/browser.py` wraps the shared lazy model. Rename blocks pending opens, autosave, cross-project ownership and collisions. It retargets open descendants, snapshots and watchers. Delete allows closed files and empty folders. `ui/git_status.py` overlays dirty buffers and clears stale data on failure. Project splits stay inside their workspace and cap at three columns.
+`desktop/browser.py` wraps the shared lazy model. Rename blocks pending opens, autosave, cross-project ownership and collisions. It retargets open descendants, snapshots and watchers. Delete allows closed files and empty folders. `desktop/git_status.py` overlays dirty buffers and clears stale data on failure. Project splits stay inside their workspace and cap at three columns.
 The browser and Project Structure share recursive folder roles from
-`projects.py` and palette-adjusted brushes from `ui/project_structure.py`.
+`projects.py` and palette-adjusted brushes from `desktop/project_structure.py`.
 Exclusions take precedence over source roots. The browser keeps excluded
 directory rows visible and applies the same exclusions as search to file rows.
 Roles stay recursive for search and tooltips, but `ProjectFolderRoles.marked()`
@@ -30,7 +30,7 @@ On macOS the browser uses the shared vnode watcher to re-list affected expanded
 directories through the existing model. Model indexes, filters and selection
 stay in place.
 
-`ui/find_files.py` searches bounded snapshots, including live buffers, and rejects stale search and preview generations. The first match can be selected and opened while the worker scans the remaining files. Opening a result closes the popup and requests cancellation. Keep the existing worker retirement on close. `analysis.py` serializes Jedi calls. Publish only for the current revision, caret, project and view. Usage navigation caps at 200 project results. Editing remains available without Jedi.
+`desktop/find_files.py` searches bounded snapshots, including live buffers, and rejects stale search and preview generations. The first match can be selected and opened while the worker scans the remaining files. Opening a result closes the popup and requests cancellation. Keep the existing worker retirement on close. `analysis.py` serializes Jedi calls. Publish only for the current revision, caret, project and view. Usage navigation caps at 200 project results. Editing remains available without Jedi.
 
 `search.py` supplies the shared directory cache to `commonUtils.search.files`.
 Find in Files reuses saved child names for unchanged folders and enumerates

@@ -12,7 +12,7 @@ __status__ = "Production"
 from pathlib import Path
 from features.rclone import executable
 from features.rclone.desktop_service import service
-from .desktop import DesktopTransferRequest
+from .desktop_planning import DesktopTransferRequest
 from .service import TransferContext
 from .transfer_options import TransferOptions
 
@@ -39,7 +39,7 @@ def sync_transfer(source, destination, *, operation, config_path, crypt_item=Non
         return service.transfers.run(transfer, TransferContext(cancelled=cancelled))
     prepared = service.transfers.review(transfer)
     try:
-        from .ui.review import confirm_review
+        from .desktop.review import confirm_review
         if not confirm_review(prepared):
             return False
         # Incomplete approval stops the comparison without creating an expected

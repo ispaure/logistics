@@ -3,10 +3,27 @@
 ## Where new code belongs
 
 Use `Python/features/<id>/` for lightweight registration, named domain modules,
-`config.ini`, desktop `ui/` and optional `mobile/` with its own manifest. Keep the
+`config.ini`, `desktop/` and optional `mobile/` with its own manifest. Keep the
 stable ID. Put audience guides in `docs/features/<owner>/`; package README and
 `user_docs/index.md` are compatibility links. Bulk Rename uses
 `docs/features/bulk_rename/`. [Documentation hierarchy](../documentation/documentation-hierarchy.md)
+
+## Feature folder layout
+
+Every feature folder has the same shape, so where a file runs shows in its path:
+
+| Path | Holds |
+| --- | --- |
+| `__init__.py`, `declaration.py` | Registration (below) |
+| top level | Portable domain modules that desktop and mobile share; `desktop_*.py` modules are desktop-only services without widgets |
+| `desktop/` | Qt pages, windows, dialogs and widgets |
+| `mobile/` | Toga screens and their adapters, shipped through the feature's `mobile_sources.json` |
+| `assets/`, `config.ini` | Packaged web assets and the feature's default settings |
+| `<area>/` | A large feature's sub-area with the same split, such as rclone's `transfers/` and `localcrypt/` |
+
+`python3 dev.py architecture` treats any `desktop` or `ui` folder of a feature
+or of services as presentation, so a reviewed portable module cannot import
+it. Blender's `addons/ui/` is Blender add-on code, not Logistics desktop code.
 
 ## Unified feature declarations
 

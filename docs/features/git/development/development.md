@@ -19,12 +19,12 @@ python3 dev.py test desktop --exact-file Python/tests/version_control/test_git_d
 
 | Change | Owner under `Python/features/git/` |
 | --- | --- |
-| Workspace and shared diff preview | `ui/page.py` and `ui/repository_view.py` own the workspace. The repository view moves the same `ui/preview.py` widget between File status, History and Search. |
-| File status, History and Search panels | `ui/layout.py` assembles the views built by `ui/changes.py`, `ui/history.py` and `ui/search.py`. |
-| History, paging, graph | `ui/history_controller.py`, `graph.py` |
-| Forms, capture, dispatch, execution | `ui/commands/forms.py`, `ui/commands/requests.py`, `ui/jobs.py`, `repository.py`, `runner.py` |
-| Conflict review and working-file editing | `ui/commands/working_copy.py` |
-| Repository and application settings | `ui/settings.py`, `preferences.py`, `options.py`, `accounts.py` |
+| Workspace and shared diff preview | `desktop/page.py` and `desktop/repository_view.py` own the workspace. The repository view moves the same `desktop/preview.py` widget between File status, History and Search. |
+| File status, History and Search panels | `desktop/layout.py` assembles the views built by `desktop/changes.py`, `desktop/history.py` and `desktop/search.py`. |
+| History, paging, graph | `desktop/history_controller.py`, `graph.py` |
+| Forms, capture, dispatch, execution | `desktop/commands/forms.py`, `desktop/commands/requests.py`, `desktop/jobs.py`, `repository.py`, `runner.py` |
+| Conflict review and working-file editing | `desktop/commands/working_copy.py` |
+| Repository and application settings | `desktop/settings.py`, `preferences.py`, `options.py`, `accounts.py` |
 
 Capture repository and expected branch before modal input and recheck at dispatch and execution. One worker serializes jobs per pane. Refresh after failed writes and wait for worker retirement on close. Preserve draft vetoes.
 

@@ -24,7 +24,7 @@ from unittest.mock import patch
 from commonUtils.runtime.operations import OperationCancelled
 from commonUtils.ui import pyside as qt
 from features.file_tools import filesystem
-from features.file_tools.ui.dialogs import WeirdCharactersDialog, DeletePycDialog
+from features.file_tools.desktop.dialogs import WeirdCharactersDialog, DeletePycDialog
 from feature_registry.application import registry
 from desktop.browser.file_browser import FileBrowserWindow
 
@@ -227,7 +227,7 @@ class FileToolsWindowTests(_FileToolsFixture, QtTestCase):
             return menu, result
         menu, tools = actions(folder)
         self.assertEqual([action.text() for action in tools], ['List Weird Characters…', 'Bulk Delete PYC…'])
-        with patch('features.file_tools.ui.dialogs.WeirdCharactersDialog') as opened:
+        with patch('features.file_tools.desktop.dialogs.WeirdCharactersDialog') as opened:
             tools[0].trigger()
             self.assertEqual(opened.call_args.kwargs['initial_path'], (folder,))
             opened.return_value.exec.assert_called_once()

@@ -41,7 +41,7 @@ class CloudCredentialsPanel(qt.QWidget):
         layout = qt.QVBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
         # RclonePage carries the page title and description.
-        from features.rclone.ui.page import RclonePage
+        from features.rclone.desktop.page import RclonePage
         self.page = RclonePage(self)
         layout.addWidget(self.page, 1)
 
@@ -120,7 +120,7 @@ class ServersPanel(qt.QWidget):
         record = None if adding else self._selected()
         if not adding and (record is None or record.connected):
             return
-        from features.rclone.ui.smb_connection import ServerConnectionDialog
+        from features.rclone.desktop.smb_connection import ServerConnectionDialog
         dialog = ServerConnectionDialog(self.window(), record)
         try:
             if dialog.exec() == qt.QDialog.DialogCode.Accepted:

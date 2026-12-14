@@ -26,7 +26,7 @@ from features.notebooks.notebook import Notebook, MAX_ARCHIVE
 from features.notebooks.editor import Editor
 from features.notebooks.storage import NotebookDocument
 from features.notebooks.recovery import Repository
-from features.notebooks.ui.workspace import NotebookWorkspace
+from features.notebooks.desktop.workspace import NotebookWorkspace
 from features.rclone import executable
 from logistics_build.build_retention import scratch
 from services.documents.storage import DocumentResource

@@ -22,7 +22,7 @@ from commonUtils.runtime.resources.selection import ResourceChoice
 from commonUtils.testing.stages import TestStage
 from commonUtils.tests.qt_test_case import QtTestCase
 from commonUtils.ui import pyside as qt
-from features.video.ui.player import VideoWindow
+from features.video.desktop.player import VideoWindow
 from logistics_build.build_retention import scratch
 from tests.readers.decoder_fixtures import headless_vlc_playback
 

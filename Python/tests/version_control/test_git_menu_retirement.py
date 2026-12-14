@@ -15,7 +15,7 @@ TEST_STAGE = TestStage.REGRESSION
 from pathlib import Path
 from shiboken6 import delete, isValid
 from commonUtils.tests.qt_test_case import QtTestCase
-from features.git.ui.repository_view import RepositoryView
+from features.git.desktop.repository_view import RepositoryView
 
 
 class GitMenuRetirementTests(QtTestCase):

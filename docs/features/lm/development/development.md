@@ -10,7 +10,7 @@ edits when enabled.
 ## Follow a message from Send to reply
 
 On desktop, **Send** passes the draft through `LMPage.send` in
-`Python/features/lm/ui/page.py`. It prepares the request with the selected
+`Python/features/lm/desktop/page.py`. It prepares the request with the selected
 profile and model, then `GenerationCoordinator.start` saves the user turn
 and pending response. Once the save succeeds, the page clears the draft
 and the coordinator starts the client. The generation tests use a mock
@@ -23,9 +23,9 @@ python3 dev.py test desktop --exact-file Python/tests/chat/test_lm_generation.py
 
 ## Desktop conversation and context
 
-`register` lazily exposes `lm.chat`. Under `Python/features/lm/`, `ui/page.py` and `ui/composer.py` own input, `ui/conversation_*.py` owns history and presentation, `ui/profiles.py` owns server settings, and `domain.py`, `storage.py` and `session.py` own records and leases. `ui/attachments.py` checks containment, exclusions and the 64 KiB draft cap before inserting reviewable attachments. `ui/ide_context.py` snapshots editors on the GUI thread.
+`register` lazily exposes `lm.chat`. Under `Python/features/lm/`, `desktop/page.py` and `desktop/composer.py` own input, `desktop/conversation_*.py` owns history and presentation, `desktop/profiles.py` owns server settings, and `domain.py`, `storage.py` and `session.py` own records and leases. `desktop/attachments.py` checks containment, exclusions and the 64 KiB draft cap before inserting reviewable attachments. `desktop/ide_context.py` snapshots editors on the GUI thread.
 
-`ui/conversation_tree.py` projects the desktop inventory and restores folder
+`desktop/conversation_tree.py` projects the desktop inventory and restores folder
 expansion and selection during refresh. `LMPage` coordinates opening and saving
 through the session, then asks the tree to restore the active row if a switch fails.
 
@@ -55,7 +55,7 @@ after retirement. Widget updates require the originating host to remain active.
 
 ## Code mode and optional direct edits
 
-Version-one records accept additive `mode`, `project_id` and `allow_edits`. Project tools enforce contained, nonlinked paths, exclusions, regular UTF-8 files (256 KiB), bounded reads/search and six rounds/24 calls. Opt-in edits require a prior read revision and unique exact replacement. `ui/project_edits.py` checks live buffers and pending autosaves on the GUI thread, then publishes through the expected-byte writer and updates buffers with undo. Preserve permissions, BOM, line endings and Git index. Stop retains committed writes.
+Version-one records accept additive `mode`, `project_id` and `allow_edits`. Project tools enforce contained, nonlinked paths, exclusions, regular UTF-8 files (256 KiB), bounded reads/search and six rounds/24 calls. Opt-in edits require a prior read revision and unique exact replacement. `desktop/project_edits.py` checks live buffers and pending autosaves on the GUI thread, then publishes through the expected-byte writer and updates buffers with undo. Preserve permissions, BOM, line endings and Git index. Stop retains committed writes.
 
 ### Persisted changes for each response
 

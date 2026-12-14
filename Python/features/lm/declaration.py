@@ -10,7 +10,7 @@ __email__ = "marcandre.voyer@gmail.com"
 __status__ = "Production"
 
 def create_page(parent=None):
-    from .ui.page import LMPage
+    from .desktop.page import LMPage
     return LMPage(parent)
 
 

@@ -10,7 +10,7 @@ edit can prompt comparison or merge before another write.
 Open a temporary file on desktop, select `{"a":1}` between other lines and
 choose **Tools → Format JSON**. The surrounding lines stay as they were and
 one Undo restores the original text. In
-`Python/features/text_editor/ui/editing.py:EditingCommands.structured_text`,
+`Python/features/text_editor/desktop/editing.py:EditingCommands.structured_text`,
 the same command path chooses the selection or whole document, calls the
 shared formatter or validator, and groups a successful formatting change
 into a single undo step. The extensions suite checks formatting, Undo and
@@ -25,10 +25,10 @@ python3 dev.py test desktop --exact-file Python/tests/editing/test_text_editor_e
 | Change | Owner under `Python/features/text_editor/` |
 | --- | --- |
 | Launcher, browser actions and settings | `declaration.py` |
-| Pane reuse and close | `ui/service.py`, `ui/window.py` |
-| Encoding, revisions and worker saves | `ui/document.py`, `ui/file_operations.py` |
-| Checkpoints and shortcuts | `ui/session.py`, `ui/commands.py` |
-| Menus | `ui/window.py:action` keeps each keyed `QAction` (and its configurable shortcut) and adopts it into the shared `CommandMenus`; pass a menu name, or `"View/Code Folding"` for a submenu |
+| Pane reuse and close | `desktop/service.py`, `desktop/window.py` |
+| Encoding, revisions and worker saves | `desktop/document.py`, `desktop/file_operations.py` |
+| Checkpoints and shortcuts | `desktop/session.py`, `desktop/commands.py` |
+| Menus | `desktop/window.py:action` keeps each keyed `QAction` (and its configurable shortcut) and adopts it into the shared `CommandMenus`; pass a menu name, or `"View/Code Folding"` for a submenu |
 | Mobile managed widgets | `mobile/editor_view.py` |
 
 Explicit Open in Text Editor preserves ordinary specialized-reader activation. Disable withdraws entry points while open panes remain. [Notes Library provider documents](../../notes_library/development/development.md#notes-document-ownership)

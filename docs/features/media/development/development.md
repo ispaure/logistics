@@ -15,6 +15,6 @@ preservation and restoration of original names after a failed batch:
 python3 dev.py test desktop --exact-file Python/tests/integrations/test_mka_renames.py
 ```
 
-`ui/dialogs.py:RenameMkaDialog` consumes the approved plan. `mka.plan_from_csv()` reads one top-level CSV, with chapter N at row N and a matching number in column A. The commonUtils rename engine enforces portable, unique and vacant destinations, rechecks sources, and rolls back failed or cancelled batches. Review again after failure. Keep any unresolved staged file and report both recovery paths.
+`desktop/dialogs.py:RenameMkaDialog` consumes the approved plan. `mka.plan_from_csv()` reads one top-level CSV, with chapter N at row N and a matching number in column A. The commonUtils rename engine enforces portable, unique and vacant destinations, rechecks sources, and rolls back failed or cancelled batches. Review again after failure. Keep any unresolved staged file and report both recovery paths.
 
 See [desktop usage](../user/user.md), [mobile availability](../user_mobile/user_mobile.md) and the [Video Player compatibility link](video-player.md).

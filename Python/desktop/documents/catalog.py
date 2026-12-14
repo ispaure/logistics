@@ -61,7 +61,7 @@ def reference(window):
     path = Path(path)
     source, cipher = source_reference(path, provider)
     opener = dict(editor=getattr(window, 'document_editor_id', '') or path.suffix.lower())
-    from features.notes_library.ui.notes_library import NotesLibraryWindow
+    from features.notes_library.desktop.notes_library import NotesLibraryWindow
     if isinstance(window, NotesLibraryWindow):
         opener = dict(editor='notes', root=str((provider.root / window.library.root).resolve())
                       if source['type'] == 'local' else window.library.root)
@@ -198,14 +198,14 @@ def open_resource(provider, path, parent=None, *, editor=''):
             return open_notebook_choice(choice, parent)
         from features.video.formats import VIDEO_EXTENSIONS
         if suffix in VIDEO_EXTENSIONS:
-            from features.video.ui.player import open_video_choice
+            from features.video.desktop.player import open_video_choice
             return open_video_choice(choice, parent)
         from features.images.document import IMAGE_EXTENSIONS
         if suffix in IMAGE_EXTENSIONS:
-            from features.images.ui.viewer import open_image_choice
+            from features.images.desktop.viewer import open_image_choice
             return open_image_choice(choice, parent)
         if editor != 'text' and _opens_standalone(provider, suffix):
-            from features.notes_library.ui.standalone_document import open_standalone_document
+            from features.notes_library.desktop.standalone_document import open_standalone_document
             return open_standalone_document(choice, parent)
         from ui_toolkit.qt.documents.opening.editors import open_editor_choice
         return open_editor_choice(choice, parent, markdown=editor != 'text' and suffix in {'.md', '.markdown'}, edit=False)
@@ -225,7 +225,7 @@ def _opens_standalone(provider, suffix):
 def reopen(row, parent=None):
     try:
         if row['opener'].get('editor') == 'notes':
-            from features.notes_library.ui.notes_library import open_notes
+            from features.notes_library.desktop.notes_library import open_notes
             if row['source']['type'] == 'local':
                 from commonUtils.runtime.resources.local import LocalFiles
                 library_root = Path(row['opener']['root'])

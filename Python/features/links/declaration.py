@@ -17,7 +17,7 @@ UI contributions exposed by the Logistics Links feature.
 from feature_registry.contributions import Feature, PageContribution, SettingsContribution
 
 def create_page(parent=None):
-    from features.links.ui.page import LinksPage
+    from features.links.desktop.page import LinksPage
 
     return LinksPage(parent=parent)
 

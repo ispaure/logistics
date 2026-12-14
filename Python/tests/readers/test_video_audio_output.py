@@ -15,7 +15,7 @@ TEST_STAGE = TestStage.REGRESSION
 
 from commonUtils.tests.qt_test_case import QtTestCase
 from commonUtils.ui import pyside as qt
-from features.video.ui.audio_output import audio_output
+from features.video.desktop.audio_output import audio_output
 from PySide6.QtMultimedia import QAudioOutput
 from PySide6.QtQml import QQmlEngine
 import shiboken6
