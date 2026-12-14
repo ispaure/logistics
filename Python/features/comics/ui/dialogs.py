@@ -16,7 +16,7 @@ from commonUtils.ui import pyside
 
 from features.comics import actions as comics_actions
 from features.comics import cbz, conversion, metadata
-from desktop.dialogs.tool_dialog import ToolDialog, coerce_initial_path
+from commonUtils.ui.tasks.tool_dialog import ToolDialog, coerce_initial_path
 
 
 class ComicsToolDialog(ToolDialog):

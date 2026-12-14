@@ -12,7 +12,7 @@ __status__ = "Production"
 from pathlib import Path
 from commonUtils.ui import pyside as qt
 from features.file_tools import filesystem
-from desktop.dialogs.tool_dialog import ToolDialog, coerce_initial_path
+from commonUtils.ui.tasks.tool_dialog import ToolDialog, coerce_initial_path
 
 
 class _ResultsDialog(ToolDialog):

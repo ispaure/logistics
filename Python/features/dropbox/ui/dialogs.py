@@ -11,7 +11,7 @@ __status__ = "Production"
 
 from commonUtils.ui import pyside as qt
 from features.dropbox import conflicts
-from desktop.dialogs.tool_dialog import ToolDialog, coerce_initial_path
+from commonUtils.ui.tasks.tool_dialog import ToolDialog, coerce_initial_path
 
 
 class DropboxConflictsDialog(ToolDialog):

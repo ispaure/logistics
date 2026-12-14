@@ -13,7 +13,7 @@ from pathlib import Path
 from commonUtils.ui import pyside as qt
 from commonUtils.runtime.operations import OperationCancelled, BatchResult
 from features.calibre.export import build_export_plan, execute_export_plan
-from desktop.dialogs.tool_dialog import ToolDialog
+from commonUtils.ui.tasks.tool_dialog import ToolDialog
 
 
 class ExportDialog(ToolDialog):

@@ -38,19 +38,11 @@
       "desktop.notifications"
     ],
     [
-      "Python/features/calibre/ui/export_dialog.py",
-      "desktop.dialogs"
-    ],
-    [
       "Python/features/comics/ui/reader_opening.py",
       "desktop.dialogs"
     ],
     [
       "Python/features/comics/ui/browser_services.py",
-      "desktop.dialogs"
-    ],
-    [
-      "Python/features/comics/ui/dialogs.py",
       "desktop.dialogs"
     ],
     [
@@ -66,28 +58,8 @@
       "desktop.dialogs"
     ],
     [
-      "Python/features/dropbox/ui/dialogs.py",
-      "desktop.dialogs"
-    ],
-    [
-      "Python/features/file_tools/ui/dialogs.py",
-      "desktop.dialogs"
-    ],
-    [
-      "Python/features/fuse/actions.py",
-      "desktop.dialogs"
-    ],
-    [
       "Python/features/git/ui/application_settings.py",
       "desktop.settings"
-    ],
-    [
-      "Python/features/images/ui/dialogs.py",
-      "desktop.dialogs"
-    ],
-    [
-      "Python/features/media/ui/dialogs.py",
-      "desktop.dialogs"
     ],
     [
       "Python/features/rclone/localcrypt/ui/views.py",
