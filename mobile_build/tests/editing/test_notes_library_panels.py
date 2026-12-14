@@ -17,7 +17,7 @@ from threading import Event
 import unittest
 from unittest.mock import AsyncMock, patch
 from mobile_build.tests.support import notes as fixtures
-from features.notes_library.mobile.library_sessions import open_library_session
+from features.notes_library.mobile.sessions import open_library_session
 from features.notes_library import library_files
 
 TEST_STAGE = TestStage.REGRESSION
@@ -535,7 +535,7 @@ class NotesLibraryPanelTests(unittest.TestCase):
             # Reflow prefers the actual article allocation over the host's
             # fallback width. Simulate the wide allocation as well as its host.
             with patch.object(owner, 'host', replace(owner.host, content_width=lambda destination: 1100)), \
-                    patch('features.notes_library.mobile.notes_library.allocated_width', return_value=1100):
+                    patch('features.notes_library.browser.mobile.browser.allocated_width', return_value=1100):
                 owner.reflow(1100)
                 self.assertTrue(owner.sidebar.expanded)
                 owner.manage_entry(folder=True)
@@ -951,7 +951,7 @@ class NotesLibraryPanelTests(unittest.TestCase):
         async def exercise():
             owner = await open_library_session(self.app, self.provider, 'Vault', 'files')
             with patch('commonUtils.ui.native.text_size.native_backend', return_value='toga_android.widgets.box'), \
-                    patch('features.notes_library.mobile.notes_library.monotonic', side_effect=count()):
+                    patch('features.notes_library.panels.mobile.tree_browsing.monotonic', side_effect=count()):
                 owner.render_tree()
                 pending = owner.tree_task
                 # Resume after the renderer reaches its first cooperative yield.
@@ -988,7 +988,7 @@ class NotesLibraryPanelTests(unittest.TestCase):
         async def exercise():
             owner = await open_library_session(self.app, self.provider, 'Vault', 'files')
             with patch('commonUtils.ui.native.text_size.native_backend', return_value='toga_android.widgets.box'), \
-                    patch('features.notes_library.mobile.notes_library.monotonic', side_effect=count()):
+                    patch('features.notes_library.panels.mobile.tree_browsing.monotonic', side_effect=count()):
                 owner.render_tree()
                 first = owner.tree_task
                 # Resume after the renderer reaches its first cooperative yield.

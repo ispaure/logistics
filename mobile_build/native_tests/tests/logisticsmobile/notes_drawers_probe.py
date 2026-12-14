@@ -19,7 +19,7 @@ from toga.style.pack import NONE
 from commonUtils.testing.stages import TestStage
 from commonUtils.runtime.resources.local import LocalFiles
 from mobile.app.application import LogisticsMobile
-from features.notes_library.mobile.library_sessions import open_library_session
+from features.notes_library.mobile.sessions import open_library_session
 from . import start_native_check
 from .fixtures import capture_window
 from .rotation_checks import rotate

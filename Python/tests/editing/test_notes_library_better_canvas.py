@@ -196,7 +196,7 @@ class BoardLibraryTests(TestCase):
 
 class BoardHostTests(QtTestCase):
     def test_desktop_editor_opens_and_saves_into_the_archive(self):
-        from features.notes_library.desktop.library_workspace import TabbedNotesLibrary
+        from features.notes_library.browser.desktop.tabs import TabbedNotesLibrary
         from shiboken6 import isValid
 
         self.app = qt.QApplication.instance() or qt.QApplication([])
@@ -239,7 +239,7 @@ class BoardHostTests(QtTestCase):
             pane.retire()
 
     def test_ink_ignores_plain_drags_until_the_select_tool_picks_it(self):
-        from features.notes_library.desktop.library_workspace import TabbedNotesLibrary
+        from features.notes_library.browser.desktop.tabs import TabbedNotesLibrary
         from shiboken6 import isValid
 
         self.app = qt.QApplication.instance() or qt.QApplication([])
@@ -290,7 +290,7 @@ class BoardHostTests(QtTestCase):
     def test_slow_base_cards_never_hold_up_pages_or_closing(self):
         import time
         import features.notes_library.obsidian_compat.bases.query as bases
-        from features.notes_library.desktop.library_workspace import TabbedNotesLibrary
+        from features.notes_library.browser.desktop.tabs import TabbedNotesLibrary
         from shiboken6 import isValid
 
         self.app = qt.QApplication.instance() or qt.QApplication([])
@@ -355,7 +355,7 @@ class BoardHostTests(QtTestCase):
 
     def test_open_on_a_card_uses_a_new_tab_and_keeps_the_board(self):
         from features.notes_library.core.library import NotesLibrary
-        from features.notes_library.desktop.library_workspace import TabbedNotesLibrary
+        from features.notes_library.browser.desktop.tabs import TabbedNotesLibrary
         from shiboken6 import isValid
 
         self.app = qt.QApplication.instance() or qt.QApplication([])
@@ -389,8 +389,8 @@ class BoardHostTests(QtTestCase):
                                            return_value=qt.QMessageBox.StandardButton.Discard))
 
     def test_files_lists_board_contents_and_opens_their_cards(self):
-        from features.notes_library.desktop.library_workspace import TabbedNotesLibrary
-        from features.notes_library.desktop.notes_library import BOARD_MEMBER_ROLE
+        from features.notes_library.browser.desktop.tabs import TabbedNotesLibrary
+        from features.notes_library.panels.desktop.files_tree import BOARD_MEMBER_ROLE
         from shiboken6 import isValid
 
         self.app = qt.QApplication.instance() or qt.QApplication([])
@@ -920,7 +920,7 @@ class EmbeddedNotebookTests(QtTestCase):
     def test_library_opens_a_stored_notebook_in_a_tab_inside_the_board(self):
         from features.notebooks.notebook import Notebook
         from features.notebooks.remarkable_export import save_rmdoc
-        from features.notes_library.desktop.library_workspace import TabbedNotesLibrary
+        from features.notes_library.browser.desktop.tabs import TabbedNotesLibrary
         from shiboken6 import isValid
 
         self.app = qt.QApplication.instance() or qt.QApplication([])

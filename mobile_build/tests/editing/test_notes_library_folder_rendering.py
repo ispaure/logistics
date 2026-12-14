@@ -16,7 +16,7 @@ from unittest.mock import patch
 
 from commonUtils.testing.stages import TestStage
 from mobile.ui.appearance import surfaces
-from features.notes_library.mobile.library_sessions import open_library_session
+from features.notes_library.mobile.sessions import open_library_session
 from mobile_build.tests.support import notes as fixtures
 
 TEST_STAGE = TestStage.REGRESSION
@@ -85,8 +85,8 @@ class FolderRenderingTests(unittest.TestCase):
                 self.assertEqual(owner.rows.children, rows)
                 await sleep(0)
             with patch('commonUtils.ui.native.text_size.native_backend', return_value='toga_android.widgets.box'), \
-                 patch('features.notes_library.mobile.notes_library.monotonic', return_value=0), \
-                 patch('features.notes_library.mobile.notes_library.asyncio.sleep', side_effect=pause):
+                 patch('features.notes_library.panels.mobile.tree_browsing.monotonic', return_value=0), \
+                 patch('features.notes_library.panels.mobile.tree_browsing.asyncio.sleep', side_effect=pause):
                 owner.render_tree()
                 await owner.tree_task
             self.assertGreater(len(pauses), 0)

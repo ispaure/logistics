@@ -8,7 +8,7 @@ from unittest.mock import AsyncMock, patch
 
 from commonUtils.testing.stages import TestStage
 from features.notes_library.obsidian_compat.bases.config import NEW_BASE
-from features.notes_library.mobile.library_sessions import open_library_session
+from features.notes_library.mobile.sessions import open_library_session
 from mobile_build.tests.support import notes as fixtures
 
 TEST_STAGE = TestStage.REGRESSION

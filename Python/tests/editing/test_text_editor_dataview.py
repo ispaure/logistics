@@ -20,7 +20,7 @@ from commonUtils.ui.native.markdown_preview import markdown_preview
 from features.notes_library.core.library import NotesLibrary
 from features.notes_library.obsidian_compat.dataview.query import ViewFiles, view_plan, runtime_script, javascript
 from features.notes_library.obsidian_compat.dataview.script import POLL, worker_policy
-from features.notes_library.desktop.notes_library import NotesLibraryWindow
+from features.notes_library.browser.desktop.window import NotesLibraryWindow
 
 TEST_STAGE = TestStage.REGRESSION
 

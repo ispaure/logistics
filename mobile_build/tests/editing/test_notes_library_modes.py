@@ -16,7 +16,7 @@ import asyncio
 from unittest.mock import AsyncMock, patch
 import unittest
 from mobile_build.tests.support import notes as fixtures
-from features.notes_library.mobile.library_sessions import open_library_session
+from features.notes_library.mobile.sessions import open_library_session
 
 
 class NotesLibraryModeTests(unittest.TestCase):

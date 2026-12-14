@@ -19,13 +19,13 @@ from threading import Event
 from types import SimpleNamespace
 from unittest.mock import Mock, patch
 import unittest
-from features.notes_library.mobile.drawer_gestures import install_dismiss_swipe, clear_dismiss_swipes
+from features.notes_library.mobile.drawers.gestures import install_dismiss_swipe, clear_dismiss_swipes
 from commonUtils.testing.stages import TestStage
 from commonUtils.runtime.operations import OperationCancelled
 from features.notes_library.core.library import NotesLibrary
 from features.notes_library.core.discovery import marked_library_root
 from features.notes_library.notes_links import connections
-from features.notes_library.mobile.library_sessions import open_library_session
+from features.notes_library.mobile.sessions import open_library_session
 from mobile_build.tests.support import notes as fixtures
 
 TEST_STAGE = TestStage.REGRESSION
@@ -37,7 +37,7 @@ class NotesDrawerTests(unittest.TestCase):
     run_async = fixtures.run_async
 
     def test_native_ios_row_choice_cancels_with_the_drawer(self):
-        from features.notes_library.mobile.drawers import NotesDrawers
+        from features.notes_library.mobile.drawers.drawers import NotesDrawers
 
         async def exercise():
             started = asyncio.Event()
@@ -128,7 +128,7 @@ class NotesDrawerTests(unittest.TestCase):
             owner.reflow(390)
             owner.sidebar.show_sidebar()
             overlay = owner.sidebar.overlay
-            with patch('features.notes_library.mobile.drawer_motion.slide_out', return_value=.02), patch.object(overlay, 'close') as close:
+            with patch('features.notes_library.mobile.drawers.motion.slide_out', return_value=.02), patch.object(overlay, 'close') as close:
                 owner.sidebar.show_detail()
                 self.assertIsNone(owner.sidebar.overlay)
                 close.assert_not_called()
@@ -138,7 +138,7 @@ class NotesDrawerTests(unittest.TestCase):
                 self.assertEqual(owner.sidebar.retiring, [])
             owner.sidebar.show_links()
             overlay = owner.sidebar.overlay
-            with patch('features.notes_library.mobile.drawer_motion.slide_out', return_value=10), patch.object(overlay, 'close') as close:
+            with patch('features.notes_library.mobile.drawers.motion.slide_out', return_value=10), patch.object(overlay, 'close') as close:
                 owner.sidebar.show_detail()
                 owner.dispose()
                 close.assert_called_once()
@@ -260,7 +260,7 @@ class NotesDrawerTests(unittest.TestCase):
 
     def test_landscape_fold_aligns_retained_files_and_document_to_crease(self):
         from mobile.ui.fold_layout import Division
-        from features.notes_library.mobile.drawer_motion import resize_panes
+        from features.notes_library.mobile.drawers.motion import resize_panes
 
         async def exercise():
             with patch('mobile.ui.fold_layout.division', return_value=None) as division:
@@ -268,7 +268,7 @@ class NotesDrawerTests(unittest.TestCase):
                 await owner.open_note('Vault/Home.md')
                 owner.reflow(900)
                 self.assertEqual(owner.tree.style.width, 320)
-            with patch('features.notes_library.mobile.drawer_motion.resize_panes', wraps=resize_panes) as animate:
+            with patch('features.notes_library.mobile.drawers.motion.resize_panes', wraps=resize_panes) as animate:
                 # A side bar can reduce the allocation below the flat-layout
                 # threshold and offset the crease from the row's midpoint.
                 for x, gap in ((401, 40), (388, 64)):
@@ -407,7 +407,7 @@ class NotesDrawerTests(unittest.TestCase):
         self.run_async(exercise())
 
     def test_ios_window_swipes_defer_to_breadcrumbs_and_web_content(self):
-        from features.notes_library.mobile.drawer_gestures import install_opening_swipes, clear_opening_swipes
+        from features.notes_library.mobile.drawers.gestures import install_opening_swipes, clear_opening_swipes
         class NSObject:
             def __init_subclass__(cls, **kwargs):
                 super().__init_subclass__()
@@ -444,7 +444,7 @@ class NotesDrawerTests(unittest.TestCase):
             ObjCClass=lambda name: NSObject if name == 'NSObject' else
                 gesture_class if name == 'UISwipeGestureRecognizer' else name,
             ObjCProtocol=lambda name: name, SEL=lambda name: name, objc_method=lambda method: method)}
-        with patch.dict('sys.modules', modules), patch('features.notes_library.mobile.drawer_gestures._apple_target', None):
+        with patch.dict('sys.modules', modules), patch('features.notes_library.mobile.drawers.gestures._apple_target', None):
             install_opening_swipes(owner)
             for _, gesture, delegate in owner.opening_gestures:
                 gesture.requireGestureRecognizerToFail.assert_called_with(strip.panGestureRecognizer)
@@ -466,7 +466,7 @@ class NotesDrawerTests(unittest.TestCase):
         self.assertEqual(window.removeGestureRecognizer.call_count, 2)
 
     def test_android_empty_swipes_chain_and_restore_toga_inner_scroll_listener(self):
-        from features.notes_library.mobile.drawer_gestures import install_opening_swipes, clear_opening_swipes
+        from features.notes_library.mobile.drawers.gestures import install_opening_swipes, clear_opening_swipes
         vertical, horizontal, previous = Mock(), Mock(), Mock()
         previous.onTouch.return_value = True
         detail = SimpleNamespace(_impl=type('AndroidBox', (), {'__module__': 'toga_android.widgets.box'})())
@@ -489,7 +489,7 @@ class NotesDrawerTests(unittest.TestCase):
         horizontal.setOnTouchListener.assert_called_with(previous)
 
     def test_android_empty_state_observes_scroll_surface_and_releases_it(self):
-        from features.notes_library.mobile.drawer_gestures import install_opening_swipes, clear_opening_swipes
+        from features.notes_library.mobile.drawers.gestures import install_opening_swipes, clear_opening_swipes
         native = Mock()
         detail = SimpleNamespace(_impl=type('AndroidBox', (), {'__module__': 'toga_android.widgets.box'})())
         owner = type('Owner', (), {})()
@@ -534,7 +534,7 @@ class NotesDrawerTests(unittest.TestCase):
         self.assertEqual(owner.opening_gestures, [])
 
     def test_android_popup_observes_child_touches_and_releases_its_listener(self):
-        from features.notes_library.mobile.drawers import NotesDrawers
+        from features.notes_library.mobile.drawers.drawers import NotesDrawers
         owner = NotesDrawers.__new__(NotesDrawers)
         owner.gestures = []
         owner.swipe = Mock(return_value=True)
@@ -576,7 +576,7 @@ class NotesDrawerTests(unittest.TestCase):
         self.assertEqual(owner.gestures, [])
 
     def test_android_wrong_direction_preserves_child_touch_and_refresh_preserves_swipe(self):
-        from features.notes_library.mobile.drawers import NotesDrawers
+        from features.notes_library.mobile.drawers.drawers import NotesDrawers
         owner = NotesDrawers.__new__(NotesDrawers)
         owner.side, owner.gestures = 'files', []
         owner.action_choice = None
@@ -615,7 +615,7 @@ class NotesDrawerTests(unittest.TestCase):
 
     @unittest.skipUnless(NODE, 'Node required for document touch events')
     def test_document_touch_events_open_from_center_and_preserve_reading_gestures(self):
-        from features.notes_library.mobile.notes_swipe import document_swipes
+        from features.notes_library.browser.mobile.document_swipes import document_swipes
         script = r'''
 const assert = require('node:assert/strict');
 const events = {};

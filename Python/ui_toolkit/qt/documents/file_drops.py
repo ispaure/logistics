@@ -26,7 +26,7 @@ How a drop travels
    files gets them at the text cursor (``position`` is None).
 
 A surface implements those four methods plus ``widget``; see
-``features.notes_library.desktop.library_drops`` for the Notes Library surfaces and
+``features.notes_library.document.desktop.drops`` for the Notes Library surfaces and
 ``ui_toolkit.qt.documents.markdown.drops`` for Markdown files outside a library.
 """
 

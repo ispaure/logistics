@@ -15,7 +15,7 @@ TEST_STAGE = TestStage.REGRESSION
 from unittest.mock import AsyncMock, Mock, patch
 import unittest
 from mobile_build.tests.support import notes as fixtures
-from features.notes_library.mobile.library_sessions import open_library_session
+from features.notes_library.mobile.sessions import open_library_session
 
 
 class MarkdownLibraryWorkflowTests(unittest.TestCase):
@@ -43,7 +43,7 @@ class MarkdownLibraryWorkflowTests(unittest.TestCase):
         self.run_async(exercise())
 
     def test_navigation_during_source_fallback_popup_retires_pending_editor(self):
-        from features.notes_library.mobile.library_document import LibraryMarkdown
+        from features.notes_library.editors.mobile.markdown import LibraryMarkdown
         disposed = []
         original = LibraryMarkdown.dispose
         def dispose(editor):
@@ -373,7 +373,7 @@ class MarkdownLibraryWorkflowTests(unittest.TestCase):
 
     def test_contents_in_preview_and_draft_reject_stale_navigation(self):
         import json
-        from features.notes_library.mobile.library_tools import show_contents
+        from features.notes_library.editors.mobile.tools import show_contents
         async def exercise():
             library = await open_library_session(self.app, self.provider, 'Vault', 'files')
             await library.open_note('Vault/Home.md')
@@ -467,7 +467,7 @@ class MarkdownLibraryWorkflowTests(unittest.TestCase):
     def test_late_formatted_preparation_cannot_override_newer_source_choice(self):
         import asyncio
         from threading import Event
-        from features.notes_library.mobile.library_document import prepare_editor
+        from features.notes_library.editors.mobile.markdown import prepare_editor
         async def exercise():
             library = await open_library_session(self.app, self.provider, 'Vault', 'files')
             await library.open_note('Vault/Home.md')
@@ -480,7 +480,7 @@ class MarkdownLibraryWorkflowTests(unittest.TestCase):
                 if not release.wait(3):
                     raise RuntimeError('Test did not release preparation')
                 return prepare_editor(*args, **kwargs)
-            with patch('features.notes_library.mobile.library_document.prepare_editor', side_effect=slow_prepare):
+            with patch('features.notes_library.editors.mobile.markdown.prepare_editor', side_effect=slow_prepare):
                 pending = asyncio.create_task(editor.choose_mode(formatted=True))
                 try:
                     self.assertTrue(await asyncio.to_thread(entered.wait, 2))
@@ -495,7 +495,7 @@ class MarkdownLibraryWorkflowTests(unittest.TestCase):
     def test_cancel_editor_preparation_restores_published_reader(self):
         import asyncio
         from threading import Event
-        from features.notes_library.mobile.library_document import prepare_editor
+        from features.notes_library.editors.mobile.markdown import prepare_editor
         async def exercise():
             library = await open_library_session(self.app, self.provider, 'Vault', 'files')
             await library.open_note('Vault/Home.md')
@@ -506,7 +506,7 @@ class MarkdownLibraryWorkflowTests(unittest.TestCase):
                 if not release.wait(3):
                     raise RuntimeError('Preparation not released')
                 return prepare_editor(*args, **kwargs)
-            with patch('features.notes_library.mobile.library_document.prepare_editor', side_effect=slow):
+            with patch('features.notes_library.editors.mobile.markdown.prepare_editor', side_effect=slow):
                 task = asyncio.create_task(library.open_editor())
                 try:
                     self.assertTrue(await asyncio.to_thread(entered.wait, 2))
@@ -610,7 +610,7 @@ class MarkdownLibraryWorkflowTests(unittest.TestCase):
         import asyncio
         from dataclasses import replace
         from types import SimpleNamespace
-        from features.notes_library.mobile.library_document import LibraryMarkdown
+        from features.notes_library.editors.mobile.markdown import LibraryMarkdown
         async def exercise():
             for canvas in (False, True):
                 library = await open_library_session(self.app, self.provider, 'Vault', 'files')

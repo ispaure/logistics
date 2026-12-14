@@ -15,7 +15,7 @@ from services.documents.mobile_views import retire_webview
 from services.documents.storage import DocumentResource
 from commonUtils.runtime.operations import drain_worker
 from ...core.preparation import PreparedDocument
-from ...mobile.preparation import read_prepared
+from ...document.mobile.preparation import read_prepared
 from ..bridge import request, script
 
 
@@ -90,7 +90,7 @@ class StructuredPageView:
 
     def changed(self, dirty):
         self.dirty = dirty
-        from ...mobile.autosave import mark_edited
+        from ...document.mobile.autosave import mark_edited
         mark_edited(self)
         if self.library.session is not None:
             self.library.session.dirty = dirty

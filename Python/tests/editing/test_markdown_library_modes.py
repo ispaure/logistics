@@ -20,7 +20,7 @@ from commonUtils.ui import pyside as qt
 from commonUtils.runtime.resources.local import LocalFiles
 from commonUtils.ui.markdown.window import MarkdownWindow
 from features.notes_library.core.library import NotesLibrary
-from features.notes_library.desktop.notes_library import NotesLibraryWindow
+from features.notes_library.browser.desktop.window import NotesLibraryWindow
 
 
 class LibraryModeTests(QtTestCase):
@@ -168,7 +168,7 @@ class LibraryModeTests(QtTestCase):
 
     def test_unsaved_note_can_cancel_a_move_without_changing_the_tree_or_file(self):
         # The prompt path, as on storage that cannot autosave.
-        self.enterContext(patch('features.notes_library.desktop.autosave.autosaves', return_value=False))
+        self.enterContext(patch('features.notes_library.document.desktop.autosave.autosaves', return_value=False))
         with self.temporary_directory() as directory:
             root = Path(directory)
             (root / '.obsidian').mkdir()

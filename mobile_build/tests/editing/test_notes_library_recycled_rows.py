@@ -17,9 +17,9 @@ from unittest.mock import AsyncMock, Mock, patch
 
 from commonUtils.testing.stages import TestStage
 from mobile.app.composition import notes
-from features.notes_library.mobile.library_sessions import open_library_session
+from features.notes_library.mobile.sessions import open_library_session
 from mobile.files.recycled_list import RecycledFileList
-from features.notes_library.mobile.tree_rows import NativeTreeRows
+from features.notes_library.panels.mobile.tree_rows import NativeTreeRows
 from mobile_build.tests.support import notes as fixtures
 
 TEST_STAGE = TestStage.REGRESSION

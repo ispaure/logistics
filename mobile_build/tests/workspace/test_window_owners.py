@@ -559,7 +559,7 @@ class WindowOwnerTests(unittest.TestCase):
         from commonUtils.runtime.resources.local import LocalFiles
         from features.notebooks.notebook import Notebook
         from mobile.documents.sources import open_local_document
-        from features.notes_library.mobile.library_sessions import open_library_note
+        from features.notes_library.mobile.sessions import open_library_note
         from mobile_build.tests.support.app import mobile_app
         from features.notebooks.mobile.documents import open_notebook
         from services.documents.collection_drive import collection_path

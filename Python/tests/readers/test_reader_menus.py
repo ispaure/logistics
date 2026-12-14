@@ -31,7 +31,7 @@ class ReaderMenuTests(QtTestCase):
         self.assertEqual(window.index, 1)
 
     def test_library_preview_publishes_the_reader_in_front(self):
-        from features.notes_library.desktop.file_preview import LibraryFilePreview
+        from features.notes_library.files.desktop.preview import LibraryFilePreview
         host = qt.QWidget()
         self.addCleanup(host.deleteLater)
         preview = LibraryFilePreview(host)

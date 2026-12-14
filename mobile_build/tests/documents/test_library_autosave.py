@@ -9,7 +9,7 @@ import unittest
 from types import SimpleNamespace
 from unittest.mock import patch
 
-from features.notes_library.mobile import autosave
+from features.notes_library.document.mobile import autosave
 
 
 class Editor:
@@ -100,7 +100,7 @@ class MobileSaveCheckmarkTests(unittest.TestCase):
     """The library's Save checkmark follows the shared save rule."""
 
     def browser(self, embedded, *, persistent=False, writable=True):
-        from features.notes_library.mobile.notes_library import NotesLibraryBrowser
+        from features.notes_library.browser.mobile.browser import NotesLibraryBrowser
         synced = []
         fake = SimpleNamespace(
             library=SimpleNamespace(writable=writable),

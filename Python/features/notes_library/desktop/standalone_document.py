@@ -54,7 +54,7 @@ class StandaloneDocumentWindow(qt.QMainWindow):
 
     def _create_editor(self, kind):
         if kind == "canvas":
-            from .library_canvas import LibraryCanvasEditor as Editor
+            from ..canvas.desktop.editor import LibraryCanvasEditor as Editor
         elif kind == "base":
             from ..obsidian_compat.bases.desktop.editor import BaseTableEditor as Editor
         else:

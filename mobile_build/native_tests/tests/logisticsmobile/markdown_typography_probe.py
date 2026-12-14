@@ -50,7 +50,7 @@ class MarkdownTypographyProbe(LogisticsMobile):
     async def probe(self):
         report = dict(success=False, samples=[])
         try:
-            from features.notes_library.mobile.library_sessions import open_library_session
+            from features.notes_library.mobile.sessions import open_library_session
             from mobile.settings.documentation import show_documentation
             root = self.storage_root / 'sample'
             (root / '.obsidian').mkdir(parents=True)

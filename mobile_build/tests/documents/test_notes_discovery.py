@@ -113,7 +113,7 @@ class NotesDiscoveryTests(TestCase):
               patch.object(app, 'linked_crypt_locations',
                            return_value={'Fixture · Fixture - Encrypted Copy': linked}),
               patch('features.rclone.mobile.service.native_service', return_value=service),
-              patch('features.notes_library.mobile.library_sessions.open_library_session', new_callable=AsyncMock) as open_library_session):
+              patch('features.notes_library.mobile.sessions.open_library_session', new_callable=AsyncMock) as open_library_session):
             app.loop.run_until_complete(exercise(open_library_session))
 
     def _cancel_row_during_acquisition(self, reopen):
@@ -162,7 +162,7 @@ class NotesDiscoveryTests(TestCase):
             with (patch.object(app, 'ordinary_file_roots', return_value={'Fixture': None}),
                   patch.object(app, 'linked_crypt_locations', return_value={}),
                   patch.object(app, 'storage_provider', return_value=LocalFiles(root)) as storage_provider,
-                  patch('features.notes_library.mobile.library_sessions.open_library_session', new_callable=AsyncMock) as open_library_session):
+                  patch('features.notes_library.mobile.sessions.open_library_session', new_callable=AsyncMock) as open_library_session):
                 app.loop.run_until_complete(exercise(storage_provider, open_library_session))
         finally:
             app.loop.set_exception_handler(previous_handler)

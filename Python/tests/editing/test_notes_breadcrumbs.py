@@ -14,7 +14,7 @@ from types import SimpleNamespace
 from commonUtils.testing.stages import TestStage
 from commonUtils.tests.qt_test_case import QtTestCase
 from commonUtils.ui import pyside as qt
-from features.notes_library.desktop.document import BreadcrumbViewport, NotesBreadcrumbs
+from features.notes_library.document.desktop.breadcrumbs import BreadcrumbViewport, NotesBreadcrumbs
 
 TEST_STAGE = TestStage.REGRESSION
 

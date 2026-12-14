@@ -22,7 +22,7 @@ from unittest.mock import Mock, patch
 
 from mobile_build.tests.support import notes as fixtures
 from mobile.hubs.favourites import catalog, resource_reference
-from features.notes_library.mobile.library_sessions import open_library_session
+from features.notes_library.mobile.sessions import open_library_session
 from mobile.documents.workspace import Session
 
 TEST_STAGE = TestStage.REGRESSION

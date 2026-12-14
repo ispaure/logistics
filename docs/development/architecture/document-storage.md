@@ -89,8 +89,8 @@ the same two rules in `services/documents/storage.py`, on desktop and mobile:
   `dirty`.
 
 Hosts wrap these with their own inputs, so editors never read storage policy
-themselves. Notes Library pages use `features/notes_library/desktop/autosave.py` and
-`mobile/autosave.py` (`autosaves(page)` and `shows_save(page)`); a standalone
+themselves. Notes Library pages use `features/notes_library/document/desktop/autosave.py` and
+`document/mobile/autosave.py` (`autosaves(page)` and `shows_save(page)`); a standalone
 document window counts as unhosted, so its Save shows whenever it can write.
 Notebooks' `can_autosave` and the library's `saves_on_leave` call
 `saves_itself`. The desktop library pane has one Save button for the document

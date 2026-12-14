@@ -322,7 +322,7 @@ dv.header(3, dv.page("Apple 2024-03-01").file.day);
         self.assertIn('- [Apple](<Shelf/Apple.md>)\n\ntrue File/rating', rendered)
 
     def test_desktop_reading_view_renders_query_blocks_without_saving_output(self):
-        from features.notes_library.desktop.notes_library import NotesLibraryWindow
+        from features.notes_library.browser.desktop.window import NotesLibraryWindow
         with self.temporary_directory() as directory:
             root = Path(directory)
             for name in FIXTURE:

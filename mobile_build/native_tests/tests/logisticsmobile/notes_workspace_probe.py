@@ -8,7 +8,7 @@ import traceback
 
 from commonUtils.runtime.resources.local import LocalFiles
 from commonUtils.testing.stages import TestStage
-from features.notes_library.mobile.library_sessions import open_library_session
+from features.notes_library.mobile.sessions import open_library_session
 from .notes_library_probe import NotesLibraryProbe
 from .notes_canvas_checks import check_json_canvas
 from .notes_bases_checks import check_bases

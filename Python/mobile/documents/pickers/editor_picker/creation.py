@@ -57,7 +57,7 @@ class PickerCreationSteps:
             self.creation_layout.open_templates()
 
     async def create_notes_library(self):
-        from features.notes_library.mobile.library_sessions import open_library_session
+        from features.notes_library.mobile.sessions import open_library_session
         from features.notes_library.core.discovery import create_library
 
         app = self.app

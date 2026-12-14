@@ -198,7 +198,7 @@ class ToolbarProbe(LogisticsMobile):
                     assert self.visible_reader() == owner.session.id
                     assert self._document_tabs_hidden
                 self.show_home()
-            from features.notes_library.mobile.library_sessions import open_library_session
+            from features.notes_library.mobile.sessions import open_library_session
             vault = await open_library_session(self, LocalFiles(root), '', destination='home')
             await self.record('notes-library')
             await vault.open_note('Note.md')

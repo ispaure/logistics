@@ -20,7 +20,7 @@ import toga
 from commonUtils.runtime.resources.local import LocalFiles
 from commonUtils.testing.stages import TestStage
 from features.rclone.localcrypt.mobile.resources import CryptFiles
-from features.notes_library.mobile.library_sessions import open_library_session
+from features.notes_library.mobile.sessions import open_library_session
 from .document_workspace_probe import DocumentWorkspaceProbe
 from .fixtures import capture_window, png_page
 
@@ -247,14 +247,14 @@ class NotesMarkdownFeedbackProbe(DocumentWorkspaceProbe):
         report['cases'].append('5_native_rename_browse_move_cancel_' + label)
 
     async def cancel_preparation(self, owner, label):
-        from features.notes_library.mobile.library_document import prepare_editor
+        from features.notes_library.editors.mobile.markdown import prepare_editor
         entered, release = Event(), Event()
         retained = list(owner.article.children)
         def slow(*args, **kwargs):
             entered.set()
             assert release.wait(15), 'Preparation gate not released'
             return prepare_editor(*args, **kwargs)
-        with patch('features.notes_library.mobile.library_document.prepare_editor', side_effect=slow):
+        with patch('features.notes_library.editors.mobile.markdown.prepare_editor', side_effect=slow):
             self.click(owner.edit)
             try:
                 assert await asyncio.to_thread(entered.wait, 5)

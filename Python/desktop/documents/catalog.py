@@ -61,7 +61,7 @@ def reference(window):
     path = Path(path)
     source, cipher = source_reference(path, provider)
     opener = dict(editor=getattr(window, 'document_editor_id', '') or path.suffix.lower())
-    from features.notes_library.desktop.notes_library import NotesLibraryWindow
+    from features.notes_library.browser.desktop.window import NotesLibraryWindow
     if isinstance(window, NotesLibraryWindow):
         opener = dict(editor='notes', root=str((provider.root / window.library.root).resolve())
                       if source['type'] == 'local' else window.library.root)
@@ -226,7 +226,7 @@ def _opens_standalone(provider, suffix):
 def reopen(row, parent=None):
     try:
         if row['opener'].get('editor') == 'notes':
-            from features.notes_library.desktop.notes_library import open_notes
+            from features.notes_library.browser.desktop.window import open_notes
             if row['source']['type'] == 'local':
                 from commonUtils.runtime.resources.local import LocalFiles
                 library_root = Path(row['opener']['root'])

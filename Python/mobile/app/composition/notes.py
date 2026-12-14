@@ -16,7 +16,7 @@ from pathlib import Path
 
 
 def notes_drawer_host(app):
-    from features.notes_library.mobile.drawers import DrawerHost
+    from features.notes_library.mobile.drawers.drawers import DrawerHost
     from ...ui.appearance.surfaces import surface
     from ...documents.pickers.destination_controls import drawer_prompt_content
     from ...ui.fold_layout import division
@@ -46,10 +46,10 @@ def notes_drawer_host(app):
 
 def notes_host(app):
     from commonUtils.ui.native.markdown_preview import MarkdownPreviewLimits
-    from features.notes_library.mobile.notes_library import NotesHost
+    from features.notes_library.browser.mobile.host import NotesHost
     from ...settings.documentation import open_external_source
     from features.notes_library.core.documents import MAX_NOTE, MAX_RENDERED_HTML, MAX_IMAGE_HTML
-    from features.notes_library.mobile.notebook_editor import notes_editor
+    from features.notes_library.editors.mobile.notebook import notes_editor
     from mobile.documents.notes_document_access import NotesDocumentAccess
     from ...ui import markdown_preview as markdown
     from ...ui.action_menu import FeatureCommands, file_command_groups
@@ -132,7 +132,7 @@ def notes_host(app):
         from ...documents.pickers.system_pickers import add_markdown_media, attachment_edit_prompt
         from services.documents.authoring.media_attachments import LABEL, writable_destination
         from services.mobile_prompts import message
-        from features.notes_library.mobile.library_document import LibraryMarkdown
+        from features.notes_library.editors.mobile.markdown import LibraryMarkdown
 
         path, epoch = library.path, library.epoch
         navigation = app.navigation_generation
@@ -236,7 +236,7 @@ def hosted_notes_library_browser(app, provider, root, destination, *, host=None)
     """Open the feature's library browser wired to the filename cache and layout reflow."""
     global _HOSTED_BROWSER
     if _HOSTED_BROWSER is None:
-        from features.notes_library.mobile.notes_library import NotesLibraryBrowser
+        from features.notes_library.browser.mobile.browser import NotesLibraryBrowser
 
         class HostedNotesLibraryBrowser(NotesLibraryBrowser):
             def __init__(self, app, provider, root, destination, *, host):
@@ -369,13 +369,13 @@ async def _open_resource(app, /, provider, path, **options):
 
 
 def _tree_row_factory(app):
-    from features.notes_library.mobile.library_panels import ENTRY_ICON_SIZE, FILENAME_SIZE, PATH_SIZE
+    from features.notes_library.panels.mobile.panels import ENTRY_ICON_SIZE, FILENAME_SIZE, PATH_SIZE
 
     def tree_rows(owner):
         if not type(app._impl).__module__.startswith(('toga_android.', 'toga_iOS.')):
             return None
 
-        from features.notes_library.mobile.tree_rows import NativeTreeRows
+        from features.notes_library.panels.mobile.tree_rows import NativeTreeRows
         from ...ui.bundled_icons import icon
         from ...files.recycled_list import RecycledFileList
 

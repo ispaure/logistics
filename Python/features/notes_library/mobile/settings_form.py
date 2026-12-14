@@ -81,7 +81,7 @@ async def show_library_settings(owner):
         owner.return_from_file_action(view=view)
 
     async def pick(widget=None, **kwargs):
-        from .library_destination import LibraryDestination
+        from ..file_commands.mobile.destination import LibraryDestination
         if not owner.file_action_current(view):
             return
 

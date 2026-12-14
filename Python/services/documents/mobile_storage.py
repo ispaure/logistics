@@ -45,7 +45,7 @@ async def open_provider_document(app, provider, path, *, destination=None, fulls
         # Canvas, Better Canvas and base files open in their structured editor,
         # rooted at the nearest Notes Library (or their own folder).
         from features.notes_library.core.discovery import standalone_root
-        from features.notes_library.mobile.library_sessions import open_library_note
+        from features.notes_library.mobile.sessions import open_library_note
         return await open_library_note(app, provider, standalone_root(provider, path), path, destination)
     if document.kind == 'notebook':
         from features.notebooks.mobile.documents import open_notebook

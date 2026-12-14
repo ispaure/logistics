@@ -20,7 +20,7 @@ from commonUtils.runtime.resources.local import LocalFiles
 from commonUtils.testing.stages import TestStage
 from commonUtils.tests.qt_test_case import QtTestCase
 from commonUtils.ui import pyside as qt
-from features.notes_library.desktop.notes_library import NotesLibraryWindow
+from features.notes_library.browser.desktop.window import NotesLibraryWindow
 from logistics_build.build_retention import scratch
 
 TEST_STAGE = TestStage.EXTENDED

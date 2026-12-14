@@ -138,7 +138,7 @@ class NotesLibraryPage(DocumentsPage):
             choice.close()
 
     def open_library(self, factory, label, *, root='', remote=False):
-        from .library_workspace import TabbedNotesLibrary
+        from ..browser.desktop.tabs import TabbedNotesLibrary
         from features.notes_library.core.discovery import local_library
         from feature_registry.application import registry
         if self.closing or not registry.is_feature_enabled('notes_library'):

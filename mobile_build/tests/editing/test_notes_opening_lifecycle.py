@@ -15,7 +15,7 @@ import unittest
 from unittest.mock import AsyncMock, patch
 
 from commonUtils.testing.stages import TestStage
-from features.notes_library.mobile.library_sessions import open_library_session
+from features.notes_library.mobile.sessions import open_library_session
 from mobile_build.tests.support import notes as fixtures
 
 TEST_STAGE = TestStage.REGRESSION
@@ -36,7 +36,7 @@ class NotesOpeningLifecycleTests(unittest.TestCase):
 
             response = AsyncMock(side_effect=['discard', None])
             with patch.object(self.app.main_window, 'dialog', new=response), patch(
-                    'features.notes_library.mobile.library_opening.set_inline_html',
+                    'features.notes_library.document.mobile.documents.set_inline_html',
                     side_effect=ValueError('Native reader refused the preview')) as publish:
                 self.assertFalse(await library.open_note('Vault/Projects/Plan.MD'))
             publish.assert_called_once()

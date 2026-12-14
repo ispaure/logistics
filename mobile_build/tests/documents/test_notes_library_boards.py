@@ -45,13 +45,13 @@ class BoardTreeTests(unittest.TestCase):
         return path
 
     def test_board_expands_in_files_and_its_notes_open_the_board(self):
-        from features.notes_library.mobile.library_sessions import open_library_session
-        from features.notes_library.mobile import library_tree
+        from features.notes_library.mobile.sessions import open_library_session
+        from features.notes_library.panels.mobile import tree_projection
         self.board()
 
         async def exercise():
             owner = await open_library_session(self.app, self.provider, "Vault", "documents")
-            projection = library_tree.TreeProjection(owner.root, owner.folders, owner.expanded,
+            projection = tree_projection.TreeProjection(owner.root, owner.folders, owner.expanded,
                                                      owner.host.folder_visible, boards=owner.boards)
             entry, depth = next(item for item in projection.entries
                                 if item[0]["path"] == "Vault/Trip.bettercanvas")
@@ -60,7 +60,7 @@ class BoardTreeTests(unittest.TestCase):
             self.assertFalse(row.native_record()["tree_expanded"])
 
             await owner.toggle_board("Vault/Trip.bettercanvas")
-            projection = library_tree.TreeProjection(owner.root, owner.folders, owner.expanded,
+            projection = tree_projection.TreeProjection(owner.root, owner.folders, owner.expanded,
                                                      owner.host.folder_visible, boards=owner.boards)
             paths = [(entry["path"], entry["name"], depth) for entry, depth in projection.entries]
             at = paths.index(("Vault/Trip.bettercanvas", "Trip.bettercanvas", 0))
@@ -73,7 +73,7 @@ class BoardTreeTests(unittest.TestCase):
             self.assertIsNone(member.native_record()["tree_expanded"])
 
             # A stored note opens the board in this view with its card chosen.
-            with patch("features.notes_library.mobile.library_canvas.LibraryCanvas.show_member") as show:
+            with patch("features.notes_library.canvas.mobile.editor.LibraryCanvas.show_member") as show:
                 await owner.open_selected_note("Vault/Trip.bettercanvas/" + NOTE)
             self.assertEqual(owner.path, "Vault/Trip.bettercanvas")
             show.assert_called_once_with(NOTE)
@@ -87,7 +87,7 @@ class BoardTreeTests(unittest.TestCase):
         self.run_async(exercise())
 
     def test_stored_notebook_opens_in_place_and_saves_into_the_board(self):
-        from features.notes_library.mobile.library_sessions import open_library_session
+        from features.notes_library.mobile.sessions import open_library_session
         from features.notebooks.notebook import Notebook
         from features.notes_library.better_canvas.package import BoardArchive
         from features.notes_library.better_canvas.members import AttachmentResource
@@ -128,7 +128,7 @@ class BoardTreeTests(unittest.TestCase):
 
 class BoardEditNotebookTests(unittest.TestCase):
     def canvas(self, members):
-        from features.notes_library.mobile import library_canvas as host
+        from features.notes_library.canvas.mobile import editor as host
         canvas = object.__new__(host.LibraryCanvas)
         canvas.serial = asyncio.Lock()
         canvas.closed, canvas.path = False, "Trip.bettercanvas"
@@ -155,7 +155,7 @@ class BoardEditNotebookTests(unittest.TestCase):
         self.assertEqual(canvas.browser.notice.text, "Save the board first, then edit this notebook.")
 
     def test_native_rows_expand_boards_and_keep_stored_files_in_place(self):
-        from features.notes_library.mobile.tree_rows import NativeTreeRows
+        from features.notes_library.panels.mobile.tree_rows import NativeTreeRows
         rows = object.__new__(NativeTreeRows)
         toggled = []
         rows.owner = SimpleNamespace(toggle_board=AsyncMock(side_effect=toggled.append),
@@ -174,7 +174,7 @@ class BoardEditNotebookTests(unittest.TestCase):
             self.assertTrue(rows.start_drag(board))
 
     def test_member_chosen_before_the_board_is_ready_is_selected_once_it_starts(self):
-        from features.notes_library.mobile import library_canvas as host
+        from features.notes_library.canvas.mobile import editor as host
         canvas = object.__new__(host.LibraryCanvas)
         canvas.ready, canvas.focus_member = False, None
         canvas.show_member(NOTE)

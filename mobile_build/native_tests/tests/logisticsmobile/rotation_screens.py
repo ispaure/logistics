@@ -261,7 +261,7 @@ async def _provider_epub(app, fixtures, selected, check):
 
 async def _notes(app, fixtures, selected, check):
     from commonUtils.runtime.resources.local import LocalFiles
-    from features.notes_library.mobile.library_sessions import open_library_session
+    from features.notes_library.mobile.sessions import open_library_session
     app.show_home()
     vault = await open_library_session(app, LocalFiles(fixtures.root), 'Child', destination='home')
     if 'notes-library' in selected:

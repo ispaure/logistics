@@ -78,7 +78,7 @@
       "desktop.documents.workspace"
     ],
     [
-      "Python/features/notes_library/desktop/notes_library.py",
+      "Python/features/notes_library/browser/desktop/window.py",
       "desktop.documents.catalog"
     ],
     [

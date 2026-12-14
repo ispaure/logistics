@@ -92,7 +92,7 @@ def index_only(args, scratch):
 def run(args, scratch):
     from commonUtils.runtime.resources.local import LocalFiles
     from commonUtils.ui import pyside as qt
-    from features.notes_library.desktop.library_workspace import TabbedNotesLibrary
+    from features.notes_library.browser.desktop.tabs import TabbedNotesLibrary
     from shiboken6 import isValid
 
     os.environ["COMMONUTILS_STORAGE_ROOT"] = str(scratch / "app-data")

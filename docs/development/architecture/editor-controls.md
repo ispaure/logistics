@@ -56,9 +56,9 @@ and mobile:
      row, and Links stays at its far end beside the pane it opens. While editing,
      the viewer's properties commands (Add property, Edit YAML) join this ⋯ in
      place of its own "…" button, so the row has one ⋯.
-   - Mobile: `secondary` in `features/notes_library/mobile/notes_library.py` with
+   - Mobile: `secondary` in `features/notes_library/browser/mobile/browser.py` with
      **Note actions**. Where UIKit draws a vertical side bar (the iPhone Duo's
-     rail), Edit/View and ⋯ move to that rail (`native_note_buttons`); the
+     rail), Edit/View and ⋯ move to that rail (`header.py:BrowserHeader.native_note_buttons`); the
      breadcrumbs keep Back and Forward.
    - Mobile ⋯ sections, in the same order as a document's own ⋯: this document's
      commands, saving, the file's actions, then Browse parent folder and Library
@@ -68,7 +68,7 @@ and mobile:
    - a board's tool row (in the page);
    - a Kanban board's or base's header (in the page);
    - the Neural view's filter, Nodes and Settings (desktop `tools_bar`, mobile
-     `document_row` in `features/notes_library/mobile/library_chrome.py`).
+     `document_row` in `features/notes_library/browser/mobile/header_layout.py`).
 
    The Neural view is not a file, so it has no ⋯.
 

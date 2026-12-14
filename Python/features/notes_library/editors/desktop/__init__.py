@@ -1,0 +1,1 @@
+"""Desktop embedded text editors."""

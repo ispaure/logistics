@@ -136,7 +136,7 @@ async def _open_library(request, library, status):
         provider = await _acquire_provider(library.open_provider)
         if not request.is_current():
             return
-        from features.notes_library.mobile.library_sessions import open_library_session
+        from features.notes_library.mobile.sessions import open_library_session
         await open_library_session(request.app, provider, library.root, 'documents')
     except (OSError, ValueError) as error:
         status.text = str(error)[:160]

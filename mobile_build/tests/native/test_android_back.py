@@ -585,7 +585,7 @@ class AndroidBackTests(unittest.TestCase):
 
     def test_notes_library_back_closes_browse_then_retraces_links(self):
         from commonUtils.runtime.resources.local import LocalFiles
-        from features.notes_library.mobile.library_sessions import open_library_session
+        from features.notes_library.mobile.sessions import open_library_session
         app = self.app
         vault = app.private_root / 'Vault'
         vault.mkdir()

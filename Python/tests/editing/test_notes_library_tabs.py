@@ -19,7 +19,7 @@ from shiboken6 import isValid
 from commonUtils.tests.qt_test_case import QtTestCase
 from commonUtils.ui import pyside as qt
 from commonUtils.runtime.resources.local import LocalFiles
-from features.notes_library.desktop.library_workspace import TabbedNotesLibrary
+from features.notes_library.browser.desktop.tabs import TabbedNotesLibrary
 
 
 def wait_for_cancellation(cancelled):
@@ -774,7 +774,7 @@ class NotesLibraryTabTests(QtTestCase):
 
     def test_independent_drafts_scoped_groups_and_cancelled_close(self):
         # The prompt path, as on storage that cannot autosave.
-        self.enterContext(patch('features.notes_library.desktop.autosave.autosaves', return_value=False))
+        self.enterContext(patch('features.notes_library.document.desktop.autosave.autosaves', return_value=False))
         with self.temporary_directory() as directory:
             root = Path(directory)
             owner = self.opened(root)

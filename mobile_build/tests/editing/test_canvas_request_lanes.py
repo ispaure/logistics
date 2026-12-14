@@ -21,7 +21,7 @@ from unittest.mock import patch
 
 class CanvasLaneTests(unittest.TestCase):
     def test_slow_bases_cards_answer_in_their_own_lane(self):
-        from features.notes_library.mobile import library_canvas as host
+        from features.notes_library.canvas.mobile import editor as host
         release = threading.Event()
         answered = []
 
@@ -64,7 +64,7 @@ class CanvasLaneTests(unittest.TestCase):
 
 
     def test_page_turns_alone_save_on_leave_without_a_notice(self):
-        from features.notes_library.mobile import library_canvas as host
+        from features.notes_library.canvas.mobile import editor as host
         canvas = object.__new__(host.LibraryCanvas)
         canvas.browser = SimpleNamespace(embedded=canvas, notice=SimpleNamespace(text=''), session=None)
         canvas.active = lambda: True
@@ -84,7 +84,7 @@ if __name__ == '__main__':
 
 class PencilOnlyTests(unittest.TestCase):
     def test_boards_ask_again_for_the_system_pen_only_choice(self):
-        from features.notes_library.mobile import library_canvas as host
+        from features.notes_library.canvas.mobile import editor as host
         # Outside iPadOS there is no such setting: fingers may draw once Draw is chosen.
         self.assertFalse(host.pencil_only_drawing(SimpleNamespace(_impl=None)))
         calls = []
@@ -142,7 +142,7 @@ class PencilActionTests(unittest.TestCase):
 class RailInsetTests(unittest.TestCase):
     def test_tool_row_centres_beside_the_rail_once_the_page_loads(self):
         """Layout reports the rail before the page loads; the board applies it at start."""
-        from features.notes_library.mobile import library_canvas as host
+        from features.notes_library.canvas.mobile import editor as host
         scripts, calls = [], []
 
         async def run():
@@ -171,6 +171,6 @@ class RailInsetTests(unittest.TestCase):
 
     def test_start_sends_the_rail_before_the_tool_row_fits(self):
         import inspect
-        from features.notes_library.mobile import library_canvas as host
+        from features.notes_library.canvas.mobile import editor as host
         source = inspect.getsource(host.LibraryCanvas.start_board)
         self.assertLess(source.index('self.edge_script()'), source.index('self.call("start"'))

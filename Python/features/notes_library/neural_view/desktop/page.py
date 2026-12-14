@@ -12,7 +12,7 @@ from time import monotonic
 from shiboken6 import isValid
 from commonUtils.ui import pyside as qt
 from commonUtils.ui.appearance.icons import set_painted_icon
-from ...desktop.library_icons import ActionArtwork
+from ...browser.desktop.icons import ActionArtwork
 from ..feed import NeuralViewFeed, neural_view_html
 from ...core.documents import NEURAL_VIEW_ENTRY, NEURAL_VIEW_TITLE
 

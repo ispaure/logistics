@@ -39,7 +39,7 @@ def actions(entry):
     commands = []
     for label, factory, remote in found:
         def launch(factory=factory, remote=remote):
-            from .notes_library import open_notes
+            from ..browser.desktop.window import open_notes
             return open_notes(factory, entry.name, remote=remote)
         commands.append(UIAction(name='Open as Notes Library',
             callback=launch, description='Edit Markdown notes in this local copy in Notes Library.'))

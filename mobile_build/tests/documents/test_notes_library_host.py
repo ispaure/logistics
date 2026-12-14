@@ -24,7 +24,7 @@ from commonUtils.runtime.resources.selection import ResourceSelection
 from mobile_build.tests.support import notes as fixtures
 from mobile.files.browser.file_browser import FileBrowser
 from features.notes_library.core.discovery import marked_library_root
-from features.notes_library.mobile.library_sessions import open_library_session
+from features.notes_library.mobile.sessions import open_library_session
 from mobile.app.composition.notes import hosted_notes_library_browser
 
 
@@ -77,7 +77,7 @@ class ObsidianTests(unittest.TestCase):
             raw = '<html><body>' + '<a href="x">x</a>' * 10 + '</body></html>'
             owner.host = replace(owner.host, preview=lambda *args, **kwargs: raw)
             # Rendering fits, but expanding relative links past this bound does not.
-            with patch('features.notes_library.mobile.library_opening.MAX_PREVIEW_HTML', len(raw.encode('utf-8'))), \
+            with patch('features.notes_library.document.mobile.documents.MAX_PREVIEW_HTML', len(raw.encode('utf-8'))), \
                     patch.object(owner.web, 'set_content') as publish, \
                     patch.object(self.app.main_window, 'dialog', new=AsyncMock()) as dialog:
                 self.assertFalse(await owner.open_note('Vault/Projects/Plan.MD'))
@@ -87,7 +87,7 @@ class ObsidianTests(unittest.TestCase):
         self.run_async(exercise())
 
     def test_embedded_pdf_open_failure_uses_popup_and_retains_note(self):
-        from features.notes_library.mobile.file_preview import LibraryFilePreview
+        from features.notes_library.files.mobile.preview import LibraryFilePreview
         from mobile_build.tests.support.pdf import PDF, native_pdf
         from unittest.mock import AsyncMock
 
@@ -110,7 +110,7 @@ class ObsidianTests(unittest.TestCase):
         self.run_async(exercise())
 
     def test_embedded_pdf_jump_publishes_failed_page_inline(self):
-        from features.notes_library.mobile.file_preview import LibraryFilePreview
+        from features.notes_library.files.mobile.preview import LibraryFilePreview
         from mobile_build.tests.support.pdf import PDF, native_pdf
         from unittest.mock import AsyncMock
 

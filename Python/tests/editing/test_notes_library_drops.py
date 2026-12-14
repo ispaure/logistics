@@ -232,7 +232,7 @@ class AttachmentTests(TestCase):
 class DesktopDropTests(QtTestCase):
     def library_window(self, root):
         from shiboken6 import isValid
-        from features.notes_library.desktop.library_workspace import TabbedNotesLibrary
+        from features.notes_library.browser.desktop.tabs import TabbedNotesLibrary
         self.app = qt.QApplication.instance() or qt.QApplication([])
         no_prompts(self)
         window = TabbedNotesLibrary(lambda: LocalFiles(root), 'Drop tests')
@@ -712,11 +712,11 @@ class _Owner:
 
 
 class MobileDropTests(TestCase):
-    """The mobile flow (``mobile/library_drops.py``) with stand-in editors."""
+    """The mobile flow (``document/mobile/drops.py``) with stand-in editors."""
 
     def run_drop(self, owner, source, x=40.0, y=60.0):
         import asyncio
-        from features.notes_library.mobile.library_drops import DocumentDrop
+        from features.notes_library.document.mobile.drops import DocumentDrop
         drag = type('Drag', (), {'source': source, 'token': 'token'})()
         return asyncio.run(DocumentDrop(owner, drag).run(source, x, y))
 

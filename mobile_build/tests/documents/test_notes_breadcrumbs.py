@@ -20,7 +20,7 @@ from toga.style.pack import ROW
 from travertino.size import at_least
 
 from commonUtils.testing.stages import TestStage
-from features.notes_library.mobile.breadcrumbs import BreadcrumbScroll
+from features.notes_library.browser.mobile.breadcrumbs import BreadcrumbScroll
 from mobile_build.tests.support import notes as fixtures
 
 TEST_STAGE = TestStage.REGRESSION

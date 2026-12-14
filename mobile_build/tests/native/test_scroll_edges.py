@@ -83,7 +83,7 @@ class ScrollEdgesTests(TestCase):
             self.assertEqual(native.contentInsetAdjustmentBehavior, 2)
 
     def test_expanded_notes_drawer_preserves_last_row_clearance_and_resets_when_closed(self):
-        from features.notes_library.mobile.drawers import NotesDrawers
+        from features.notes_library.mobile.drawers.drawers import NotesDrawers
         drawer = NotesDrawers.__new__(NotesDrawers)
         drawer.host = NS(sync_bottom=sync_bottom)
         impl = type('AppleBox', (), {'__module__': 'toga_iOS.widgets.box'})()
@@ -102,7 +102,7 @@ class ScrollEdgesTests(TestCase):
             self.assertEqual(native.contentInset.bottom, 12)
 
     def test_files_pane_beside_an_edge_document_keeps_its_last_row_clear(self):
-        from features.notes_library.mobile.drawers import NotesDrawers
+        from features.notes_library.mobile.drawers.drawers import NotesDrawers
         drawer = NotesDrawers.__new__(NotesDrawers)
         drawer.host = NS(sync_bottom=sync_bottom)
         impl = type('AppleBox', (), {'__module__': 'toga_iOS.widgets.box'})()

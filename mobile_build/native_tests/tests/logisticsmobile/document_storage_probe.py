@@ -145,7 +145,7 @@ class DocumentStorageProbe(LogisticsMobile):
                 report['cases'].append(('localcrypt' if provider.private else 'local') + '-text-save-' + suffix)
         from features.notes_library.core.library import NotesLibrary
         from services.documents.mobile_storage import document_source
-        from features.notes_library.mobile.library_sessions import open_library_session
+        from features.notes_library.mobile.sessions import open_library_session
         for provider in (local, crypt):
             provider.mkdir('BoundaryNotes')
             provider.mkdir('BoundaryNotes/.obsidian')

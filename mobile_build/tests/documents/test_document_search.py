@@ -29,7 +29,7 @@ class LocalDocumentSearchTests(TestCase):
 
     def test_note_search_opening_remembers_one_choice_for_the_whole_library(self):
         from unittest.mock import AsyncMock, patch
-        from features.notes_library.mobile.library_sessions import open_search_note
+        from features.notes_library.mobile.sessions import open_search_note
 
         app = self.app
         root = app.private_root / 'search-note-fixture'
@@ -43,7 +43,7 @@ class LocalDocumentSearchTests(TestCase):
         owner.open_note.return_value = True
         dialog = AsyncMock(return_value='remember-notes')
         with patch.object(app.main_window, 'dialog', dialog), \
-                patch('features.notes_library.mobile.library_sessions.open_library_session', new=AsyncMock(return_value=owner)) as vault:
+                patch('features.notes_library.mobile.sessions.open_library_session', new=AsyncMock(return_value=owner)) as vault:
             for name in ('One.md', 'Two.md'):
                 result = app.loop.run_until_complete(open_search_note(app, provider, 'Vault/Sub/' + name, regular=regular))
                 self.assertTrue(result)

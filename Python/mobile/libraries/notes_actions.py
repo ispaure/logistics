@@ -133,7 +133,7 @@ async def offer_notes(app, entry, box, button, status):
                     return
                 if marked_library_root(provider, root, rows) is None:
                     raise ValueError('This folder no longer has a Notes Library marker.')
-                from features.notes_library.mobile.library_sessions import open_library_session
+                from features.notes_library.mobile.sessions import open_library_session
                 await open_library_session(app, provider, root, title=entry['name'], rows=rows)
             except (OSError, ValueError) as error:
                 status.text = str(error)[:180]

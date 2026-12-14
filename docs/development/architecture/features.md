@@ -21,6 +21,20 @@ Every feature folder has the same shape, so where a file runs shows in its path:
 | `config/` | Configuration logic: settings keys, defaults, validation and reading or writing them, and any configuration files the feature keeps in folders or documents it opens (Notes Library's `config/library_folder.py` owns `.noteslibrary`). Settings screens stay in `desktop/` and `mobile/` |
 | `<area>/` | A large feature's sub-area with the same split, such as rclone's `transfers/` and `localcrypt/` |
 
+Larger features group by topic first and platform last. Each topic (a screen,
+a panel set, document opening, file commands) is a folder at the feature level
+that holds its portable logic at its root, its Qt UI in `<topic>/desktop/` and
+its Toga UI in `<topic>/mobile/`, as Notes Library's `kanban/`, `playlists/`,
+`neural_view/`, `browser/`, `panels/` and `document/` do. When both platforms
+have a version of the same surface, both go under that one topic folder. The
+feature's own `desktop/` and `mobile/` keep only platform glue no topic owns:
+the page or window shell, host registration and settings screens. A topic that
+exists on one platform only may stay under that platform's folder
+(`mobile/<topic>/`) until the other platform gets it. Three or more files that
+share a name prefix mean a folder is missing: move them into a folder named for
+what they are and drop the prefix. Do not repeat the feature's name in a
+folder inside it.
+
 `python3 dev.py architecture` treats any `desktop` or `ui` folder of a feature
 or of services as presentation, so a reviewed portable module cannot import
 it. Blender's `addons/ui/` is Blender add-on code, not Logistics desktop code.

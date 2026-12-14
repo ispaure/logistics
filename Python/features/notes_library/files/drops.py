@@ -1,7 +1,7 @@
 """What a file dropped on an open Notes Library document becomes.
 
-These are the rules; desktop (``desktop/library_drops.py``) and mobile
-(``mobile/library_drops.py``) only find the document under the pointer and
+These are the rules; desktop (``document/desktop/drops.py``) and mobile
+(``document/mobile/drops.py``) only find the document under the pointer and
 put the result in place. Every drop takes the same three steps:
 
 1. ``usable_files(target, entries)``: which files this kind of document can

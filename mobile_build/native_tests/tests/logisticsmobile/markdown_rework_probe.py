@@ -139,7 +139,7 @@ class MarkdownReworkProbe(LogisticsMobile):
             report['mode_scroll_retained'] = True
             self.close_session(long_owner.session.id, choice='discard')
 
-            from features.notes_library.mobile.library_sessions import open_library_session
+            from features.notes_library.mobile.sessions import open_library_session
             root = self.storage_root / 'library'
             (root / '.obsidian').mkdir(parents=True)
             (root / 'Writing.md').write_text(TEXT)

@@ -322,7 +322,7 @@ class FileItemActions:
                 return await archive_workspace(self.app).open(ArchiveItem(provider, path))
             from services.documents.mobile_storage import open_provider_document
             if self.file_browser.search_open and self.file_browser.search.value.strip():
-                from features.notes_library.mobile.library_sessions import (
+                from features.notes_library.mobile.sessions import (
                     open_search_note,
                 )
                 return await open_search_note(self.app, provider, path,

@@ -16,7 +16,7 @@ import traceback
 
 from commonUtils.runtime.resources.local import LocalFiles
 from commonUtils.testing.stages import TestStage
-from features.notes_library.mobile.library_sessions import open_library_session
+from features.notes_library.mobile.sessions import open_library_session
 from .links_images_voices_probe import LinksImagesVoicesProbe
 
 TEST_STAGE = TestStage.REGRESSION

@@ -217,10 +217,10 @@ session, folder or feature id added at run time.
 | `comic-folder-batch`, `private-comic-batch` | `features/comics/mobile/collection/workflows.py:ComicBatchController` | comics | Folder → Edit folder comics (local or encrypted) |
 | `archive-workspace` | `features/archives/mobile/workspace.py:ArchiveWorkspace` | archives | Opening an archive |
 | `notebook:…`, `notebook-error` | `features/notebooks/mobile/documents.py:open_notebook` | notebooks | Opening a notebook, or its error page |
-| `notes-library:…` | `features/notes_library/mobile/library_sessions.py:open_library_session`, `features/notes_library/mobile/notes_library.py:NotesLibraryBrowser` | notes_library | Documents → Libraries → Notes |
-| `notes-new`, `notes-new-location`, `notes-manage` | `features/notes_library/mobile/library_file_forms.py:LibraryFileForms` | notes_library | Notes → New Document → Choose location; Files drawer → manage |
-| `notes-move`, `notes-copy` | `features/notes_library/mobile/library_panels.py:LibraryPanels` | notes_library | Notes → Files drawer → Move… / Copy… |
-| `notes-properties` | `features/notes_library/mobile/library_tools.py:show_tool` | notes_library | Notes → page tools |
+| `notes-library:…` | `features/notes_library/mobile/sessions.py:open_library_session`, `features/notes_library/browser/mobile/browser.py:NotesLibraryBrowser` | notes_library | Documents → Libraries → Notes |
+| `notes-new`, `notes-new-location`, `notes-manage` | `features/notes_library/file_commands/mobile/forms.py:LibraryFileForms` | notes_library | Notes → New Document → Choose location; Files drawer → manage |
+| `notes-move`, `notes-copy` | `features/notes_library/file_commands/mobile/actions.py:FileActions` | notes_library | Notes → Files drawer → Move… / Copy… |
+| `notes-properties` | `features/notes_library/editors/mobile/tools.py:show_tool` | notes_library | Notes → page tools |
 | `notes-settings`, `notes-settings-folder` | `features/notes_library/mobile/settings_form.py:show_library_settings` | notes_library | Notes → Library settings → Choose folder |
 | `chat-actions` | `features/lm/mobile/chat_screen.py:show_chat_actions` | lm | Chat → Conversation |
 | `chat-settings` | `features/lm/mobile/chat_settings.py:show_chat_configuration` | lm | Chat or Settings → Chat settings |
@@ -248,7 +248,7 @@ session, folder or feature id added at run time.
 | Files drawer | `mobile/files/drawer.py:FileDrawer` | mobile-host | Browser and document library side panel |
 | Chapter drawer | `mobile/reading/chapter_drawer.py:ChapterDrawer` | mobile-host | Reader → Contents |
 | Speech overlay | `mobile/reading/speech_overlay.py:SpeechOverlay` | mobile-host | Read aloud from a reader or note |
-| Notes Files and Links drawers | `features/notes_library/mobile/drawers.py:NotesDrawers` | notes_library | Notes → swipe or toolbar |
+| Notes Files and Links drawers | `features/notes_library/mobile/drawers/drawers.py:NotesDrawers` | notes_library | Notes → swipe or toolbar |
 | Notes playlist | `features/notes_library/playlists/mobile/panel.py:PlaylistPanel` | notes_library | Notes → Play |
 | Neural view | `features/notes_library/neural_view/mobile/page.py:MobileNeuralView` | notes_library | Notes → Files → Open Neural view (a page in the note history) |
 | Read aloud panels | `features/books/mobile/speech_view.py:ReadAloudPanel`, `features/books/mobile/epub_speech.py:EpubReadAloudPanel` | books | EPUB and Markdown → Read aloud |

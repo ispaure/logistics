@@ -25,7 +25,7 @@ from commonUtils.testing.stages import TestStage
 from commonUtils.tests.qt_test_case import QtTestCase
 from commonUtils.ui import pyside as qt
 from commonUtils.runtime.resources.local import LocalFiles
-from features.notes_library.desktop.notes_library import NotesLibraryWindow
+from features.notes_library.browser.desktop.window import NotesLibraryWindow
 
 TEST_STAGE = TestStage.EXTENDED
 

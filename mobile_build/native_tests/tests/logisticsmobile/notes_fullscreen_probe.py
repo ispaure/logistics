@@ -20,7 +20,7 @@ from unittest.mock import AsyncMock, patch
 from threading import Event
 from commonUtils.runtime.resources.local import LocalFiles
 from mobile.app.application import LogisticsMobile
-from features.notes_library.mobile.library_sessions import open_library_session
+from features.notes_library.mobile.sessions import open_library_session
 from . import start_native_check
 from .rotation_checks import rotate, pose_snapshot
 from .fixtures import capture_window
