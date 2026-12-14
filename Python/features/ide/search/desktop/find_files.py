@@ -18,8 +18,8 @@ from commonUtils.ui import pyside as qt
 from commonUtils.ui.code_editor import CodeEdit
 from commonUtils.ui.code_editor.syntax import SyntaxHighlighter, detect_language
 from commonUtils.search.files import preview_text
-from features.ide.search import search_files
-from features.ide.desktop.usages import position_editor_popup
+from features.ide.search.text_search import search_files
+from features.ide.analysis.desktop.usages import position_editor_popup
 
 _executor = ThreadPoolExecutor(max_workers=2, thread_name_prefix='ide-find-files')
 

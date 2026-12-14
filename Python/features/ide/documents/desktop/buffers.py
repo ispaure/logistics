@@ -17,7 +17,7 @@ from commonUtils.ui.code_editor import CodeEdit
 from commonUtils.ui.code_editor.syntax import SyntaxHighlighter, detect_language
 from commonUtils.filesystem.local_access import check_local_path
 from commonUtils.persistence.text import BOMS, MAX_BYTES, decode_bytes, write_text_file
-from features.ide.desktop.file_save import save_existing
+from features.ide.documents.desktop.file_save import save_existing
 
 
 def read_disk_version(snapshot):

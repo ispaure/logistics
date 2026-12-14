@@ -163,7 +163,7 @@ class HunkRestoreTests(QtTestCase):
     def test_gutter_click_opens_review_in_ide_and_standalone(self):
         import time
         from PySide6.QtTest import QTest
-        from features.ide.projects import Project
+        from features.ide.projects.registrations import Project
         from features.ide.desktop.workspace import ProjectWorkspace
         from features.text_editor.desktop.window import EditorWindow
         from ui_toolkit.qt.code_editors.hunk_review import HunkReview

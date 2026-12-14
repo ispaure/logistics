@@ -24,7 +24,7 @@ from commonUtils.tests.qt_test_case import QtTestCase
 from commonUtils.ui import pyside as qt
 from commonUtils.persistence.text import read_text_file
 from ui_toolkit.qt.code_editors.change_markers import compare
-from features.ide.projects import Project
+from features.ide.projects.registrations import Project
 from features.ide.desktop.workspace import ProjectWorkspace
 
 
@@ -127,7 +127,7 @@ class BaselineTests(unittest.TestCase):
 
 class ProjectStoreTests(unittest.TestCase):
     def test_autosave_mode_roundtrips_project_store(self):
-        from features.ide.projects import ProjectStore
+        from features.ide.projects.registrations import ProjectStore
         directory = self.enterContext(tempfile.TemporaryDirectory())
         path = Path(directory) / 'workspace.json'
         store = ProjectStore(path)
@@ -226,7 +226,7 @@ class AutoSaveTests(QtTestCase):
         self.assertFalse(self.view.autosave_notice.isHidden())
 
     def test_edit_during_save_stays_dirty_and_close_save_reload_are_guarded(self):
-        from features.ide.desktop.autosave import write_snapshot
+        from features.ide.documents.desktop.autosave import write_snapshot
         started, release = Event(), Event()
         next_started, next_release = Event(), Event()
         requests = []
@@ -239,7 +239,7 @@ class AutoSaveTests(QtTestCase):
             if not gate.wait(5):
                 raise RuntimeError('Test worker timed out')
             return write_snapshot(snapshot, text)
-        with patch('features.ide.desktop.autosave.write_snapshot', side_effect=delayed):
+        with patch('features.ide.documents.desktop.autosave.write_snapshot', side_effect=delayed):
             self.doc.insertPlainText('first ')
             self.doc.buffer.autosave.save()
             self.until(started.is_set)
@@ -259,7 +259,7 @@ class AutoSaveTests(QtTestCase):
         self.assertEqual(self.path.read_bytes(), b'first second original\r\n')
 
     def test_format_only_revision_during_save_does_not_leave_text_dirty(self):
-        from features.ide.desktop.autosave import write_snapshot
+        from features.ide.documents.desktop.autosave import write_snapshot
         started, release = Event(), Event()
         def delayed(snapshot, text):
             started.set()
@@ -267,7 +267,7 @@ class AutoSaveTests(QtTestCase):
                 raise RuntimeError('Test worker timed out')
             return write_snapshot(snapshot, text)
         self.addCleanup(release.set)
-        with patch('features.ide.desktop.autosave.write_snapshot', side_effect=delayed):
+        with patch('features.ide.documents.desktop.autosave.write_snapshot', side_effect=delayed):
             self.doc.insertPlainText('edit ')
             self.doc.buffer.autosave.save()
             self.until(started.is_set)

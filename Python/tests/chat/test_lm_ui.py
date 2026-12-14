@@ -210,7 +210,7 @@ class LMPageFixture(QtTestCase):
         return image
 
     def configure_code(self):
-        from features.ide.projects import Project
+        from features.ide.projects.registrations import Project
         project = Project('Project fixture', self.temp.name, id='project-fixture')
         (Path(self.temp.name) / 'main.py').write_text('disk value\nsecond line\n')
         registered = patch('features.lm.desktop.page.registered_projects', return_value={project.id: project})
@@ -397,7 +397,7 @@ class LMUITests(LMPageFixture):
 
     def test_code_uses_real_ide_registration_buffer_and_selection(self):
         from features.ide.desktop.page import IDEPage
-        from features.ide.projects import Project
+        from features.ide.projects.registrations import Project
         from features.lm.desktop.ide_context import registered_projects
         from features.lm.desktop.ide_context import editor_context
         root = Path(self.temp.name) / 'source'

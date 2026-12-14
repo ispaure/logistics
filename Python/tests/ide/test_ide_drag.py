@@ -18,7 +18,7 @@ from pathlib import Path
 from commonUtils.tests.qt_test_case import QtTestCase
 from commonUtils.ui import pyside as qt
 from shiboken6 import isValid
-from features.ide.projects import Project
+from features.ide.projects.registrations import Project
 from features.ide.desktop.workspace import ProjectWorkspace
 
 

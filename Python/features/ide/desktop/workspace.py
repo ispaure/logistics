@@ -21,10 +21,10 @@ from commonUtils.ui.code_editor.search import SearchPanel
 from commonUtils.ui.workspaces.scoped_tabs import ScopedTabBar
 from commonUtils.persistence.text import FileConflictError, MAX_BYTES, read_text_file
 from commonUtils.ui.file_browser.index_watcher import create_index_watcher
-from features.ide.desktop.documents import EditorDocument, read_disk_version
-from features.ide.desktop.browser import ProjectBrowser
-from features.ide.desktop.navigation import Navigation
-from features.ide.desktop.autosave import pause_autosave
+from features.ide.documents.desktop.buffers import EditorDocument, read_disk_version
+from features.ide.project_tree.desktop.browser import ProjectBrowser
+from features.ide.analysis.desktop.navigation import Navigation
+from features.ide.documents.desktop.autosave import pause_autosave
 
 
 def _read_disk_change(snapshot):
@@ -350,7 +350,7 @@ class ProjectWorkspace(Navigation, qt.QMainWindow):
             doc = representative
             target = self.group_for(doc)
         if doc is None:
-            from features.ide.desktop.markdown_document import MarkdownDocument
+            from features.ide.documents.desktop.markdown_document import MarkdownDocument
             document_type = MarkdownDocument if path.suffix.lower() in ('.md', '.markdown') else EditorDocument
             document_type = type(representative) if representative else document_type
             doc = document_type(snapshot, self, buffer=representative.buffer if representative else None)
@@ -358,7 +358,7 @@ class ProjectWorkspace(Navigation, qt.QMainWindow):
             if representative is None:
                 self.documents[path] = doc
                 buffer = doc.buffer
-                from features.ide.desktop.autosave import AutoSave
+                from features.ide.documents.desktop.autosave import AutoSave
                 buffer.autosave = AutoSave(self, buffer)
                 buffer.markers.run = self.run
                 buffer.text.modificationChanged.connect(lambda _: self.update_buffer_titles(buffer))

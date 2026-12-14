@@ -17,7 +17,7 @@ import unittest
 from pathlib import Path
 from commonUtils.tests.qt_test_case import QtTestCase
 from commonUtils.persistence.text import read_text_file, FileConflictError
-from features.ide.desktop.documents import EditorDocument
+from features.ide.documents.desktop.buffers import EditorDocument
 
 
 class IDEQtTests(QtTestCase):
@@ -31,8 +31,8 @@ class ProjectSettingsTests(IDEQtTests):
     def test_folder_actions_preserve_saved_rules_until_confirmed(self):
         from unittest.mock import patch
         from commonUtils.ui import pyside as qt
-        from features.ide.analysis import project_files
-        from features.ide.projects import Project, ProjectStore
+        from features.ide.analysis.queries import project_files
+        from features.ide.projects.registrations import Project, ProjectStore
         from features.ide.desktop.page import IDEPage
 
         with self.temporary_directory() as directory:
@@ -122,8 +122,8 @@ class ProjectSettingsTests(IDEQtTests):
         import os
         import sys
         import venv
-        from features.ide.projects import Project
-        from features.ide.desktop.project_settings import ProjectSettings
+        from features.ide.projects.registrations import Project
+        from features.ide.projects.desktop.settings import ProjectSettings
 
         with self.temporary_directory() as directory:
             root = Path(directory).resolve()
@@ -220,7 +220,7 @@ class ProjectTests(unittest.TestCase):
     def test_conflict_validation_bounds_an_enlarged_external_checkpoint(self):
         from contextlib import contextmanager
         from unittest.mock import patch
-        from features.ide.projects import ProjectStore, MAX_WORKSPACE_BYTES
+        from features.ide.projects.registrations import ProjectStore, MAX_WORKSPACE_BYTES
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / 'workspace.json'
             store = ProjectStore(path)
@@ -254,7 +254,7 @@ class ProjectTests(unittest.TestCase):
 
     def test_save_baseline_does_not_adopt_another_writer_after_publication(self):
         from unittest.mock import patch
-        from features.ide.projects import ProjectStore
+        from features.ide.projects.registrations import ProjectStore
         from commonUtils.persistence import atomic_write_bytes
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / 'workspace.json'
@@ -265,7 +265,7 @@ class ProjectTests(unittest.TestCase):
                 atomic_write_bytes(target, content, **kwargs)
                 published.append(content)
                 path.write_bytes(external)
-            with patch('features.ide.projects.atomic_write_bytes', side_effect=publish_then_external_write):
+            with patch('features.ide.projects.registrations.atomic_write_bytes', side_effect=publish_then_external_write):
                 store.save()
             self.assertEqual(store.original, published[0])
             with self.assertRaisesRegex(OSError, 'changed in another instance'):
@@ -273,7 +273,7 @@ class ProjectTests(unittest.TestCase):
             self.assertEqual(path.read_bytes(), external)
 
     def test_oversized_save_preserves_readable_checkpoint_and_baseline(self):
-        from features.ide.projects import Project, ProjectStore
+        from features.ide.projects.registrations import Project, ProjectStore
         with tempfile.TemporaryDirectory() as directory:
             store = ProjectStore(Path(directory) / 'workspace.json')
             project = Project('Example', directory)
@@ -288,7 +288,7 @@ class ProjectTests(unittest.TestCase):
             self.assertIsNone(ProjectStore(store.path).error)
 
     def test_column_guide_persistence_legacy_default_and_validation(self):
-        from features.ide.projects import Project, ProjectStore
+        from features.ide.projects.registrations import Project, ProjectStore
         with tempfile.TemporaryDirectory() as directory:
             store = ProjectStore(Path(directory) / 'workspace.json')
             project = Project('Example', directory, column_guide=79)
@@ -303,7 +303,7 @@ class ProjectTests(unittest.TestCase):
                     Project.from_dict(dict(legacy, column_guide=value))
 
     def test_roundtrip_missing_root_sources_and_conflicting_instance(self):
-        from features.ide.projects import Project, ProjectStore
+        from features.ide.projects.registrations import Project, ProjectStore
         with tempfile.TemporaryDirectory() as directory:
             store = ProjectStore(Path(directory) / 'IDE' / 'workspace.json')
             project = Project('Example', str(Path(directory) / 'missing'), source_paths=['.', 'src', 'src'])
@@ -322,7 +322,7 @@ class ProjectTests(unittest.TestCase):
 
     def test_invalid_workspace_never_publishes_partially_loaded_projects(self):
         import json
-        from features.ide.projects import ProjectStore
+        from features.ide.projects.registrations import ProjectStore
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / 'workspace.json'
             project = {'name': 'Example', 'root_path': directory, 'id': 'project'}
@@ -347,7 +347,7 @@ class ProjectTests(unittest.TestCase):
                     self.assertEqual(path.read_bytes(), original)
 
     def test_malformed_store_is_not_overwritten(self):
-        from features.ide.projects import ProjectStore
+        from features.ide.projects.registrations import ProjectStore
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / 'workspace.json'
             path.write_text('{bad')
@@ -367,7 +367,7 @@ class WorkspaceTests(WorkspaceFixture):
     def test_clicked_file_tab_accepts_first_key_at_saved_caret(self):
         from PySide6.QtTest import QTest
         from commonUtils.ui import pyside as qt
-        from features.ide.projects import Project
+        from features.ide.projects.registrations import Project
         from features.ide.desktop.workspace import ProjectWorkspace
 
         with self.temporary_directory() as directory:
@@ -401,7 +401,7 @@ class WorkspaceTests(WorkspaceFixture):
 
     def test_file_tabs_keep_type_icons_and_neutral_close_on_right_after_reorder(self):
         from commonUtils.ui import pyside as qt
-        from features.ide.projects import Project
+        from features.ide.projects.registrations import Project
         from features.ide.desktop.workspace import ProjectWorkspace
         with self.temporary_directory() as directory:
             root = Path(directory).resolve()
@@ -431,7 +431,7 @@ class WorkspaceTests(WorkspaceFixture):
     def test_rename_open_modified_and_untracked_files_preserves_buffers_and_saves_to_new_paths(self):
         import subprocess
         from commonUtils.ui import pyside as qt
-        from features.ide.projects import Project
+        from features.ide.projects.registrations import Project
         from features.ide.desktop.workspace import ProjectWorkspace
         with self.temporary_directory() as directory:
             root = Path(directory).resolve()
@@ -489,7 +489,7 @@ class WorkspaceTests(WorkspaceFixture):
 
     def test_unsaved_filename_color_undo_and_save_in_non_git_project(self):
         from commonUtils.ui import pyside as qt
-        from features.ide.projects import Project
+        from features.ide.projects.registrations import Project
         from features.ide.desktop.workspace import ProjectWorkspace
         with self.temporary_directory() as directory:
             root = Path(directory).resolve()
@@ -517,7 +517,7 @@ class WorkspaceTests(WorkspaceFixture):
         from unittest.mock import patch
         from commonUtils.ui import pyside as qt
         from features.ide.desktop.page import IDEPage
-        from features.ide.projects import Project
+        from features.ide.projects.registrations import Project
         with self.temporary_directory() as directory:
             root = Path(directory).resolve()
             path = root / 'file.py'
@@ -543,7 +543,7 @@ class WorkspaceTests(WorkspaceFixture):
                 self.assertEqual(editor.toPlainText(), 'original\n')
 
     def test_navigation_applies_unicode_location_to_requested_view(self):
-        from features.ide.projects import Project
+        from features.ide.projects.registrations import Project
         from features.ide.desktop.workspace import ProjectWorkspace
         with self.temporary_directory() as directory:
             root = Path(directory).resolve()
@@ -568,7 +568,7 @@ class WorkspaceTests(WorkspaceFixture):
             view.close()
 
     def test_history_and_analysis_use_the_selected_shared_view(self):
-        from features.ide.projects import Project
+        from features.ide.projects.registrations import Project
         from features.ide.desktop.workspace import ProjectWorkspace
         from unittest.mock import patch
         with self.temporary_directory() as directory:
@@ -604,7 +604,7 @@ class WorkspaceTests(WorkspaceFixture):
             view.close()
 
     def test_split_views_share_edits_undo_save_and_survive_original_close(self):
-        from features.ide.projects import Project
+        from features.ide.projects.registrations import Project
         from features.ide.desktop.workspace import ProjectWorkspace
         from unittest.mock import patch
         from commonUtils.ui import pyside as qt
@@ -652,7 +652,7 @@ class WorkspaceTests(WorkspaceFixture):
             view.close()
 
     def test_shared_save_as_reload_merge_and_single_close_prompt(self):
-        from features.ide.projects import Project
+        from features.ide.projects.registrations import Project
         from features.ide.desktop.workspace import ProjectWorkspace
         from unittest.mock import patch
         from commonUtils.ui import pyside as qt
@@ -705,7 +705,7 @@ class WorkspaceTests(WorkspaceFixture):
             view.close()
 
     def test_same_file_views_restore_independent_positions(self):
-        from features.ide.projects import Project
+        from features.ide.projects.registrations import Project
         from features.ide.desktop.workspace import ProjectWorkspace
         with self.temporary_directory() as directory:
             path = Path(directory).resolve() / 'a.py'
@@ -744,7 +744,7 @@ class WorkspaceTests(WorkspaceFixture):
             restored.close()
 
     def test_pending_open_blocks_browser_mutation_and_callback_failure_drains_queue(self):
-        from features.ide.projects import Project
+        from features.ide.projects.registrations import Project
         from features.ide.desktop.workspace import ProjectWorkspace
         from unittest.mock import patch
         from commonUtils.ui import pyside as qt
@@ -776,7 +776,7 @@ class WorkspaceTests(WorkspaceFixture):
     def test_queued_open_uses_surviving_group_and_places_cursor_before_callback(self):
         from threading import Event
         from unittest.mock import patch
-        from features.ide.projects import Project
+        from features.ide.projects.registrations import Project
         from features.ide.desktop.workspace import ProjectWorkspace
         with self.temporary_directory() as directory:
             path = Path(directory).resolve() / 'queued.py'
@@ -811,7 +811,7 @@ class WorkspaceTests(WorkspaceFixture):
             self.assertEqual(document.path, path)
 
     def test_navigation_branch_replaces_forward_history(self):
-        from features.ide.projects import Project
+        from features.ide.projects.registrations import Project
         from features.ide.desktop.workspace import ProjectWorkspace
         with self.temporary_directory() as directory:
             root = Path(directory).resolve()
@@ -842,7 +842,7 @@ class WorkspaceTests(WorkspaceFixture):
             view.close()
 
     def test_missing_files_retain_group_cursor_and_browser_state(self):
-        from features.ide.projects import Project
+        from features.ide.projects.registrations import Project
         from features.ide.desktop.workspace import ProjectWorkspace
         from unittest.mock import patch
         with self.temporary_directory() as directory:
@@ -867,14 +867,14 @@ class WorkspaceTests(WorkspaceFixture):
             self.wait(restored)
             self.assertEqual(restored.groups[1].widget(0).path, path)
             self.assertEqual(restored.groups[1].widget(0).textCursor().position(), 5)
-            with patch('features.ide.desktop.browser.desktop_actions.reveal') as reveal:
+            with patch('features.ide.project_tree.desktop.browser.desktop_actions.reveal') as reveal:
                 restored.browser.reveal(path)
                 reveal.assert_called_once_with(path)
             restored.prepare_close()
             restored.close()
 
     def test_canonical_buffer_moves_and_group_close_preserves_unsaved_text(self):
-        from features.ide.projects import Project
+        from features.ide.projects.registrations import Project
         from features.ide.desktop.workspace import ProjectWorkspace
         from unittest.mock import patch
         from commonUtils.ui import pyside as qt
@@ -910,8 +910,8 @@ class WorkspaceTests(WorkspaceFixture):
 
 class NavigationTests(unittest.TestCase):
     def test_import_definition_with_src_layout_and_relative_import(self):
-        from features.ide.projects import Project
-        from features.ide.analysis import analyze, project_files
+        from features.ide.projects.registrations import Project
+        from features.ide.analysis.queries import analyze, project_files
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             package = root / 'src' / 'sample'
@@ -934,7 +934,7 @@ class NavigationTests(unittest.TestCase):
 
 class RestoreTests(WorkspaceFixture):
     def test_failed_restore_read_keeps_file_record(self):
-        from features.ide.projects import Project
+        from features.ide.projects.registrations import Project
         from features.ide.desktop.workspace import ProjectWorkspace
         from unittest.mock import patch
         with self.temporary_directory() as directory:
@@ -953,7 +953,7 @@ class RestoreTests(WorkspaceFixture):
 
     def test_independent_projects_layout_and_missing_files_survive_restart(self):
         from features.ide.desktop.page import IDEPage
-        from features.ide.projects import Project
+        from features.ide.projects.registrations import Project
 
         def wait_for_projects(page):
             # Opening a file also schedules a disk check. The previously
@@ -995,7 +995,7 @@ class RestoreTests(WorkspaceFixture):
 
     def test_stale_analysis_result_does_not_navigate(self):
         from features.ide.desktop.workspace import ProjectWorkspace
-        from features.ide.projects import Project
+        from features.ide.projects.registrations import Project
         from unittest.mock import patch
         with self.temporary_directory() as directory:
             path = Path(directory).resolve() / 'a.py'
@@ -1026,7 +1026,7 @@ class RestoreTests(WorkspaceFixture):
 
     def test_modifier_click_definition_and_history(self):
         from features.ide.desktop.workspace import ProjectWorkspace
-        from features.ide.projects import Project
+        from features.ide.projects.registrations import Project
         from commonUtils.ui import pyside as qt
         from PySide6.QtTest import QTest
         with self.temporary_directory() as directory:
@@ -1061,7 +1061,7 @@ class RestoreTests(WorkspaceFixture):
 
     def test_watcher_distinguishes_own_save_from_external_write(self):
         from features.ide.desktop.workspace import ProjectWorkspace
-        from features.ide.projects import Project
+        from features.ide.projects.registrations import Project
         with self.temporary_directory() as directory:
             path = Path(directory).resolve() / 'a.py'
             path.write_text('original\n')

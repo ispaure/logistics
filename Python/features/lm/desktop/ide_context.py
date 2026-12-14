@@ -27,7 +27,7 @@ def registered_projects(owner):
             for key, project in page.store.projects.items():
                 projects.setdefault(key, project)
         return projects
-    from features.ide.projects import ProjectStore
+    from features.ide.projects.registrations import ProjectStore
     store = ProjectStore()
     if store.error:
         raise ValueError(store.error)

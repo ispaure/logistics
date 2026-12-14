@@ -15,9 +15,9 @@ TEST_STAGE = TestStage.REGRESSION
 from pathlib import Path
 from unittest.mock import patch
 from commonUtils.ui import pyside as qt
-from features.ide.projects import Project
+from features.ide.projects.registrations import Project
 from features.ide.desktop.workspace import ProjectWorkspace
-from features.ide.desktop.markdown_document import MarkdownDocument
+from features.ide.documents.desktop.markdown_document import MarkdownDocument
 from commonUtils.tests.qt_test_case import QtTestCase
 
 

@@ -12,7 +12,7 @@ __status__ = "Production"
 from pathlib import Path
 from commonUtils.ui import pyside as qt
 from commonUtils.ui.markdown import MarkdownViewer
-from features.ide.desktop.documents import DocumentBuffer, EditorDocument
+from features.ide.documents.desktop.buffers import DocumentBuffer, EditorDocument
 
 
 class MarkdownBuffer(DocumentBuffer):

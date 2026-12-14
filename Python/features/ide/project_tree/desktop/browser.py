@@ -18,8 +18,8 @@ from commonUtils.ui import desktop_actions
 from commonUtils.ui.file_browser.index_watcher import create_macos_watcher
 from commonUtils.ui.file_browser.model import BrowserFileSystemModel, ByteSortModel
 from commonUtils.filesystem.transfers import validate_name
-from features.ide.projects import ProjectFolderRoles, is_excluded
-from features.ide.desktop.project_structure import excluded_row_color, folder_icon, path_color
+from features.ide.projects.registrations import ProjectFolderRoles, is_excluded
+from features.ide.projects.desktop.structure import excluded_row_color, folder_icon, path_color
 
 
 class ProjectTree(qt.QTreeView):
@@ -93,7 +93,7 @@ class ProjectFilter(ByteSortModel):
                 status = (status[0], status[1] + '; unsaved changes') if status else ('modify', 'Unsaved changes')
             if status:
                 if role == qt.Qt.ItemDataRole.ForegroundRole:
-                    from features.ide.desktop.git_status import COLORS
+                    from features.ide.project_tree.desktop.git_status import COLORS
                     return qt.QBrush(qt.QColor(COLORS[status[0]]))
                 prefix = 'Git: ' if status[0] == 'ignored' or path in self.git_changes else ''
                 return '\n'.join(part for part in (str(path), folder_status, prefix + status[1]) if part)
@@ -212,7 +212,7 @@ class ProjectBrowser(qt.QWidget):
         layout.addWidget(self.tree)
         qt.connect_search(self.filter, self.filter_changed, pass_text=True)
         self.reset_root()
-        from features.ide.desktop.git_status import ProjectGitStatus
+        from features.ide.project_tree.desktop.git_status import ProjectGitStatus
         self.git_status = ProjectGitStatus(self)
 
     def reset_root(self):

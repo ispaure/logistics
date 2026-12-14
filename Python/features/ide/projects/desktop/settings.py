@@ -11,8 +11,8 @@ __status__ = "Production"
 
 from commonUtils.ui import pyside as qt
 from commonUtils.ui.settings.forms import settings_form
-from features.ide.desktop.project_interpreter import ProjectInterpreter
-from features.ide.desktop.project_structure import ProjectStructure
+from features.ide.projects.desktop.interpreter import ProjectInterpreter
+from features.ide.projects.desktop.structure import ProjectStructure
 
 
 class ProjectSettings(qt.QDialog):

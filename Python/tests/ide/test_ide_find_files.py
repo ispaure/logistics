@@ -25,7 +25,7 @@ class FindFilesTests(QtTestCase):
     def setUp(self):
         super().setUp()
         self.app = qt.QApplication.instance() or qt.QApplication([])
-        from features.ide.projects import Project
+        from features.ide.projects.registrations import Project
         from features.ide.desktop.workspace import ProjectWorkspace
         self.directory = self.temporary_directory()
         self.root = Path(self.directory.name).resolve()
@@ -65,7 +65,7 @@ class FindFilesTests(QtTestCase):
         self.workspace.current.document().setModified(False)
 
     def test_search_worker_start_failure_is_visible_and_retryable(self):
-        from features.ide.desktop import find_files
+        from features.ide.search.desktop import find_files
         self.workspace.find_project()
         dialog = self.workspace.project_find
         for error in (OSError('synthetic startup failure'), RuntimeError()):
@@ -101,7 +101,7 @@ class FindFilesTests(QtTestCase):
 
         self.workspace.find_project()
         dialog = self.workspace.project_find
-        with patch('features.ide.desktop.find_files.search_files', side_effect=search):
+        with patch('features.ide.search.desktop.find_files.search_files', side_effect=search):
             try:
                 dialog.query.setText('old')
                 self.wait_until(lambda: published.is_set() and dialog.open_button.isEnabled())
@@ -136,11 +136,11 @@ class FindFilesTests(QtTestCase):
 
     def test_project_worker_borrows_shared_index_without_a_new_scan(self):
         from commonUtils.filesystem.index import DirectoryCache
-        from features.ide.search import search_files as project_search
+        from features.ide.search.text_search import search_files as project_search
         database = Path(self.temporary_directory().name) / 'index.sqlite3'
         with DirectoryCache(database=database) as cache:
             cache.get(self.root).close()
-        with patch('features.ide.search.cache_for', side_effect=lambda: DirectoryCache(database=database)) as factory, \
+        with patch('features.ide.search.text_search.cache_for', side_effect=lambda: DirectoryCache(database=database)) as factory, \
                 patch('os.scandir', side_effect=AssertionError('Warm project was scanned')):
             result = project_search([self.root], [], 'draft', buffers={self.path: 'unsaved draft'})
         factory.assert_called_once_with()
@@ -149,7 +149,7 @@ class FindFilesTests(QtTestCase):
 
     def test_warm_search_reads_external_changes_renames_and_read_only_files(self):
         from commonUtils.filesystem.index import DirectoryCache
-        from features.ide.search import search_files as project_search
+        from features.ide.search.text_search import search_files as project_search
 
         source = self.root / 'src'
         source.mkdir()
@@ -158,7 +158,7 @@ class FindFilesTests(QtTestCase):
         database = Path(self.temporary_directory().name) / 'index.sqlite3'
         with DirectoryCache(database=database) as cache:
             cache.get(source).close()
-        with patch('features.ide.search.cache_for', side_effect=lambda: DirectoryCache(database=database)):
+        with patch('features.ide.search.text_search.cache_for', side_effect=lambda: DirectoryCache(database=database)):
             def hits(excluded=()):
                 result = project_search([source], excluded, 'target', project_root=self.root)
                 return [hit.path for hit in result.hits]
@@ -180,7 +180,7 @@ class FindFilesTests(QtTestCase):
                 renamed.chmod(0o644)
 
     def test_exact_exclusion_stays_project_relative_in_nested_scopes(self):
-        from features.ide.search import search_files as project_search
+        from features.ide.search.text_search import search_files as project_search
 
         source = self.root / 'src'
         excluded = source / 'generated'
@@ -195,7 +195,7 @@ class FindFilesTests(QtTestCase):
         self.assertEqual(result.hits, ())
 
     def test_preview_worker_start_failure_is_visible_and_retryable(self):
-        from features.ide.desktop import find_files
+        from features.ide.search.desktop import find_files
         self.workspace.find_project()
         dialog = self.workspace.project_find
         dialog.debounce.stop()
@@ -215,7 +215,7 @@ class FindFilesTests(QtTestCase):
                 self.assertEqual(dialog.preview.toPlainText(), 'old\n')
 
     def test_superseded_preview_cannot_replace_the_selected_file(self):
-        from features.ide.desktop import find_files
+        from features.ide.search.desktop import find_files
         other = self.root / 'other.py'
         other.write_text('new\n')
         hits = [search_files([self.root], [], query).hits[0] for query in ('old', 'new')]
@@ -249,7 +249,7 @@ class FindFilesTests(QtTestCase):
         self.assertEqual(dialog.jobs, [])
 
     def test_superseded_search_cannot_publish_hits_before_latest_search_finishes(self):
-        from features.ide.desktop import find_files
+        from features.ide.search.desktop import find_files
         from commonUtils.search.files import SearchResult
         stale, latest = Future(), Future()
         def finish_requests():
@@ -296,7 +296,7 @@ class FindFilesTests(QtTestCase):
             return SearchResult((hit,), 1, False)
         self.workspace.find_project()
         dialog = self.workspace.project_find
-        with patch('features.ide.desktop.find_files.search_files', side_effect=delayed):
+        with patch('features.ide.search.desktop.find_files.search_files', side_effect=delayed):
             try:
                 dialog.query.setText('old')
                 dialog.debounce.stop(); dialog.start_search()

@@ -17,8 +17,8 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-from features.ide.analysis import analyze
-from features.ide.projects import Project
+from features.ide.analysis.queries import analyze
+from features.ide.projects.registrations import Project
 
 
 class UsageAnalysisTests(unittest.TestCase):
@@ -48,7 +48,7 @@ class UsageAnalysisTests(unittest.TestCase):
             self.assertEqual({(Path(p).resolve(), line) for p, line, _, _ in refs}, locations)
 
     def test_previews_use_current_buffer_and_bound_external_reads(self):
-        from features.ide.desktop.usages import usage_previews
+        from features.ide.analysis.desktop.usages import usage_previews
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory).resolve()
             source = root / 'source.py'

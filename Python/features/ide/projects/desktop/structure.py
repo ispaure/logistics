@@ -13,7 +13,7 @@ from pathlib import Path
 
 from commonUtils.ui import pyside as qt
 from commonUtils.ui.appearance.colors import readable_accent
-from features.ide.projects import ProjectFolderRoles, is_excluded
+from features.ide.projects.registrations import ProjectFolderRoles, is_excluded
 from ui_toolkit.qt.documents.entry_artwork import EntryArtwork
 
 

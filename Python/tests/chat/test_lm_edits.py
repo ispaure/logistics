@@ -20,7 +20,7 @@ import subprocess
 
 from commonUtils.tests.qt_test_case import QtTestCase
 from commonUtils.ui import pyside as qt
-from features.ide.projects import Project
+from features.ide.projects.registrations import Project
 from features.ide.desktop.workspace import ProjectWorkspace
 from features.lm.project_tools import ProjectTools
 from features.lm.desktop.project_edits import ProjectEditDispatcher

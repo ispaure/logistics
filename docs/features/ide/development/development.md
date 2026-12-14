@@ -8,7 +8,7 @@ reach each view of that document.
 ## Follow a project setting
 
 Open **Project → Project Settings…** in a disposable project.
-`Python/features/ide/projects.py:Project` owns persisted values such as the
+`Python/features/ide/projects/registrations.py:Project` owns persisted values such as the
 column guide and their defaults for older records. The fixture suites check
 explicit values, disabled guides and updates to split views. The Markdown
 tests cover the related shared-document lifecycle.
@@ -19,11 +19,11 @@ python3 dev.py test desktop --exact-file Python/tests/ide/test_ide.py --exact-fi
 
 ## Owners
 
-Under `Python/features/ide/`, `desktop/page.py` registers and retains projects. `projects.py` owns checkpoint admission. `desktop/workspace.py` owns restore, editor groups and workers. See [architecture and validation](ide.md#validation), [user controls](../user/user.md) and [mobile availability](../user_mobile/user_mobile.md).
+Under `Python/features/ide/`, topics hold the code: `projects/` (registrations and project editors), `project_tree/`, `documents/` (shared buffers, autosave and save conflicts), `search/` (Find in Files) and `analysis/` (navigation and usages); `desktop/` keeps the page, workspace and menus. `desktop/page.py` registers and retains projects. `projects/registrations.py` owns checkpoint admission. `desktop/workspace.py` owns restore, editor groups and workers. See [architecture and validation](ide.md#validation), [user controls](../user/user.md) and [mobile availability](../user_mobile/user_mobile.md).
 
-`desktop/project_settings.py` shares a staged configuration dialog between project
-registration and the Project menu. `desktop/project_structure.py` keeps excluded
-folders visible for editing. `desktop/project_interpreter.py` loads the local
+`projects/desktop/settings.py` shares a staged configuration dialog between project
+registration and the Project menu. `projects/desktop/structure.py` keeps excluded
+folders visible for editing. `projects/desktop/interpreter.py` loads the local
 package inventory on request and retires its probe on close.
 
 ## Workspace checkpoint admission

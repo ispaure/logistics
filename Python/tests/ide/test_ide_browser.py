@@ -21,9 +21,9 @@ from commonUtils.tests.qt_test_case import QtTestCase
 from commonUtils.ui import pyside as qt
 from commonUtils.ui.appearance.colors import contrast_ratio
 from commonUtils.ui.appearance.theme import configured_colors, theme_palette
-from features.ide.desktop.browser import ProjectBrowser
-from features.ide.desktop.project_structure import ProjectStructure, excluded_row_color, folder_icon
-from features.ide.projects import Project
+from features.ide.project_tree.desktop.browser import ProjectBrowser
+from features.ide.projects.desktop.structure import ProjectStructure, excluded_row_color, folder_icon
+from features.ide.projects.registrations import Project
 
 
 class ProjectBrowserTests(QtTestCase):
@@ -281,7 +281,7 @@ class ProjectBrowserTests(QtTestCase):
             self.assertIsNone(data(root / 'edited.py', foreground))
 
     def test_git_status_worker_start_failure_clears_stale_colors_and_retries(self):
-        from features.ide.desktop import git_status
+        from features.ide.project_tree.desktop import git_status
         with self.temporary_directory() as directory:
             root = Path(directory).resolve()
             path = root / 'file.py'
@@ -330,7 +330,7 @@ class ProjectBrowserTests(QtTestCase):
             self.assertEqual(qt.QApplication.clipboard().text(), 'src/file.py')
 
     def test_non_git_project_has_no_status_colors(self):
-        from features.ide.desktop import git_status
+        from features.ide.project_tree.desktop import git_status
 
         with self.temporary_directory() as directory:
             root = Path(directory).resolve()
@@ -344,7 +344,7 @@ class ProjectBrowserTests(QtTestCase):
 
     def test_git_status_shares_worktree_read_and_filters_by_project(self):
         from features.git.runner import GitRunner
-        from features.ide.desktop import git_status
+        from features.ide.project_tree.desktop import git_status
 
         with self.temporary_directory() as directory:
             root = Path(directory).resolve()
@@ -388,7 +388,7 @@ class ProjectBrowserTests(QtTestCase):
             self.assertEqual(set(browsers[2].proxy.git_changes), {inside})
 
     def test_git_status_fallback_picks_up_unwatched_external_changes(self):
-        from features.ide.desktop import git_status
+        from features.ide.project_tree.desktop import git_status
 
         with self.temporary_directory() as directory:
             root = Path(directory).resolve()
@@ -412,7 +412,7 @@ class ProjectBrowserTests(QtTestCase):
 
     def test_git_status_retries_mid_scan_and_cancels_after_last_browser(self):
         from threading import Event
-        from features.ide.desktop import git_status
+        from features.ide.project_tree.desktop import git_status
 
         with self.temporary_directory() as directory:
             root = Path(directory).resolve()
@@ -530,7 +530,7 @@ class ProjectBrowserTests(QtTestCase):
             self.assertTrue(browser.model.isReadOnly())
 
     def test_dirty_submodule_reports_its_individual_files(self):
-        from features.ide.desktop.git_status import read_status
+        from features.ide.project_tree.desktop.git_status import read_status
         from threading import Event
         with self.temporary_directory() as directory:
             base = Path(directory).resolve()
@@ -558,7 +558,7 @@ class ProjectBrowserTests(QtTestCase):
             self.assertEqual(read_status(path.parent, Event())[path][0], 'modify')
 
     def test_ignored_project_root_and_tracked_exception_refresh(self):
-        from features.ide.desktop.git_status import read_status
+        from features.ide.project_tree.desktop.git_status import read_status
         from threading import Event
         with self.temporary_directory() as directory:
             root = Path(directory).resolve()
@@ -585,7 +585,7 @@ class ProjectBrowserTests(QtTestCase):
             self.assertEqual(read_status(project_root, Event())[ignored][0], 'add')
 
     def test_modified_directory_symlink_keeps_file_status(self):
-        from features.ide.desktop.git_status import read_status
+        from features.ide.project_tree.desktop.git_status import read_status
         from threading import Event
         with self.temporary_directory() as directory:
             root = Path(directory).resolve()

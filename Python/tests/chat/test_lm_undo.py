@@ -20,7 +20,7 @@ from unittest.mock import patch
 
 from commonUtils.tests.qt_test_case import QtTestCase
 from commonUtils.ui import pyside as qt
-from features.ide.projects import Project
+from features.ide.projects.registrations import Project
 from features.ide.desktop.workspace import ProjectWorkspace
 from features.lm.changes import file_change
 from features.lm.undo import reverse_patch

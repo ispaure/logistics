@@ -12,9 +12,9 @@ Git validates the working path before routing. IDE chooses the deepest registere
 
 ## Tree, search and navigation
 
-`desktop/browser.py` wraps the shared lazy model. Rename blocks pending opens, autosave, cross-project ownership and collisions. It retargets open descendants, snapshots and watchers. Delete allows closed files and empty folders. `desktop/git_status.py` overlays dirty buffers and clears stale data on failure. Project splits stay inside their workspace and cap at three columns.
+`project_tree/desktop/browser.py` wraps the shared lazy model. Rename blocks pending opens, autosave, cross-project ownership and collisions. It retargets open descendants, snapshots and watchers. Delete allows closed files and empty folders. `project_tree/desktop/git_status.py` overlays dirty buffers and clears stale data on failure. Project splits stay inside their workspace and cap at three columns.
 The browser and Project Structure share recursive folder roles from
-`projects.py` and palette-adjusted brushes from `desktop/project_structure.py`.
+`projects/registrations.py` and palette-adjusted brushes from `projects/desktop/structure.py`.
 Exclusions take precedence over source roots. The browser keeps excluded
 directory rows visible and applies the same exclusions as search to file rows.
 Roles stay recursive for search and tooltips, but `ProjectFolderRoles.marked()`
@@ -30,9 +30,9 @@ On macOS the browser uses the shared vnode watcher to re-list affected expanded
 directories through the existing model. Model indexes, filters and selection
 stay in place.
 
-`desktop/find_files.py` searches bounded snapshots, including live buffers, and rejects stale search and preview generations. The first match can be selected and opened while the worker scans the remaining files. Opening a result closes the popup and requests cancellation. Keep the existing worker retirement on close. `analysis.py` serializes Jedi calls. Publish only for the current revision, caret, project and view. Usage navigation caps at 200 project results. Editing remains available without Jedi.
+`search/desktop/find_files.py` searches bounded snapshots, including live buffers, and rejects stale search and preview generations. The first match can be selected and opened while the worker scans the remaining files. Opening a result closes the popup and requests cancellation. Keep the existing worker retirement on close. `analysis/queries.py` serializes Jedi calls. Publish only for the current revision, caret, project and view. Usage navigation caps at 200 project results. Editing remains available without Jedi.
 
-`search.py` supplies the shared directory cache to `commonUtils.search.files`.
+`search/text_search.py` supplies the shared directory cache to `commonUtils.search.files`.
 Find in Files reuses saved child names for unchanged folders and enumerates
 changed or uncached folders, keeping project exclusions and file masks. It does
 not start an index build or wait for background indexing. The database contains

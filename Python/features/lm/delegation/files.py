@@ -9,7 +9,7 @@ from uuid import uuid4
 
 from commonUtils.persistence.publication import save_transaction
 from commonUtils.persistence.text import FileConflictError
-from features.ide.projects import is_excluded
+from features.ide.projects.registrations import is_excluded
 
 
 class Denied(ValueError):

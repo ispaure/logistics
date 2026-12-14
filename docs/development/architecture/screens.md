@@ -130,7 +130,7 @@ open lives in `ui_toolkit/qt/`.
 | Retrieve from reMarkable | `features/notebooks/desktop/remarkable_retrieval.py:RetrievalDialog` | notebooks | Debug page |
 | Notebook setup | `features/notebooks/desktop/setup.py:NotebookSetup` | notebooks | New / Open Document → new Notebook |
 | Repository settings | `features/git/desktop/settings.py:RepositorySettingsDialog` | git | Git page |
-| IDE project settings | `features/ide/desktop/project_settings.py:ProjectSettings` | ide | IDE page |
+| IDE project settings | `features/ide/projects/desktop/settings.py:ProjectSettings` | ide | IDE page |
 | Video source folder | `features/video/desktop/source_folder.py:VideoSourceFolder` | video | Video Player |
 | Plex manage PMS | `features/plex/desktop/manage_pms_dialog.py:PlexManagePMSDialog` | plex | Workspaces → Actions |
 | YouTube Downloader | `features/youtube_downloader/desktop/dialog.py:YouTubeDownloaderDialog` | youtube_downloader | Workspaces → Actions |

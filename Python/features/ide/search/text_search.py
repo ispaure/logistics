@@ -10,7 +10,7 @@ __email__ = "marcandre.voyer@gmail.com"
 __status__ = "Production"
 
 from commonUtils.search.files import search_files as _search_files
-from features.ide.projects import is_excluded
+from features.ide.projects.registrations import is_excluded
 from services.directory_index import cache_for
 
 

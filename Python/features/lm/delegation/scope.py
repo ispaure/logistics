@@ -10,7 +10,7 @@ import stat
 from urllib.parse import urlsplit
 
 from PySide6.QtCore import QUrl
-from features.ide.projects import Project, ProjectStore
+from features.ide.projects.registrations import Project, ProjectStore
 from ..changes import file_change
 from ..domain import base_url
 from ..project_tools import EDIT_TOOL, MAX_FILE_BYTES, TOOLS, ProjectTools, project_snapshot

@@ -12,7 +12,7 @@ __status__ = "Production"
 from pathlib import Path
 from copy import deepcopy
 from commonUtils.ui import pyside as qt
-from features.ide.analysis import analyze, project_files
+from features.ide.analysis.queries import analyze, project_files
 
 
 class Navigation:
@@ -183,7 +183,7 @@ class Navigation:
                 if ok and not stale():
                     doc.insertPlainText(result[labels.index(value)][1])
             elif result_kind == 'usages':
-                from features.ide.desktop.usages import UsagePopup
+                from features.ide.analysis.desktop.usages import UsagePopup
                 if not hasattr(self, 'usage_popup'):
                     self.usage_popup = UsagePopup(self)
                 def choose(target):
@@ -215,7 +215,7 @@ class Navigation:
             result = analyze(project, path, code, line, column, kind)
             resolved_kind = result['kind'] if isinstance(result, dict) else kind
             if resolved_kind == 'usages':
-                from features.ide.desktop.usages import usage_previews
+                from features.ide.analysis.desktop.usages import usage_previews
                 targets = result['targets'] if isinstance(result, dict) else result
                 return {'kind': 'usages', 'targets': targets,
                         'previews': usage_previews(targets, path, code)}
@@ -225,7 +225,7 @@ class Navigation:
         self.run(resolve, done)
 
     def find_project(self):
-        from features.ide.desktop.find_files import FindFiles
+        from features.ide.search.desktop.find_files import FindFiles
         if getattr(self, 'project_find', None) is None:
             self.project_find = FindFiles(self)
         self.project_find.reveal()

@@ -12,7 +12,7 @@ __status__ = "Production"
 from commonUtils.ui import pyside as qt
 from commonUtils.ui.appearance.status_line import StatusLine
 from ui_toolkit.qt.prompts import confirm, show_error
-from features.ide.projects import Project, ProjectStore
+from features.ide.projects.registrations import Project, ProjectStore
 from commonUtils.ui.workspaces.workspace import Workspace
 from commonUtils.ui.workspaces.workspace_policy import WorkspacePolicy
 
@@ -131,7 +131,7 @@ class IDEPage(qt.QWidget):
         return view
 
     def edit_project(self, project, parent=None):
-        from features.ide.desktop.project_settings import ProjectSettings
+        from features.ide.projects.desktop.settings import ProjectSettings
 
         dialog = ProjectSettings(project, parent or self)
         try:

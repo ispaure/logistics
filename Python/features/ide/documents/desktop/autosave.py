@@ -11,7 +11,7 @@ __status__ = "Production"
 
 from commonUtils.ui import pyside as qt
 from commonUtils.persistence.text import decode_bytes
-from features.ide.desktop.file_save import save_existing
+from features.ide.documents.desktop.file_save import save_existing
 
 
 def write_snapshot(snapshot, text):

@@ -13,7 +13,7 @@ from pathlib import Path
 import os
 import re
 from threading import Lock
-from features.ide.projects import is_excluded
+from features.ide.projects.registrations import is_excluded
 
 # Jedi's caches are process-global; different projects must serialize requests.
 _analysis_lock = Lock()
