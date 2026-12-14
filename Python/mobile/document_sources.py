@@ -225,6 +225,18 @@ async def reopen_file(app, source, *, kind=None):
         return await _reopen_file(app, source, kind=kind) if kind is not None else await _reopen_file(app, source)
 
 
+async def open_local_document(app, path, *, destination=None):
+    """Open an ordinary local file with its own folder as the source provider."""
+    if path is None:
+        return False
+    from commonUtils.runtime.resources.local import LocalFiles
+    from services.documents.mobile_storage import open_provider_document
+    selected = Path(path)
+    destination = destination or app.native_host.state.destination
+    return await open_provider_document(app, LocalFiles(selected.parent), selected.name,
+                                        destination=destination)
+
+
 def local_document_path(app, path):
     """Recover iOS Documents references after an app container relocation."""
     from services.documents.progress_identity import local_document_path as relocate

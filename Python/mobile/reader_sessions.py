@@ -33,7 +33,7 @@ class ReaderController(ReaderHost, ReaderUI):
         return comic_file_entries(self.app, self.session, self)
 
     async def open_comic_neighbor(self, path):
-        from .document_imports import open_local_document
+        from .document_sources import open_local_document
         immersive = self.reader_immersive
         opened = await open_local_document(self.app, path, destination=self.presentation_destination)
         if opened:

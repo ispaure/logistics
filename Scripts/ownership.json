@@ -497,8 +497,7 @@
         "Python/mobile/private_sessions.py",
         "Python/mobile/imported_books.py",
         "Python/services/documents/locations.py",
-        "Python/services/documents/provider_documents.py",
-        "Python/mobile/document_imports.py"
+        "Python/services/documents/provider_documents.py"
       ],
       "guide": "docs/development/architecture/mobile-runtime.md",
       "tests": {

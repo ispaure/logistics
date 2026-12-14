@@ -50,7 +50,6 @@
     "destination_controls.py",
     "document_chrome.py",
     "document_destination_form.py",
-    "document_imports.py",
     "document_location.py",
     "document_mutations.py",
     "document_completion.py",

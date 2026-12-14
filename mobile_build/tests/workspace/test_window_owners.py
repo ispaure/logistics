@@ -377,7 +377,7 @@ class WindowOwnerTests(unittest.TestCase):
         import asyncio
         from threading import Event
         from commonUtils.runtime.resources.local import LocalFiles
-        from mobile.document_imports import open_local_document
+        from mobile.document_sources import open_local_document
         from mobile_build.tests.support.app import mobile_app
         from mobile_build.tests.support.pdf import PNG
         from services.documents.mobile_storage import document_copies
@@ -558,7 +558,7 @@ class WindowOwnerTests(unittest.TestCase):
     def test_notes_alias_notebook_recovery_and_save_as_use_the_requesting_window(self):
         from commonUtils.runtime.resources.local import LocalFiles
         from features.notebooks.notebook import Notebook
-        from mobile.document_imports import open_local_document
+        from mobile.document_sources import open_local_document
         from mobile.notes_library_host import open_vault_note
         from mobile_build.tests.support.app import mobile_app
         from services.documents.mobile_notebooks import open_notebook

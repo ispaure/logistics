@@ -1097,7 +1097,7 @@ class LogisticsMobile(ManagedDocumentWorkflows, ReaderLifecycle, ReaderWorkspace
         self.store.checkpoint(source_document)
 
     async def open_local_document(self, path, *, destination=None):
-        from .document_imports import open_local_document
+        from .document_sources import open_local_document
         return await open_local_document(self, path, destination=destination)
 
     async def open_download(self, widget=None, *, path=None, destination=None, **kwargs):
@@ -1109,7 +1109,7 @@ class LogisticsMobile(ManagedDocumentWorkflows, ReaderLifecycle, ReaderWorkspace
         if not await local_open_available(self, path):
             return False
         from .document_sources import opening_status
-        from .document_imports import open_local_document
+        from .document_sources import open_local_document
         with opening_status(self, dict(path=str(path)), destination=destination):
             await asyncio.sleep(0)
             return await open_local_document(self, path, destination=destination)

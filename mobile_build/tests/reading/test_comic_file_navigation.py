@@ -84,7 +84,7 @@ class ComicFileNavigationTests(unittest.TestCase):
         self.assertFalse(any(path and path.endswith('remoteConfig.ini') for _, path in client.calls))
 
     def test_local_files_use_original_folder_without_creating_imports(self):
-        from mobile.document_imports import open_local_document
+        from mobile.document_sources import open_local_document
         from mobile_build.tests.support.app import create_app
         app = create_app(self)
         with TemporaryDirectory() as directory:
@@ -147,7 +147,7 @@ class ComicFileNavigationTests(unittest.TestCase):
 
     def test_disappeared_neighbor_keeps_actual_local_and_imported_reader_usable(self):
         from commonUtils.runtime.resources.documents import LocalDocuments
-        from mobile.document_imports import open_local_document
+        from mobile.document_sources import open_local_document
         from mobile_build.tests.support.app import mobile_app
 
         for imported in (False, True):

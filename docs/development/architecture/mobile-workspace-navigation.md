@@ -158,7 +158,7 @@ forgetting credentials deletes cached lists across windows. Keep corrupt caches
 for recovery and migrate old plaintext references only after encrypted publication.
 See [document privacy](document-storage.md#privacy-and-lifetime).
 
-Ordinary local files open with their source provider through `document_imports`;
+Ordinary local files open with their source provider through `document_sources.open_local_document`;
 explicit legacy imports remain readable. Reset → Cached documents uses
 `cached_documents` and verifies duplicate source bytes before deleting, rechecking
 live and durable edits after confirmation. Keep missing originals, unique saved
