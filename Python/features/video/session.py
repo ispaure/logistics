@@ -15,6 +15,8 @@ from math import isfinite
 from pathlib import PurePosixPath
 import re
 
+from commonUtils.search.names import natural_name_key
+
 from .formats import VIDEO_EXTENSIONS
 
 RATES = (0.5, 0.75, 1.0, 1.25, 1.5, 1.75, 2.0)
@@ -106,13 +108,6 @@ class PlaybackSettings:
         return json.dumps(asdict(self))
 
 
-def natural_key(value):
-    return tuple(
-        (1, int(p)) if p.isdecimal() else (0, p.casefold())
-        for p in re.split(r"(\d+)", value)
-    )
-
-
 class FolderQueue:
     def __init__(self, path, rows):
         folder = PurePosixPath(path).parent
@@ -125,7 +120,7 @@ class FolderQueue:
                 and PurePosixPath(str(row["path"])).parent == folder
             }
             | {str(path)},
-            key=natural_key,
+            key=natural_name_key,
         )
         self.current = str(path)
 

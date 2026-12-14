@@ -80,9 +80,9 @@ def scan_comics(provider, folder, *, cancelled=lambda: False):
                 found.append(dict(row))
                 if len(found) > MAX_COMICS:
                     raise ValueError("Choose at most 200 comics per batch.")
-    from features.comics.pages import natural_key
+    from commonUtils.search.names import natural_name_key
 
-    return sorted(found, key=lambda row: natural_key(row["path"]))
+    return sorted(found, key=lambda row: natural_name_key(row["path"]))
 
 
 class CollectionBatch:

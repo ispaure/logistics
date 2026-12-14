@@ -11,14 +11,15 @@ __maintainer__ = "Marc-André Voyer"
 __email__ = "marcandre.voyer@gmail.com"
 __status__ = "Production"
 
-import webbrowser
 from urllib.parse import urlsplit
 import re
+
+from commonUtils.integrations.web import open_url
 
 from features.links import configuration
 
 
-def open_config_file_url(entry_str: str) -> None:
+def open_config_file_url(entry_str: str) -> bool:
     """Open a URL stored in the Links feature config.ini."""
 
     url = configuration.get_url(entry_str)
@@ -37,4 +38,4 @@ def open_config_file_url(entry_str: str) -> None:
     parsed = urlsplit(url)
     if re.search(r'[<>\s]', url) or parsed.scheme not in ('https', 'http') or not parsed.hostname:
         raise ValueError(f'Configure a valid HTTP or HTTPS URL for {entry_str}')
-    return webbrowser.open(url)
+    return open_url(url)

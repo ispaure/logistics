@@ -58,7 +58,7 @@ class VaultRegistration(unittest.TestCase):
         self.enterContext(patch.object(actions, 'get_registry_path', return_value=self.registry_path))
         self.enterContext(patch.object(actions, 'is_obsidian_installed', return_value=True))
         self.running = self.enterContext(patch.object(actions, 'is_obsidian_running', return_value=False))
-        self.launch = self.enterContext(patch.object(actions, '_open_uri'))
+        self.launch = self.enterContext(patch.object(actions, 'open_uri'))
         self.show_error = self.enterContext(patch.object(actions, '_show_error'))
 
     def test_external_write_during_registration_staging_survives(self):

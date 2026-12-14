@@ -10,13 +10,13 @@ __status__ = "Production"
 import os
 from enum import Enum
 from pathlib import Path
-import webbrowser
 
 from commonUtils.integrations import applications as appUtils
 from commonUtils.configuration import legacy as configUtils
 from commonUtils.filesystem import directories as dirUtils, files as fileUtils
 from commonUtils.runtime.diagnostics import *
 from commonUtils.formats import txtType
+from commonUtils.integrations.web import open_url
 from commonUtils.runtime.platform import *
 
 
@@ -117,7 +117,7 @@ class MinecraftServer:
             log(Severity.ERROR, self.__log_name, msg, popup=True)
             return
 
-        webbrowser.open(self.wiki_url)
+        open_url(self.wiki_url)
 
     def edit_properties(self):
         self.properties.edit_in_default_editor()

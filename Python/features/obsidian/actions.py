@@ -22,6 +22,7 @@ from urllib.parse import quote
 
 from commonUtils import ui
 from commonUtils.filesystem.directories import Directory
+from commonUtils.integrations.applications import is_process_running, open_uri
 from commonUtils.runtime.diagnostics import Severity, log
 from commonUtils.runtime.platform import OS, get_os
 
@@ -211,97 +212,14 @@ def is_obsidian_installed() -> bool:
 # ----------------------------------------------------------------------------------------------------------------------
 # PROCESS DETECTION
 
-def _is_obsidian_running_windows() -> bool:
-    try:
-        result = subprocess.run(
-            ['tasklist', '/FI', 'IMAGENAME eq Obsidian.exe', '/FO', 'CSV', '/NH'],
-            capture_output=True,
-            text=True,
-            check=False
-        )
-    except OSError:
-        return False
-
-    return 'obsidian.exe' in result.stdout.lower()
-
-
-def _is_obsidian_running_macos() -> bool:
-    return _command_succeeds(['pgrep', '-x', 'Obsidian'])
-
-
-def _is_obsidian_running_linux() -> bool:
-    proc_path = Path('/proc')
-
-    if proc_path.is_dir():
-        for process_path in proc_path.iterdir():
-            if not process_path.name.isdigit():
-                continue
-
-            try:
-                command_name = (process_path / 'comm').read_text(encoding='utf-8', errors='ignore').strip().lower()
-                if command_name == 'obsidian':
-                    return True
-
-                command_line = (process_path / 'cmdline').read_bytes().replace(b'\x00', b' ').decode(
-                    'utf-8', errors='ignore'
-                ).lower()
-
-                if _OBSIDIAN_FLATPAK_ID.lower() in command_line:
-                    return True
-            except (OSError, PermissionError):
-                continue
-
-        return False
-
-    return _command_succeeds(['pgrep', '-x', 'obsidian'])
-
-
 def is_obsidian_running() -> bool:
     """Return whether the Obsidian desktop application is currently running."""
 
-    match get_os():
-        case OS.WIN:
-            return _is_obsidian_running_windows()
-        case OS.MAC:
-            return _is_obsidian_running_macos()
-        case OS.LINUX:
-            return _is_obsidian_running_linux()
-        case _:
-            return False
+    return is_process_running('Obsidian', command_line_markers=(_OBSIDIAN_FLATPAK_ID,))
 
 
 # ----------------------------------------------------------------------------------------------------------------------
 # ACTIONS
-
-def _open_uri(uri: str) -> None:
-    """Open a URI using the operating system's registered protocol handler."""
-
-    match get_os():
-        case OS.WIN:
-            os.startfile(uri)
-
-        case OS.MAC:
-            subprocess.Popen(
-                ['open', uri],
-                stdin=subprocess.DEVNULL,
-                stdout=subprocess.DEVNULL,
-                stderr=subprocess.DEVNULL,
-                close_fds=True
-            )
-
-        case OS.LINUX:
-            subprocess.Popen(
-                ['xdg-open', uri],
-                stdin=subprocess.DEVNULL,
-                stdout=subprocess.DEVNULL,
-                stderr=subprocess.DEVNULL,
-                close_fds=True,
-                start_new_session=True
-            )
-
-        case _:
-            raise RuntimeError('Unsupported operating system for Obsidian.')
-
 
 def _show_error(message: str) -> None:
     log(Severity.ERROR, 'Obsidian', message)
@@ -369,7 +287,7 @@ def open_vault(vault: Directory) -> bool:
     vault_uri = f'obsidian://open?vault={quote(vault_id, safe="")}'
 
     try:
-        _open_uri(vault_uri)
+        open_uri(vault_uri)
     except Exception as error:
         _show_error(f'Could not launch Obsidian vault "{vault.name}": {type(error).__name__}: {error}')
         return False

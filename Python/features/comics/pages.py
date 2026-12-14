@@ -39,16 +39,12 @@ def __getattr__(name):
     raise AttributeError(f'module {__name__!r} has no attribute {name!r}')
 
 
-def natural_key(name):
-    return natural_name_key(name)
-
-
 def comic_page_names(archive):
     """Find naturally ordered supported pages using headers only."""
     return sorted((info.filename for info in archive.infolist()
                                  if not info.is_dir() and Path(info.filename).suffix.lower() in IMAGE_TYPES
                                  and '__MACOSX' not in Path(info.filename).parts
-                                 and not Path(info.filename).name.startswith('._')), key=natural_key)
+                                 and not Path(info.filename).name.startswith('._')), key=natural_name_key)
 
 def double_page_indices(info, count):
     result = set()

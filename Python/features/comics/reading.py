@@ -10,7 +10,7 @@ __email__ = "marcandre.voyer@gmail.com"
 __status__ = "Production"
 
 from pathlib import Path
-from .pages import natural_key
+from commonUtils.search.names import natural_name_key
 
 SPREAD_GAP = 0
 
@@ -19,7 +19,7 @@ def comic_siblings(path):
     from commonUtils.filesystem.directories import Directory
     path = Path(path)
     return sorted((item.path for item in Directory(path.parent).list_files(recursive=False, filter_extension='cbz')
-                   if item.path.is_file() and not item.path.is_symlink()), key=lambda item: natural_key(item.name))
+                   if item.path.is_file() and not item.path.is_symlink()), key=lambda item: natural_name_key(item.name))
 
 
 def visible_pages(start, sizes, viewport, mode='auto', double_pages=()):
