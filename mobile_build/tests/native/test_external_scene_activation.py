@@ -21,7 +21,7 @@ import unittest
 from unittest.mock import Mock, patch
 
 from mobile_build.build_support.scene_build import configure
-from mobile.cast_admission import CastAction, CastAdmission, CastOutput
+from features.video.mobile.cast_admission import CastAction, CastAdmission, CastOutput
 from mobile.external_display import ExternalComicDisplay
 
 

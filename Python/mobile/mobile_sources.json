@@ -234,7 +234,6 @@
     "ui_metrics.py",
     "window_owners.py",
     "window_scenes.py",
-    "cast_admission.py",
     "workspace.py",
     "workspace_navigation.py",
     "workspace_policy.py",

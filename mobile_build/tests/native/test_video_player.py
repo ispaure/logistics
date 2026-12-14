@@ -23,7 +23,7 @@ from unittest.mock import AsyncMock, Mock, patch
 import xml.etree.ElementTree as ET
 
 from mobile_build.build_support.video_build import configure_android, configure_ios
-from mobile.cast_admission import CastAction, CastAdmission, CastOutput
+from features.video.mobile.cast_admission import CastAction, CastAdmission, CastOutput
 
 
 class VideoMobileLifetimeTests(unittest.IsolatedAsyncioTestCase):

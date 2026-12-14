@@ -112,6 +112,14 @@ deadline to both native discovery owners. On an owned test device, open and
 dismiss the picker and check the `VideoCastDiscovery` start and stop logs. Reopen
 before and after the ten-second deadline to check reuse and a fresh scan.
 
+Only one player across all live scenes may own an external output.
+`mobile/cast_admission.py:CastAdmission` serializes claims per output
+(`cast_contract.py` names the outputs and actions) and fences late native
+callbacks from a retired player. The mobile scene manager
+(`Python/mobile/window_scenes.py`) creates one admission per process, and each
+player reads it from `app.scene_manager`. See `test_video_player.py` and
+`test_external_scene_activation.py`.
+
 ### Inline subtitle clearance
 
 The inline controllers compare the painted bounds of a supported text cue with
