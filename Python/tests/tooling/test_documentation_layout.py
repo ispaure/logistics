@@ -146,8 +146,7 @@ class DocumentationLayoutTests(unittest.TestCase):
 
     def test_feature_guide_scope_and_compatibility_links(self):
         for scope in sorted(p for p in FEATURES.iterdir() if p.is_dir()):
-            owner = (ROOT / 'Python/desktop/bulk_rename' if scope.name == 'bulk_rename'
-                     else ROOT / 'Python/features' / scope.name)
+            owner = ROOT / 'Python/features' / scope.name
             page, directory = feature_guide(owner)
             self.assertEqual(page, scope / 'user/user.md')
             self.assertEqual(directory, ROOT / 'docs')

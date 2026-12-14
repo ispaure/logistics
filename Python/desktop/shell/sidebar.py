@@ -402,6 +402,9 @@ class DestinationRail(qt.QWidget):
                 groups[group].insertWidget(position, button)
         for key in ('browser', 'hub', 'debug', 'settings'):
             self.buttons[key].setVisible(key in self.pages)
+        # The Bulk Rename feature's button follows its launch card.
+        self.bulk_rename_button.setVisible(catalog is None or any(
+            entry.key == 'bulk_rename' for entry in catalog.destinations))
         self.buttons['tools'].setVisible(bool(self.tools_menu.actions()))
         self.buttons['documents'].setVisible(True)
         self._refresh_editors(catalog)
@@ -476,7 +479,7 @@ class DestinationRail(qt.QWidget):
         self._populate_document_tree()
 
     def _open_bulk_rename(self):
-        from desktop.bulk_rename import open_bulk_rename
+        from features.bulk_rename.desktop.window import open_bulk_rename
         return open_bulk_rename(parent=self.window())
 
     def _populate_document_tree(self):

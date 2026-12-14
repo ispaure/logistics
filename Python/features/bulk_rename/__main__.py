@@ -1,4 +1,4 @@
-"""Launch with PYTHONPATH=<package-parent> python -m desktop.bulk_rename [folder]."""
+"""Launch with PYTHONPATH=<package-parent> python -m features.bulk_rename [folder]."""
 
 # AUTHORSHIP INFORMATION
 
@@ -13,7 +13,7 @@ import argparse
 from pathlib import Path
 import sys
 from commonUtils.ui import pyside as qt
-from . import open_bulk_rename
+from .desktop.window import open_bulk_rename
 
 
 def main():

@@ -1,8 +1,9 @@
 # Bulk rename integration
 
 Bulk Rename separates rule evaluation and preview from applying filesystem
-changes. Its desktop host lives under `Python/desktop/bulk_rename/`; shared
-rename mechanics remain in commonUtils.
+changes. It is the `bulk_rename` feature in `Python/features/bulk_rename/`,
+enabled by default and listed on the Features page; shared rename mechanics
+remain in commonUtils.
 
 ## Follow a rule into the preview
 
@@ -15,13 +16,29 @@ The UI fixtures check those spans, including emoji, and the surrounding controls
 python3 dev.py test desktop --exact-file Python/tests/files/test_bulk_rename_ui.py
 ```
 
-## Host and use
+## Feature layout and entry points
 
-The rail and File Browser use the same retained desktop page via `open_bulk_rename(paths=...)`. New requests keep rules and filters. Apply or undo retires before loading a replacement selection. Check `test_bulk_rename_host.py`.
+| Path | Holds |
+| --- | --- |
+| `declaration.py` | The feature declaration and its **Debug → Bulk Rename…** action, which asks for a folder |
+| `desktop/window.py` | `BulkRenameWindow` and `open_bulk_rename`, the one entry point every host uses |
+| `desktop/browser_actions.py` | `bulk_rename_actions`, the **Bulk Rename…** selection action the File Browser and the comic library offer |
+| `desktop/widget.py`, `rules.py`, `preview.py`, `menus.py` | The page widget, its rule controls, preview highlighting and menus |
+| `__main__.py` | The standalone launcher |
+
+The main window hosts the page itself: `desktop/shell/main_window.py:_show_bulk_rename`
+creates it on first use and registers itself with `register_bulk_rename_host`,
+so the rail, the Home card, **Logistics → Bulk Rename…**, the Debug action and
+File Browser selections all open the same retained page. While the feature is
+disabled, the launch catalog drops the Home card and rail button, the
+Logistics menu hides its item, the selection action is not offered and the
+Debug action disappears with the feature's other contributions. New requests
+keep rules and filters. Apply or undo retires before loading a replacement
+selection. Check `test_bulk_rename_host.py`.
 
 ```sh
-PYTHONPATH=Python python -m desktop.bulk_rename /path/to/folder
-PYTHONPATH=Python python -m desktop.bulk_rename --paths /path/to/a.jpg /path/to/b.jpg
+PYTHONPATH=Python python -m features.bulk_rename /path/to/folder
+PYTHONPATH=Python python -m features.bulk_rename --paths /path/to/a.jpg /path/to/b.jpg
 ```
 
 On Windows, set `PYTHONPATH` with your shell. Embedders can instantiate `BulkRenameWidget(path, parent=...)` and refresh on `renamed`. Call `can_close()` and retry on `idle` so workers can finish rollback.

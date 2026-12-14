@@ -66,7 +66,7 @@
     },
     "bulk_rename": {
       "sources": [
-        "Python/desktop/bulk_rename"
+        "Python/features/bulk_rename"
       ],
       "guide": "docs/features/bulk_rename/development/development.md",
       "tests": {

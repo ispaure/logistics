@@ -161,12 +161,14 @@ class LaunchCatalog:
                 if isinstance(page, kind):
                     pages[key] = page
                     break
-        pages.update(bulk_rename=bulk_rename)
+        # Bulk Rename is a feature whose page the window creates on first use.
+        bulk_rename_enabled = self.registry.is_feature_enabled('bulk_rename')
+        pages.update(bulk_rename=bulk_rename if bulk_rename_enabled else None)
         if actions is not None and actions.count:
             pages['actions'] = actions
         core = [Destination(key, title, detail, icon, pages.get(key), rail)
                    for key, title, detail, icon, rail in self.CORE
-                   if key == 'bulk_rename' or pages.get(key) is not None]
+                   if (key == 'bulk_rename' and bulk_rename_enabled) or pages.get(key) is not None]
         rail = {id(entry.page): RailEntry(entry.rail_key, entry.title, entry.page)
                 for entry in core if entry.page is not None}
         for key in ('settings', 'debug'):

@@ -19,7 +19,7 @@ startup and refresh. Startup validates the full roster before calling factories.
 Refresh checks IDs as it walks the roster and reuses widgets by feature and page
 ID. If a later contribution fails, earlier widgets remain owned and displayed
 tabs stay in place. Refresh keeps Documents once opened, Workspace actions while
-jobs exist, Bulk Rename once created and disabled Notes Library while it has open
+jobs exist, Bulk Rename once created while its feature is enabled and disabled Notes Library while it has open
 views. Refresh a page when selected.
 Resolve Workspaces declarations on the GUI thread, then discover providers and
 action availability in workers. Mount controls on the GUI thread only after

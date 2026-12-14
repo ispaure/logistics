@@ -23,7 +23,8 @@ import unittest
 from commonUtils.tests.qt_test_case import QtTestCase
 from unittest.mock import patch
 from commonUtils.ui import pyside as qt
-from desktop.bulk_rename import BulkRenameWidget, open_bulk_rename
+from features.bulk_rename.desktop.widget import BulkRenameWidget
+from features.bulk_rename.desktop.window import open_bulk_rename
 from commonUtils.filesystem.rename import RenameRules
 
 
@@ -110,7 +111,7 @@ class BulkRenameWidgetTests(QtTestCase):
             rectangles.append(rectangle)
 
     def test_menu_actions_follow_preview_readiness_and_reuse_rule_controls(self):
-        from desktop.bulk_rename.menus import build_menus
+        from features.bulk_rename.desktop.menus import build_menus
         host = qt.QMainWindow()
         menus = build_menus(host, self.widget)
         self.addCleanup(host.deleteLater)
@@ -144,7 +145,7 @@ class BulkRenameWidgetTests(QtTestCase):
                   f'current={self.widget.folder_model.filePath(self.widget.folder_tree.currentIndex())}')
 
     def test_preview_bolds_changed_spans_and_prioritizes_filename_columns(self):
-        from desktop.bulk_rename.preview import RenamePreviewDelegate, preview_details
+        from features.bulk_rename.desktop.preview import RenamePreviewDelegate, preview_details
         for original, proposed, tooltip, ranges in (
             ('😀page2.txt', '😀page🦊.txt', '😀page🦊.txt', [(6, 2)]),
             ('old-page.txt', 'page.txt', 'page.txt\nRemoved: old-', []),
@@ -172,7 +173,7 @@ class BulkRenameWidgetTests(QtTestCase):
         self.assertTrue(self.first.exists())
 
     def test_preview_reuses_row_diff_during_paint_and_unchanged_plans(self):
-        from desktop.bulk_rename import preview
+        from features.bulk_rename.desktop import preview
 
         table = self.widget.table
         row = table.topLevelItem(0)
@@ -408,7 +409,7 @@ class BulkRenameWidgetTests(QtTestCase):
         self.assertTrue(self.first.exists())
 
     def test_superseded_preview_does_not_enable_outdated_rename(self):
-        from desktop.bulk_rename import widget as module
+        from features.bulk_rename.desktop import widget as module
         old_entered, release_old, new_entered, release_new = (Event() for _ in range(4))
         original = module.plan_renames
         initial_plan = self.widget.plan
@@ -445,7 +446,7 @@ class BulkRenameWidgetTests(QtTestCase):
         self.assertEqual(len(published), 1)
 
     def test_rule_changes_are_debounced_into_one_latest_preview(self):
-        from desktop.bulk_rename import widget as module
+        from features.bulk_rename.desktop import widget as module
         self.assertGreater(self.preview_interval, 0)
         self.widget.preview_timer.setInterval(self.preview_interval)
         with patch.object(module, 'plan_renames', wraps=module.plan_renames) as planned:
@@ -460,7 +461,7 @@ class BulkRenameWidgetTests(QtTestCase):
         self.assertTrue(self.widget.rename_button.isEnabled())
 
     def test_selection_and_rule_previews_keep_layout_scroll_and_selection_stable(self):
-        from desktop.bulk_rename import widget as module
+        from features.bulk_rename.desktop import widget as module
         for index in range(100):
             (self.root / f'sample{index}.txt').write_text('sample')
         self.widget.resize(1000, 800)
@@ -511,7 +512,7 @@ class BulkRenameWidgetTests(QtTestCase):
         self.assertIs(self.widget.table.currentItem(), item)
 
     def test_quiet_preview_can_be_cancelled_from_existing_preview_button(self):
-        from desktop.bulk_rename import widget as module
+        from features.bulk_rename.desktop import widget as module
         entered, release = Event(), Event()
         original = module.plan_renames
         def delayed(*args, **kwargs):
@@ -639,7 +640,7 @@ class FolderTreeLayoutTests(QtTestCase):
         self.app = qt.QApplication.instance()
 
     def test_late_model_layout_preserves_visible_selection_but_respects_manual_scroll(self):
-        from desktop.bulk_rename.widget import _FolderTree
+        from features.bulk_rename.desktop.widget import _FolderTree
         model = qt.QStandardItemModel()
         parent = qt.QStandardItem('Parent')
         model.appendRow(parent)
@@ -681,7 +682,7 @@ class FolderTreeLayoutTests(QtTestCase):
         self.assertFalse(tree.isExpanded(parent_index))
 
     def test_late_model_layout_keeps_a_deep_folder_horizontally_visible(self):
-        from desktop.bulk_rename.widget import _FolderTree
+        from features.bulk_rename.desktop.widget import _FolderTree
         model = qt.QStandardItemModel()
         parent = model.invisibleRootItem()
         for number in range(13):
@@ -722,17 +723,21 @@ class BulkRenameActionTests(unittest.TestCase):
     def test_opt_in_browser_provider_uses_selection_and_refreshes_after_rename(self):
         from types import SimpleNamespace
         from unittest.mock import MagicMock
-        from desktop.bulk_rename import bulk_rename_actions
+        from features.bulk_rename.desktop.browser_actions import bulk_rename_actions
         first = Path("/synthetic/page2.txt")
         browser = MagicMock()
         context = SimpleNamespace(selection=(SimpleNamespace(path=first),), widget=browser, browser=browser)
         actions = bulk_rename_actions(None, context)
         self.assertEqual(actions[0].title, 'Bulk Rename…')
         self.assertEqual(actions[0].category, 'rename')
-        with patch('desktop.bulk_rename.open_bulk_rename') as opened:
+        with patch('features.bulk_rename.desktop.browser_actions.open_bulk_rename') as opened:
             actions[0].run(context)
             opened.assert_called_once_with(paths=[first], parent=browser.window())
             callback = opened.return_value.renamer.renamed.connect.call_args.args[0]
             callback(None)
             browser.refresh.assert_called_once_with()
         self.assertEqual(bulk_rename_actions(None, SimpleNamespace(selection=())), ())
+        from feature_registry.application import registry
+        with patch.object(registry, 'is_feature_enabled', return_value=False) as enabled:
+            self.assertEqual(bulk_rename_actions(None, context), ())
+        enabled.assert_called_once_with('bulk_rename')

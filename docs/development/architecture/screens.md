@@ -23,7 +23,7 @@ Add the row in the same change that adds, renames or removes the screen.
 
 The main window mounts `desktop/shell/main_window.py:CORE_TABS` and the enabled
 feature pages. `desktop/shell/launch_catalog.py:LaunchCatalog` projects them,
-with Bulk Rename and Workspace actions, into the Home cards and the
+with the Bulk Rename feature's page and Workspace actions, into the Home cards and the
 `DestinationRail` on the left. **Logistics** in the menu bar repeats them under
 **Go to Tool** (`desktop/shell/header_menus.py`).
 
@@ -36,7 +36,7 @@ with Bulk Rename and Workspace actions, into the Home cards and the
 | File Browser | `desktop/browser/file_browser.py:FileBrowserPage` | desktop-shell | Rail and Home card (`CORE_TABS`) |
 | Workspaces | `desktop/pages/workspaces/page.py:WorkspacesPage` | desktop-shell | Rail and Home card (`CORE_TABS`) |
 | Workspace actions | `desktop/pages/workspace_actions.py:WorkspaceActionsPage` | desktop-shell | Rail, while a sync or transfer tab exists |
-| Bulk Rename | `desktop/bulk_rename/__init__.py:BulkRenameWindow`, `desktop/bulk_rename/widget.py:BulkRenameWidget` | bulk_rename | Rail, Home card, Logistics → Bulk Rename… |
+| Bulk Rename | `features/bulk_rename/desktop/window.py:BulkRenameWindow`, `features/bulk_rename/desktop/widget.py:BulkRenameWidget` | bulk_rename | Rail, Home card, Logistics → Bulk Rename…, Debug page, File Browser selection (while the feature is enabled) |
 | Open Documents | `desktop/documents/workspace.py:DocumentsPage` | desktop-shell | Rail document tree; Logistics → Open Documents |
 | Settings | `desktop/settings/page.py:SettingsPage`, `desktop/settings/window.py:SettingsWindow` | desktop-shell | Floating settings button; Logistics → Settings; `open_settings()` from Text Editor and Git |
 | Debug | `desktop/pages/debug.py:DebugPage` | desktop-shell | `CORE_TABS` |

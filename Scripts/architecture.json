@@ -30,10 +30,6 @@
       "desktop.notifications.routing"
     ],
     [
-      "Python/features/comics/desktop/library.py",
-      "desktop.bulk_rename"
-    ],
-    [
       "Python/features/git/desktop/application_settings.py",
       "desktop.settings.window"
     ],
@@ -104,6 +100,10 @@
     [
       "Python/features/notes_library/desktop/standalone_document.py",
       "desktop.documents.catalog"
+    ],
+    [
+      "Python/features/bulk_rename/desktop/menus.py",
+      "desktop.shell.help_guides"
     ]
   ],
   "feature_dependencies": [
@@ -230,6 +230,10 @@
     [
       "feature_registry",
       "lm"
+    ],
+    [
+      "comics",
+      "bulk_rename"
     ]
   ],
   "toolkit_adapter_policy": "Existing lazy hand-offs from the shared UI toolkit (Python/ui_toolkit) to a shell module or a feature; new dependencies require review. The toolkit otherwise imports only services, commonUtils and feature infrastructure, and services never import the toolkit.",

@@ -22,7 +22,7 @@ class HeaderMenus(qt.QObject):
         self.destinations = self.menu.addMenu('Go to Tool')
         self.documents = self.menu.addAction('New / Open Document…', owner._show_document_chooser)
         self.menu.addSeparator()
-        self.menu.addAction('Bulk Rename…', lambda: owner._show_bulk_rename())
+        self.bulk_rename_action = self.menu.addAction('Bulk Rename…', lambda: owner._show_bulk_rename())
         self.refresh = self.menu.addAction('Refresh Current Tool', self.refresh_current)
         from .fullscreen import WindowFullscreen
         self.fullscreen = WindowFullscreen(owner.dlg, self.menu)
@@ -44,6 +44,7 @@ class HeaderMenus(qt.QObject):
 
     def update(self):
         self.owner._update_navigation_menu()
+        self.bulk_rename_action.setVisible(registry.is_feature_enabled('bulk_rename'))
         page = self.owner.tabs.currentWidget()
         self.refresh.setEnabled(self.owner.launch_stack.currentWidget() is self.owner.hub
                                 and callable(getattr(page, 'refresh', None)))
@@ -90,15 +91,18 @@ class HeaderMenus(qt.QObject):
 
     def update_guides(self):
         self.guides.clear()
-        self.guide(self.guides, 'Logistics Guide', Path(__file__).resolve().parents[3] / 'docs/user/user.md')
-        self.guide(self.guides, 'Bulk Rename Guide', Path(__file__).resolve().parents[3] / 'docs/features/bulk_rename/user/user.md')
+        docs = Path(__file__).resolve().parents[3] / 'docs'
+        listed = {docs / 'user/user.md', docs / 'features/bulk_rename/user/user.md'}
+        self.guide(self.guides, 'Logistics Guide', docs / 'user/user.md')
+        self.guide(self.guides, 'Bulk Rename Guide', docs / 'features/bulk_rename/user/user.md')
         for state in sorted(registry.get_feature_states(), key=lambda state: state.label.casefold()):
             # External features own their documentation; keep it in their settings.
             if state.name == 'emulation':
                 continue
             from desktop.shell.help_guides import feature_guide
             path, _ = feature_guide(registry.feature_root / state.name)
-            self.guide(self.guides, state.label, path)
+            if path not in listed:
+                self.guide(self.guides, state.label, path)
 
     def context_document(self, page):
         if page is None:
@@ -113,7 +117,7 @@ class HeaderMenus(qt.QObject):
         source.hide()
         source.menuBar().setNativeMenuBar(False)
         if bulk:
-            from ..bulk_rename.menus import build_menus
+            from features.bulk_rename.desktop.menus import build_menus
             source.header_menus = build_menus(source, page)
         elif key == ('ide', 'ide.workspace'):
             menu = source.menuBar().addMenu('Project')

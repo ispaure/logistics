@@ -5,8 +5,7 @@
 Use `Python/features/<id>/` for lightweight registration, named domain modules,
 `config.ini`, `desktop/` and optional `mobile/` with its own manifest. Keep the
 stable ID. Put audience guides in `docs/features/<owner>/`; package README and
-`user_docs/index.md` are compatibility links. Bulk Rename uses
-`docs/features/bulk_rename/`. [Documentation hierarchy](../documentation/documentation-hierarchy.md)
+`user_docs/index.md` are compatibility links. [Documentation hierarchy](../documentation/documentation-hierarchy.md)
 
 ## Feature folder layout
 

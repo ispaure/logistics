@@ -187,7 +187,7 @@ class _BrowserHost:
     def _initialize_browser(self, root_path, *, calculate_folder_sizes=True, filesystem_scope=False):
         self.closing = False
         self.filesystem_scope = filesystem_scope
-        from desktop.bulk_rename import bulk_rename_actions
+        from features.bulk_rename.desktop.browser_actions import bulk_rename_actions
         from features.pdf.desktop.annotation import annotation_actions
         self.file_browser = _LogisticsFileBrowser(parent=self, action_providers=(bulk_rename_actions, annotation_actions),
                                        directory_handler=self._route_directory,

@@ -5,7 +5,7 @@
 The [wiki home](../../docs.md) leads to desktop, mobile, feature and developer
 guides. Shared Logistics workflows live under `docs/user/`,
 `docs/user_mobile/` and `docs/development/`. Feature guides use the
-corresponding folders under `docs/features/<owner>/`, including `bulk_rename`.
+corresponding folders under `docs/features/<owner>/`.
 Source-local README files and `user_docs/index.md` link to those guides.
 Shared APIs belong in commonUtils' wiki. Optional external features own their
 own internals.

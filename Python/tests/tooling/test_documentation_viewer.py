@@ -82,7 +82,7 @@ class DocumentationViewerTests(QtTestCase):
         from types import MethodType
         from desktop.shell.header_menus import HeaderMenus
         from desktop.browser.header_commands import BrowserMenus
-        from desktop.bulk_rename import BulkRenameWindow
+        from features.bulk_rename.desktop.window import BulkRenameWindow
         host = qt.QMainWindow()
         menu = qt.QMenu(host)
         harness = SimpleNamespace(owner=SimpleNamespace(dlg=host), guides=menu)
@@ -92,8 +92,10 @@ class DocumentationViewerTests(QtTestCase):
                   if not p.is_symlink() and (ROOT / 'docs/features' / p.name / 'user/user.md').is_file()]
         expected = {'Logistics Guide': ROOT / 'docs/user/user.md',
                     'Bulk Rename Guide': ROOT / 'docs/features/bulk_rename/user/user.md'}
+        # A feature guide the menu already lists (Bulk Rename Guide) is not repeated.
         expected.update({state.label: ROOT / 'docs/features' / state.name / 'user/user.md'
-                         for state in states})
+                         for state in states
+                         if ROOT / 'docs/features' / state.name / 'user/user.md' not in expected.values()})
         # Verify every route, but render one representative header action.
         # The exhaustive feature-button render sweep remains extended coverage.
         with patch('desktop.shell.help_guides.open_guide') as open_guide:

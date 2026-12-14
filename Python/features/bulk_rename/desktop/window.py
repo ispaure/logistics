@@ -1,4 +1,7 @@
-"""Reusable bulk rename widget/window. Requires an existing QApplication."""
+"""The Bulk Rename window and the one entry point every host opens it through.
+
+Requires an existing QApplication.
+"""
 
 # AUTHORSHIP INFORMATION
 
@@ -85,26 +88,4 @@ def open_bulk_rename(directory=None, *, paths=(), parent=None, standalone=False)
     return window
 
 
-def bulk_rename_actions(selected, context):
-    """Opt-in FileBrowser action provider; refreshes the browser after rename or undo."""
-    from commonUtils.filesystem import BrowserAction
-    if not context.selection:
-        return ()
-    def run(ctx):
-        window = open_bulk_rename(paths=[item.path for item in ctx.selection], parent=ctx.widget.window())
-        renamer = window if isinstance(window, BulkRenameWidget) else window.renamer
-        browsers = getattr(renamer, "_refresh_browsers", None)
-        if not isinstance(browsers, weakref.WeakSet):
-            browsers = renamer._refresh_browsers = weakref.WeakSet()
-            def refresh(receipt):
-                from shiboken6 import isValid
-                for browser in tuple(browsers):
-                    if not isinstance(browser, qt.QObject) or isValid(browser):
-                        browser.refresh()
-            renamer.renamed.connect(refresh)
-        browsers.add(ctx.browser)
-        return window
-    return (BrowserAction('bulk.rename', 'Bulk Rename…', run, source='Files', category='rename', order=10),)
-
-
-__all__ = ['BulkRenameWidget', 'BulkRenameWindow', 'open_bulk_rename', 'bulk_rename_actions']
+__all__ = ['BulkRenameWindow', 'open_bulk_rename', 'register_bulk_rename_host']

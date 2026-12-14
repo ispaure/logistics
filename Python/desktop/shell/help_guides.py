@@ -18,8 +18,6 @@ def feature_guide(owner):
     root = Path(__file__).resolve().parents[3]
     if owner.parent == root / 'Python/features' and not owner.is_symlink():
         guide = root / 'docs/features' / owner.name / 'user/user.md'
-    elif owner == root / 'Python/desktop/bulk_rename':
-        guide = root / 'docs/features/bulk_rename/user/user.md'
     else:
         guide = owner / 'docs/user/user.md'
     if guide.is_file() and guide.is_relative_to(root / 'docs'):

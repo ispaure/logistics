@@ -22,7 +22,7 @@ from commonUtils.tests.qt_test_case import QtTestCase
 from commonUtils.ui import pyside as qt
 from commonUtils.filesystem.rename import RenameRules
 from desktop.shell import main_window
-from desktop.bulk_rename import open_bulk_rename
+from features.bulk_rename.desktop.window import open_bulk_rename
 
 
 class BulkRenameHostTests(QtTestCase):
@@ -67,7 +67,7 @@ class BulkRenameHostTests(QtTestCase):
             self.app.processEvents()
 
     def test_latest_selection_wins_during_scan(self):
-        from desktop.bulk_rename.widget import BulkRenameWidget
+        from features.bulk_rename.desktop.widget import BulkRenameWidget
         with self.temporary_directory() as folder:
             a=Path(folder)/'a'; a.write_text('a'); b=Path(folder)/'b'; b.write_text('b')
             entered, release = Event(), Event()
