@@ -113,7 +113,7 @@ class MobileHelperTests(unittest.TestCase):
 
 
 class DesktopListTests(unittest.TestCase):
-    def test_saved_data_hides_graphs_and_folders_inside_legacy_synced_folders(self):
+    def test_saved_data_hides_neural_views_and_folders_inside_legacy_synced_folders(self):
         from desktop.settings.saved_data import places
         from services import location_data
         shares = Path('/shares')

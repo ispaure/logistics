@@ -372,7 +372,7 @@ class SavedDataPageTests(unittest.TestCase):
         connection.close()
         self.assertEqual(left, ['/var/Documents/Notes', 'phone:/var/Documents'], 'Only that copy is forgotten')
 
-    def test_delete_everything_clears_graphs_and_reading_history(self):
+    def test_delete_everything_clears_neural_views_and_reading_history(self):
         from mobile.settings import saved_data
         saved_data.show(self.app)
         with patch('services.documents.history_controls.clear_saved_positions') as positions, \

@@ -183,7 +183,7 @@ class LocationDataTests(unittest.TestCase):
         self.assertEqual(data.entries(self.root), [])
         self.assertTrue((outside / 'keep').exists())
 
-    def test_launch_migration_moves_old_graph_caches_once(self):
+    def test_launch_migration_moves_old_neural_view_caches_once(self):
         cache = self.base / 'Cache'
         legacy = cache / 'NotesGraph'
         legacy.mkdir(parents=True)
@@ -485,7 +485,7 @@ class ReadingHistoryLocationTests(unittest.TestCase):
         self.open().save({'page': 2})
         self.assertEqual(self.item(data.LOCAL).positions, 1, 'Recorded again after clearing')
 
-    def test_graph_only_delete_keeps_history_lists(self):
+    def test_neural_view_only_delete_keeps_history_lists(self):
         self.open().save({'page': 1})
         library = data.Location(data.LOCAL, self.root / data.LOCAL / ('b' * 64), 'Notes')
         library.write('graph.z', b'graph')

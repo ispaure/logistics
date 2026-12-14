@@ -160,9 +160,9 @@ class SavedDataSettingsTests(QtTestCase):
         self.assertNotIn(str(self.home / 'Notes'), roots)
         for kept in ('/', str(self.home)):
             self.assertIn(kept, roots, 'Forgetting one folder never clears the disk or home index')
-        self.assertEqual(len(data.entries(self.root)), 3, 'Graphs are untouched')
+        self.assertEqual(len(data.entries(self.root)), 3, 'Saved neural views are untouched')
 
-    def test_deletes_one_graph_and_a_whole_connection(self):
+    def test_deletes_one_saved_neural_view_and_a_whole_connection(self):
         self.panel.select_place('This computer')
         self.tick({'Notes'}, group='Saved neural views')
         self.panel.delete_checked()
@@ -184,7 +184,7 @@ class SavedDataSettingsTests(QtTestCase):
         self.panel.delete_checked()
         self.assertEqual(len(data.entries(self.root)), 3)
 
-    def test_a_graph_from_an_earlier_version_is_named_plainly(self):
+    def test_a_neural_view_from_an_earlier_version_is_named_plainly(self):
         folder = self.root / data.LOCAL / ('d' * 64)
         folder.mkdir(parents=True)
         (folder / 'graph.z').write_bytes(b'old')
@@ -253,7 +253,7 @@ class SavedDataSettingsTests(QtTestCase):
         self.assertIn('Clear all favourites…', texts)
         self.assertIn('Migrate protected reader history…', texts)
 
-    def test_delete_everything_clears_graphs_index_and_history(self):
+    def test_delete_everything_clears_neural_views_index_and_history(self):
         with patch('services.documents.history_controls.clear_saved_positions') as positions, \
                 patch('services.documents.history_controls.clear_recent_files') as recent, \
                 patch('services.directory_index.cache_for') as index:

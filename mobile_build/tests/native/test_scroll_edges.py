@@ -135,7 +135,7 @@ class ScrollEdgesTests(TestCase):
         sync_bottom(view)
         native.setPadding.assert_called_once()
 
-    def test_fixed_graph_footer_owns_the_home_indicator_clearance(self):
+    def test_fixed_neural_view_footer_owns_the_home_indicator_clearance(self):
         impl = type('AppleBox', (), {'__module__': 'toga_iOS.widgets.box'})()
         native = NS(contentInset=insets(), verticalScrollIndicatorInsets=insets())
         footer = NS(style=Pack(margin_bottom=4))

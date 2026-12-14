@@ -65,7 +65,7 @@ class MobileNeuralViewTests(unittest.TestCase):
 
         self.run_async(exercise())
 
-    def test_graph_is_a_note_history_entry_with_library_header(self):
+    def test_neural_view_is_a_note_history_entry_with_library_header(self):
         from features.notes_library.core.documents import NEURAL_VIEW_ENTRY
 
         async def exercise():
@@ -105,7 +105,7 @@ class MobileNeuralViewTests(unittest.TestCase):
 
         self.run_async(exercise())
 
-    def test_switching_providers_discards_delayed_graph_actions(self):
+    def test_switching_providers_discards_delayed_neural_view_actions(self):
         other_root = self.root / "Second provider"
         other_root.mkdir()
         (other_root / "Second.md").write_text("# Second vault")

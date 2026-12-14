@@ -101,7 +101,7 @@ class DocumentAreaWalkTests(unittest.TestCase):
         self.assertIs(areas.bottom_area(route), area)
         self.assertEqual(set(areas.edge_surfaces(route)), {web, contents})
 
-    def test_graph_and_board_pages_place_their_own_controls(self):
+    def test_neural_view_and_board_pages_place_their_own_controls(self):
         board = column(toga.WebView(style=Pack(flex=1)))
         board._edge_insets = lambda insets: None
         area = document_area(column(board))

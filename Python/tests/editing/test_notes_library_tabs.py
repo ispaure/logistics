@@ -700,7 +700,7 @@ class NotesLibraryTabTests(QtTestCase):
             self.assertFalse(any(item.isExpanded() for item in owner.folder_items()))
             owner.close()
 
-    def test_graph_is_a_history_entry_of_the_active_tab(self):
+    def test_neural_view_is_a_history_entry_of_the_active_tab(self):
         from features.notes_library.core.documents import NEURAL_VIEW_ENTRY
         with self.temporary_directory() as directory:
             self.enterContext(patch.dict('os.environ', {'COMMONUTILS_STORAGE_ROOT': str(Path(directory) / 'storage')}))
@@ -756,7 +756,7 @@ class NotesLibraryTabTests(QtTestCase):
             self.assertIsNone(owner.neural_view)
             owner.close()
 
-    def test_graph_without_documents_opens_its_own_tab(self):
+    def test_neural_view_without_documents_opens_its_own_tab(self):
         with self.temporary_directory() as directory:
             self.enterContext(patch.dict('os.environ', {'COMMONUTILS_STORAGE_ROOT': str(Path(directory) / 'storage')}))
             owner = self.opened(Path(directory))

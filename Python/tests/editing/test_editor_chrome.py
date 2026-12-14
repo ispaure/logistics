@@ -151,7 +151,7 @@ class NotesPageTests(unittest.TestCase):
         board = (PYTHON / 'features/notes_library/kanban/assets/board.js').read_text()
         self.assertIn("el('find').setAttribute('aria-pressed', String(open))", board)
 
-    def test_graph_panels_keep_plain_chrome_and_outlined_settings_commands(self):
+    def test_neural_view_panels_keep_plain_chrome_and_outlined_settings_commands(self):
         from features.notes_library.neural_view.feed import neural_view_html
 
         css = page_style(neural_view_html('token', mobile=True, host_chrome='filter'))
@@ -163,7 +163,7 @@ class NotesPageTests(unittest.TestCase):
         default = next(d for s, d in rules(css) if s == ['button'] and 'border' in d)
         self.assertTrue(default['border'].startswith('1px solid'))
 
-    def test_graph_view_controls_float_at_the_bottom_centre(self):
+    def test_neural_view_controls_float_at_the_bottom_centre(self):
         from features.notes_library.neural_view.feed import neural_view_html
 
         html = neural_view_html('token', mobile=True, host_chrome='filter')

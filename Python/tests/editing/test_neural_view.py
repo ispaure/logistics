@@ -54,7 +54,7 @@ class NeuralViewTests(unittest.TestCase):
         (self.root / "asset.png").write_bytes(b"\x89PNG")
         (self.root / "Orphan.md").write_text("")
 
-    def test_bases_metadata_and_shared_graph_edges(self):
+    def test_bases_metadata_and_shared_neural_view_edges(self):
         (self.root / "Broken.md").write_bytes(b"\xff")
         rows = {
             r["path"]: r
@@ -131,7 +131,7 @@ class NeuralViewTests(unittest.TestCase):
         self.assertEqual(catalog.file(path)["links"], ("Library/Plain text.md",))
         self.assertEqual(catalog.file("Library/Orphan.md")["backlinks"], ())
 
-    def test_saved_graph_cache_reopens_without_rereading_unchanged_notes(self):
+    def test_saved_neural_view_cache_reopens_without_rereading_unchanged_notes(self):
         from features.notes_library.neural_view.cache import NeuralViewCache
 
         initial = Catalog(self.library, self.visible).scan(lambda: False)
@@ -181,7 +181,7 @@ class NeuralViewTests(unittest.TestCase):
         self.assertIsNone(NeuralViewCache(private).location,
                           "a protected library without a credential key is never cached")
 
-    def test_saved_graph_draws_first_and_the_scan_sends_only_changes(self):
+    def test_saved_neural_view_draws_first_and_the_scan_sends_only_changes(self):
         def messages(feed, done):
             seen, chunks = [], {}
             deadline = monotonic() + 6
@@ -258,7 +258,7 @@ class NeuralViewTests(unittest.TestCase):
         updated = Catalog(self.library, self.visible).scan(lambda: False)
         self.assertEqual(updated.file("Library/A.md")["links"], ("Library/Orphan.md",))
 
-    def test_graph_reports_live_counts_without_the_shared_filename_queue(self):
+    def test_neural_view_reports_live_counts_without_the_shared_filename_queue(self):
         entered, release = Event(), Event()
         original = self.library.read
 

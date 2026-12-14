@@ -71,7 +71,7 @@ class SyncedShareTests(unittest.TestCase):
         self.assertIs(reader.save({'page': 5}), ProgressStatus.SAVED)
         self.assertEqual(self.progress(LocalFiles(self.share), 'Novels/book.epub').load(), {'page': 5})
 
-    def test_launch_moves_positions_and_graphs_to_their_share_once(self):
+    def test_launch_moves_positions_and_neural_views_to_their_share_once(self):
         self.synced_root.return_value = None
         self.progress(LocalFiles(self.share), 'Novels/book.epub').save({'page': 9})
         self.progress(LocalFiles(self.synced), 'loose.pdf').save({'page': 1})

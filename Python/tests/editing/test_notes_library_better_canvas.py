@@ -137,7 +137,7 @@ class EmbeddedContentTests(TestCase):
         with self.assertRaises(ValueError):
             self.snapshot.preview("assets/missing.png")
 
-    def test_search_reads_notes_and_graph_skips_embedded_files(self):
+    def test_search_reads_notes_and_neural_view_skips_embedded_files(self):
         data = archive({BOARD: board(self.embedded_card("assets/a-x.png")), "notes/n.md": "Packing list",
                         "assets/a-x.png": b"x"})
         text, targets = canvas_index(data)

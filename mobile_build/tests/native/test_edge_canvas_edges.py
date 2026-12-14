@@ -82,7 +82,7 @@ class EdgeCanvasEdgeTests(unittest.TestCase):
         self.assertEqual(rails, ['clear', 'clear'])
         self.assertTrue(view._edge_canvas_insets[-1])
 
-    def test_finds_only_an_embedded_graph_with_a_canvas(self):
+    def test_finds_only_an_embedded_neural_view_with_a_canvas(self):
         graph = NS(children=[object()], _neural_view_canvas=True, _neural_view_embedded=True)
         page = NS(children=[NS(children=[NS(children=[graph])])])
         self.assertIs(reader_edges.embedded_edge_canvas(page), graph)
