@@ -21,7 +21,7 @@ from unittest.mock import AsyncMock, patch
 from commonUtils.runtime.resources.documents import LocalDocuments
 from mobile.app import LogisticsMobile
 from mobile_build.native_tests.tests.logisticsmobile.fixtures import make_books
-from mobile.chat_fixture import fixture_server
+from features.lm.mobile.chat_fixture import fixture_server
 
 
 def seed_download(store, name, data):

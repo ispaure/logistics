@@ -41,7 +41,7 @@ class Probe(LogisticsMobile):
         return dict(local_listing=True, source_swap=True)
 
     async def chat(self):
-        from mobile.chat_fixture import fixture_server
+        from features.lm.mobile.chat_fixture import fixture_server
         self.show_chat()
         with fixture_server() as (url, _, _, requests):
             self.chat_url.value, self.chat_model.value = url, 'fixture-model'

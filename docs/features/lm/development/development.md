@@ -40,7 +40,7 @@ python3 dev.py test desktop --exact-file Python/tests/chat/test_lm_appearance.py
 
 ## Mobile ownership
 
-`ChatController.show_chat_configuration` opens `mobile/chat_settings.py:ChatSettingsPanel` from Chat or Settings and returns to the originating destination. `mobile/ui.py` owns workspace controls, `presentation.py` the transcript and `laptop.py` reserved-region layout. Retain draft and transcript across resizing. [Mobile server setup](lm.md#mobile-server-setup)
+`ChatController.show_chat_configuration` opens `mobile/chat_settings.py:ChatSettingsPanel` from Chat or Settings and returns to the originating destination. `mobile/ui.py` owns workspace controls, `presentation.py` the transcript and `laptop.py` reserved-region layout. `mobile/chat_fixture.py:fixture_server` is a loopback-only synthetic server for portable and native chat checks; it ships in the mobile app so on-device probes can start it. Retain draft and transcript across resizing. [Mobile server setup](lm.md#mobile-server-setup)
 
 `ChatController` holds one operation and client until model lookup or reply
 generation finishes. Stop applies to generation, and the host can cancel either

@@ -70,7 +70,7 @@ def chat_watchdog(app):
 
 
 async def exercise_chat(app, passed):
-    from mobile.chat_fixture import fixture_server
+    from features.lm.mobile.chat_fixture import fixture_server
     with fixture_server() as (url, started, release, requests), chat_watchdog(app):
         print('LOGISTICS_NATIVE_CHAT=initialize', flush=True)
         app.show_chat()

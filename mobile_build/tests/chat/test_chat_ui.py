@@ -18,7 +18,7 @@ from threading import Event
 import unittest
 from unittest.mock import AsyncMock, patch
 
-from mobile.chat_fixture import fixture_server
+from features.lm.mobile.chat_fixture import fixture_server
 from mobile_build.tests.support.chat import create_chat_app, wait_for_chat_writes
 
 

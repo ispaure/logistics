@@ -34,7 +34,7 @@ class Probe(LogisticsMobile):
     async def check(self, app):
         report = dict(success=False, scope='Real UIKit keyboard and WebKit with injected horizontal hinge', samples=[])
         try:
-            from mobile.chat_fixture import fixture_server
+            from features.lm.mobile.chat_fixture import fixture_server
             self.show_chat()
             for _ in range(100):
                 if self.chat_current is not None:

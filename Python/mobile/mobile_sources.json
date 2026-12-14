@@ -29,7 +29,6 @@
     "browser_preview.py",
     "browser_ui.py",
     "cached_documents.py",
-    "chat_fixture.py",
     "clipboard.py",
     "composition/__init__.py",
     "composition/archives.py",
