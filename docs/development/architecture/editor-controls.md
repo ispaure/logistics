@@ -69,6 +69,37 @@ and mobile:
 - A tool row stays on one line. The least-used tools move into an overflow
   menu (the canvas's Add + menu) instead of wrapping.
 
+### Button or icon
+
+Decide each control's look by what it does, not by where its code lives. Most
+controls are plain: an icon or word that is a button, with no tile or outline.
+Few controls look like buttons, so those that do stand out.
+
+| Look | When | Examples |
+| --- | --- | --- |
+| Plain icon or word | Any command in lines 1–3, a tool row, a pane toolbar, a panel header or a floating pill; list rows | Back, Forward, Up, ⋯, PDF page arrows, the Files pane's New document, New folder, Collapse and Graph, canvas tools, Filter, Sort, View settings, Add list, the zoom pill's − + Fit, graph node rows |
+| Selection fill | A toggle while it is on, or the chosen tool | Edit while editing, an open side pane, the graph's Nodes, the kanban Filter while its field is open, the chosen canvas tool |
+| Plain accent word | Closing a panel or sheet | The graph panels' Done |
+| Outlined button | A command that commits or confirms, in a dialog, a settings panel or an inline form; an empty state's actions | Cancel, Unlock PDF, Refresh library, Reset settings, Add color group, Open Document |
+| Filled accent button | The one main action of a dialog or step | Save in a dialog, Next, Create here |
+| Field outline | Text, number and search inputs | Filter cards, Find a node, the page number box |
+
+- Use an icon when a common glyph says it; otherwise a short word. Do not put a
+  word in a tile to make it findable: its place in the row already says it acts.
+- A picker that names the current view reads as the title: plain bold text and
+  its chevron (the base's view picker).
+- A floating group carries one surface (`ec-float`); the controls inside it are
+  plain.
+- The close button in the iOS title row keeps its round glass surface, as the
+  system draws it.
+- Web rows get this from `editor_chrome.css`: direct `button` and `summary`
+  children of `.ec-row` are plain, `aria-pressed="true"` gives the selection
+  fill, and `ec-commit` keeps an outline. A page's own ID rule outranks the
+  shared rule, so such a rule drops its outline itself (`#menu summary`). Qt
+  uses `setAutoRaise(True)`, as `reader_button` does. Toga uses
+  `presentation.surface(..., background='transparent', outlined=False)`;
+  `icon_button` alone starts with a filled tile.
+
 ## Document area
 
 Below its rows, every document route has one **document area**: the box the
@@ -123,11 +154,11 @@ and drop any fill or border the page gave those rows.
 | Editor | State |
 | --- | --- |
 | Canvas and `.bettercanvas` | Flat `#bar` (`ec-dock`, `ec-row`). The view pill is `ec-float ec-view`. On desktop in the library, Save moves to the navigation row; a board window on its own keeps Save at the end of its row. **Deferred:** the mobile page keeps its checkmark, because it is the only visible Save in cloud libraries until the Notes Library uses native bar items |
-| Kanban, Bases | Flat headers and pager; the status lines have no trim. **Deferred:** a base window on its own has only File › Save; it needs a host row to show Save on screen |
-| Graph | The view pill floats at the bottom centre (`ec-float`). Desktop and mobile controls are on the document row, at their own width. On mobile the filter field stays at the top of the page |
-| Notebook (`.rmdoc`) | Desktop header and footer are flat; `theme.css` keeps the side-action title row flat on mobile. A hidden icon button stays hidden (`.icon-button[hidden]`), so Save shows only in the notebook's own window, from the first render. The standalone iOS and Android buttons are declared through `DocumentChrome` (`services/documents/mobile_notebooks.py:install_notebook_controls`). In a mobile library the title row names the notebook and the page shows no title of its own (`_notebook_title_layout = 'native'`). **Deferred:** restructuring the in-page tool rows, which another change to the notebook toolbar owns |
+| Kanban, Bases | Flat headers and pager; the status lines have no trim. Header commands and the pager are plain words; the base's view picker reads as its title. **Deferred:** a base window on its own has only File › Save; it needs a host row to show Save on screen |
+| Graph | The view pill floats at the bottom centre (`ec-float`). Its panels have plain node rows and pager and an accent Done; settings commands keep their outline. Desktop and mobile controls are on the document row, at their own width. On mobile the filter field stays at the top of the page |
+| Notebook (`.rmdoc`) | Desktop header and footer are flat; `theme.css` keeps the side-action title row flat on mobile. A hidden icon button stays hidden (`.icon-button[hidden]`), so Save shows only in the notebook's own window, from the first render. The standalone iOS and Android buttons are declared through `DocumentChrome` (`services/documents/mobile_notebooks.py:install_notebook_controls`). In a mobile library the title row names the notebook and the page shows no title of its own (`_notebook_title_layout = 'native'`). **Deferred:** restructuring the in-page tool rows, which another change to the notebook toolbar owns. That change also decides the look of Capture and Pages Overview, still outlined in desktop rows |
 | Markdown, mobile formatted editor | The bottom formatting tray is flat. It keeps its CSS in `markdown_style.py`, because the DOM tests load that module on its own. **Deferred:** moving the keyboard-following behaviour into a shared script |
-| Markdown, desktop viewer | Already flat. Lives in commonUtils. **Deferred:** splitting its single row into navigation and formatting rows |
+| Markdown, desktop viewer | Already flat. Lives in commonUtils. **Deferred:** splitting its single row into navigation and formatting rows, and making its Formatted picker and heading menu plain (they are still outlined) |
 | PDF reader | Already flat. Desktop keeps its zoom footer. In the library, its controls row is the document row |
 | Text editor, provider Markdown (mobile) | Already flat. **Deferred:** declaring their native buttons through `DocumentChrome`. Their Save, Preview and Find swap with the editor state and the adaptive two-pane layout, so they move together in a later change |
 | Notes Library text page | Shares the navigation row's Save; its own row holds only Find, since the breadcrumb names the file |

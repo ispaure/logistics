@@ -95,6 +95,14 @@ class SharedStylesheetTests(unittest.TestCase):
             if any(subject(s) in ('.ec-dock', '.ec-row', '.ec-tray') for s in selectors):
                 self.assertNotIn('display', declarations, selectors)
 
+    def test_row_commands_are_plain_and_only_commits_keep_an_outline(self):
+        css = editor_chrome_css()
+        selectors, plain = next((s, d) for s, d in rules(css) if '.ec-row>button:not(.ec-commit)' in s and 'background' in d)
+        self.assertEqual((plain['background'], plain['border-color']), ('transparent', 'transparent'))
+        self.assertIn('.ec-row>details>summary', selectors)
+        pressed = next(d for s, d in rules(css) if '.ec-row>button[aria-pressed=true]' in s)
+        self.assertIn('--notes_selection', pressed['background'])
+
     def test_mobile_packages_the_stylesheet(self):
         sources = json.loads((PYTHON / 'services/mobile_sources.json').read_text())
         listed = json.dumps(sources)
@@ -127,6 +135,33 @@ class NotesPageTests(unittest.TestCase):
         for mobile in (False, True):
             self.check_page(kanban_html('token', mobile=mobile), {'header': ['ec-row'], '#status': []})
             self.check_page(base_html('token', mobile=mobile), {'header': ['ec-row'], 'footer': ['ec-row'], '#status': []})
+
+    def test_kanban_and_bases_header_commands_are_plain(self):
+        from features.notes_library.bases.surface import surface_html as base_html
+        from features.notes_library.kanban.surface import surface_html as kanban_html
+
+        kanban, bases = page_style(kanban_html('token')), page_style(base_html('token'))
+        # The menu's ID rule outranks the shared row rule, so the page drops its own outline.
+        for css in (kanban, bases):
+            self.assertIn('transparent', declared(css, 'summary', 'border'))
+        # The view picker reads as the base's title, like the board's name.
+        self.assertEqual(declared(bases, 'select', 'border-color'), 'transparent')
+        # Filter is a toggle: it shows the selection fill while the filter field is open.
+        self.assertRegex(kanban_html('token'), r'<button id="find"[^>]*aria-pressed="false"')
+        board = (PYTHON / 'features/notes_library/kanban/assets/board.js').read_text()
+        self.assertIn("el('find').setAttribute('aria-pressed', String(open))", board)
+
+    def test_graph_panels_keep_plain_chrome_and_outlined_settings_commands(self):
+        from features.notes_library.graph import graph_html
+
+        css = page_style(graph_html('token', mobile=True, host_chrome='filter'))
+        selectors, plain = next((s, d) for s, d in rules(css) if 'aside .heading [data-close]' in s and 'border-color' in d)
+        self.assertEqual(plain['border-color'], 'transparent')
+        for target in ('#listItems button', '#prev', '#next'):
+            self.assertIn(target, selectors)
+        # Settings commands (Refresh library, Reset settings) commit something and keep the default outline.
+        default = next(d for s, d in rules(css) if s == ['button'] and 'border' in d)
+        self.assertTrue(default['border'].startswith('1px solid'))
 
     def test_graph_view_controls_float_at_the_bottom_centre(self):
         from features.notes_library.graph import graph_html

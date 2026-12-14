@@ -21,6 +21,10 @@ details{border-top:1px solid var(--line);padding:8px 2px}summary{cursor:pointer;
 label{display:flex;align-items:center;justify-content:space-between;min-height:38px;gap:6px}label input[type=range]{max-width:48%}label.col{align-items:stretch;flex-direction:column;gap:4px}
 #groups .row{margin:5px 0}#groups input[type=search]{width:0;flex:1}input[type=color]{width:40px;padding:2px;height:38px}
 #listItems,.neighborList{display:grid;gap:3px}#listItems button,.neighborList button{text-align:left;overflow-wrap:anywhere}#nodeList input{width:100%;margin-bottom:6px}
+/* Panel chrome is plain: Done is accent text, node rows are list rows, the pager is two words. Settings commands keep their outline. */
+aside .heading [data-close],#listItems button,.neighborList button,#prev,#next{border-color:transparent;background:transparent}
+aside .heading [data-close]{color:var(--accent);font-weight:600}
+aside .heading [data-close]:hover,#listItems button:hover,.neighborList button:hover,#prev:hover:not(:disabled),#next:hover:not(:disabled){background:var(--wash)}
 #notice:empty{display:none}#notice{padding:4px 8px;background:var(--wash);overflow-wrap:anywhere}
 [hidden]{display:none!important}@media(max-width:510px){header h1{flex:1}header input{order:4;flex-basis:100%}button{min-height:44px}aside{width:min(355px,100%)}}
 html{--edge-top:env(safe-area-inset-top,0px);--edge-bottom:env(safe-area-inset-bottom,0px);--edge-left:env(safe-area-inset-left,0px);--edge-right:env(safe-area-inset-right,0px)}

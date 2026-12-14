@@ -138,6 +138,8 @@ class NotesLibraryWindow(LibraryPanels, DocumentPresentation, qt.QMainWindow):
         self.new_note_button.clicked.connect(self.new_note)
         self.new_folder_button.clicked.connect(lambda: self.new_entry(folder=True))
         for button in (self.new_note_button, self.new_folder_button, self.collapse_button):
+            # Pane toolbar commands are plain icons, like Back and Forward (editor-controls.md).
+            button.setAutoRaise(True)
             note_controls.addWidget(button)
         note_controls.addStretch()
         # Remote libraries browse without editing; folder and graph views stay.

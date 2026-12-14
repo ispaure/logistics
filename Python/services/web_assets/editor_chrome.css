@@ -11,3 +11,9 @@
 .ec-float{border:1px solid var(--control_border,var(--border,#8886));border-radius:10px;background:var(--surface,Canvas);box-shadow:0 2px 10px #0002}
 /* The view pill floats over the document at the bottom centre, clear of side rails and the Home indicator. */
 .ec-view{position:absolute;left:calc(50% + (var(--edge-left,0px) - var(--edge-right,0px)) / 2);bottom:max(8px,calc(var(--edge-bottom,40px) / 4));transform:translateX(-50%);z-index:2;display:flex;align-items:center;gap:2px;padding:3px;white-space:nowrap}
+/* Commands in a docked row are plain words or glyphs that are buttons: no tile or outline, a tint on hover,
+   and the selection fill only while a toggle is on. A command that commits something keeps its outline (ec-commit).
+   Direct children only, so groups and popups inside a row keep their own rules. */
+.ec-row>button:not(.ec-commit),.ec-row>details>summary{background:transparent;border-color:transparent}
+.ec-row>button:not(.ec-commit):hover:not(:disabled),.ec-row>details>summary:hover,.ec-row>details[open]>summary{background:var(--hover,#8882)}
+.ec-row>button[aria-pressed=true]{background:var(--notes_selection,var(--hover,#8882));color:var(--accent,inherit)}

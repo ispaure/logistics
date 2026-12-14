@@ -712,6 +712,7 @@
     const header = document.querySelector('header');
     const open = !header.classList.contains('searching');
     header.classList.toggle('searching', open);
+    el('find').setAttribute('aria-pressed', String(open));
     if (open) el('search').focus();
     else { el('search').value = ''; render(); }
   };

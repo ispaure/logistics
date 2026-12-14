@@ -24,6 +24,7 @@ def install_graph_button(owner):
     button.setAccessibleName("Open library graph")
     button.setToolTip("Open library graph")
     button.setFocusPolicy(qt.Qt.FocusPolicy.StrongFocus)
+    button.setAutoRaise(True)
     button.clicked.connect(lambda: open_graph(owner))
     layout = owner.note_controls.layout()
     layout.insertWidget(layout.indexOf(owner.collapse_button) + 1, button)

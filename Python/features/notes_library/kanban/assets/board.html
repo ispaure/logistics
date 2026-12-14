@@ -14,7 +14,7 @@ header{display:flex;align-items:center;gap:.45em;padding:.5em .7em;flex-wrap:wra
 #title{font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:40vw}
 #count{color:var(--muted);font-variant-numeric:tabular-nums;margin-right:auto;white-space:nowrap}
 #search{width:13em;padding:.38em .6em}
-#menu{position:relative}#menu summary{list-style:none;cursor:pointer;border:1px solid var(--border);border-radius:6px;padding:.38em .7em}
+#menu{position:relative}#menu summary{list-style:none;cursor:pointer;border:1px solid transparent;border-radius:6px;padding:.38em .7em}
 #menu summary::-webkit-details-marker{display:none}
 .popup{position:absolute;z-index:20;right:0;top:calc(100% + 4px);padding:.3em;background:var(--surface);border:1px solid var(--border);border-radius:8px;min-width:12em;box-shadow:0 6px 20px #0003}
 .popup button{display:block;width:100%;border:0;text-align:left;background:transparent;border-radius:5px}
@@ -89,7 +89,7 @@ button.danger{color:var(--destructive)}
 <body>
 <header class="ec-row"><span id="title"></span><span id="count" aria-live="polite"></span>
 <input id="search" type="search" placeholder="Filter cards" aria-label="Filter cards">
-<button id="undo" hidden>Undo</button><button id="find" class="narrow" aria-label="Filter cards">Filter</button>
+<button id="undo" hidden>Undo</button><button id="find" class="narrow" aria-label="Filter cards" aria-pressed="false">Filter</button>
 <button id="addLane" class="wide" hidden>Add list</button>
 <details id="menu"><summary aria-label="Board menu">⋯</summary><div class="popup" id="tools"></div></details></header>
 <div id="status" role="status">Loading board…</div>
