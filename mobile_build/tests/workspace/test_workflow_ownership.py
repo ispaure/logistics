@@ -129,7 +129,7 @@ class WorkflowOwnershipTests(unittest.TestCase):
         app = self.app
         client = SimpleNamespace(vault=None, generation=0, cancel=lambda: None)
         vault = SimpleNamespace(root=Path(self.directory.name) / 'packages')
-        with patch('features.rclone.mobile.credential_vault.ProtectedVault.for_app', return_value=vault) as factory, patch(
+        with patch('services.protected_vault.ProtectedVault.for_app', return_value=vault) as factory, patch(
                 'features.rclone.mobile.cloud_ui.CloudClient', return_value=client) as engine:
             app.show_cloud(present=False)
             factory.assert_called_once_with(app)

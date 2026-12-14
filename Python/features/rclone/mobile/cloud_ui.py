@@ -54,7 +54,7 @@ class CloudUI(LocalCryptUI):
         self._cloud_setup_error = ''
         if self.cloud_client is None:
             try:
-                from features.rclone.mobile.credential_vault import ProtectedVault
+                from services.protected_vault import ProtectedVault
                 self.cloud_client = CloudClient(vault=ProtectedVault.for_app(self.app))
                 self.cloud_client.directory_index_root = self.app.private_root / 'Cache' / 'LocalCryptNames'
             except Exception:

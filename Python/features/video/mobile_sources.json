@@ -39,6 +39,7 @@
     "mobile/ios/InlineSubtitles.m",
     "mobile/ios/AudioSwitch.m",
     "mobile/android/io/github/ispaure/logistics/video/PausePresentation.java",
-    "sidecars.py"
+    "sidecars.py",
+    "progress.py"
   ]
 }

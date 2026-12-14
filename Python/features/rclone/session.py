@@ -34,6 +34,15 @@ launch = registry.launch
 credentials = registry.credentials
 
 
+def _provide_connection_credentials():
+    from services.connection_credentials import provide
+    # Look the name up per call so patches of this module's ``credentials`` apply.
+    provide(lambda context: credentials(context))
+
+
+_provide_connection_credentials()
+
+
 def package_path(config_path):
     package = registry.package_path(config_path)
     if package is not None:

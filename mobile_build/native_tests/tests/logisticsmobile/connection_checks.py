@@ -65,7 +65,7 @@ async def exercise_connections(app, fixtures, background_comic, passed):
     assert not list(app.cloud_remote.items)
     assert not app.downloads.items()
     passed.append('native_rclone_files')
-    from features.rclone.mobile.credential_vault import ProtectedVault
+    from services.protected_vault import ProtectedVault
     vault = ProtectedVault.for_app(app)
     app.cloud_client.vault = vault
     app.cloud_remember.value = True

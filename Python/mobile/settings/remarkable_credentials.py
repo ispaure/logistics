@@ -29,7 +29,7 @@ class TabletCredentialStore:
 
     @classmethod
     def for_app(cls, app):
-        from features.rclone.mobile.credential_vault import ProtectedVault
+        from services.protected_vault import ProtectedVault
         return cls(ProtectedVault.for_app(app, kind='tablets'))
 
     def _key(self, *, create):

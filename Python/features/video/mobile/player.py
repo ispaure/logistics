@@ -17,7 +17,7 @@ from threading import Event
 from typing import TYPE_CHECKING
 
 from features.video.playback import VideoContent, SubtitleContent
-from services.documents.video_progress import VideoProgress
+from features.video.progress import VideoProgress
 from features.video.transport import VideoTransport
 from commonUtils.runtime.operations import drain_worker
 from services.access_policy import display_allowed

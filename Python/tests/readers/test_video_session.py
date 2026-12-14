@@ -28,7 +28,7 @@ from features.video.session import (
     PlaybackSettings,
     parse_time,
 )
-from services.documents.video_state import DesktopCipher, RemoteProgress
+from services.documents.video_state import DesktopCipher, MobileCipher, RemoteProgress, desktop_key
 from features.video.buffering import BufferingPolicy, MemoryRanges
 
 
@@ -96,6 +96,64 @@ class VideoSessionTests(unittest.TestCase):
             Path(store.path).write_text("invalid")
             self.assertEqual(store.load(), PlaybackSettings())
             self.assertEqual(PlaybackSettings.from_dict({}).subtitle_brightness, "default")
+
+    def test_desktop_resume_key_and_progress_file_are_unchanged(self):
+        from features.rclone import session
+
+        values = {"type": "sftp", "host": "example.invalid", "user": "synthetic"}
+        context = Path("/fixture/import.session")
+        content = SimpleNamespace(
+            provider=SimpleNamespace(context=context, remote="Secret", identity="account"),
+            path="Movies/title.mkv",
+            source=SimpleNamespace(expected={"size": 123}),
+        )
+        # rclone answers through the connection-credentials hook it provides.
+        with patch.object(session, "credentials", lambda path: values if path == context else None):
+            self.assertEqual(
+                desktop_key(content).hex(),
+                "0a887f6fb24e1f14f84343278a8cb22b6d9d1fc1ece1dd03763e1a8ce92f8994",
+            )
+            progress = RemoteProgress(content, Path("/fixture/root"), DesktopCipher(content))
+        self.assertEqual(
+            progress.path,
+            Path("/fixture/root/Remote/646a2aa6b3f7874f4e9ccb206679856e59e4fc486825de2bdfbe36472abcd0e8.bin"),
+        )
+        with patch.object(session, "credentials", lambda path: None), self.assertRaises(ValueError):
+            desktop_key(content)
+
+    def test_mobile_video_key_vault_location_and_names_are_unchanged(self):
+        from commonUtils.runtime.platform import OS
+
+        with TemporaryDirectory() as directory:
+            root = Path(directory).resolve()
+            native = SimpleNamespace(getNoBackupFilesDir=lambda: SimpleNamespace(getAbsolutePath=lambda: str(root)))
+            app = SimpleNamespace(_impl=SimpleNamespace(native=native), private_root=root / "private")
+            url = SimpleNamespace(setResourceValue=lambda *args, **kwargs: True)
+            objc = SimpleNamespace(ObjCClass=lambda name: SimpleNamespace(fileURLWithPath=lambda path: url))
+            locked = SimpleNamespace(unlock=lambda create: None)
+            with (
+                patch("commonUtils.runtime.platform.get_os", return_value=OS.ANDROID),
+                patch("commonUtils.runtime.protected_keys.AndroidKeys", return_value="android-keys") as keys,
+                patch("services.protected_vault.ProtectedVault", return_value=locked) as vault,
+                self.assertRaises(ValueError),
+            ):
+                MobileCipher(app).transform(b"", "identity", decode=True)
+            keys.assert_called_once_with(alias_prefix="Logistics.video.", aad_prefix="Logistics video v1:")
+            vault.assert_called_once_with(root / "LogisticsVideoState", "android-keys", "android")
+            with (
+                patch("commonUtils.runtime.platform.get_os", return_value=OS.IOS),
+                patch.dict("sys.modules", {"rubicon.objc": objc}),
+                patch("commonUtils.runtime.protected_keys.IOSKeys", return_value="ios-keys") as keys,
+                patch("services.protected_vault.ProtectedVault", return_value=locked) as vault,
+                self.assertRaises(ValueError),
+            ):
+                MobileCipher(app).transform(b"", "identity", decode=True)
+            keys.assert_called_once_with(
+                service="io.github.ispaure.logisticsmobile.video",
+                label="Logistics — video progress",
+                label_prefix="Logistics — ",
+            )
+            vault.assert_called_once_with(root / "private" / "VideoState", "ios-keys", "ios")
 
     def test_encrypted_progress_authentication_revision_and_revocation(self):
         with (

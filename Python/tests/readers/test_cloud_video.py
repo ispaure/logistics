@@ -21,7 +21,7 @@ from unittest.mock import patch
 from urllib.parse import urlsplit
 
 from features.video.playback import VideoContent
-from services.documents.video_progress import VideoProgress
+from features.video.progress import VideoProgress
 from features.video.transport import VideoTransport
 
 

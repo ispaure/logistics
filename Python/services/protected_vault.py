@@ -1,7 +1,9 @@
 """Device-protected encryption keys; only wrapped keys/metadata live in files.
 
-Native calls are made on a worker thread by CloudUI. There is no plaintext or
-password fallback when a protected key is inaccessible.
+Shared by rclone's saved credentials and credential packages, reMarkable
+tablet passwords and encrypted video progress, each in its own namespace.
+Callers make native calls on a worker thread (rclone's CloudUI does). There is
+no plaintext or password fallback when a protected key is inaccessible.
 """
 
 # AUTHORSHIP INFORMATION

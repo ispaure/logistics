@@ -92,8 +92,8 @@ assert not any(name.startswith(('PySide', 'toga', 'mobile', 'config')) for name 
 
     def test_feature_adapter_dependencies_are_checked_before_building(self):
         feature_modules = tuple(name for name in mobile_tools.DOCUMENT_MODULES
-                                if name.startswith('features/rclone/') and not name.endswith('/credential_vault.py'))
-        with self.assertRaisesRegex(ValueError, 'imports unstaged features.rclone.mobile.credential_vault'):
+                                if name.startswith('features/rclone/') and name != 'features/rclone/mobile/controller.py')
+        with self.assertRaisesRegex(ValueError, 'imports unstaged features.rclone.mobile.controller'):
             mobile_tools.validate_app_modules(REPO / 'Python/mobile', feature_modules=feature_modules)
 
     def test_app_imports_are_all_in_the_packaged_payload(self):
@@ -240,7 +240,7 @@ if typing.TYPE_CHECKING:
             self.assertTrue((payload / 'mobile/platform/android/java/io/github/ispaure/logisticsmobile/SnowSignals.java').is_file())
             self.assertEqual(manifest['features'], ['text', 'markdown', 'epub', 'comics', 'lm', 'rclone', 'notebooks', 'video'])
             self.assertTrue((payload / 'features/video/mobile/ios/VideoPlayer.m').is_file())
-            self.assertTrue((payload / 'services/documents/video_progress.py').is_file())
+            self.assertTrue((payload / 'features/video/progress.py').is_file())
             self.assertTrue((payload / 'features/notebooks/mobile/android/io/github/ispaure/logistics/notebooks/BooxRefresh.java').is_file())
             self.assertTrue((payload / 'services/license_inventory.py').is_file())
             self.assertFalse((payload / 'services/licenses/qt-source-notices.json').exists())

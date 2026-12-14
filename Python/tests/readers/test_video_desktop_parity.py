@@ -90,7 +90,7 @@ class DesktopVideoParityTests(QtTestCase):
         from features.video.desktop.backend import AUDIO_ONLY_MESSAGE, SEEK_ERROR
         from features.video.desktop.player import VideoWindow
         from logistics_build.build_retention import scratch
-        from services.documents.video_progress import VideoProgress
+        from features.video.progress import VideoProgress
         from tests.readers.decoder_fixtures import headless_vlc_playback
 
         if not shutil.which('ffmpeg'):

@@ -32,7 +32,7 @@ class RemoteNativeBridgeTests(unittest.TestCase):
         from features.rclone.mobile.credential_loading import NativeCredentialLoad
         from features.rclone.mobile.credential_retention import NativeCredentialRetention, NativeCredentialForget
         from features.rclone.mobile.credential_packages import CredentialPackages
-        from features.rclone.mobile.credential_vault import ProtectedVault
+        from services.protected_vault import ProtectedVault
         from features.rclone.mobile.service import native_service
 
         class Keys:

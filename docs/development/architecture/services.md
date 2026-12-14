@@ -6,6 +6,8 @@ without Qt, Toga or the mobile application.
 | Change | Owner |
 | --- | --- |
 | Permission, protection and resume | `{access_policy,protection,session_auth}.py`; [privacy](access-privacy.md) |
+| Device-protected keys on mobile | `protected_vault.py` (`ProtectedVault`: rclone credentials and packages, tablet passwords, video progress) |
+| Connection credentials without rclone | `connection_credentials.py`; rclone's `session.py` provides the lookup |
 | Provider I/O and previews | `documents/`; [document sessions](document-storage.md). Desktop editor hand-offs are in the [UI toolkit](ui-toolkit.md) (`ui_toolkit/qt/documents/opening/`) |
 | Source discovery, exclusions, destructive checks | `folders/` (`managed_folders.py` holds the local, remote and logical `FolderEntry` types; `entries.py` discovers and merges them); the desktop shell owns process-shared indexing (`desktop/shell/folder_indexing.py`) and its source pages (`desktop/pages/workspaces/{sources,source_categories}.py`) |
 | Appearance, provisioning or Help | `appearance_palette.py`, `software.py`, `updates.py`; desktop Help guides are `desktop/shell/help_guides.py` |
@@ -18,6 +20,13 @@ installed by `mobile/__init__.py`, so they exist whenever the mobile package
 is loaded. Two older direct imports remain: `location_cache/sealing.py`
 (saved connections) and `documents/history_controls.py` (workspace limits and
 imported book libraries).
+
+Desktop connection credentials follow the same idea without the mobile shell.
+rclone owns them; `connection_credentials.credentials(context)` answers with
+the unlocked settings for a credential context, through the lookup that
+`features/rclone/session.py` provides when it loads. Video resume keys derive
+from those settings, so the video resume code never imports rclone. No provider means no
+credentials are loaded.
 
 `MobilePresentation` injects icons, font binding, previews, favourites and fold
 geometry through portable callable protocols. `workflow_host` supplies explicit

@@ -25,7 +25,7 @@ from unittest.mock import patch
 
 from commonUtils.runtime.resources.local import LocalFiles
 from features.video.playback import VideoContent, session_only
-from services.documents.video_progress import VideoProgress
+from features.video.progress import VideoProgress
 from features.video.subtitles import Subtitles
 from features.video.transport import VideoTransport, byte_range
 

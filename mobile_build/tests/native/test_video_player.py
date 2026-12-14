@@ -1055,7 +1055,7 @@ class VideoMobileLifetimeTests(unittest.IsolatedAsyncioTestCase):
         from commonUtils.runtime.resources.local import LocalFiles
         from features.video.playback import VideoContent
         from services.documents.completion import video_percent
-        from services.documents.video_progress import VideoProgress
+        from features.video.progress import VideoProgress
 
         root = Path(self.enterContext(TemporaryDirectory()))
         path = root / 'Episode.mkv'
@@ -1085,7 +1085,7 @@ class VideoMobileLifetimeTests(unittest.IsolatedAsyncioTestCase):
         from commonUtils.runtime.resources.local import LocalFiles
         from features.video.mobile.controls import PlaybackControls
         from features.video.playback import VideoContent
-        from services.documents.video_progress import VideoProgress
+        from features.video.progress import VideoProgress
 
         owner = self.player(restricted=False)
         root = Path(self.enterContext(TemporaryDirectory()))
@@ -1121,7 +1121,7 @@ class VideoMobileLifetimeTests(unittest.IsolatedAsyncioTestCase):
         from cryptography.hazmat.primitives.ciphers.aead import AESGCM
         from os import urandom
         from features.video.mobile.controls import PlaybackControls
-        from services.documents.video_progress import VideoProgress
+        from features.video.progress import VideoProgress
 
         class Client:
             generation = 1
@@ -1330,7 +1330,7 @@ class CloudVideoDispatchTests(unittest.IsolatedAsyncioTestCase):
             owner.prepare()
 
     async def test_session_remote_resume_does_not_perform_network_metadata_on_controls(self):
-        from services.documents.video_progress import VideoProgress
+        from features.video.progress import VideoProgress
         content = SimpleNamespace(provider=SimpleNamespace(remote_storage=True, identity='test'),
             path='movie.mkv', source=SimpleNamespace(expected=(1,)),
             check_access=Mock(), check=Mock(side_effect=AssertionError('Network stat on control thread')))

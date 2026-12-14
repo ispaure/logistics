@@ -408,9 +408,15 @@ in `test_video_open.py` exercise the window, transport and decoder together.
 
 ## Playback tool ownership
 
-`session.py` validates times and preferences. `services/documents/video_settings.py`
-and `video_progress.py` persist settings/position. `video_migration.py` reads
-legacy state and `video_state.py` binds encryption and credential lifetimes.
+`session.py` validates times and preferences. `progress.py` (`VideoProgress`)
+adapts position and per-title settings to the shared document checkpoint. The
+host keeps the file and key edges in `services/documents/`: `video_settings.py`
+persists playback defaults, `video_migration.py` reads legacy state and
+`video_state.py` binds encryption and credential lifetimes (desktop keys come
+from `services/connection_credentials.py`, mobile keys from
+`services/protected_vault.py`). These stay outside the feature because the
+document-storage rules forbid their raw app-state I/O inside a document
+package.
 LocalCrypt writes through the encrypted provider. Session-only state uses the
 credential ZIP password. Remote durable state requires its authenticated scope.
 Identity and revision distinguish a moved movie from a replaced one.

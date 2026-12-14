@@ -18,7 +18,7 @@ from commonUtils.ui import pyside as qt
 from PySide6.QtMultimedia import QMediaPlayer, QMediaMetaData
 
 from features.video.playback import VideoContent, VIDEO_EXTENSIONS, SubtitleContent
-from services.documents.video_progress import VideoProgress
+from features.video.progress import VideoProgress
 from features.video.transport import VideoTransport
 
 

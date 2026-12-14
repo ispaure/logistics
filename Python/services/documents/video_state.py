@@ -18,13 +18,12 @@ from threading import RLock
 
 
 def desktop_key(content):
-    from features.rclone import desktop_session
-    session = desktop_session()
+    from services.connection_credentials import credentials
     from services.documents.storage import document_sources
 
     for source in document_sources(content.provider):
         context = getattr(source, "context", None)
-        values = session.credentials(context) if context is not None else None
+        values = credentials(context) if context is not None else None
         if values:
             return sha256(
                 b"Logistics video resume v1\0"
@@ -63,7 +62,7 @@ class MobileCipher:
 
     def _transform(self, data, identity, decode=False):
         if self.vault is None:
-            from features.rclone.mobile.credential_vault import ProtectedVault
+            from services.protected_vault import ProtectedVault
             from commonUtils.runtime.protected_keys import AndroidKeys, IOSKeys
             from commonUtils.runtime.platform import get_os, OS
 
@@ -165,7 +164,7 @@ class RemoteProgress:
             except (KeyError, TypeError, ValueError):
                 pass
             value = record.get("position", 0)
-            from .video_progress import VideoProgress
+            from features.video.progress import VideoProgress
             self.duration = VideoProgress.valid_duration(record.get("duration", 0))
             return value if type(value) is int and 0 <= value <= 10**10 else 0
         except (OSError, ValueError, TypeError, KeyError):

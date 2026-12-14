@@ -55,7 +55,7 @@ class VideoProgress:
             self.content.check()
 
     def _open(self):
-        from .progress import open_progress
+        from services.documents.progress import open_progress
 
         content = self.content
         self.state = open_progress(
@@ -71,7 +71,7 @@ class VideoProgress:
             if self.state is None:
                 self._open()
             record = self.state.load()
-            from .video_migration import legacy_protected_path_record, legacy_record
+            from services.documents.video_migration import legacy_protected_path_record, legacy_record
 
             try:
                 previous = {}
@@ -104,7 +104,7 @@ class VideoProgress:
         self.setting_overrides = asdict(value) if value is not None else {}
 
     def restore_settings(self, record):
-        from .video_settings import SettingsStore
+        from services.documents.video_settings import SettingsStore
 
         defaults = asdict(SettingsStore(self.root).load())
         try:

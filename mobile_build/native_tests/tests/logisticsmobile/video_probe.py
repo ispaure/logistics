@@ -339,7 +339,7 @@ async def exercise(app):
             resume = 15000 if decode_only else 0
             if resume:
                 from features.video.playback import VideoContent
-                from services.documents.video_progress import VideoProgress
+                from features.video.progress import VideoProgress
                 content = VideoContent(LocalFiles(root), path.name)
                 try:
                     progress = VideoProgress(content, app.private_root / 'Video', app=app)

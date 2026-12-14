@@ -335,7 +335,7 @@ class CredentialWorkflow:
         if (for_forget or not hasattr(cloud, 'credential_packages')
                 or cloud.credential_packages.client is not cloud.cloud_client):
             from features.rclone.mobile.credential_packages import CredentialPackages
-            from features.rclone.mobile.credential_vault import ProtectedVault
+            from services.protected_vault import ProtectedVault
             cloud.credential_packages = CredentialPackages(ProtectedVault.for_app(cloud.app, packages=True), cloud.cloud_client,
                 document_cache_root=cloud.app.credential_document_lists.root, load=not for_forget)
         return cloud.credential_packages

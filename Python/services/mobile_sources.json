@@ -56,7 +56,6 @@
     "documents/storage.py",
     "documents/synced_shares.py",
     "documents/video_migration.py",
-    "documents/video_progress.py",
     "documents/video_settings.py",
     "documents/video_state.py",
     "documents/zip_passwords.py",
@@ -91,6 +90,8 @@
     "web_assets/editor_chrome.css",
     "web_assets/live_markdown.js",
     "web_assets/smooth_zoom.js",
-    "audio_output.py"
+    "audio_output.py",
+    "protected_vault.py",
+    "connection_credentials.py"
   ]
 }
