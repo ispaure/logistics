@@ -402,6 +402,26 @@ def can_pair_document(app, session):
             and adaptive.session_view(session.id) is not None)
 
 
+class GroupedNativeMenu(NativeMenu):
+    """A menu whose caller chose its sections; dividers fall between them."""
+    def __init__(self, button, actions, *, sizes, **kwargs):
+        self.sizes = tuple(sizes)
+        super().__init__(button, actions, **kwargs)
+
+    def popup_groups(self):
+        groups, offset = [], 0
+        for size in self.sizes:
+            groups.append(list(self.actions[offset:offset + size]))
+            offset += size
+        return [group for group in groups if group]
+
+
+def grouped_actions(groups):
+    """Flatten ``groups`` of ``(label, callback)`` into actions and section sizes."""
+    groups = [list(group) for group in groups if group]
+    return [action for group in groups for action in group], [len(group) for group in groups]
+
+
 class DocumentNativeMenu(NativeMenu):
     """Present document command groups as native separators on each platform."""
     def popup_groups(self):
@@ -414,8 +434,12 @@ def refresh_document_menus(app):
 
 
 class ActionMenu:
-    def __init__(self, button, owner, actions, *, document=True):
+    def __init__(self, button, owner, actions, *, document=True, groups=None):
         self.button, self.owner = button, weakref.ref(owner)
+        # ``groups`` (lists of actions) replaces ``actions`` and sets the menu's own sections.
+        self.sizes = None
+        if groups is not None:
+            actions, self.sizes = grouped_actions(groups)
         self.raw_actions, self.document = list(actions), document
         self.menu = None
         self.disposed = False
@@ -469,6 +493,10 @@ class ActionMenu:
             self.menu.dispose()
         self.actions = actions
         self._favourite_session = favourite_session
+        if self.sizes is not None and not self.document:
+            self.menu = GroupedNativeMenu(self.button, actions, sizes=self.sizes, invoke=self.invoke,
+                                          context=self.native_context, fallback=self.show_fallback)
+            return
         menu_type = DocumentNativeMenu if self.document else NativeMenu
         self.menu = menu_type(self.button, actions, invoke=self.invoke,
                               context=self.native_context, fallback=self.show_fallback)
@@ -518,10 +546,10 @@ class FeatureOwner:
 
 class FeatureCommands(ActionMenu):
     """Feature-owned native commands without editor rebinding."""
-    def __init__(self, button, app, actions, fallback, *, document=False):
+    def __init__(self, button, app, actions, fallback, *, document=False, groups=None):
         self.feature_owner = FeatureOwner(app)
         self.fallback = fallback
-        super().__init__(button, self.feature_owner, actions, document=document)
+        super().__init__(button, self.feature_owner, actions, document=document, groups=groups)
 
     def invoke(self, callback):
         app = self.feature_owner.app

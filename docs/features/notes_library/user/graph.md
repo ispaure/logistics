@@ -7,8 +7,7 @@
    The graph is a page in your note history, like any document. Its header
    shows **Library Graph** with the usual **Back** and **Forward** buttons.
    On desktop, the graph filter, **Nodes** and **Settings** sit on the
-   right. On mobile, **Nodes** and **Settings** are in the header and the
-   filter is at the top of the graph.
+   right. On mobile, **Nodes** and **Settings** sit at the end of **Filter graph**.
 2. Drag empty space, drag with the right or middle mouse button, or scroll
    with two fingers on a trackpad to pan. Pinch, turn a mouse wheel or use
    **+** and **−** to zoom. Choose **Fit** to see all visible nodes. Labels
@@ -17,7 +16,8 @@
    to those follow loosely, and the rest of its cluster drifts along. The
    cluster stays where you leave it. On a touch screen, hold a node still for half a second, then
    drag it. A quick swipe still pans.
-4. Select a node to highlight its connections, then choose **Open file**.
+4. Select a node to highlight its connections, then choose **Open file** beside
+   the filename at the bottom of the graph.
    The file opens in place of the graph, and **Back** returns to the graph.
 
 With keyboard focus on the graph, use the arrow keys to pan, hold **Shift**

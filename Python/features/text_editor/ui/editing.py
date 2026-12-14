@@ -17,11 +17,15 @@ from commonUtils.ui.code_editor.search import SearchPanel
 
 class EditingCommands:
     def _build_editing(self, layout):
+        from services.documents.keymap import qt_keys
+        from services.documents.ui.commands import key_sequences
+
         self._build_editor_search(layout)
         self._build_editor_line_commands()
         self._build_editor_structure_commands()
         self._build_editor_preferences()
-        self.escape = qt.QShortcut(qt.QKeySequence("Escape"), self)
+        self.escape = qt.QShortcut(self)
+        self.escape.setKeys(key_sequences(qt_keys('features.text_editor', 'escape')))
         for key in ('font', 'zoom_in', 'zoom_out', 'wrap', 'numbers', 'whitespace', 'auto_indent', 'auto_pairs'):
             self.actions[key].setVisible(False)
             self.actions[key].setShortcut(qt.QKeySequence())
@@ -39,73 +43,64 @@ class EditingCommands:
         self.search.idle.connect(self.idle)
         self.search.idle.connect(self._search_idle)
         menu = "Search"
-        for key, label, callback, shortcut in [
+        for key, label, callback in [
             (
                 "find",
                 "Find…",
                 lambda: self.search.open(),
-                qt.QKeySequence.StandardKey.Find,
             ),
-            ("replace", "Replace…", lambda: self.search.open(True), "Ctrl+H"),
-            ("find_next", "Find Next", self.search.find, "F3"),
+            ("replace", "Replace…", lambda: self.search.open(True)),
+            ("find_next", "Find Next", self.search.find),
             (
                 "find_previous",
                 "Find Previous",
                 lambda: self.search.find(-1),
-                "Shift+F3",
             ),
-            ("goto", "Go to Line / Column…", self.go_to, "Ctrl+G"),
+            ("goto", "Go to Line / Column…", self.go_to),
         ]:
-            self.action(menu, key, label, callback, shortcut)
+            self.action(menu, key, label, callback)
 
     def _build_editor_line_commands(self):
         """Build line, selection and multi-cursor editing commands."""
-        for key, label, callback, shortcut in [
+        for key, label, callback in [
             (
                 "duplicate",
                 "Duplicate Line / Selection",
                 lambda: self.edit("duplicate"),
-                "Ctrl+D",
             ),
             (
                 "delete_line",
                 "Delete Line",
                 lambda: self.edit("delete_line"),
-                "Ctrl+Shift+K",
             ),
             (
                 "move_up",
                 "Move Lines Up",
                 lambda: self.current.editor.move_lines(-1) if self.current else None,
-                "Alt+Up",
             ),
             (
                 "move_down",
                 "Move Lines Down",
                 lambda: self.current.editor.move_lines(1) if self.current else None,
-                "Alt+Down",
             ),
             (
                 "comment",
                 "Toggle Line Comment",
                 lambda: self.edit("toggle_comment"),
-                "Ctrl+/",
             ),
             (
                 "indent",
                 "Indent",
                 lambda: self.current.editor.indent() if self.current else None,
-                None,
             ),
             (
                 "unindent",
                 "Unindent",
                 lambda: self.current.editor.indent(True) if self.current else None,
-                None,
             ),
         ]:
-            self.action(self._edit_menu, key, label, callback, shortcut)
-        self.action(self._edit_menu, "next_occurrence", "Add Next Occurrence", lambda: self.edit("add_next_occurrence"), "Ctrl+Alt+D")
+            self.action(self._edit_menu, key, label, callback)
+        self.action(self._edit_menu, "next_occurrence", "Add Next Occurrence", lambda: self.edit("add_next_occurrence"))
         self.action(self._edit_menu, "rectangle", "Rectangular Selection from Selection", lambda: self.edit("rectangular_selection"))
         self.action(self._edit_menu, "clear_cursors", "Clear Extra Cursors", lambda: self.edit("clear_extra_cursors"))
 
@@ -172,21 +167,18 @@ class EditingCommands:
             "zoom_in",
             "Increase Font Size",
             lambda: self.zoom(1),
-            qt.QKeySequence.StandardKey.ZoomIn,
         )
         self.action(
             self._view_menu,
             "zoom_out",
             "Decrease Font Size",
             lambda: self.zoom(-1),
-            qt.QKeySequence.StandardKey.ZoomOut,
         )
         self.action(
             self._view_menu,
             "zoom_reset",
             "Reset Font Size",
             lambda: self.zoom(0),
-            "Ctrl+0",
         )
 
     def _status_button(self, name, callback):

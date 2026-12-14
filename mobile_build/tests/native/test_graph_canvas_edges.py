@@ -46,7 +46,7 @@ class GraphCanvasEdgeTests(unittest.TestCase):
                     safeAreaInsets=NS(bottom=home))
         rails = []
         with patch('mobile.reading.reader_edges.layout_notebook_rail',
-                   lambda w, c, l, r: rails.append((l, r))), \
+                   lambda w, c, l, r, *, material_weight: rails.append((l, r, material_weight))), \
                 patch('mobile.reading.reader_edges.clear_notebook_rail', lambda w: rails.append('clear')), \
                 patch('mobile.ios_content_background.reduce_transparency', lambda: opaque):
             reader_edges.graph_canvas_edges(view, container, edge, window)
@@ -56,7 +56,7 @@ class GraphCanvasEdgeTests(unittest.TestCase):
     def test_left_rail_side_extends_with_native_blur(self):
         web, view, rails = self.layout(edge=1, x=84)
         self.assertEqual((web.style.margin_left, web.style.margin_right), (-84, 0))
-        self.assertEqual(rails, [(84, 0), (84, 0)], 'Measured from the resting frame each pass')
+        self.assertEqual(rails, [(84, 0, .72), (84, 0, .72)], 'Measured from the resting frame each pass')
         left, right, top, bottom, rail_left, rail_right, opaque = view._graph_viewport_insets
         self.assertEqual((left, right, top), (84, 0, 0))
         self.assertEqual((rail_left, rail_right, opaque), (0, 0, False), 'No second, page-drawn blur')
@@ -65,7 +65,7 @@ class GraphCanvasEdgeTests(unittest.TestCase):
     def test_right_rail_side_extends(self):
         web, _, rails = self.layout(edge=2, x=0, width=916, left=0, right=84)
         self.assertEqual((web.style.margin_left, web.style.margin_right), (0, -84))
-        self.assertEqual(rails[-1], (0, 84))
+        self.assertEqual(rails[-1], (0, 84, .72))
 
     def test_visible_files_pane_keeps_its_place(self):
         web, _, rails = self.layout(edge=1, x=384, width=616)

@@ -52,7 +52,7 @@ def notes_host(app):
     from services.documents.mobile_notebooks import notes_editor
     from services.documents.mobile_storage import NotesDocumentAccess
     from .. import obsidian
-    from ..action_menu import FeatureCommands
+    from ..action_menu import FeatureCommands, file_command_groups
     from ..appearance import accessible_name, batch_surfaces, list_button
     from ..audio_output import for_app
     from ..browser_ui import (
@@ -214,8 +214,9 @@ def notes_host(app):
         destination=lambda: app.native_host.state.destination,
         render=app.adaptive.render,
         speech=lambda *args, **kwargs: MarkdownSpeech(app, *args, **kwargs),
-        commands=lambda button, *args: FeatureCommands(button, app, *args),
+        commands=lambda button, *args, **kwargs: FeatureCommands(button, app, *args, **kwargs),
         file_actions=file_actions,
+        file_sections=file_command_groups,
         list_button=list_button,
         middle_filename=middle_filename,
         entry_icon=entry_icon,

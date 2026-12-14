@@ -54,25 +54,29 @@ def build_controls(page):
 
 
 def _build_reader_menus(page, layout):
+    from functools import partial
+    from services.documents.keymap import qt_keys
+
+    keys = partial(qt_keys, 'features.books')
     bar = page._external_menu_bar
     if bar is None:
         bar = qt.QMenuBar(page)
         bar.setNativeMenuBar(False)  # Embedded tabs must not replace Logistics's menus.
         layout.setMenuBar(bar)
-    page.menus = ReaderCommandMenus(page, bar, open_file=page.choose_book, open_path=page.open_book,
+    page.menus = ReaderCommandMenus(page, bar, keys=keys, open_file=page.choose_book, open_path=page.open_book,
                                     edit_metadata=page.edit_metadata, close=page.close_reader,
                                     fullscreen=page.toggle_fullscreen, find=page.show_find,
                                     open_label='Open EPUB…', suffixes=('.epub',))
     page.fullscreen = ReaderFullscreen(page, page.menus.fullscreen_action)
-    page.sidebar_action = page.menus.action('View', 'Show sidebar', page.toggle_sidebar, 'Ctrl+B', checkable=True)
+    page.sidebar_action = page.menus.action('View', 'Show sidebar', page.toggle_sidebar, keys('sidebar'), checkable=True)
     page.sidebar_action.setChecked(True)
     page.appearance_action = page.menus.action('View', 'Reading appearance…', page.show_appearance)
-    page.previous_action = page.menus.action('Navigate', 'Previous chapter', lambda: page.go_chapter(page._current - 1), 'Alt+Left')
-    page.next_action = page.menus.action('Navigate', 'Next chapter', lambda: page.go_chapter(page._current + 1), 'Alt+Right')
+    page.previous_action = page.menus.action('Navigate', 'Previous chapter', lambda: page.go_chapter(page._current - 1), keys('previous-chapter'))
+    page.next_action = page.menus.action('Navigate', 'Next chapter', lambda: page.go_chapter(page._current + 1), keys('next-chapter'))
     page.previous_page_action = page.menus.action('Navigate', 'Previous page', lambda: page.turn_page(-1))
     page.next_page_action = page.menus.action('Navigate', 'Next page', lambda: page.turn_page(1))
-    page.go_page_action = page.menus.action('Navigate', 'Go to page…', page.go_to_page, 'Ctrl+G')
-    page.add_bookmark_action = page.menus.action('Navigate', 'Add bookmark…', page.add_bookmark, 'Ctrl+D')
+    page.go_page_action = page.menus.action('Navigate', 'Go to page…', page.go_to_page, keys('go-page'))
+    page.add_bookmark_action = page.menus.action('Navigate', 'Add bookmark…', page.add_bookmark, keys('add-bookmark'))
     page.menus.action('Navigate', 'Show bookmarks', page.show_bookmarks)
 
 

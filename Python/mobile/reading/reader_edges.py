@@ -95,7 +95,7 @@ def notebook_canvas_edges(view, container, edge, window):
     return changed
 
 
-def layout_notebook_rail(web, container, left, right):
+def layout_notebook_rail(web, container, left, right, *, material_weight=1):
     from rubicon.objc import ObjCClass, ObjCInstance, CGRect, CGPoint
     from ..screen_privacy import native_value
     native = web._impl.native
@@ -125,7 +125,7 @@ def layout_notebook_rail(web, container, left, right):
     blur.frame = CGRect((x, area.origin.y), (width, area.size.height))
     mask_view.frame = mask.frame = blur.bounds
     colors = ObjCClass('UIColor')
-    mask.colors = [ObjCInstance(colors.blackColor.colorWithAlphaComponent(alpha).CGColor)
+    mask.colors = [ObjCInstance(colors.blackColor.colorWithAlphaComponent(alpha * material_weight).CGColor)
                    for alpha in (0, .12, .5, .88, 1)]
     mask.locations = [0, .2, .45, .7, 1]
     mask.startPoint, mask.endPoint = (CGPoint(1, .5), CGPoint(0, .5)) if left else (CGPoint(0, .5), CGPoint(1, .5))
@@ -171,7 +171,9 @@ def graph_canvas_edges(view, container, edge, window):
     if opaque:
         left = right = 0
     if left or right:
-        layout_notebook_rail(web, container, left, right)
+        # Leave more of the canvas paper and card colors visible under the
+        # system material. A fully opaque mask can make that strip look gray.
+        layout_notebook_rail(web, container, left, right, material_weight=.72)
     else:
         clear_notebook_rail(web)
     changed = (web.style.margin_left, web.style.margin_right) != (-left, -right)

@@ -4,18 +4,19 @@ body{display:flex;flex-direction:column}main{flex:1;min-height:0;margin:0;overfl
 body{font:14px system-ui,sans-serif;color:var(--ink);background:var(--paper)}
 canvas{display:block;touch-action:none;outline-offset:-3px}
 #bar{flex:none;padding-left:var(--edge-left,0px);padding-right:var(--edge-right,0px)}
-#tools{display:flex;align-items:center;gap:2px;padding:1px 6px;overflow:hidden}
+#tools{display:flex;align-items:center;justify-content:center;gap:2px;padding:1px 6px;overflow:hidden}
 /* Icons only; the label is the hover tip. When the row is too narrow the least-used add
    buttons move into the Add (+) menu, so the toolbar stays one line. */
 #tools button>span{display:none}#tools button{padding:5px;min-width:32px;justify-content:center}
 /* The row sits on the paper, so its buttons hover with the palette hover rather than the paper. */
-#tools button:hover:not(:disabled),#tools button:focus-visible{background:var(--hover)}
+@media(hover:hover){#tools button:hover:not(:disabled){background:var(--hover)}}#tools button:focus-visible{background:var(--hover)}
 #tools .group{display:flex;align-items:center;gap:2px;flex:none}#tools .group[hidden]{display:none}#tools .overflowed,#add.compact .divider{display:none}
 /* The toolbar row is flat and the view controls float at the bottom centre (shared editor chrome). */
 #stage{position:relative}
 #zoom{min-width:52px;justify-content:center}
 #viewbar button{flex:none}
-.spacer{flex:1 0 8px}
+/* Tools sit centred; a shown Save keeps the trailing edge and the tools centre in what is left. */
+#tools .spacer{flex:0 0 8px}#tools:has(>#save:not([hidden]))>:first-child{margin-left:auto}#tools>#save{margin-left:auto}
 button svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;flex:none}
 #tools button,#viewbar button{display:inline-flex;align-items:center;gap:5px;flex:none}
 button,input,select,textarea{font:inherit;color:var(--ink)}
@@ -25,6 +26,8 @@ button:disabled{opacity:.34;cursor:default}button:hover:not(:disabled),button:fo
 [hidden]{display:none!important}#notice{position:absolute;left:10px;top:8px;z-index:2;pointer-events:none;color:var(--muted,var(--ink));font-size:12px;max-width:min(60%,420px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 dialog{width:min(430px,calc(100% - 20px));max-height:85%;border:1px solid var(--line);border-radius:10px;padding:16px;background:var(--surface);color:var(--ink)}
 dialog::backdrop{background:#15252555}h2{font-size:17px;margin:0 0 12px}#fields{display:grid;gap:8px}#buttons{display:flex;gap:8px;justify-content:flex-end;margin-top:10px}
+#panel[open]{position:fixed;inset:var(--dialog-center,50%) 0 auto;margin:0 auto;transform:translateY(-50%);display:flex;flex-direction:column;overflow:hidden;max-height:var(--dialog-height,85%)}
+#form{display:flex;flex-direction:column;min-height:0}#form h2,#buttons{flex:none}#fields{min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:2px;scroll-padding:2px}
 label{display:grid;gap:4px;font-size:13px}input,textarea,select{border:1px solid var(--line);background:var(--paper);border-radius:4px;padding:7px;min-width:0;width:100%}
 textarea{min-height:110px;resize:vertical}.items{max-height:44vh;overflow:auto;display:grid}.items button,#fields>button{text-align:left;border-bottom:1px solid var(--grid);white-space:normal;overflow-wrap:anywhere}
 @media(max-width:620px),(pointer:coarse){button{min-height:42px;min-width:40px;padding:5px 8px}dialog{padding:14px}}
@@ -33,7 +36,9 @@ textarea{min-height:110px;resize:vertical}.items{max-height:44vh;overflow:auto;d
    The parent-board trail and notices move below them while they show. */
 #context{position:absolute;left:calc(50% + (var(--edge-left,0px) - var(--edge-right,0px)) / 2);top:8px;transform:translateX(-50%);z-index:2;display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:4px;padding:3px 6px;max-width:calc(100% - 16px);width:max-content;border:1px solid var(--line);border-radius:10px;background:var(--surface);box-shadow:0 2px 10px #0002}
 #inkTools,#inkPresets{display:flex;align-items:center;flex-wrap:wrap;justify-content:center;gap:4px}#context button{display:inline-flex;align-items:center;gap:5px;flex:none}
-#inkTools .ink-mode>span:not(.ink-dot){display:none}#inkPen,#inkPresets button{position:relative}
+#inkTools .ink-mode>span:not(.ink-dot){display:none}
+/* Inline in the tool row (fitTools): one line, keeping the pen colour dot and saved-pen bars. */
+#tools #inkTools{flex:none;flex-wrap:nowrap}#tools #inkPresets{flex-wrap:nowrap}#tools #inkTools button>span:is(.ink-dot,.bar){display:block}#tools #inkTools button{display:inline-flex;align-items:center;flex:none}#inkPen,#inkPresets button{position:relative}
 #inkPen svg,#inkPresets svg{width:20px;height:22px}
 .ink-dot{position:absolute;right:3px;top:3px;width:9px;height:9px;border-radius:50%;border:1px solid var(--line)}
 .swatch{flex:none;width:22px;height:22px;min-width:22px;min-height:22px;max-height:22px;aspect-ratio:1;padding:0!important;border-radius:50%;border:1px solid var(--line)}

@@ -138,7 +138,8 @@ def editor_html(text, bridge, font_size=16, *, image_source=None, stylesheet='',
     from commonUtils.ui.native.markdown_properties import PROPERTIES_CSS, PROPERTIES_SCRIPT, property_dialog_html
     nonce = uuid4().hex
     data = json.dumps(blocks if blocks is not None else editor_blocks(text, image_source=image_source), ensure_ascii=True).replace('<', '\\u003c')
-    script = (_SCRIPT + LIVE_SCRIPT).replace('LIVE_MARKDOWN', live_markdown_script(), 1).replace('location.href = BRIDGE', 'location.href = ' + json.dumps(bridge)).replace('const blocks = DATA;', 'const blocks = ' + data + ';')
+    from services.documents.keymap import web_keys
+    script = (_SCRIPT + web_keys(__package__) + LIVE_SCRIPT).replace('LIVE_MARKDOWN', live_markdown_script(), 1).replace('location.href = BRIDGE', 'location.href = ' + json.dumps(bridge)).replace('const blocks = DATA;', 'const blocks = ' + data + ';')
     script += '\ndocument.documentElement.dataset.editorBridge=' + json.dumps(bridge) + ';'
     # Property edits and link taps reach native code as discrete bridge requests.
     script += ('\nwindow.markdownPropertyEdits = edits => { location.href = ' + json.dumps(bridge)

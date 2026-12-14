@@ -16,6 +16,7 @@ __maintainer__ = "Marc-André Voyer"
 __email__ = "marcandre.voyer@gmail.com"
 __status__ = "Production"
 
+from services.documents.keymap import qt_keys
 from commonUtils.ui import pyside as qt
 from PySide6.QtCore import QElapsedTimer, QEvent, QPointF, Qt, QTimer
 from services import smooth_zoom
@@ -88,14 +89,13 @@ class ImageView(qt.QScrollArea):
 
     def commands(self):
         from services.documents.ui.commands import Command
-        keys = qt.QKeySequence.StandardKey
         shown = lambda: not self.pixmap.isNull()
         return [
-            Command("zoom-in", "Zoom In", lambda: self.zoom_by(smooth_zoom.BUTTON), "View", (keys.ZoomIn, "Ctrl+="),
+            Command("zoom-in", "Zoom In", lambda: self.zoom_by(smooth_zoom.BUTTON), "View", qt_keys('features.images', 'zoom-in'),
                     shown, group="zoom"),
-            Command("zoom-out", "Zoom Out", lambda: self.zoom_by(1 / smooth_zoom.BUTTON), "View", keys.ZoomOut,
+            Command("zoom-out", "Zoom Out", lambda: self.zoom_by(1 / smooth_zoom.BUTTON), "View", qt_keys('features.images', 'zoom-out'),
                     shown, group="zoom"),
-            Command("fit-page", "Fit Image", self.fit, "View", "Ctrl+0", shown, group="zoom"),
+            Command("fit-page", "Fit Image", self.fit, "View", qt_keys('features.images', 'fit-page'), shown, group="zoom"),
         ]
 
     # --- Zoom -------------------------------------------------------------------------------------------------------

@@ -32,6 +32,15 @@ remote also needs its backing remote. **Refresh list** finds packages added
 outside the app. Make a cloud-hosted ZIP available offline before importing it
 without a network connection.
 
+## Replace a ZIP in place
+
+Unlock the original ZIP once so Logistics can associate existing saved history
+with its remote names. Then replace the file at the registered path and unlock
+it again. Added remotes appear in Workspaces. Keep the same names for existing
+remotes, and keep the original ZIP until you verify the update. If you changed
+the ZIP password, unlock with the new password and enter the previous one when
+Logistics offers to restore protected history.
+
 ## Remove a loaded config
 
 Open **Manage credentials…** for the selected package. **Forget Credentials**

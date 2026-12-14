@@ -9,6 +9,7 @@ __maintainer__ = "Marc-André Voyer"
 __email__ = "marcandre.voyer@gmail.com"
 __status__ = "Production"
 
+from services.documents.keymap import qt_keys
 from pathlib import Path
 from commonUtils.ui import pyside as qt
 from commonUtils.ui.tasks.operation_progress import OperationProgress
@@ -50,10 +51,10 @@ class ImageWindow(qt.QMainWindow):
         self.pixmap = qt.QPixmap()
         from services.documents.ui.commands import Command, CommandMenus
         window = [
-            Command("close", "Close", self.close, "File", qt.QKeySequence.StandardKey.Close, group="close"),
-            Command("previous-image", "Previous Image", self.previous.click, "View", "PgUp",
+            Command("close", "Close", self.close, "File", qt_keys('features.images', 'close'), group="close"),
+            Command("previous-image", "Previous Image", self.previous.click, "View", qt_keys('features.images', 'previous-image'),
                     self.previous.isEnabled, group="images"),
-            Command("next-image", "Next Image", self.following.click, "View", "PgDown",
+            Command("next-image", "Next Image", self.following.click, "View", qt_keys('features.images', 'next-image'),
                     self.following.isEnabled, group="images"),
         ]
         self.command_menus = CommandMenus(self, lambda: [window, self.scroll.commands()])

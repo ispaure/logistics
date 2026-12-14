@@ -121,14 +121,16 @@ class EditorWindow(CommandControls, SyntaxSettings, EditingCommands, FileOperati
     def show_error(self, error):
         show_error(self, "Text Editor", error)
 
-    def action(self, menu, key, label, callback, shortcut=None, *, checkable=False):
+    def action(self, menu, key, label, callback, *, checkable=False):
         """Add the keyed action ``key`` to ``menu``: a menu name such as "Edit",
         or "View/Code Folding" for a submenu. Shortcuts stay configurable on the action.
         """
+        from services.documents.keymap import qt_keys
+        from services.documents.ui.commands import key_sequences
+
         action = qt.QAction(label, self)
         action.setCheckable(checkable)
-        if shortcut is not None:
-            action.setShortcut(qt.QKeySequence(shortcut))
+        action.setShortcuts(key_sequences(qt_keys('features.text_editor', key)))
         action.setShortcutContext(qt.Qt.ShortcutContext.WidgetWithChildrenShortcut)
         self.addAction(action)
         action.triggered.connect(lambda checked=False: callback())
@@ -150,28 +152,26 @@ class EditorWindow(CommandControls, SyntaxSettings, EditingCommands, FileOperati
     def _build_menus(self):
         self._menu_commands = []
         file = "File"
-        for key, label, callback, shortcut in [
-            ("new", "New", self.new_document, qt.QKeySequence.StandardKey.New),
-            ("open", "Open…", self.open_dialog, qt.QKeySequence.StandardKey.Open),
-            ("force", "Force Open as Text…", lambda: self.open_dialog(True), None),
-            ("save", "Save", self.save_document, qt.QKeySequence.StandardKey.Save),
+        for key, label, callback in [
+            ("new", "New", self.new_document),
+            ("open", "Open…", self.open_dialog),
+            ("force", "Force Open as Text…", lambda: self.open_dialog(True)),
+            ("save", "Save", self.save_document),
             (
                 "save_as",
                 "Save As…",
                 lambda: self.save_document(save_as=True),
-                qt.QKeySequence.StandardKey.SaveAs,
             ),
-            ("save_all", "Save All", self.save_all, "Ctrl+Alt+S"),
-            ("reload", "Reload from Disk", self.reload_document, None),
+            ("save_all", "Save All", self.save_all),
+            ("reload", "Reload from Disk", self.reload_document),
             (
                 "close",
                 "Close Document",
                 lambda: close_document(self),
-                qt.QKeySequence.StandardKey.Close,
             ),
-            ("close_all", "Close All", self.close_all, None),
+            ("close_all", "Close All", self.close_all),
         ]:
-            self.action(file, key, label, callback, shortcut)
+            self.action(file, key, label, callback)
         self.action(file, "restore_session", "Restore Editor Session…", lambda: self.service.session.restore_selected(self))
         self.action(file, "suspend_session", "Keep Session and Close Editors", self.service.suspend)
         self.recent_menu = qt.QMenu("Open Recent", self)
@@ -179,20 +179,19 @@ class EditorWindow(CommandControls, SyntaxSettings, EditingCommands, FileOperati
         self._add_menu_command(adopt_menu(self.recent_menu, id="open_recent", menu=file))
         edit = "Edit"
         self._edit_menu = edit
-        for method, shortcut in [
-            ("undo", qt.QKeySequence.StandardKey.Undo),
-            ("redo", qt.QKeySequence.StandardKey.Redo),
-            ("cut", qt.QKeySequence.StandardKey.Cut),
-            ("copy", qt.QKeySequence.StandardKey.Copy),
-            ("paste", qt.QKeySequence.StandardKey.Paste),
-            ("selectAll", qt.QKeySequence.StandardKey.SelectAll),
+        for method in [
+            "undo",
+            "redo",
+            "cut",
+            "copy",
+            "paste",
+            "selectAll",
         ]:
             self.action(
                 edit,
                 method,
                 {"selectAll": "Select All"}.get(method, method.title()),
                 lambda method=method: self.edit(method),
-                shortcut,
             )
         self._view_menu = "View"
 

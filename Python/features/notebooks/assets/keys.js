@@ -13,13 +13,15 @@ function notebookKeyCommand(op) {
 document.addEventListener('keydown', e => {
   if (!(e.metaKey || e.ctrlKey) || e.altKey) return;
   if ($('templatePicker')?.open || $('deleteLayerDialog')?.open || $('pagesDialog')?.open) return;
-  const key = e.key.toLowerCase();
-  if (['+', '=', '-', '0'].includes(key)) {
-    if (key === '0') setZoom('page');
-    else key === '-' ? pageZoom.zoomOut() : pageZoom.zoomIn()
-  } else if (key === 's') notebookKeyCommand(e.shiftKey ? 'save-as' : 'save');
+  const matches = name => editorKey(name, e);
+  if (matches('fit')) setZoom('page');
+  else if (matches('zoom-in')) pageZoom.zoomIn();
+  else if (matches('zoom-out')) pageZoom.zoomOut();
+  else if (matches('save-as')) notebookKeyCommand('save-as');
+  else if (matches('save')) notebookKeyCommand('save');
   else if (e.target.closest?.('input,select,textarea,[contenteditable=true]')) return;
-  else if (key === 'z' || key === 'y') notebookKeyCommand(key === 'y' || e.shiftKey ? 'redo' : 'undo');
+  else if (matches('undo')) notebookKeyCommand('undo');
+  else if (matches('redo')) notebookKeyCommand('redo');
   else return;
   e.preventDefault()
 });

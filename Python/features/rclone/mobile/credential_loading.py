@@ -26,6 +26,7 @@ class NativeCredentialLoad:
     reference: object = field(repr=False)
     remember: bool = True
     view_current: Callable[[], bool] | None = field(default=None, repr=False)
+    state_identity: str | None = None
 
 
 @dataclass(frozen=True)
@@ -39,12 +40,15 @@ class NativeSMBLoad:
 
 
 class _Package:
-    def __init__(self, access, reference):
+    def __init__(self, access, reference, state_identity):
         with access.open(reference) as (name, stream):
             self.data = stream.read(PACKAGE_LIMIT + 1)
         if len(self.data) > PACKAGE_LIMIT:
             raise ValueError('Credential ZIPs are limited to 1 MiB.')
         self.name = download_name(name)
+        if state_identity is None and hasattr(access, 'state_identity'):
+            state_identity = access.state_identity(self.name)
+        self.state_identity = state_identity
         self._aliases = dict(access.aliases(reference)) if hasattr(access, 'aliases') else {}
 
     @contextmanager
@@ -64,7 +68,8 @@ def prepare(client, request, password):
     generation = client.generation
     secret = [password]
     try:
-        package = _Package(request.access, request.reference) if isinstance(request, NativeCredentialLoad) else None
+        package = (_Package(request.access, request.reference, request.state_identity)
+                   if isinstance(request, NativeCredentialLoad) else None)
     except BaseException:
         secret.clear()
         raise

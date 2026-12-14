@@ -80,12 +80,12 @@ def _desktop_open(data, password, member):
         raise ValueError("Unreadable reader state was preserved.") from error
 
 
-def _desktop_candidates():
+def _desktop_candidates(context=None):
     from features.rclone import desktop_session
 
     session = desktop_session()
     candidates = []
-    for context in session.paths():
+    for context in (context,) if context is not None else session.paths():
         # A loaded session can lack an unlocked ZIP password: the manager answers memory-only.
         keep = keeping(SimpleNamespace(context=context))
         if not keep.sealed:
@@ -96,7 +96,8 @@ def _desktop_candidates():
             authority = sha256(json.dumps(settings, sort_keys=True).encode()).hexdigest()
             candidates.append(
                 _CredentialCandidate(
-                    cipher, {authority}, session.revocation_check(context)
+                    cipher, {authority} | session.registry.state_authorities(context),
+                    session.revocation_check(context)
                 )
             )
         except (OSError, ValueError):
@@ -141,7 +142,43 @@ def _source_paths(root, *, include_document_lists):
     ]
     if include_document_lists:
         files.extend((root / "CredentialDocumentLists").glob("*/*.zip"))
+    for name in ("DocumentCatalog", "DocumentRecent"):
+        files.extend((root / name).glob("*.zip"))
     return files
+
+
+def _candidates(app, context, identity):
+    candidates = _desktop_candidates(context) if app is None else _mobile_candidates(app)
+    return [candidate for candidate in candidates if identity is None or candidate.cipher.identity == identity]
+
+
+def previous_password_needed(root, *, app=None, context=None, identity=None):
+    """Probe only an unlocked package's known saved-data files."""
+    from .credential_state import position_generation
+
+    root = Path(root)
+    for candidate in _candidates(app, context, identity):
+        key = candidate.cipher.identity
+        paths = [root / name / (key + '.zip') for name in ('DocumentCatalog', 'DocumentRecent')]
+        paths.extend((root / 'CredentialDocumentLists' / key).glob('*.zip'))
+        for section, generation in (('positions', position_generation(root)), ('bookmarks', '')):
+            for authority in candidate.authorities:
+                digest = sha256(json.dumps([authority, generation]).encode()).hexdigest()
+                paths.append(root / 'ReaderKeys' / section / (digest + '.zip'))
+        for path in paths:
+            if not path.is_file() or path.is_symlink() or path.parent.is_symlink() or candidate.revoked():
+                continue
+            try:
+                with path.open('rb') as stream:
+                    data = stream.read(LIMIT + 2049)
+                _member(data)
+            except (OSError, ValueError, BadZipFile):
+                continue
+            try:
+                candidate.cipher.transform(data, True)
+            except (OSError, ValueError, RuntimeError):
+                return not candidate.revoked()
+    return False
 
 
 def _read_record(path, previous_password, app):
@@ -188,7 +225,17 @@ def _history_matches(record, authorities):
     )
 
 
-def _choose_credential(record, candidates):
+def _choose_credential(path, record, candidates):
+    catalog = path.parent.name in ('DocumentCatalog', 'DocumentRecent')
+    if catalog or path.parent.parent.name == 'CredentialDocumentLists':
+        owner = path.stem if catalog else path.parent.name
+        if record.get('credential') != owner:
+            raise ValueError('Saved list belongs to another credential.')
+        for candidate in candidates:
+            if candidate.cipher.identity == owner:
+                return candidate
+        if catalog:
+            raise ValueError('Matching catalogue credential is not unlocked.')
     for candidate in candidates:
         authorities = candidate.authorities
         if record.get("authority") in authorities or _history_matches(record, authorities):
@@ -207,7 +254,7 @@ def _merge_history(current, previous, limit):
 
 
 def _prepare_target(path, record, cipher):
-    if "credential" not in record:
+    if path.parent.parent.name != 'CredentialDocumentLists':
         return path, record
 
     identity = cipher.identity
@@ -232,14 +279,15 @@ def _commit_record(source, original, target, record, candidate):
     encrypted = cipher.transform(json.dumps(record).encode())
     if json.loads(cipher.transform(encrypted, True)) != record:
         raise ValueError("Migrated state verification failed.")
-    if candidate.revoked():
-        raise PermissionError("Credentials changed during migration.")
-    if source.read_bytes() != original:
-        raise ValueError("Reader state changed during migration.")
+    def validate():
+        if candidate.revoked():
+            raise PermissionError("Credentials changed during migration.")
+        if source.read_bytes() != original:
+            raise ValueError("Reader state changed during migration.")
     target.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
     if target.is_symlink() or target.parent.is_symlink():
         raise ValueError("Linked target was preserved.")
-    atomic_write_bytes(target, encrypted)
+    atomic_write_bytes(target, encrypted, validate=validate)
     lists = target.parent.parent
     if lists.name == "CredentialDocumentLists" and isinstance(record, dict):
         # Saved data counts these lists per location from their plain manifest.
@@ -254,23 +302,24 @@ def _commit_record(source, original, target, record, candidate):
             counts_path(source).unlink(missing_ok=True)
 
 
-def migrate(root, previous_password, *, app=None):
+def migrate(root, previous_password, *, app=None, context=None, identity=None):
     """Re-encrypt only state matching currently unlocked credential sources."""
     if not previous_password:
         raise ValueError("Enter the previous credential ZIP password.")
     root = Path(root)
-    candidates = _desktop_candidates() if app is None else _mobile_candidates(app)
+    candidates = _candidates(app, context, identity)
     if not candidates:
         raise ValueError("Unlock the updated password-protected credential ZIP first.")
     files = _source_paths(root, include_document_lists=app is not None)
     from features.rclone.mobile.document_lists import _cache_io_lock
+    from .catalog import _lock as _catalog_lock
 
     migrated, preserved = 0, 0
-    with _io_lock, checkpoint_write_lock(root), _cache_io_lock:
+    with _io_lock, checkpoint_write_lock(root), _cache_io_lock, _catalog_lock:
         for path in files:
             try:
                 original, record = _read_record(path, previous_password, app)
-                candidate = _choose_credential(record, candidates)
+                candidate = _choose_credential(path, record, candidates)
                 target, record = _prepare_target(path, record, candidate.cipher)
                 _commit_record(path, original, target, record, candidate)
             except (OSError, ValueError, RuntimeError, KeyError, TypeError):

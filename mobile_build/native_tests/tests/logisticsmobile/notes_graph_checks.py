@@ -195,7 +195,8 @@ async def check_notes_graph(probe, owner, root, evidence):
               const count=document.querySelector('#count').getBoundingClientRect();
               return {x:plot.x,y:plot.y,width:plot.width,height:plot.height,
                 viewportWidth:innerWidth,viewportHeight:innerHeight,footerBottom:footer.bottom,
-                rowGap:innerHeight-fit.bottom,countCenter:count.left+count.width/2,
+                rowGap:innerHeight-fit.bottom,zoomCenter:document.querySelector('#zoom').getBoundingClientRect().left +
+                  document.querySelector('#zoom').getBoundingClientRect().width/2,
                 rowDifference:Math.abs(fit.top+fit.height/2-count.top-count.height/2)};
             })()""", lambda v: v and v["width"] > 0 and v["height"] > 0)
             layout = result["viewport"]
@@ -205,7 +206,14 @@ async def check_notes_graph(probe, owner, root, evidence):
                        abs(layout["footerBottom"] - layout["viewportHeight"])) < 2, layout
             assert layout["rowDifference"] < 2 and layout["rowGap"] <= 12, layout
             if layout["viewportWidth"] >= 410:
-                assert abs(layout["countCenter"] - layout["viewportWidth"] / 2) < 3, layout
+                assert abs(layout["zoomCenter"] - layout["viewportWidth"] / 2) < 3, layout
+            result['filter_row'] = await wait_value("""(() => {
+              const [query, nodes, options] = ['#query', '#listToggle', '#settingsToggle']
+                .map(id => document.querySelector(id).getBoundingClientRect());
+              const center = rect => rect.top + rect.height / 2;
+              return {gap: nodes.left - query.right, matched: nodes.width === options.width &&
+                nodes.height === options.height, offset: Math.abs(center(query) - center(options))};
+            })()""", lambda row: row and row['gap'] >= 0 and row['matched'] and row['offset'] < 2)
             if probe._is_apple():
                 from mobile.screen_privacy import native_value
                 native = graph.web._impl.native
@@ -284,6 +292,12 @@ async def check_notes_graph(probe, owner, root, evidence):
                              lambda title: title and "Node-0000" in title)
             await js("document.querySelector('#listItems button').click()")
             await wait_value("document.getElementById('open').hidden", lambda hidden: hidden is False)
+            result['selection_row'] = await wait_value("""(() => {
+              const open = document.getElementById('open').getBoundingClientRect();
+              const zoom = document.getElementById('zoom').getBoundingClientRect();
+              const center = rect => rect.top + rect.height / 2;
+              return {difference: center(open) - center(zoom), wide: innerWidth > 540};
+            })()""", lambda row: row and (abs(row['difference']) < 2 if row['wide'] else row['difference'] > 0))
             await js("""
               cam.x = -xy[selected * 2] * cam.z;
               cam.y = -xy[selected * 2 + 1] * cam.z;

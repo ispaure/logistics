@@ -108,15 +108,12 @@ class NativeCredentialStateTests(unittest.TestCase):
             self.assertEqual(result, dict(migrated=5, preserved=0))
             self.assertEqual(current.load(), dict(page=12, bookmarks=[4, 8]))
             new_key = client.package_records[0]["document_cache_id"]
-            self.assertNotEqual(old_key, new_key)
-            self.assertFalse(cached.exists())
-            migrated = root / "CredentialDocumentLists" / new_key / cached.name
-            self.assertFalse(counts_path(cached).exists(), "The manifest moves with its list")
-            self.assertIsNotNone(read_counts(migrated))
+            self.assertEqual(old_key, new_key)
+            self.assertIsNotNone(read_counts(cached))
             decoded = client.request(
                 "document_lists_open",
                 id=new_key,
-                data=base64.b64encode(migrated.read_bytes()).decode(),
+                data=base64.b64encode(cached.read_bytes()).decode(),
             )
             self.assertEqual(
                 json.loads(base64.b64decode(decoded))["recent"][0]["title"],

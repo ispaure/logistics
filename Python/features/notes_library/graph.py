@@ -30,12 +30,15 @@ def template():
         return data.decode("utf-8")
 
     from services.web_assets import editor_chrome_css, smooth_zoom_script
+    from services.documents.keymap import web_keys
 
     html = asset("view.html").replace("/*EDITOR_CHROME*/", editor_chrome_css(), 1)
     for name in ("query", "worker", "draw", "view"):
         code = asset(name + ".js")
         # The page script (not the worker) gets the editors' shared smooth zoom.
-        html = html.replace("/* " + name + ".js */", smooth_zoom_script() + "\n" + code if name == "draw" else code)
+        if name == "draw":
+            code = web_keys(__package__) + smooth_zoom_script() + "\n" + code
+        html = html.replace("/* " + name + ".js */", code)
     return html
 
 
@@ -48,8 +51,8 @@ def graph_html(
         .replace("GRAPH_TOKEN", token)
         .replace("GRAPH_THEME", theme)
         .replace("GRAPH_LAYOUT", "mobile" if mobile else "desktop")
-        # True: the host draws the whole header. "filter": the host draws
-        # history, title and panel buttons; the page keeps only its filter.
+        # True: the host draws the whole header. An embedded mobile graph
+        # keeps its filter and panel buttons together at the top of the page.
         .replace("GRAPH_CHROME", "host" if host_chrome is True else host_chrome or "page")
         .replace("GRAPH_REDUCED", json.dumps(bool(reduced)))
         .replace(

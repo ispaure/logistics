@@ -314,12 +314,10 @@ class NativeNotebookCloseFactoryTests(unittest.TestCase):
             app.loop.run_until_complete(asyncio.wait_for(panel.view._reader_close_button.on_press(),.5))
             if panel._native_close_task is not None:
                 app.loop.run_until_complete(panel._native_close_task)
-            close_menu = next(callback for title,callback in panel.native_actions.menu.raw_actions if title=='Close document')
-            app.loop.run_until_complete(asyncio.wait_for(close_menu(),.5))
-            if panel._native_close_task is not None:
-                app.loop.run_until_complete(panel._native_close_task)
-            self.assertEqual(request.call_count,2)
-            self.assertEqual(dialog.call_count,2)
+            # ⋯ lists only what the bar leaves out, so Close is the native X alone.
+            self.assertNotIn('Close document', [title for title,_ in panel.native_actions.menu.raw_actions])
+            self.assertEqual(request.call_count,1)
+            self.assertEqual(dialog.call_count,1)
             web.evaluate_javascript.assert_not_called()
             self.assertFalse(query.done())
             self.assertNotIn(session.id, getattr(app, '_reader_returns', {}))

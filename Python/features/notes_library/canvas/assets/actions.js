@@ -11,6 +11,15 @@ const ACTION_ICONS = {
     open: '<path d="M11 3h6v6M17 3l-8 8"/><path d="M15 12v5H3V5h5"/>',
     play: '<path d="M6 4l10 6-10 6z"/>',
     reveal: '<path d="M2.5 5.5h5l1.5 2h8.5v8.5h-15z"/><path d="M10 10.5v3M8.5 12h3"/>',
+    shape: '<rect x="2.5" y="3" width="8" height="8" rx="1.5"/><circle cx="13.5" cy="13" r="4"/>',
+    'shape-': '<rect x="3" y="5" width="14" height="10" rx="2.5"/>',
+    'shape-pill': '<rect x="2.5" y="6" width="15" height="8" rx="4"/>',
+    'shape-diamond': '<path d="M10 3l7 7-7 7-7-7z"/>',
+    'shape-parallelogram': '<path d="M6 5h11l-3 10H3z"/>',
+    'shape-circle': '<circle cx="10" cy="10" r="6.5"/>',
+    'shape-predefined-process': '<rect x="2.5" y="5" width="15" height="10"/><path d="M5.5 5v10M14.5 5v10"/>',
+    'shape-document': '<path d="M3 4h14v10c-3-2-5 2-7 1s-4-2-7 0z"/>',
+    'shape-database': '<ellipse cx="10" cy="5" rx="6" ry="2.2"/><path d="M4 5v10c0 1.2 2.7 2.2 6 2.2s6-1 6-2.2V5"/>',
     connect: '<circle cx="5" cy="10" r="2.2"/><circle cx="15" cy="10" r="2.2"/><path d="M7.2 10h5.6"/>',
     settings: '<path d="M4 6h12M4 14h12"/><circle cx="8" cy="6" r="1.8"/><circle cx="12.5" cy="14" r="1.8"/>',
     library: '<path d="M10 3v9M6.5 8.5L10 12l3.5-3.5"/><path d="M3.5 13v3.5h13V13"/>',
@@ -136,12 +145,9 @@ function cardActions() {
             list.push(action('reveal', 'Show in Files', 'reveal', () => board.send({op: 'reveal', name: n.file})));
         if (n.type === 'drawing' && writable && board.container)
             list.push(action('ink', 'Add ink', 'edit', () => board.edit()));
-        if (writable && n.type !== 'drawing')
-            list.push(action('connect', 'Connect to…', 'connect', () => {
-                board.connection = n.id;
-                board.tell('Choose the card to connect to.');
-                board.controls();
-            }));
+        // Lines start from the dots on a card's sides (or the C key), not from here.
+        if (writable && n.type === 'text')
+            list.push(action('shape', 'Shape', 'shape', () => shapeMenu(n)));
         if (writable && !isEmbeddedNote(n) && n.type !== 'drawing')
             list.push(action('settings', settingsLabel(n), 'settings', () => cardSettings(n)));
         if (writable && isEmbedded(n))
@@ -177,13 +183,30 @@ function lineMenu(kind, edge) {
             run: () => setLine(edge, {style})}));
     openCardMenu(items, anchor);
 }
+function shapeMenu(n) {
+    const anchor = cardbar.querySelector('[data-action="shape"]') || cardbar.querySelector('button:last-child');
+    const current = shapeOf(n);
+    openCardMenu(CARD_SHAPES.map(([shape, label]) => ({
+        label: (shape === current ? '✓ ' : '') + label, icon: 'shape-' + shape,
+        run: () => {
+            const style = {...(n.styleAttributes || {})};
+            if (shape)
+                style.shape = shape;
+            else
+                delete style.shape;
+            const row = {...n, styleAttributes: style};
+            if (!Object.keys(style).length)
+                delete row.styleAttributes;
+            board.editRows([[n.id, row]]);
+        }})), anchor);
+}
 function settingsLabel(n) {
     return n.type === 'file' ? 'Change file…' : n.type === 'link' ? 'Change link…' :
-        ['group', 'column', 'swatch'].includes(n.type) ? 'Rename and color…' : 'Card color…';
+        ['group', 'column', 'swatch', 'heading', 'todo'].includes(n.type) ? 'Rename and color…' : 'Card color…';
 }
 // The full field form, for what in-place editing does not cover (file, URL, color, label).
 function cardSettings(n) {
-    editFields(settingsLabel(n).replace('…', ''), n, false);
+    editFields(settingsLabel(n).replace('…', ''), n, false, {settings: true});
 }
 function runPrimary(id) {
     const n = board.model?.nodes.get(id);
@@ -339,14 +362,33 @@ board.contextAt = (px, py) => {
     if (!board.model)
         return '[]';
     const target = hit({x: px, y: py});
-    if (target.id === null)
+    if (target.id === null || target.inside)
         board.pick(null);
     else if (target.edge ? board.edge !== target.id : !board.selected.has(target.id))
         board.pick(target.id, target.edge);
-    return JSON.stringify(target.id === null ? [] : cardActions().map(({id, label}) => ({id, label})));
+    board.contextPoint = board.world({x: px, y: py});
+    const items = target.id === null || target.inside ? boardActions() : cardActions();
+    return JSON.stringify(items.map(({id, label}) => ({id, label})));
 };
+// Right-click on open board: add a card where the pointer is, and the
+// board-wide commands.
+function boardActions() {
+    const list = [], writable = board.model.writable, here = () => board.contextPoint || board.center();
+    if (writable)
+        list.push(action('addText', 'Add text card here', 'edit', () => addCard('text', here())),
+                  action('addGroup', 'Add group here', 'settings', () => addCard('group', here())));
+    if (board.model.rows.nodes.length)
+        list.push(action('selectAll', 'Select all', 'fit', () => board.command('selectAll')));
+    list.push(action('fitBoard', 'Zoom to fit', 'fit', () => board.fit()));
+    if (writable && board.model.past.length)
+        list.push(action('undo', 'Undo', 'previous', () => board.history(false)));
+    if (writable && board.model.future.length)
+        list.push(action('redo', 'Redo', 'next', () => board.history(true)));
+    return list;
+}
 board.runAction = id => {
-    const item = cardActions().find(a => a.id === id);
+    const item = cardActions().find(a => a.id === id) ||
+        (board.selected.size || board.edge ? null : boardActions().find(a => a.id === id));
     if (item)
         item.run();
 };

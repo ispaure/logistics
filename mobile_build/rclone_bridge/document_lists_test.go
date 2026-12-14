@@ -105,6 +105,32 @@ func TestDocumentListsAES256CredentialPasswordAndLock(t *testing.T) {
 	}
 }
 
+func TestDocumentListIdentitySurvivesZIPReplacement(t *testing.T) {
+	clearSession()
+	defer clearSession()
+	const name, password = "Reading.zip", "fixture-password"
+	first := documentCredentialZIP(t, password, "Books")
+	if _, err := importPackageWithAliases(first, password, name, true, nil); err != nil {
+		t.Fatal(err)
+	}
+	id := documentListID(packageID(name))
+	payload := []byte(`{"open":[],"recent":[]}`)
+	sealed, err := documentLists(id, payload, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	repacked := documentCredentialZIP(t, password, "Books")
+	if bytes.Equal(first, repacked) {
+		t.Fatal("repacking must produce a different ZIP")
+	}
+	if _, err := importPackageWithState(repacked, password, name, true, nil, id); err != nil {
+		t.Fatal(err)
+	}
+	if result, err := documentLists(id, sealed, true); err != nil || !bytes.Equal(result, payload) {
+		t.Fatal("the updated ZIP could not restore the existing document list", err)
+	}
+}
+
 func TestDocumentListsIsolationReplacementBoundsAndPlainZIP(t *testing.T) {
 	clearSession()
 	defer clearSession()

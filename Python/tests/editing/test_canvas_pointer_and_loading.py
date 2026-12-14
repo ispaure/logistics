@@ -182,16 +182,27 @@ class PenInputTests(LoadingPlaceholderTests):
 
     def test_a_pen_turns_drawing_on_and_fingers_keep_panning(self):
         self.board()
-        self.js("stroke('pen', 2, 80, 240, 220, 270)")
-        self.assertEqual(self.js("[ink.active, ink.anyInput, strokes()].join()"), "true,false,1")
-        self.assertEqual(self.js("document.getElementById('draw').title"), "Draw with fingers too")
-        self.js("resetPenContact(); stroke('touch', 3, 80, 280, 220, 290)")
-        self.assertEqual(self.js("strokes()"), 1)
-        # Choosing Draw lets fingers draw too; choosing it again stops drawing.
+        # Before any pen, a tool chosen by hand draws with fingers.
         self.js("toggleDrawing(); stroke('touch', 4, 300, 240, 380, 280)")
-        self.assertEqual(self.js("[ink.active, ink.anyInput, strokes()].join()"), "true,true,2")
+        self.assertEqual(self.js("[ink.active, ink.anyInput, strokes()].join()"), "true,true,1")
         self.js("toggleDrawing(); 1")
         self.assertIs(self.js("ink.active"), False)
+        # A pen turns drawing on by itself, with the eraser it last used.
+        self.js("setDrawing(true); setInkMode('erase'); setDrawing(false); stroke('pen', 2, 80, 240, 220, 270)")
+        self.assertEqual(self.js("[ink.active, ink.anyInput, inkMode()].join()"), "true,false,erase")
+        self.js("setInkMode('pen'); resetPenContact(); stroke('pen', 2, 80, 240, 220, 270)")
+        self.assertEqual(self.js("strokes()"), 2)
+        # A finger then points: drawing goes off without a stroke, and the pen picks it up again.
+        self.js("resetPenContact(); stroke('touch', 3, 80, 280, 220, 290)")
+        self.assertEqual(self.js("[ink.active, strokes()].join()"), "false,2")
+        self.js("stroke('pen', 5, 80, 300, 220, 310)")
+        self.assertEqual(self.js("[ink.active, inkMode(), strokes()].join()"), "true,pen,3")
+        # Once a pen has drawn, fingers keep pointing even with a tool chosen by hand.
+        self.js("setDrawing(false); toggleDrawing(); resetPenContact(); stroke('touch', 6, 300, 320, 380, 330)")
+        self.assertEqual(self.js("[ink.active, strokes()].join()"), "false,3")
+        # Used as a pointer, the pen pans like a finger and never turns drawing on.
+        self.js("board.setPenPoints(true); stroke('pen', 7, 80, 340, 220, 350)")
+        self.assertEqual(self.js("[ink.active, strokes()].join()"), "false,3")
 
     def test_a_resting_hand_never_draws_or_pans_while_the_pen_writes(self):
         self.board()
@@ -219,18 +230,16 @@ class PenInputTests(LoadingPlaceholderTests):
 
     def test_the_system_pen_only_choice_keeps_fingers_off_the_ink(self):
         self.board(pencil_only=True)
-        self.js("stroke('pen', 2, 80, 240, 220, 270)")
-        self.assertEqual(self.js("document.getElementById('draw').title"), "Stop drawing (P)")
-        # Draw then stops drawing rather than handing ink to fingers.
-        self.js("resetPenContact(); stroke('touch', 3, 80, 280, 220, 290)")
+        # Chosen with Draw, a finger still does not draw: it turns drawing off.
+        self.js("toggleDrawing(); stroke('touch', 4, 300, 240, 380, 280)")
+        self.assertEqual(self.js("[ink.active, strokes()].join()"), "false,0")
+        # The mouse draws.
+        self.js("toggleDrawing(); stroke('mouse', 1, 300, 280, 380, 290)")
         self.assertEqual(self.js("strokes()"), 1)
-        self.js("toggleDrawing(); 1")
-        self.assertIs(self.js("ink.active"), False)
-        # Chosen with Draw, the pen and mouse draw but fingers still do not.
-        self.js("toggleDrawing(); stroke('touch', 4, 300, 240, 380, 280); stroke('mouse', 1, 300, 280, 380, 290)")
-        self.assertEqual(self.js("strokes()"), 2)
         # Coming back from Settings with the choice turned off lets fingers draw.
         self.js("board.setPencilOnly(false); stroke('touch', 9, 420, 240, 520, 280)")
+        self.assertEqual(self.js("strokes()"), 2)
+        self.js("stroke('pen', 2, 80, 240, 220, 270)")
         self.assertEqual(self.js("strokes()"), 3)
 
     def test_desktop_pens_follow_the_draw_button(self):

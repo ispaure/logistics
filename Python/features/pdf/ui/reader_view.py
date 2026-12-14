@@ -17,6 +17,7 @@ __maintainer__ = "Marc-André Voyer"
 __email__ = "marcandre.voyer@gmail.com"
 __status__ = "Production"
 
+from services.documents.keymap import qt_keys
 from commonUtils.ui import pyside as qt
 from PySide6.QtCore import QByteArray, QEvent, QTimer, Signal
 from .continuous import ContinuousPDFView, load_pdf
@@ -154,25 +155,24 @@ class PDFReaderView(qt.QWidget):
         """
         from services.documents.ui.commands import Command
         from PySide6.QtPdfWidgets import QPdfView
-        keys = qt.QKeySequence.StandardKey
         ready = lambda: self.document is not None
         return [
-            Command("find", "Find…", self.show_find, "Edit", keys.Find, lambda: self.search is not None,
+            Command("find", "Find…", self.show_find, "Edit", qt_keys('features.pdf', 'find'), lambda: self.search is not None,
                     group="find"),
-            Command("zoom-in", "Zoom In", lambda: self.zoom.step(1), "View", (keys.ZoomIn, "Ctrl+="), ready,
+            Command("zoom-in", "Zoom In", lambda: self.zoom.step(1), "View", qt_keys('features.pdf', 'zoom-in'), ready,
                     group="zoom"),
-            Command("zoom-out", "Zoom Out", lambda: self.zoom.step(-1), "View", keys.ZoomOut, ready, group="zoom"),
-            Command("fit-page", "Fit Page", lambda: self.zoom.fit(QPdfView.ZoomMode.FitInView), "View", "Ctrl+0",
+            Command("zoom-out", "Zoom Out", lambda: self.zoom.step(-1), "View", qt_keys('features.pdf', 'zoom-out'), ready, group="zoom"),
+            Command("fit-page", "Fit Page", lambda: self.zoom.fit(QPdfView.ZoomMode.FitInView), "View", qt_keys('features.pdf', 'fit-page'),
                     ready, group="zoom"),
             Command("fit-width", "Fit Width", lambda: self.zoom.fit(QPdfView.ZoomMode.FitToWidth), "View", None,
                     ready, group="zoom"),
-            Command("previous-page", "Previous Page", lambda: self.go(self.index - 1), "View", "PgUp",
+            Command("previous-page", "Previous Page", lambda: self.go(self.index - 1), "View", qt_keys('features.pdf', 'previous-page'),
                     lambda: ready() and self.index > 0, group="pages", scope="document"),
-            Command("next-page", "Next Page", lambda: self.go(self.index + 1), "View", "PgDown",
+            Command("next-page", "Next Page", lambda: self.go(self.index + 1), "View", qt_keys('features.pdf', 'next-page'),
                     lambda: ready() and self.index + 1 < self.page_count, group="pages", scope="document"),
-            Command("first-page", "First Page", lambda: self.go(0), "View", "Home", ready, group="pages",
+            Command("first-page", "First Page", lambda: self.go(0), "View", qt_keys('features.pdf', 'first-page'), ready, group="pages",
                     scope="document"),
-            Command("last-page", "Last Page", lambda: self.go(self.page_count - 1), "View", "End", ready,
+            Command("last-page", "Last Page", lambda: self.go(self.page_count - 1), "View", qt_keys('features.pdf', 'last-page'), ready,
                     group="pages", scope="document"),
             Command("back-from-link", "Back to Previous Page", self.undo_link_jump, "View", None,
                     lambda: self.link_return is not None, group="pages"),

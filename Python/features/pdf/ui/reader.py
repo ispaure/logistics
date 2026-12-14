@@ -9,6 +9,7 @@ __maintainer__ = "Marc-André Voyer"
 __email__ = "marcandre.voyer@gmail.com"
 __status__ = "Production"
 
+from services.documents.keymap import qt_keys
 from pathlib import Path
 from commonUtils.ui import pyside as qt
 from PySide6.QtCore import QTimer
@@ -110,7 +111,7 @@ class PDFWindow(qt.QMainWindow):
         """File and View around the reader's own Find, zoom and page commands."""
         from services.documents.ui.commands import Command, CommandMenus, adopt_action
         window = [
-            Command("close", "Close", self.close, "File", qt.QKeySequence.StandardKey.Close, group="close"),
+            Command("close", "Close", self.close, "File", qt_keys('features.pdf', 'close'), group="close"),
             adopt_action(self.fullscreen_action, id="full-screen", menu="View", group="window"),
         ]
         if provider is not None:

@@ -26,7 +26,7 @@ func executeRequest(ctx context.Context, action string, request bridgeRequest) (
 		var data []byte
 		data, err = base64.StdEncoding.DecodeString(request.Package)
 		if err == nil {
-			result, err = importPackageWithAliases(data, request.Password, request.Label, request.Session, request.Aliases)
+			result, err = importPackageWithState(data, request.Password, request.Label, request.Session, request.Aliases, request.StateIdentity)
 		}
 	case "vault_open":
 		var key []byte

@@ -395,9 +395,10 @@ def main(output, *, palm_only=False, laptop_only=False, native_only=False, toolb
             print('Notebook header browser loaded', flush=True)
             try:
                 assert js("document.querySelector('.notebook-storage svg').getBoundingClientRect().width === 13")
-                # Phone photo sources sit with the other image tools, after Add image.
-                assert js("[...document.querySelectorAll('.capture-tools .image-import ~ [data-photo-source]')]"
-                          ".map(b => b.dataset.photoSource).join()") == 'photos,camera'
+                # Phone photo sources live in the Images popup, not the cut-out tools.
+                assert js("[...document.querySelectorAll('#imagesMenu [data-choice]')]"
+                          ".map(b => b.dataset.choice).join()") == 'photos,camera'
+                assert not js("!!document.querySelector('.capture-tools [data-choice]')")
                 reports = check_canvas_header(view, js, wait, output)
                 check_layer_and_template_controls(view, js, wait, output)
                 check_paper_appearance(view, js, wait, preferences, book, output)
@@ -442,18 +443,29 @@ def main(output, *, palm_only=False, laptop_only=False, native_only=False, toolb
             wait(lambda: js("!busy && colorPreviewFilter().every(filter=>filter!=='none')"))
             assert Preferences(root / 'preferences').values['notebook_paper_preview'] == 'true'
             js("document.querySelector('.sheet-heading button').click();$('colorPreviewProbe').remove();delete window.colorPreviewFilter")
-            # The lasso selects strokes; Images, right after it, owns cutouts,
-            # pictures and the photo sources, as on desktop.
-            assert js("$('select').nextElementSibling === $('capture') && !!$('capture').closest('.mobile-tools')")
+            # Tapping the lasso picks it; tapping it again offers Select and
+            # Cut out in a popup. Images is a command that only adds pictures.
+            assert js("$('select').nextElementSibling === $('imagesMenuButton') && !$('capture').closest('.mobile-tools')")
             js("$('select').click()")
-            assert js("mode==='select' && $('mobileSheet').hidden && $('select').ariaPressed==='true'")
+            assert js("mode==='select' && !lassoMenu.open && $('select').ariaPressed==='true'")
             js("$('select').click()")
-            assert js("mode==='ink' && $('mobileSheet').hidden")
-            js("$('capture').click()")
-            assert js("""mode==='capture' && $('mobileSheet').hidden && $('capture').ariaPressed==='true' &&
-                $('select').ariaPressed==='false' && !document.querySelector('.capture-tools').hidden""")
-            js("$('capture').click()")
-            assert js("mode==='ink' && document.querySelector('.capture-tools').hidden")
+            assert js("mode==='select' && lassoMenu.open && $('select').ariaExpanded==='true'")
+            js("lassoMenu.querySelector('[data-choice=capture]').click()")
+            assert js("""mode==='capture' && !lassoMenu.open && $('select').ariaPressed==='true' &&
+                !document.querySelector('.capture-tools').hidden""")
+            js("$('brushToggle').click()")
+            assert js("mode==='ink' && $('select').ariaPressed==='false' && document.querySelector('.capture-tools').hidden")
+            js("$('select').click()")
+            assert js("mode==='capture'"), 'The lasso returns to the kind last used'
+            js("$('select').click()")
+            js("lassoMenu.querySelector('[data-choice=select]').click()")
+            assert js("mode==='select' && !lassoMenu.open")
+            js("$('imagesMenuButton').click()")
+            assert js("imagesMenu.open && mode==='select' && $('imagesMenuButton').ariaPressed===null")
+            js("document.dispatchEvent(new PointerEvent('pointerdown', {bubbles:true}))")
+            assert js("!imagesMenu.open && $('imagesMenuButton').ariaExpanded==='false'")
+            js("$('brushToggle').click()")
+            assert js("mode==='ink'")
             js("$('brushToggle').click();$('erase').click();$('erase').click()")
             assert js("eraserDialog.open && document.querySelectorAll('.eraser-sizes button svg').length===3")
             assert js("""eraserDialog.style.getPropertyValue('--drawer-notch') &&

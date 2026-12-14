@@ -1,5 +1,6 @@
 """Desktop Notes Library adapter for the shared infinite canvas."""
 
+from services.documents.keymap import qt_keys
 import json
 from uuid import uuid4
 
@@ -207,37 +208,36 @@ class LibraryCanvasEditor(qt.QWidget):
     def commands(self):
         """The canvas's menu and shortcut commands (see services.documents.ui.commands)."""
         from services.documents.ui.commands import Command
-        keys = qt.QKeySequence.StandardKey
         ready = lambda: self.ready and not self.busy
         editable = lambda: ready() and self.writable
         state = lambda key: bool(self.page_state.get(key))
         selected = lambda: editable() and state("selected")
         run = lambda name, value=None: (lambda: self.command(name, value))
         commands = [
-            Command("undo", "Undo", run("undo"), "Edit", keys.Undo, lambda: editable() and state("undo"), group="history",
+            Command("undo", "Undo", run("undo"), "Edit", qt_keys('features.notes_library.canvas', 'undo'), lambda: editable() and state("undo"), group="history",
                     scope="document"),
-            Command("redo", "Redo", run("redo"), "Edit", (keys.Redo, "Ctrl+Y"), lambda: editable() and state("redo"),
+            Command("redo", "Redo", run("redo"), "Edit", qt_keys('features.notes_library.canvas', 'redo'), lambda: editable() and state("redo"),
                     group="history", scope="document"),
-            Command("select-all", "Select All", run("selectAll"), "Edit", keys.SelectAll, ready, group="select", scope="document"),
-            Command("edit-card", "Edit Card…", run("edit"), "Edit", "Return", selected, group="select", context=True,
+            Command("select-all", "Select All", run("selectAll"), "Edit", qt_keys('features.notes_library.canvas', 'select-all'), ready, group="select", scope="document"),
+            Command("edit-card", "Edit Card…", run("edit"), "Edit", qt_keys('features.notes_library.canvas', 'edit-card'), selected, group="select", context=True,
                     scope="document"),
-            Command("delete", "Delete", run("delete"), "Edit", (keys.Delete, "Backspace"), selected, group="select",
+            Command("delete", "Delete", run("delete"), "Edit", qt_keys('features.notes_library.canvas', 'delete'), selected, group="select",
                     context=True, scope="document"),
             Command("text", "Text Card", run("add", "text"), "Insert", None, editable, group="cards"),
             Command("file", "Library File…", run("add", "file"), "Insert", None, editable, group="cards"),
             Command("link", "Web Link…", run("add", "link"), "Insert", None, editable, group="cards"),
             Command("group", "Group", run("add", "group"), "Insert", None, editable, group="cards"),
-            Command("fit", "Fit Canvas", run("fit"), "View", "Shift+1", ready, group="zoom", scope="document"),
-            Command("fit-selection", "Fit Selection", run("fitSelection"), "View", "Shift+2",
+            Command("fit", "Fit Canvas", run("fit"), "View", qt_keys('features.notes_library.canvas', 'fit'), ready, group="zoom", scope="document"),
+            Command("fit-selection", "Fit Selection", run("fitSelection"), "View", qt_keys('features.notes_library.canvas', 'fit-selection'),
                     lambda: ready() and state("selected"), group="zoom", context=True, scope="document"),
-            Command("zoom-in", "Zoom In", run("zoomIn"), "View", (keys.ZoomIn, "Ctrl+="), ready, group="zoom"),
-            Command("zoom-out", "Zoom Out", run("zoomOut"), "View", keys.ZoomOut, ready, group="zoom"),
-            Command("actual-size", "Actual Size", run("actualSize"), "View", "Ctrl+0", ready, group="zoom"),
-            Command("jump", "Jump to Card…", run("jump"), "View", "Ctrl+J", ready, group="find"),
+            Command("zoom-in", "Zoom In", run("zoomIn"), "View", qt_keys('features.notes_library.canvas', 'zoom-in'), ready, group="zoom"),
+            Command("zoom-out", "Zoom Out", run("zoomOut"), "View", qt_keys('features.notes_library.canvas', 'zoom-out'), ready, group="zoom"),
+            Command("actual-size", "Actual Size", run("actualSize"), "View", qt_keys('features.notes_library.canvas', 'actual-size'), ready, group="zoom"),
+            Command("jump", "Jump to Card…", run("jump"), "View", qt_keys('features.notes_library.canvas', 'jump'), ready, group="find"),
         ]
         if self.board:
             commands += [
-                Command("import", "Import Files into Board…", run("import"), "File", "Ctrl+Shift+I", editable,
+                Command("import", "Import Files into Board…", run("import"), "File", qt_keys('features.notes_library.canvas', 'import'), editable,
                         group="board"),
                 Command("promote", "Move to Library…", run("promote"), "File", None,
                         lambda: editable() and state("embedded"), group="board", context=True),
@@ -250,7 +250,7 @@ class LibraryCanvasEditor(qt.QWidget):
                 Command("table", "Table", run("add", "table"), "Insert", None, editable, group="rich"),
                 Command("swatch", "Color Swatch", run("add", "swatch"), "Insert", None, editable, group="rich"),
                 Command("column", "Column", run("add", "column"), "Insert", None, editable, group="rich"),
-                Command("draw", "Draw", run("draw"), "Insert", "P", editable, lambda: state("drawing"),
+                Command("draw", "Draw", run("draw"), "Insert", qt_keys('features.notes_library.canvas', 'draw'), editable, lambda: state("drawing"),
                         group="ink", scope="document"),
             ]
         return commands

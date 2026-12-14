@@ -80,16 +80,17 @@ class MobileCanvasEditingTests(QtTestCase):
             " return JSON.stringify([c.y + n.y * c.z, c.y + (n.y + n.height) * c.z, a.top, a.top + a.height]); })()"))
 
     def test_fingers_pick_cards_with_their_actions_while_a_pen_draws(self):
-        # A pen turned Draw on by itself; fingers still pick cards.
+        # A pen turned Draw on by itself; a finger goes back to pointing and picks the card.
         self.js("setDrawing(true, false); tap('touch', ...cardPoint('p')); 1")
         self.assertEqual(self.js("[...board.selected].join()"), "p")
+        self.assertIs(self.js("ink.active"), False)
         self.assertIs(self.js("cardbar.hidden"), False)
         actions = self.js("[...cardbar.querySelectorAll('button')].map(b => b.dataset.action).join()")
         self.assertTrue(actions.startswith("open,previous,next"), actions)
         # The bar stays clear of the drawing options at the top.
         self.assertTrue(self.js("cardbar.offsetTop >= $('context').offsetHeight + 12"))
         # Ink picked with the lasso shows no card actions here.
-        self.js("setInkMode('select'); board.pick('t'); 1")
+        self.js("setDrawing(true, false); setInkMode('select'); board.pick('t'); 1")
         self.assertIs(self.js("cardbar.hidden"), True)
 
     def test_an_on_screen_keyboard_brings_the_card_into_view_and_finishing_returns(self):

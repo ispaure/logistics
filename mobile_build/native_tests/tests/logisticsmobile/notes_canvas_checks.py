@@ -26,6 +26,11 @@ async def check_json_canvas(probe, owner, root, evidence):
     await probe.wait_js(editor.web, 'window.board?.model?.nodes?.size===3')
     await probe.wait_js(editor.web, "Array.from(board.pictures.values()).some(v=>v.text?.includes('Technology'))")
     assert editor.ready and owner.notice.text != 'Canvas could not load.', owner.notice.text
+    await editor.web.evaluate_javascript("cardSettings(board.model.nodes.get('draft')); true")
+    await probe.wait_js(editor.web, "dialog.open && !$('fields').querySelector('textarea') && !!$('fields').querySelector('.colors')")
+    await editor.web.evaluate_javascript("cardSettings(board.model.nodes.get('group')); true")
+    await probe.wait_js(editor.web, "dialog.open && !!$('fields').querySelector('input:not([type])') && document.activeElement.tagName === 'BUTTON'")
+    await editor.web.evaluate_javascript("dialog.close(); true")
     await capture_window(probe, evidence / 'notes-json-canvas.png')
     gesture = await pinch(editor.web, probe._is_apple(), 'window.board.camera.z')
     await editor.web.evaluate_javascript("""
@@ -45,6 +50,22 @@ async def check_json_canvas(probe, owner, root, evidence):
     with patch('mobile.composition.notes.prompt_choose', new=AsyncMock(return_value='discard')):
         assert await owner.open_note('Home.md')
     assert editor.closed and editor.source is None and editor.resource.closed
+
+    from features.notes_library.notes import new_document_data
+    (root / 'Brush.bettercanvas').write_bytes(new_document_data('bettercanvas'))
+    assert await owner.open_note('Brush.bettercanvas')
+    brush = owner.embedded
+    await probe.wait_js(brush.web, "board.model?.writable && !!$('inkPen').querySelector('svg path')")
+    await brush.web.evaluate_javascript("$('inkPen').click(); true")
+    await probe.wait_js(brush.web, "ink.active && $('inkPanel').hidden")
+    await brush.web.evaluate_javascript("$('inkPen').click(); true")
+    await probe.wait_js(brush.web, "ink.active && !$('inkPanel').hidden")
+    await capture_window(probe, evidence / 'notes-bettercanvas-brush.png')
+    await brush.web.evaluate_javascript("setDrawing(false); addCard('heading'); true")
+    await probe.wait_js(brush.web, "!dialog.open && board.model.nodes.get([...board.selected][0])?.type === 'heading'")
+    await brush.web.evaluate_javascript("board.edit(); true")
+    await probe.wait_js(brush.web, "inPlace.open && inPlace.input.value === 'Heading'")
+    await brush.web.evaluate_javascript("closeInPlace(); true")
 
     large = root / 'Large.canvas'
     count = 2048

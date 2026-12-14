@@ -2,7 +2,7 @@
 
 The graph is an entry in the library's note history (GRAPH_ENTRY): Back and
 Forward move between it and the files opened from it. The library header shows
-"Library Graph" with Nodes and Settings; the page keeps only its filter field.
+"Library Graph"; the page keeps its filter, Nodes and Settings on one row.
 """
 
 import asyncio
@@ -32,12 +32,6 @@ class MobileGraph:
         # display edges beside the rail and below the Home indicator.
         self.view._graph_embedded = True
         self.view.page_swipes_at_edges = True
-        icon_button = owner.host.presentation.icon_button
-        self.panel = ""
-        self.nodes_button = icon_button("contents", "Nodes", on_press=lambda widget=None, **kw: self.show_panel("nodeList"))
-        self.settings_button = icon_button("preferences", "Graph settings",
-                                           on_press=lambda widget=None, **kw: self.show_panel("settings"))
-        self.panel_buttons = {"nodeList": self.nodes_button, "settings": self.settings_button}
 
     def navigation(self, widget, url, **kwargs):
         return url in (
@@ -45,20 +39,6 @@ class MobileGraph:
             "https://notes-graph.invalid/",
             "app-document://notes-graph.invalid/",
         )
-
-    def show_panel(self, name):
-        if self.feed is not None:
-            self.owner.host.loop.create_task(
-                self.web.evaluate_javascript("window.notesGraph?.showPanel(" + json.dumps(name) + ")")
-            )
-
-    def panel_shown(self, name):
-        self.panel = name
-        for key, button in self.panel_buttons.items():
-            selected = key == name
-            self.owner.host.presentation.surface(
-                button, radius=8, background="notes_selection" if selected else "transparent",
-                foreground="accent" if selected else "text", outlined=False, eink_selected=selected)
 
     def start(self, *, remember=True):
         """Take the current document's place as the next history entry."""
@@ -83,12 +63,11 @@ class MobileGraph:
             owner.path,
             reduced=owner.host.drawer_host.eink(),
             mobile=True,
-            host_chrome="filter",
+            host_chrome="embedded",
         )
         owner.access.validate_preview(html, 1024 * 1024)
         set_inline_html(self.web, "https://notes-graph.invalid/", html)
         self.task = owner.host.loop.create_task(self.pump())
-        self.panel_shown("")
         owner.graph_shown()
 
     def current(self):
@@ -142,9 +121,6 @@ class MobileGraph:
                         return
                     if kind == "layout":
                         self.feed.remember_layout(action.get("path"))
-                        continue
-                    if kind == "panel":
-                        self.panel_shown(action.get("path") or "")
                         continue
                     if kind == "open" and self.feed.openable(action.get("path")):
                         # The file follows the graph in the note history.

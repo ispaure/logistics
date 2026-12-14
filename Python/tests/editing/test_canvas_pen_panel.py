@@ -121,7 +121,8 @@ class PenPanelTests(QtTestCase):
 
     def test_the_drawing_options_float_without_moving_the_board_or_trail(self):
         trail = [dict(title="Home", path="Home.bettercanvas"), dict(title="Trip", path="Trip.bettercanvas")]
-        self.js(f"document.body.style.width = '360px'; board.start({json.dumps(dict(nodes=CARDS, edges=[]))}, true,"
+        # Narrow enough that the drawing tools float in their own bar.
+        self.js(f"document.body.style.width = '220px'; board.start({json.dumps(dict(nodes=CARDS, edges=[]))}, true,"
                 f" 'test', true, {{container: true, trail: {json.dumps(trail)}}}); 1")
         place = "[Math.round($('trail').getBoundingClientRect().top), board.camera.x, board.camera.y, board.camera.z].join()"
         before = self.js(place)
@@ -132,6 +133,22 @@ class PenPanelTests(QtTestCase):
                                 self.js("$('trail').offsetTop + $('trail').offsetHeight"))
         self.js("setDrawing(false); placeContext(); 1")
         self.assertEqual(self.js(place), before)
+
+    def test_wide_rows_show_the_brush_immediately_and_second_press_edits_it(self):
+        self.js("setDrawing(false); document.body.style.width = '1200px'; fitTools(); 1")
+        self.assertIs(self.js("ink.inline && !$('inkTools').hidden && $('context').hidden"), True)
+        self.assertIs(self.js("!!$('inkPen').querySelector('svg path')"), True)
+        lit = "['inkPen','inkErase','inkSelect'].filter(i => $(i).getAttribute('aria-pressed') === 'true').join()"
+        self.assertEqual(self.js(lit), "")
+        self.js("$('inkPen').click(); 1")
+        self.assertEqual(self.js(f"[ink.active, {lit}, $('inkPanel').hidden].join('|')"), "true|inkPen|true")
+        self.js("$('inkPen').click(); 1")
+        self.assertEqual(self.js(f"[inkMode(), $('inkPanel').hidden].join()"), "pen,false")
+        self.js("$('draw').click(); 1")
+        self.assertEqual(self.js(f"[ink.active, {lit}, $('inkPanel').hidden].join('|')"), "false||true")
+        # Too narrow: Draw comes back and the tools float in their own bar while drawing.
+        self.js("document.body.style.width = '220px'; fitTools(); 1")
+        self.assertIs(self.js("!ink.inline && getComputedStyle($('draw')).display !== 'none'"), True)
 
     def test_a_plain_canvas_shares_the_device_pens(self):
         self.js(f"board.start({json.dumps(dict(nodes=CARDS, edges=[]))}, true, 'test', true, {{}}); setDrawing(true);"

@@ -1,6 +1,9 @@
 {
   "schema": 1,
   "modules": [
+    "keymaps.ini",
+    "bases/keymaps.ini",
+    "kanban/keymaps.ini",
     "__init__.py",
     "attachments.py",
     "bases/__init__.py",
@@ -14,6 +17,7 @@
     "canvas/assets/cards.js",
     "canvas/assets/drawing.js",
     "canvas/assets/editor.css",
+    "canvas/keymaps.ini",
     "canvas/assets/editor.html",
     "canvas/assets/editor.js",
     "canvas/assets/gestures.js",

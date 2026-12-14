@@ -57,7 +57,7 @@ def load_source_modules(repo):
                 raise ValueError('Invalid mobile source path in ' + owner)
             path = PurePosixPath(name)
             asset = len(path.parts) == 2 and path.parts[0] == 'assets' and path.suffix in {'.pdf', '.png'}
-            source = path.suffix in {'.py', '.java', '.m', '.swift', '.js', '.css', '.html'}
+            source = path.suffix in {'.py', '.java', '.m', '.swift', '.js', '.css', '.html'} or path.name == 'keymaps.ini'
             if path.is_absolute() or '..' in path.parts or path.as_posix() != name or not (source or asset):
                 raise ValueError('Invalid mobile source path in ' + owner)
             if name in selected:
@@ -93,6 +93,7 @@ SHARED_REQUIRED_MODULES = (
     # Atomic publication and persistence.
     'persistence/atomic.py',
     'persistence/publication.py',
+    'configuration/keymap.py',
     # Portable archive operations.
     'archives/callbacks.py',
     'archives/rebuilding.py',

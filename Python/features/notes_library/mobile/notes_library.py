@@ -93,6 +93,8 @@ class NotesHost:
     playlists: Callable = None
     playlist_speech: Callable = None
     file_actions: Callable = lambda owner, row: ()
+    # Splits file actions into menu sections (open, organise, share, archive, remove).
+    file_sections: Callable = lambda actions: [list(actions)]
     hold_document: Callable = lambda provider, path, **options: lambda: None
     # The app preferences (values/save), for per-device choices such as saved board pens.
     preferences: Callable = lambda: None
@@ -564,9 +566,28 @@ class VaultBrowser(LibraryFileForms, LibraryPanels):
         Every format shares the same title row. Embedded notebooks expose their
         commands through the Note actions menu and the canvas toolbar row, so
         extra title buttons never push the row out of the Duo top band.
+
+        Where UIKit draws a vertical side bar (the iPhone Duo's rail), Edit/View and
+        ⋯ Note actions move from the breadcrumb row to that rail, as a document's own
+        buttons do; other layouts keep them beside the breadcrumbs.
         """
         save = [self.save_button] if getattr(self, '_save_shown', False) else []
+        room = getattr(self.view, '_native_reader_room', None)
+        rail = bool(self.host.apple and room is not None and room[1])
+        if rail != getattr(self, '_rail', False):
+            self._rail = rail
+            # Move the buttons between the breadcrumb row and the rail after this bar update.
+            import asyncio
+            asyncio.get_event_loop().call_soon(self.refresh_chrome)
+        if rail:
+            return [*self.rail_note_buttons(), *save]
         return ([] if self.host.apple else [self.links_button]) + save
+
+    def rail_note_buttons(self):
+        """Edit/View (where it applies) and ⋯, for the Duo's side rail."""
+        from .library_chrome import edit_applies
+        graph = getattr(self, 'graph_showing', False)
+        return [*([self.edit] if edit_applies(self) else []), *([] if graph else [self.reader_actions_button])]
 
     def save_shown(self):
         """Whether the document in front shows the Save checkmark, by the
@@ -722,12 +743,14 @@ class VaultBrowser(LibraryFileForms, LibraryPanels):
             self.speech.show(widget, **kwargs)
 
     def refresh_reader_actions(self):
+        """Fill ⋯ Note actions in sections, the same order as a document's own ⋯:
+        this document's commands, saving, the file, then the library and closing."""
         if hasattr(self, "reader_actions"):
             self.reader_actions.dispose()
-        actions = []
+        document, saving, file, library, closing = [], [], [], [], []
         if self.selected_path is not None and self.library.supports('rename'):
-            actions.extend([("Rename selected…", lambda: self.manage_entry(move=True)),
-                            ("Move selected…", self.move_selected)])
+            file.extend([("Rename selected…", lambda: self.manage_entry(move=True)),
+                         ("Move selected…", self.move_selected)])
         if self.selected_path is not None:
             parent = posixpath.dirname(self.selected_path)
             row = next((item for item in self.folders.get(parent, ())
@@ -735,53 +758,55 @@ class VaultBrowser(LibraryFileForms, LibraryPanels):
             if row is None and self.selected_path == self.path:
                 row = dict(path=self.selected_path, directory=False)
             if row is not None:
-                actions.extend(self.host.file_actions(self, row))
+                file.extend(self.host.file_actions(self, row))
         if self.embedded is not None:
-            if self.library.writable and getattr(self.embedded, 'kind', None) != 'file':
-                actions.append(('Save', self.embedded.save))
-            if getattr(self.embedded, 'kind', None) == 'notebook':
-                actions.extend(self.embedded.notebook_commands())
+            kind = getattr(self.embedded, 'kind', None)
+            if self.library.writable and kind != 'file':
+                saving.append(('Save', self.embedded.save))
+            if kind == 'notebook':
+                document.extend(self.embedded.notebook_commands())
                 if self.embedded.writable:
-                    actions.append(('✓ Save and Close', self.save_and_close_notebook))
+                    saving.append(('✓ Save and Close', self.save_and_close_notebook))
                 else:
-                    actions.append(('Close document', self.close))
-            if getattr(self.embedded, 'kind', None) == 'markdown':
-                actions.extend([('Formatted editing', self.embedded.choose_mode),
+                    closing.append(('Close document', self.close))
+            if kind == 'markdown':
+                document.extend([('Formatted editing', self.embedded.choose_mode),
                     ('Source editing', lambda: self.embedded.choose_mode(False)),
                     ('Find / replace…', self.embedded.show_find),
                     ('Properties…', self.embedded.show_properties),
                     ('Edit YAML…', self.embedded.edit_yaml)])
-            elif getattr(self.embedded, 'kind', None) == 'text':
-                actions.append(('Find / replace…', self.embedded.show_find))
-            elif getattr(self.embedded, 'kind', None) == 'canvas':
-                actions.extend(self.embedded.canvas_commands())
+            elif kind == 'text':
+                document.append(('Find / replace…', self.embedded.show_find))
+            elif kind == 'canvas':
+                document.extend(self.embedded.canvas_commands())
         if (self.path is not None and PurePosixPath(self.path).suffix.lower() == '.pdf'
                 and self.host.choose_pdf_paper is not None):
-            actions.append(('Appearance…', self.host.choose_pdf_paper))
+            document.append(('Appearance…', self.host.choose_pdf_paper))
         if self.path is not None and PurePosixPath(self.path).suffix.lower() in MARKDOWN:
-            if self.host.add_attachment is not None:
-                from services.documents.authoring.media_attachments import LABEL
-                actions.append((LABEL, lambda: self.host.add_attachment(self)))
             from .library_tools import show_contents
             async def contents(widget=None, **kwargs):
                 return await show_contents(self)
-            actions.append(('Contents…', contents))
+            document.append(('Contents…', contents))
+            if self.host.add_attachment is not None:
+                from services.documents.authoring.media_attachments import LABEL
+                document.append((LABEL, lambda: self.host.add_attachment(self)))
         if self.path is not None and not self.editing and PurePosixPath(self.path).suffix.lower() in MARKDOWN:
-            actions.append(("Find in this page…", self.show_page_search))
+            document.append(("Find in this page…", self.show_page_search))
             speech = self.playlist_panel.speech
             active = speech is not None and speech.active
-            actions.append(('Playlist read aloud…' if active else 'Read aloud…', self.show_read_aloud))
+            document.append(('Playlist read aloud…' if active else 'Read aloud…', self.show_read_aloud))
             async def add_to_playlist(widget=None, path=self.path, **kwargs):
                 await self.playlist_panel.add_note(path)
-            actions.append(('Add to playlist…', add_to_playlist))
+            document.append(('Add to playlist…', add_to_playlist))
         if self.up_button.enabled:
-            actions.append(("Browse parent folder", self.browse_parent))
+            library.append(("Browse parent folder", self.browse_parent))
         from .library_settings_form import show_library_settings
         async def library_settings(widget=None, **kwargs):
             return await show_library_settings(self)
-        actions.append(('Library settings…', library_settings))
+        library.append(('Library settings…', library_settings))
+        groups = [document, saving, *self.host.file_sections(file), library, closing]
         self.reader_actions = self.host.commands(
-            self.reader_actions_button, actions, self.browse_parent
+            self.reader_actions_button, [], self.browse_parent, groups=groups
         )
 
     async def load_folder(self, path, *, rows=None):

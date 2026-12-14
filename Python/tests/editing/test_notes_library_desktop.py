@@ -800,6 +800,9 @@ class NotesLibraryDesktopTests(QtTestCase):
                 self.assertEqual(titles, ['New Folder…', 'New Document'])
                 types = [action.text() for action in menu.actions()[1].menu().actions()]
                 self.assertEqual(types, ['Remarkable Document', 'Markdown', 'Canvas', 'Better Canvas', 'Base', 'Kanban'])
+                submenu = menu.actions()[1].menu()
+                self.assertTrue(all(not action.icon().isNull() for action in submenu.actions()))
+                self.assertEqual(menu.style().pixelMetric(qt.QStyle.PixelMetric.PM_SubMenuOverlap, None, menu), 0)
                 menu.actions()[1].menu().actions()[3].trigger()
                 menu.actions()[0].trigger()
                 self.assertEqual(created, [(dict(extension='bettercanvas'), window.library.root),

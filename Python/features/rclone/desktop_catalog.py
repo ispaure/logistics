@@ -10,6 +10,7 @@ __email__ = "marcandre.voyer@gmail.com"
 __status__ = "Production"
 
 import json
+from hashlib import sha256
 from pathlib import Path
 
 from commonUtils.persistence import atomic_write_json
@@ -21,6 +22,11 @@ def record_path(context):
 
 
 def read(context):
+    value = _read(context)
+    return (Path(value['package']), tuple(sorted(set(value['remotes'])))) if value else None
+
+
+def _read(context):
     path = record_path(context)
     try:
         with path.open('rb') as stream:
@@ -33,16 +39,45 @@ def read(context):
                 or not isinstance(names, list) or not 0 < len(names) <= 64
                 or any(not isinstance(name, str) or not name or len(name) > 256 for name in names)):
             return None
-        return Path(package), tuple(sorted(set(names)))
+        return value
     except (OSError, ValueError, KeyError, TypeError):
         return None
 
 
-def remember(context, package, names):
+def remember(context, package, names, *, state_identity=None, legacy_authority=None):
     path = record_path(context)
+    package = str(Path(package).absolute())
+    value = {'schema': 1, 'package': package, 'remotes': sorted(set(names))}
+    authorities = {}
+    if state_identity is not None:
+        previous = _read(context) or {}
+        if previous.get('package') != package:
+            previous = {}
+        pinned = previous.get('state_identity')
+        if _digest(pinned):
+            state_identity = pinned
+        old = previous.get('state_authorities', {})
+        if isinstance(old, dict):
+            authorities = {name: identity for name, identity in old.items()
+                           if 0 < len(name) <= 256 and _digest(identity)}
+        for name in names:
+            # An unchanged ZIP already has reader records under its legacy package hash.
+            # Remotes added in later revisions get their own ID, scoped to this package.
+            identity = (legacy_authority if not _digest(pinned) else
+                        sha256(json.dumps([package, name]).encode()).hexdigest())
+            authorities.setdefault(name, identity)
+        active = set(names)
+        # Prioritize active remotes while retaining recently removed names for reuse.
+        retired = [(name, identity) for name, identity in authorities.items() if name not in active]
+        authorities = dict(retired[-64:] + [(name, authorities[name]) for name in sorted(active)])
+        value.update(state_identity=state_identity, state_authorities=authorities)
     path.parent.mkdir(parents=True, exist_ok=True)
-    atomic_write_json(path, {'schema': 1, 'package': str(Path(package).absolute()),
-                            'remotes': sorted(set(names))}, max_bytes=64 * 1024)
+    atomic_write_json(path, value, max_bytes=64 * 1024)
+    return state_identity, authorities
+
+
+def _digest(value):
+    return isinstance(value, str) and len(value) == 64 and all(c in '0123456789abcdef' for c in value)
 
 
 def contexts():

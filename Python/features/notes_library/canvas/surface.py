@@ -23,9 +23,10 @@ def _canvas_template():
     scripts = ("model.js", "drawing.js", "cards.js", "editor.js", "media.js", "gestures.js", "ink.js",
                "markdown_input.js", "inplace.js", "kanban.js", "actions.js")
     from services.web_assets import editor_chrome_css, live_markdown_script, smooth_zoom_script
+    from services.documents.keymap import web_keys
 
     # Markdown cards edit with the live Markdown grammar the other editors share.
-    code = smooth_zoom_script() + "\n" + live_markdown_script() + "\n" + "\n".join(asset(name) for name in scripts).replace(
+    code = web_keys(__package__) + "\n" + smooth_zoom_script() + "\n" + live_markdown_script() + "\n" + "\n".join(asset(name) for name in scripts).replace(
         "/*INK_PROFILES*/null", _ink_profiles(), 1).replace("/*INK_ICONS*/null", _ink_icons(), 1)
     return (asset("editor.html").replace("/*CANVAS_STYLE*/", "/*PALETTE*/" + editor_chrome_css() + asset("editor.css"))
             .replace("/*CANVAS_SCRIPT*/", code))

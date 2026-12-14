@@ -23,6 +23,10 @@ const ink = {
     eraserSize: 16,         // screen pixels
     presets: [],            // saved pens [{id, brush: [tool, color, width]}], from the host
     pen: null,              // id of the saved pen in use
+    inline: false,          // the drawing tools sit on the toolbar row (fitTools)
+    lastMode: 'pen',        // the tool drawing comes back to: 'pen', 'erase' or 'select'
+    penSeen: false,         // a pen drew here, so on phones and tablets fingers point
+    penPoints: false,       // the user chose to use the pen as a pointer, like a finger
     // Fingers and the mouse draw too: Draw was turned on with its button.
     // When a pen turned drawing on by itself, they keep panning and selecting.
     anyInput: false,
@@ -389,21 +393,31 @@ function inkWorld(ev) {
 function inkOwns(ev) {
     if (ev.target !== canvas || !board.model?.writable || !board.container || dialog.open)
         return false;
-    if (ev.pointerType === 'pen') {
+    if (ev.pointerType === 'pen' && !ink.penPoints) {
+        ink.penSeen = true;
+        // The pen comes back to the tool it last drew with.
         if (!ink.active && board.mobile)
             setDrawing(true, false);
         return ink.active;
     }
+    // A finger (or a pen used as one) that may not draw goes back to pointing:
+    // it pans and selects, and the pen's next stroke picks its tool up again.
+    if (ev.pointerType !== 'mouse' && board.mobile && ink.active && !fingersDraw()) {
+        setDrawing(false);
+        return false;
+    }
     if (!ink.active || !ink.anyInput)
         return false;
-    return ev.pointerType === 'mouse' ? ev.button === 0 : !ink.pencilOnly;
+    return ev.pointerType === 'mouse' ? ev.button === 0 : fingersDraw();
 }
 // A hand resting on the screen while a pen draws (or just after it lifts,
 // or while it hovers over a board fingers draw on) never pans or draws.
 const PEN_GRACE = 250;  // ms
 let penContact = false, penNear = false, penBlockedUntil = 0;
+// Fingers draw only with a tool chosen by hand, before any pen has drawn here,
+// and unless the system asks for pen-only drawing.
 function fingersDraw() {
-    return ink.active && ink.anyInput && !ink.pencilOnly;
+    return ink.active && ink.anyInput && !ink.pencilOnly && !(board.mobile && ink.penSeen && !ink.penPoints);
 }
 function palmBlocked(ev) {
     return ev.pointerType === 'touch' && ev.target === canvas &&
@@ -482,7 +496,7 @@ for (const name of ['pointerdown', 'pointermove'])
         ev.stopImmediatePropagation();
     }, true);
 stage.addEventListener('pointerdown', ev => {
-    if (ev.pointerType === 'pen' && ev.target === canvas)
+    if (ev.pointerType === 'pen' && ev.target === canvas && !ink.penPoints)
         notePenDown();
     if (!inkOwns(ev))
         return;
@@ -643,12 +657,18 @@ function renderInkTools() {
         (!ink.erasing && !$('eraserPanel').hidden))
         openInkPanel(null);
     renderPens();
-    for (const [id, on] of [['inkPen', !ink.erasing && !ink.selecting], ['inkErase', ink.erasing],
-                            ['inkSelect', ink.selecting]]) {
+    renderToolStates();
+    canvas.style.cursor = !ink.active ? '' : ink.selecting ? 'default' : 'crosshair';
+}
+// Which drawing tool is lit: none while the board is in pointer mode.
+function renderToolStates() {
+    for (const [id, on] of [['inkPen', ink.active && !ink.erasing && !ink.selecting && ink.pen === null],
+                            ['inkErase', ink.active && ink.erasing], ['inkSelect', ink.active && ink.selecting]]) {
         $(id).setAttribute('aria-pressed', String(on));
         $(id).classList.toggle('chosen', on);
     }
-    canvas.style.cursor = !ink.active ? '' : ink.selecting ? 'default' : 'crosshair';
+    $('inkPen').title = 'Pen: press again for brush, color and width';
+    $('inkErase').title = ink.inline ? 'Eraser (E, hold for its kind and size)' : 'Eraser (E): tap again for its kind and size';
 }
 function inkMode() {
     return ink.erasing ? 'erase' : ink.selecting ? 'select' : 'pen';
@@ -665,39 +685,71 @@ function setInkMode(mode) {
     renderInkTools();
 }
 // anyInput: fingers and the mouse draw too (false when a pen turned Draw on).
+// Drawing comes back on with the tool it last used.
 function setDrawing(active, anyInput = true) {
+    if (ink.active && !active)
+        ink.lastMode = inkMode();
     ink.active = active && !!board.model?.writable && board.container;
     ink.anyInput = ink.active && anyInput;
     ink.lastDrawing = null;
     renderDrawButton();
-    $('inkTools').hidden = !ink.active;
+    $('inkTools').hidden = !ink.active && !ink.inline;
     if (!ink.active)
         openInkPanel(null);
-    ink.erasing = ink.selecting = false;
+    ink.erasing = ink.active && ink.lastMode === 'erase';
+    ink.selecting = ink.active && ink.lastMode === 'select';
     canvas.style.cursor = '';
     board.pick(null);
-    if (ink.active)
-        renderInkTools();
+    renderInkTools();
     board.controls();
+}
+// On the toolbar row a tool turns drawing on with itself, and tapped again
+// returns the board to pointing. In the floating bar (narrow screens), Draw
+// does that and a second tap opens the tool's options.
+function chooseTool(mode, preset) {
+    const current = ink.active && inkMode() === mode && (preset === undefined || ink.pen === preset);
+    if (ink.inline && current)
+        return setDrawing(false);
+    if (!ink.active)
+        setDrawing(true);
+    if (preset !== undefined)
+        ink.pen = preset;
+    setInkMode(mode);
+}
+// Hold or right-click a tool for its options, in either place.
+function holdForOptions(button, open) {
+    let timer = 0;
+    button.addEventListener('contextmenu', ev => {
+        ev.preventDefault();
+        open();
+    });
+    button.addEventListener('pointerdown', () => {
+        timer = setTimeout(() => {
+            button.dataset.held = '1';
+            open();
+        }, 550);
+    });
+    for (const name of ['pointerup', 'pointerleave', 'pointercancel'])
+        button.addEventListener(name, () => clearTimeout(timer));
+}
+function heldOnce(button) {
+    const held = !!button.dataset.held;
+    delete button.dataset.held;
+    return held;
 }
 board.inkTheme = () => {
     if (ink.active)
         renderInkTools();
 };
 function renderDrawButton() {
-    const button = $('draw'), penOnly = ink.active && !ink.anyInput && !ink.pencilOnly;
+    const button = $('draw');
     button.setAttribute('aria-pressed', String(ink.active));
     button.classList.toggle('chosen', ink.active);
-    button.title = penOnly ? 'Draw with fingers too' : ink.active ? 'Stop drawing (P)' : 'Draw on the board (P)';
+    button.title = ink.active ? 'Stop drawing (P)' : 'Draw on the board (P)';
 }
-// The Draw button, menu command and P key. After a pen turned drawing on,
-// the first press lets fingers draw too; the next one stops drawing.
+// The Draw button, menu command and P key: drawing on (with the last tool) or off.
 function toggleDrawing() {
-    if (ink.active && !ink.anyInput && !ink.pencilOnly) {
-        ink.anyInput = true;
-        renderDrawButton();
-    } else
-        setDrawing(!ink.active);
+    setDrawing(!ink.active);
 }
 $('draw').onclick = toggleDrawing;
 // Saved pens: up to INK_PRESETS. A Better Canvas board keeps them in its file and
@@ -736,16 +788,17 @@ function renderPens() {
     const box = $('inkPresets');
     box.replaceChildren();
     for (const pen of ink.presets) {
-        const [tool, color, width] = pen.brush, chosen = pen.id === ink.pen && !ink.erasing && !ink.selecting;
+        const [tool, color, width] = pen.brush, chosen = ink.active && pen.id === ink.pen && !ink.erasing && !ink.selecting;
         // The pen's nib, its color dot and a bar as thick as its width, like the notebook's saved brushes.
         const b = inkChoice('Pen: ' + penName(pen.brush), chosen,
             inkIcon(inkNib(tool)) + '<span class="ink-dot" style="background:' + inkSwatch(tool, color) +
             '"></span><span class="bar" style="height:' + (inkBrush(tool).fixed_width ? 3 : width) + 'px"></span>', () => {
                 if (b.dataset.held)
                     return void delete b.dataset.held;
+                if (chosen)
+                    return openInkPanel($('inkPanel').hidden ? 'pen' : null);
                 [ink.tool, ink.color, ink.width] = [tool, color, inkBrush(tool).fixed_width ? ink.width : width];
-                ink.pen = pen.id;
-                setInkMode('pen');
+                chooseTool('pen', pen.id);
             }, 'filled');
         b.title += ' (right-click or hold to remove)';
         const menu = () => openCardMenu([{label: 'Remove pen', icon: 'remove', run: () => removePen(pen.id)}], b);
@@ -768,28 +821,41 @@ function renderPens() {
             const id = Math.random().toString(36).slice(2, 12);
             ink.pen = id;
             savePens([...ink.presets, {id, brush: penBrush()}]);
+            if (!ink.active)
+                setDrawing(true);
             setInkMode('pen');
         });
         add.removeAttribute('aria-pressed');
         box.append(add);
     }
+    // A saved pen more or less changes the drawing tools' width: place them again.
+    if (!$('inkTools').hidden)
+        fitTools();
 }
-// Pen and Eraser choose their mode; tapped again, they open its options.
+// A second press on the active brush opens its options in either layout.
 $('inkPen').onclick = () => {
-    if (ink.erasing || ink.selecting)
-        setInkMode('pen');
-    else
-        openInkPanel($('inkPanel').hidden ? 'pen' : null);
+    if (ink.active && inkMode() === 'pen' && ink.pen === null)
+        return openInkPanel($('inkPanel').hidden ? 'pen' : null);
+    openInkPanel(null);
+    chooseTool('pen', null);
 };
 $('inkErase').onclick = () => {
-    if (!ink.erasing)
-        setInkMode('erase');
+    if (heldOnce($('inkErase')))
+        return;
+    if (ink.inline || !ink.erasing)
+        chooseTool('erase');
     else
         openInkPanel($('eraserPanel').hidden ? 'erase' : null);
 };
+// Options open over the tools; a tool chosen this way is chosen for drawing too.
+holdForOptions($('inkErase'), () => {
+    if (!ink.erasing)
+        chooseTool('erase');
+    openInkPanel('erase');
+});
 // A press anywhere else closes the options, as the notebook editor's panel does.
 document.addEventListener('pointerdown', ev => {
-    if (inkPanelOpen() && !ev.target.closest?.('.ink-panel, #inkPen, #inkErase'))
+    if (inkPanelOpen() && !ev.target.closest?.('.ink-panel, #inkPen, #inkPresets, #inkErase'))
         openInkPanel(null);
 }, true);
 for (const id of ['inkPanel', 'eraserPanel'])
@@ -800,4 +866,7 @@ for (const id of ['inkPanel', 'eraserPanel'])
             $(id === 'inkPanel' ? 'inkPen' : 'inkErase').focus({preventScroll: true});
         }
     });
-$('inkSelect').onclick = () => setInkMode(ink.selecting ? 'pen' : 'select');
+$('inkSelect').onclick = () => ink.inline ? chooseTool('select') : setInkMode(ink.selecting ? 'pen' : 'select');
+board.setPenPoints = value => {
+    ink.penPoints = !!value;
+};

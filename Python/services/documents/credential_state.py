@@ -90,7 +90,8 @@ def credential_authority(provider):
         from features.rclone import desktop_session
 
         session = desktop_session()
-        authority = session.registry.state_authority(context)
+        name = remote or getattr(getattr(source, 'connection', None), 'remote', None)
+        authority = session.registry.state_authority(context, name)
         if authority is not None:
             return authority
         values = session.credentials(context)

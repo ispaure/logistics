@@ -83,6 +83,9 @@ class CredentialLoadPresentation:
     def prepare_publication(self, *, preserve_destination_picker=False):
         if not self.cloud.clear_private_reader():
             return False
+        manager = getattr(self.cloud.app, 'credential_document_lists', None)
+        if hasattr(manager, 'flush_writes'):
+            manager.flush_writes()
         if preserve_destination_picker:
             self.cloud.clear_private_catalog(preserve_destination_picker=True)
         else:
@@ -295,7 +298,7 @@ class CredentialWorkflow:
                 records = {item['package_name']: item for item in getattr(client, 'package_records', ())}
                 for key, item in tuple(cache.items.items()):
                     record = records.get(item['zip'])
-                    if record is not None and record.get('document_cache_id') != key:
+                    if record is not None and record.get('document_cache_id') != item.get('state_identity', key):
                         continue
                     if record is not None or item['zip'] == getattr(client, 'package_name', ''):
                         from .credential_retention import NativeCredentialMetadata
@@ -758,6 +761,7 @@ class CredentialWorkflow:
         cloud.cloud_import_message.text = 'Loading remotes…'
         finished = False
         return_to_connections = False
+        recovery_identity = None
         try:
             remember = self.state.import_storage_choice if interactive else cloud.cloud_remember.value
             if interactive and remember is None:
@@ -772,8 +776,17 @@ class CredentialWorkflow:
             if not self.presentation.prepare_publication():
                 cloud.cloud_import_message.text = import_hint('Save or discard your private edits before loading another package.')
                 return
+            state_identity = None
+            try:
+                cache = cloud.retained_packages()
+                if hasattr(cache, 'state_identity'):
+                    state_identity = cache.state_identity(selected.name)
+            except (OSError, ValueError):
+                # Report retention failure through the existing storage path below.
+                pass
             result = await self.loader.load(client,
-                NativeCredentialLoad(selected, None, remember=remember, view_current=current), password,
+                NativeCredentialLoad(selected, None, remember=remember, view_current=current,
+                                     state_identity=state_identity), password,
                 generation=generation, current=current)
             password = None
             if result is None:
@@ -810,6 +823,17 @@ class CredentialWorkflow:
             cloud.cloud_import_message.text = import_hint(f'{len(names)} total remote(s) available. Open Workspaces or Browse remote files to choose a remote, then tap Browse folder.' + cache_error)
             cloud.app.credential_document_lists.refresh()
             cloud.cloud_status.value = f'{selected.name} loaded ({"Persistent save" if remember else "Session-Only"}). {len(names)} total remote(s) available. Open Workspaces to browse. No connection has been made yet.'
+            if interactive and not remember:
+                identity = next((item.get('document_cache_id') for item in getattr(client, 'package_records', ())
+                                 if item['package_name'] == selected.name), None)
+                if identity is not None:
+                    from services.documents.state_migration import previous_password_needed
+                    try:
+                        if await asyncio.to_thread(previous_password_needed, cloud.app.private_root,
+                                                   app=cloud.app, identity=identity):
+                            recovery_identity = identity
+                    except (OSError, ValueError):
+                        pass
             finished = True
         except CredentialBusyError as error:
             if current(generation):
@@ -833,6 +857,8 @@ class CredentialWorkflow:
             password = None
             self._finish_import_work(current=current(generation))
             if interactive and (finished or return_to_connections) and current(generation):
-                cloud._finish_cloud_import()
-                cloud.cloud_connections_status.text = selected.name + ' added.' + cache_error if finished else 'Import cancelled.'
+                if not recovery_identity or cloud._show_cloud_history_recovery(
+                        selected.name, recovery_identity, client, generation) is False:
+                    cloud._finish_cloud_import()
+                    cloud.cloud_connections_status.text = selected.name + ' added.' + cache_error if finished else 'Import cancelled.'
 

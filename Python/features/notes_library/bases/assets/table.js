@@ -102,7 +102,7 @@
   }
   el('apply').onclick = save;
   document.addEventListener('keydown', event => {
-    if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 's' && modal.open) {
+    if (editorKey('save', event) && modal.open) {
       event.preventDefault(); save();
     }
   });
@@ -113,15 +113,13 @@
     const lines = [...cell.closest('table').rows].filter(line => !line.querySelector('.group'));
     const row = lines.indexOf(cell.parentElement);
     let i = row, j = cell.cellIndex;
-    switch (event.key) {
-      case 'ArrowUp': i--; break;
-      case 'ArrowDown': i++; break;
-      case 'ArrowLeft': j--; break;
-      case 'ArrowRight': j++; break;
-      case 'Home': j = 0; break;
-      case 'End': j = lines[row].cells.length-1; break;
-      default: return;
-    }
+    if (editorKey('previous-row', event)) i--;
+    else if (editorKey('next-row', event)) i++;
+    else if (editorKey('previous-column', event)) j--;
+    else if (editorKey('next-column', event)) j++;
+    else if (editorKey('first-column', event)) j = 0;
+    else if (editorKey('last-column', event)) j = lines[row].cells.length - 1;
+    else return;
     const target = lines[i]?.cells[j];
     if (!target) return;
     event.preventDefault();

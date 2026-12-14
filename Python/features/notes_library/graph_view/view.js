@@ -5,7 +5,7 @@ const canvas = document.querySelector("canvas"), labels = $("labels"), cam = {
   z: 1
 };
 const html = document.documentElement, commands = [];
-// Hosts may draw the header: all of it on desktop, all but the filter on mobile.
+// An embedded host already supplies the title and Back command.
 const hostChrome = html.dataset.chrome !== "page";
 if (html.dataset.theme === "auto")
   html.dataset.theme = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
@@ -708,7 +708,8 @@ canvas.addEventListener("wheel", e => {
 // finger pinches (also reported that way on iOS) stay with the pointer pinch.
 smoothZoom.gestures(canvas, coordinate, () => pointers.size > 0);
 document.onkeydown = e => {
-  if (e.key === "Escape") {
+  const matches = name => editorKey(name, e);
+  if (matches('cancel')) {
     if (!$("settings").hidden || !$("nodeList").hidden)
       panel(null);
     else if (!hostChrome)
@@ -717,12 +718,12 @@ document.onkeydown = e => {
   }
   // Ctrl/Cmd with +, - or 0 zooms from anywhere but a text field, as in the
   // other editors; 0 fits the whole graph.
-  if ((e.ctrlKey || e.metaKey) && !e.altKey && ["+", "=", "-", "0"].includes(e.key) &&
-      !e.target.closest?.("input, textarea, select, [contenteditable]")) {
+  const zoom = ['zoom-in', 'zoom-out', 'fit'].find(matches);
+  if (zoom && !e.target.closest?.("input, textarea, select, [contenteditable]")) {
     e.preventDefault();
-    if (e.key === "0")
+    if (zoom === 'fit')
       send("fit");
-    else if (e.key === "-")
+    else if (zoom === 'zoom-out')
       smoothZoom.zoomOut();
     else
       smoothZoom.zoomIn();
@@ -731,17 +732,11 @@ document.onkeydown = e => {
   if (e.target !== canvas)
     return;
   const by = e.shiftKey ? 120 : 35;
-  switch (e.key) {
-    case "+":
-    case "=":
-      smoothZoom.zoomIn();
-      break;
-    case "-":
-      smoothZoom.zoomOut();
-      break;
-    case "Home":
-      send("fit");
-      break;
+  if (matches('focused-zoom-in')) smoothZoom.zoomIn();
+  else if (matches('focused-zoom-out')) smoothZoom.zoomOut();
+  else if (matches('focused-fit')) send('fit');
+  else if (matches('open')) $('open').click();
+  else switch (e.key) {
     case "ArrowLeft":
       cam.x += by;
       break;
@@ -753,9 +748,6 @@ document.onkeydown = e => {
       break;
     case "ArrowDown":
       cam.y -= by;
-      break;
-    case "Enter":
-      $("open").click();
       break;
     default:
       return;

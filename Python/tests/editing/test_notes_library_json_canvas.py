@@ -58,6 +58,27 @@ class CanvasFormatTests(TestCase):
             with self.subTest(page=page), self.assertRaisesRegex(ValueError, "page|field"):
                 CanvasSource(json.dumps({"nodes": [card("r", "file", file="Sketch.rmdoc", page=page)]}))
 
+    def test_card_shapes_save_as_advanced_canvas_style_attributes(self):
+        src = CanvasSource(json.dumps({"nodes": [card("t", styleAttributes={"shape": "circle", "border": None})]}))
+        edited = src.projection()
+        self.assertEqual(edited["nodes"][0]["styleAttributes"], {"shape": "circle", "border": None})
+        edited["nodes"][0]["styleAttributes"] = {"shape": "predefined-process"}
+        saved = json.loads(src.updated(edited))
+        self.assertEqual(saved["nodes"][0]["styleAttributes"], {"shape": "predefined-process"})
+        # Back to the plain rounded rectangle: the field goes away.
+        del edited["nodes"][0]["styleAttributes"]
+        self.assertNotIn("styleAttributes", json.loads(src.updated(edited))["nodes"][0])
+        # Looks this editor cannot show open anyway and stay in the file as they were.
+        for style in ("circle", ["circle"], {"shape": 3}):
+            with self.subTest(style=style):
+                odd = CanvasSource(json.dumps({"nodes": [card("t", styleAttributes=style)]}))
+                rows = odd.projection()
+                self.assertNotIn("styleAttributes", rows["nodes"][0])
+                self.assertEqual(json.loads(odd.updated(rows))["nodes"][0]["styleAttributes"], style)
+                rows["nodes"][0]["styleAttributes"] = style
+                with self.assertRaisesRegex(ValueError, "Unexpected"):
+                    odd.updated(rows)
+
     def test_edit_preserves_omissions_extensions_order_precision_and_identifiers(self):
         raw = json.dumps(
             {
@@ -333,7 +354,12 @@ class CanvasHostTests(QtTestCase):
                 position(moved["x"] + 219, moved["y"] + 124),
             )
             self.wait_until(lambda: js("board.model.nodes.get('a').width") > 210)
-            js("board.runAction('connect')")
+            # Tapping the selected card's right-side dot starts a line; the next card ends it.
+            grown = json.loads(js("JSON.stringify(board.model.nodes.get('a'))"))
+            QTest.mouseClick(
+                target, qt.Qt.MouseButton.LeftButton,
+                pos=position(grown["x"] + grown["width"], grown["y"] + grown["height"] / 2))
+            self.wait_until(lambda: js("board.connection") == "a")
             QTest.mouseClick(
                 target, qt.Qt.MouseButton.LeftButton, pos=position(355, 62)
             )

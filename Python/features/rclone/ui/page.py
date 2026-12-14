@@ -518,6 +518,9 @@ class RclonePage(pyside.QWidget, CredentialPanels):
             self.status_label.setText(f'Unlocked "{package.path.name}" ({"saved on this device" if remember else "session only"}). '
                                       'Return to Workspaces → Cloud or Home Server to browse or pull files. '
                                       'No connection has been made yet.')
+            if not remember:
+                from desktop.settings.reader_history import recover_after_unlock
+                recover_after_unlock(self, config_path)
         else:
             self.remove_button.setEnabled(self.loaded_status.text() in ('Persistent save', 'Session-Only'))
             self.status_label.setText('Credential loading failed. Check the ZIP password and local file access.'

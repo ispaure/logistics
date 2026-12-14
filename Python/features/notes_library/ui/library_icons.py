@@ -16,6 +16,13 @@ from commonUtils.ui.file_browser.navigation import BreadcrumbSeparator
 from services.documents.ui.entry_artwork import EntryArtwork
 
 
+class SeparatedSubmenuStyle(qt.QProxyStyle):
+    def pixelMetric(self, metric, option=None, widget=None):
+        if metric == qt.QStyle.PixelMetric.PM_SubMenuOverlap:
+            return 0
+        return super().pixelMetric(metric, option, widget)
+
+
 def entry_icon(directory, *, landing_page=False):
     kind = 'folder_document' if directory and landing_page else 'files' if directory else 'documents'
     return painted_icon(EntryArtwork, kind)

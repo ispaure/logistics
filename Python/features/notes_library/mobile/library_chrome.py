@@ -100,33 +100,6 @@ def _mount_article_chrome(browser, show):
         browser.secondary.parent.remove(browser.secondary)
 
 
-def _graph_actions(browser):
-    """While the graph is the current entry, its Nodes and Settings fill line 3.
-    The graph is not a file, so line 2 has no ⋯ document actions meanwhile."""
-    graph = browser.graph if getattr(browser, 'graph_showing', False) else None
-    row = document_row(browser)
-    for pane in {id(p): p for p in (graph, getattr(browser, '_graph_in_header', None)) if p is not None}.values():
-        for button in (pane.nodes_button, pane.settings_button):
-            if pane is not graph and button.parent is row:
-                row.remove(button)
-    browser._graph_in_header = graph
-    actions = browser.reader_actions_button
-    if graph is not None:
-        if actions.parent is browser.secondary:
-            browser.secondary.remove(actions)
-            browser._graph_took_actions = True
-        for button in (graph.nodes_button, graph.settings_button):
-            if button.parent is not row:
-                if button.parent is not None:
-                    button.parent.remove(button)
-                row.add(button)
-    elif getattr(browser, '_graph_took_actions', False):
-        browser._graph_took_actions = False
-        if actions.parent is None:
-            browser.secondary.add(actions)
-    return graph is not None
-
-
 def _page_controls(browser):
     """A paged file (PDF) puts its "‹ [page] of N ›" field on line 3."""
     embedded = getattr(browser, 'embedded', None)
@@ -142,14 +115,42 @@ def _page_controls(browser):
         row.insert(0, pager)
 
 
+def edit_applies(browser):
+    """Whether Edit/View shows: a writable library with Markdown (or no file) in front."""
+    graph = getattr(browser, 'graph_showing', False)
+    editable = not graph and (not browser.path or PurePosixPath(browser.path).suffix.lower() in MARKDOWN)
+    return editable and browser.library.writable
+
+
 def _refresh_actions(browser):
     _page_controls(browser)
-    graph = _graph_actions(browser)
-    editable = not graph and (not browser.path or PurePosixPath(browser.path).suffix.lower() in MARKDOWN)
-    if editable and browser.library.writable and browser.edit.parent is None:
-        browser.secondary.insert(len(browser.secondary.children) - 1, browser.edit)
-    elif (not editable or not browser.library.writable) and browser.edit.parent is browser.secondary:
-        browser.secondary.remove(browser.edit)
+    graph = getattr(browser, 'graph_showing', False)
+    rail = getattr(browser, '_rail', False)
+    # On the Duo's side rail (``native_note_buttons``) Edit/View and ⋯ live in the
+    # native bar; otherwise ⋯ ends the breadcrumb row with Edit/View before it.
+    actions = browser.reader_actions_button
+    if graph and actions.parent is browser.secondary:
+        browser.secondary.remove(actions)
+    if rail:
+        for button in (browser.edit, actions):
+            if button.parent is browser.secondary:
+                browser.secondary.remove(button)
+    else:
+        if not graph and actions.parent is not browser.secondary:
+            if actions.parent is not None:
+                actions.parent.remove(actions)
+            browser.secondary.add(actions)
+        if edit_applies(browser) and browser.edit.parent is not browser.secondary:
+            if browser.edit.parent is not None:
+                browser.edit.parent.remove(browser.edit)
+            children = list(browser.secondary.children)
+            browser.secondary.insert(children.index(actions) if actions in children else len(children),
+                                     browser.edit)
+        elif not edit_applies(browser) and browser.edit.parent is browser.secondary:
+            browser.secondary.remove(browser.edit)
+    if getattr(browser, '_rail_chrome', False) != rail:
+        browser._rail_chrome = rail
+        browser.host.sync_document_bar(browser.view)
     if getattr(browser, '_edit_chrome', None) != browser.editing:
         browser._edit_chrome = browser.editing
         browser.host.presentation.apply_icon(browser.edit, 'view' if browser.editing else 'edit',

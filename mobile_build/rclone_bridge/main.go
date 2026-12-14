@@ -347,6 +347,10 @@ func importPackageMode(data []byte, password, label string, sessionOnly bool) ([
 	return importPackageWithAliases(data, password, label, sessionOnly, nil)
 }
 func importPackageWithAliases(data []byte, password, label string, sessionOnly bool, aliases map[string]string) ([]string, error) {
+	return importPackageWithState(data, password, label, sessionOnly, aliases, "")
+}
+
+func importPackageWithState(data []byte, password, label string, sessionOnly bool, aliases map[string]string, stateIdentity string) ([]string, error) {
 	if len(data) > packageLimit || len(password) > 4096 {
 		return nil, errors.New("credential package exceeds limits")
 	}
@@ -405,9 +409,19 @@ func importPackageWithAliases(data []byte, password, label string, sessionOnly b
 	if !validLabel(label) {
 		return nil, errors.New("invalid credential package name")
 	}
+	if stateIdentity != "" {
+		if !validDigest(stateIdentity) {
+			return nil, errors.New("invalid document state identity")
+		}
+		for owner, key := range documentListKeys {
+			if owner != packageID(label) && key.id == stateIdentity {
+				return nil, errors.New("document state is already in use by another package")
+			}
+		}
+	}
 	names, err := installCredentialPackage(snapshot{Label: label, Remotes: pending, Pins: initialConnectionPins(pending), Aliases: aliases}, sessionOnly, validated)
 	if err == nil {
-		installDocumentListKey(label, data, password, sessionOnly)
+		installDocumentListKey(label, data, password, sessionOnly, stateIdentity)
 	}
 	return names, err
 }

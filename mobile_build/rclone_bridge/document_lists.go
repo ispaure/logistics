@@ -31,7 +31,7 @@ func clearDocumentListKeys() {
 	}
 }
 
-func installDocumentListKey(label string, data []byte, password string, sessionOnly bool) {
+func installDocumentListKey(label string, data []byte, password string, sessionOnly bool, stateIdentity string) {
 	key := packageID(label)
 	if previous, ok := documentListKeys[key]; ok {
 		clear(previous.password)
@@ -49,10 +49,13 @@ func installDocumentListKey(label string, data []byte, password string, sessionO
 			return
 		}
 	}
-	hash := sha256.New()
-	hash.Write([]byte(label + "\x00"))
-	hash.Write(data)
-	documentListKeys[key] = documentListKey{hex.EncodeToString(hash.Sum(nil)), []byte(password)}
+	if stateIdentity == "" {
+		hash := sha256.New()
+		hash.Write([]byte(label + "\x00"))
+		hash.Write(data)
+		stateIdentity = hex.EncodeToString(hash.Sum(nil))
+	}
+	documentListKeys[key] = documentListKey{stateIdentity, []byte(password)}
 }
 
 func documentListID(packageKey string) string {

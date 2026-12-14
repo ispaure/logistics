@@ -1,6 +1,7 @@
 {
   "schema": 1,
   "modules": [
+    "keymaps.ini",
     "__init__.py",
     "assets/links.js",
     "assets/selection.js",

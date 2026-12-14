@@ -106,6 +106,7 @@ class CredentialDocumentLists:
         self.root = app.private_root / 'CredentialDocumentLists'
         self.scene = sha256(getattr(app, 'window_id', 'primary').encode()).hexdigest()
         self.states = {}
+        self._credential_generation = None
         self.failed = set()
         self.refreshing = False
         self.views_pending = False
@@ -175,6 +176,11 @@ class CredentialDocumentLists:
             return
         self.refreshing = True
         try:
+            client = self.app.cloud_client
+            generation = (client, getattr(client, 'generation', None))
+            if self._credential_generation is not None and self._credential_generation != generation:
+                self.forget_memory()
+            self._credential_generation = generation
             records = self.records()
             for key in set(self.states) - records.keys():
                 self.forget_memory(key)
@@ -199,14 +205,13 @@ class CredentialDocumentLists:
                             self.record_counts(path, state)
                     self.states[key] = state
                     self.queue_views()
-                    self.restore_open(key, state['open'])
                     self.migrate_plaintext(key, records[key])
                 except (OSError, ValueError, TypeError, KeyError):
                     self.failed.add(key)
                     self.notice()
             for key, state in self.states.items():
                 if key in records and key not in self.failed:
-                    self.restore_open(key, state['open'])
+                    self.restore_open(key, [item for item in state['open'] if self.belongs(item['source'], records[key])])
             self.publish_recent()
         finally:
             self.refreshing = False
@@ -246,7 +251,9 @@ class CredentialDocumentLists:
         workspace.active = selected
 
     def publish_recent(self):
-        self.app.recent_documents.private_items = sorted((item for state in self.states.values() for item in state['recent']),
+        records = self.records()
+        self.app.recent_documents.private_items = sorted((item for key, state in self.states.items()
+            for item in state['recent'] if key in records and self.belongs(item['source'], records[key])),
             key=lambda item: item.get('opened', 0), reverse=True)[:self.max_recent]
 
     def write(self, key):

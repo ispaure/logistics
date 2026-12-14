@@ -55,11 +55,13 @@ def retain(client, request):
     if isinstance(request, NativeCredentialMetadata):
         return request.store.update_crypt_remotes(request.key, request.crypt_remotes, aliases=request.aliases)
     identities = {remote: client.connection_identity(remote) for remote in request.remotes}
-    aliases = next((item.get('aliases', {}) for item in getattr(client, 'package_records', ())
-                    if item['package_name'] == request.package.name), {})
+    record = next((item for item in getattr(client, 'package_records', ())
+                   if item['package_name'] == request.package.name), {})
+    aliases = record.get('aliases', {})
     aliases = {name: alias for name, alias in aliases.items() if alias in identities}
+    options = {'state_identity': record['document_cache_id']} if record.get('document_cache_id') else {}
     return request.store.remember(request.package, identities, aliases=aliases,
-                                  crypt_remotes=request.crypt_remotes)
+                                  crypt_remotes=request.crypt_remotes, **options)
 
 
 def forget(client, request):

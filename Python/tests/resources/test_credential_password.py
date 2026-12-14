@@ -22,7 +22,8 @@ from features.rclone.credential_password import change_password
 from features.rclone.desktop_credentials import DesktopCredentialLoad
 from features.rclone.desktop_service import service
 from services.documents.catalog import DocumentCatalog
-from services.documents.credential_state import DesktopCredentialCipher
+from services.documents.credential_state import CredentialState, DesktopCredentialCipher
+from services.documents.state_migration import migrate, previous_password_needed
 
 
 class CredentialPasswordTests(TestCase):
@@ -35,6 +36,41 @@ class CredentialPasswordTests(TestCase):
         service.credentials.load(DesktopCredentialLoad(package, context, False), 'old password')
         self.addCleanup(lambda: session.forget(context))
         return package, context
+
+    def test_in_place_zip_replacement_keeps_history_and_recovers_a_changed_password(self):
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            package, context = self.package(root)
+            provider = SimpleNamespace(context=context, remote='Local')
+            cipher = DesktopCredentialCipher(provider)
+            identity = cipher.identity
+            catalog = DocumentCatalog(root)
+            catalog.remember(dict(type='remote', remote='Local', path='Book.epub'),
+                             'Book', {}, favourite=True, cipher=cipher)
+            state = CredentialState(provider, 'Book.epub', root, kind='epub')
+            state.save(dict(page=9, bookmarks=[3]))
+
+            def replace(password):
+                service.credentials.lock(context)
+                with pyzipper.AESZipFile(package, 'w', encryption=pyzipper.WZ_AES) as archive:
+                    archive.setpassword(password.encode())
+                    archive.writestr('Local.txt', '[Local]\ntype = local\n')
+                    archive.writestr('Extra.txt', '[Extra]\ntype = local\n')
+                return service.credentials.load(DesktopCredentialLoad(package, context), password)
+
+            self.assertEqual(replace('old password').remotes, ('Extra', 'Local'))
+            self.assertEqual(cipher.identity, identity)
+            self.assertEqual(state.load(), dict(page=9, bookmarks=[3]))
+            self.assertEqual(catalog.read(cipher)['favourites'][0]['title'], 'Book')
+            self.assertFalse(previous_password_needed(root, context=context))
+
+            replace('rotated password')
+            self.assertTrue(previous_password_needed(root, context=context))
+            self.assertEqual(migrate(root, 'wrong', context=context)['migrated'], 0)
+            self.assertEqual(migrate(root, 'old password', context=context)['migrated'], 5)
+            self.assertFalse(previous_password_needed(root, context=context))
+            self.assertEqual(state.load(), dict(page=9, bookmarks=[3]))
+            self.assertEqual(catalog.read(cipher)['favourites'][0]['title'], 'Book')
 
     def test_reencrypts_verifies_reloads_and_migrates_favourites_without_plaintext_files(self):
         with TemporaryDirectory() as directory:

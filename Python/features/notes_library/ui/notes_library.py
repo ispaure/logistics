@@ -529,14 +529,13 @@ class NotesLibraryWindow(LibraryPanels, DocumentPresentation, qt.QMainWindow):
 
     def add_document_types(self, menu):
         """Add one action per creatable document type to a menu."""
-        for title, extension, icon in [('Remarkable Document', 'rmdoc', qt.QStyle.StandardPixmap.SP_FileDialogDetailedView),
-                                       ('Markdown', 'md', qt.QStyle.StandardPixmap.SP_FileIcon),
-                                       ('Canvas', 'canvas', qt.QStyle.StandardPixmap.SP_FileDialogContentsView),
-                                       ('Better Canvas', 'bettercanvas', qt.QStyle.StandardPixmap.SP_FileDialogContentsView),
-                                       ('Base', 'base', qt.QStyle.StandardPixmap.SP_FileDialogListView),
-                                       ('Kanban', 'kanban', qt.QStyle.StandardPixmap.SP_FileDialogInfoView)]:
-            action = menu.addAction(self.style().standardIcon(icon), title)
-            from features.application import registry
+        from commonUtils.ui.appearance.icons import painted_icon
+        from features.application import registry
+        from ..notes import DOCUMENT_LABELS
+        from .library_icons import ActionArtwork
+
+        for extension in ('rmdoc', 'md', 'canvas', 'bettercanvas', 'base', 'kanban'):
+            action = menu.addAction(painted_icon(ActionArtwork, 'format_' + extension), DOCUMENT_LABELS[extension])
             action.setEnabled(extension != 'rmdoc' or registry.is_feature_enabled('notebooks'))
             action.triggered.connect(lambda checked=False, ext=extension: self.new_entry(extension=ext))
 
@@ -544,8 +543,16 @@ class NotesLibraryWindow(LibraryPanels, DocumentPresentation, qt.QMainWindow):
         """New folder and New document › <type> for the selected location."""
         if self.library is None or not self.library.supports('create'):
             return
-        menu.addAction('New Folder…', lambda: self.new_entry(folder=True))
-        self.add_document_types(menu.addMenu('New Document'))
+        from commonUtils.ui.appearance.icons import painted_icon
+        from .library_icons import ActionArtwork, SeparatedSubmenuStyle
+
+        style = SeparatedSubmenuStyle()
+        style.setParent(menu)
+        menu.setStyle(style)
+        menu.addAction(painted_icon(ActionArtwork, 'folder_add'), 'New Folder…', lambda: self.new_entry(folder=True))
+        submenu = menu.addMenu(painted_icon(ActionArtwork, 'file_add'), 'New Document')
+        submenu.setStyle(style)
+        self.add_document_types(submenu)
 
     def new_entry(self, *, folder=False, extension='md'):
         from features.application import registry

@@ -17,7 +17,7 @@ from commonUtils.ui.command_palette import CommandPalette, ShortcutDialog, valid
 
 class CommandControls:
     def _build_command_controls(self):
-        self.action(self._view_menu, "command_palette", "Find Command…", self.command_palette, "Ctrl+Shift+P")
+        self.action(self._view_menu, "command_palette", "Find Command…", self.command_palette)
         self.action(self._view_menu, "shortcuts", "Configure Shortcuts…", self.configure_shortcuts)
         self.shortcut_defaults = {key: shortcut_text(action) for key, action in self.actions.items()}
         self.shortcut_path = self.preferences.path.with_name("shortcuts.json")

@@ -70,7 +70,7 @@ def refresh_features(app):
     retired = set()
     if not enabled(app.preferences, 'rclone'):
         retired.update(('remote-browser', 'remote-actions', 'remote-item', 'connections',
-            'import-credentials', 'import-credentials-password', 'smb-connection', 'smb-connections', 'smb-share', 'choose-credential', 'credential-package',
+            'import-credentials', 'import-credentials-password', 'import-credentials-history', 'smb-connection', 'smb-connections', 'smb-share', 'choose-credential', 'credential-package',
             'unlock-credential', 'transfers', 'transfer-detail', 'transfer-copy', 'transfer-settings',
             'transfer-review', 'local-push'))
     if not enabled(app.preferences, 'notebooks'):

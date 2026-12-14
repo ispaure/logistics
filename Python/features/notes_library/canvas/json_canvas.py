@@ -7,7 +7,9 @@ from pathlib import PurePosixPath
 from urllib.parse import quote
 
 NEW_CANVAS = b'{\n  "nodes": [],\n  "edges": []\n}\n'
-NODE_FIELDS = {"id", "type", "x", "y", "width", "height", "color"}
+# "styleAttributes": the card look Obsidian's Advanced Canvas stores, such as
+# {"shape": "circle"}; other canvas readers ignore it and draw a rectangle.
+NODE_FIELDS = {"id", "type", "x", "y", "width", "height", "color", "styleAttributes"}
 CARD_FIELDS = {
     "text": {"text"},
     # "source": "board" marks a Better Canvas card whose file is in the package.
@@ -25,7 +27,7 @@ CARD_FIELDS = {
     "column": {"label"},
 }
 # Card fields whose values are not strings.
-STRUCTURED_FIELDS = {"strokes", "viewBox", "page"}
+STRUCTURED_FIELDS = {"strokes", "viewBox", "page", "styleAttributes"}
 MAX_STROKES = 4096
 MAX_STROKE_POINTS = 3 * 20000
 EDGE_FIELDS = {
@@ -70,12 +72,21 @@ def _encode(value):
     return json.dumps(value, ensure_ascii=True, allow_nan=False)
 
 
-def _fields(collection, row):
-    return (
-        EDGE_FIELDS
-        if collection == "edges"
-        else NODE_FIELDS | CARD_FIELDS.get(row["type"], set())
+def _style_attributes(value):
+    """A card look this editor can show and save: a short map of strings."""
+    return isinstance(value, dict) and len(value) <= 32 and all(
+        isinstance(item, str) or item is None for item in value.values()
     )
+
+
+def _fields(collection, row):
+    if collection == "edges":
+        return EDGE_FIELDS
+    fields = NODE_FIELDS | CARD_FIELDS.get(row["type"], set())
+    # Style attributes written by a newer plugin stay in the file untouched.
+    if "styleAttributes" in row and not _style_attributes(row["styleAttributes"]):
+        fields = fields - {"styleAttributes"}
+    return fields
 
 
 def _validate(collection, rows):
@@ -112,6 +123,7 @@ def _validate(collection, rows):
             validate_drawing(row)
         if collection == "nodes" and "page" in row and not _integers([row["page"]], 0, 100000):
             raise ValueError("Invalid page in canvas card.")
+
 
 
 def _integers(values, low, high):
@@ -180,6 +192,8 @@ class CanvasSource:
             for row in rows:
                 original = self.original[key].get(row["id"], {})
                 fields = _fields(key, row)
+                if original:
+                    fields &= _fields(key, original)
                 if row.keys() - fields or (
                     key == "nodes" and original and original["type"] != row["type"]
                 ):

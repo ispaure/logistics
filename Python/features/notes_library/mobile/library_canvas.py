@@ -23,6 +23,10 @@ from ..preparation import PreparedDocument
 from .preparation import read_prepared
 
 
+# Preference: the pen points and pans on boards, as a finger does, instead of drawing.
+PEN_POINTS = "canvas_pen_points"
+
+
 def pencil_only_drawing(web):
     """Whether "Only Draw with Apple Pencil" is on (Settings › Apple Pencil).
 
@@ -151,7 +155,26 @@ class LibraryCanvas:
             if board:
                 actions[1:1] = [("Draw", run("draw")), ("Import files into board…", run("import")),
                                 ("Move selected to library…", run("promote"))]
+                # A pen draws by default; this device can use it like a finger instead.
+                pointing = self.pen_points()
+                actions.append(("Use pen to draw" if pointing else "Use pen to point and pan",
+                                self.toggle_pen_points))
         return actions
+
+    def pen_points(self):
+        """Whether this device uses the pen as a pointer on boards, rather than to draw."""
+        preferences = self.browser.host.preferences()
+        return bool(preferences is not None and preferences.values.get(PEN_POINTS) is True)
+
+    async def toggle_pen_points(self, widget=None, **kwargs):
+        preferences = self.browser.host.preferences()
+        if preferences is None or not self.active():
+            return
+        pointing = not self.pen_points()
+        preferences.save(**{PEN_POINTS: pointing})
+        if self.ready:
+            await self.call("command", "penPoints", pointing)
+        self.browser.refresh_reader_actions()
 
     def loaded(self, widget=None, url=None, **kwargs):
         if self.active() and not self.ready and url != "about:blank":
@@ -180,6 +203,7 @@ class LibraryCanvas:
                 options["still"] = eink_enabled()
                 # Fingers never draw when iPadOS asks for Apple Pencil-only drawing.
                 options["pencilOnly"] = pencil_only_drawing(self.web)
+                options["penPoints"] = self.pen_points()
                 # iPhone Duo's stylus reports no usable pressure, as in notebooks.
                 duo = getattr(self.browser.host.presentation, "is_iphone_duo", None)
                 options["constantPenPressure"] = bool(duo and duo())

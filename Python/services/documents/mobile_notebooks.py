@@ -525,23 +525,30 @@ def install_notebook_controls(panel):
         return invoke
 
     def controls(save_shown=False):
-        """The notebook's document actions, in ⋯ menu order (services/editor_controls.py).
+        """The notebook's document actions, in bar priority and ⋯ order (services/editor_controls.py).
 
-        Pages, layers and view get bar buttons; the checkmark shows once a notebook
-        opened on its own has unsaved changes (the shared save rule; it never saves
-        itself there). Library notebooks use the library's checkmark instead."""
-        buttons = {'pages', 'layers', 'view'}
-        declared = (('pages', 'Pages Overview', 'contents'), ('layers', 'Page template and layers', 'notes_links'),
-                    ('view', 'View and input', 'appearance'), ('save', 'Save', 'save'),
-                    ('save-as', 'Save As…', ''), ('export', 'Export .rmdoc', ''),
-                    ('show-in-folder', 'Show in folder', ''), ('document-location', 'Document location', ''),
-                    ('hide-tools', 'Hide tools', ''), ('add-page', 'Add page', ''),
-                    ('library', 'Close document', 'close'), ('delete-file', 'Delete document…', ''))
-        return [Control('close' if name == 'library' else name, label, run=action(name), icon=icon,
-                        primary=name == 'save', in_menu=True,
+        Pages, layers, view and Export may have bar buttons: as many as the bar has
+        room for (all of them on the Duo's side rail), and ⋯ lists only the rest. The
+        checkmark shows once a notebook opened on its own has unsaved changes (the
+        shared save rule; it never saves itself there). Library notebooks use the
+        library's checkmark instead. ``group`` sections the ⋯ menu: the page and
+        view, then saving and sharing, then where the file is, then deleting."""
+        buttons = {'pages', 'layers', 'view', 'export'}
+        declared = (('pages', 'Pages Overview', 'contents', 'page'),
+                    ('layers', 'Page template and layers', 'notes_links', 'page'),
+                    ('view', 'View and input', 'appearance', 'page'),
+                    ('add-page', 'Add page', '', 'page'), ('hide-tools', 'Hide tools', '', 'page'),
+                    ('save', 'Save', 'save', 'file'), ('save-as', 'Save As…', '', 'file'),
+                    ('export', 'Export .rmdoc', 'send_file', 'file'),
+                    ('show-in-folder', 'Show in folder', '', 'place'),
+                    ('document-location', 'Document location', '', 'place'),
+                    ('library', 'Close document', 'close', 'close'),
+                    ('delete-file', 'Delete document…', '', 'remove'))
+        return [Control('close' if name == 'library' else name, label, run=action(name), icon=icon, group=group,
+                        primary=name == 'save',
                         menu_only=name not in buttons and not (name == 'save' and save_shown)
                                   and name != 'library')
-                for name, label, icon in declared]
+                for name, label, icon, group in declared]
 
     chrome = panel.native_actions = DocumentChrome(panel.view, panel.app, controls(),
                                                    more_label='Notebook actions', fallback=action('document'))

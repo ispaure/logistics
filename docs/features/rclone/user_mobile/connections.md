@@ -60,6 +60,11 @@ only replaces that package’s active remotes. Matching remote names across
 packages get qualifiers and keep their own account identities. Use **All** or a
 credential group in Workspaces. **Show Legacy** controls Legacy entries.
 
+To add a remote to an existing package, import the updated ZIP under the same
+filename. For an encrypted session package, keep the existing remote names and
+settings to preserve saved state. If you change the ZIP password, unlock with
+the new password and enter the previous one when prompted to restore history.
+
 Reloading saved credentials preserves active session packages. Importing a
 previously saved filename as Session-Only keeps its older saved copy. Use
 **Forget this credential package** to remove both. Password-protected session

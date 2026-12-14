@@ -337,11 +337,10 @@
   }
   el('apply').onclick = save;
   document.addEventListener('keydown', event => {
-    const mod = event.ctrlKey || event.metaKey;
-    if (modal.open && mod && (event.key.toLowerCase() === 's' || event.key === 'Enter')) { event.preventDefault(); save(); }
-    if (event.key === 'Escape' && drag) { event.preventDefault(); endDrag(false); }
+    if (modal.open && editorKey('save', event)) { event.preventDefault(); save(); }
+    if (editorKey('cancel', event) && drag) { event.preventDefault(); endDrag(false); }
     const typing = event.target.closest && event.target.closest('input,textarea,select');
-    if (mod && !modal.open && !typing && !event.shiftKey && event.key.toLowerCase() === 'z' && model.undo) {
+    if (!modal.open && !typing && model.undo && editorKey('undo', event)) {
       event.preventDefault();
       send('undo');
     }

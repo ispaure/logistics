@@ -25,8 +25,9 @@ reader state only in memory.
 
 After changing a credential ZIP password, unlock the updated ZIP and choose
 **Migrate protected reader history…** (under **Settings → Workspaces** on mobile).
-Enter the previous password. Matching saved
-positions, bookmarks and Recent can then be encrypted under the updated password.
+Enter the previous password. Matching saved positions, bookmarks, favourites
+and Recent can then be encrypted under the updated password. Logistics rebuilds
+cached folder listings as you browse when the previous ones cannot be opened.
 Reopen readers afterward to restore them. Wrong passwords or unmatched accounts
 leave the old encrypted files intact; they are not silently replaced with empty
 history. Without the previous password, use the separate clear actions to discard

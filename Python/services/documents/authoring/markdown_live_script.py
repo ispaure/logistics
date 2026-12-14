@@ -304,16 +304,16 @@ root.addEventListener('beforeinput', event => {
     }
 });
 root.addEventListener('keydown', event => {
-    if ((event.ctrlKey || event.metaKey) && !event.altKey) {
-        const key = event.key.toLowerCase();
-        if (key === 'z' || key === 'y') { event.preventDefault(); editHistory(key === 'y' || event.shiftKey); }
-        else if (key === 'b' || key === 'i') { event.preventDefault(); command(key === 'b' ? 'bold' : 'italic'); }
-    }
+    const action = ['undo', 'redo', 'bold', 'italic'].find(name => editorKey(name, event));
+    if (!action) return;
+    event.preventDefault();
+    if (action === 'undo' || action === 'redo') editHistory(action === 'redo');
+    else command(action);
 });
 // Ctrl/Cmd+S asks the host to save from anywhere on the page; the host reads
 // the live DOM first, as its Save button does.
 document.addEventListener('keydown', event => {
-    if ((event.ctrlKey || event.metaKey) && !event.altKey && !event.shiftKey && event.key.toLowerCase() === 's') {
+    if (editorKey('save', event)) {
         event.preventDefault(); location.href = BRIDGE + '?save=1';
     }
 });

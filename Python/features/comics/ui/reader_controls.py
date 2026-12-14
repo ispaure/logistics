@@ -116,20 +116,24 @@ class ReaderMenus(qt.QObject):
         self._build()
 
     def _build(self):
+        from functools import partial
         from commonUtils.ui.document_host import close_document
-        self.shared = ReaderCommandMenus(self, self.window.menuBar(),
+        from services.documents.keymap import qt_keys
+
+        keys = partial(qt_keys, 'features.comics')
+        self.shared = ReaderCommandMenus(self, self.window.menuBar(), keys=keys,
             open_file=self.window._choose_file, edit_metadata=self.window.edit_metadata,
             close=lambda: close_document(self.window), fullscreen=self.window.toggle_fullscreen,
             open_path=lambda path: self.window._request_file(path, False),
             open_label='Open comic…', suffixes=('.cbz',))
         self.fullscreen = ReaderFullscreen(self.window, self.shared.fullscreen_action)
         self.previous_file_action = self.shared.action('Navigate', 'Previous file',
-            lambda: self.window.open_adjacent(-1), 'Ctrl+Shift+Left')
+            lambda: self.window.open_adjacent(-1), keys('previous-file'))
         self.next_file_action = self.shared.action('Navigate', 'Next file',
-            lambda: self.window.open_adjacent(1), 'Ctrl+Shift+Right')
+            lambda: self.window.open_adjacent(1), keys('next-file'))
         self.previous_page_action = self.shared.action('Navigate', 'Previous page', lambda: self.window.step(-1))
         self.next_page_action = self.shared.action('Navigate', 'Next page', lambda: self.window.step(1))
-        self.go_page_action = self.shared.action('Navigate', 'Go to page…', self.window.go_to_page, 'Ctrl+G')
+        self.go_page_action = self.shared.action('Navigate', 'Go to page…', self.window.go_to_page, keys('go-page'))
         self.edit_metadata_action = self.shared.metadata_action
         self.fullscreen_action = self.shared.fullscreen_action
         self.layout_menu = self.shared.submenu('View', 'Page layout')

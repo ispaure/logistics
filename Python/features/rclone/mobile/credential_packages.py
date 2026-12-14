@@ -49,7 +49,7 @@ class CredentialPackages:
             for key, item in items.items():
                 if (len(key) != 64 or any(c not in '0123456789abcdef' for c in key)
                         or not isinstance(item, dict) or not {'zip', 'remotes'} <= set(item)
-                        or not set(item) <= {'zip', 'remotes', 'aliases', 'crypt_remotes'}
+                        or not set(item) <= {'zip', 'remotes', 'aliases', 'crypt_remotes', 'state_identity'}
                         or download_name(item['zip']) != item['zip'] or not isinstance(item['remotes'], dict)
                         or len(item['remotes']) > 256 or any(not isinstance(remote, str) or not remote or len(remote) > 80
                             or not isinstance(identity, str) or len(identity) != 64
@@ -57,6 +57,10 @@ class CredentialPackages:
                             for remote, identity in item['remotes'].items())):
                     raise ValueError('Invalid retained credential association.')
             for item in items.values():
+                state_identity = item.get('state_identity')
+                if state_identity is not None and (not isinstance(state_identity, str)
+                        or len(state_identity) != 64 or any(c not in '0123456789abcdef' for c in state_identity)):
+                    raise ValueError('Invalid retained document state identity.')
                 crypt = item.get('crypt_remotes', [])
                 if not isinstance(crypt, list) or any(not isinstance(name, str) or name not in item['remotes'] for name in crypt):
                     raise ValueError('Invalid retained crypt remote names.')
@@ -84,7 +88,11 @@ class CredentialPackages:
             raise ValueError('Retained package cannot be linked.')
         return path
 
-    def remember(self, package, remotes, *, aliases=None, crypt_remotes=()):
+    def state_identity(self, name):
+        return next((item.get('state_identity', key) for key, item in self.items.items()
+                     if item['zip'] == name), None)
+
+    def remember(self, package, remotes, *, aliases=None, crypt_remotes=(), state_identity=None):
         if len(package.data) > PACKAGE_LIMIT:
             raise ValueError('Credential ZIP exceeds the limit.')
         # The device key alone must never recover decoded session credentials.
@@ -107,6 +115,9 @@ class CredentialPackages:
         if len(next_items) >= 32:
             raise ValueError('Retained credential package limit reached.')
         next_items[key] = dict(zip=package.name, remotes=remotes)
+        state_identity = state_identity or self.state_identity(package.name)
+        if state_identity is not None and state_identity != key:
+            next_items[key]['state_identity'] = state_identity
         if aliases:
             next_items[key]['aliases'] = dict(aliases)
         if crypt_remotes:
@@ -116,8 +127,6 @@ class CredentialPackages:
         previous = self.items
         self._publish_items(next_items)
         for retired in previous.keys() - next_items.keys():
-            from .document_lists import forget_cache
-            forget_cache(self.document_cache_root, retired)
             self.path(retired).unlink(missing_ok=True)
         return key
 
@@ -168,7 +177,7 @@ class CredentialPackages:
         from .document_lists import forget_cache
         keys = [key for key, item in self.items.items() if item['zip'] == name]
         for key in keys:
-            forget_cache(self.document_cache_root, key)
+            forget_cache(self.document_cache_root, self.items[key].get('state_identity', key))
             self.path(key).unlink(missing_ok=True)
         remaining = {key: item for key, item in self.items.items() if key not in keys}
         if remaining:

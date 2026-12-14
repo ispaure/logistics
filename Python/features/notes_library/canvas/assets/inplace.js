@@ -73,7 +73,7 @@ function openTextEditor(n, value, save, options = {}) {
             save(input.value);
     }};
     area.addEventListener('keydown', ev => {
-        if (ev.key === 'Escape' || ((ev.ctrlKey || ev.metaKey) && ev.key === 'Enter')) {
+        if (editorKey('finish-edit', ev)) {
             ev.preventDefault();
             closeInPlace();
         }

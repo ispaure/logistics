@@ -4,7 +4,7 @@ import asyncio
 import unittest
 
 from commonUtils.testing.stages import TestStage
-from mobile.document_chrome import DocumentChrome
+from mobile.document_chrome import DocumentChrome, RAIL_TRAILING, trailing_capacity
 from services.editor_controls import Control
 
 TEST_STAGE = TestStage.REGRESSION
@@ -18,8 +18,9 @@ class FakeButton:
 class FakeMenu:
     made = []
 
-    def __init__(self, button, app, actions, fallback):
-        self.button, self.actions, self.disposed = button, actions, False
+    def __init__(self, button, app, actions, fallback, *, groups=None):
+        self.groups = groups or [actions]
+        self.button, self.actions, self.disposed = button, [a for g in self.groups for a in g], False
         FakeMenu.made.append(self)
 
     def dispose(self):
@@ -66,6 +67,32 @@ class DocumentChromeTests(unittest.TestCase):
         self.assertEqual(calls, ['save'])
         chrome.dispose()
         self.assertTrue(FakeMenu.made[-1].disposed)
+
+    def test_measured_room_moves_buttons_to_more_without_duplicates(self):
+        view, calls = View(), []
+        record = lambda name: (lambda: calls.append(name))
+        declared = [Control('pages', 'Pages', run=record('pages'), icon='contents', group='page'),
+                    Control('layers', 'Layers', run=record('layers'), group='page'),
+                    Control('export', 'Export', run=record('export'), group='file'),
+                    Control('delete', 'Delete…', run=record('delete'), group='remove', menu_only=True)]
+        DocumentChrome(view, object(), declared, icon_button=FakeButton, menu=FakeMenu, more_label='More')
+        self.assertEqual([b.label for b in view._native_reader_buttons()], ['Pages', 'Layers', 'Export', 'More'])
+        self.assertEqual([[label for label, _ in g] for g in FakeMenu.made[-1].groups], [['Delete…']])
+        view._native_reader_capacity = 1
+        self.assertEqual([b.label for b in view._native_reader_buttons()], ['Pages', 'More'])
+        # ⋯ lists only what the bar left out, divided where the group changes.
+        self.assertEqual([[label for label, _ in g] for g in FakeMenu.made[-1].groups],
+                         [['Layers'], ['Export'], ['Delete…']])
+        self.assertEqual(view._native_reader_buttons()[-1]._toolbar_group, 'page')
+        view._native_reader_capacity = RAIL_TRAILING
+        self.assertEqual([b.label for b in view._native_reader_buttons()], ['Pages', 'Layers', 'Export', 'More'])
+
+    def test_capacity_keeps_the_file_name_readable_on_an_upright_phone(self):
+        self.assertEqual(trailing_capacity(390), 1)
+        self.assertEqual(trailing_capacity(390, save=True), 0)
+        self.assertEqual(trailing_capacity(844), 3)
+        self.assertEqual(trailing_capacity(320), 0)
+        self.assertEqual(trailing_capacity(390, rail=True), RAIL_TRAILING)
 
     def test_async_actions_are_awaited_by_the_handler(self):
         ran = []

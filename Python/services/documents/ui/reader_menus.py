@@ -9,7 +9,7 @@ same menu system as the PDF reader, image viewer, video player and Notes.
 from commonUtils.ui import pyside as qt
 from commonUtils.ui.readers.reader_menus import RecentFiles
 
-from .commands import CommandMenus, adopt_action, adopt_menu
+from .commands import CommandMenus, adopt_action, adopt_menu, key_sequences
 
 READER_MENUS = ("File", "Edit", "View", "Navigate")
 
@@ -26,7 +26,7 @@ class ReaderCommandMenus(qt.QObject):
     and ``submenu``; the menus are rebuilt as entries are added.
     """
 
-    def __init__(self, owner, bar, *, open_file, edit_metadata, close, fullscreen,
+    def __init__(self, owner, bar, *, keys, open_file, edit_metadata, close, fullscreen,
                  open_path=None, find=None, open_label='Open…', suffixes=(), history=None):
         super().__init__(owner)
         from commonUtils.ui.menu_policy import install_menu_policy
@@ -40,14 +40,14 @@ class ReaderCommandMenus(qt.QObject):
         self.history = history or RecentFiles()
         self._open_path = open_path
         self._suffixes = suffixes
-        self.open_action = self.action('File', open_label, open_file, qt.QKeySequence.StandardKey.Open,
+        self.open_action = self.action('File', open_label, open_file, keys('open'),
                                        group='open')
         self.recent = self.submenu('File', 'Open recent', group='open')
         self.recent.aboutToShow.connect(self._refresh_recent)
-        self.close_action = self.action('File', 'Close', close, qt.QKeySequence.StandardKey.Close, group='close')
-        self.metadata_action = self.action('Edit', 'Edit metadata…', edit_metadata, 'Ctrl+I')
-        self.find_action = self.action('Edit', 'Find…', find, qt.QKeySequence.StandardKey.Find) if find else None
-        self.fullscreen_action = self.action('View', 'Full screen', fullscreen, 'F11', checkable=True)
+        self.close_action = self.action('File', 'Close', close, keys('close'), group='close')
+        self.metadata_action = self.action('Edit', 'Edit metadata…', edit_metadata, keys('metadata'))
+        self.find_action = self.action('Edit', 'Find…', find, keys('find')) if find else None
+        self.fullscreen_action = self.action('View', 'Full screen', fullscreen, keys('fullscreen'), checkable=True)
         window = self.shortcut_widget if self.shortcut_widget is not None else owner
         self.command_menus = CommandMenus(window, lambda: [self.entries], bar=bar, menus=READER_MENUS,
                                           mnemonics=True)
@@ -78,8 +78,9 @@ class ReaderCommandMenus(qt.QObject):
         action = qt.QAction(label, self._parent())
         action.setCheckable(checkable)
         action.setAutoRepeat(False)
-        if shortcut is not None:
-            action.setShortcut(qt.QKeySequence(shortcut))
+        sequences = key_sequences(shortcut)
+        if sequences:
+            action.setShortcuts(sequences)
             action.setShortcutContext(qt.Qt.ShortcutContext.WidgetWithChildrenShortcut)
             if self.shortcut_widget is not None:
                 self.shortcut_widget.addAction(action)

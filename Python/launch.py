@@ -32,6 +32,8 @@ def main() -> int:
     # Startup errors may show a dialog, so Qt must exist before feature hooks run.
     log(Severity.DEBUG, 'PySide6', 'Create QApplication')
     app = pyside.initialize_q_app()
+    from desktop.keyboard_shortcuts import install as install_keyboard_shortcuts
+    install_keyboard_shortcuts(app)
     configure(presenter=present_diagnostic)
     initialize_settings()
     # Move per-location data left by older versions into Location Data.

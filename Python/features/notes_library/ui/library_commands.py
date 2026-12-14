@@ -11,10 +11,9 @@ Whenever the focused tab or the kind of document in it changes, the window
 calls ``refresh_commands`` and the menus and shortcuts follow.
 """
 
+from services.documents.keymap import qt_keys
 from commonUtils.ui import pyside as qt
 from services.documents.ui.commands import Command, CommandMenus, adopt_action
-
-KEYS = qt.QKeySequence.StandardKey
 
 
 def current_pane(window):
@@ -33,14 +32,14 @@ def library_commands(window):
     usable = lambda: window.library is not None and not window.locked and not window.progress.busy
     creatable = lambda: usable() and window.library.supports("create")
     commands = [
-        Command("new-document", "New Document…", window.new_note, "File", KEYS.New, creatable, group="new"),
-        Command("new-folder", "New Folder", lambda: window.new_entry(folder=True), "File", "Ctrl+Shift+N",
+        Command("new-document", "New Document…", window.new_note, "File", qt_keys('features.notes_library', 'new-document'), creatable, group="new"),
+        Command("new-folder", "New Folder", lambda: window.new_entry(folder=True), "File", qt_keys('features.notes_library', 'new-folder'),
                 creatable, group="new"),
         Command("library-settings", "Library Settings…", lambda: _library_settings(window), "File", None,
                 usable, group="settings"),
         Command("files-panel", "Files", lambda: window.panel_tabs.setCurrentWidget(window.files_panel), "View",
-                "Ctrl+Shift+E", usable, group="panels"),
-        Command("search-panel", "Search Library", lambda: _show_search(window), "View", "Ctrl+Shift+F",
+                qt_keys('features.notes_library', 'files-panel'), usable, group="panels"),
+        Command("search-panel", "Search Library", lambda: _show_search(window), "View", qt_keys('features.notes_library', 'search-panel'),
                 lambda: usable() and window.panel_tabs.isTabEnabled(window.panel_tabs.indexOf(window.search_panel)),
                 group="panels"),
         # Each document pane binds Alt+Left/Right to its own history.
@@ -51,7 +50,7 @@ def library_commands(window):
     tabs = getattr(window, "document_tabs", None)
     if tabs is not None:
         commands.append(Command("close-tab", "Close Tab", lambda: tabs.close_tab(tabs.current) if tabs.current else None,
-                                "File", KEYS.Close, lambda: tabs.current is not None, group="close"))
+                                "File", qt_keys('features.notes_library', 'close-tab'), lambda: tabs.current is not None, group="close"))
     return commands
 
 
@@ -89,11 +88,11 @@ def document_commands(pane):
 def text_commands(editor):
     text = editor.editor
     return [
-        Command("undo", "Undo", text.undo, "Edit", KEYS.Undo, lambda: text.document().isUndoAvailable(),
+        Command("undo", "Undo", text.undo, "Edit", qt_keys('features.text_editor', 'undo'), lambda: text.document().isUndoAvailable(),
                 group="history", scope="document"),
-        Command("redo", "Redo", text.redo, "Edit", KEYS.Redo, lambda: text.document().isRedoAvailable(),
+        Command("redo", "Redo", text.redo, "Edit", qt_keys('features.text_editor', 'redo'), lambda: text.document().isRedoAvailable(),
                 group="history", scope="document"),
-        Command("find", "Find / Replace…", lambda: editor.search.open(True), "Edit", KEYS.Find, group="find"),
+        Command("find", "Find / Replace…", lambda: editor.search.open(True), "Edit", qt_keys('features.text_editor', 'find'), group="find"),
     ]
 
 
@@ -119,22 +118,23 @@ def notebook_commands(workspace):
     state = lambda key: ready() and bool(workspace.state().get(key))
     command = lambda op: (lambda: workspace.request_command({"op": op}))
     ui = lambda name, value=None: (lambda: workspace.request_ui(name, value))
+    keys = lambda name: qt_keys('features.notebooks', name)
     return [
-        Command("undo", "Undo", command("undo"), "Edit", KEYS.Undo, lambda: state("undo"), group="history",
+        Command("undo", "Undo", command("undo"), "Edit", keys('undo'), lambda: state("undo"), group="history",
                 scope="document"),
-        Command("redo", "Redo", command("redo"), "Edit", KEYS.Redo, lambda: state("redo"), group="history",
+        Command("redo", "Redo", command("redo"), "Edit", keys('redo'), lambda: state("redo"), group="history",
                 scope="document"),
         Command("ink", "Draw", ui("ink"), "Edit", None, ready, group="tools"),
         Command("erase", "Eraser…", ui("erase"), "Edit", None, ready, group="tools"),
         Command("select", "Select and Move", ui("select"), "Edit", None, ready, group="tools"),
-        Command("zoom-in", "Zoom In", ui("zoom-in"), "View", (KEYS.ZoomIn, "Ctrl+="), ready, group="zoom"),
-        Command("zoom-out", "Zoom Out", ui("zoom-out"), "View", KEYS.ZoomOut, ready, group="zoom"),
-        Command("fit-page", "Fit Page", ui("zoom", "page"), "View", "Ctrl+0", ready, group="zoom"),
+        Command("zoom-in", "Zoom In", ui("zoom-in"), "View", keys('zoom-in'), ready, group="zoom"),
+        Command("zoom-out", "Zoom Out", ui("zoom-out"), "View", keys('zoom-out'), ready, group="zoom"),
+        Command("fit-page", "Fit Page", ui("zoom", "page"), "View", keys('fit-page'), ready, group="zoom"),
         Command("previous-page", "Previous Page", lambda: workspace.request_command(
-            {"op": "page", "index": workspace.editor.index - 1}), "View", "PgUp",
+            {"op": "page", "index": workspace.editor.index - 1}), "View", qt_keys('features.notebooks', 'previous-page', section='library'),
             lambda: ready() and workspace.editor.index > 0, group="pages", scope="document"),
         Command("next-page", "Next Page", lambda: workspace.request_command(
-            {"op": "page", "index": workspace.editor.index + 1}), "View", "PgDown",
+            {"op": "page", "index": workspace.editor.index + 1}), "View", qt_keys('features.notebooks', 'next-page', section='library'),
             lambda: ready() and workspace.editor.index + 1 < workspace.state().get("count", 0),
             group="pages", scope="document"),
         Command("add-page", "Add Page", command("add-page"), "Insert", None, ready, group="pages"),

@@ -58,6 +58,57 @@ function linkTarget(world, from) {
     }
     return null;
 }
+// Which corner or side of a card a point grabs to resize it: 'nw', 'n', 'ne',
+// 'e', 'se', 's', 'sw', 'w', or '' for none. The middle of each side is left
+// to its connection dot.
+function resizeZone(n, world, chosen) {
+    const z = board.camera.z, corner = (chosen ? 18 : 13) / z, band = (board.touchInput ? 12 : 6) / z;
+    const right = n.x + n.width, bottom = n.y + n.height;
+    for (const [zone, x, y] of [['se', right, bottom], ['sw', n.x, bottom], ['ne', right, n.y], ['nw', n.x, n.y]])
+        if (Math.hypot(world.x - x, world.y - y) < corner)
+            return zone;
+    const knob = 16 / z;
+    const across = world.x > n.x && world.x < right && Math.abs(world.x - n.x - n.width / 2) > knob;
+    const down = world.y > n.y && world.y < bottom && Math.abs(world.y - n.y - n.height / 2) > knob;
+    return across && Math.abs(world.y - n.y) < band ? 'n' :
+           across && Math.abs(world.y - bottom) < band ? 's' :
+           down && Math.abs(world.x - n.x) < band ? 'w' :
+           down && Math.abs(world.x - right) < band ? 'e' : '';
+}
+const RESIZE_CURSORS = {n: 'ns-resize', s: 'ns-resize', e: 'ew-resize', w: 'ew-resize',
+                        nw: 'nwse-resize', se: 'nwse-resize', ne: 'nesw-resize', sw: 'nesw-resize'};
+// A card dragged by one of its resize zones; the opposite sides stay put.
+function resized(n, zone, dx, dy) {
+    const r = {...n};
+    if (zone.includes('e'))
+        r.width = Math.max(40, n.width + dx);
+    if (zone.includes('w')) {
+        r.width = Math.max(40, n.width - dx);
+        r.x = n.x + n.width - r.width;
+    }
+    if (zone.includes('s'))
+        r.height = Math.max(32, n.height + dy);
+    if (zone.includes('n')) {
+        r.height = Math.max(32, n.height - dy);
+        r.y = n.y + n.height - r.height;
+    }
+    return r;
+}
+// The line under a point, or its label. Lines are drawn over cards, so they
+// are picked before the cards beneath them.
+function edgeAt(world, tolerance) {
+    for (let i = board.model.rows.edges.length - 1; i >= 0; i--) {
+        const edge = board.model.rows.edges[i], ends = board.ends(edge);
+        if (!ends)
+            continue;
+        const box = edgeLabelBox(edge, ends);
+        if (box && world.x >= box.x && world.x <= box.x + box.width && world.y >= box.y && world.y <= box.y + box.height)
+            return edge;
+        if (ends.some((p, i) => i > 0 && lineDistance(world, ends[i - 1], p) < tolerance))
+            return edge;
+    }
+    return null;
+}
 function hit(p) {
     const world = board.world(p), tolerance = 7 / board.camera.z;
     if (board.model.writable) {
@@ -65,6 +116,9 @@ function hit(p) {
         if (dot)
             return {id: dot.id, connect: dot.side};
     }
+    const line = !ink.active && edgeAt(world, tolerance);
+    if (line)
+        return {id: line.id, edge: true};
     const nodes = board.model.rows.nodes;
     let group = null;
     for (let i = nodes.length - 1; i >= 0; i--) {
@@ -73,18 +127,17 @@ function hit(p) {
         // clicks and drags pass through to the cards and board beneath.
         if (n.type === 'drawing' && !board.selected.has(n.id))
             continue;
-        if (!includesPoint(n, world, tolerance))
-            continue;
-        // The corner grip resizes any card (other than ink and headings) the
+        // Any corner or side resizes a card (other than ink and headings) the
         // mouse is over; with touch and pens only the selected card, so
-        // dragging another card's corner moves it. A selected card's grip is
+        // dragging another card's edge moves it. A selected card's corners are
         // a little easier to catch.
         const chosen = board.selected.has(n.id);
-        const reach = (chosen ? 18 : 13) / board.camera.z;
-        const handle = n.type !== 'drawing' && (n.type !== 'heading' || chosen) && (chosen || !board.touchInput) &&
-            Math.hypot(world.x - n.x - n.width, world.y - n.y - n.height) < reach;
-        if (handle && board.model.writable)
-            return {id: n.id, resize: true};
+        const zone = board.model.writable && n.type !== 'drawing' && (n.type !== 'heading' || chosen) &&
+            (chosen || !board.touchInput) ? resizeZone(n, world, chosen) : '';
+        if (zone)
+            return {id: n.id, resize: zone};
+        if (!includesPoint(n, world, tolerance))
+            continue;
         if (n.type !== 'group' && n.type !== 'column')
             return {id: n.id};
         if (!group)
@@ -93,12 +146,8 @@ function hit(p) {
             Math.min(world.x - n.x, n.x + n.width - world.x, n.y + n.height - world.y) < tolerance)
             return {id: n.id};
     }
-    for (let i = board.model.rows.edges.length - 1; i >= 0; i--) {
-        const edge = board.model.rows.edges[i], ends = board.ends(edge);
-        if (ends?.some((p, i) => i > 0 && lineDistance(world, ends[i - 1], p) < tolerance))
-            return {id: edge.id, edge: true};
-    }
-    return group ? {id: group.id} : {id: null};
+    // Inside a group, away from its title and border, is open board within it.
+    return group ? {id: group.id, inside: true} : {id: null};
 }
 function point(ev) {
     const r = canvas.getBoundingClientRect();
@@ -132,13 +181,60 @@ function noteInput(ev) {
         board.draw();
     }
 }
+// A finger that lands on a card's action bar (or the floating drawing tools)
+// still counts toward a pinch with a finger on the board, whichever comes
+// first: it is handed to the board, and the button under it is not pressed.
+const OVERLAYS = '#cardbar, #context';
+let overlayTouch = null;      // a touch resting on a bar, not yet part of a pinch
+let swallowClickUntil = 0;
+function handOver(touch) {
+    swallowClickUntil = performance.now() + 700;
+    canvas.dispatchEvent(new PointerEvent('pointerdown', {
+        pointerId: touch.pointerId, pointerType: 'touch', clientX: touch.clientX, clientY: touch.clientY,
+        button: 0, buttons: 1, isPrimary: false, bubbles: true, cancelable: true}));
+}
+document.addEventListener('pointerdown', ev => {
+    if (ev.pointerType !== 'touch' || !ev.target.closest?.(OVERLAYS))
+        return;
+    if (contacts.size)
+        handOver(ev);
+    else
+        overlayTouch = {pointerId: ev.pointerId, clientX: ev.clientX, clientY: ev.clientY};
+}, true);
+document.addEventListener('pointermove', ev => {
+    if (overlayTouch?.pointerId === ev.pointerId)
+        Object.assign(overlayTouch, {clientX: ev.clientX, clientY: ev.clientY});
+}, true);
+for (const name of ['pointerup', 'pointercancel'])
+    document.addEventListener(name, ev => {
+        if (overlayTouch?.pointerId === ev.pointerId)
+            overlayTouch = null;
+        // A handed-over finger the board could not capture still ends there.
+        else if (ev.target !== canvas && contacts.has(ev.pointerId))
+            finish(ev);
+    }, true);
+document.addEventListener('click', ev => {
+    if (performance.now() < swallowClickUntil && ev.target.closest?.(OVERLAYS)) {
+        ev.preventDefault();
+        ev.stopImmediatePropagation();
+    }
+}, true);
 canvas.addEventListener('pointerdown', ev => {
     if (!board.model || (ev.pointerType === 'mouse' && ![0, 1].includes(ev.button)))
         return;
+    if (ev.pointerType === 'touch' && overlayTouch && overlayTouch.pointerId !== ev.pointerId) {
+        const resting = overlayTouch;
+        overlayTouch = null;
+        handOver(resting);
+    }
     noteInput(ev);
     ev.preventDefault();
     canvas.focus({preventScroll: true});
-    canvas.setPointerCapture(ev.pointerId);
+    try {
+        canvas.setPointerCapture(ev.pointerId);
+    } catch (error) {
+        // A pointer handed over from a bar may already have ended.
+    }
     const p = point(ev);
     contacts.set(ev.pointerId, p);
     if (contacts.size >= 2) {
@@ -154,7 +250,10 @@ canvas.addEventListener('pointerdown', ev => {
             mode = 'connect';
         else if (target.resize)
             mode = 'resize';
-        else if (target.id === null && ev.shiftKey)
+        // A mouse on desktop drags a selection box over open board (also
+        // inside a group); touch pans there. Shift extends the selection.
+        else if ((target.id === null || target.inside) &&
+                 (ev.shiftKey || (ev.pointerType === 'mouse' && !board.mobile)))
             mode = 'marquee';
         else if (target.id !== null && !target.edge && board.model.writable && (!touch || selected))
             mode = 'move';
@@ -228,8 +327,7 @@ canvas.addEventListener('pointermove', ev => {
             const n = board.model.nodes.get(id);
             board.pending.set(
                 id,
-                d.mode === 'resize' ?
-                    {...n, width: Math.max(40, n.width + d.dx), height: Math.max(32, n.height + d.dy)} :
+                d.mode === 'resize' ? resized(n, d.target.resize, d.dx, d.dy) :
                     {...n, x: n.x + d.dx, y: n.y + d.dy});
         }
     d.last = p;
@@ -273,6 +371,8 @@ function finish(ev) {
     } else if (ev.type === 'pointerup' && d && !dialog.open) {
         if (d.moved && d.mode === 'marquee') {
             const {a, b} = board.marquee;
+            if (!d.extend)
+                board.selected.clear();
             for (const n of board.model.rows.nodes) {
                 if (n.type !== 'drawing' && n.x >= Math.min(a.x, b.x) && n.y >= Math.min(a.y, b.y) &&
                     n.x + n.width <= Math.max(a.x, b.x) && n.y + n.height <= Math.max(a.y, b.y))
@@ -322,7 +422,7 @@ canvas.addEventListener('pointermove', ev => {
         const n = !target.edge && target.id !== null ? board.model.nodes.get(target.id) : null;
         over = connectable(n) && n.type !== 'group' && n.type !== 'column' ? n.id : null;
     }
-    canvas.style.cursor = ink.active ? canvas.style.cursor : dot ? 'crosshair' : '';
+    canvas.style.cursor = ink.active ? canvas.style.cursor : dot ? 'crosshair' : RESIZE_CURSORS[under.resize] || '';
     if (over !== board.hover) {
         board.hover = over;
         board.draw();
@@ -373,68 +473,63 @@ document.addEventListener('keydown', ev => {
         (document.activeElement?.tagName === 'BUTTON' && [' ', 'Enter'].includes(ev.key)))
         return;
     const key = ev.key.toLowerCase(), mod = ev.ctrlKey || ev.metaKey, model = board.model;
-    if (mod && key === 'z')
-        board.history(ev.shiftKey);
-    else if (mod && key === 'y')
+    const matches = name => editorKey(name, ev);
+    if (matches('undo'))
+        board.history(false);
+    else if (matches('redo'))
         board.history(true);
-    else if (mod && key === 'a') {
+    else if (matches('select-all')) {
         board.selected = new Set(model.nodes.keys());
         board.edge = null;
         board.controls();
         board.draw();
-    } else if (mod && key === 's')
+    } else if (matches('save'))
         board.send({op: 'save'});
-    else if (mod && (key === '+' || key === '='))
+    else if (matches('zoom-in'))
         board.smooth.zoomIn();
-    else if (mod && key === '-')
+    else if (matches('zoom-out'))
         board.smooth.zoomOut();
-    else if (mod && key === '0')
+    else if (matches('actual-size'))
         board.zoom(1);
     else if (mod && !key.startsWith('arrow'))
         return;
-    else if (key === ' ') {
+    else if (matches('pan')) {
         space = true;
-    } else if (key === 'escape') {
+    } else if (matches('cancel')) {
         if (ink.active)
             setDrawing(false);
         board.connection = null;
         board.tell('');
         board.pick(null);
-    } else if (key === '+' || key === '=')
-        board.smooth.zoomIn();
-    else if (key === '-')
-        board.smooth.zoomOut();
-    else if (key === '0')
-        board.zoom(1);
-    else if (key === 'f' || (ev.shiftKey && ev.code === 'Digit1'))
+    } else if (matches('fit'))
         board.fit();
-    else if (ev.shiftKey && ev.code === 'Digit2')
+    else if (matches('fit-selection'))
         board.fit(board.selected);
-    else if (key === 'j')
+    else if (matches('jump'))
         jump(board.connection !== null);
-    else if (key === 'n' && model.writable)
+    else if (matches('add') && model.writable)
         add();
-    else if (key === 'p' && model.writable && board.container)
+    else if (matches('draw') && model.writable && board.container)
         toggleDrawing();
-    else if (key === 'e' && ink.active)
+    else if (matches('erase') && ink.active)
         setInkMode(ink.erasing ? 'pen' : 'erase');
-    else if (key === 'v' && ink.active)
+    else if (matches('lasso') && ink.active)
         setInkMode(ink.selecting ? 'pen' : 'select');
-    else if (key === 'c' && model.writable && board.selected.size === 1) {
+    else if (matches('connect') && model.writable && board.selected.size === 1) {
         board.connection = [...board.selected][0];
         board.controls();
         jump(true);
-    } else if ((key === 'backspace' || key === 'delete') && model.writable)
+    } else if (matches('delete') && model.writable)
         board.remove();
-    else if (key === 'enter' && board.edge !== null && model.writable)
+    else if (matches('activate') && board.edge !== null && model.writable)
         board.edit();
-    else if (key === 'enter' && board.selected.size === 1)
+    else if (matches('activate') && board.selected.size === 1)
         activate({id: [...board.selected][0]}, board.center());
-    else if (key === 'e' && model.writable)
+    else if (matches('edit') && model.writable)
         board.edit();
-    else if ((key === 'pagedown' || key === 'pageup') && board.selected.size === 1 &&
+    else if ((matches('page-next') || matches('page-previous')) && board.selected.size === 1 &&
              isPaged(model.nodes.get([...board.selected][0])))
-        turnPage(model.nodes.get([...board.selected][0]), key === 'pagedown' ? 1 : -1);
+        turnPage(model.nodes.get([...board.selected][0]), matches('page-next') ? 1 : -1);
     else if (key.startsWith('arrow')) {
         const step = ev.shiftKey ? 20 : 2,
               dx = key === 'arrowleft' ? -step :
@@ -448,19 +543,19 @@ document.addEventListener('keydown', ev => {
             board.camera.y -= dy * 6;
             board.draw();
         }
-    } else if (key === '[' || key === ']') {
+    } else if (matches('card-previous') || matches('card-next')) {
         const rows = model.rows.nodes;
         if (!rows.length)
             return;
         const i = rows.findIndex(n => board.selected.has(n.id));
-        board.pick(rows[(i + (key === ']' ? 1 : -1) + rows.length) % rows.length].id);
+        board.pick(rows[(i + (matches('card-next') ? 1 : -1) + rows.length) % rows.length].id);
         board.fit(board.selected);
     } else
         return;
     ev.preventDefault();
 });
 document.addEventListener('keyup', ev => {
-    if (ev.key === ' ')
+    if (editorKey('pan', ev))
         space = false;
 });
 window.addEventListener('blur', () => {

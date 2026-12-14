@@ -15,6 +15,8 @@ renderEraserChoices();
     pages: glyphs.panel,
     close: '<path d="m6 6 12 12M18 6 6 18"/>',
     hide: '<path d="m7 10 5 5 5-5M5 20h14"/>',
+    scissors: '<circle cx="6" cy="7" r="3"/><circle cx="6" cy="17" r="3"/><path d="M8.6 8.8 20 18M8.6 15.2 20 6"/>',
+    camera: '<path d="M4 8h3.5l2-3h5l2 3H20v11H4Z"/><circle cx="12" cy="13" r="3.5"/>',
     appearance: '<path d="M3 17l4-10 4 10M4.5 14h5m10.5 3v-4a2.5 2.5 0 0 0-4.5-1.5m4.5 2h-2.5a1.75 1.75 0 0 0 0 3.5h2.5"/>'
   };
 
@@ -43,6 +45,8 @@ renderEraserChoices();
   for (let el of old.querySelectorAll('[id]')) ids[el.id] = el;
   // The tool in use and the one before, for Apple Pencil's switch actions (notebookPencilAction).
   const pencilTools = {current: 'ink', previous: 'erase'};
+  // Lasso and Images popups (toolMenu), closed with the other tool panels.
+  const toolMenus = [];
 
   function control(id) {
     return ids[id] || $(id)
@@ -128,11 +132,18 @@ renderEraserChoices();
   const addPreset = makeButton('plus', 'Add current brush preset', pinBrush);
   addPreset.id = 'addBrushPreset';
   addPreset.title = 'Add current brush preset';
+  // Images only adds pictures, so it never shows as the tool in use; cutouts
+  // belong to the lasso. The shared capture toggle stays as a hidden target.
+  const imagesButton = makeButton('image', 'Add image', null, 'Images');
+  imagesButton.id = 'imagesMenuButton';
+  const captureHolder = document.createElement('div');
+  captureHolder.hidden = true;
+  captureHolder.append(control('capture'));
+  document.body.append(captureHolder);
   tools.append(
     toolGroup('Brushes', brushToggle, presetButtons, addPreset),
     toolGroup('Editing tools', iconButton(control('erase'), 'erase', 'Erase', 'Erase'),
-      iconButton(control('select'), 'select', 'Select / move', 'Select'),
-      iconButton(control('capture'), 'image', 'Images: cut out, add and arrange', 'Images')),
+      iconButton(control('select'), 'select', 'Lasso', 'Lasso'), imagesButton),
     toolGroup('Edit history', iconButton(control('undo'), 'undo', 'Undo', 'Undo'),
       iconButton(control('redo'), 'redo', 'Redo', 'Redo'))
   );
@@ -472,33 +483,109 @@ renderEraserChoices();
   let vp = panels.view;
   const selectButton = control('select'), selectLasso = selectButton.onclick;
   const captureButton = control('capture'), toggleCapture = captureButton.onclick;
+  // Small popups under the Lasso and Images buttons. A tap anywhere outside
+  // closes them (dismissToolPanels) and is otherwise left untouched.
+  function toolMenu(id, title, opener) {
+    const dialog = document.createElement('dialog');
+    dialog.id = id;
+    dialog.className = 'tool-menu';
+    dialog.setAttribute('aria-label', title);
+    dialog.innerHTML = '<div class="tool-menu-body"><h2></h2><div class="eraser-types" role="group"></div></div>';
+    dialog.querySelector('h2').textContent = title;
+    dialog.querySelector('[role=group]').setAttribute('aria-label', title);
+    dialog.opener = opener;
+    opener.setAttribute('aria-haspopup', 'dialog');
+    opener.setAttribute('aria-expanded', 'false');
+    // The close event comes a task later; the opener's state follows at once.
+    const retire = () => {
+      dialog.anchor = null;
+      opener.setAttribute('aria-expanded', 'false');
+    };
+    const close = dialog.close.bind(dialog);
+    dialog.close = () => { close(); retire(); };
+    dialog.addEventListener('close', retire);
+    document.body.append(dialog);
+    toolMenus.push(dialog);
+    return dialog;
+  }
+  function menuChoice(menu, key, glyph, label, handler) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.dataset.choice = key;
+    button.innerHTML = svg(glyph) + '<span></span>';
+    button.lastChild.textContent = label;
+    button.onclick = () => {
+      if (active !== null || busy) return;
+      menu.close();
+      handler();
+      sync();
+    };
+    menu.querySelector('[role=group]').append(button);
+    return button;
+  }
+  function openToolMenu(menu) {
+    closeSheet(false);
+    if (eraserDialog.open) eraserDialog.close();
+    menu.anchor = nativeToolAnchor;
+    menu.show();
+    positionPanel(menu, menu.opener);
+    menu.opener.setAttribute('aria-expanded', 'true');
+    (menu.querySelector('[aria-pressed=true]') || menu.querySelector('button')).focus({preventScroll: true});
+  }
+
+  // The lasso remembers whether it last selected strokes or cut out images.
+  // Tapping it picks that lasso; tapping it again while in use offers both.
+  let lassoKind = 'select';
+  const lassoMenu = toolMenu('lassoMenu', 'Lasso', selectButton);
+  function useLasso(kind) {
+    lassoKind = kind;
+    if (kind === 'select' && mode !== 'select') selectLasso();
+    else if (kind === 'capture' && mode !== 'capture') toggleCapture();
+  }
+  menuChoice(lassoMenu, 'select', icons.select, 'Select and move', () => useLasso('select'));
+  menuChoice(lassoMenu, 'capture', icons.scissors, 'Cut out image', () => useLasso('capture'));
   selectButton.onclick = () => {
     if (active !== null || busy) return;
-    closeSheet();
-    selectLasso();
+    if (lassoMenu.open) lassoMenu.close();
+    else if (mode === 'select' || mode === 'capture') openToolMenu(lassoMenu);
+    else {
+      closeSheet(false);
+      useLasso(lassoKind);
+    }
     sync();
   };
   captureButton.onclick = event => {
     if (active !== null || busy) return;
-    closeSheet();
+    closeSheet(false);
     toggleCapture(event);
     sync();
   };
-  // Photos and the camera join the image tools beside Add image.
-  const imageImport = captureTools.querySelector('.image-import');
-  for (const [source, label] of [['camera', 'Take photo…'], ['photos', 'From Photos…']]) {
-    if (!state.photo_sources?.includes(source)) continue;
-    const button = document.createElement('button');
-    button.type = 'button';
-    button.dataset.photoSource = source;
-    button.textContent = label;
-    button.onclick = () => {
-      if (active !== null || busy || state.read_only || state.warning || state.password_required) return;
+
+  // Images adds a picture from Photos or the camera (a file where neither is
+  // offered), then switches to the cut-out lasso so the new image can be moved.
+  const imagesMenu = toolMenu('imagesMenu', 'Add image', imagesButton);
+  function arrangeImages() {
+    if (mode !== 'capture') useLasso('capture');
+  }
+  const photoSources = (state.photo_sources || []).filter(source => ['photos', 'camera'].includes(source));
+  for (const [source, glyph, label] of [['photos', icons.image, 'From Photos'], ['camera', icons.camera, 'Take photo']]) {
+    if (!photoSources.includes(source)) continue;
+    menuChoice(imagesMenu, source, glyph, label, () => {
+      if (state.read_only || state.warning || state.password_required) return;
+      arrangeImages();
       const {x, y, width, height} = paperBounds();
       send({op:'insert-photo', source, layer:$('layer').value, page_id:state.page_id, bounds:[x,y,width,height]});
-    };
-    imageImport.after(button);
+    });
   }
+  if (!photoSources.length) menuChoice(imagesMenu, 'file', icons.image, 'Choose image', () => {
+    arrangeImages();
+    $('imageFile').click();
+  });
+  imagesButton.onclick = () => {
+    if (active !== null || busy) return;
+    if (imagesMenu.open) imagesMenu.close();
+    else openToolMenu(imagesMenu);
+  };
   control('zoom').add(new Option('Fit page', 'page'));
   field(vp, 'Zoom', control('zoom'));
   const zoomControls = document.createElement('div');
@@ -683,6 +770,7 @@ renderEraserChoices();
       return;
     }
     if (eraserDialog.open) eraserDialog.close();
+    for (const menu of toolMenus) if (menu.open) menu.close();
     if (toolPanelOpener) closeSheet(false);
     returnFocus = opener || document.activeElement;
     for (let k of Object.keys(panels)) panels[k].hidden = k !== key && !(fold && panels[k].parentElement === laptopTools);
@@ -796,7 +884,7 @@ renderEraserChoices();
     if (action === false) { restoreTools(); return null; }
     const hidden = document.body.classList.contains('tools-hidden');
     const controls = {pen:brushToggle, ...window.notebookPresetTargets?.(), erase:control('erase'),
-                      select:control('select'), images:control('capture'), undo:control('undo'), redo:control('redo')};
+                      select:control('select'), images:imagesButton, undo:control('undo'), redo:control('redo')};
     const snapshot = () => JSON.stringify(Object.fromEntries(Object.entries(controls).map(([name, button]) => {
       const unavailable = active !== null || busy;
       const row = {disabled:!button || !!(button.disabled || header.inert || dock.inert || unavailable),
@@ -842,6 +930,7 @@ renderEraserChoices();
 
   function closeSheet(restoreFocus = true) {
     cancelTitleHold();
+    for (const menu of toolMenus) if (menu.open) menu.close();
     sheet.hidden = backdrop.hidden = true;
     documentDropdown.deactivate();
     toolPanelOpener?.setAttribute('aria-expanded', 'false');
@@ -866,7 +955,8 @@ renderEraserChoices();
 
   // Floating tool panels leave the initiating outside pointer event untouched.
   function positionPanel(panel, opener) {
-    const nativeAnchor = panel === sheet ? toolPanelAnchor : panel === eraserDialog ? eraserPanelAnchor : nativeToolAnchor;
+    const nativeAnchor = panel === sheet ? toolPanelAnchor : panel === eraserDialog ? eraserPanelAnchor :
+      toolMenus.includes(panel) ? panel.anchor : nativeToolAnchor;
     const anchor = nativeAnchor || opener.getBoundingClientRect();
     const width = panel.getBoundingClientRect().width;
     const top = Math.max(8, Math.min(anchor.bottom + 8, innerHeight - 64));
@@ -882,6 +972,7 @@ renderEraserChoices();
   };
   showEraserSettings = () => {
     if (!sheet.hidden) closeSheet(false);
+    for (const menu of toolMenus) if (menu.open) menu.close();
     eraserPanelAnchor = nativeToolAnchor;
     eraserDialog.show();
     positionPanel(eraserDialog, control('erase'));
@@ -905,7 +996,9 @@ renderEraserChoices();
         !sheet.contains(target) && !more.contains(target)) closeSheet(false);
     if (toolPanelOpener && !sheet.contains(target) && !toolPanelOpener.contains(target)) closeSheet(false);
     if (eraserDialog.open && !eraserDialog.contains(target) &&
-        !control('erase').contains(target)) eraserDialog.close()
+        !control('erase').contains(target)) eraserDialog.close();
+    for (const menu of toolMenus)
+      if (menu.open && !menu.contains(target) && !menu.opener.contains(target)) menu.close();
   }
   function inSideRail(x) {
     return (railLeft > 0 && x < railLeft) || (railRight > 0 && x >= innerWidth - railRight);
@@ -965,6 +1058,7 @@ renderEraserChoices();
   function repositionToolPanels() {
     if (toolPanelOpener) positionPanel(sheet, toolPanelOpener);
     if (eraserDialog.open) positionPanel(eraserDialog, control('erase'));
+    for (const menu of toolMenus) if (menu.open) positionPanel(menu, menu.opener);
   }
   dock.addEventListener('scroll', repositionToolPanels);
   document.addEventListener('keydown', e => {
@@ -979,6 +1073,13 @@ renderEraserChoices();
       e.preventDefault();
       eraserDialog.close();
       control('erase').focus()
+    }
+    const openMenu = toolMenus.find(menu => menu.open);
+    if (e.key === 'Escape' && openMenu) {
+      e.preventDefault();
+      openMenu.close();
+      openMenu.opener.focus({preventScroll: true});
+      return;
     }
     if (sheet.hidden) return;
     if (e.key === 'Escape') {
@@ -1107,6 +1208,7 @@ renderEraserChoices();
       return;
     }
     if (eraserDialog.open) eraserDialog.close();
+    for (const menu of toolMenus) if (menu.open) menu.close();
     if (!preset) return;
     activePreset = key;
     applyBrushSlot(preset, true);
@@ -1365,9 +1467,18 @@ renderEraserChoices();
     brushToggle.title = [name, colorName, widthName].join(' · ');
     brushToggle.setAttribute('aria-label', 'Working brush ' + brushToggle.title);
     brushToggle.setAttribute('aria-pressed', String(mode === 'ink' && activePreset === null));
+    // Exactly one tool reads as in use; commands such as Images, Undo and Redo never do.
+    const lassoInUse = mode === 'select' || mode === 'capture';
+    if (lassoInUse) lassoKind = mode;
     control('erase').setAttribute('aria-pressed', String(mode === 'erase'));
-    selectButton.setAttribute('aria-pressed', String(mode === 'select'));
-    captureButton.setAttribute('aria-pressed', String(mode === 'capture'));
+    control('erase').classList.toggle('active', mode === 'erase');
+    selectButton.setAttribute('aria-pressed', String(lassoInUse));
+    selectButton.classList.toggle('active', lassoInUse);
+    const lassoName = lassoKind === 'capture' ? 'Lasso: cut out image' : 'Lasso: select and move';
+    selectButton.title = lassoName;
+    selectButton.setAttribute('aria-label', lassoName);
+    for (const choice of lassoMenu.querySelectorAll('[data-choice]'))
+      choice.setAttribute('aria-pressed', String(choice.dataset.choice === mode));
     notePencilTool();
     syncPresets();
   }

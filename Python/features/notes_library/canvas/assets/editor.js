@@ -41,6 +41,7 @@ const board = window.board = {
         this.trail = options.trail || [];
         // Fingers never draw when Settings › Apple Pencil asks for Pencil-only drawing (iPad, iPhone Duo).
         ink.pencilOnly = !!options.pencilOnly;
+        ink.penPoints = !!options.penPoints;
         ink.constantPressure = !!options.constantPenPressure;
         // Notebook and PDF cards follow the app-wide paper choice for their type.
         this.paper = {notebook: 'system', pdf: 'system', ...(options.paper || {})};
@@ -68,6 +69,8 @@ const board = window.board = {
         // save rule (hidden where the library saves the board itself); Ctrl+S still saves.
         $('save').hidden = !(options.showSave ?? writable);
         document.querySelectorAll('.boardTool').forEach(el => el.hidden = !writable || !this.container);
+        if (writable && this.container)
+            renderInkTools();
         fitTools();
         this.fit();
         this.controls();
@@ -319,7 +322,6 @@ const board = window.board = {
             this.edge = null;
         this.controls();
         this.draw();
-        this.send(this.commandState());
         this.showStatus();
     },
     // What the host's menus need to enable their items.
@@ -356,12 +358,13 @@ const board = window.board = {
                 if (n && isEmbedded(n))
                     promoteDialog(n);
             },
+            penPoints: () => board.setPenPoints(value),
             fit: () => this.fit(), fitSelection: () => this.fit(this.selected),
             zoomIn: () => this.smooth.zoomIn(), zoomOut: () => this.smooth.zoomOut(),
             actualSize: () => this.zoom(1), jump: () => jump(),
         };
         commands[name]?.();
-        this.send(this.commandState());
+        this.syncState();
     },
     editRows(nodes = [], edges = [], {page = false} = {}) {
         const clean = this.model.version === this.model.saved;
@@ -481,8 +484,18 @@ const board = window.board = {
             return;
         $('undo').disabled = !this.model.past.length;
         $('redo').disabled = !this.model.future.length;
-        $('context').hidden = $('inkTools').hidden;
+        fitTools();
         renderCardBar();
+        this.syncState();
+    },
+    // The host's menus and keys (Delete, Edit Card…) follow the selection, so
+    // they hear about every change of it, not only about edits.
+    syncState() {
+        const state = this.commandState(), key = JSON.stringify(state);
+        if (key !== this.sentState) {
+            this.sentState = key;
+            this.send(state);
+        }
     },
     open(n) {
         if (isEmbeddedNote(n))
@@ -558,10 +571,34 @@ function menu(title) {
     $('fields').replaceChildren();
     $('buttons').replaceChildren();
     dialog.querySelector('h2').textContent = title;
-    $('buttons').append(button('Close', () => dialog.close()));
+    const close = button('Close', () => dialog.close());
+    close.autofocus = true;
+    $('buttons').append(close);
+    placeDialog();
     dialog.showModal();
 }
-function editFields(title, original, edge) {
+function placeDialog() {
+    if (!board.mobile)
+        return;
+    const viewport = window.visualViewport;
+    const height = viewport?.height ?? innerHeight;
+    dialog.style.setProperty('--dialog-height', Math.max(0, height - 16) + 'px');
+    dialog.style.setProperty('--dialog-center', ((viewport?.offsetTop ?? 0) - scrollY + height / 2) + 'px');
+    const focused = document.activeElement, fields = $('fields');
+    if (dialog.open && fields.contains(focused)) {
+        const frame = fields.getBoundingClientRect();
+        const field = focused.getBoundingClientRect();
+        if (field.top < frame.top)
+            fields.scrollTop += field.top - frame.top;
+        else if (field.bottom > frame.bottom)
+            fields.scrollTop += Math.min(field.bottom - frame.bottom, field.top - frame.top);
+    }
+}
+window.addEventListener('resize', placeDialog);
+window.visualViewport?.addEventListener('resize', placeDialog);
+window.visualViewport?.addEventListener('scroll', placeDialog);
+
+function editFields(title, original, edge, {settings = false} = {}) {
     menu(title);
     const inputs = [], optional = new Set();
     const field = (key, label, options = null, required = false, names = null) => {
@@ -606,7 +643,7 @@ function editFields(title, original, edge) {
             field(prefix + 'End', label + ' marker', ['', 'none', 'arrow'], false, {'': 'Automatic', none: 'None', arrow: 'Arrow'});
         }
         field('style', 'Line', ['', 'dashed', 'dotted'], false, {'': 'Solid', dashed: 'Dashed', dotted: 'Dotted'});
-    } else if (original.type === 'text')
+    } else if (original.type === 'text' && !settings)
         field('text', 'Text');
     else if (original.type === 'file' && !isEmbedded(original)) {
         field('file', 'Library file', null, true);
@@ -617,8 +654,9 @@ function editFields(title, original, edge) {
         field('text', 'Heading', null, true);
     else if (original.type === 'todo') {
         field('label', 'Title');
-        field('items', 'Tasks, one per line');
-    } else if (original.type === 'table')
+        if (!settings)
+            field('items', 'Tasks, one per line');
+    } else if (original.type === 'table' && !settings)
         field('table', 'One row per line; separate columns with |');
     else if (original.type === 'swatch' || original.type === 'column')
         field('label', original.type === 'column' ? 'Column name' : 'Name');
@@ -632,7 +670,8 @@ function editFields(title, original, edge) {
     const apply = button(title.startsWith('Add ') ? 'Add' : 'Apply', () => board.applyDraft());
     apply.className = 'primary';
     $('buttons').append(apply);
-    inputs[0]?.[1].focus();
+    if (!board.mobile)
+        inputs[0]?.[1].focus();
 }
 // Color as swatches: none, the six canvas colors, or any color from the system picker.
 // The value stays a JSON Canvas color ("1"–"6" or "#rrggbb").
@@ -784,8 +823,8 @@ board.files = (serial, rows) => {
     filter.oninput = fill;
     fill();
 };
-function noteEditor(n, created = false) {
-    menu(created ? 'Add note' : 'Edit note');
+function noteEditor(n) {
+    menu('Edit note');
     const box = document.createElement('label'), input = document.createElement('textarea');
     box.textContent = 'Note (Markdown)';
     input.value = board.notes.get(n.file) ?? '';
@@ -799,8 +838,6 @@ function noteEditor(n, created = false) {
         board.notes.set(n.file, input.value);
         board.changedNotes.set(n.file, input.value);
         dialog.close();
-        if (created)
-            board.addNode('file', {file: n.file, source: 'board'}, {x: n.x + n.width / 2, y: n.y + n.height / 2});
         board.changed();
     });
     apply.className = 'primary';
@@ -942,7 +979,8 @@ function addCard(type, point = board.center()) {
     if (type === 'note') {
         const file = newNoteName();
         board.notes.set(file, '');
-        return noteEditor(board.newNode('file', {file, source: 'board'}, point), true);
+        board.changedNotes.set(file, '');
+        return board.addNode('file', {file, source: 'board'}, point);
     }
     if (type === 'upload') {
         chooseAt = point;
@@ -951,11 +989,9 @@ function addCard(type, point = board.center()) {
     if (type === 'board')
         return addBoard(point);
     const [label, fields] = CARD_TYPES[type] || [RICH_CARDS[type].label, RICH_CARDS[type].fields];
-    // Cards whose name is enough go straight onto the canvas, ready to drag.
-    // Rename or recolor them later with Edit.
-    if (['group', 'column', 'swatch'].includes(type))
-        return board.addNode(type, {...fields}, point);
-    editFields('Add ' + label.toLowerCase(), board.newNode(type, fields, point), false);
+    if (type === 'link')
+        return editFields('Add ' + label.toLowerCase(), board.newNode(type, fields, point), false);
+    return board.addNode(type, fields, point);
 }
 function add(point = board.center()) {
     menu('Add to canvas');
@@ -1005,7 +1041,35 @@ window.addEventListener('resize', () => board.draw());
 // Keep the toolbar on one line: least-used add buttons go into the Add (+) menu first.
 const ADD_PRIORITY = ['addNote', 'addText', 'addUpload', 'addTodo', 'addFile', 'addLink', 'addHeading',
                       'addTable', 'addBoard', 'addColumn', 'addGroup', 'addSwatch'];
+// On a board you can draw on, the pen, saved pens, eraser and lasso sit on the row
+// in place of Draw whenever they fit with the add buttons folded into Add (+).
+// Otherwise Draw shows them in a bar floating below the row. Checked on every resize.
 function fitTools() {
+    const tools = $('tools'), inkTools = $('inkTools');
+    const drawable = !!(board.model?.writable && board.container) && !$('draw').hidden;
+    if (drawable) {
+        tools.classList.add('inline-ink');
+        inkTools.hidden = false;
+        if (inkTools.parentElement !== tools)
+            $('draw').after(inkTools);
+    }
+    collapseAddTools();
+    if (inkTools.parentElement === tools && (!drawable || tools.scrollWidth > tools.clientWidth)) {
+        tools.classList.remove('inline-ink');
+        $('context').append(inkTools);
+        collapseAddTools();
+    }
+    const inline = inkTools.parentElement === tools;
+    if (!inline)
+        inkTools.hidden = !ink.active;
+    $('context').hidden = inkTools.hidden || inline;
+    inkTools.classList.toggle('inline', inline);
+    if (ink.inline !== inline) {
+        ink.inline = inline;
+        renderToolStates();
+    }
+}
+function collapseAddTools() {
     const tools = $('tools'), more = $('addMore'), group = $('add');
     more.hidden = true;
     group.classList.remove('compact');

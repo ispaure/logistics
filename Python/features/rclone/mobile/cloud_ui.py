@@ -281,6 +281,27 @@ class CloudUI(LocalCryptUI):
             self.cloud_password.focus()
         return shown
 
+    def _show_cloud_history_recovery(self, package, identity, client, generation):
+        from mobile.settings.reader_history import migration_controls
+        from services.mobile_sizes import BUTTON_HEIGHT
+
+        def leave(widget=None, **kwargs):
+            self._finish_cloud_import()
+
+        def valid():
+            return (self.active_host and self.cloud_client is client and client.generation == generation
+                    and self.navigation_generation == navigation)
+
+        ui = self.rclone_ui.settings
+        controls = toga.Box(style=Pack(direction=COLUMN))
+        migration_controls(self.app, controls, identity=identity, completed=leave, valid=valid)
+        later = toga.Button('Restore later', on_press=leave, style=Pack(height=BUTTON_HEIGHT))
+        view = ui.page('Restore protected history', package, [controls, later])
+        shown = self.show_view(view, destination='settings', route='import-credentials-history',
+                               title='Restore protected history')
+        navigation = self.navigation_generation
+        return shown
+
     def _finish_cloud_import(self):
         screens = self.routes.screens['settings']
         first = next((i for i, (route, *_) in enumerate(screens) if route.startswith('import-credentials')), None)

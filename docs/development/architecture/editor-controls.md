@@ -21,12 +21,23 @@ sheets and popups. They float beside what they act on.
 
 | Kind | Desktop | iOS | Android | Boox (no native bar) |
 | --- | --- | --- | --- | --- |
-| Document | Always in the menu bar (`CommandMenus`). Save also shows once on screen, at the end of the topmost row of the document area | Native navigation-bar items: Close leads, Save is the pinned checkmark, up to three grouped document buttons follow, and ⋯ comes last | Action bar, same order | In-page header row |
+| Document | Always in the menu bar (`CommandMenus`). Save also shows once on screen, at the end of the topmost row of the document area | Native navigation-bar items: Close leads, Save is the pinned checkmark, then as many document buttons as fit beside the file name, and ⋯ comes last. An upright phone keeps one, wider bars up to three, and the iPhone Duo's vertical side rail shows every one (`document_chrome.trailing_capacity`). ⋯ lists only what the bar leaves out, in sections | Action bar, same order | In-page header row |
 | Tool and History | One docked row at the top of the document area, history first | Drawing and board editors (notebook, canvas): the top row, with history after the tools as in the notebook editor. Typing editors (formatted Markdown): a tray at the bottom that rides above the virtual keyboard and stays at the bottom with a hardware keyboard | Same as iOS | Same as iOS |
 | View | A floating pill at the bottom centre over the document. Readers may keep a footer | A floating pill at the bottom centre | Same | Same |
 
 Save shows only by the shared rule `services/documents/storage.py:shows_save`.
 It is hidden where the library saves documents itself.
+
+## Keyboard shortcuts
+
+An editor or viewer keeps its command bindings in the owning package's
+`keymaps.ini`. The `[qt]` section uses Qt key sequences. `@Undo` and similar
+names expand to `QKeySequence.StandardKey` bindings, and `|` separates
+alternatives. The `[web]` section uses DOM key names. `Mod` accepts either
+Control or Command, and `code:` matches a physical key position. The shared
+Notebook and Canvas pages load these values before attaching their handlers.
+The macOS desktop's `desktop/keymaps.ini` routes physical Control+Z and
+Control+Shift+Z through the focused widget's normal Undo or Redo action.
 
 ## Notes Library rows
 
@@ -46,7 +57,12 @@ and mobile:
      the viewer's properties commands (Add property, Edit YAML) join this ⋯ in
      place of its own "…" button, so the row has one ⋯.
    - Mobile: `secondary` in `features/notes_library/mobile/notes_library.py` with
-     **Note actions**.
+     **Note actions**. Where UIKit draws a vertical side bar (the iPhone Duo's
+     rail), Edit/View and ⋯ move to that rail (`native_note_buttons`); the
+     breadcrumbs keep Back and Forward.
+   - Mobile ⋯ sections, in the same order as a document's own ⋯: this document's
+     commands, saving, the file's actions, then Browse parent folder and Library
+     settings.
 3. **Document row.** The controls of that document type:
    - a PDF's page field and Find (the PDF reader's own controls row);
    - a board's tool row (in the page);
@@ -182,7 +198,7 @@ The area owns the display-edge rule, in `mobile/document_area.py`:
 | --- | --- |
 | `services/web_assets/editor_chrome.css` through `editor_chrome_css()` | Web editors inline it, like `smooth_zoom_script()`. Classes: `ec-dock` (flat container), `ec-row` (flat top row), `ec-tray` (flat bottom tray), `ec-group`, `ec-divider`, `ec-spacer`, `ec-float` (floating surface) and `ec-view` (bottom-centre pill that honours the `--edge-*` insets). The row classes set only the look; each page keeps its own layout, spacing and show/hide rules |
 | `services/editor_controls.py` | Portable declarations: `Control(id, label, kind, run, icon, group, shortcut, primary, menu_only, in_menu, visible, enabled, menu)` and `place(controls, touch=, typing=)`, which returns a `Placement` (leading, trailing, overflow, tools, view, navigation, `tools_at`) |
-| `mobile/document_chrome.py:DocumentChrome` | Turns declared document controls into the view's `_reader_close_button`, `_native_reader_buttons` and one ⋯ `FeatureCommands` menu, feeding `workspace_navigation.sync_reader_toolbar`. It keeps buttons per id and rebuilds the menu only when its entries change |
+| `mobile/document_chrome.py:DocumentChrome` | Turns declared document controls into the view's `_reader_close_button`, `_native_reader_buttons` and one ⋯ `FeatureCommands` menu, feeding `workspace_navigation.sync_reader_toolbar`. It keeps buttons per id and rebuilds the menu only when its entries change. `reader_chrome.reader_buttons` passes the bar's measured room (`bar_room`: width and side rail), so buttons that do not fit move to ⋯. A divider falls in ⋯ wherever a control's `group` changes |
 | `services/documents/mobile_views.py:document_area` and `mobile/document_area.py` | Declare a document type's content box; the shell gives every area the [display-edge rule](#document-area) |
 | `services/documents/ui/commands.py:commands_from` | The same declarations as desktop `Command`s, in their kind's menu |
 | `services/documents/ui/commands.py:fill_command_menu` | Fills a row's ⋯ menu from `Command`s, grouped by separators |
@@ -196,10 +212,10 @@ and drop any fill or border the page gave those rows.
 
 | Editor | State |
 | --- | --- |
-| Canvas and `.bettercanvas` | Flat `#bar` (`ec-dock`, `ec-row`). The view pill is `ec-float ec-view`. On desktop in the library, Save moves to the navigation row; a board window on its own keeps Save at the end of its row. **Deferred:** the mobile page keeps its checkmark, because it is the only visible Save in cloud libraries until the Notes Library uses native bar items |
+| Canvas and `.bettercanvas` | Flat, centred `#bar` (`ec-dock`, `ec-row`). While drawing, the pen, saved pens, eraser and lasso join the row after Draw when they fit with the add buttons folded into Add (+); otherwise they float below it (`fitTools`, rechecked on every resize). The view pill is `ec-float ec-view`. On desktop in the library, Save moves to the navigation row; a board window on its own keeps Save at the end of its row. **Deferred:** the mobile page keeps its checkmark, because it is the only visible Save in cloud libraries until the Notes Library uses native bar items |
 | Kanban, Bases | Flat headers and pager; the status lines have no trim. Header commands and the pager are plain words; the base's view picker reads as its title. **Deferred:** a base window on its own has only File › Save; it needs a host row to show Save on screen |
 | Graph | The view pill floats at the bottom centre (`ec-float`). Its panels have plain node rows and pager and an accent Done; settings commands keep their outline. Desktop and mobile controls are on the document row, at their own width. On mobile the filter field stays at the top of the page |
-| Notebook (`.rmdoc`) | Desktop header and footer are flat; `theme.css` keeps the side-action title row flat on mobile. A hidden icon button stays hidden (`.icon-button[hidden]`), so Save shows only in the notebook's own window, from the first render. The standalone iOS and Android buttons are declared through `DocumentChrome` (`services/documents/mobile_notebooks.py:install_notebook_controls`). In a mobile library the title row names the notebook and the page shows no title of its own (`_notebook_title_layout = 'native'`). **Deferred:** restructuring the in-page tool rows, which another change to the notebook toolbar owns. That change also decides the look of Capture and Pages Overview, still outlined in desktop rows |
+| Notebook (`.rmdoc`) | Desktop header and footer are flat; on mobile the tool header is a flat, centred row in every layout (`theme.css`), with plain brush buttons. Lasso and Images open small popups (`toolMenu` in `assets/mobile.js`). A hidden icon button stays hidden (`.icon-button[hidden]`), so Save shows only in the notebook's own window, from the first render. The standalone iOS and Android buttons are declared through `DocumentChrome` (`services/documents/mobile_notebooks.py:install_notebook_controls`). In a mobile library the title row names the notebook and the page shows no title of its own (`_notebook_title_layout = 'native'`). **Deferred:** restructuring the in-page tool rows, which another change to the notebook toolbar owns. That change also decides the look of Capture and Pages Overview, still outlined in desktop rows |
 | Markdown, mobile formatted editor | The bottom formatting tray is flat. It keeps its CSS in `markdown_style.py`, because the DOM tests load that module on its own. **Deferred:** moving the keyboard-following behaviour into a shared script |
 | Markdown, desktop viewer | Already flat. Lives in commonUtils. Its Format menu and document options use `plain_menu_button`, and the Formatted/Source picker uses `plain_picker`, both from `commonUtils.ui.readers.reader_chrome`. **Deferred:** splitting its single row into navigation and formatting rows |
 | PDF reader | Already flat. Desktop keeps its zoom footer. In the library, its controls row is the document row |

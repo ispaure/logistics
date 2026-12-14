@@ -137,7 +137,7 @@ class MarkdownCardTests(QtTestCase):
         self.assertEqual(self.js("board.model.nodes.size"), 3)
 
     def test_unchanged_card_with_other_line_breaks_is_not_saved(self):
-        self.js("board.model.nodes.get('t').text = 'one\\r\\ntwo'; board.dirty = false; 1")
+        self.js("board.model.nodes.get('t').text = 'one\\r\\ntwo'; 1")
         self.edit("t")
         self.assertEqual(self.value(), "one\ntwo")
         self.js("closeInPlace(); 1")

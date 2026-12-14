@@ -18,38 +18,6 @@ from commonUtils.runtime.operations import check_cancelled
 from . import session
 
 
-def _migrate_catalogs(root, old_identity, old_password, cipher):
-    from services.documents.catalog import DocumentCatalog, _lock
-    from services.documents.state_migration import _desktop_open
-    class PreviousCipher:
-        identity = old_identity
-        def transform(self, data, decode=False):
-            if not decode:
-                raise ValueError('Previous password is read-only.')
-            return _desktop_open(data, old_password, 'state.json')
-    with _lock:
-        for recent in (False, True):
-            store = DocumentCatalog(root, recent=recent)
-            old_path = store.path(PreviousCipher())
-            if not old_path.exists():
-                continue
-            previous = store.read(PreviousCipher())
-            current = store.read(cipher)
-            merged = {}
-            for field, maximum in (('favourites', 100), ('recent', 10)):
-                rows = sorted([*current[field], *previous[field]], key=lambda row: row['updated'], reverse=True)
-                unique = {}
-                for row in rows:
-                    unique.setdefault(row['id'], row)
-                merged[field] = list(unique.values())[:maximum]
-            store.save(merged, cipher)
-            if store.read(cipher) != merged:
-                raise ValueError('Document history migration could not be verified.')
-            if old_path != store.path(cipher):
-                from services.location_cache.sealing import delete_list
-                delete_list(old_path)  # With its manifest.
-
-
 def change_password(package, context, new_password, *, current_password=None, cancelled=lambda: False):
     package, context = Path(package), Path(context)
     if not new_password:
@@ -127,16 +95,12 @@ def change_password(package, context, new_password, *, current_password=None, ca
     warning = ''
     if had_session:
         from commonUtils.filesystem.storage import cache_directory
-        from services.location_cache.sealing import keeping
-        from types import SimpleNamespace
-        from services.documents.state_migration import migrate
+        from services.documents.state_migration import migrate, previous_password_needed
         root = cache_directory(create=False)
-        keep = keeping(SimpleNamespace(context=session_context))
         try:
-            if not keep.sealed:
-                raise PermissionError('The new password is not unlocked yet.')
-            _migrate_catalogs(root, old_identity, current_password, keep.cipher)
-            migrate(root, current_password)
+            migrate(root, current_password, context=session_context)
+            if previous_password_needed(root, context=session_context):
+                raise ValueError('Some saved history still needs the previous password.')
         except (OSError, ValueError, PermissionError, RuntimeError):
             warning = ' Some protected history was preserved under its previous password; use Reader history migration if needed.'
     for settings in expected.values():

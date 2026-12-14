@@ -28,6 +28,7 @@ class CredentialSessions:
         self._parents = {}
         self._revocations = {}
         self._state_secrets = {}
+        self._state_authorities = {}
 
     def on_forget(self, config_path, callback):
         """Observe one credential generation without keeping its owner alive."""
@@ -54,6 +55,7 @@ class CredentialSessions:
         self._parents.pop(path, None)
         self._private.discard(path)
         state = self._state_secrets.pop(path, None)
+        self._state_authorities.pop(path, None)
         if state is not None:
             state[1][:] = b"\0" * len(state[1])
         removed = self._sets.pop(path, None) is not None
@@ -70,6 +72,7 @@ class CredentialSessions:
         parent=None,
         state_password=None,
         state_identity=None,
+        state_authorities=None,
     ):
         """Own a credential snapshot, then notify the retired generation's observers."""
         with self._lock:
@@ -99,6 +102,8 @@ class CredentialSessions:
                     state_identity,
                     bytearray(state_password.encode()),
                 )
+                if state_authorities:
+                    self._state_authorities[config_path] = dict(state_authorities)
             if package_path:
                 self._known_packages[Path(config_path)] = Path(package_path)
             if private:
@@ -106,7 +111,7 @@ class CredentialSessions:
         # Observers see the complete replacement and run outside the registry lock.
         _notify(callbacks)
 
-    def state_authority(self, config_path):
+    def state_authority(self, config_path, remote=None):
         """Stable owning source across derived LocalCrypt views and ZIP repacking."""
         import hashlib
         import json
@@ -115,11 +120,19 @@ class CredentialSessions:
             path = Path(config_path)
             while path in self._sets:
                 if path in self._state_secrets:
+                    authority = self._state_authorities.get(path, {}).get(remote)
+                    if authority is not None:
+                        return authority
                     return hashlib.sha256(
                         json.dumps(self._sets[path][1], sort_keys=True).encode()
                     ).hexdigest()
                 path = self._parents.get(path)
             return None
+
+    def state_authorities(self, config_path):
+        with self._lock:
+            path = Path(config_path)
+            return set(self._state_authorities.get(path, {}).values())
 
     def state_credentials(self, config_path):
         """Return a short-lived copy; children inherit only an active parent's key."""

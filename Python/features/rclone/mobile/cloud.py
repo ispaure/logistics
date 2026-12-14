@@ -142,6 +142,15 @@ class CloudClient:
         attached = self.vault_attached
         aliases = access.aliases(reference) if hasattr(access, 'aliases') else {}
         extra = {'aliases': aliases} if aliases else {}
+        if not remember:
+            identity = getattr(access, 'state_identity', None)
+            if callable(identity):
+                identity = identity(name)
+            if identity is None:
+                identity = next((item.get('document_cache_id') for item in self.package_records
+                                 if item['package_name'] == name), None)
+            if identity:
+                extra['state_identity'] = identity
         encoded = base64.b64encode(data).decode('ascii')
         if before_submit is not None:
             before_submit()

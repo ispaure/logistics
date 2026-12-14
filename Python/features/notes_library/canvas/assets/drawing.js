@@ -65,6 +65,19 @@ function loopRoute(n, sourceSide = 'right', targetSide = 'top') {
     }
     return [...route, enter, b];
 }
+// A line's label sits on a plain box at the middle of its route.
+const LABEL_FONT = '13px system-ui';
+const labelMeasure = document.createElement('canvas').getContext('2d');
+function edgeLabelBox(e, ends) {
+    if (!e.label)
+        return null;
+    const mid = Math.floor(ends.length / 2);
+    const x = (ends[mid - 1].x + ends[mid].x) / 2, y = (ends[mid - 1].y + ends[mid].y) / 2;
+    const text = e.label.slice(0, 140);
+    labelMeasure.font = LABEL_FONT;
+    const width = labelMeasure.measureText(text).width + 6;
+    return {x: x - width / 2, y: y - 10, width, height: 18, text};
+}
 function includesPoint(n, p, margin = 0) {
     return p.x >= n.x - margin && p.x <= n.x + n.width + margin && p.y >= n.y - margin &&
         p.y <= n.y + n.height + margin;
@@ -72,13 +85,85 @@ function includesPoint(n, p, margin = 0) {
 // Cards are rounded, lifted a little off the board by a soft shadow, and
 // opaque, so the dotted grid never shows through them.
 const CARD_RADIUS = 10;
-function cardShape(c, n, inset = 0) {
-    const r = Math.max(0, Math.min(CARD_RADIUS, n.width / 2, n.height / 2) - inset);
-    c.beginPath();
+// Text cards can take the shapes of Obsidian's Advanced Canvas, saved as
+// styleAttributes.shape so both editors draw the same board. Other canvas
+// readers draw them as rectangles.
+const CARD_SHAPES = [['', 'Rounded rectangle'], ['pill', 'Pill'], ['diamond', 'Diamond'],
+                     ['parallelogram', 'Parallelogram'], ['circle', 'Circle'],
+                     ['predefined-process', 'Predefined process'], ['document', 'Document'], ['database', 'Database']];
+function shapeOf(n) {
+    const shape = n.type === 'text' && n.styleAttributes?.shape;
+    return shape && CARD_SHAPES.some(([key]) => key === shape) ? shape : '';
+}
+function shapeSizes(w, h) {
+    return {skew: Math.min(w * .2, h * .6), bar: Math.min(12, w * .1), wave: Math.min(h * .08, 10),
+            lip: Math.min(h * .12, 14)};
+}
+function rounded(c, x, y, w, h, r) {
     if (c.roundRect)
-        c.roundRect(n.x + inset, n.y + inset, Math.max(1, n.width - 2 * inset), Math.max(1, n.height - 2 * inset), r);
+        c.roundRect(x, y, w, h, Math.max(0, r));
     else
-        c.rect(n.x + inset, n.y + inset, Math.max(1, n.width - 2 * inset), Math.max(1, n.height - 2 * inset));
+        c.rect(x, y, w, h);
+}
+function cardShape(c, n, inset = 0) {
+    const x = n.x + inset, y = n.y + inset, w = Math.max(1, n.width - 2 * inset), h = Math.max(1, n.height - 2 * inset);
+    const {skew, wave, lip} = shapeSizes(w, h);
+    c.beginPath();
+    switch (shapeOf(n)) {
+    case 'pill':
+        rounded(c, x, y, w, h, Math.min(w, h) / 2);
+        break;
+    case 'diamond':
+        c.moveTo(x + w / 2, y);
+        c.lineTo(x + w, y + h / 2);
+        c.lineTo(x + w / 2, y + h);
+        c.lineTo(x, y + h / 2);
+        c.closePath();
+        break;
+    case 'parallelogram':
+        c.moveTo(x + skew, y);
+        c.lineTo(x + w, y);
+        c.lineTo(x + w - skew, y + h);
+        c.lineTo(x, y + h);
+        c.closePath();
+        break;
+    case 'circle':
+        c.ellipse(x + w / 2, y + h / 2, w / 2, h / 2, 0, 0, Math.PI * 2);
+        break;
+    case 'document':
+        c.moveTo(x, y);
+        c.lineTo(x + w, y);
+        c.lineTo(x + w, y + h - wave);
+        c.bezierCurveTo(x + w * .75, y + h - wave * 3, x + w * .25, y + h + wave, x, y + h - wave);
+        c.closePath();
+        break;
+    case 'database':
+        c.ellipse(x + w / 2, y + lip, w / 2, lip, 0, Math.PI, 0);
+        c.lineTo(x + w, y + h - lip);
+        c.ellipse(x + w / 2, y + h - lip, w / 2, lip, 0, 0, Math.PI);
+        c.closePath();
+        break;
+    case 'predefined-process':
+        c.rect(x, y, w, h);
+        break;
+    default:
+        rounded(c, x, y, w, h, Math.min(CARD_RADIUS, n.width / 2, n.height / 2) - inset);
+    }
+}
+// Room a shape takes from a text card's text, so the words stay inside it.
+function shapePadding(n) {
+    const w = n.width, h = n.height, {skew, bar, wave, lip} = shapeSizes(w, h), round = Math.min(w, h) * .25;
+    const pad = (l, t, r = l, b = t) => ({l, t, r, b});
+    switch (shapeOf(n)) {
+    case 'pill': return pad(round, 0);
+    case 'diamond': return pad(w * .22, h * .22);
+    case 'circle': return pad(w * .15, h * .15);
+    case 'parallelogram': return pad(skew, 0);
+    case 'predefined-process': return pad(bar, 0);
+    case 'document': return pad(0, 0, 0, wave * 2);
+    case 'database': return pad(0, lip * 2, 0, lip);
+    }
+    return pad(0, 0);
 }
 function fillCard(c, n, fill, z, lifted = true) {
     c.save();
@@ -97,6 +182,20 @@ function outlineCard(c, n, color, width) {
     c.lineWidth = width;
     cardShape(c, n);
     c.stroke();
+    // The inner bars of a predefined process, and the near rim of a database.
+    const shape = shapeOf(n), {bar, lip} = shapeSizes(n.width, n.height);
+    if (shape === 'predefined-process') {
+        c.beginPath();
+        c.moveTo(n.x + bar, n.y);
+        c.lineTo(n.x + bar, n.y + n.height);
+        c.moveTo(n.x + n.width - bar, n.y);
+        c.lineTo(n.x + n.width - bar, n.y + n.height);
+        c.stroke();
+    } else if (shape === 'database') {
+        c.beginPath();
+        c.ellipse(n.x + n.width / 2, n.y + lip, n.width / 2, lip, 0, 0, Math.PI);
+        c.stroke();
+    }
 }
 // The resize grip shows on the card under the mouse, or on the selected card
 // with touch and pens (where dragging any other card moves it). It fades in
@@ -480,12 +579,14 @@ function paint(board) {
             const body = n.type === 'text' ? n.text : n.type === 'link' ? n.url : preview?.text || '';
             if (preview?.kanban)
                 paintKanban(c, n, preview.kanban, p, n.y + 32);
-            else if (body)
+            else if (body) {
+                const pad = shapePadding(n);
                 // A selected text or note card scrolls with the wheel (board.scrolls).
                 board.textEnds.set(n.id, drawText(
-                    c, body, n.x + 10, n.y + (title ? 50 : 23), n.width - 20,
-                    n.height - (title ? 42 : 12), 15, n.type === 'text' || /\.(?:md|markdown)$/i.test(n.file || ''),
+                    c, body, n.x + 10 + pad.l, n.y + (title ? 50 : 23) + pad.t, n.width - 20 - pad.l - pad.r,
+                    n.height - (title ? 42 : 12) - pad.t - pad.b, 15, n.type === 'text' || /\.(?:md|markdown)$/i.test(n.file || ''),
                     board.scrolls.get(n.id) || 0));
+            }
             // The page number stays while another page loads.
             if (isPaged(n) && board.pageCounts.get(n.file) > 1)
                 pageBadge(c, n, {page: cardPage(n), pages: board.pageCounts.get(n.file)}, p, z);
@@ -527,16 +628,14 @@ function paint(board) {
             arrow(c, ends[1], a, 9 / z, color);
         if (e.toEnd !== 'none')
             arrow(c, ends.at(-2), b, 9 / z, color);
-        if (e.label && (detailed || active)) {
-            c.font = '13px system-ui';
-            const mid = Math.floor(ends.length / 2);
-            const x = (ends[mid - 1].x + ends[mid].x) / 2, y = (ends[mid - 1].y + ends[mid].y) / 2;
-            const label = e.label.slice(0, 140), width = c.measureText(label).width;
+        const box = (detailed || active) && edgeLabelBox(e, ends);
+        if (box) {
+            c.font = LABEL_FONT;
             c.fillStyle = p.surface;
-            c.fillRect(x - width / 2 - 3, y - 10, width + 6, 18);
+            c.fillRect(box.x, box.y, box.width, box.height);
             c.fillStyle = p.ink;
             c.textAlign = 'center';
-            c.fillText(label, x, y + 4);
+            c.fillText(box.text, box.x + box.width / 2, box.y + 14);
             c.textAlign = 'left';
         }
     }

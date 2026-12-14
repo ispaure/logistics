@@ -188,8 +188,10 @@ class NotebookAndMarkdownTests(unittest.TestCase):
         script = asset('desktop.js')
         self.assertLess(script.index('syncSave(state);'), script.index('window.notebookUpdate = (next, error) =>'))
         mobile = asset('base.css') + asset('mobile.css') + asset('theme.css')
-        title = 'header.mobile-head.canvas-document-header'
+        # The tool header is a docked row in every layout, with or without the title.
+        title = 'header.mobile-head'
         self.assertEqual(trim_on(mobile, title), {})
+        self.assertEqual(trim_on(mobile, 'header.mobile-head.canvas-document-header'), {})
         self.assertTrue(any(subject(s) == title and declarations.get('background') == 'transparent'
                             for selectors, declarations in rules(mobile) for s in selectors))
 

@@ -38,6 +38,7 @@ type bridgeRequest struct {
 	ID                  string            `json:"id"`
 	Label               string            `json:"package_name"`
 	Aliases             map[string]string `json:"aliases"`
+	StateIdentity       string            `json:"state_identity"`
 	Session             bool              `json:"session_only"`
 	LocalPath           string            `json:"local_path"`
 	Push                bool              `json:"push"`

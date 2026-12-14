@@ -19,17 +19,16 @@ class NotebookMenus:
         self.actions = {}
         # Every entry is a Command; CommandMenus builds the menu bar from them.
         self.commands = []
-        keys = qt.QKeySequence.StandardKey
-        self.add('File', 'new', 'New Notebook', self.new, keys.New, document=False, group='new')
-        self.add('File', 'open', 'Open Notebook…', self.open, keys.Open, document=False, group='new')
-        self.add('File', 'save', 'Save', lambda: self.command('save'), keys.Save, group='save')
-        self.add('File', 'save-as', 'Save As…', lambda: self.command('save-as'), keys.SaveAs, group='save')
+        self.add('File', 'new', 'New Notebook', self.new, document=False, group='new')
+        self.add('File', 'open', 'Open Notebook…', self.open, document=False, group='new')
+        self.add('File', 'save', 'Save', lambda: self.command('save'), group='save')
+        self.add('File', 'save-as', 'Save As…', lambda: self.command('save-as'), group='save')
         self.add('File', 'export', 'Export Copy…', lambda: self.command('export'), group='save')
         self.add('File', 'rename', 'Rename Notebook…', self.rename, group='save')
-        self.add('File', 'close', 'Close Document', lambda: close_document(window), keys.Close, document=False,
+        self.add('File', 'close', 'Close Document', lambda: close_document(window), document=False,
                  group='close')
-        self.add('Edit', 'undo', 'Undo', lambda: self.command('undo'), keys.Undo, group='history')
-        self.add('Edit', 'redo', 'Redo', lambda: self.command('redo'), keys.Redo, group='history')
+        self.add('Edit', 'undo', 'Undo', lambda: self.command('undo'), group='history')
+        self.add('Edit', 'redo', 'Redo', lambda: self.command('redo'), group='history')
         for key, title in [('ink', 'Draw'), ('erase', 'Eraser Type and Size…'), ('select', 'Select and Move')]:
             self.add('Edit', key, title, lambda key=key: self.ui(key), group='tools')
         self.add('View', 'toolbar', 'Drawing Toolbar', lambda: self.ui('toolbar'), checkable=True)
@@ -46,23 +45,21 @@ class NotebookMenus:
         paper.aboutToShow.connect(self.sync_paper)
         self.add('View', 'finger', 'Draw with Finger', lambda: self.ui('finger'), checkable=True)
         zoom = self.submenu('View', 'zoom', 'Zoom')
-        zoom_in = [*qt.QKeySequence.keyBindings(keys.ZoomIn), qt.QKeySequence('Ctrl+='),
-                   qt.QKeySequence('Ctrl+Shift+=')]
-        self.add(zoom, 'zoom-in', 'Zoom In', lambda: self.ui('zoom-in'), zoom_in)
-        self.add(zoom, 'zoom-out', 'Zoom Out', lambda: self.ui('zoom-out'), keys.ZoomOut)
+        self.add(zoom, 'zoom-in', 'Zoom In', lambda: self.ui('zoom-in'))
+        self.add(zoom, 'zoom-out', 'Zoom Out', lambda: self.ui('zoom-out'))
         zoom.addSeparator()
-        self.add(zoom, 'fit-page', 'Fit Page', lambda: self.ui('zoom', 'page'), 'Ctrl+0')
+        self.add(zoom, 'fit-page', 'Fit Page', lambda: self.ui('zoom', 'page'))
         for label, value in [('Fit Width', 'fit'), ('100%', '1'), ('150%', '1.5'), ('200%', '2')]:
             action = zoom.addAction(label)
             action.triggered.connect(lambda checked=False, value=value: self.ui('zoom', value))
         self.zoom_menu = zoom
         self.add('Page', 'template', 'Page Template…', lambda: self.ui('template'), group='setup')
         self.add('Page', 'pages-overview', 'Pages Overview…', lambda: self.ui('pagesOverview'), group='setup')
-        for key, label, shortcut in [('prev', 'Previous Page', 'Alt+Left'), ('next', 'Next Page', 'Alt+Right'),
-                                      ('add-page', 'Add Page', None), ('duplicate-page', 'Duplicate Page', None),
-                                      ('delete-page', 'Delete Page…', None), ('move-earlier', 'Move Earlier', None),
-                                      ('move-later', 'Move Later', None), ('transfer', 'Copy Page to Notebook…', None)]:
-            self.add('Page', key, label, lambda key=key: self.page(key), shortcut, group='pages')
+        for key, label in [('prev', 'Previous Page'), ('next', 'Next Page'),
+                           ('add-page', 'Add Page'), ('duplicate-page', 'Duplicate Page'),
+                           ('delete-page', 'Delete Page…'), ('move-earlier', 'Move Earlier'),
+                           ('move-later', 'Move Later'), ('transfer', 'Copy Page to Notebook…')]:
+            self.add('Page', key, label, lambda key=key: self.page(key), group='pages')
         from services.documents.ui.commands import CommandMenus
         self.command_menus = CommandMenus(window, lambda: [self.commands], menus=('File', 'Edit', 'View', 'Page'))
         self.menus = self.command_menus.menus
@@ -83,20 +80,19 @@ class NotebookMenus:
         self.commands.append(adopt_menu(popup, id=key, menu=menu))
         return popup
 
-    def add(self, menu, key, label, callback, shortcut=None, *, checkable=False, document=True, group=''):
+    def add(self, menu, key, label, callback, *, checkable=False, document=True, group=''):
         """Add ``key`` to a top menu (by name, as a Command) or into one of this class's submenus."""
-        from services.documents.ui.commands import adopt_action
+        from services.documents.keymap import qt_keys
+        from services.documents.ui.commands import adopt_action, key_sequences
         if isinstance(menu, str):
             action = qt.QAction(label, self.window)
         else:
             action = menu.addAction(label)
         action.setCheckable(checkable)
         action.setData(document)
-        if shortcut is not None:
-            if isinstance(shortcut, (tuple, list)):
-                action.setShortcuts(list(dict.fromkeys(shortcut)))
-            else:
-                action.setShortcut(qt.QKeySequence(shortcut))
+        sequences = key_sequences(qt_keys('features.notebooks', key))
+        if sequences:
+            action.setShortcuts(sequences)
             action.setShortcutContext(qt.Qt.ShortcutContext.WidgetWithChildrenShortcut)
             self.window.addAction(action)
         action.triggered.connect(lambda checked=False: callback())

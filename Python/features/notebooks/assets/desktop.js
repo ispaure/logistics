@@ -4,12 +4,19 @@
 renderEraserChoices();
 restoreWorkingBrush();
 onEraserKindChanged = kind => send({op:'eraser-kind', kind});
-// Keep eraser settings beside the toolbar without blocking the document.
-function positionEraserSettings() {
-  const anchor = $('erase').getBoundingClientRect();
-  const panel = eraserDialog.getBoundingClientRect();
-  eraserDialog.style.left = Math.max(8, Math.min(anchor.left, innerWidth - panel.width - 8)) + 'px';
-  eraserDialog.style.top = Math.max(8, Math.min(anchor.bottom + 6, innerHeight - panel.height - 8)) + 'px'
+// Keep tool settings beside the toolbar without blocking the document.
+const brushDialog = $('brushDialog'), brushButton = $('ink');
+function positionToolSettings(dialog, button) {
+  const anchor = button.getBoundingClientRect();
+  const panel = dialog.getBoundingClientRect();
+  dialog.style.left = Math.max(8, Math.min(anchor.left, innerWidth - panel.width - 8)) + 'px';
+  dialog.style.top = Math.max(8, Math.min(anchor.bottom + 6, innerHeight - panel.height - 8)) + 'px';
+}
+function positionEraserSettings() { positionToolSettings(eraserDialog, $('erase')); }
+function closeBrushSettings(restoreFocus = false) {
+  brushDialog.close();
+  brushButton.setAttribute('aria-expanded', 'false');
+  if (restoreFocus) brushButton.focus();
 }
 function closeEraserSettings(restoreFocus = false) {
   eraserDialog.close();
@@ -33,10 +40,16 @@ $('closeEraser').onclick = () => closeEraserSettings(true);
 eraserDialog.addEventListener('close', () => $('erase').setAttribute('aria-expanded', String(eraserDialog.open)));
 document.addEventListener('pointerdown', event => {
   if (eraserDialog.open && !eraserDialog.contains(event.target) && !$('erase').contains(event.target))
-    closeEraserSettings()
+    closeEraserSettings();
+  if (brushDialog.open && !brushDialog.contains(event.target) && !brushButton.contains(event.target))
+    closeBrushSettings();
 });
-window.addEventListener('resize', () => {if (eraserDialog.open) positionEraserSettings(); if (mode === 'capture') imageRender()});
-window.addEventListener('scroll', () => {if (eraserDialog.open) positionEraserSettings()}, true);
+function positionOpenTools() {
+  if (eraserDialog.open) positionEraserSettings();
+  if (brushDialog.open) positionToolSettings(brushDialog, brushButton);
+}
+window.addEventListener('resize', () => {positionOpenTools(); if (mode === 'capture') imageRender()});
+window.addEventListener('scroll', positionOpenTools, true);
 continuousInk = true;
 // Desktop bounds work to display frames; mobile paints delivered pen batches immediately.
 frameBatchedInk = true;
@@ -98,8 +111,12 @@ for (let [label, value] of Object.entries(state.widths)) {
 function syncChrome() {
   snapToText.update();
   if (mode !== 'erase' && eraserDialog.open) closeEraserSettings();
+  if (mode !== 'ink' && brushDialog.open) closeBrushSettings();
   syncSwatches();
   const tool = Number($('tool').value);
+  const name = $('tool').selectedOptions[0]?.textContent;
+  brushButton.innerHTML = icon(nibs[name] || glyphs.pen);
+  brushButton.setAttribute('aria-label', 'Brush: ' + (name || 'Pen'));
   $('fixedIntensity').hidden = mode !== 'ink' || brushFor(tool).default_intensity === undefined;
   $('brushIntensity').value = Math.round(fixedBrushPressure(tool) * 100);
   showIntensity();
@@ -138,6 +155,13 @@ $('brushIntensity').onchange = () => {
 };
 $('ink').onclick = () => {
   if (active !== null) return;
+  if (brushDialog.open) return closeBrushSettings(true);
+  if (mode === 'ink') {
+    brushDialog.show();
+    positionToolSettings(brushDialog, brushButton);
+    brushButton.setAttribute('aria-expanded', 'true');
+    return;
+  }
   mode = 'ink';
   selected.clear();
   draw();
@@ -287,7 +311,12 @@ document.addEventListener('pointerdown', e => {
 });
 document.addEventListener('keydown', e => {
   if ($('templatePicker').open || $('deleteLayerDialog')?.open) return;
-  if (eraserDialog.open && e.key === 'Escape') {
+  if (brushDialog.open && editorKey('cancel', e)) {
+    e.preventDefault();
+    closeBrushSettings(true);
+    return;
+  }
+  if (eraserDialog.open && editorKey('cancel', e)) {
     e.preventDefault();
     closeEraserSettings(true);
     return
@@ -297,10 +326,10 @@ document.addEventListener('keydown', e => {
     command = e.metaKey || e.ctrlKey;
   // Save, undo, redo and zoom shortcuts live in keys.js, shared with mobile.
   if (e.target.closest?.('input,select,textarea,[contenteditable=true]')) return;
-  if (key === 'escape') {
+  if (editorKey('cancel', e)) {
     document.querySelectorAll('details').forEach(panel => panel.open = false);
     selected.clear();
-    $('ink').click();
+    if (mode !== 'ink') $('ink').click();
     return
   }
   if (command || e.altKey || e.shiftKey || e.repeat) return;
@@ -309,11 +338,7 @@ document.addEventListener('keydown', e => {
     $('brushes').children[Number(key) - 1]?.click();
     return
   }
-  let target = {
-    b: 'ink',
-    e: 'erase',
-    v: 'select'
-  } [key];
+  const target = ['ink', 'erase', 'select'].find(tool => editorKey(tool, e));
   if (target) {
     e.preventDefault();
     $(target).click()

@@ -55,7 +55,24 @@ def transfer_control(app, view):
     return None
 
 
+def bar_room(app):
+    """``(width, rail)`` of the native bar documents put their buttons in, or None.
+
+    ``rail`` is UIKit's vertical bar (the iPhone Duo's side rail). Editors declared
+    through ``DocumentChrome`` show as many buttons as this room allows."""
+    try:
+        if app.routes.apple:
+            from .ios_toolbar import vertical_edge
+            adapter = app.native_host.adapter
+            controller = adapter.content_controller(app.native_host.state.destination)
+            return float(controller.view.bounds.size.width), bool(vertical_edge(controller))
+        return float(app.main_window.size[0]), False
+    except Exception:
+        return None
+
+
 def reader_buttons(app, view):
+    view._native_reader_room = bar_room(app)
     return list(view._native_reader_buttons())
 
 

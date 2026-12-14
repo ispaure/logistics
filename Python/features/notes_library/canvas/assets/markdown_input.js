@@ -271,16 +271,14 @@ function createMarkdownInput(value, label) {
         typed();
     });
     root.addEventListener('keydown', ev => {
-        if (!(ev.ctrlKey || ev.metaKey) || ev.altKey)
+        const action = ['undo', 'redo', 'bold', 'italic'].find(name => editorKey(name, ev));
+        if (!action)
             return;
-        const key = ev.key.toLowerCase();
-        if (key === 'z' || key === 'y') {
-            ev.preventDefault();
-            history(key === 'y' || ev.shiftKey);
-        } else if ((key === 'b' || key === 'i') && !ev.shiftKey) {
-            ev.preventDefault();
-            wrap(key === 'b' ? '**' : '*');
-        }
+        ev.preventDefault();
+        if (action === 'undo' || action === 'redo')
+            history(action === 'redo');
+        else
+            wrap(action === 'bold' ? '**' : '*');
     });
     // The clipboard carries the Markdown source, never the styled text.
     function copy(ev, remove) {

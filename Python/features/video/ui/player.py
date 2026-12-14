@@ -9,6 +9,7 @@ __maintainer__ = "Marc-André Voyer"
 __email__ = "marcandre.voyer@gmail.com"
 __status__ = "Production"
 
+from services.documents.keymap import qt_keys
 from pathlib import Path
 from threading import Event, Thread
 from time import monotonic
@@ -164,19 +165,19 @@ class VideoWindow(PlaybackPresentation, PlaybackTools, DockedChrome, PlaybackPan
         """File, Edit and View menus; every playback key is one of these commands."""
         from services.documents.ui.commands import Command, CommandMenus
         commands = [
-            Command("close", "Close", self.close, "File", qt.QKeySequence.StandardKey.Close, group="close"),
-            Command("undo-seek", "Undo Jump", lambda: self.undo_seek(), "Edit", "Ctrl+Z", group="history"),
-            Command("play", "Play / Pause", self.toggle_play, "View", "Space", group="playback"),
-            Command("back", "Back 10 Seconds", lambda: self.skip(-10000), "View", "Left", group="playback"),
-            Command("forward", "Forward 10 Seconds", lambda: self.skip(10000), "View", "Right", group="playback"),
-            Command("go-to-time", "Go to Time…", lambda: self.go_to_time(), "View", "G", group="playback"),
-            Command("mute", "Mute", lambda: self.mute.click(), "View", "M", group="sound"),
-            Command("previous", "Previous in Queue", lambda: self.queue_move(-1), "View", "P",
+            Command("close", "Close", self.close, "File", qt_keys('features.video', 'close'), group="close"),
+            Command("undo-seek", "Undo Jump", lambda: self.undo_seek(), "Edit", qt_keys('features.video', 'undo-seek'), group="history"),
+            Command("play", "Play / Pause", self.toggle_play, "View", qt_keys('features.video', 'play'), group="playback"),
+            Command("back", "Back 10 Seconds", lambda: self.skip(-10000), "View", qt_keys('features.video', 'back'), group="playback"),
+            Command("forward", "Forward 10 Seconds", lambda: self.skip(10000), "View", qt_keys('features.video', 'forward'), group="playback"),
+            Command("go-to-time", "Go to Time…", lambda: self.go_to_time(), "View", qt_keys('features.video', 'go-to-time'), group="playback"),
+            Command("mute", "Mute", lambda: self.mute.click(), "View", qt_keys('features.video', 'mute'), group="sound"),
+            Command("previous", "Previous in Queue", lambda: self.queue_move(-1), "View", qt_keys('features.video', 'previous'),
                     lambda: getattr(self, 'queue', None) is not None, group="queue"),
-            Command("next", "Next in Queue", lambda: self.queue_move(1), "View", "N",
+            Command("next", "Next in Queue", lambda: self.queue_move(1), "View", qt_keys('features.video', 'next'),
                     lambda: getattr(self, 'queue', None) is not None, group="queue"),
-            Command("full-screen", "Full Screen", self.toggle_fullscreen, "View", ("F", "F11"), group="window"),
-            Command("leave", "Exit Full Screen", self.escape_playback, "View", "Escape", group="window"),
+            Command("full-screen", "Full Screen", self.toggle_fullscreen, "View", qt_keys('features.video', 'full-screen'), group="window"),
+            Command("leave", "Exit Full Screen", self.escape_playback, "View", qt_keys('features.video', 'leave'), group="window"),
         ]
         self.command_menus = CommandMenus(self, lambda: [commands])
 

@@ -11,6 +11,7 @@ __status__ = "Production"
 
 from dataclasses import dataclass
 from hashlib import sha256
+import json
 from pathlib import Path
 from threading import RLock
 from . import session
@@ -173,10 +174,12 @@ class DesktopCredentials:
                     invalidate_config(request.config)
                 else:
                     from . import desktop_catalog
-                    desktop_catalog.remember(request.config, request.package, names)
+                    state_identity, authorities = desktop_catalog.remember(
+                        request.config, request.package, names, state_identity=package_identity,
+                        legacy_authority=sha256(json.dumps(values, sort_keys=True).encode()).hexdigest())
                     session.remember(request.config, {name: dict(settings) for name, settings in values.items()},
                                      package_path=request.package, state_password=password,
-                                     state_identity=package_identity)
+                                     state_identity=state_identity, state_authorities=authorities)
                 return CredentialResult(request.config, names, request.remember)
             return CredentialStage(publish, valid, close)
         except BaseException:

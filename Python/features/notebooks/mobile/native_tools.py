@@ -134,7 +134,7 @@ class NativeDrawingTools:
                 button.style.display = 'none'
             else:
                 renderer.apply(button, name, {'pen': 'Brush, color and width', 'erase': 'Erase',
-                    'select': 'Select / move', 'images': 'Images: cut out, add and arrange', 'undo': 'Undo', 'redo': 'Redo',
+                    'select': 'Lasso', 'images': 'Add image', 'undo': 'Undo', 'redo': 'Redo',
                     'add-preset': 'Add current brush preset'}[name], preserve_layout=True)
             surface(button, foreground='text')
             self.buttons[name] = button
