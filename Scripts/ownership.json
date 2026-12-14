@@ -607,7 +607,7 @@
       "tests": {
         "desktop": [
           "notebooks/test_*.py",
-          "resources/test_notebook_resources.py"
+          "storage/test_notebook_resources.py"
         ],
         "mobile": [
           "documents/test_notebook_*.py",

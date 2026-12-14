@@ -20,7 +20,7 @@ from commonUtils.runtime.resources.local import LocalFiles
 from services.documents.catalog import DocumentCatalog
 
 
-from tests.resources.rename_cases import RenameCase
+from tests.storage.rename_cases import RenameCase
 
 
 class RenameReferenceTests(RenameCase):

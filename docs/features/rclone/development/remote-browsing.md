@@ -55,7 +55,7 @@ Go `main.go:clients` retains backend lifetimes, detaches cancellation hooks on n
 ## Remote reader validation
 
 ```sh
-python3 dev.py test desktop --exact-file Python/tests/resources/test_remote_browser.py
+python3 dev.py test desktop --exact-file Python/tests/storage/test_remote_browser.py
 python3 dev.py test mobile --exact-file mobile_build/tests/reading/test_remote_readers.py
 ```
 

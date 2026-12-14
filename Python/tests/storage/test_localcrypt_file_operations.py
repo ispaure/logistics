@@ -24,7 +24,7 @@ from features.rclone import executable
 from tests.local_crypt_fixture import crypt_fixture
 
 
-from tests.resources.localcrypt_batch_cases import LocalCryptBatchChecks
+from tests.storage.localcrypt_batch_cases import LocalCryptBatchChecks
 
 
 class DesktopFileOperationsTests(LocalCryptBatchChecks, unittest.TestCase):

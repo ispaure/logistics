@@ -21,7 +21,7 @@ from commonUtils.ui import pyside as qt
 from tests.local_crypt_fixture import crypt_fixture
 
 
-from tests.resources.localcrypt_cases import LocalCryptCase
+from tests.storage.localcrypt_cases import LocalCryptCase
 from threading import Event
 from types import SimpleNamespace
 from unittest import TestCase

@@ -219,7 +219,7 @@ Use `rclone-transfer` to check rendering and selected crypt downloads.
 ## Checks for a change
 
 ```sh
-python3 dev.py test desktop --exact-file Python/tests/resources/test_transfer_adapters.py
+python3 dev.py test desktop --exact-file Python/tests/storage/test_transfer_adapters.py
 python3 dev.py test mobile --exact-file mobile_build/tests/transfers/test_mirror_ui.py
 python3 dev.py test mobile --exact-file mobile_build/tests/tooling/test_bridge_protocol.py
 ```

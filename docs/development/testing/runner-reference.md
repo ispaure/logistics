@@ -140,7 +140,8 @@ and recovery coverage when reducing fixture cost. See [fixture selection](adding
 | Behavior | Folders |
 | --- | --- |
 | Host, documents and workspace | `application/`, `files/`, `readers/`, `editing/`, `notebooks/` |
-| Providers, tools and external apps | `resources/`, `integrations/`, `version_control/`, `blender/`, `calibre/`, `ide/` |
+| Storage, credentials and transfers (documents, LocalCrypt, rclone) | `storage/` |
+| Tools and external apps | `integrations/`, `version_control/`, `blender/`, `calibre/`, `ide/` |
 | Conversion, archives and chat | `comics/`, `images/`, `archives/`, `chat/` |
 | Build and policy | `tooling/` |
 

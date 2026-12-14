@@ -1,4 +1,4 @@
-"""Resources regression contracts."""
+"""Document storage, credential, LocalCrypt, rclone and transfer regression contracts."""
 
 # AUTHORSHIP INFORMATION
 

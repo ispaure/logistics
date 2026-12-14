@@ -10,7 +10,7 @@ __email__ = "marcandre.voyer@gmail.com"
 __status__ = "Production"
 
 from commonUtils.testing.stages import TestStage
-from tests.resources.rename_cases import RenameCase
+from tests.storage.rename_cases import RenameCase
 
 TEST_STAGE = TestStage.EXTENDED
 

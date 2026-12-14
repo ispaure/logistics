@@ -25,7 +25,7 @@ from features.comics.library import ComicDocument
 from tests.local_crypt_fixture import crypt_fixture
 
 
-from tests.resources.localcrypt_cases import LocalCryptCase
+from tests.storage.localcrypt_cases import LocalCryptCase
 
 
 class LocalCryptBrowserTests(LocalCryptCase):

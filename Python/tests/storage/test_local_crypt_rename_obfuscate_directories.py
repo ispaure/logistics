@@ -10,14 +10,14 @@ __email__ = "marcandre.voyer@gmail.com"
 __status__ = "Production"
 
 from commonUtils.testing.stages import TestStage
-from tests.resources.rename_cases import RenameCase
+from tests.storage.rename_cases import RenameCase
 
-TEST_STAGE = TestStage.REGRESSION
+TEST_STAGE = TestStage.EXTENDED
 
 
 class CryptRenameTests(RenameCase):
     def test_browser_file_folder_collision_and_references(self):
-        self.crypt_renames('standard', True, notes=False)
+        self.crypt_renames('obfuscate', True, notes=False)
 
     def test_notes_file_folder_collision_references_and_save(self):
-        self.crypt_renames('standard', True, notes=True)
+        self.crypt_renames('obfuscate', True, notes=True)
