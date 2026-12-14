@@ -133,7 +133,7 @@ class ArchitectureTests(unittest.TestCase):
             (root / 'Python/ui_toolkit/qt/reviewed.py').write_text(
                 'def baseline():\n    from features.git.editor_baseline import index_baseline\n')
             (root / 'Python/ui_toolkit/qt/allowed.py').write_text(
-                'from services.protection import ProtectionScope\nfrom features.preferences import preferences_path\n')
+                'from services.protection import ProtectionScope\nfrom services.personal_preferences import preferences_path\n')
             with redirect_stdout(StringIO()):
                 self.assertEqual(check(root), 0)
             for path, source, message in (

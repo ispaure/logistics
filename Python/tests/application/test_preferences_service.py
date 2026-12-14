@@ -18,7 +18,7 @@ import unittest
 from unittest.mock import Mock, patch
 
 from commonUtils.configuration.monitor import settings_monitor
-from desktop.settings.preference_reset import reset_personal_preferences
+from features.settings import reset_personal_preferences
 
 
 class PreferencesServiceTests(unittest.TestCase):
@@ -36,7 +36,7 @@ class PreferencesServiceTests(unittest.TestCase):
         calls = []
         unsubscribe = settings_monitor().subscribe(self.personal, lambda: calls.append(('notify', self.personal.exists())))
         self.addCleanup(unsubscribe)
-        with patch('desktop.settings.preference_reset.registry.reset_feature_defaults', side_effect=lambda: calls.append(('features', False))):
+        with patch('features.application.registry.reset_feature_defaults', side_effect=lambda: calls.append(('features', False))):
             result = reset_personal_preferences(refresh_callbacks=(lambda: calls.append(('view', False)),))
         self.assertEqual(calls, [('features', False), ('notify', False), ('view', False)])
         self.assertEqual(result.refresh_errors, ())
@@ -46,7 +46,7 @@ class PreferencesServiceTests(unittest.TestCase):
         callback = Mock()
         unsubscribe = settings_monitor().subscribe(self.personal, callback)
         self.addCleanup(unsubscribe)
-        with patch('desktop.settings.preference_reset.registry.reset_feature_defaults', side_effect=ValueError('Cannot activate')):
+        with patch('features.application.registry.reset_feature_defaults', side_effect=ValueError('Cannot activate')):
             with self.assertRaises(ValueError):
                 reset_personal_preferences(refresh_callbacks=(callback,))
         self.assertEqual(self.personal.read_bytes(), before)
@@ -55,7 +55,7 @@ class PreferencesServiceTests(unittest.TestCase):
     def test_view_failure_reports_committed_reset_and_continues_other_refreshes(self):
         first = Mock(side_effect=ValueError('Cannot reload editor'))
         second = Mock()
-        with patch('desktop.settings.preference_reset.registry.reset_feature_defaults'):
+        with patch('features.application.registry.reset_feature_defaults'):
             result = reset_personal_preferences(refresh_callbacks=(first, second))
         self.assertFalse(self.personal.exists())
         self.assertEqual(result.refresh_errors, ('Cannot reload editor',))

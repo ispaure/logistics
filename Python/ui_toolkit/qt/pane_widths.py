@@ -15,7 +15,7 @@ _store = None
 def pane_width_store():
     """One shared store, beside the preferences, so every window sees the same widths."""
     global _store
-    from features.preferences import preferences_path
+    from services.personal_preferences import preferences_path
     path = preferences_path().parent / 'state' / 'pane-widths.json'
     if _store is None or _store.path != path:
         from commonUtils.ui.pyside.side_pane import PaneWidthStore

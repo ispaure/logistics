@@ -24,7 +24,7 @@ _FILES = {"notebook": ("Notebooks", "notebook-paper.json"), "pdf": ("PDF", "pdf-
 
 
 def desktop_path(kind):
-    from features.preferences import preferences_path
+    from services.personal_preferences import preferences_path
 
     folder, name = _FILES[check_kind(kind)]
     return preferences_path().parent / folder / name

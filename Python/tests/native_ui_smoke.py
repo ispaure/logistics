@@ -39,7 +39,7 @@ def main():
         # Set the storage root before Qt/shared imports create their index owner.
         from commonUtils.tests.qt_test_case import QtTestCase
         cleanup.callback(QtTestCase()._release_windows, set())
-        from features import preferences
+        from services import personal_preferences as preferences
         with patch.object(preferences, 'preferences_path', return_value=root / 'app' / 'preferences.ini'):
             from commonUtils.ui import pyside as qt
             from commonUtils.ui.appearance.theme import apply_theme

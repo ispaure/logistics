@@ -15,7 +15,7 @@ from time import monotonic
 
 from commonUtils.ui import pyside as qt
 from commonUtils.ui.tasks.operation_progress import OperationProgress
-from features.preferences import preferences_path
+from services.personal_preferences import preferences_path
 from services import updates
 from ..notifications.routing import notify
 

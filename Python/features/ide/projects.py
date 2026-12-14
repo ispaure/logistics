@@ -18,7 +18,7 @@ from pathlib import Path
 from uuid import uuid4
 from commonUtils.persistence import atomic_write_bytes
 from commonUtils.runtime.streams import read_up_to
-from features.preferences import preferences_path
+from services.personal_preferences import preferences_path
 
 MAX_WORKSPACE_BYTES = 4 * 1024 * 1024
 

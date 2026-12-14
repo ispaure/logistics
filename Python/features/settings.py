@@ -1,4 +1,7 @@
-"""Logistics owns the paths; commonUtils owns layered configuration mechanics."""
+"""Desktop configuration: registered INI layers, their validation and personal reset.
+
+Logistics owns the paths; commonUtils owns layered configuration mechanics.
+"""
 
 # AUTHORSHIP INFORMATION
 
@@ -11,6 +14,7 @@ __status__ = "Production"
 
 from pathlib import Path
 from contextlib import contextmanager
+from dataclasses import dataclass
 import shutil
 import logging
 from tempfile import TemporaryDirectory
@@ -20,7 +24,7 @@ from commonUtils.configuration.layered import LayeredSettings, register_settings
 from commonUtils.configuration.settings import settings_path
 from commonUtils.filesystem.links import is_junction
 from commonUtils.persistence.publication import rename_exclusive
-from features.preferences import preferences_path
+from services.personal_preferences import preferences_path
 
 LEGACY_SETTINGS_MIGRATIONS = ('feature-enable-v1', 'feature-overrides-v2', 'blender-release-files-v1', 'text-editor-v1', 'git-options-v1')
 
@@ -130,6 +134,33 @@ def reset_personal_configuration():
                     shutil.rmtree(backup)
                 except OSError:
                     logging.warning('Personal settings reset; obsolete configuration backup could not be removed: %s', backup)
+
+
+@dataclass(frozen=True)
+class ResetOutcome:
+    refresh_errors: tuple[str, ...] = ()
+
+
+def reset_personal_preferences(*, refresh_callbacks=()):
+    """Commit storage/feature reset, then notify tools and refresh retained views.
+
+    Storage/activation failures roll back and propagate. A view failure after
+    commit is reported separately; it cannot undo a successful preference reset.
+    Pending application edits and user documents remain owned by their views.
+    """
+    from commonUtils.configuration.monitor import settings_monitor
+    from features.application import registry
+    with reset_personal_configuration():
+        registry.reset_feature_defaults()
+    settings_monitor().notify()
+    errors = []
+    for refresh in refresh_callbacks:
+        try:
+            if refresh() is False:
+                raise ValueError('A settings view could not reload')
+        except Exception as error:
+            errors.append(str(error))
+    return ResetOutcome(tuple(errors))
 
 
 def validate_configuration(path, values):

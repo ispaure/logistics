@@ -20,7 +20,7 @@ from tempfile import mkdtemp
 
 from commonUtils.runtime.updates.github import GitHubSource
 from commonUtils.runtime.updates.transaction import MARKER, head, prepare_git, prepare_archive
-from features.preferences import preferences_path
+from services.personal_preferences import preferences_path
 
 ROOT = Path(__file__).resolve().parents[2]
 BRANCHES = ('main', 'beta', 'alpha')

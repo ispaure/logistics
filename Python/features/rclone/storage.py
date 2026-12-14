@@ -14,7 +14,7 @@ from commonUtils.filesystem.relocation import relocate_directory
 
 
 def application_root():
-    from features.preferences import preferences_path
+    from services.personal_preferences import preferences_path
     return preferences_path().parent
 
 

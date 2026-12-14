@@ -26,7 +26,7 @@ class Preferences:
         self.instances.add(self)
         self.custom = path is not None
         if path is None:
-            from features.preferences import preferences_path
+            from services.personal_preferences import preferences_path
             path = preferences_path().with_name('git.json')
         self.path = Path(path)
         self.executable = 'git'

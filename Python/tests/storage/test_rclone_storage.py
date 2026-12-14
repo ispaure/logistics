@@ -27,7 +27,7 @@ from features.rclone.localcrypt import connections as local_connections
 
 class RcloneStorageTests(unittest.TestCase):
     def test_application_root_uses_logistics_preferences_location(self):
-        from features import preferences
+        from services import personal_preferences as preferences
         with patch.object(preferences.sys, 'platform', 'darwin'), patch.object(Path, 'home', return_value=Path('/fixture/home')):
             self.assertEqual(storage.application_root(), Path('/fixture/home/Library/Application Support/Logistics'))
 

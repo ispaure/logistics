@@ -18,7 +18,7 @@ from types import ModuleType
 from unittest.mock import Mock, patch
 import unittest
 from features.application import registry
-from features.preferences import load_disabled, save_disabled
+from features.runtime.preferences import load_disabled, save_disabled
 
 
 class FeaturePreferencesTests(unittest.TestCase):
@@ -56,7 +56,7 @@ class FeaturePreferencesTests(unittest.TestCase):
         defaults.write_text('[FeatureDefaults]\ndisabled_list-str = ["text_editor"]\n')
         store = register_settings(defaults, self.path.with_name('personal.ini'))
         with patch.object(registry, 'feature_settings_store', return_value=store), patch(
-                'features.preferences.preferences_path', return_value=self.path):
+                'services.personal_preferences.preferences_path', return_value=self.path):
             registry.load_feature_preferences()
             self.assertIn('notes_library', registry.preferences.disabled)
             store.save({('FeatureOverrides', 'notes_library_bool'): 'true'})
@@ -88,7 +88,7 @@ class FeaturePreferencesTests(unittest.TestCase):
         registry.load_feature_preferences(self.path)
         registry.set_feature_enabled('pref_child', False)
         original = self.path.read_bytes()
-        with patch('features.preferences.os.replace', side_effect=OSError('Read only')):
+        with patch('os.replace', side_effect=OSError('Read only')):
             with self.assertRaises(OSError):
                 registry.set_feature_enabled('pref_child', True)
         self.assertFalse(registry.is_feature_enabled('pref_child'))
@@ -164,7 +164,7 @@ class FeaturePreferencesTests(unittest.TestCase):
         defaults.write_text('[FeatureDefaults]\ndisabled_list-str = []\n')
         store = register_settings(defaults, self.path.with_name('personal.ini'))
         with patch('features.application.registry.feature_settings_store', return_value=store), \
-                patch('features.preferences.preferences_path', return_value=self.path):
+                patch('services.personal_preferences.preferences_path', return_value=self.path):
             registry.set_feature_default('pref_child', False)
             self.assertEqual(registry.default_disabled_features(), {'pref_child'})
             self.assertNotIn(('FeatureDefaults', 'disabled_list-str'), store.overrides())
@@ -185,7 +185,7 @@ class FeaturePreferencesTests(unittest.TestCase):
         save_disabled(self.path, {'pref_child'})
         original = self.path.read_bytes()
         with patch('features.application.registry.feature_settings_store', return_value=store), \
-                patch('features.preferences.preferences_path', return_value=self.path):
+                patch('services.personal_preferences.preferences_path', return_value=self.path):
             registry.load_feature_preferences()
             self.assertFalse(registry.is_feature_enabled('pref_child'))
             registry.reset_feature_defaults()
@@ -200,7 +200,7 @@ class FeaturePreferencesTests(unittest.TestCase):
         store = register_settings(defaults, self.path.with_name('personal.ini'))
         replacement = patch.object(registry, 'feature_settings_store', return_value=store)
         replacement.start(); self.addCleanup(replacement.stop)
-        replacement = patch('features.preferences.preferences_path', return_value=self.path)
+        replacement = patch('services.personal_preferences.preferences_path', return_value=self.path)
         replacement.start(); self.addCleanup(replacement.stop)
         registry.load_feature_preferences()
         return store
@@ -321,7 +321,7 @@ class FeaturePreferencesTests(unittest.TestCase):
         save_disabled(self.path, {'pref_child', 'text_editor'})
         original = self.path.read_bytes()
         with patch.object(registry, 'feature_settings_store', return_value=store), patch(
-                'features.preferences.preferences_path', return_value=self.path):
+                'services.personal_preferences.preferences_path', return_value=self.path):
             save = store.save
             failed = False
             def fail_first(changes, **kwargs):
@@ -359,7 +359,7 @@ class FeaturePreferencesTests(unittest.TestCase):
                 raise PermissionError('Synthetic read failure')
             return open_path(path, *args, **kwargs)
         with patch.object(registry, 'feature_settings_store', return_value=store), patch(
-                'features.preferences.preferences_path', return_value=self.path):
+                'services.personal_preferences.preferences_path', return_value=self.path):
             with patch.object(Path, 'open', deny_legacy):
                 registry.load_feature_preferences()
             ledger = migration_ledger(store)
@@ -388,7 +388,7 @@ class FeaturePreferencesTests(unittest.TestCase):
                 raise OSError('Synthetic completion failure')
             return complete(ledger, *keys)
         with patch.object(registry, 'feature_settings_store', return_value=store), patch(
-                'features.preferences.preferences_path', return_value=self.path):
+                'services.personal_preferences.preferences_path', return_value=self.path):
             with patch.object(MigrationLedger, 'complete', fail_import_completion):
                 registry.load_feature_preferences()
             self.assertFalse(registry.is_feature_enabled('pref_child'))
@@ -407,7 +407,7 @@ class FeaturePreferencesTests(unittest.TestCase):
         original = b'[Features\ndisabled=pref_child\n'
         self.path.write_bytes(original)
         with patch.object(registry, 'feature_settings_store', return_value=store), patch(
-                'features.preferences.preferences_path', return_value=self.path):
+                'services.personal_preferences.preferences_path', return_value=self.path):
             registry.load_feature_preferences()
             self.assertEqual(self.path.read_bytes(), original)
             self.assertEqual(migration_ledger(store).state('feature-enable-v1'), 'pending')

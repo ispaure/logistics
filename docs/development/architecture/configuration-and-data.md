@@ -16,6 +16,16 @@ Use shared typed editors and atomic writes. Preserve BOM/newlines, invalid input
 and intervening external edits. Renaming an owner key or changing an INI layer
 requires a migration and legacy fixtures.
 
+## Preference owners
+
+| Shell or layer | Definitions and storage | Applying changes |
+| --- | --- | --- |
+| Desktop | `features.settings`: registered INI layers (`configFile.ini`, feature `config.ini`, personal `configuration/`), validation and the whole-personal reset | `features.runtime.preferences`: feature selection precedence, migrations and the legacy `preferences.ini` list |
+| Mobile | `mobile/app/preference_schema.py`: defaults and validation | `mobile/app/preferences.py` stores them; `mobile/app/preference_changes.py` applies Settings edits |
+| Shared | `services.personal_preferences.preferences_path()`: the personal `preferences.ini` and the folder every desktop personal file sits in | — |
+
+A feature with its own options keeps them in `features/<id>/preferences.py`.
+
 ## Mobile preference ownership
 
 `mobile/app/preference_schema.py` owns defaults and validation. `mobile/app/preferences.py`

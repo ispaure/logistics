@@ -34,8 +34,7 @@ stages this package as well.
 
 - Shells and features import the toolkit freely, as they import services.
 - The toolkit imports services, commonUtils, Qt and feature
-  infrastructure (`features.preferences`, `features.settings`,
-  `features.application`). It does not import a shell or a feature. The few
+  infrastructure (`features.settings`, `features.application`). It does not import a shell or a feature. The few
   existing lazy hand-offs, such as opening a PDF reader from the shared picker
   or asking Git for an editor baseline, are listed in `toolkit_adapters` in
   `Scripts/architecture.json`; a new one needs review.

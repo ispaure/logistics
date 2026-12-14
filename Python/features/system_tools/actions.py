@@ -21,7 +21,7 @@ import json
 import re
 from commonUtils.configuration.layered import effective_settings
 from commonUtils.persistence import atomic_write_json
-from features.preferences import preferences_path
+from services.personal_preferences import preferences_path
 
 from commonUtils.runtime.diagnostics import Severity, log
 from commonUtils.runtime.platform import OS, get_os

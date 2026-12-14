@@ -23,7 +23,7 @@ from ..better_canvas.pens import FilePens
 
 def desktop_pens():
     """Saved board pens, kept beside the desktop preferences."""
-    from features.preferences import preferences_path
+    from services.personal_preferences import preferences_path
 
     return FilePens(preferences_path().parent / "Notes Library" / "board-pens.json")
 from ..canvas.runtime import canvas_snapshot, editor_options, query, save_canvas, serialize, slow_request

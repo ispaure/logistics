@@ -22,7 +22,7 @@ from unittest.mock import Mock
 from features.application import registry
 from features.feature_runtime import FeatureRegistry
 from features.contributions import BrowserExtensionContribution, Feature
-from features.preferences import load_disabled
+from features.runtime.preferences import load_disabled
 
 
 class FeatureRuntimeTests(unittest.TestCase):

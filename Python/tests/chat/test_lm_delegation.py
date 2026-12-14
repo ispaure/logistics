@@ -21,7 +21,7 @@ from commonUtils.testing.stages import TestStage
 from features.ide.projects import Project
 from features.lm.domain import conversation, message
 from features.lm.storage import Store
-from features.preferences import preferences_path
+from services.personal_preferences import preferences_path
 
 TEST_STAGE = TestStage.REGRESSION
 ROOT = Path(__file__).resolve().parents[3]

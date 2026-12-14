@@ -19,7 +19,7 @@ from tempfile import NamedTemporaryFile, TemporaryDirectory
 
 from commonUtils.persistence.atomic import atomic_write_bytes
 from commonUtils.filesystem.names import filename_error
-from features.preferences import preferences_path
+from services.personal_preferences import preferences_path
 from commonUtils.persistence.publication import rename_exclusive
 from commonUtils.runtime.operations import check_cancelled
 from commonUtils.runtime.streams import copy_stream

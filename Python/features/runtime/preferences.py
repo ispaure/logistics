@@ -10,8 +10,13 @@ __email__ = "marcandre.voyer@gmail.com"
 __status__ = "Production"
 
 from configparser import Error
+from datetime import datetime
+from io import StringIO
+import configparser
+import logging
 from pathlib import Path
 import json
+from commonUtils.persistence import atomic_write_bytes
 from commonUtils.runtime.diagnostics import Severity, log
 
 
@@ -35,7 +40,7 @@ class PreferenceState:
 
     def load_feature_preferences(self, path=None):
         """Load defaults before feature initialization; no package folders are renamed."""
-        from ..preferences import preferences_path, load_disabled, read_legacy_disabled
+        from services.personal_preferences import preferences_path
         self.layered = path is None
         path = Path(path) if path is not None else preferences_path()
         if self.layered:
@@ -62,7 +67,6 @@ class PreferenceState:
         else:
             disabled = load_disabled(path)
             if path.exists():
-                from ..preferences import migrate_notes_library
                 disabled = migrate_notes_library(path, disabled)
         self.disabled.clear()
         self.disabled.update(disabled)
@@ -144,5 +148,84 @@ class PreferenceState:
             store.save(fields)
             return
         if self.path is not None:
-            from ..preferences import save_disabled
             save_disabled(self.path, self.disabled)
+
+
+# Legacy unlayered feature selection: [Features] disabled in preferences.ini.
+
+def _read(path, *, saving=False):
+    parser = configparser.ConfigParser(interpolation=None)
+    try:
+        with path.open(encoding='utf-8') as stream:
+            parser.read_file(stream)
+    except FileNotFoundError:
+        pass
+    except (configparser.Error, UnicodeError):
+        backup = path.with_name(path.name + '.broken-' + datetime.now().strftime('%Y%m%d-%H%M%S-%f'))
+        try:
+            path.replace(backup)
+        except OSError:
+            if saving:
+                raise
+            logging.warning('Cannot read feature preferences at %s; using defaults and keeping the original file.', path)
+        else:
+            logging.warning('Malformed feature preferences preserved at %s; using defaults.', backup)
+        return configparser.ConfigParser(interpolation=None)
+    except OSError:
+        if saving:
+            raise
+        logging.warning('Cannot read feature preferences at %s; using defaults.', path)
+        return configparser.ConfigParser(interpolation=None)
+    return parser
+
+
+def load_disabled(path):
+    parser = _read(path)
+    return set(parser.get('Features', 'disabled', fallback='').split())
+
+
+def read_legacy_disabled(path):
+    """Read a migration source without recovery or fallback on read failure.
+
+    None means no source exists. Parse and access errors must leave migration
+    pending; treating them as an empty selection would discard saved choices.
+    The forgiving load_disabled API remains available to unlayered hosts.
+    """
+    parser = configparser.ConfigParser(interpolation=None)
+    try:
+        with path.open(encoding='utf-8') as stream:
+            parser.read_file(stream)
+    except FileNotFoundError:
+        return None
+    return set(parser.get('Features', 'disabled', fallback='').split())
+
+
+def save_disabled(path, disabled):
+    parser = _read(path, saving=True)
+    if not parser.has_section('Features'):
+        parser.add_section('Features')
+    parser.set('Features', 'disabled', '\n'.join(sorted(disabled)))
+    path.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
+    stream = StringIO()
+    parser.write(stream)
+    atomic_write_bytes(path, stream.getvalue().encode('utf-8'))
+
+
+def migrate_notes_library(path, disabled):
+    """Seed the split library preference once in legacy unlayered settings."""
+    parser = _read(path, saving=True)
+    if parser.get('Migrations', 'notes_library', fallback='false').lower() == 'true':
+        return disabled
+    disabled = set(disabled)
+    if 'text_editor' in disabled:
+        disabled.add('notes_library')
+    if not parser.has_section('Migrations'):
+        parser.add_section('Migrations')
+    parser.set('Migrations', 'notes_library', 'true')
+    if not parser.has_section('Features'):
+        parser.add_section('Features')
+    parser.set('Features', 'disabled', '\n'.join(sorted(disabled)))
+    stream = StringIO()
+    parser.write(stream)
+    atomic_write_bytes(path, stream.getvalue().encode('utf-8'))
+    return disabled

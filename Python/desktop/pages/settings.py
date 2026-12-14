@@ -20,7 +20,7 @@ from desktop.settings.indexing import IndexSettingsPanel
 from desktop.settings.workspaces import WorkspaceSettingsPanel
 from commonUtils.ui.settings.layered_settings import LayeredSettingsEditor
 from features.settings import initialize_settings
-from desktop.settings.preference_reset import reset_personal_preferences
+from features.settings import reset_personal_preferences
 
 
 # Keep the historical import alongside the visible category name.

@@ -19,8 +19,10 @@ Run `python3 dev.py architecture` for static import and literal deferred factory
 checks. Review new edges in `Scripts/architecture.json`. Mobile features accept
 injected host services. Desktop presentation exceptions apply to declared owners.
 
-`features.settings` registers configuration layers. `features.preferences`
-loads preference paths and legacy selections. `runtime.dependencies` accepts
+`features.settings` registers configuration layers, validates them and resets
+personal configuration. `runtime.preferences` loads feature selections, including
+the legacy `preferences.ini` list; `services.personal_preferences` names that
+file and the personal folder around it. `runtime.dependencies` accepts
 identity and dependency accessors and computes the graph independently of
 discovery or settings. The catalog wraps entries with their registered owner.
 Activation validates hooks before any startup side effects and tracks completed

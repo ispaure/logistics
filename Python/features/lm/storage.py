@@ -48,7 +48,7 @@ class Store:
             lock_factory = lock_file
         self.lock_factory = lock_factory
         if root is None:
-            from features.preferences import preferences_path
+            from services.personal_preferences import preferences_path
             root = preferences_path().parent / 'LM'
         self.root = Path(root)
         self.folder = self.root / 'conversations'

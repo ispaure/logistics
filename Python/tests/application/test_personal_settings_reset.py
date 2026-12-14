@@ -168,7 +168,7 @@ class PersonalSettingsResetTests(unittest.TestCase):
         original = legacy.read_bytes()
         with reset_personal_configuration():
             pass
-        with patch('features.preferences.preferences_path', return_value=self.root / 'preferences.ini'):
+        with patch('services.personal_preferences.preferences_path', return_value=self.root / 'preferences.ini'):
             from features.git.preferences import Preferences
             preferences = Preferences()
             self.assertNotEqual(preferences.options['fetch_minutes'], 3)

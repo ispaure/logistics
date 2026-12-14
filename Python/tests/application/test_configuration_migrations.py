@@ -76,7 +76,7 @@ class ConfigurationMigrationTests(unittest.TestCase):
         legacy.write_text(json.dumps({'repositories': [{'path': '/tmp/project', 'pinned': True}],
                                      'options': {'auto_refresh': False, 'accounts': [account],
                                                  'diff_colors': {'add': ['#112233', '#445566']}}}))
-        with patch('features.preferences.preferences_path', return_value=self.root / 'preferences.ini'), \
+        with patch('services.personal_preferences.preferences_path', return_value=self.root / 'preferences.ini'), \
                 patch('features.settings.settings_store', return_value=store), \
                 patch('features.git.configuration.config_path', return_value=store.defaults):
             preferences = Preferences()
