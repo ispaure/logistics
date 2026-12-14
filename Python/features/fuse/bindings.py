@@ -15,6 +15,8 @@ import json
 import os
 from pathlib import Path
 from threading import RLock
+
+from commonUtils.runtime.streams import file_sha256
 from features.rclone import session
 
 
@@ -28,16 +30,13 @@ def _identity(config):
         return sha256(json.dumps(values, sort_keys=True).encode()).hexdigest()
     path = Path(config)
     before = path.stat()
-    digest = sha256()
-    with path.open('rb') as source:
-        while chunk := source.read(65536):
-            digest.update(chunk)
+    digest = file_sha256(path)
     after = path.stat()
     def version(info):
         return info.st_dev, info.st_ino, info.st_size, info.st_mtime_ns, info.st_ctime_ns
     if version(before) != version(after):
         raise ValueError('Credentials changed while preparing the mount.')
-    return version(after), digest.hexdigest()
+    return version(after), digest
 
 
 @dataclass(frozen=True)

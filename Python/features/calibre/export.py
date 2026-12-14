@@ -29,10 +29,6 @@ def signature(path: Path) -> Signature:
     return stat.st_dev, stat.st_ino, stat.st_size, stat.st_mtime_ns
 
 
-def checksum(path: Path) -> str:
-    return file_sha256(path)
-
-
 def path_key(path: Path) -> str:
     # Readers may use case-insensitive filesystems even when the library does not.
     return metadata.normalize_path(path).casefold()
@@ -111,11 +107,11 @@ def build_export_plan(source: Path, destination: Path, extensions, *, cancelled=
             raise ValueError(f'Export filename collision: {expected[key].source} and {path}')
         target = existing.get(key, target)
         before = signature(path)
-        digest = checksum(path)
+        digest = file_sha256(path)
         if signature(path) != before:
             raise RuntimeError(f'Book changed during export planning: {path}')
         target_signature = signature(target) if target.exists() else None
-        needs_copy = target_signature is None or before[2] != target_signature[2] or checksum(target) != digest
+        needs_copy = target_signature is None or before[2] != target_signature[2] or file_sha256(target) != digest
         expected[key] = ExportFile(path, target, before, target_signature, digest, needs_copy)
     obsolete = tuple((path, signature(path)) for key, path in existing.items() if key not in expected)
     return ExportPlan(destination, anchor, destination_identity,
@@ -212,7 +208,7 @@ def execute_export_plan(plan: ExportPlan, *, cancelled=lambda: False, report=lam
                 temporary = Path(stream.name)
             staged.append((entry, temporary))
             shutil.copy2(entry.source, temporary)
-            if checksum(temporary) != entry.checksum or signature(entry.source) != entry.source_signature:
+            if file_sha256(temporary) != entry.checksum or signature(entry.source) != entry.source_signature:
                 raise RuntimeError(f'Book changed or copy failed: {entry.source}')
         check_cancelled(cancelled)
         _validate_plan(plan)

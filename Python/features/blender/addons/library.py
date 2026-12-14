@@ -14,7 +14,6 @@ from contextlib import contextmanager
 from functools import lru_cache
 from datetime import date
 from dataclasses import dataclass, replace
-import hashlib
 import json
 import os
 from pathlib import Path, PurePosixPath
@@ -29,7 +28,7 @@ from commonUtils.filesystem.links import create_link, is_junction
 from commonUtils.persistence.atomic import atomic_write_bytes
 from commonUtils.persistence.publication import rename_exclusive
 from commonUtils.runtime.operations import check_cancelled
-from commonUtils.runtime.streams import copy_stream
+from commonUtils.runtime.streams import copy_stream, file_sha256
 from features.blender.installation.releases import relative_path
 
 SELECTION_FILE = '.logistics-addons.json'
@@ -187,8 +186,7 @@ def _inspect_package(package):
         # Ignore unrelated archive files; normalized payload is only this addon.
         if kind == 'Legacy addon' and not prefix and len(files) != 1:
             raise ValueError('Single-file addons must contain only their Python file')
-        with package.open('rb') as stream:
-            digest = hashlib.file_digest(stream, 'sha256').hexdigest()
+        digest = file_sha256(package)
         return Addon(package_identity(kind, module),
                      str(info.get('name') or module), legacy_version(info.get('version', '')) if kind == 'Legacy addon' else version_string(info.get('version', '')),
                      version_string(minimum) if minimum else '', version_string(maximum) if maximum else '',
