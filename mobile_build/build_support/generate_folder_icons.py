@@ -14,10 +14,8 @@ __email__ = "marcandre.voyer@gmail.com"
 __status__ = "Production"
 
 import argparse
-from base64 import b64encode
 from io import BytesIO
 from pathlib import Path
-import re
 import sys
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -46,29 +44,24 @@ def render(name):
                      fill='black' if index == 0 else (0, 0, 0, 0))
     output = BytesIO()
     image.resize((72, 72), Image.Resampling.LANCZOS).save(output, format='PNG')
-    return b64encode(output.getvalue()).decode('ascii')
+    return output.getvalue()
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--check', action='store_true', help='Fail if generated indicators are stale.')
     args = parser.parse_args()
-    path = ROOT / 'Python/mobile/hub_icons.py'
-    original = path.read_text(encoding='utf-8')
-    updated = original
-    for name in ('folder_locked', 'folder_unlocked'):
-        updated, count = re.subn(
-            rf"(    '{name}': ')[^']+(',)",
-            lambda match: match[1] + render(name) + match[2], updated)
-        if count != 1:
-            raise ValueError(f'Expected exactly one generated {name} entry in {path}')
+    assets = ROOT / 'Python/mobile/assets'
+    rendered = {assets / f'{name}.png': render(name) for name in ('folder_locked', 'folder_unlocked')}
+    stale = [path for path, data in rendered.items() if not path.is_file() or path.read_bytes() != data]
     if args.check:
-        if updated != original:
-            parser.exit(1, 'Folder indicators are stale; run mobile_build/generate_folder_icons.py.\n')
+        if stale:
+            parser.exit(1, 'Folder indicators are stale; run mobile_build/build_support/generate_folder_icons.py.\n')
         print('Folder indicators match the shared artwork.')
     else:
-        path.write_text(updated, encoding='utf-8')
-        print(f'Updated folder indicators in {path}')
+        for path in stale:
+            path.write_bytes(rendered[path])
+        print(f'Updated folder indicators in {assets}')
 
 
 if __name__ == '__main__':

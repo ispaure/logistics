@@ -431,7 +431,7 @@ def stage(repo, destination, *, testbed=False, allow_dirty=False):
     # Identify the exact local source snapshot independently of commit IDs.
     digest = sha256()
     source_suffixes = {'.py', '.go', '.java', '.m', '.swift', '.json', '.ini', '.mod', '.sum', '.txt',
-                       '.html', '.js', '.css'}
+                       '.html', '.js', '.css', '.png'}
     roots = ((destination, ''), (repo / 'mobile_build/rclone_bridge', 'bridge/'),
              (repo / 'mobile_build/native_tests', 'native-tests/'),
              (repo / 'mobile_build/native_navigation', 'native-navigation/'))

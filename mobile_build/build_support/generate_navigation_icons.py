@@ -13,9 +13,7 @@ __email__ = "marcandre.voyer@gmail.com"
 __status__ = "Production"
 
 import argparse
-from base64 import b64encode
 from pathlib import Path
-import re
 import sys
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -40,7 +38,7 @@ def render_icons():
         buffer = qt.QBuffer(data)
         buffer.open(qt.QIODevice.OpenModeFlag.WriteOnly)
         pixmap.save(buffer, 'PNG')
-        result[name] = b64encode(bytes(data)).decode('ascii')
+        result[name] = bytes(data)
     return result
 
 
@@ -48,22 +46,16 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--check', action='store_true')
     args = parser.parse_args()
-    path = ROOT / 'Python/mobile/hub_icons.py'
-    original = path.read_text(encoding='utf-8')
-    updated = original
-    for name, data in render_icons().items():
-        entry = f"    '{name}': '{data}',\n"
-        pattern = rf"    '{name}': '[^']+',\n"
-        if re.search(pattern, updated):
-            updated = re.sub(pattern, lambda match: entry, updated)
-        else:
-            updated = updated.replace('ICONS = {\n', 'ICONS = {\n' + entry, 1)
+    assets = ROOT / 'Python/mobile/assets'
+    rendered = {assets / f'{name}.png': data for name, data in render_icons().items()}
+    stale = [path for path, data in rendered.items() if not path.is_file() or path.read_bytes() != data]
     if args.check:
-        if updated != original:
-            parser.exit(1, 'Navigation icons are stale; run mobile_build/generate_navigation_icons.py.\n')
+        if stale:
+            parser.exit(1, 'Navigation icons are stale; run mobile_build/build_support/generate_navigation_icons.py.\n')
         print('Navigation icons match desktop destination artwork.')
     else:
-        path.write_text(updated, encoding='utf-8')
+        for path in stale:
+            path.write_bytes(rendered[path])
 
 
 if __name__ == '__main__':

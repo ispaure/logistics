@@ -169,7 +169,7 @@ Check physical E Ink legibility separately.
 Edit `services/folders/appearance.py` paths, fills, stroke and state colors.
 `desktop/pages/workspace_icons.py` and `mobile/control_icons.py` render them.
 Keep distinct shapes and accessible labels for monochrome. Regenerate passive
-mobile PNGs for geometry changes and commit them with the source:
+mobile PNGs in `Python/mobile/assets/` for geometry changes and commit them with the source:
 
 ```sh
 .venv/bin/python mobile_build/build_support/generate_folder_icons.py

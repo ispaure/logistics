@@ -359,7 +359,7 @@ On iPad, active documents temporarily use tab-only mode with the destination
 bar hidden, restoring the prior mode/sidebar on return. Android hides the
 redundant compact activity bar except when mounting native reader chrome.
 Bundled destination artwork comes from desktop `DestinationIcon` through
-`mobile_build/build_support/generate_navigation_icons.py`. Retain
+`mobile_build/build_support/generate_navigation_icons.py` into `Python/mobile/assets/`. Retain
 `DestinationRail.tools_menu` and the Misc glyph for nested destinations.
 
 ## System occlusion clearance
