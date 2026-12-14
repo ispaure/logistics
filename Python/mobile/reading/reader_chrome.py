@@ -235,7 +235,7 @@ class ReaderChrome:
             tree = toga.Box(children=[toga.Label('Chapters', style=Pack(font_size=20)),
                 self.chapter_rows, self.bookmark_button, self.bookmark_selector],
                 style=Pack(direction=COLUMN, margin=8))
-            from features.books.mobile.navigation import chapter_sidebar
+            from features.books.reader.mobile.navigation import chapter_sidebar
             sidebar = chapter_sidebar(tree)
             self.chapter_sidebar = ChapterDrawer(sidebar, self.book_content, app=self.app)
             self.chapter_collapsed = set()
@@ -284,7 +284,7 @@ class ReaderChrome:
     def render_chapters(self):
         if not hasattr(self, 'chapter_sidebar'):
             return
-        from features.books.mobile.navigation import ChapterList
+        from features.books.reader.mobile.navigation import ChapterList
         from types import SimpleNamespace
         entries = list(self.contents_choices.values()) or [
             SimpleNamespace(label=label, depth=0, index=index, fragment='')
@@ -340,7 +340,7 @@ class ReaderChrome:
         if self.session.kind == 'epub':
             from ..settings.epub import show_from_reader
             return show_from_reader(self)
-        from features.books.mobile.appearance import ReaderAppearance
+        from features.books.reader.mobile.appearance import ReaderAppearance
         box = ReaderAppearance(self.preferences.values, self.apply_reader_appearance)
         self.reader_appearance = box
         self.reader_layout = box.layout_choice
@@ -382,8 +382,8 @@ class ReaderChrome:
             panel.toggle_over(self.book_content, anchor=getattr(self, 'reader_speech_button', None))
             return
         self.close_read_aloud()
-        from features.books.mobile.epub_speech import EpubReadAloudPanel
-        from features.books.mobile.presentation import speech_source, wait_chapter_ready
+        from features.books.speech.mobile.epub import EpubReadAloudPanel
+        from features.books.reader.mobile.presentation import speech_source, wait_chapter_ready
         from .sources import capture_library
         reader = self.book_reader
         valid = capture_library(self)

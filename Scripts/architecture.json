@@ -26,7 +26,7 @@
       "desktop.shell.landing"
     ],
     [
-      "Python/features/books/desktop/reader.py",
+      "Python/features/books/reader/desktop/reader.py",
       "desktop.notifications.routing"
     ],
     [
@@ -264,10 +264,10 @@
     ]
   ],
   "portable_modules": [
-    "features.books.epub",
-    "features.books.metadata",
-    "features.books.mutations",
-    "features.books.mobile.content",
+    "features.books.epub.package",
+    "features.books.epub.metadata",
+    "features.books.epub.mutations",
+    "features.books.reader.mobile.content",
     "features.comics.archive_io",
     "features.comics.catalog_values",
     "features.comics.comicinfo",
@@ -382,62 +382,62 @@
       "reason": "Disposable ordinary-import SQLite metadata index and corrupt-cache cleanup; not source document storage."
     },
     {
-      "module": "features.books.metadata",
+      "module": "features.books.epub.metadata",
       "scope": "_save_metadata.cleanup",
       "operation": "raw-method:unlink",
       "reason": "Ordinary EPUB verified transaction callback: staging, fsync, exclusive verified backup, publication or cleanup.",
       "via": "services.documents.storage.document_transaction"
     },
     {
-      "module": "features.books.metadata",
+      "module": "features.books.epub.metadata",
       "scope": "_save_metadata.publish",
       "operation": "raw-call:os.replace",
       "reason": "Ordinary EPUB verified transaction callback: staging, fsync, exclusive verified backup, publication or cleanup.",
       "via": "services.documents.storage.document_transaction"
     },
     {
-      "module": "features.books.metadata",
+      "module": "features.books.epub.metadata",
       "scope": "_save_metadata.publish",
       "operation": "raw-method:open",
       "reason": "Ordinary EPUB verified transaction callback: staging, fsync, exclusive verified backup, publication or cleanup.",
       "via": "services.documents.storage.document_transaction"
     },
     {
-      "module": "features.books.metadata",
+      "module": "features.books.epub.metadata",
       "scope": "_save_metadata.publish",
       "operation": "raw-method:unlink",
       "reason": "Ordinary EPUB verified transaction callback: staging, fsync, exclusive verified backup, publication or cleanup.",
       "via": "services.documents.storage.document_transaction"
     },
     {
-      "module": "features.books.metadata",
+      "module": "features.books.epub.metadata",
       "scope": "_save_metadata.stage",
       "operation": "archive-write:zipfile.ZipFile",
       "reason": "Format archive rewrite callback retains shared verified publication.",
       "via": "services.documents.storage.document_transaction"
     },
     {
-      "module": "features.books.metadata",
+      "module": "features.books.epub.metadata",
       "scope": "_save_metadata.verify",
       "operation": "raw-method:open",
       "reason": "Ordinary EPUB verified transaction callback: staging, fsync, exclusive verified backup, publication or cleanup.",
       "via": "services.documents.storage.document_transaction"
     },
     {
-      "module": "features.books.metadata",
+      "module": "features.books.epub.metadata",
       "scope": "_save_provider_metadata.write",
       "operation": "archive-write:commonUtils.archives.zip_access.open_archive",
       "reason": "Format archive rewrite callback retains shared verified publication.",
       "via": "services.documents.storage.publish_document_stream"
     },
     {
-      "module": "features.books.reading_state",
+      "module": "features.books.reader.reading_state",
       "scope": "ReadingState.legacy_load",
       "operation": "raw-method:open",
       "reason": "Bounded ordinary reader resume/bookmark migration; private and remote documents use the shared progress policy."
     },
     {
-      "module": "features.books.reading_state",
+      "module": "features.books.reader.reading_state",
       "scope": "ReadingState.save",
       "operation": "raw-call:commonUtils.persistence.atomic_write_json",
       "reason": "Ordinary reader resume/bookmark state; shared persistence policy excludes private and remote documents."

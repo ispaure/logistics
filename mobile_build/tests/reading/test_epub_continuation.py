@@ -21,9 +21,9 @@ from mobile_build.tests.support.readers import MemoryWebView
 from commonUtils.runtime.resources.documents import LocalDocuments
 from commonUtils.testing.event_loop import close_loop
 from commonUtils.testing.stages import TestStage
-from features.books.locations import ChapterText
-from features.books.mobile.epub_speech import EpubReadAloudPanel
-from features.books.mobile.speech_view import ReadAloudPanel
+from features.books.epub.locations import ChapterText
+from features.books.speech.mobile.epub import EpubReadAloudPanel
+from features.books.speech.mobile.view import ReadAloudPanel
 from mobile.app.application import LogisticsMobile
 from services.documents.readers import PrivateReader
 from services.session_auth import ResumePassword
@@ -182,9 +182,9 @@ class ContinuationTests(unittest.TestCase):
                 owner = app.readers.active
                 async def source(view, chapter, offset):
                     return chapter, offset, None
-                with (patch('features.books.mobile.speech_view.NativeSpeech', Engine),
-                      patch('features.books.mobile.presentation.speech_source', source),
-                      patch('features.books.mobile.presentation.wait_chapter_ready', AsyncMock(return_value=True))):
+                with (patch('features.books.speech.mobile.view.NativeSpeech', Engine),
+                      patch('features.books.reader.mobile.presentation.speech_source', source),
+                      patch('features.books.reader.mobile.presentation.wait_chapter_ready', AsyncMock(return_value=True))):
                     owner.show_read_aloud()
                     panel = owner.speech_panel
                     await panel.ready_task
@@ -214,11 +214,11 @@ class ContinuationTests(unittest.TestCase):
                 async def source(view, chapter, offset):
                     return chapter, offset, None
                 with (patch.object(app.crypt_copies, 'open', return_value=private),
-                      patch('features.books.mobile.provider_reader.private_webview_supported', return_value=True),
-                      patch('features.books.mobile.provider_reader.PrivateWebView', MemoryWebView),
-                      patch('features.books.mobile.speech_view.NativeSpeech', Engine),
-                      patch('features.books.mobile.presentation.speech_source', source),
-                      patch('features.books.mobile.presentation.wait_chapter_ready', AsyncMock(return_value=True))):
+                      patch('features.books.reader.mobile.provider_reader.private_webview_supported', return_value=True),
+                      patch('features.books.reader.mobile.provider_reader.PrivateWebView', MemoryWebView),
+                      patch('features.books.speech.mobile.view.NativeSpeech', Engine),
+                      patch('features.books.reader.mobile.presentation.speech_source', source),
+                      patch('features.books.reader.mobile.presentation.wait_chapter_ready', AsyncMock(return_value=True))):
                     self.assertTrue(await app.open_crypt(copies=app.crypt_copies, key='a' * 32))
                     owner = app.private_sessions.active
                     owner.privacy_gate = ResumePassword('test-only')

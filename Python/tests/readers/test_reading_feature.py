@@ -25,7 +25,7 @@ from commonUtils.ui import pyside as qt
 from commonUtils.ui.features import ActionContext
 from feature_registry.application import registry
 from features import books, comics, images
-from features.books.file_type import EPUBFile
+from features.books.epub.file_type import EPUBFile
 from features.comics.cbz import CBZFile
 
 
@@ -62,7 +62,7 @@ class ReadingFeatureTests(QtTestCase):
                        for action in binding._actions_for(item, context)}
             metadata = [action for action in actions.values() if action.title == 'Edit Metadata…']
             self.assertEqual(len(metadata), 1)
-            from features.books.desktop.metadata_actions import edit_metadata
+            from features.books.metadata.desktop.actions import edit_metadata
             with patch.object(book_controller, 'open') as open_epub, \
                  patch('feature_registry.application.registry.get_feature_definition', return_value=SimpleNamespace(
                      install_browser=lambda *a, **k: SimpleNamespace(controller=comic_controller))):

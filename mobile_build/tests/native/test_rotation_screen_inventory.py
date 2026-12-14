@@ -177,8 +177,8 @@ class RotationScenarioTests(unittest.TestCase):
         with mobile_app() as app, ExitStack() as patches:
             # Dummy has no private browser; use a memory-only fixture
             # to exercise the native rich-reader setup, not its HTML renderer.
-            patches.enter_context(patch('features.books.mobile.provider_reader.private_webview_supported', return_value=True))
-            patches.enter_context(patch('features.books.mobile.provider_reader.PrivateWebView', MemoryWebView))
+            patches.enter_context(patch('features.books.reader.mobile.provider_reader.private_webview_supported', return_value=True))
+            patches.enter_context(patch('features.books.reader.mobile.provider_reader.PrivateWebView', MemoryWebView))
             patches.enter_context(patch('mobile_build.native_tests.tests.logisticsmobile.web_checks.wait_for_text', new_callable=AsyncMock))
             async def check(name):
                 self.assertTrue(app.body.children, name)

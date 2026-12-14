@@ -249,7 +249,7 @@ def _log_ios_webview(phase, native, error=None):
 async def exercise_library(app, fixtures, epub, comic, passed):
     """Retain actual native load events; preserve the original failure deadline."""
     from contextlib import ExitStack
-    from features.books.mobile.presentation import ChapterBridge
+    from features.books.reader.mobile.presentation import ChapterBridge
     from unittest.mock import patch
     original = ChapterBridge.navigation
     initialize = ChapterBridge.__init__
@@ -408,7 +408,7 @@ async def _exercise_library(app, fixtures, epub, comic, passed):
     await owner.move_book_page(0)
     await wait_for_text(original_reader, 'Native EPUB first')
     await wait_for_reader(owner)
-    with patch('features.books.mobile.speech_view.NativeSpeech', SilentSpeech):
+    with patch('features.books.speech.mobile.view.NativeSpeech', SilentSpeech):
         owner.show_read_aloud()
         speech = owner.speech_panel
         try:

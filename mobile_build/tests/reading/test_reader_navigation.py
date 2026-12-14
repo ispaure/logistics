@@ -377,7 +377,7 @@ class VolumePageTests(unittest.IsolatedAsyncioTestCase):
 
     async def test_android_options_persist_separately_and_ios_hides_them(self):
         from mobile.app.preferences import Preferences
-        from features.books.mobile.appearance import ReaderAppearance
+        from features.books.reader.mobile.appearance import ReaderAppearance
         with TemporaryDirectory() as folder:
             prefs = Preferences(Path(folder).resolve())
             self.assertEqual(prefs.values['epub_volume_pages'], 'false')
@@ -386,7 +386,7 @@ class VolumePageTests(unittest.IsolatedAsyncioTestCase):
             import toga
             from mobile.settings.epub import epub
             app = SimpleNamespace(preferences=prefs, settings_status=toga.Label(''))
-            with patch('features.books.mobile.appearance.sys.platform', 'android'):
+            with patch('features.books.reader.mobile.appearance.sys.platform', 'android'):
                 book = epub(app)
                 comic = ReaderAppearance(prefs.values, lambda widget: None)
                 self.assertFalse(book.volume_pages.value)
@@ -399,7 +399,7 @@ class VolumePageTests(unittest.IsolatedAsyncioTestCase):
                 prefs.save(**comic.settings())
                 self.assertEqual(prefs.values['epub_volume_pages'], 'true')
                 self.assertEqual(prefs.values['comic_volume_pages'], 'true')
-            with patch('features.books.mobile.appearance.sys.platform', 'ios'):
+            with patch('features.books.reader.mobile.appearance.sys.platform', 'ios'):
                 book = epub(app)
                 self.assertIsNone(book.volume_pages)
                 self.assertNotIn('epub_volume_pages', book.epub_controls)

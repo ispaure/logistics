@@ -15,7 +15,7 @@ TEST_STAGE = TestStage.REGRESSION
 from types import SimpleNamespace
 import unittest
 import toga
-from features.books.mobile.navigation import ChapterList
+from features.books.reader.mobile.navigation import ChapterList
 
 
 class ChapterNavigationTests(unittest.TestCase):

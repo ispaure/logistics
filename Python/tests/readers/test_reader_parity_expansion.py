@@ -23,8 +23,8 @@ from zipfile import ZipFile
 
 from tests.books_fixture import make_book
 from commonUtils.runtime.resources.documents import LocalDocuments
-from features.books.locations import ChapterText, contents, link_destination, utf16_length
-from features.books.mobile.content import chapter_html
+from features.books.epub.locations import ChapterText, contents, link_destination, utf16_length
+from features.books.reader.mobile.content import chapter_html
 from features.comics.mobile.navigation import ComicNavigation, adjacent_comic
 from mobile.libraries.imported_books import LibraryStore
 from tests.test_mobile_readers import png_page
@@ -53,7 +53,7 @@ class ReaderExpansionTests(unittest.TestCase):
     def test_contents_fragments_and_local_link_validation(self):
         with TemporaryDirectory() as directory:
             source = make_book(Path(directory) / 'book.epub')
-            from features.books.epub import EPUBBook
+            from features.books.epub.package import EPUBBook
             book = EPUBBook(source)
             self.assertTrue(any(entry.fragment == 'nested' and entry.depth == 1 for entry in contents(book)))
             self.assertEqual(link_destination(book, 0, 'two.xhtml'), (1, ''))

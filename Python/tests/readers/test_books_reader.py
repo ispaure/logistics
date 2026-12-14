@@ -21,10 +21,10 @@ from unittest.mock import patch
 from tests.books_fixture import make_book, isolate_appearance
 from commonUtils.ui import pyside as qt
 from features.books import register
-from features.books.epub import EPUBBook, BookError
-from features.books.desktop.reader import BooksPage, BookWindow
-from features.books.desktop.metadata_editor import MetadataEditor
-from features.books.reading_state import ReadingState
+from features.books.epub.package import EPUBBook, BookError
+from features.books.reader.desktop.reader import BooksPage, BookWindow
+from features.books.metadata.desktop.editor import MetadataEditor
+from features.books.reader.reading_state import ReadingState
 
 
 class ReaderTests(QtTestCase):
@@ -535,7 +535,7 @@ class ReaderTests(QtTestCase):
         self.assertTrue((self.folder / 'book.epub.bak').is_file())
 
     def test_metadata_form_keeps_additional_titles_and_languages(self):
-        from features.books.metadata import save_metadata
+        from features.books.epub.metadata import save_metadata
         book, _ = save_metadata(self.page.book, {'title': ['Main title', 'Titre français'], 'language': ['en', 'fr']})
         dialog = MetadataEditor(book)
         self.addCleanup(dialog.deleteLater)
@@ -547,7 +547,7 @@ class ReaderTests(QtTestCase):
 
     def test_lazy_feature_registration_and_browser_controller(self):
         from commonUtils.formats.registry import FileTypeRegistry
-        from features.books.file_type import EPUBFile
+        from features.books.epub.file_type import EPUBFile
         definition = register()
         self.assertEqual(definition.id, 'books')
         self.assertEqual(definition.requires, ())
@@ -566,7 +566,7 @@ class ReaderTests(QtTestCase):
         self.assertEqual(controller.windows, [])
 
     def test_browser_metadata_action_opens_only_editor_and_saves(self):
-        from features.books.desktop.metadata_window import MetadataWindow
+        from features.books.metadata.desktop.window import MetadataWindow
         controller = register().browser.create_controller(self.page)
         with patch('features.books.desktop.controller.BookWindow', side_effect=AssertionError('Reader should not open')), \
                 patch('commonUtils.ui.document_host.show_document', side_effect=AssertionError('Metadata must stay a popup')):
@@ -592,7 +592,7 @@ class ReaderTests(QtTestCase):
         window = controller.open(self.path, edit=True)
         self.wait_idle(window)
         window.editor.fields['title'].setText('Keep my edit')
-        with patch('features.books.desktop.metadata_window.save_metadata', side_effect=OSError('Cannot save here')):
+        with patch('features.books.metadata.desktop.window.save_metadata', side_effect=OSError('Cannot save here')):
             window.editor._accept()
             self.wait_idle(window)
         self.assertTrue(window.isVisible())
@@ -625,7 +625,7 @@ class ReaderTests(QtTestCase):
 
 class BookProgressWidgetTests(QtTestCase):
     def test_book_progress_knob_is_visible_above_track_and_minor_markers_are_shorter(self):
-        from features.books.desktop.progress import BookProgress
+        from features.books.reader.desktop.progress import BookProgress
         track = BookProgress()
         self.addCleanup(track.deleteLater)
         track.resize(212, 20)

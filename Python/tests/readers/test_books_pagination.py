@@ -19,9 +19,9 @@ from zipfile import ZipFile
 from commonUtils.tests.qt_test_case import QtTestCase
 from PySide6.QtTest import QTest
 from commonUtils.ui import pyside as qt
-from features.books.epub import EPUBBook
-from features.books.file_type import EPUBFile
-from features.books.desktop.reader import BooksPage
+from features.books.epub.package import EPUBBook
+from features.books.epub.file_type import EPUBFile
+from features.books.reader.desktop.reader import BooksPage
 from tests.books_fixture import make_book, isolate_appearance
 
 

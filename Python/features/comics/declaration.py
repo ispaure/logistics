@@ -176,7 +176,7 @@ def declare() -> Feature:
         file_types=[FileType(comic_type, extensions=('cbz',))],
         browser=BrowserExtension(
             actions=[SelectionAction('edit_metadata', 'Edit Metadata…',
-                         (comic_type, 'features.books.file_type:EPUBFile', Directory),
+                         (comic_type, 'features.books.epub.file_type:EPUBFile', Directory),
                          _edit_shared_metadata, order=10, shared_key='books.edit_metadata'),
                      SelectionAction('compress', 'Compress Comics…', (comic_type, Directory), _compress, order=20),
                      SelectionAction('encrypt', 'Encrypt Unencrypted Comics…', (comic_type, Directory), _encrypt, is_available=_can_encrypt, order=30)],
@@ -202,7 +202,7 @@ def declare() -> Feature:
 
 
 def _edit_shared_metadata(context):
-    from features.books.desktop.metadata_actions import edit_metadata
+    from features.books.metadata.desktop.actions import edit_metadata
     return edit_metadata(context)
 
 

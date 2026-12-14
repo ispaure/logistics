@@ -90,7 +90,7 @@ Document and in the rail's document tree.
 | --- | --- | --- | --- |
 | Markdown | `ui_toolkit/qt/documents/markdown/window.py:ProgressMarkdownWindow` | ui-toolkit | Built-in launcher in `desktop/documents/catalog.py:document_launchers` |
 | Text Editor | `features/text_editor/desktop/window.py:EditorWindow`, `ui_toolkit/qt/documents/opening/editors.py:choose_editor_resource` | text_editor | New / Open Document; File Browser open |
-| EPUB Reader | `features/books/desktop/reader.py:BookWindow`, `ui_toolkit/qt/documents/opening/readers.py:choose_reader_document` | books | New / Open Document; File Browser open |
+| EPUB Reader | `features/books/reader/desktop/reader.py:BookWindow`, `ui_toolkit/qt/documents/opening/readers.py:choose_reader_document` | books | New / Open Document; File Browser open |
 | Comic Reader | `features/comics/desktop/reader.py:ComicReaderWindow` | comics | New / Open Document; File Browser open |
 | PDF Reader | `features/pdf/reader/desktop/window.py:PDFWindow` | pdf | New / Open Document; File Browser open |
 | Image Viewer | `features/images/viewer/desktop/viewer.py:ImageWindow` | images | New / Open Document; File Browser open |
@@ -120,7 +120,7 @@ open lives in `ui_toolkit/qt/`.
 | Comic metadata | `features/comics/desktop/metadata_editor.py:MetadataEditor` | comics | Comic reader and File Browser |
 | Encrypt comics | `features/comics/desktop/encryption.py:EncryptComicsDialog` | comics | File Browser selection |
 | Comic tools (Convert CBR, Author, Series, Folders, Compress) | `features/comics/desktop/dialogs.py:ComicsToolDialog` | comics | Debug page |
-| Book metadata | `features/books/desktop/metadata_window.py:MetadataWindow` | books | EPUB reader and File Browser |
+| Book metadata | `features/books/metadata/desktop/window.py:MetadataWindow` | books | EPUB reader and File Browser |
 | New archive | `features/archives/desktop/create.py:NewArchiveDialog` | archives | Archives → Create Archive… |
 | Calibre library | `features/calibre/desktop/manage_dialog.py:CalibreManageDialog` | calibre | Workspaces → Actions |
 | Image compression, EXIF comments | `features/images/processing/desktop/dialogs.py:ImageCompressDialog` | images | File Browser selection → Compress images; Debug page (EXIF comments) |
@@ -211,7 +211,7 @@ session, folder or feature id added at run time.
 | `reader:…`, `library` | `mobile/reading/reader_sessions.py:ReaderController`, `mobile/reading/library_reader_controls.py:show_library` | mobile-host | Books & Comics library and an open book or comic |
 | `tools`, `appearance` | `mobile/reading/reader_chrome.py:show_reader_tools`, `mobile/reading/reader_chrome.py:show_reader_appearance` | mobile-host | Reader → Comic pages; Reader → Reading appearance |
 | `metadata` | `mobile/reading/library_reader_controls.py:show_book_metadata` | mobile-host | Reader or library → Edit metadata |
-| `search` | `features/books/mobile/reader_controller.py:show_epub_search` | books | EPUB reader → Find in chapter |
+| `search` | `features/books/reader/mobile/reader_controller.py:show_epub_search` | books | EPUB reader → Find in chapter |
 | `provider-archive-unlock` | `mobile/reading/reader_host.py:show_archive_unlock` | mobile-host | Opening a protected archive from a provider |
 | `metadata-batch` | `features/comics/mobile/collection/imported.py:edit_imported_comics` | comics | Imported comics → Edit comic metadata |
 | `comic-folder-batch`, `private-comic-batch` | `features/comics/mobile/collection/workflows.py:ComicBatchController` | comics | Folder → Edit folder comics (local or encrypted) |
@@ -251,7 +251,7 @@ session, folder or feature id added at run time.
 | Notes Files and Links drawers | `features/notes_library/mobile/drawers/drawers.py:NotesDrawers` | notes_library | Notes → swipe or toolbar |
 | Notes playlist | `features/notes_library/playlists/mobile/panel.py:PlaylistPanel` | notes_library | Notes → Play |
 | Neural view | `features/notes_library/neural_view/mobile/page.py:MobileNeuralView` | notes_library | Notes → Files → Open Neural view (a page in the note history) |
-| Read aloud panels | `features/books/mobile/speech_view.py:ReadAloudPanel`, `features/books/mobile/epub_speech.py:EpubReadAloudPanel` | books | EPUB and Markdown → Read aloud |
+| Read aloud panels | `features/books/speech/mobile/view.py:ReadAloudPanel`, `features/books/speech/mobile/epub.py:EpubReadAloudPanel` | books | EPUB and Markdown → Read aloud |
 | Notebook panel and Layers sheet | `features/notebooks/mobile/panel.py:NotebookPanel` | notebooks | Open notebook; Layers (`features/notebooks/ink/assets/mobile.js`) |
 | reMarkable tablet panel | `features/notebooks/remarkable/mobile/panel.py:TabletPanel` | notebooks | Notebook → reMarkable |
 | PDF page bar | `features/pdf/reader/mobile/page_bar.py:PDFPageBar` | pdf | PDF reader |

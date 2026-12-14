@@ -20,7 +20,7 @@ from pypdf import PdfWriter
 from commonUtils.ui.native.presentation import HierarchyList
 from features.pdf.reader.contents import contents
 from features.pdf.reader.mobile.contents import PDFContents
-from features.books.mobile.navigation import ChapterList
+from features.books.reader.mobile.navigation import ChapterList
 from mobile.ui.appearance.controls import hierarchy_row_style
 
 

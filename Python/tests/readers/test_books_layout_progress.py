@@ -13,7 +13,7 @@ from commonUtils.testing.stages import TestStage
 
 TEST_STAGE = TestStage.REGRESSION
 import unittest
-from features.books.locations import LayoutPages
+from features.books.epub.locations import LayoutPages
 
 
 class LayoutProgressTests(unittest.TestCase):

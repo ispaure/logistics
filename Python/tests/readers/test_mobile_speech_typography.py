@@ -14,9 +14,9 @@ from commonUtils.testing.stages import TestStage
 TEST_STAGE = TestStage.REGRESSION
 
 import unittest
-from features.books.mobile.speech import utterances, SpeechSession
-from features.books.mobile.typography import css, options
-from features.books.locations import ChapterText, utf16_length
+from features.books.speech.mobile.sessions import utterances, SpeechSession
+from features.books.reader.mobile.typography import css, options
+from features.books.epub.locations import ChapterText, utf16_length
 
 
 class Engine:
@@ -193,7 +193,7 @@ class SpeechTests(unittest.TestCase):
         end = utf16_length(text.removesuffix(' secret tail'))
         engine = Engine()
         session = SpeechSession(engine, on_range=lambda *r: None, on_state=lambda *s: None)
-        with patch('features.books.mobile.speech.monotonic', return_value=100):
+        with patch('features.books.speech.mobile.sessions.monotonic', return_value=100):
             session.play(text, start, end, voice='local', speed=2)
             old_token = session.token
             session.skip(15)

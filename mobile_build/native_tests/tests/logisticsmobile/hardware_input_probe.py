@@ -19,7 +19,7 @@ from toga.style import Pack
 from commonUtils.testing.stages import TestStage
 from commonUtils.testing.waiting import wait_until
 from commonUtils.ui.native.inline_html import set_inline_html
-from features.books.mobile.presentation import chapter_view
+from features.books.reader.mobile.presentation import chapter_view
 from mobile.privacy.clipboard import KEY, controller
 from mobile.files.move_shortcuts import focus, focused
 from .clipboard_probe import ClipboardProbe, OTHER

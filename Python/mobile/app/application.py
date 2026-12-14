@@ -117,7 +117,7 @@ class LogisticsMobile(ApplicationStartup, ScreenSwitching, DocumentSessionComman
         return self._storage_controller
 
     def provider_book_controller(self):
-        from features.books.mobile.provider_controller import ProviderBookController
+        from features.books.reader.mobile.provider_controller import ProviderBookController
         if not hasattr(self, '_provider_book_controller'):
             self._provider_book_controller = ProviderBookController(self)
         return self._provider_book_controller

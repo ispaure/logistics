@@ -376,7 +376,7 @@ class DocumentationTests(unittest.TestCase):
         self.assertEqual(owner.speech.button.control_icon, 'speaker')
 
         async def exercise():
-            with patch('features.books.mobile.speech_view.NativeSpeech', Engine):
+            with patch('features.books.speech.mobile.view.NativeSpeech', Engine):
                 owner.show_browse()
                 owner.speech.button.on_press()
                 self.assertTrue(owner.reading)

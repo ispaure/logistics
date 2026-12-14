@@ -498,7 +498,7 @@ class DocumentWorkspaceTests(QtTestCase):
 
     def test_embedded_epub_keeps_its_title_and_close_action_local(self):
         from tests.books_fixture import make_book
-        from features.books.desktop.reader import BookWindow
+        from features.books.reader.desktop.reader import BookWindow
         from time import monotonic, sleep
         with TemporaryDirectory() as temporary:
             path = Path(temporary) / 'sample.epub'; make_book(path)

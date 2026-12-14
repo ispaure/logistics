@@ -20,13 +20,13 @@ def comic_metadata(document, changes):
 
 
 def epub_metadata(book, changes):
-    from features.books.mutations import metadata_plan
+    from features.books.epub.mutations import metadata_plan
     return metadata_plan(book, changes)
 
 
 def rewrite_metadata(original, output, member, data, *, epub=False, cancelled=lambda: False):
     if epub:
-        from features.books.mutations import rewrite_metadata as rewrite
+        from features.books.epub.mutations import rewrite_metadata as rewrite
     else:
         from features.comics.mutations import rewrite_metadata as rewrite
     return rewrite(original, output, member, data, cancelled=cancelled)

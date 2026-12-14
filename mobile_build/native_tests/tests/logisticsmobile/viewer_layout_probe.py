@@ -203,7 +203,7 @@ class ViewerLayoutProbe(LogisticsMobile):
             if abs(row['bottom_gap'] - row['intentional_margin']) > 2:
                 row['errors'].append('Reader frame is not at the safe bottom')
         if 'epub' in name:
-            from features.books.mobile.typography import EPUB_TOP_GUTTER
+            from features.books.reader.mobile.typography import EPUB_TOP_GUTTER
             row['epub'] = await self.epub_metrics(owner)
             dom = row['epub']
             if dom['padding'] != [EPUB_TOP_GUTTER, 32, 0, 32]:
@@ -258,7 +258,7 @@ class ViewerLayoutProbe(LogisticsMobile):
         else:
             diagnostics = await web.evaluate_javascript('JSON.stringify({url:location.href,ready:document.readyState,marker:!!document.querySelector("meta[name=logistics-reader-root]"),reader:!!window.reader,pages:!!document.querySelector("[data-logistics-pages]")})')
             bridge = web._chapter_bridge
-            from features.books.mobile.presentation import SCRIPT
+            from features.books.reader.mobile.presentation import SCRIPT
             script = SCRIPT.replace('OPTIONS', json.dumps(dict(root=bridge.root, offset=bridge.offset, motion=False)), 1)
             forced = await asyncio.wait_for(web.evaluate_javascript(
                 'var diagnosticError=null;try {' + script + '}catch(e){diagnosticError=String(e)};JSON.stringify({error:diagnosticError,reader:!!window.reader,marker:document.querySelector("meta[name=logistics-reader-root]").content})'), timeout=3)

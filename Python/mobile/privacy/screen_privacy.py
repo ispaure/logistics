@@ -244,7 +244,7 @@ class ScreenPrivacy:
             self.conceal()
         else:
             self.prepare_native_protection()
-            from features.books.mobile.media_controls import enforce_privacy
+            from features.books.speech.mobile.media.controls import enforce_privacy
             enforce_privacy(self.app, playlists_only=True)
 
     def conceal(self):
@@ -288,7 +288,7 @@ class ScreenPrivacy:
         cancel_visible_slides(self.app)
         from ..platform.ios.content_background import clear
         clear(self.app)
-        from features.books.mobile.media_controls import enforce_privacy
+        from features.books.speech.mobile.media.controls import enforce_privacy
         enforce_privacy(self.app)
         if self.lock_view is not None:
             self.lock_password.value = self.lock_confirmation.value = ''
@@ -460,7 +460,7 @@ class ScreenPrivacy:
                 playlist.suspend_display()
             else:
                 playlist.resume_display()
-        from features.books.mobile.media_controls import enforce_privacy
+        from features.books.speech.mobile.media.controls import enforce_privacy
         enforce_privacy(self.app, playlists_only=True)
         output = getattr(self.app, 'audio_output', None)
         if output is not None:
@@ -517,7 +517,7 @@ class ScreenPrivacy:
             dismiss_floating_panels(self.app)
             from features.comics.mobile.boundary_feedback import clear as clear_comic_feedback
             clear_comic_feedback(self.app)
-            from features.books.mobile.media_controls import enforce_privacy
+            from features.books.speech.mobile.media.controls import enforce_privacy
             enforce_privacy(self.app)
             self.lock_gates = gates
             self.sync_snow()

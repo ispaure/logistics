@@ -77,9 +77,9 @@ class PrivateReader:
                     except (OSError, ValueError, ParseError):
                         self.right_to_left = False
             if self.kind == '.epub':
-                from features.books.epub import EPUBBook
+                from features.books.epub.package import EPUBBook
                 self.book = EPUBBook(self.path, source=self.source)
-                from features.books.mobile.navigation import chapter_labels
+                from features.books.reader.mobile.navigation import chapter_labels
                 self.labels = chapter_labels(self.book)
         else:
             raise ValueError('Private reading supports PDF, text/Markdown/INI, EPUB and PNG/JPEG/WebP CBZ/ZIP comics.')
@@ -96,7 +96,7 @@ class PrivateReader:
         if not 0 <= index < len(self.labels):
             raise ValueError('Page does not exist.')
         if self.book is not None:
-            from features.books.mobile.content import chapter_text
+            from features.books.reader.mobile.content import chapter_text
             return 'text', chapter_text(self.book, index)
         if self.kind in SOURCE_EXTENSIONS:
             return 'text', self.text

@@ -21,8 +21,8 @@ from toga.style import Pack
 from toga.style.pack import COLUMN, ROW
 
 from ..libraries.imported_books import LibraryStore
-from features.books.locations import contents
-from features.books.mobile.presentation import chapter_view
+from features.books.epub.locations import contents
+from features.books.reader.mobile.presentation import chapter_view
 from commonUtils.archives.zip_access import ArchivePasswordError
 from .reader_chrome import ReaderChrome
 from features.books.mobile.library.catalog import LibraryCatalog
@@ -254,7 +254,7 @@ class ReaderUI(LibraryCatalog, ReaderChrome):
             count = len(reader.spine if record['kind'] == 'epub' else reader.pages)
             self.book_loading = True
             if record['kind'] == 'epub':
-                from features.books.mobile.navigation import chapter_labels
+                from features.books.reader.mobile.navigation import chapter_labels
                 self.chapter_labels = chapter_labels(reader)
             else:
                 self.chapter_labels = [f'Page {index + 1}' for index in range(count)]
@@ -307,7 +307,7 @@ class ReaderUI(LibraryCatalog, ReaderChrome):
         record.pop('location', None)
         record.pop('comic_half', None)
         if record['kind'] == 'epub':
-            from features.books.locations import valid_location
+            from features.books.epub.locations import valid_location
             location = dict(path=names[index], offset=restored.get('offset', 0))
             if valid_location(location):
                 record['location'] = location
@@ -445,7 +445,7 @@ class ReaderUI(LibraryCatalog, ReaderChrome):
         bind_epub_geometry(self.epub_view)
         from .font_scaling import bind
         bind(self, self.epub_view, 'epub', web=True)
-        from features.books.mobile.pagination import chapter_renderer
+        from features.books.reader.mobile.pagination import chapter_renderer
         self.page_footer.bind_epub(self.epub_view, reader, index,
             chapter_renderer(reader, self.preferences.values), self.loop,
             length=self.epub_text.length, worker=True)

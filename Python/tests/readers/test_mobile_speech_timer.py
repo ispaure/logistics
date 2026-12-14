@@ -16,7 +16,7 @@ import unittest
 from types import SimpleNamespace
 from unittest.mock import Mock, patch
 
-from features.books.mobile.speech import PlaybackTimer
+from features.books.speech.mobile.sessions import PlaybackTimer
 
 
 class PlaybackTimerTests(unittest.TestCase):
@@ -88,7 +88,7 @@ class PlaybackTimerTests(unittest.TestCase):
 
 class NativeMediaTimerTests(unittest.TestCase):
     def test_apple_subtitle_updates_without_reactivating_audio(self):
-        from features.books.mobile.media_ios import AppleMedia
+        from features.books.speech.mobile.media.ios import AppleMedia
         media = AppleMedia.__new__(AppleMedia)
         media.closed = False
         media.audio, media.info = Mock(), SimpleNamespace()
@@ -113,7 +113,7 @@ class NativeMediaTimerTests(unittest.TestCase):
             self.assertEqual(media.info.nowPlayingInfo['MPMediaItemPropertyTitle'], 'Read aloud')
 
     def test_android_timer_refresh_uses_metadata_only_path(self):
-        from features.books.mobile.media_android import AndroidMedia
+        from features.books.speech.mobile.media.android import AndroidMedia
         media = AndroidMedia.__new__(AndroidMedia)
         media.closed, media.service, media.context = False, Mock(), object()
         media.update('speaking', title='Book.epub', timer_text='Time remaining: 15:00')

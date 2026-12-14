@@ -21,10 +21,10 @@ from zipfile import ZipFile
 
 from tests.books_fixture import make_book
 from commonUtils.runtime.resources.documents import LocalDocuments
-from features.books.desktop.content import chapter_html as desktop_html
-from features.books.mobile.content import chapter_html, chapter_text
-from features.books.mobile.navigation import chapter_labels
-from features.books.epub import BookError
+from features.books.reader.desktop.content import chapter_html as desktop_html
+from features.books.reader.mobile.content import chapter_html, chapter_text
+from features.books.reader.mobile.navigation import chapter_labels
+from features.books.epub.package import BookError
 from mobile.libraries.imported_books import LibraryStore
 from services.documents.readers import PrivateReader
 from tests.test_mobile_readers import png_page

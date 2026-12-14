@@ -31,7 +31,7 @@ def read(context):
 
 
 def edit(context):
-    from features.books.desktop.metadata_actions import edit_metadata
+    from features.books.metadata.desktop.actions import edit_metadata
     return edit_metadata(context)
 
 
@@ -40,7 +40,7 @@ def single(context):
 
 
 def declare():
-    kind = 'features.books.file_type:EPUBFile'
+    kind = 'features.books.epub.file_type:EPUBFile'
     return Feature(id='books', label='Books & Comics',
                    document_launchers=[DocumentLauncherContribution('epub', 'EPUB Reader', launch, 'epub', 30, description='Read EPUB books and resume your progress.')], file_types=(FileType(kind, extensions='epub'),),
                    browser=BrowserExtension(

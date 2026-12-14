@@ -539,7 +539,7 @@ class RemoteBrowserTests(QtTestCase):
     def test_real_reader_menus_corrupt_files_and_recovery(self):
         from desktop.browser.file_browser import FileBrowserWindow
         from features.rclone.desktop.remote_browser import RemoteLocation
-        from features.books.desktop.reader import BookWindow
+        from features.books.reader.desktop.reader import BookWindow
         from features.comics.desktop.reader import ComicReaderWindow
         from tests.books_fixture import make_book
         from io import BytesIO

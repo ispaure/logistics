@@ -13,7 +13,7 @@ import asyncio
 import json
 import logging
 
-from features.books.mobile.typography import DEFAULTS
+from features.books.reader.mobile.typography import DEFAULTS
 
 APPEARANCE_KEYS = (*DEFAULTS, 'epub_font_size', 'reading_margin', 'reading_theme')
 

@@ -37,8 +37,8 @@ class PortableDocuments(unittest.TestCase):
 
     def test_epub_read_and_metadata_save_preserve_resources(self):
         from books_fixture import make_book
-        from features.books.epub import EPUBBook, BookError, resolve_href
-        from features.books.metadata import save_metadata
+        from features.books.epub.package import EPUBBook, BookError, resolve_href
+        from features.books.epub.metadata import save_metadata
         path = make_book(self.root / 'book.epub')
         book = EPUBBook(path)
         chapter = book.read(book.spine[0])

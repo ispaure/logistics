@@ -287,8 +287,8 @@ class ProviderPaging:
 
     def provider_page_content(self, reader, index):
         if reader.book is not None:
-            from features.books.mobile.content import indexed_chapter
-            from features.books.mobile.typography import options
+            from features.books.reader.mobile.content import indexed_chapter
+            from features.books.reader.mobile.typography import options
             return 'epub', indexed_chapter(reader.book, index,
                 int(self.preferences.values['epub_font_size']),
                 margin=int(self.preferences.values['reading_margin']),

@@ -180,7 +180,7 @@ class MagnifierProbe(LogisticsMobile):
             for canvas in canvases:
                 canvas.dispose()
                 assert canvas.image is None and canvas.on_magnifier_zoom is None
-            from features.books.mobile.speech_view import ReadAloudPanel
+            from features.books.speech.mobile.view import ReadAloudPanel
             class Engine:
                 ready, error, default_voice = True, '', 'Offline test voice'
                 voices = {'Offline test voice': None}

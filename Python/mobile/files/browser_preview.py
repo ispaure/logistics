@@ -192,7 +192,7 @@ def callbacks(provider, client, password='', *, archive_passwords=None):
             if suffix in ARCHIVE_SUFFIXES:
                 with closing(source(row, cancelled, password)) as content:
                     if suffix == '.epub':
-                        from features.books.epub import EPUBBook
+                        from features.books.epub.package import EPUBBook
                         member = EPUBBook(row['path'], source=content).cover_path()
                     else:
                         from features.comics.collection.pages import PAGE_TYPES
@@ -240,7 +240,7 @@ def callbacks(provider, client, password='', *, archive_passwords=None):
                         else:
                             member_data = archive.read(pages[0])
             elif suffix == '.epub':
-                from features.books.epub import EPUBBook
+                from features.books.epub.package import EPUBBook
                 with closing(source(row, cancelled, password)) as content:
                     book = EPUBBook(row['path'], source=content)
                     cover = book.cover_path()
@@ -285,7 +285,7 @@ def callbacks(provider, client, password='', *, archive_passwords=None):
                         fields = [('Pages', len(reader.pages))]
                         fields += [(field, reader.comic.info.get_field(field)) for field in ('Title', 'Series', 'Writer', 'Publisher', 'Summary') if reader.comic.info.get_field(field)]
             elif suffix == '.epub':
-                from features.books.epub import EPUBBook
+                from features.books.epub.package import EPUBBook
                 with closing(source(row, cancelled)) as content:
                     book = EPUBBook(row['path'], source=content)
                     fields = [('Title', book.title), ('Author', ', '.join(book.values('creator')))]

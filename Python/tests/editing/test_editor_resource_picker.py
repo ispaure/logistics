@@ -123,7 +123,7 @@ class EditorResourcePickerTests(QtTestCase):
             provider.private = True
             choice = ResourceChoice(provider, 'book.epub', lambda: released.append(True))
             with patch('ui_toolkit.qt.documents.opening.readers.ResourceTaskDialog', side_effect=dialog), \
-                 patch('features.books.epub.EPUBBook', side_effect=read), \
+                 patch('features.books.epub.package.EPUBBook', side_effect=read), \
                  patch('ui_toolkit.qt.documents.opening.readers.retain') as present:
                 self.assertIsNone(open_reader_choice(choice, None, 'epub'))
             self.assertEqual(released, [True])

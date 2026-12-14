@@ -69,12 +69,12 @@ class StorageArchitectureBehaviorTests(unittest.TestCase):
         panel.open.assert_not_called()
 
     def test_wrapped_readonly_readers_do_not_open_metadata_editors(self):
-        from features.books.desktop.reader import BooksPage
+        from features.books.reader.desktop.reader import BooksPage
         from features.comics.desktop.reader import ComicReaderWindow
         for source in (SimpleNamespace(provider=SimpleNamespace(remote_storage=True)),
                        SimpleNamespace(read_only=True)):
             book = SimpleNamespace(source=source)
-            with self.subTest(source=source), patch('features.books.desktop.reader.MetadataEditor') as editor:
+            with self.subTest(source=source), patch('features.books.reader.desktop.reader.MetadataEditor') as editor:
                 BooksPage.edit_metadata(SimpleNamespace(book=book, worker=None))
                 editor.assert_not_called()
             with patch('features.comics.desktop.metadata_editor.MetadataEditor') as editor:

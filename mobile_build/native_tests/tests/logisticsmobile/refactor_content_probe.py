@@ -96,7 +96,7 @@ class Probe(LogisticsMobile):
             assert owner._provider_displayed_index == 1
             assert len(owner.crypt_content.children) == 1
             if path == epub:
-                import features.books.mobile.provider_reader as provider_reader
+                import features.books.reader.mobile.provider_reader as provider_reader
                 before = tuple(owner.crypt_content.children)
                 old_panel = owner.provider_epub_view
                 kind, content = await asyncio.to_thread(owner.provider_page_content, owner.crypt_reader, 0)

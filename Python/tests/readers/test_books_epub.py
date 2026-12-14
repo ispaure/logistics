@@ -20,16 +20,16 @@ from unittest.mock import patch
 from zipfile import ZipFile, ZIP_STORED
 from xml.etree import ElementTree as ET
 from tests.books_fixture import make_book
-from features.books.epub import EPUBBook, BookError, OPF, DC, resolve_href
-from features.books.metadata import save_metadata, package_metadata
-from features.books.desktop.content import chapter_html
-from features.books.reading_state import ReadingState
+from features.books.epub.package import EPUBBook, BookError, OPF, DC, resolve_href
+from features.books.epub.metadata import save_metadata, package_metadata
+from features.books.reader.desktop.content import chapter_html
+from features.books.reader.reading_state import ReadingState
 
 
 class EPUBTests(unittest.TestCase):
     def test_mobile_speech_index_retains_chapter_or_package_language(self):
         from types import SimpleNamespace
-        from features.books.mobile.content import indexed_chapter
+        from features.books.reader.mobile.content import indexed_chapter
         for declaration, expected in [('', 'fr'), ('xml:lang="ja"', 'ja'), ('lang="es"', 'es')]:
             book = SimpleNamespace(spine=['chapter.xhtml'], values=lambda key: ['fr'],
                 read=lambda path: ('<html xmlns="http://www.w3.org/1999/xhtml" ' + declaration +
@@ -130,7 +130,7 @@ class EPUBTests(unittest.TestCase):
         original = self.path.read_bytes()
         with self.assertRaises(BookError):
             save_metadata(EPUBBook(self.path), {'title': ['Cancelled']}, cancelled=lambda: True)
-        with patch('features.books.metadata.os.replace', side_effect=OSError('Cannot replace')):
+        with patch('features.books.epub.metadata.os.replace', side_effect=OSError('Cannot replace')):
             with self.assertRaises(OSError):
                 save_metadata(EPUBBook(self.path), {'title': ['Cancelled']})
         self.assertEqual(self.path.read_bytes(), original)
@@ -144,7 +144,7 @@ class EPUBTests(unittest.TestCase):
             return checks[0] >= 7
         with self.assertRaisesRegex(BookError, 'cancelled'):
             save_metadata(EPUBBook(self.path), {'title': ['Cancelled mid-save']}, cancelled=cancel)
-        with patch('features.books.metadata.shutil.copymode', side_effect=[None, OSError('Backup permissions')]):
+        with patch('features.books.epub.metadata.shutil.copymode', side_effect=[None, OSError('Backup permissions')]):
             with self.assertRaises(OSError):
                 save_metadata(EPUBBook(self.path), {'title': ['Backup failed']})
         self.assertEqual(self.path.read_bytes(), original)
@@ -160,7 +160,7 @@ class EPUBTests(unittest.TestCase):
             if Path(target).name.startswith(self.path.name + '.bak'):
                 Path(target).write_bytes(b'incomplete backup')
             return result
-        with patch('features.books.metadata.shutil.copymode', side_effect=corrupt_backup):
+        with patch('features.books.epub.metadata.shutil.copymode', side_effect=corrupt_backup):
             with self.assertRaisesRegex(BookError, 'backup'):
                 save_metadata(EPUBBook(self.path), {'title': ['Must not publish']})
         self.assertEqual(self.path.read_bytes(), original)
@@ -206,7 +206,7 @@ class EPUBTests(unittest.TestCase):
         self.assertFalse(any(node.get('refines') == '#author' for node in metadata))
 
     def test_resource_limit_and_drm(self):
-        with patch('features.books.epub.MAX_RESOURCE', 10), self.assertRaises(BookError):
+        with patch('features.books.epub.package.MAX_RESOURCE', 10), self.assertRaises(BookError):
             EPUBBook(self.path)
         with ZipFile(self.path, 'a') as archive:
             archive.writestr('META-INF/encryption.xml', '''<encryption xmlns="urn:oasis:names:tc:opendocument:xmlns:container"
@@ -247,8 +247,8 @@ class EPUBTests(unittest.TestCase):
         self.assertEqual(state.path.read_bytes(), before)
 
     def test_thumbnail_progress_supports_legacy_state_and_live_updates(self):
-        from features.books.file_type import EPUBFile
-        with patch('features.books.reading_state.cache_directory', return_value=self.folder / 'cache'):
+        from features.books.epub.file_type import EPUBFile
+        with patch('features.books.reader.reading_state.cache_directory', return_value=self.folder / 'cache'):
             state = ReadingState(self.path)
             item = EPUBFile(self.path)
             self.assertEqual(item.browser_thumbnail_badge(), '')

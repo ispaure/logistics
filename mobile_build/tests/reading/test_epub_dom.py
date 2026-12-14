@@ -22,9 +22,9 @@ import zlib
 import subprocess
 from tempfile import TemporaryDirectory
 from unittest import TestCase, skipUnless
-from features.books.mobile.content import chapter_html
-from features.books.mobile.presentation import SCRIPT
-from features.books.mobile.typography import EPUB_TOP_GUTTER, css
+from features.books.reader.mobile.content import chapter_html
+from features.books.reader.mobile.presentation import SCRIPT
+from features.books.reader.mobile.typography import EPUB_TOP_GUTTER, css
 
 NODE = os.environ.get('LOGISTICS_NODE') or shutil.which('node')
 

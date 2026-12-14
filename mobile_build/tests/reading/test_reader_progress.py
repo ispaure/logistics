@@ -154,7 +154,7 @@ class ReaderProgressTests(unittest.TestCase):
         self.assertEqual(footer.slider.style.height, touch_height)
 
     def test_book_page_scrub_uses_rendered_counts_and_single_chapter_is_enabled(self):
-        from features.books.mobile.pagination import MobilePagination
+        from features.books.reader.mobile.pagination import MobilePagination
         footer, _ = self.footer(unit='chapter')
         seek = AsyncMock()
         book = Mock(spine=['short', 'long'])

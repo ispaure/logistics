@@ -190,8 +190,8 @@ def library_host(app):
 
 
 def speech_presentation(app):
-    from features.books.mobile.speech_host import SpeechPresentation
-    from features.books.mobile.media_controls import SpeechPlayback
+    from features.books.speech.mobile.host import SpeechPresentation
+    from features.books.speech.mobile.media.controls import SpeechPlayback
     from ...system.audio_output import for_app
     from ...ui.control_icons import icon_button, apply_icon
     from ...ui.appearance.surfaces import surface
@@ -257,7 +257,7 @@ def provider_markdown(owner, view, footer):
     from ...ui.control_icons import icon_button, apply_icon
     from ...reading.font_scaling import bind
     from ...ui.palette import css_variables
-    from features.books.mobile.markdown_speech import MarkdownSpeech
+    from features.books.speech.mobile.markdown import MarkdownSpeech
     from ...ui.action_menu import FeatureCommands
     from ...documents.providers.provider_ui.labels import private_label
     from ...documents.providers.provider_ui.paging import speech_session_valid

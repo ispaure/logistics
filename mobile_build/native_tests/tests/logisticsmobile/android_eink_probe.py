@@ -75,7 +75,7 @@ class EInkProbe(LogisticsMobile):
                 self.show_documents()
                 await asyncio.sleep(.5)
                 await capture_window(self, output / 'eink-editor.png')
-                from features.books.mobile.private_view import PrivateWebView, MAX_HTML
+                from features.books.reader.mobile.private_view import PrivateWebView, MAX_HTML
                 view = PrivateWebView(style=Pack(flex=1))
                 content = '<html><head><style>body{color:#fff;background:#123456}</style></head><body>private mode check</body></html>'
                 view.set_content('https://logistics.invalid/eink/', content)

@@ -119,7 +119,7 @@ class LibraryStore(LibraryEdits):
             raise ValueError('Invalid library bookmarks; record was preserved.')
         if 'comic_half' in record and (record['kind'] != 'comic' or type(record['comic_half']) is not int or record['comic_half'] not in (0, 1)):
             raise ValueError('Invalid comic viewing position; record was preserved.')
-        from features.books.locations import valid_location
+        from features.books.epub.locations import valid_location
         if 'location' in record and not valid_location(record['location']):
             raise ValueError('Invalid EPUB reading location; record was preserved.')
         locations = record.get('epub_bookmarks', [])
@@ -220,7 +220,7 @@ class LibraryStore(LibraryEdits):
             prepared = LocalArchiveSource(temporary, max_read=MAX_MEMBER, max_members=5000)
             protected = self.validate_archive(temporary, kind)
             if kind == 'epub':
-                from features.books.epub import EPUBBook
+                from features.books.epub.package import EPUBBook
                 if len(EPUBBook(temporary).spine) > 5000:
                     raise ValueError('Mobile EPUB reading order is limited to 5,000 chapters.')
             elif not protected:
@@ -284,7 +284,7 @@ class LibraryStore(LibraryEdits):
             self.remember_verified(path, record['digest'], expected=source.expected)
         protected = self.validate_archive(path, record['kind'])
         if record['kind'] == 'epub':
-            from features.books.epub import EPUBBook
+            from features.books.epub.package import EPUBBook
             reader = EPUBBook(path)
             if len(reader.spine) > 5000:
                 raise ValueError('Mobile EPUB reading order is limited to 5,000 chapters.')
@@ -400,7 +400,7 @@ class LibraryStore(LibraryEdits):
         elif record['kind'] == 'comic' and position != record['position']:
             updated['comic_half'] = 0
         if location is not None:
-            from features.books.locations import valid_location
+            from features.books.epub.locations import valid_location
             if record['kind'] != 'epub' or not valid_location(location):
                 raise ValueError('Invalid EPUB reading location.')
             updated['location'] = dict(location)

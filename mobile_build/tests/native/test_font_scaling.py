@@ -212,7 +212,7 @@ class FontScalingTests(unittest.TestCase):
         self.assertTrue(owner.document.modified)
 
     def test_epub_appearance_and_renderer_share_justification_preference(self):
-        from features.books.mobile.typography import css, options
+        from features.books.reader.mobile.typography import css, options
         self.app.show_settings()
         form = self.app.settings_navigation.sections['EPUB']
         self.assertFalse(form.justify_choice.value)

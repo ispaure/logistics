@@ -1305,7 +1305,7 @@ class NotesLibraryPanelTests(unittest.TestCase):
             panel.open(record.id)
             speech = panel.speech
             speech.prepare_view = AsyncMock(return_value=prepare_rendered([RenderedRun('Nested note', 0)]))
-            with patch('features.books.mobile.speech_view.NativeSpeech', Engine):
+            with patch('features.books.speech.mobile.view.NativeSpeech', Engine):
                 panel.play_button.on_press()
                 await speech.work
                 self.assertEqual(owner.path, 'Vault/Projects/Plan.MD')

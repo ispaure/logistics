@@ -19,7 +19,7 @@ import unittest
 from unittest.mock import Mock
 
 import toga
-from features.books.mobile.presentation import ChapterBridge, _bind_chapter_navigation
+from features.books.reader.mobile.presentation import ChapterBridge, _bind_chapter_navigation
 
 
 class EpubLoadPolicyTests(unittest.TestCase):

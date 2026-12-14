@@ -143,8 +143,8 @@ class MobileProviderCheckpointTests(TestCase):
         from mobile_build.tests.support.readers import MemoryWebView
         path = self.shelf / 'Fixture.epub'
         with mobile_app(root=self.root) as app, patch(
-                'features.books.mobile.provider_reader.private_webview_supported', return_value=True), patch(
-                'features.books.mobile.provider_reader.PrivateWebView', MemoryWebView):
+                'features.books.reader.mobile.provider_reader.private_webview_supported', return_value=True), patch(
+                'features.books.reader.mobile.provider_reader.PrivateWebView', MemoryWebView):
             async def exercise():
                 reference = dict(type='local', path=str(path))
                 self.assertTrue(await _reopen_file(app, reference))

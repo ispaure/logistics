@@ -21,7 +21,7 @@ from unittest.mock import patch
 
 from commonUtils.testing.stages import TestStage
 from commonUtils.ui.native.speech import NativeSpeech
-from features.books.mobile.speech_view import ReadAloudPanel
+from features.books.speech.mobile.view import ReadAloudPanel
 from .links_images_voices_probe import LinksImagesVoicesProbe
 
 TEST_STAGE = TestStage.REGRESSION

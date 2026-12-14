@@ -102,8 +102,8 @@ class ResetUI:
                 app.scene_manager.app._reset_scheduled = True
                 app.active_host = False
                 set_window_available(app.main_window, False)
-                from features.books.mobile.markdown_speech import stop_markdown_speech
-                from features.books.mobile.media_controls import stop_media
+                from features.books.speech.mobile.markdown import stop_markdown_speech
+                from features.books.speech.mobile.media.controls import stop_media
                 stop_markdown_speech(app)
                 stop_media(app)
                 for name in ('cloud_client', 'chat_client'):

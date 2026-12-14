@@ -24,7 +24,7 @@ import unittest
 
 class SpeechOverlayTests(unittest.TestCase):
     def test_mobile_dash_speech_and_cursor_keep_original_passage_offsets(self):
-        from features.books.mobile.speech_view import ReadAloudPanel
+        from features.books.speech.mobile.view import ReadAloudPanel
         from unittest.mock import Mock
         source_text = '😀 Sumire—Never again'
         async def source():
@@ -50,7 +50,7 @@ class SpeechOverlayTests(unittest.TestCase):
     run_async = fixtures.run_async
 
     def test_old_source_success_or_error_cannot_publish_into_refreshed_session(self):
-        from features.books.mobile.speech_view import ReadAloudPanel
+        from features.books.speech.mobile.view import ReadAloudPanel
         class Unavailable(Engine):
             backend, ready, error = 'toga_iOS.widgets.webview', False, 'No installed voice.'
         async def exercise():
@@ -62,7 +62,7 @@ class SpeechOverlayTests(unittest.TestCase):
                         raise ValueError('Old source failed')
                     return SimpleNamespace(text='Old passage', language='en'), 0, None
                 first, refreshed = Unavailable(self.app.loop), Engine(self.app.loop)
-                with patch('features.books.mobile.speech_view.NativeSpeech', return_value=refreshed):
+                with patch('features.books.speech.mobile.view.NativeSpeech', return_value=refreshed):
                     panel = ReadAloudPanel(loop=self.app.loop, source=source, on_range=lambda *a:None,
                         close=lambda *a:None, engine=first, app=self.app)
                     old = panel.session
@@ -85,7 +85,7 @@ class SpeechOverlayTests(unittest.TestCase):
         self.run_async(exercise())
 
     def test_old_language_worker_cannot_publish_into_refreshed_session(self):
-        from features.books.mobile.speech_view import ReadAloudPanel
+        from features.books.speech.mobile.view import ReadAloudPanel
         from threading import Event
         class Unavailable(Engine):
             backend, ready, error = 'toga_iOS.widgets.webview', False, 'No installed voice.'
@@ -99,8 +99,8 @@ class SpeechOverlayTests(unittest.TestCase):
             return SimpleNamespace(text='Old passage', language='en'), 0, None
         async def exercise():
             first, refreshed = Unavailable(self.app.loop), Engine(self.app.loop)
-            with patch('features.books.mobile.speech_view.NativeSpeech', return_value=refreshed), \
-                    patch('features.books.mobile.speech_view.passage_language', side_effect=language):
+            with patch('features.books.speech.mobile.view.NativeSpeech', return_value=refreshed), \
+                    patch('features.books.speech.mobile.view.passage_language', side_effect=language):
                 panel = ReadAloudPanel(loop=self.app.loop, source=source, on_range=lambda *a:None,
                     close=lambda *a:None, engine=first, app=self.app)
                 pending = asyncio.create_task(panel.play())
@@ -118,7 +118,7 @@ class SpeechOverlayTests(unittest.TestCase):
         self.run_async(exercise())
 
     def test_old_continuation_cannot_restart_refreshed_session(self):
-        from features.books.mobile.speech_view import ReadAloudPanel
+        from features.books.speech.mobile.view import ReadAloudPanel
         from unittest.mock import AsyncMock
         class Unavailable(Engine):
             backend, ready, error = 'toga_iOS.widgets.webview', False, 'No installed voice.'
@@ -127,7 +127,7 @@ class SpeechOverlayTests(unittest.TestCase):
             async def next_chapter(panel):
                 await release.wait()
                 return True
-            with patch('features.books.mobile.speech_view.NativeSpeech', return_value=Engine(self.app.loop)):
+            with patch('features.books.speech.mobile.view.NativeSpeech', return_value=Engine(self.app.loop)):
                 panel = ReadAloudPanel(loop=self.app.loop, source=lambda:None, on_range=lambda *a:None,
                     close=lambda *a:None, engine=Unavailable(self.app.loop), app=self.app, next_chapter=next_chapter)
                 panel.continue_book = True
@@ -148,7 +148,7 @@ class SpeechOverlayTests(unittest.TestCase):
         self.run_async(exercise())
 
     def test_ios_empty_voice_discovery_refreshes_and_can_play_saved_voice(self):
-        from features.books.mobile.speech_view import ReadAloudPanel
+        from features.books.speech.mobile.view import ReadAloudPanel
         class Unavailable(Engine):
             backend, ready, error = 'toga_iOS.widgets.webview', False, 'No installed voice.'
             voices, default_voice = {}, ''
@@ -159,7 +159,7 @@ class SpeechOverlayTests(unittest.TestCase):
             return SimpleNamespace(text='A short passage.', language='en'), 0, None
         async def exercise():
             first, refreshed = Unavailable(self.app.loop), Voices(self.app.loop)
-            with patch('features.books.mobile.speech_view.NativeSpeech', return_value=refreshed) as factory:
+            with patch('features.books.speech.mobile.view.NativeSpeech', return_value=refreshed) as factory:
                 panel = ReadAloudPanel(loop=self.app.loop, source=source, on_range=lambda *a: None,
                     close=lambda *a: None, engine=first, app=self.app)
                 try:
@@ -179,13 +179,13 @@ class SpeechOverlayTests(unittest.TestCase):
         self.run_async(exercise())
 
     def test_ios_refresh_is_bounded_and_failed_panel_retries_on_reopening(self):
-        from features.books.mobile.speech_view import ReadAloudPanel
+        from features.books.speech.mobile.view import ReadAloudPanel
         class Unavailable(Engine):
             backend, ready, error = 'toga_iOS.widgets.webview', False, 'No installed voice.'
             voices, default_voice = {}, ''
         async def exercise():
             first, second, recovered = Unavailable(self.app.loop), Unavailable(self.app.loop), Engine(self.app.loop)
-            with patch('features.books.mobile.speech_view.NativeSpeech', side_effect=[second, recovered]) as factory:
+            with patch('features.books.speech.mobile.view.NativeSpeech', side_effect=[second, recovered]) as factory:
                 panel = ReadAloudPanel(loop=self.app.loop, source=lambda: None, on_range=lambda *a: None,
                     close=lambda *a: None, engine=first, app=self.app)
                 try:
@@ -207,12 +207,12 @@ class SpeechOverlayTests(unittest.TestCase):
         self.run_async(exercise())
 
     def test_closing_during_ios_refresh_does_not_create_another_engine(self):
-        from features.books.mobile.speech_view import ReadAloudPanel
+        from features.books.speech.mobile.view import ReadAloudPanel
         class Unavailable(Engine):
             backend, ready, error = 'toga_iOS.widgets.webview', False, 'No installed voice.'
         async def exercise():
             first = Unavailable(self.app.loop)
-            with patch('features.books.mobile.speech_view.NativeSpeech') as factory:
+            with patch('features.books.speech.mobile.view.NativeSpeech') as factory:
                 panel = ReadAloudPanel(loop=self.app.loop, source=lambda: None, on_range=lambda *a: None,
                     close=lambda *a: None, engine=first, app=self.app)
                 await asyncio.sleep(0)
@@ -226,7 +226,7 @@ class SpeechOverlayTests(unittest.TestCase):
 
     def test_automatic_voice_follows_each_passage_and_reports_missing_language(self):
         from commonUtils.ui.native.speech import NativeSpeech
-        from features.books.mobile.speech_view import ReadAloudPanel
+        from features.books.speech.mobile.view import ReadAloudPanel
         class Voices(Engine):
             voices = {'en-US · English': None, 'fr-FR · French': None}
             default_voice = 'en-US · English'
@@ -257,7 +257,7 @@ class SpeechOverlayTests(unittest.TestCase):
 
     def test_unavailable_saved_voice_plays_system_default_even_without_language_match(self):
         from commonUtils.ui.native.speech import NativeSpeech
-        from features.books.mobile.speech_view import ReadAloudPanel
+        from features.books.speech.mobile.view import ReadAloudPanel
         class Voices(Engine):
             voices = {'en-US · English': None}
             default_voice = 'en-US · English'
@@ -278,7 +278,7 @@ class SpeechOverlayTests(unittest.TestCase):
         self.run_async(exercise())
 
     def test_overlay_preserves_document_children_and_uses_saved_voice(self):
-        from features.books.mobile.markdown_speech import MarkdownSpeech
+        from features.books.speech.mobile.markdown import MarkdownSpeech
         class Voices(Engine):
             voices = {'Offline': None, 'Another voice': None}
         self.app.preferences.save(speech_voice='Another voice')
@@ -287,7 +287,7 @@ class SpeechOverlayTests(unittest.TestCase):
         speech = MarkdownSpeech(self.app, web, container)
 
         async def exercise():
-            with patch('features.books.mobile.speech_view.NativeSpeech', Voices):
+            with patch('features.books.speech.mobile.view.NativeSpeech', Voices):
                 speech.show()
                 panel = speech.panel
                 await panel.ready_task
@@ -350,7 +350,7 @@ class SpeechOverlayTests(unittest.TestCase):
         self.run_async(exercise())
 
     def test_speed_slider_snaps_and_shows_percent_limits(self):
-        from features.books.mobile.speech_view import ReadAloudPanel
+        from features.books.speech.mobile.view import ReadAloudPanel
         async def exercise():
             panel = ReadAloudPanel(loop=self.app.loop, source=lambda: None, on_range=lambda *a: None,
                 close=lambda: None, engine=Engine(self.app.loop))
@@ -371,7 +371,7 @@ class SpeechOverlayTests(unittest.TestCase):
         self.run_async(exercise())
 
     def test_timer_follows_playback_and_survives_hidden_controls(self):
-        from features.books.mobile.speech_view import ReadAloudPanel
+        from features.books.speech.mobile.view import ReadAloudPanel
         from mobile_build.tests.editing.test_speech_media import Media
 
         async def exercise():
@@ -435,7 +435,7 @@ class SpeechOverlayTests(unittest.TestCase):
                 panel.dispose()
             self.assertIsNone(panel.timer.handle)
             self.assertTrue(media.closed)
-        with patch('features.books.mobile.media_controls.native_media', Media):
+        with patch('features.books.speech.mobile.media.controls.native_media', Media):
             self.run_async(exercise())
 
     def test_voice_discovery_failure_closes_engine_and_keeps_default_selectable(self):

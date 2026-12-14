@@ -19,7 +19,7 @@ from services.appearance_palette import DEFAULT_ACCENT
 from ..privacy.clipboard import KEY as CLIPBOARD_KEY
 
 from ..reading.magnifier import DEFAULT_ZOOM, LEVELS, RANGE_ERROR
-from features.books.mobile.typography import DEFAULTS as READING_DEFAULTS, FONT_SIZES, validate as validate_reading
+from features.books.reader.mobile.typography import DEFAULTS as READING_DEFAULTS, FONT_SIZES, validate as validate_reading
 from features.images.mobile.burst_camera import DEFAULTS as CAMERA_DEFAULTS, validate_preferences as validate_camera
 from features.notebooks.ink.mobile.brush_presets import PREFERENCE as NOTEBOOK_BRUSH_PRESETS, read_presets
 

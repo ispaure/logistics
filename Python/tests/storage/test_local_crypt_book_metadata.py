@@ -29,8 +29,8 @@ class LocalCryptBookMetadataTests(LocalCryptCase):
         from zipfile import ZipFile
         from tests.books_fixture import make_book
         from commonUtils.archives.zip_access import open_archive, archive_manifest, is_encrypted
-        from features.books.epub import EPUBBook
-        from features.books.metadata import save_metadata
+        from features.books.epub.package import EPUBBook
+        from features.books.epub.metadata import save_metadata
         with TemporaryDirectory() as directory, crypt_fixture(directory, self.binary, pull=False) as f:
             original = BytesIO()
             make_book(original)
@@ -66,7 +66,7 @@ class LocalCryptBookMetadataTests(LocalCryptCase):
         from tests.books_fixture import make_book
         from commonUtils.runtime.resources.selection import ResourceChoice
         from commonUtils.ui.readers.reader_menus import RecentFiles
-        from features.books.epub import EPUBBook
+        from features.books.epub.package import EPUBBook
         from ui_toolkit.qt.documents.opening.readers import open_reader_choice
         with TemporaryDirectory() as directory, crypt_fixture(directory, self.binary, pull=False) as f:
             data = BytesIO(); make_book(data)
@@ -78,7 +78,7 @@ class LocalCryptBookMetadataTests(LocalCryptCase):
                 lease()
             choice = ResourceChoice(f.provider, 'book.epub', release)
             with patch.object(RecentFiles, 'add', side_effect=AssertionError('Private reader wrote recents')), \
-                 patch('features.books.desktop.reader.ReadingState', side_effect=AssertionError('Private reader created state')):
+                 patch('features.books.reader.desktop.reader.ReadingState', side_effect=AssertionError('Private reader created state')):
                 window = open_reader_choice(choice, None, 'epub')
                 self.assertIsNotNone(window)
                 try:
@@ -95,8 +95,8 @@ class LocalCryptBookMetadataTests(LocalCryptCase):
                     self.assertFalse(window.reader.menus.recent.isEnabled())
                     self.assertTrue(window.reader.text.toPlainText())
                     self.assertEqual(released, [])
-                    with patch('features.books.desktop.reader.MetadataEditor.exec', return_value=qt.QDialog.DialogCode.Accepted), \
-                         patch('features.books.desktop.reader.MetadataEditor.changes', return_value={'title': ['Private reader metadata']}):
+                    with patch('features.books.reader.desktop.reader.MetadataEditor.exec', return_value=qt.QDialog.DialogCode.Accepted), \
+                         patch('features.books.reader.desktop.reader.MetadataEditor.changes', return_value={'title': ['Private reader metadata']}):
                         window.reader.edit_metadata()
                     self.wait(lambda: window.reader.worker is None)
                     self.assertEqual(EPUBBook(f.item.data / 'book.epub', source=f.provider).title, 'Private reader metadata')
@@ -112,8 +112,8 @@ class LocalCryptBookMetadataTests(LocalCryptCase):
     def test_private_epub_metadata_window_uses_provider(self):
         from io import BytesIO
         from tests.books_fixture import make_book
-        from features.books.desktop.metadata_window import MetadataWindow
-        from features.books.epub import EPUBBook
+        from features.books.metadata.desktop.window import MetadataWindow
+        from features.books.epub.package import EPUBBook
         with TemporaryDirectory() as directory, crypt_fixture(directory, self.binary, pull=False) as f:
             data = BytesIO(); make_book(data)
             f.provider.command('rcat', 'book.epub', input_data=data.getvalue(), limit=0)
@@ -135,7 +135,7 @@ class LocalCryptBookMetadataTests(LocalCryptCase):
         from zipfile import ZipFile
         from tests.books_fixture import make_book
         from commonUtils.archives.zip_access import open_archive
-        from features.books.desktop.metadata_window import MetadataWindow
+        from features.books.metadata.desktop.window import MetadataWindow
         with TemporaryDirectory() as directory, crypt_fixture(directory, self.binary, pull=False) as f:
             data = BytesIO(); make_book(data)
             protected = BytesIO()

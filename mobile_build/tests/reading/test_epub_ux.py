@@ -21,9 +21,9 @@ from unittest.mock import Mock, patch
 
 from mobile_build.tests.support.readers import MemoryWebView
 from commonUtils.runtime.resources.documents import LocalDocuments
-from features.books.epub import EPUBBook
-from features.books.mobile.provider_reader import RichBookView
-from features.books.mobile.text_reader import TextBookView
+from features.books.epub.package import EPUBBook
+from features.books.reader.mobile.provider_reader import RichBookView
+from features.books.reader.mobile.text_reader import TextBookView
 from mobile.app.application import LogisticsMobile
 from mobile_build.tests.support.app import mobile_app
 from mobile_build.tests.support.localcrypt import seed_offline_copy
@@ -33,7 +33,7 @@ from mobile_build.native_tests.tests.logisticsmobile.fixtures import make_books
 
 class EpubUXTests(unittest.TestCase):
     def test_text_fallback_previous_boundary_opens_last_nonempty_passage(self):
-        from features.books.locations import ChapterText
+        from features.books.epub.locations import ChapterText
         with TemporaryDirectory() as directory:
             epub, _ = make_books(Path(directory))
             book = EPUBBook(epub)
@@ -52,7 +52,7 @@ class EpubUXTests(unittest.TestCase):
 
     def test_host_high_contrast_controls_imported_and_private_epub_bridges(self):
         from types import SimpleNamespace as NS
-        from features.books.mobile.presentation import ChapterBridge
+        from features.books.reader.mobile.presentation import ChapterBridge
         from mobile.reading.page_animation import sync_preferences
         imported_view, private_view = Mock(), Mock()
         imported = ChapterBridge(imported_view, root='https://logistics.invalid/a/', motion_enabled=False)
@@ -72,7 +72,7 @@ class EpubUXTests(unittest.TestCase):
 
     def test_private_ios_retirement_clears_live_dom_before_blank_load(self):
         from types import SimpleNamespace
-        from features.books.mobile.private_view import PrivateWebView
+        from features.books.reader.mobile.private_view import PrivateWebView
         events = []
         native = SimpleNamespace(stopLoading=lambda: events.append('stop'),
             evaluateJavaScript=lambda script, **kwargs: events.append(('clear', script)),
@@ -96,9 +96,9 @@ class EpubUXTests(unittest.TestCase):
         import json
         from types import SimpleNamespace
         from unittest.mock import AsyncMock
-        from features.books.locations import ChapterText
-        from features.books.mobile.presentation import speech_source
-        from features.books.mobile.speech_view import ReadAloudPanel
+        from features.books.epub.locations import ChapterText
+        from features.books.reader.mobile.presentation import speech_source
+        from features.books.speech.mobile.view import ReadAloudPanel
         from mobile_build.tests.editing.test_markdown_speech import Engine
 
         async def exercise():
@@ -187,23 +187,23 @@ class EpubUXTests(unittest.TestCase):
                 LogisticsMobile.storage_root = None
 
     def test_prepared_private_chapter_reuses_worker_index(self):
-        from features.books.mobile.content import indexed_chapter
+        from features.books.reader.mobile.content import indexed_chapter
         import threading
         with TemporaryDirectory() as directory:
             epub, _ = make_books(Path(directory))
             book = EPUBBook(epub)
             async def prepare():
-                from features.books.locations import ChapterText
+                from features.books.epub.locations import ChapterText
                 threads = []
                 def index(content):
                     threads.append(threading.get_ident())
                     return ChapterText(content)
-                with patch('features.books.locations.ChapterText', side_effect=index):
+                with patch('features.books.epub.locations.ChapterText', side_effect=index):
                     result = await asyncio.to_thread(indexed_chapter, book, 0, links=True)
                 self.assertNotIn(threading.get_ident(), threads)
                 return result
             prepared = asyncio.run(prepare())
-            with patch('features.books.mobile.text_reader.ChapterText', side_effect=AssertionError('UI indexing')):
+            with patch('features.books.reader.mobile.text_reader.ChapterText', side_effect=AssertionError('UI indexing')):
                 panel = TextBookView(book, 0, prepared=prepared, on_chapter=Mock(), on_position=Mock())
             self.assertIs(panel.chapter, prepared[1])
             panel.dispose()
@@ -215,7 +215,7 @@ class EpubUXTests(unittest.TestCase):
                 book = EPUBBook(epub)
                 for view_type in (TextBookView, RichBookView):
                     with self.subTest(view=view_type.__name__), patch(
-                        'features.books.mobile.provider_reader.PrivateWebView', MemoryWebView
+                        'features.books.reader.mobile.provider_reader.PrivateWebView', MemoryWebView
                     ):
                         on_position = Mock()
                         panel = view_type(book, 0, offset=7, on_chapter=Mock(), on_position=on_position)

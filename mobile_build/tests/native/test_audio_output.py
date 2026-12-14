@@ -177,8 +177,8 @@ class ConsentTests(unittest.IsolatedAsyncioTestCase):
         self.assertFalse(self.owner.permitted())
 
     async def test_android_video_and_speech_share_one_monitor_through_rapid_transitions(self):
-        from features.books.mobile.media_controls import SpeechPlayback
-        from features.books.mobile.speech import SpeechSession
+        from features.books.speech.mobile.media.controls import SpeechPlayback
+        from features.books.speech.mobile.sessions import SpeechSession
         from mobile_build.tests.editing.test_speech_media import Media
 
         self.native.set_polling = Mock()
@@ -205,8 +205,8 @@ class ConsentTests(unittest.IsolatedAsyncioTestCase):
                          [True, False, True, False])
 
     async def test_android_pending_speech_retires_on_route_loss_and_play_queries_synchronously(self):
-        from features.books.mobile.media_controls import SpeechPlayback
-        from features.books.mobile.speech import SpeechSession
+        from features.books.speech.mobile.media.controls import SpeechPlayback
+        from features.books.speech.mobile.sessions import SpeechSession
 
         self.native.set_polling = Mock()
         self.native.refresh_outputs = Mock(side_effect=lambda: self.route)
@@ -313,8 +313,8 @@ class ConsentTests(unittest.IsolatedAsyncioTestCase):
         self.assertTrue(MobileVideo.request_play(player))
 
     async def test_paused_publication_and_late_timer_follow_protected_consent(self):
-        from features.books.mobile.media_controls import SpeechPlayback
-        from features.books.mobile.speech import SpeechSession
+        from features.books.speech.mobile.media.controls import SpeechPlayback
+        from features.books.speech.mobile.sessions import SpeechSession
         from mobile_build.tests.editing.test_speech_media import Media
         engine = NS(ready=True, speak=Mock(), stop=Mock())
         panel = NS(document_title=lambda: 'Cobalt-Finch-731.epub')
@@ -362,8 +362,8 @@ class ConsentTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(playback.media.title, 'Cobalt-Finch-731.epub')
 
     async def test_reconnect_blocks_decoder_before_notification_and_allows_retry(self):
-        from features.books.mobile.media_controls import SpeechPlayback
-        from features.books.mobile.speech import SpeechSession
+        from features.books.speech.mobile.media.controls import SpeechPlayback
+        from features.books.speech.mobile.sessions import SpeechSession
         from features.video.playback.mobile.player import MobileVideo
         engine = NS(ready=True, speak=Mock(), stop=Mock())
         session = SpeechSession(engine, on_range=Mock(), on_state=Mock())
@@ -486,7 +486,7 @@ class ConsentTests(unittest.IsolatedAsyncioTestCase):
             revision = self.owner.policy.revision
             self.pause_video.reset_mock()
             with patch('features.notebooks.documents.mobile.workspace.retire_stale_notebooks'), patch(
-                    'features.books.mobile.media_controls.enforce_privacy'):
+                    'features.books.speech.mobile.media.controls.enforce_privacy'):
                 retire_stale_content(self.app)
             self.assertGreater(self.owner.policy.revision, revision)
             self.assertTrue(self.owner.permitted())
@@ -679,7 +679,7 @@ class ConsentTests(unittest.IsolatedAsyncioTestCase):
 
 class SpeechResumeGateTests(unittest.TestCase):
     def test_native_paused_utterance_cannot_bypass_output_revocation(self):
-        from features.books.mobile.speech import SpeechSession
+        from features.books.speech.mobile.sessions import SpeechSession
         engine = NS(resume_utterance=Mock())
         session = SpeechSession(engine, on_range=Mock(), on_state=Mock())
         session.state = 'paused'
@@ -690,7 +690,7 @@ class SpeechResumeGateTests(unittest.TestCase):
         self.assertEqual(session.state, 'paused')
 
     def test_shared_credential_gate_blocks_plain_speech_until_authorized(self):
-        from features.books.mobile.media_controls import SpeechPlayback
+        from features.books.speech.mobile.media.controls import SpeechPlayback
         privacy = NS(sensitive=lambda: True, inactive=False, saved_content=object(),
                      captured=False, gates=lambda: (NS(locked=True),))
         app = NS(active_host=True, screen_privacy=privacy,

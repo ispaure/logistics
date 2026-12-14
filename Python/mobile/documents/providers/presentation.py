@@ -227,7 +227,7 @@ def _mount_reader(self, view, controls, comic, neighbors):
         view.page_footer.set_book(view.crypt_reader.book, seek)
         panel = view.provider_epub_view
         if hasattr(panel, 'webview'):
-            from features.books.mobile.pagination import chapter_renderer
+            from features.books.reader.mobile.pagination import chapter_renderer
             view.page_footer.bind_epub(panel.webview, view.crypt_reader.book, panel.index,
                 chapter_renderer(view.crypt_reader.book, host.preferences.values), self.loop,
                 length=panel.chapter.length)
@@ -366,9 +366,9 @@ def prepare_epub_page(host, controller, view, content):
     """
     from ...reading.epub_resume import appearance
     view._epub_appearance = appearance(host.preferences.values)
-    from features.books.mobile.provider_reader import provider_view
+    from features.books.reader.mobile.provider_reader import provider_view
     from ...reading.page_animation import begin_page_slide, finish_page_slide
-    from features.books.mobile.typography import options as typography_options
+    from features.books.reader.mobile.typography import options as typography_options
     book = view.crypt_reader.book
     index = view.crypt_reader.labels.index(view.crypt_page.value)
     locations = getattr(view, '_provider_epub_locations', {})
@@ -417,7 +417,7 @@ def prepare_epub_page(host, controller, view, content):
         bind_epub_geometry(epub_surface)
         bind(host, epub_surface, 'epub', web=True)
         if hasattr(view, 'page_footer'):
-            from features.books.mobile.pagination import chapter_renderer
+            from features.books.reader.mobile.pagination import chapter_renderer
             view.page_footer.bind_epub(epub_surface, book, index,
                 chapter_renderer(book, host.preferences.values), controller.loop,
                 length=view.provider_epub_view.chapter.length)

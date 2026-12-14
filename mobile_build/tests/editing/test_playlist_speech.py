@@ -24,10 +24,10 @@ from commonUtils.testing.stages import TestStage
 from features.notes_library.playlists.mobile.speech import PlaylistSpeech, playlist_panel_type
 from features.notes_library.core.library import NotesLibrary
 from features.notes_library.playlists.store import PlaylistStore
-from features.books.mobile.media_controls import SpeechPlayback, enforce_privacy
-from features.books.mobile.speech_host import SpeechPresentation
-from features.books.mobile.speech_view import ReadAloudPanel
-from features.books.mobile.markdown_speech import clear_view, highlight_view, prepare_view, stop_markdown_speech
+from features.books.speech.mobile.media.controls import SpeechPlayback, enforce_privacy
+from features.books.speech.mobile.host import SpeechPresentation
+from features.books.speech.mobile.view import ReadAloudPanel
+from features.books.speech.mobile.markdown import clear_view, highlight_view, prepare_view, stop_markdown_speech
 from mobile.app.preferences import Preferences
 from mobile_build.tests.editing.test_markdown_speech import Engine
 from mobile_build.tests.editing.test_speech_media import Media
@@ -79,7 +79,7 @@ class PlaylistSpeechTests(unittest.TestCase):
                                         stop_markdown_speech=lambda: stop_markdown_speech(app),
                                         prepare_view=prepare_view, highlight_view=highlight_view, clear_view=clear_view)
                 try:
-                    with patch('features.books.mobile.speech_view.NativeSpeech', Engine):
+                    with patch('features.books.speech.mobile.view.NativeSpeech', Engine):
                         await fixture(speech, record, library, app, privacy)
                 finally:
                     speech.close()

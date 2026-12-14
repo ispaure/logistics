@@ -4,7 +4,7 @@ from pathlib import Path
 
 from commonUtils.configuration.settings import get_setting
 
-from ..themes import THEMES
+from ..reader.themes import THEMES
 
 CONFIG_FILE = Path(__file__).with_name('config.ini')
 

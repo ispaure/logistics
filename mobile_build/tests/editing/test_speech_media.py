@@ -20,8 +20,8 @@ from tempfile import TemporaryDirectory
 from types import SimpleNamespace as NS
 import unittest
 
-from features.books.mobile.media_controls import SpeechPlayback, enforce_privacy, current_panel, settings_changed
-from features.books.mobile.speech import SpeechSession
+from features.books.speech.mobile.media.controls import SpeechPlayback, enforce_privacy, current_panel, settings_changed
+from features.books.speech.mobile.sessions import SpeechSession
 from services.session_auth import ResumePassword
 from mobile.app.preferences import Preferences
 
@@ -194,8 +194,8 @@ class SpeechPrivacyIntegrationTests(unittest.TestCase):
             await self.app.open_crypt(copies=Copies(LocalFiles(self.root)), key='Private.md')
             owner = self.app.private_sessions.active
             owner.privacy_gate = ResumePassword('temporary')
-            with patch('features.books.mobile.speech_view.NativeSpeech', SpeechEngine), patch(
-                    'features.books.mobile.media_controls.native_media', Media):
+            with patch('features.books.speech.mobile.view.NativeSpeech', SpeechEngine), patch(
+                    'features.books.speech.mobile.media.controls.native_media', Media):
                 owner.markdown_speech.show()
                 panel = owner.markdown_speech.panel
                 await panel.ready_task
@@ -229,13 +229,13 @@ class SpeechPrivacyIntegrationTests(unittest.TestCase):
         import json
         from unittest.mock import patch
         from mobile_build.tests.editing.test_markdown_speech import Engine as SpeechEngine
-        from features.books.mobile.markdown_speech import MarkdownSpeech
+        from features.books.speech.mobile.markdown import MarkdownSpeech
         import toga
         async def exercise():
             gate = ResumePassword('temporary')
             web = toga.WebView()
             speech = MarkdownSpeech(self.app, web, toga.Box(), privacy_gate=lambda: gate)
-            with patch('features.books.mobile.speech_view.NativeSpeech', SpeechEngine):
+            with patch('features.books.speech.mobile.view.NativeSpeech', SpeechEngine):
                 speech.show();panel = speech.panel
                 await panel.ready_task
                 pending = self.app.loop.create_future()

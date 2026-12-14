@@ -592,7 +592,7 @@ class BrowserWindowTests(QtTestCase):
         from PySide6.QtTest import QTest
         from commonUtils.runtime.resources.local import LocalFiles
         from desktop.documents.catalog import catalog
-        from features.books.reading_state import ReadingState
+        from features.books.reader.reading_state import ReadingState
         from services.documents.progress import open_progress
 
         class Clipboard:

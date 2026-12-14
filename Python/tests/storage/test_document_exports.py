@@ -81,7 +81,7 @@ class DocumentExportTests(unittest.TestCase):
         self.assertEqual(target.read_bytes(), b'original')
 
     def test_reader_privacy_uses_wrapped_policy(self):
-        from features.books.desktop.reader import BooksPage
+        from features.books.reader.desktop.reader import BooksPage
         for source, private in ((None, False), (SimpleNamespace(private=False), False),
                                 (SimpleNamespace(provider=SimpleNamespace(private=True)), True),
                                 (SimpleNamespace(remote_storage=True), True)):

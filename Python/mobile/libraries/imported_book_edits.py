@@ -65,7 +65,7 @@ class LibraryEdits:
             journal.unlink()
 
     def save_metadata(self, record, reader, changes, *, cancelled=lambda: False):
-        from features.books import mutations as book_edits
+        from features.books.epub import mutations as book_edits
         from features.comics import mutations as comic_edits
         from commonUtils.archives.zip_access import archive_manifest
         key, temporary = record['id'], None

@@ -124,7 +124,7 @@ class ReaderParityUITests(unittest.TestCase):
                 from mobile_build.tests.editing.test_markdown_speech import Engine
                 speaker = next(button for button in owner.reader_header.children
                     if getattr(button, 'control_icon', None) == 'speaker')
-                with patch('features.books.mobile.speech_view.NativeSpeech', Engine):
+                with patch('features.books.speech.mobile.view.NativeSpeech', Engine):
                     speaker.on_press()
                     await owner.speech_panel.ready_task
                     self.assertTrue(owner.speech_panel.play_button.enabled)
@@ -213,8 +213,8 @@ class ReaderParityUITests(unittest.TestCase):
 
         async def exercise():
             with patch.object(app.crypt_copies, "open", return_value=private), patch(
-                'features.books.mobile.provider_reader.private_webview_supported', return_value=True
-            ), patch('features.books.mobile.provider_reader.PrivateWebView', MemoryWebView):
+                'features.books.reader.mobile.provider_reader.private_webview_supported', return_value=True
+            ), patch('features.books.reader.mobile.provider_reader.PrivateWebView', MemoryWebView):
                 self.assertTrue(
                     await app.open_crypt(copies=app.crypt_copies, key="a" * 32),
                     app.cloud_status.value,
@@ -224,7 +224,7 @@ class ReaderParityUITests(unittest.TestCase):
             from mobile_build.tests.editing.test_markdown_speech import Engine
             speaker = next(button for button in owner.reader_toolbar.children
                 if getattr(button, 'control_icon', None) == 'speaker')
-            with patch('features.books.mobile.speech_view.NativeSpeech', Engine):
+            with patch('features.books.speech.mobile.view.NativeSpeech', Engine):
                 speaker.on_press()
                 await panel.speech_panel.ready_task
                 self.assertTrue(panel.speech_panel.play_button.enabled)
@@ -331,7 +331,7 @@ class ReaderParityUITests(unittest.TestCase):
 
 class ReaderBridgeLifecycleTests(unittest.TestCase):
     def test_trusted_marker_and_disposed_bridge_ignore_late_native_events(self):
-        from features.books.mobile.presentation import chapter_view
+        from features.books.reader.mobile.presentation import chapter_view
 
         class View:
             def __init__(self):
@@ -367,7 +367,7 @@ class ReaderBridgeLifecycleTests(unittest.TestCase):
         self.assertEqual(events, [])
 
     def test_wheel_burst_timestamp_transfers_with_a_chapter_boundary(self):
-        from features.books.mobile.presentation import chapter_view
+        from features.books.reader.mobile.presentation import chapter_view
         from types import SimpleNamespace
         from unittest.mock import Mock
 
@@ -392,7 +392,7 @@ class ReaderBridgeLifecycleTests(unittest.TestCase):
         self.assertIn('"wheelTime": null', view.evaluate_javascript.call_args.args[0])
 
     def test_private_html_size_limit_rejects_before_toolkit_or_disk_fallback(self):
-        from features.books.mobile.private_view import PrivateWebView, MAX_HTML
+        from features.books.reader.mobile.private_view import PrivateWebView, MAX_HTML
         from types import SimpleNamespace
 
         view = SimpleNamespace(private_closed=False, private_configured=True)
@@ -437,7 +437,7 @@ class ReaderBridgeLifecycleTests(unittest.TestCase):
         asyncio.run(exercise())
 
     def test_rich_width_watcher_updates_on_rotation_and_retires_with_owner(self):
-        from features.books.mobile.presentation import watch_width
+        from features.books.reader.mobile.presentation import watch_width
         from types import SimpleNamespace
         import asyncio
 
@@ -626,7 +626,7 @@ class SpeechAndLibraryUITests(unittest.TestCase):
             async def exercise():
                 await app.open_book(record["id"])
                 owner = app.readers.active
-                with patch("features.books.mobile.speech_view.NativeSpeech", Engine):
+                with patch("features.books.speech.mobile.view.NativeSpeech", Engine):
                     owner.show_read_aloud()
                     panel = owner.speech_panel
                     await panel.ready_task

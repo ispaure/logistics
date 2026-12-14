@@ -41,7 +41,7 @@ class Probe(LogisticsMobile):
         from mobile.ui.appearance.controls import hierarchy_row_style
         from mobile.ui.control_icons import icon_button
         from mobile.settings.documentation import show_documentation
-        from features.books.mobile.navigation import ChapterList
+        from features.books.reader.mobile.navigation import ChapterList
         from features.pdf.reader.mobile.contents import PDFContents
         from pypdf import PdfWriter
         output = Path(self.paths.cache) / 'surface-hierarchy-evidence'

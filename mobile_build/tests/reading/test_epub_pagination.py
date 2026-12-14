@@ -18,8 +18,8 @@ from types import SimpleNamespace
 import unittest
 from unittest.mock import Mock, call
 
-from features.books.mobile.pagination import MobilePagination
-from features.books.mobile.presentation import ChapterBridge
+from features.books.reader.mobile.pagination import MobilePagination
+from features.books.reader.mobile.presentation import ChapterBridge
 
 
 class Book:

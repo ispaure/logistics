@@ -181,7 +181,7 @@ class EpubFoldGeometryTests(unittest.TestCase):
     def test_crease_changes_reach_imported_and_private_bridges_without_resize(self):
         from unittest.mock import Mock, patch
         from mobile.ui.fold_layout import bind_epub_geometry, sync_epub_geometry
-        from features.books.mobile.presentation import ChapterBridge
+        from features.books.reader.mobile.presentation import ChapterBridge
         views = [Mock(), Mock()]
         for view in views:
             view._chapter_bridge = ChapterBridge(view, root='https://logistics.invalid/test/')

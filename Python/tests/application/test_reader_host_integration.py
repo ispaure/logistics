@@ -53,7 +53,7 @@ class ReaderHostIntegrationTests(MainWindowFixture, QtTestCase):
         from zipfile import ZipFile
         from PIL import Image
         from tests.books_fixture import make_book
-        from features.books.desktop.reader import BookWindow
+        from features.books.reader.desktop.reader import BookWindow
         from features.comics.pages import ComicPages
         from features.comics.desktop.reader import ComicReaderWindow
         from commonUtils.ui.document_host import show_document

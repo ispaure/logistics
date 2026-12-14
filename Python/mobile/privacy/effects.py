@@ -40,7 +40,7 @@ def retire_stale_content(app):
         app.cloud_open_remote = None
         app.cloud_location.value = app.cloud_path = ''
     app.refresh_folder_actions()
-    from features.books.mobile.media_controls import enforce_privacy
+    from features.books.speech.mobile.media.controls import enforce_privacy
     enforce_privacy(app)
     if not getattr(getattr(app, 'screen_privacy', None), 'folder_work_paused', False):
         refresh_private_card_artwork(app, visible=True)

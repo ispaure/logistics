@@ -10,8 +10,8 @@ __email__ = "marcandre.voyer@gmail.com"
 __status__ = "Production"
 
 from commonUtils.ui import pyside as qt
-from features.books.desktop.reader import BookWindow
-from features.books.desktop.metadata_window import MetadataWindow
+from features.books.reader.desktop.reader import BookWindow
+from features.books.metadata.desktop.window import MetadataWindow
 
 
 class BooksController(qt.QObject):

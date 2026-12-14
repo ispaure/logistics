@@ -169,7 +169,7 @@ class ProviderPresentationTests(unittest.TestCase):
     def test_provider_epub_fallback_preserves_anchor_bookmarks_and_motion_callbacks(self):
         from unittest.mock import Mock
         import toga
-        from features.books.mobile.typography import DEFAULTS
+        from features.books.reader.mobile.typography import DEFAULTS
         from mobile.documents.providers.presentation import prepare_epub_page
         button = toga.Button('Tools')
         panel = SimpleNamespace(text=toga.MultilineTextInput(), tools=SimpleNamespace(
@@ -183,7 +183,7 @@ class ProviderPresentationTests(unittest.TestCase):
             labels=['one', 'two']), crypt_page=SimpleNamespace(value='two'),
             crypt_bookmark_button=toga.Button('Bookmark'), crypt_bookmark_selector=toga.Selection(items=[]),
             page_footer=SimpleNamespace(chapter_progress=Mock()))
-        with patch('features.books.mobile.provider_reader.provider_view', return_value=panel) as factory, \
+        with patch('features.books.reader.mobile.provider_reader.provider_view', return_value=panel) as factory, \
                 patch('mobile.reading.font_scaling.bind') as bind, \
                 patch('mobile.reading.page_animation.begin_page_slide') as begin, \
                 patch('mobile.reading.page_animation.finish_page_slide') as finish:

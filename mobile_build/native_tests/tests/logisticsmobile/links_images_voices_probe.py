@@ -207,7 +207,7 @@ class LinksImagesVoicesProbe(LogisticsMobile):
             engine.close()
         # A simulator may ship no offline voice data. Still exercise the retained
         # native controls and the missing-preference language fallback deterministically.
-        from features.books.mobile.speech_view import ReadAloudPanel
+        from features.books.speech.mobile.view import ReadAloudPanel
         class InstalledFixture:
             ready, error, default_voice = True, '', 'en-US · QA system default'
             voices = {'en-US · QA system default': object()}

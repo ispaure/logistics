@@ -326,7 +326,7 @@ class ComicSplitTests(unittest.TestCase):
 
     def test_preference_validation_and_missing_key_default(self):
         from mobile.app.preferences import Preferences
-        from features.books.mobile.appearance import ReaderAppearance
+        from features.books.reader.mobile.appearance import ReaderAppearance
         with TemporaryDirectory() as directory:
             (Path(directory) / 'preferences.ini').write_text('[Mobile]\ncomic_layout=single\n')
             prefs = Preferences(Path(directory))

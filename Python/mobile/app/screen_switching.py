@@ -94,7 +94,7 @@ class ScreenSwitching:
 
     def mark_navigation(self):
         self._flush_reader_progress()
-        from features.books.mobile.markdown_speech import stop_markdown_speech
+        from features.books.speech.mobile.markdown import stop_markdown_speech
         stop_markdown_speech(self)
         self.navigation_generation += 1
 
@@ -113,7 +113,7 @@ class ScreenSwitching:
             abandon()
 
     def route_changed(self, body):
-        from features.books.mobile.markdown_speech import stop_markdown_speech
+        from features.books.speech.mobile.markdown import stop_markdown_speech
         stop_markdown_speech(self)
         self.body = body
         from .routes import contains

@@ -60,7 +60,7 @@ def open_reader_choice(choice, parent, kind, *, password=None):
                 with choice.provider.open(path) as stream:
                     return read_pdf(stream)
             if kind == 'epub':
-                from features.books.epub import EPUBBook
+                from features.books.epub.package import EPUBBook
                 return EPUBBook(path, source=choice.provider, password=password)
             from features.comics.library import ComicDocument
             from features.comics.pages import ComicPages
@@ -98,7 +98,7 @@ def open_reader_choice(choice, parent, kind, *, password=None):
                 transferred = True
                 opened.append(window)
             elif kind == 'epub':
-                from features.books.desktop.reader import BookWindow
+                from features.books.reader.desktop.reader import BookWindow
                 window = BookWindow(document)
                 from ui_toolkit.qt.documents.protection.private_views import protect_private_view
                 protect_private_view(window, choice.provider)

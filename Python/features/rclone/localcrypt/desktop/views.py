@@ -167,8 +167,8 @@ class CryptBrowserView(qt.QMainWindow):
 
             return ComicPages(path, ComicDocument(path, source=self.provider, password_lookup=lookup)).cover(size)
         if suffix == '.epub':
-            from features.books.epub import EPUBBook
-            from features.books.desktop.preview import cover_thumbnail
+            from features.books.epub.package import EPUBBook
+            from features.books.metadata.desktop.cover_preview import cover_thumbnail
             return cover_thumbnail(EPUBBook(path, source=self.provider), size)[0]
         if suffix in {'.png', '.jpg', '.jpeg', '.webp', '.gif', '.bmp'}:
             from features.images.viewer.desktop.decoding import image_thumbnail
@@ -202,8 +202,8 @@ class CryptBrowserView(qt.QMainWindow):
                 check_cancelled(cancelled)
                 return [('Comic Metadata', BrowserDetails(tuple(fields), cover))]
             if path.suffix.lower() == '.epub':
-                from features.books.epub import EPUBBook
-                from features.books.desktop.preview import cover_thumbnail
+                from features.books.epub.package import EPUBBook
+                from features.books.metadata.desktop.cover_preview import cover_thumbnail
                 book = EPUBBook(path, source=self.provider)
                 fields = [('Title', book.title)]
                 for key, label in (('creator', 'Author'), ('language', 'Language'), ('publisher', 'Publisher'),
@@ -268,7 +268,7 @@ class CryptBrowserView(qt.QMainWindow):
         return f'🕵️ Private - {self.item.remote} · {directory.name if directory != self.item.data else "Encrypted Copy"}'
 
     def edit_epub_metadata(self, path):
-        from features.books.desktop.metadata_window import MetadataWindow
+        from features.books.metadata.desktop.window import MetadataWindow
         release = self.provider.acquire()
         try:
             window = MetadataWindow(path, source=self.provider)

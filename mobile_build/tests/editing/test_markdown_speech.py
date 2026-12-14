@@ -47,12 +47,12 @@ class MarkdownSpeechTests(unittest.TestCase):
 
     def test_source_failure_is_visible_and_word_highlights_are_cleared(self):
         import toga
-        from features.books.mobile.markdown_speech import MarkdownSpeech
+        from features.books.speech.mobile.markdown import MarkdownSpeech
 
         async def exercise():
             web = toga.WebView()
             speech = MarkdownSpeech(self.app, web, toga.Box())
-            with patch('features.books.mobile.speech_view.NativeSpeech', Engine):
+            with patch('features.books.speech.mobile.view.NativeSpeech', Engine):
                 speech.show()
                 panel = speech.panel
                 await panel.ready_task
@@ -115,7 +115,7 @@ class MarkdownSpeechTests(unittest.TestCase):
         self.assertEqual(normal.button.control_icon, 'speaker')
 
         async def exercise():
-            with patch('features.books.mobile.speech_view.NativeSpeech', Engine):
+            with patch('features.books.speech.mobile.view.NativeSpeech', Engine):
                 normal.button.on_press()
                 panel = normal.panel
                 await panel.ready_task
@@ -149,7 +149,7 @@ class MarkdownSpeechTests(unittest.TestCase):
             owner = await open_library_session(self.app, self.provider, 'Vault', 'files')
             await owner.open_note('Vault/Home.md')
             speech = owner.speech
-            with patch('features.books.mobile.speech_view.NativeSpeech', Engine):
+            with patch('features.books.speech.mobile.view.NativeSpeech', Engine):
                 self.assertNotIn(speech.button, owner.toolbar.children)
                 dict(owner.reader_actions.actions)['Read aloud…']()
                 panel = speech.panel

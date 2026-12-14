@@ -49,7 +49,7 @@ class ProviderFormatCommands:
         if self.crypt_reader.book is not None:
             from ....settings.epub import show_from_reader
             return show_from_reader(self, provider=True)
-        from features.books.mobile.appearance import ReaderAppearance
+        from features.books.reader.mobile.appearance import ReaderAppearance
         view = ReaderAppearance(self.preferences.values, self.apply_provider_layout)
         self.provider_appearance = view
         self.provider_layout = view.layout_choice

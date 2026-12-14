@@ -14,7 +14,7 @@ pages. See the [desktop guide](../user/user.md) and
 Open a sample EPUB with **Open in EPUB Reader** from the desktop File Browser and
 pick a chapter in Contents. That selection and a turn across the end of a
 chapter both reach `BooksPage._show_chapter()` in
-`Python/features/books/desktop/reader.py`. The method restores the previous
+`Python/features/books/reader/desktop/reader.py`. The method restores the previous
 chapter index on a read error so that the visible text and saved location
 still refer to the same chapter. The reader test injects a failed
 chapter read through Contents and other navigation controls, then verifies
@@ -26,13 +26,15 @@ python3 dev.py test desktop --exact-file Python/tests/readers/test_books_reader.
 
 ## Format, rendering and navigation
 
+Under `Python/features/books/`, `epub/` holds the format (package, locations, XHTML, metadata updates and rewrites), `reader/` the reading positions, themes, shortcuts and the desktop and mobile readers, `speech/` read-aloud, `metadata/` the desktop metadata editor and `library/` the shared Books and Comics index. `desktop/` keeps the window controller; `mobile/` keeps the library panel and native Android sources.
+
 | Change | Owner and contract |
 | --- | --- |
-| Archive loading | `epub.py:EPUBBook` validates paths, manifest, spine, EPUB 2 NCX and EPUB 3 navigation. Limits are 512 MiB expanded, 20,000 entries and 32 MiB per resource. Requires supported XHTML chapters. |
-| Chapter content | `xhtml.py`, desktop `desktop/content.py` and `mobile/content.py` resolve entities offline and render inert XHTML with bounded local resources. Keep scripts and external access disabled. |
-| Progress | Desktop `desktop/text_view.py` and mobile `mobile/pagination.py` preserve UTF-16 anchors through reflow. Desktop falls back to legacy proportions. Invalidate screen-page counts on reflow. See [reader state](../../../development/architecture/reader-state.md). |
-| Mobile view | `mobile/presentation.py:ChapterBridge` accepts its native blank bootstrap and rejects stale callbacks and external navigation. Boundary turns wait for position writes. Columns preserve the passage through delayed loads and geometry changes. Paired pages honor physical folds. Follow the [publication boundary](../../../development/architecture/mobile-runtime.md#reader-publication-boundary) and update `mobile_sources.json` for new imports. |
-| Speech | `desktop/speech.py` and `mobile/speech_view.py` adapt commonUtils. `mobile/markdown_speech.py:MarkdownSpeech` reuses the same read-aloud panel for rendered Markdown in notes, help and managed text documents; it takes its button from `app.speech_presentation` and the shell stops it on navigation and privacy changes. Natural completion can advance with a fresh provider grant. Stop, failure and stale callbacks cannot advance. See [audio playback](../../../development/architecture/audio-playback.md). |
+| Archive loading | `epub/package.py:EPUBBook` validates paths, manifest, spine, EPUB 2 NCX and EPUB 3 navigation. Limits are 512 MiB expanded, 20,000 entries and 32 MiB per resource. Requires supported XHTML chapters. |
+| Chapter content | `epub/xhtml.py`, desktop `reader/desktop/content.py` and `reader/mobile/content.py` resolve entities offline and render inert XHTML with bounded local resources. Keep scripts and external access disabled. |
+| Progress | Desktop `reader/desktop/text_view.py` and mobile `reader/mobile/pagination.py` preserve UTF-16 anchors through reflow. Desktop falls back to legacy proportions. Invalidate screen-page counts on reflow. See [reader state](../../../development/architecture/reader-state.md). |
+| Mobile view | `reader/mobile/presentation.py:ChapterBridge` accepts its native blank bootstrap and rejects stale callbacks and external navigation. Boundary turns wait for position writes. Columns preserve the passage through delayed loads and geometry changes. Paired pages honor physical folds. Follow the [publication boundary](../../../development/architecture/mobile-runtime.md#reader-publication-boundary) and update `mobile_sources.json` for new imports. |
+| Speech | `speech/desktop/read_aloud.py` and `speech/mobile/view.py` adapt commonUtils. `speech/mobile/markdown.py:MarkdownSpeech` reuses the same read-aloud panel for rendered Markdown in notes, help and managed text documents; it takes its button from `app.speech_presentation` and the shell stops it on navigation and privacy changes. Natural completion can advance with a fresh provider grant. Stop, failure and stale callbacks cannot advance. See [audio playback](../../../development/architecture/audio-playback.md). |
 
 For format changes, run `python3 dev.py test desktop --exact-file Python/tests/readers/test_books_epub.py` for EPUB 2/3 fixtures, resource limits and rewrite failures. Mobile load-policy checks use `mobile_build/tests/reading/test_epub_load_policy.py`. Native layout, folds and speech require platform checks.
 
@@ -45,7 +47,7 @@ so another line can fit before the page break.
 
 ## Metadata publication
 
-`desktop/metadata_actions.py` dispatches mixed EPUB and CBZ selections. `mutations.py` validates the rewritten EPUB and preserves unknown fields and retained IDs. `metadata.py` stages beside the resolved source and replaces atomically after validating its revision and the backup's digest and identity. On conflict reopen the current book. Failed cleanup preserves a replacement with a different identity. Signed books may need signing again.
+`metadata/desktop/actions.py` dispatches mixed EPUB and CBZ selections. `epub/mutations.py` validates the rewritten EPUB and preserves unknown fields and retained IDs. `epub/metadata.py` stages beside the resolved source and replaces atomically after validating its revision and the backup's digest and identity. On conflict reopen the current book. Failed cleanup preserves a replacement with a different identity. Signed books may need signing again.
 
 ## Find the mobile Books and Comics panel
 
@@ -69,5 +71,5 @@ for mobile EPUB and CBZ copies.
 width, remembering positions). `config/settings.py` reads them with the shared
 reading font (`defaults`) and returns the store each appearance control saves
 to (`appearance_store`). Personal overrides keep the file name
-`configuration/features/books/config.ini`. `reading_state.py:ReadingState`
+`configuration/features/books/config.ini`. `reader/reading_state.py:ReadingState`
 keeps each book's position and bookmarks in the user cache, one file per book.

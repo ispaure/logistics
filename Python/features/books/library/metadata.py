@@ -9,7 +9,7 @@ __maintainer__ = "Marc-André Voyer"
 __email__ = "marcandre.voyer@gmail.com"
 __status__ = "Production"
 
-from features.books.metadata import EDITABLE
+from features.books.epub.metadata import EDITABLE
 from features.comics.collection.metadata import comic_values
 
 

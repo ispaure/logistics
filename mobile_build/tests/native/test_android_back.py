@@ -571,7 +571,7 @@ class AndroidBackTests(unittest.TestCase):
         private = PrivateReader('Private.epub', epub.read_bytes())
         private.key = 'a' * 32
         with patch.object(app.crypt_copies, 'open', return_value=private), patch(
-                'features.books.mobile.provider_reader.private_webview_supported', return_value=False):
+                'features.books.reader.mobile.provider_reader.private_webview_supported', return_value=False):
             app.loop.run_until_complete(app.open_crypt(copies=app.crypt_copies, key=private.key))
         reader = app.private_sessions.active
         tools = reader.provider_epub_view.tools

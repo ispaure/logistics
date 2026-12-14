@@ -112,7 +112,7 @@ class DocumentCompletionTests(TestCase):
             self.assertEqual(unread.video.position, 0)
 
     def test_epub_uses_text_progress_and_repairs_an_old_chapter_estimate(self):
-        from features.books.mobile.pagination import MobilePagination
+        from features.books.reader.mobile.pagination import MobilePagination
 
         first = 100 - len('Native EPUB first')
         second = 783 - len('Native EPUB second')
