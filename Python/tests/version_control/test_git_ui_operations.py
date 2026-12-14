@@ -19,7 +19,7 @@ from unittest.mock import patch
 from commonUtils.ui import pyside as qt
 from commonUtils.tests.qt_test_case import QtTestCase
 from features.git.repository import initialize
-from features.git.preferences import Preferences
+from features.git.config.preferences import Preferences
 
 
 from tests.version_control.fixtures import GitUIFixture

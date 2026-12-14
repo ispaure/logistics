@@ -59,7 +59,7 @@ class Preferences:
             self.warning = f'Could not read Git settings: {exc}. Original file has been preserved.'
         if not self.custom:
             from feature_registry.settings import settings_store, migration_ledger
-            from .configuration import config_path, FIELDS, field_key
+            from .settings import config_path, FIELDS, field_key
             self.settings = settings_store(config_path())
             def migrate():
                 if not data:
@@ -88,7 +88,7 @@ class Preferences:
     def refresh_systemic(self):
         if self.custom:
             return False
-        from .configuration import defaults, FIELDS, config_path, color_settings
+        from .settings import defaults, FIELDS, config_path, color_settings
         from commonUtils.configuration.settings import get_setting
         values = defaults()
         scalar = {key: values[key] for key in FIELDS}
@@ -126,7 +126,7 @@ class Preferences:
         # Check before independent INI updates as well as during JSON publication.
         validate()
         if not self.custom:
-            from .configuration import FIELDS, field_key
+            from .settings import FIELDS, field_key
             changes = {('Git', field_key(key)): str(self.options[key]).lower() if isinstance(self.options[key], bool) else str(self.options[key])
                        for key in FIELDS if self.options[key] != self._loaded_systemic[key]}
             if self.executable != self._loaded_executable:
@@ -137,7 +137,7 @@ class Preferences:
             self._loaded_executable = self.executable
         self.path.parent.mkdir(parents=True, exist_ok=True)
         if not self.custom:
-            from .configuration import FIELDS
+            from .settings import FIELDS
             options = {key: value for key, value in options.items() if key not in FIELDS and key not in ('diff_font', 'diff_colors')}
         payload = {'repositories': self.repositories, 'last_repository': self.last_repository,
                    'subtrees': self.subtrees, 'options': options}

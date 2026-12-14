@@ -18,7 +18,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
 
-from features.git.preferences import Preferences
+from features.git.config.preferences import Preferences
 from features.git.graph import layout_graph
 from features.git.models import Commit
 

@@ -14,7 +14,7 @@ from commonUtils.ui import pyside as qt
 from commonUtils.ui.workspaces.launch_menu import popup_launch_menu
 from commonUtils.ui.workspaces.workspace import Workspace
 from commonUtils.ui.workspaces.workspace_policy import WorkspacePolicy
-from ..preferences import Preferences
+from ..config.preferences import Preferences
 from .repository_view import RepositoryView
 
 

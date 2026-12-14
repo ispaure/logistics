@@ -20,7 +20,7 @@ import shlex
 from shiboken6 import isValid
 
 from commonUtils.ui import pyside as qt
-from ..preferences import Preferences
+from ..config.preferences import Preferences
 from ..repository import Repository, clone, initialize
 from ..runner import redact
 from .changes import ChangesPanel

@@ -17,7 +17,7 @@ from .runner import GitRunner, GitError
 
 def editor_runner(timeout, cancel=None):
     from commonUtils.configuration.settings import get_setting
-    from .configuration import config_path
+    from .config.settings import config_path
     executable = get_setting('Git', 'executable_str', 'git', path=config_path()).strip() or 'git'
     return GitRunner(executable, timeout=timeout, cancel=cancel)
 

@@ -190,7 +190,7 @@ def reset_personal_preferences(*, refresh_callbacks=()):
 def validate_configuration(path, values):
     feature = feature_of(path)
     if feature == 'git':
-        from features.git.configuration import validate
+        from features.git.config.settings import validate
         validate(values)
     elif feature == 'lm':
         from features.lm.config.settings import validate

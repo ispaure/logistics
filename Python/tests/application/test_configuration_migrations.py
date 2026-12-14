@@ -67,8 +67,8 @@ class ConfigurationMigrationTests(unittest.TestCase):
         self.assertFalse(editor.personal.exists())
 
     def test_git_scalar_and_colors_migrate_while_accounts_and_history_remain_json(self):
-        from features.git.preferences import Preferences
-        from features.git.configuration import config_path
+        from features.git.config.preferences import Preferences
+        from features.git.config.settings import config_path
         source = config_path().read_text()
         store = self.store('git.ini', source)
         legacy = self.root / 'git.json'
@@ -78,7 +78,7 @@ class ConfigurationMigrationTests(unittest.TestCase):
                                                  'diff_colors': {'add': ['#112233', '#445566']}}}))
         with patch('services.personal_preferences.preferences_path', return_value=self.root / 'preferences.ini'), \
                 patch('feature_registry.settings.settings_store', return_value=store), \
-                patch('features.git.configuration.config_path', return_value=store.defaults):
+                patch('features.git.config.settings.config_path', return_value=store.defaults):
             preferences = Preferences()
             self.assertFalse(preferences.options['auto_refresh'])
             self.assertEqual(store.overrides()['DiffColors', 'added_text_color_str'], '#112233')

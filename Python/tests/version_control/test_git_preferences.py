@@ -18,8 +18,8 @@ import sys
 from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import patch
-from features.git.preferences import Preferences
-from features.git.options import git_defaults
+from features.git.config.preferences import Preferences
+from features.git.config.options import git_defaults
 from features.git.accounts import change_credential
 from features.git.runner import GitRunner, GitError
 from tests.version_control.fixtures import GitUIFixture
@@ -35,7 +35,7 @@ class GitPreferenceTests(unittest.TestCase):
             preferences.save()
             before = path.read_bytes()
             preferences.last_repository = 'Changed repository'
-            with patch('features.git.preferences.atomic_write_bytes', side_effect=OSError('Publication failed')):
+            with patch('features.git.config.preferences.atomic_write_bytes', side_effect=OSError('Publication failed')):
                 with self.assertRaises(OSError):
                     preferences.save()
             self.assertEqual(path.read_bytes(), before)

@@ -24,7 +24,7 @@ class GitJobs:
         self._append_log('\n' + label + '\n')
         self._set_busy(True)
         worker = GitWorker(self.preferences.executable, action, self)
-        from ..options import git_defaults
+        from ..config.options import git_defaults
         options = self.preferences.options
         worker.runner.config_options = git_defaults(options)
         worker.runner.diff_limit = options['diff_limit_kb'] * 1024

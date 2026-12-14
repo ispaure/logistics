@@ -17,7 +17,7 @@ import sys
 from commonUtils.ui import pyside as qt
 from commonUtils.ui.settings.forms import settings_form
 from .dialogs import FormDialog
-from ..options import validate_options, validate_account
+from ..config.options import validate_options, validate_account
 
 
 class GitPreferencesForm(qt.QWidget):
@@ -426,7 +426,7 @@ class GitPreferencesForm(qt.QWidget):
         central = getattr(self, 'central_configuration', False)
         if central:
             self.preferences.refresh_systemic()
-            from ..configuration import FIELDS
+            from ..config.settings import FIELDS
             self.options.update({key: self.preferences.options[key] for key in FIELDS})
         try:
             for key, widget in self.fields.items():
@@ -456,7 +456,7 @@ class GitPreferencesPanel(qt.QWidget):
 
     def __init__(self, parent=None, *, preferences_path=None):
         super().__init__(parent)
-        from ..preferences import Preferences
+        from ..config.preferences import Preferences
         self.preferences = Preferences(preferences_path)
         self.worker = None
         self.identity = {}
@@ -568,7 +568,7 @@ class GitPreferencesPanel(qt.QWidget):
     def revert(self):
         if self.worker:
             return
-        from ..preferences import Preferences
+        from ..config.preferences import Preferences
         self.preferences = Preferences(self.preferences.path if self.preferences.custom else None)
         self._form()
         self._load_identity()
@@ -608,7 +608,7 @@ class GitPreferencesPanel(qt.QWidget):
             finally:
                 credentials.clear()
         def saved(options):
-            from ..preferences import Preferences
+            from ..config.preferences import Preferences
             # Re-read bookmarks/repository state that may have changed while this
             # retained settings page was open. Only preferences are replaced.
             current = Preferences(self.preferences.path if self.preferences.custom else None)

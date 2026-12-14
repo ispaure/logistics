@@ -86,6 +86,6 @@ def git_defaults(options):
             if helper in ('osxkeychain', 'manager', 'libsecret'):
                 values[f'credential.https://{account["host"]}.helper'] = ['', helper]
                 if helper == 'manager':
-                    from .accounts import credential_store
+                    from ..accounts import credential_store
                     values['credential.credentialStore'] = credential_store()
     return values

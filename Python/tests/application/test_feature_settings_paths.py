@@ -22,7 +22,7 @@ DEFAULTS = (
     ('blender/config-5.3.0.ini', 'features/blender/config-5.3.0.ini'),
     ('books/config/config.ini', 'features/books/config.ini'),
     ('flight_sim/config/config.ini', 'features/flight_sim/config.ini'),
-    ('git/config.ini', 'features/git/config.ini'),
+    ('git/config/config.ini', 'features/git/config.ini'),
     ('links/config/config.ini', 'features/links/config.ini'),
     ('lm/config/config.ini', 'features/lm/config.ini'),
     ('notebooks/config/config.ini', 'features/notebooks/config.ini'),
