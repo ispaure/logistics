@@ -13,7 +13,7 @@ from commonUtils.runtime.platform import OS, get_os
 
 from features.contributions import Feature, FolderFeatureContribution, UIAction
 from features.perforce import actions, detection
-from models.folder_entry import FolderEntry
+from services.folders.managed_folders import FolderEntry
 
 
 def _is_available(entry: FolderEntry) -> bool:

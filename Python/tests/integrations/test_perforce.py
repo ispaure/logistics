@@ -22,8 +22,8 @@ from unittest.mock import patch
 
 from commonUtils.runtime.platform import OS
 from features.perforce import actions, declaration, detection
-from models.folder_entry import FolderEntry
-from models.local_folder import LocalFolder
+from services.folders.managed_folders import FolderEntry
+from services.folders.managed_folders import LocalFolder
 
 
 class PerforceConsoleTests(unittest.TestCase):

@@ -12,7 +12,7 @@ __status__ = "Production"
 from dataclasses import dataclass
 
 from features.contributions import LocalFolderSource, RemoteFolderSource
-from models.local_folder import LocalFolder
+from services.folders.managed_folders import LocalFolder
 from services.folders.entries import get_folder_entries
 from commonUtils.runtime.operations import check_cancelled
 

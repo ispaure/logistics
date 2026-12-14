@@ -12,13 +12,24 @@ __email__ = "marcandre.voyer@gmail.com"
 __status__ = "Production"
 
 from collections.abc import Iterable
+from pathlib import Path
 
 import config
 
-from models import folder_discovery
-from models.folder_entry import FolderEntry
-from models.local_folder import LocalFolder
+from commonUtils.filesystem import directories
+from services.folders.managed_folders import FolderEntry, LocalFolder
 from services.folders.policy import read_exclusions, visible_name
+
+
+def get_local_folders() -> list[LocalFolder]:
+    """Return all folders currently present under Server/Local."""
+
+    local_root = Path(config.LogisticsConfig(create_resources=False).path_remote_local)
+    local_root.mkdir(parents=True, exist_ok=True)
+
+    local_directory = directories.Directory(local_root)
+
+    return [LocalFolder(directory.path) for directory in local_directory.list_directories()]
 
 
 def get_folder_entries(
@@ -45,7 +56,7 @@ def get_folder_entries(
     """
 
     if local_folders is None:
-        local_folders = folder_discovery.get_local_folders()
+        local_folders = get_local_folders()
 
     exclusions = read_exclusions(config.get_config_file_path())
 

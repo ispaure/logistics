@@ -17,7 +17,7 @@ __status__ = "Production"
 from dataclasses import dataclass, field
 from typing import Any, Callable, Generic, Iterable, TypeVar
 
-from models.folder_entry import FolderEntry
+from services.folders.managed_folders import FolderEntry
 from commonUtils.ui.features import Feature as CommonFeature
 
 

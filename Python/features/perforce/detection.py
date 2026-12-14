@@ -17,7 +17,7 @@ import shutil
 
 from commonUtils.configuration import legacy as configUtils
 
-from models.local_folder import LocalFolder
+from services.folders.managed_folders import LocalFolder
 
 
 FOLDER_CONFIG_NAME = "remoteConfig.ini"

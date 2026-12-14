@@ -102,7 +102,7 @@ class SoftwareTests(QtTestCase):
                 self.assertFalse((root / 'Credentials').exists())
 
     def test_folder_discovery_keeps_local_bootstrap_without_creating_unrelated_resources(self):
-        from models.folder_discovery import get_local_folders
+        from services.folders.entries import get_local_folders
         with self.resource_config() as (root, home):
             self.assertEqual(get_local_folders(), [])
             local = home / 'Server/Local'
@@ -115,7 +115,7 @@ class SoftwareTests(QtTestCase):
     def test_plex_and_mount_path_queries_create_no_resource_folders(self):
         from features.plex.folders import get_local_pms_data_folder, get_remote_pms_data_folder, get_pms_data_name
         from features.fuse.mounts import get_remote_mount_path
-        from models.local_folder import LocalFolder
+        from services.folders.managed_folders import LocalFolder
         with self.resource_config() as (root, home):
             folder = LocalFolder(home / 'Example')
             self.assertEqual(get_local_pms_data_folder(folder).path, home / 'Server/Local' / get_pms_data_name(folder))

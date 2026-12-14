@@ -14,7 +14,7 @@ from commonUtils.ui import pyside
 from commonUtils.ui.pyside.selection_details import SelectionDetails
 
 from features.calibre import actions
-from models.folder_entry import FolderEntry
+from services.folders.managed_folders import FolderEntry
 
 
 class CalibreFolderWidget(SelectionDetails):

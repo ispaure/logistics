@@ -16,7 +16,7 @@ from typing import List
 from commonUtils.filesystem.files import File
 from commonUtils.filesystem.directories import Directory
 from commonUtils.runtime.diagnostics import log, Severity
-from models.local_folder import LocalFolder
+from services.folders.managed_folders import LocalFolder
 
 
 required_files = {'app', 'appearance', 'core-plugins', 'workspace'}

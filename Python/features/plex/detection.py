@@ -17,7 +17,7 @@ from pathlib import Path
 
 from commonUtils.runtime.platform import OS, get_os
 
-from models.logistics_folder import LogisticsFolder
+from services.folders.managed_folders import LogisticsFolder
 
 
 PMS_DATA_SUFFIX = "-PMSDATA"

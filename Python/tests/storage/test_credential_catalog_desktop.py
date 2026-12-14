@@ -54,7 +54,7 @@ class DesktopCredentialCatalogTests(unittest.TestCase):
         service.credentials.lock(self.context)
         self.assertTrue(record.exists())
         from features.rclone.declaration import _get_remote_sources
-        with patch('models.folder_discovery.get_local_folders', return_value=[]), \
+        with patch('services.folders.entries.get_local_folders', return_value=[]), \
                 patch('features.rclone.localcrypt.mapping.connections', return_value=[]), \
                 patch('features.rclone.localcrypt.connections.connections', return_value=[]):
             sources = _get_remote_sources()
@@ -109,7 +109,7 @@ with patch.object(configuration, 'get_rclone_config_dir', return_value=context.p
         desktop_catalog.remember(self.context, self.package, ['Books'])
         saved = self.context.with_suffix('.conf')
         saved.write_text('[Books]\ntype=local\n')
-        with patch('models.folder_discovery.get_local_folders', return_value=[]), \
+        with patch('services.folders.entries.get_local_folders', return_value=[]), \
                 patch('features.rclone.localcrypt.mapping.connections', return_value=[]), \
                 patch('features.rclone.localcrypt.connections.connections', return_value=[]):
             sources = _get_remote_sources()

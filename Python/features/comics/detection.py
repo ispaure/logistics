@@ -17,7 +17,7 @@ from commonUtils.configuration import legacy as configUtils
 from commonUtils.filesystem import files
 from commonUtils.runtime.platform import OS, get_os
 
-from models.local_folder import LocalFolder
+from services.folders.managed_folders import LocalFolder
 
 
 FOLDER_CONFIG_NAME = "remoteConfig.ini"

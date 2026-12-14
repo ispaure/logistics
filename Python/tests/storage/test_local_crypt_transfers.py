@@ -31,7 +31,7 @@ class LocalCryptTransfersTests(LocalCryptCase):
     def test_decrypted_pull_remembers_package_after_session_restart(self):
         from features.rclone.localcrypt import connections as local_connections
         from features.rclone import declaration
-        from models.local_folder import LocalFolder
+        from services.folders.managed_folders import LocalFolder
         from services.folders.entries import get_folder_entries
         with TemporaryDirectory() as directory, crypt_fixture(directory, self.binary) as f:
             self.assertTrue(actions.pull_remote('Secret', f.context))
@@ -129,7 +129,7 @@ class LocalCryptTransfersTests(LocalCryptCase):
 
     def test_pull_choices_follow_selected_copy(self):
         from features.rclone.declaration import _get_actions, _matching_local_folders
-        from models.folder_entry import FolderEntry
+        from services.folders.managed_folders import FolderEntry
         from types import SimpleNamespace
         with TemporaryDirectory() as directory, crypt_fixture(directory, self.binary) as f:
             entry = FolderEntry('Secret', remote_name='Secret', remote_source='rclone', remote_context=f.context)
@@ -148,8 +148,8 @@ class LocalCryptTransfersTests(LocalCryptCase):
                 encrypted.assert_called_once_with('Secret', f.context, item=f.item, review=True)
                 plain.assert_not_called()
                 self.assertEqual(set(choices), {'Push...', 'Pull'})
-            with patch('models.folder_discovery.get_local_folders', return_value=[]):
+            with patch('services.folders.entries.get_local_folders', return_value=[]):
                 self.assertIsInstance(_matching_local_folders(f.context)[0], local_crypt.LocalCryptFolder)
             ordinary = SimpleNamespace(name='Secret')
-            with patch('models.folder_discovery.get_local_folders', return_value=[ordinary]):
+            with patch('services.folders.entries.get_local_folders', return_value=[ordinary]):
                 self.assertEqual(_matching_local_folders(f.context), [ordinary])

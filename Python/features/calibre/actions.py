@@ -18,7 +18,7 @@ from pathlib import Path
 
 from features.calibre import detection
 from features.calibre.library import CalibreLibrary
-from models.local_folder import LocalFolder
+from services.folders.managed_folders import LocalFolder
 
 
 # ----------------------------------------------------------------------------------------------------------------------

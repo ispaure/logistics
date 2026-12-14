@@ -21,8 +21,8 @@ from commonUtils.tests.qt_test_case import QtTestCase
 from commonUtils.ui import pyside as qt
 from features.youtube_downloader import downloader
 from features.youtube_downloader.ui.dialog import YouTubeDownloaderDialog
-from models.folder_entry import FolderEntry
-from models.local_folder import LocalFolder
+from services.folders.managed_folders import FolderEntry
+from services.folders.managed_folders import LocalFolder
 
 
 class DownloaderWorkerTests(QtTestCase):

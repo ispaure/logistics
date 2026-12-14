@@ -17,7 +17,7 @@ from pathlib import Path
 from commonUtils import ui
 from commonUtils.runtime.diagnostics import Severity, log
 from commonUtils.runtime.platform import OS, get_os
-from models.remote_folder import RemoteFolder
+from services.folders.managed_folders import RemoteFolder
 
 from features.fuse import detection, mounts
 from services import software

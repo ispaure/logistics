@@ -16,7 +16,7 @@ from features.comics.library_config import has_library_configuration
 from commonUtils.filesystem.directories import Directory
 from commonUtils.ui.features import FileType, BrowserExtension, SelectionAction, FileActivation
 from features.contributions import DocumentLauncherContribution, Feature, FolderFeatureContribution, UIAction, WorkflowContribution
-from models.folder_entry import FolderEntry
+from services.folders.managed_folders import FolderEntry
 
 
 def _is_available(entry: FolderEntry) -> bool:

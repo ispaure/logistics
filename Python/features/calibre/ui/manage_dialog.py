@@ -17,7 +17,7 @@ from commonUtils.ui import pyside
 from commonUtils.ui.settings.forms import settings_form
 
 from features.calibre import actions
-from models.local_folder import LocalFolder
+from services.folders.managed_folders import LocalFolder
 
 
 class CalibreManageDialog(pyside.QDialog):

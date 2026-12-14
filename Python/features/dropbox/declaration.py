@@ -18,7 +18,7 @@ from features.contributions import (
     WorkflowContribution,
 )
 from features.dropbox import detection
-from models.folder_entry import FolderEntry
+from services.folders.managed_folders import FolderEntry
 
 
 def _get_local_sources() -> list[LocalFolderSource]:

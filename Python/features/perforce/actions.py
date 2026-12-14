@@ -20,7 +20,7 @@ from commonUtils.runtime.platform import OS, get_os
 from commonUtils.integrations.wrappers import cmdShellWrapper
 
 from features.perforce import detection
-from models.local_folder import LocalFolder
+from services.folders.managed_folders import LocalFolder
 
 
 # ----------------------------------------------------------------------------------------------------------------------

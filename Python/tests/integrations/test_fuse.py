@@ -22,7 +22,7 @@ import unittest
 
 from commonUtils.runtime.platform import OS
 from features.fuse import mounts, commands, declaration, detection, actions
-from models.folder_entry import FolderEntry
+from services.folders.managed_folders import FolderEntry
 
 
 class MountCredentialBindingTests(unittest.TestCase):

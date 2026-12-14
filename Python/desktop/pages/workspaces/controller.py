@@ -16,7 +16,7 @@ from typing import Literal
 
 from commonUtils.runtime.operations import check_cancelled
 from features.contributions import FolderFeatureContribution, RegisteredContribution
-from models.folder_entry import FolderEntry
+from services.folders.managed_folders import FolderEntry
 
 
 @dataclass(frozen=True, eq=False)

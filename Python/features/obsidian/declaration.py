@@ -11,7 +11,7 @@ __status__ = "Production"
 
 from features.obsidian import detection
 from features.contributions import Feature, FolderFeatureContribution, UIAction, WorkflowContribution
-from models.folder_entry import FolderEntry
+from services.folders.managed_folders import FolderEntry
 from commonUtils.filesystem.directories import Directory
 
 

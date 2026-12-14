@@ -18,7 +18,7 @@ import config
 from commonUtils.filesystem import directories
 from commonUtils.runtime.diagnostics import Severity, log
 
-from models.local_folder import LocalFolder
+from services.folders.managed_folders import LocalFolder
 
 
 def _transfer(source, destination, *, review=False, operation='Push', **kwargs):

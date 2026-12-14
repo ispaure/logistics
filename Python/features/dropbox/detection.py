@@ -18,7 +18,7 @@ from pathlib import Path
 from commonUtils.runtime.diagnostics import Severity, log
 from commonUtils.filesystem.files import get_user_home_dir
 from commonUtils.runtime.platform import OS, get_os
-from models.local_folder import LocalFolder
+from services.folders.managed_folders import LocalFolder
 
 
 def _get_info_json_paths() -> list[Path]:

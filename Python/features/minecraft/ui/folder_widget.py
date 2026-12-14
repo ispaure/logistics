@@ -14,7 +14,7 @@ from commonUtils.ui.pyside.selection_details import SelectionDetails
 
 from features.minecraft import detection
 from features.minecraft.server import MinecraftServer, MinecraftServerType
-from models.folder_entry import FolderEntry
+from services.folders.managed_folders import FolderEntry
 
 
 class MinecraftFolderWidget(SelectionDetails):

@@ -21,7 +21,7 @@ from features.contributions import (
     WorkflowContribution,
 )
 from features.rclone import actions, configuration, credentials
-from models.folder_entry import FolderEntry
+from services.folders.managed_folders import FolderEntry
 
 
 def _get_config_path(entry: FolderEntry) -> Path | None:
@@ -108,7 +108,7 @@ def _matching_local_folders(config_path, *, local_folders=None, copies=None, loc
     Separate LocalCrypt sources remain selectable when both copies exist.
     Match package identity as well as remote names; session paths alone can collide.
     """
-    from models.folder_discovery import get_local_folders
+    from services.folders.entries import get_local_folders
     from features.rclone.localcrypt.mapping import connections
     from features.rclone.localcrypt.backend import LocalCryptFolder
     from . import session
@@ -130,7 +130,7 @@ def _matching_local_folders(config_path, *, local_folders=None, copies=None, loc
 def _get_remote_sources() -> list[RemoteFolderSource]:
     """Return one Folders source for every loaded credential config."""
 
-    from models.folder_discovery import get_local_folders
+    from services.folders.entries import get_local_folders
     from features.rclone.localcrypt.mapping import connections
     from features.rclone.localcrypt.backend import LocalCryptFolder
     sources = []
@@ -158,7 +158,7 @@ def _get_remote_sources() -> list[RemoteFolderSource]:
             context=server.context,
             get_remote_names=lambda name=server.name: [name],
             get_local_folders=list))
-    from models.local_folder import LocalFolder
+    from services.folders.managed_folders import LocalFolder
     from . import session
     for item in links:
         if any(session.package_path(path) == item.package for path in configs):

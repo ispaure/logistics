@@ -372,7 +372,7 @@ class PlexDialogTests(QtTestCase):
     def test_manage_dialog_constructs_and_displays_local_and_remote_paths(self):
         from commonUtils.ui import pyside as qt
         from features.plex.ui.manage_pms_dialog import PlexManagePMSDialog
-        from models.folder_entry import FolderEntry
+        from services.folders.managed_folders import FolderEntry
         app = qt.QApplication.instance() or qt.QApplication([])
         folder = SimpleNamespace(path=Path('/local/Library'), name='Library')
         entry = FolderEntry('Library', local=folder, remote_name='Library', remote_source='rclone', remote_context='/config.ini')

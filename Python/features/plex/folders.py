@@ -15,9 +15,9 @@ from pathlib import Path
 
 import config
 
-from models.local_folder import LocalFolder
-from models.logistics_folder import LogisticsFolder
-from models.remote_folder import RemoteFolder
+from services.folders.managed_folders import LocalFolder
+from services.folders.managed_folders import LogisticsFolder
+from services.folders.managed_folders import RemoteFolder
 
 from .detection import PMS_DATA_SUFFIX
 

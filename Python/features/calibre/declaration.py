@@ -11,7 +11,7 @@ __status__ = "Production"
 
 from features.calibre import detection
 from features.contributions import Feature, FolderFeatureContribution
-from models.folder_entry import FolderEntry
+from services.folders.managed_folders import FolderEntry
 
 
 def _is_available(entry: FolderEntry) -> bool:

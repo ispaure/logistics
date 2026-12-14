@@ -13,7 +13,7 @@ __status__ = "Production"
 
 from pathlib import Path
 
-from models.local_folder import LocalFolder
+from services.folders.managed_folders import LocalFolder
 
 
 CALIBRE_METADATA_FILE_NAME = 'metadata.db'

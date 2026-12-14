@@ -21,7 +21,7 @@ from commonUtils.ui.tasks.operation_progress import OperationProgress
 
 from features.application import registry
 from features.youtube_downloader import detection, downloader
-from models.folder_entry import FolderEntry
+from services.folders.managed_folders import FolderEntry
 
 
 class YouTubeDownloaderDialog(pyside.QDialog):

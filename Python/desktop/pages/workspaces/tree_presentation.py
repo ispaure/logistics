@@ -16,7 +16,7 @@ from pathlib import PosixPath, WindowsPath
 
 from commonUtils.ui import pyside
 
-from models.local_folder import LocalFolder
+from services.folders.managed_folders import LocalFolder
 from services.folders.policy import folder_parts
 from desktop.pages.workspaces.source_categories import local_entries, local_entry_category, remote_entries
 

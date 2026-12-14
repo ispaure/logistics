@@ -280,7 +280,7 @@ class LocalCryptBrowserTests(LocalCryptCase):
         with TemporaryDirectory() as directory, crypt_fixture(directory, self.binary, pull=False) as f, \
              patch('features.rclone.credentials.get_loaded_credential_config_paths',
                    return_value=[f.context, *(f.root / f'account{i}.session' for i in range(7))]), \
-             patch('models.folder_discovery.get_local_folders', return_value=[]) as ordinary, \
+             patch('services.folders.entries.get_local_folders', return_value=[]) as ordinary, \
              patch.object(copy_mapping, 'connections', wraps=copy_mapping.connections) as copies:
             sources = _get_remote_sources()
             for source in sources:
@@ -293,7 +293,7 @@ class LocalCryptBrowserTests(LocalCryptCase):
         from types import SimpleNamespace
         with TemporaryDirectory() as directory, crypt_fixture(directory, self.binary, pull=False) as f, \
              patch('features.rclone.credentials.get_loaded_credential_config_paths', return_value=[f.context]), \
-             patch('models.folder_discovery.get_local_folders', return_value=[]) as local:
+             patch('services.folders.entries.get_local_folders', return_value=[]) as local:
             sources = _get_remote_sources()
             self.assertEqual(len(sources), 1)
             self.assertIsInstance(sources[0].get_local_folders()[0], local_crypt.LocalCryptFolder)

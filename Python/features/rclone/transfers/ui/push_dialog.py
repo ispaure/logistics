@@ -19,7 +19,7 @@ from commonUtils.ui import pyside
 from commonUtils.ui.settings.forms import settings_form
 
 from features.rclone import actions
-from models.folder_entry import FolderEntry
+from services.folders.managed_folders import FolderEntry
 
 
 class RclonePushDialog(pyside.QDialog):

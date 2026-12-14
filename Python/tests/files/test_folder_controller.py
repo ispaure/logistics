@@ -17,7 +17,7 @@ from types import SimpleNamespace as NS
 import unittest
 from commonUtils.runtime.operations import OperationCancelled
 from desktop.pages.workspaces.controller import FolderController
-from models.folder_entry import FolderEntry
+from services.folders.managed_folders import FolderEntry
 
 
 class FolderControllerTests(unittest.TestCase):

@@ -21,7 +21,7 @@ from commonUtils.ui.settings.forms import settings_form
 
 from features.plex import actions, detection
 from features.plex.package_publication import PackageRecoveryRequired
-from models.folder_entry import FolderEntry
+from services.folders.managed_folders import FolderEntry
 
 
 class PlexManagePMSDialog(pyside.QDialog):

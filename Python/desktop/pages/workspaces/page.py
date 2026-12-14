@@ -700,7 +700,7 @@ class FoldersPage(pyside.QWidget):
         from features.rclone.ui.smb_connection import ServerConnectionDialog
         dialog = ServerConnectionDialog(self, record)
         if dialog.exec() == pyside.QDialog.DialogCode.Accepted:
-            from models.folder_entry import FolderEntry
+            from services.folders.managed_folders import FolderEntry
             entry = FolderEntry(dialog.record.name, remote_name=dialog.record.name,
                                 remote_source='rclone', remote_context=dialog.record.context)
             self._selected_entry_key = self._entry_key(entry)

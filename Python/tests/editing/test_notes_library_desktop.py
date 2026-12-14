@@ -19,8 +19,8 @@ from commonUtils.ui import pyside as qt
 from commonUtils.runtime.resources.local import LocalFiles
 from features.notes_library.ui.notes_library import NotesLibraryWindow
 from features.notes_library.notes_actions import actions
-from models.folder_entry import FolderEntry
-from models.local_folder import LocalFolder
+from services.folders.managed_folders import FolderEntry
+from services.folders.managed_folders import LocalFolder
 
 
 class RemoteFiles(LocalFiles):

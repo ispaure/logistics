@@ -17,7 +17,7 @@ from features.contributions import (
     UIAction,
 )
 from features.fuse import actions
-from models.folder_entry import FolderEntry
+from services.folders.managed_folders import FolderEntry
 
 
 def _get_config_path(entry: FolderEntry) -> Path | None:

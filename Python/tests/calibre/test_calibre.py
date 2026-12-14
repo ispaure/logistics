@@ -339,7 +339,7 @@ class CalibreDialogFailureTests(QtTestCase):
     def test_management_dialog_reports_export_failure(self):
         from features.calibre.ui.manage_dialog import CalibreManageDialog
         from commonUtils.ui import pyside as qt
-        from models.local_folder import LocalFolder
+        from services.folders.managed_folders import LocalFolder
         from features.calibre import actions
         app = qt.QApplication.instance() or qt.QApplication([])
         book_library = library.CalibreLibrary(Path('/books/<literal>'))

@@ -21,7 +21,7 @@ from commonUtils.ui import pyside as qt
 from features.rclone import actions
 from features.rclone.transfers.ui.pull_dialog import pull_new_copy
 from features.rclone.declaration import _get_actions
-from models.folder_entry import FolderEntry
+from services.folders.managed_folders import FolderEntry
 
 
 class PullChoiceTests(QtTestCase):

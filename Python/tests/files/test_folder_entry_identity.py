@@ -17,7 +17,7 @@ from unittest.mock import patch
 from commonUtils.configuration.layered import register_settings
 from commonUtils.testing.stages import TestStage
 from mobile.workspaces import folder_choices as folder_hub
-from models.local_folder import LocalFolder
+from services.folders.managed_folders import LocalFolder
 from services.folders.entries import get_folder_entries
 
 TEST_STAGE = TestStage.REGRESSION

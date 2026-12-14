@@ -27,8 +27,8 @@ from features.contributions import (
     LocalFolderSource, LocalFolderSourceContribution, RemoteFolderSource,
     RemoteFolderSourceContribution, RegisteredContribution,
 )
-from models.folder_entry import FolderEntry
-from models.local_folder import LocalFolder
+from services.folders.managed_folders import FolderEntry
+from services.folders.managed_folders import LocalFolder
 from desktop.shell.main_window import MainWindow
 from desktop.pages.workspaces.page import FoldersPage
 from desktop.pages.workspaces.sources import discover_folder_sources
@@ -134,7 +134,7 @@ class FolderSourceTests(QtTestCase):
         self.browser_patcher = patcher
         self.addCleanup(patcher.stop)
         for target, options in (
-            ('services.folders.entries.folder_discovery.get_local_folders', {'side_effect': lambda: self.local_folders}),
+            ('services.folders.entries.get_local_folders', {'side_effect': lambda: self.local_folders}),
             ('services.folders.entries.read_exclusions', {'side_effect': read_fixture_exclusions}),
             ('features.application.registry.get_local_folder_sources', {'side_effect': lambda: self.locals}),
             ('features.application.registry.get_remote_folder_sources', {'side_effect': lambda: self.remotes}),
@@ -288,7 +288,7 @@ class FolderSourceTests(QtTestCase):
         package.touch()
         desktop_catalog.remember(context, package, ['Books', 'Legacy-Books'])
         self.enterContext(patch.object(configuration, 'get_rclone_config_dir', return_value=self.root))
-        self.enterContext(patch('models.folder_discovery.get_local_folders', return_value=[]))
+        self.enterContext(patch('services.folders.entries.get_local_folders', return_value=[]))
         self.enterContext(patch('features.rclone.localcrypt.mapping.connections', return_value=[]))
         self.enterContext(patch('features.rclone.localcrypt.connections.connections', return_value=[]))
         provider = RemoteFolderSourceContribution('rclone', _get_remote_sources)
@@ -860,7 +860,7 @@ class FolderSourceTests(QtTestCase):
         from features.contributions import FolderFeatureContribution, UIAction
         from features.rclone import session
         from features.rclone.declaration import CopyContext
-        from models.folder_entry import FolderEntry
+        from services.folders.managed_folders import FolderEntry
         config, package = self.root / 'local.session', self.root / 'local.zip'
         self.make_package(package)
         session.remember(config, {'Plain': {'type': 'local'}}, package_path=package)
@@ -891,7 +891,7 @@ class FolderSourceTests(QtTestCase):
         from threading import Event
         from features.contributions import FolderFeatureContribution, UIAction
         from features.rclone import session
-        from models.folder_entry import FolderEntry
+        from services.folders.managed_folders import FolderEntry
         config = self.root / 'account.session'
         session.remember(config, {'Plain': {'type': 'local', 'label': 'Old'}})
         self.addCleanup(session.forget, config)
@@ -921,7 +921,7 @@ class FolderSourceTests(QtTestCase):
         from threading import Event
         from features.contributions import FolderFeatureContribution
         from features.rclone import session
-        from models.folder_entry import FolderEntry
+        from services.folders.managed_folders import FolderEntry
         config = self.root / 'account.session'
         session.remember(config, {'Plain': {'type': 'local'}})
         self.addCleanup(session.forget, config)
@@ -949,7 +949,7 @@ class FolderSourceTests(QtTestCase):
         from threading import Event
         from features.contributions import FolderFeatureContribution, UIAction
         from features.rclone import session
-        from models.folder_entry import FolderEntry
+        from services.folders.managed_folders import FolderEntry
         config = self.root / 'account.session'
         session.remember(config, {'Latest': {'type': 'local', 'label': 'Old'}})
         self.addCleanup(session.forget, config)
@@ -995,7 +995,7 @@ class FolderSourceTests(QtTestCase):
         from features.contributions import FolderFeatureContribution
         from features.rclone import session
         from features.rclone.declaration import CopyContext
-        from models.folder_entry import FolderEntry
+        from services.folders.managed_folders import FolderEntry
         config, package = self.root / 'local.session', self.root / 'local.zip'
         self.make_package(package)
         self.addCleanup(session.forget, config)
@@ -1041,7 +1041,7 @@ class FolderSourceTests(QtTestCase):
         from types import SimpleNamespace
         from features.rclone.declaration import CopyContext
         from features.rclone.ui.remote_browser import RemoteLocation
-        from models.folder_entry import FolderEntry
+        from services.folders.managed_folders import FolderEntry
         config, package = self.root / 'cloud.session', self.root / 'cloud.zip'
         association = SimpleNamespace(context=config, package=package, data=self.root / 'copy')
         page = self.page()
@@ -1424,7 +1424,7 @@ class FolderSourceTests(QtTestCase):
         from features.contributions import FolderFeatureContribution
         from features.rclone.localcrypt.backend import LocalCryptFolder
         from features.rclone.declaration import declare as rclone_declaration
-        from models.folder_entry import FolderEntry
+        from services.folders.managed_folders import FolderEntry
         from features.calibre import declaration as calibre
         from features.obsidian import declaration as obsidian
         from features.minecraft import declaration as minecraft

@@ -22,7 +22,7 @@ from features.contributions import (
 )
 from features.plex import database, detection
 from features.rclone import configuration as rclone_configuration
-from models.folder_entry import FolderEntry
+from services.folders.managed_folders import FolderEntry
 
 
 def _has_manage_pms(entry: FolderEntry) -> bool:

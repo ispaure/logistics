@@ -12,7 +12,7 @@ __email__ = "marcandre.voyer@gmail.com"
 __status__ = "Production"
 
 from commonUtils.filesystem.directories import Directory
-from models.local_folder import LocalFolder
+from services.folders.managed_folders import LocalFolder
 
 from features.minecraft.server import MinecraftServer
 
