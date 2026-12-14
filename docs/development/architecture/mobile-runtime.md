@@ -13,6 +13,31 @@ owns preparation, deployment and native validation. Paths below are relative to
 | Startup, settings or retirement | [Startup](#native-startup-progress), [Settings](#settings-implementation-owners), [shutdown](#application-shutdown-and-disposable-resources) |
 | Native pane placement or an input gesture | [Workspace navigation](mobile-workspace-navigation.md) |
 | Stage or profile a change | [Mobile preparation](../build-release/mobile-preparation.md), [performance checks](../testing/mobile-performance.md) |
+| Find the folder for a screen or mechanism | [Package layout](#package-layout) |
+
+## Package layout
+
+Each folder groups one part of what the user sees or one host mechanism.
+Feature-specific code stays in `Python/features/<id>/mobile/`.
+
+| Folder | Contents |
+| --- | --- |
+| `app/` | `application.py` (the `LogisticsMobile` composition root and `main`), `startup.py`, `lifecycle.py` (shutdown and disposable resources), `reset.py`, `routes.py`, `navigation.py` (destinations), `destination_header.py` (destination root headings), preferences, feature switches and `composition/` (feature host ports) |
+| `hubs/` | Home and Documents screens: `home.py`, `documents_hub.py`, shared `controls.py`, `screens.py` (session rows and reopen), `controller.py`, `recent_documents.py`, `favourites.py` |
+| `workspaces/` | The Workspaces screen: `screen.py`, `folder_choices.py` (discovery model), `discovery.py` (tasks and cache), `folder_actions.py`, `tree_view.py`, `style.py`, `controller.py`, `transfer_status.py`, `scene_browser.py` |
+| `files/` | The file browser: `browser.py`, `browser_view.py`, `browser_location.py`, `browser_preview.py`, `drawer.py`, `file_manager.py`, `item_commands.py`, `operations.py`, `folder_listing.py`, `folder_navigation.py`, `local_sources.py`, search, `folder_pins.py` and filename caches |
+| `documents/` | Open documents: `sources.py`, `workspace.py`, `workspace_navigation.py`, `managed.py`, `private_text.py`, `window_owners.py`, `layout/` (adaptive panes, creation), `pickers/` (Open, Save As, New, Move), `providers/` (provider documents and private sessions), `session_workflows/` |
+| `reading/` | Reader chrome and controls, `library_reader_controls.py`, sessions, lifecycle, publication, progress, page animation, magnifier, font scaling, speech overlay |
+| `libraries/` | Host glue for libraries: `book_discovery.py`, `notes_discovery.py`, `imported_books.py`, `imported_book_edits.py` |
+| `settings/` | Settings categories and pages, including `documentation.py`, `saved_files.py`, `reset.py` and `storage.py` |
+| `privacy/` | `screen_privacy.py`, `protection.py`, `effects.py`, `trusted_wifi.py`, `clipboard.py` |
+| `system/` | Device services: audio routes, keep-awake, haptics, transfer notifications, external and cover displays, incoming and outbound sharing |
+| `ui/` | Shared presentation: `appearance.py`, `palette.py`, `control_icons.py`, `bundled_icons.py` with `assets/`, `metrics.py`, `action_menu.py`, `keyboard.py`, `fold_layout.py`, layout signals, `markdown_preview.py` |
+| `platform/ios/` | UIKit adapters (`toolbar.py`, `reader_chrome.py`, `window_scenes.py` …) and Objective-C/Swift sources in `native/` |
+| `platform/android/` | Android adapters, Java sources in `java/` and resources in `res/` |
+
+`__main__.py` keeps `python -m mobile` working; staging generates the
+Briefcase launcher that imports `mobile.app.application.main`.
 
 ## Owners
 
