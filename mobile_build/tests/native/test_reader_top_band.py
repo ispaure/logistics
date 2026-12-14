@@ -138,7 +138,7 @@ class NativeBandOwnershipTests(unittest.TestCase):
         self.mount.assert_called_once()
 
     def test_epub_controls_have_equal_targets_and_keep_both_trailing_actions(self):
-        from mobile.documents.workspace_navigation import menu_button
+        from mobile.documents.navigation_bar_items import menu_button
 
         menu = menu_button(Mock(), label='Contents and bookmarks')
         self.view._workspace_menu_button = menu
@@ -234,7 +234,7 @@ class NativeBandOwnershipTests(unittest.TestCase):
 
     def test_native_owner_bookkeeping_remounts_vertical_and_clears_nonreader_route(self):
         import toga
-        from mobile.documents.workspace_navigation import sync_reader_toolbar
+        from mobile.documents.navigation_bar_items import sync_reader_toolbar
         self.app._reader_toolbar_controllers=set()
         self.app._reader_toolbar_projections={13:'old',(13,'leading'):'old'}
         with patch.object(type(self.app.routes),'apple',new_callable=PropertyMock,return_value=True), patch.object(self.app,'refresh_reader_exit'), \

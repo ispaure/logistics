@@ -250,6 +250,8 @@
     "documents/window_owners.py",
     "platform/ios/window_scenes.py",
     "documents/workspace.py",
+    "documents/navigation_bar_items.py",
+    "documents/workspace_frame.py",
     "documents/workspace_navigation.py",
     "documents/workspace_policy.py",
     "workspaces/screen.py",

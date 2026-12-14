@@ -20,7 +20,7 @@ import toga
 
 from mobile.platform.ios.workspace_columns import WorkspaceColumns, sync
 from mobile.platform.ios.system_occlusions import observe_window_occlusions
-from mobile.documents.workspace_navigation import WorkspaceFrame
+from mobile.documents.workspace_frame import WorkspaceFrame
 
 
 class WorkspaceColumnsTests(TestCase):

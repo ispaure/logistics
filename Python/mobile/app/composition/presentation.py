@@ -88,7 +88,7 @@ def mobile_presentation(app):
     from mobile.ui.action_menu import ActionMenu, NativeMenu
     from mobile.ui.appearance import surface
     from mobile.ui.appearance import accessible_name, apple_color
-    from mobile.documents.workspace_navigation import menu_button
+    from mobile.documents.navigation_bar_items import menu_button
     from mobile.documents.pickers.system_pickers import export_document
     from mobile.ui.markdown_preview import markdown_preview
     from mobile.ui.palette import css_variables
@@ -259,7 +259,7 @@ def provider_markdown(owner, view, footer):
     from features.books.mobile.markdown_speech import MarkdownSpeech
     from ...ui.action_menu import FeatureCommands
     from ...documents.providers.ui import private_label, speech_session_valid
-    from ...documents.workspace_navigation import sync_reader_toolbar
+    from ...documents.navigation_bar_items import sync_reader_toolbar
 
     from services.documents.mobile_reading import reading_capabilities
 

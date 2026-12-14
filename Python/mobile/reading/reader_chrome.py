@@ -201,7 +201,7 @@ class ReaderChrome:
         self._folder_menu_available = bool(folder_actions)
         actions.extend(folder_actions)
         self.reader_actions = FeatureCommands(self.reader_actions_button, self, actions, self.show_reader_tools, document=True)
-        from ..documents.workspace_navigation import menu_button
+        from ..documents.navigation_bar_items import menu_button
         if comic:
             self.comic_header = ComicHeader(self.reader_actions_button,
                 previous=self.previous_comic_file, following=self.next_comic_file)

@@ -68,8 +68,8 @@ def notebook_host(app):
         return DocumentChrome(view, app, controls, **options)
 
     def sync_reader_toolbar(view):
-        from ...documents import workspace_navigation
-        workspace_navigation.sync_reader_toolbar(app, view)
+        from ...documents.navigation_bar_items import sync_reader_toolbar as sync
+        sync(app, view)
 
     return NotebookHost(
         refresh_thumbnails=refresh_thumbnails,

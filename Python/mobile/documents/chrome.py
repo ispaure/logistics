@@ -2,7 +2,7 @@
 
 An editor declares ``services.editor_controls.Control`` values; ``DocumentChrome``
 places them with the shared rules and feeds the existing native reader chrome
-(``workspace_navigation.sync_reader_toolbar``): Close leads, Save is the
+(``navigation_bar_items.sync_reader_toolbar``): Close leads, Save is the
 checkmark, up to three document buttons follow, and the rest go to ⋯. The same
 declarations become desktop menu commands through ``commands_from``. See
 docs/development/architecture/editor-controls.md.

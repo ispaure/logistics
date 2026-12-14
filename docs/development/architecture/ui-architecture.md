@@ -93,7 +93,7 @@ button treatment for that choice. Native alerts are rendered by `services/mobile
 | Desktop | Shell screen | **Workspaces → Sources / Info / Actions**: find the core page in `MainWindow`, then follow `FoldersPage` and the controller. `test_folder_sources_ui.py` checks source selection and contributions. |
 | Desktop | Shared widget | **Cancel** in a Cloud transfer: follow the rclone progress adapter to commonUtils `ui/tasks/process_progress.py:ProcessProgressWindow`. Run shared `test_process_progress.py` for cancellation and close behavior. |
 | Mobile | Feature panel | **Chat → Model & server settings**: find the action in `ChatUI` and its form in `ChatSettingsPanel`. `test_chat_ui.py` and native `chat_settings_probe.py` exercise the panel and return path. |
-| Mobile | Shell screen | **Workspaces**: follow the `files` destination to `WorkspacesScreen` and the frame in `mobile/documents/workspace_navigation.py`. `test_workspace_navigation.py` checks retained browsing and Back. |
+| Mobile | Shell screen | **Workspaces**: follow the `files` destination to `WorkspacesScreen` and the frame in `mobile/documents/workspace_frame.py`. `test_workspace_navigation.py` checks retained browsing and Back. |
 | Mobile | Shared widget | **API key (session only)** in Chat settings: follow `ChatSettingsPanel` to commonUtils `ui/native/password_input.py:PasswordInput`, also used by the mobile credential forms. Run shared `test_native_password_input.py` for the control contract. |
 
 For **Workspaces → Cloud → Pull** on desktop, **Confirm Pull…** is in

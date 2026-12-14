@@ -105,7 +105,7 @@ class DocumentationReader(MarkdownWikiView):
             button._toolbar_group = 'page-history'
             button._toolbar_priority = True
         self.navigation.add(self.speech.button)
-        from ..documents.workspace_navigation import menu_button
+        from ..documents.navigation_bar_items import menu_button
         from ..ui.control_icons import icon_button
         self.reader_menu = menu_button(self.toggle_browse, label='Browse documentation')
         self.reader_actions_button = icon_button('more', 'Documentation actions')

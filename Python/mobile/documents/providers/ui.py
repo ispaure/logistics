@@ -735,7 +735,7 @@ class ProviderUI(FilesUI):
             buttons[:] = ([owner.crypt_save] if dirty else []) + [owner.crypt_actions]
             app = getattr(self, 'app', self)
             if owner.crypt_view in app.routes.body().children:
-                from ..workspace_navigation import sync_reader_toolbar
+                from ..navigation_bar_items import sync_reader_toolbar
                 sync_reader_toolbar(app, owner.crypt_view)
 
     def private_source_changed(self, widget, **kwargs):

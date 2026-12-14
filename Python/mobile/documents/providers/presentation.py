@@ -192,7 +192,7 @@ def _pdf_tools(self, view):
 
 def _mount_reader(self, view, controls, comic, neighbors):
     from ...reading.reader_controls import ComicHeader
-    from ..workspace_navigation import menu_button
+    from ..navigation_bar_items import menu_button
     host = getattr(self, 'app', self)
     reader_menu = None if comic else (menu_button(self.toggle_provider_epub_tools, label='Contents and bookmarks')
                    if view.crypt_reader.book is not None else menu_button(lambda widget, **kw:

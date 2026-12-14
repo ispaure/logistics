@@ -34,7 +34,7 @@ class ControlIconTests(unittest.TestCase):
 
     def test_former_text_glyph_controls_use_named_icons(self):
         from mobile.files.search_panels import row_actions_button
-        from mobile.documents.workspace_navigation import menu_button
+        from mobile.documents.navigation_bar_items import menu_button
         from mobile.ui.control_icons import ICONS
         for name, symbol in (('row_actions', 'ellipsis'), ('menu', 'line.3.horizontal'),
                              ('remove', 'minus.circle')):

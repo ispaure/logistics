@@ -153,7 +153,7 @@ def sync(app, view, destination):
     from android.view import Gravity, View
     from android.graphics import Color
     from java import jclass
-    from ...documents.workspace_navigation import detach
+    from ...files.drawer import detach
     from ...ui.control_icons import icon_button
 
     if not getattr(adapter, '_reader_action_bar_active', False):

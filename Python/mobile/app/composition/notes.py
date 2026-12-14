@@ -302,7 +302,7 @@ def remember_note(app, owner):
 def _sync_document_bar(app, view):
     # Redraw the shown document's system bar buttons (UIKit or Android ActionBar).
     if view in app.routes.body().children:
-        from ...documents.workspace_navigation import sync_reader_toolbar
+        from ...documents.navigation_bar_items import sync_reader_toolbar
         sync_reader_toolbar(app, view)
 
 

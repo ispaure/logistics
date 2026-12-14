@@ -26,7 +26,7 @@ Feature-specific code stays in `Python/features/<id>/mobile/`.
 | `hubs/` | Home and Documents screens: `home.py`, `documents_hub.py`, shared `controls.py`, `screens.py` (session rows and reopen), `controller.py`, `recent_documents.py`, `favourites.py` |
 | `workspaces/` | The Workspaces screen: `screen.py`, `folder_choices.py` (discovery model), `discovery.py` (tasks and cache), `folder_actions.py`, `tree_view.py`, `style.py`, `controller.py`, `transfer_status.py`, `scene_browser.py` |
 | `files/` | The file browser: `browser.py`, `browser_view.py`, `browser_location.py`, `browser_preview.py`, `drawer.py`, `manager/` (the `FilesUI` host commands: `browsing.py`, `item_actions.py`, `selection.py`, `scoped_actions.py`, `picker_delegation.py`, `read_availability.py`), `item_commands.py`, `operations.py`, `folder_listing.py`, `folder_navigation.py`, `local_sources.py`, search, `folder_pins.py` and filename caches |
-| `documents/` | Open documents: `sources.py`, `workspace.py`, `workspace_navigation.py`, `managed.py`, `private_text.py`, `window_owners.py`, `layout/` (adaptive panes, creation), `pickers/` (Open, Save As, New, Move), `providers/` (provider documents and private sessions), `session_workflows/` |
+| `documents/` | Open documents: `sources.py`, `workspace.py`, `workspace_navigation.py` (panes and drawers per destination) with `workspace_frame.py` (one framed document view) and `navigation_bar_items.py` (menu button and reader toolbar items), `managed.py`, `private_text.py`, `window_owners.py`, `layout/` (adaptive panes, creation), `pickers/` (Open, Save As, New, Move), `providers/` (provider documents and private sessions), `session_workflows/` |
 | `reading/` | Reader chrome and controls, `library_reader_controls.py`, sessions, lifecycle, publication, progress, page animation, magnifier, font scaling, speech overlay |
 | `libraries/` | Host glue for libraries: `book_discovery.py`, `notes_discovery.py`, `imported_books.py`, `imported_book_edits.py` |
 | `settings/` | Settings categories and pages, including `documentation.py`, `saved_files.py`, `reset.py` and `storage.py` |
@@ -47,7 +47,7 @@ Briefcase launcher that imports `mobile.app.application.main`.
 | Session identity, generation, windows and scenes | `documents/workspace.py`, `documents/window_owners.py`, `platform/ios/window_scenes.py` |
 | Mobile alert lifetime and native action roles | [Prompts](#window-scoped-prompts) |
 | Home and Documents | `hubs/home.py`, `hubs/documents_hub.py`, `hubs/controls.py`; summaries and reopen in `hubs/screens.py` |
-| Destination routes, panes and retained drawers | `app/routes.py`, `documents/workspace_navigation.py`, `documents/layout/adaptive_workspace.py`, `files/drawer.py` |
+| Destination routes, panes and retained drawers | `app/routes.py`, `documents/workspace_navigation.py`, `documents/workspace_frame.py`, `documents/layout/adaptive_workspace.py`, `files/drawer.py` |
 | Managed text and checkpoints | `documents/private_text.py`, `documents/managed.py`; controls under `Python/features/text_editor/mobile/` |
 | Library and provider sessions | `reading/reader_sessions.py`, `documents/providers/private_sessions.py`; capability facade in `reading/reader_host.py` |
 | Chapter drawers, edge layout, memory and progress | `reading/{chapter_drawer,reader_edges,reader_memory,reader_progress}.py` |

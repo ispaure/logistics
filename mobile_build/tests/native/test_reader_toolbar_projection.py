@@ -16,7 +16,7 @@ from types import SimpleNamespace as NS
 import unittest
 from unittest.mock import Mock, patch
 
-from mobile.documents.workspace_navigation import sync_reader_toolbar
+from mobile.documents.navigation_bar_items import sync_reader_toolbar
 
 
 class ReaderToolbarProjectionTests(unittest.TestCase):
@@ -31,7 +31,7 @@ class ReaderToolbarProjectionTests(unittest.TestCase):
                                 adapter=NS(content_controller=lambda destination: controller)))
         view = NS(_native_reader_buttons=lambda: [button], _native_reader_toolbar=object(),
                   _native_reader_title='Reader', _reader_close_button=button)
-        with patch('mobile.documents.workspace_navigation.detach'), \
+        with patch('mobile.documents.navigation_bar_items.detach'), \
                 patch('mobile.reading.reader_chrome.reader_buttons', return_value=[button]), \
                 patch('mobile.platform.ios.toolbar.vertical_edge', return_value=0), \
                 patch('mobile.platform.ios.toolbar.system_occlusions', return_value=()) as occlusions, \
