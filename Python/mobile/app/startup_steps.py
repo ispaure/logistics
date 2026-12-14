@@ -167,7 +167,7 @@ class ApplicationStartup:
     def _prepare_startup_documents(self, root, models, workspace_root):
         from commonUtils.ui.native.password_input import PasswordInput
 
-        from ..files.browser import BrowserStatusLabel
+        from ..files.browser_location import BrowserStatusLabel
         self.document_status = BrowserStatusLabel(value='')
         self.document_password = PasswordInput()
         self.store = models['store'] if models is not None else DocumentStore(root / 'Documents')

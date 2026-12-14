@@ -964,7 +964,7 @@ class LocalCryptAccessTests(unittest.TestCase):
 
     def test_mobile_browser_stop_releases_only_its_own_access(self):
         from mobile.app.application import LogisticsMobile
-        from mobile.files.browser import FileBrowser
+        from mobile.files.browser.file_browser import FileBrowser
         with TemporaryDirectory() as root:
             LogisticsMobile.storage_root = Path(root)
             self.addCleanup(setattr, LogisticsMobile, 'storage_root', None)

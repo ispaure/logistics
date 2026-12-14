@@ -238,7 +238,7 @@ class HubUI(HomeScreen, DocumentsHub):
 
     def recent_row(self, session, summary, *, wrap_name=False, show_source=False, previews=None,
                    featured=False):
-        from ..files.browser import middle_filename, wrapped_filename
+        from ..files.browser.presentation import middle_filename, wrapped_filename
         from ..documents.completion import session_target
         from .controls import bind_document_card, card_trailing
 
@@ -361,7 +361,7 @@ class HubUI(HomeScreen, DocumentsHub):
         box = toga.Box(style=Pack(direction=COLUMN, margin_bottom=8))
         box.session_id = session.id
         button = list_button(toga.Button(title, on_press=self.session_opener(session.id), style=Pack(height=BUTTON_HEIGHT, flex=1)))
-        from ..files.browser import middle_filename
+        from ..files.browser.presentation import middle_filename
         middle_filename(button)
         self.document_button_icons(button, session)
         box.document_button = button

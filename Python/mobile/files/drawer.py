@@ -39,7 +39,7 @@ def detach(widget):
 class FileDrawer(ScopedFileActions):
     """Independent browser state; opening never rewrites the Workspaces tab's selection."""
     def __init__(self, navigation, destination):
-        from .browser import FileBrowser
+        from .browser.file_browser import FileBrowser
         from .browser_view import LocalFileBrowser
         self.navigation, self.app, self.destination = navigation, navigation.app, destination
         self.roots = {'Local files': None}
@@ -495,7 +495,7 @@ class FileDrawer(ScopedFileActions):
         self.status.value = ''
         if self.library_root is not None:
             self.navigation.render()
-            from .browser import sync_browser_population
+            from .browser.mounted import sync_browser_population
             sync_browser_population(self.app)
 
     browse_files = refresh

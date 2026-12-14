@@ -308,7 +308,7 @@ def populate(app, container, *, heading=True, row_font=None, allow_remove=False,
         controls = [opener]
         if row_font is not None:
             from ..ui.appearance import list_button
-            from ..files.browser import middle_filename
+            from ..files.browser.presentation import middle_filename
             opener.style.font_size = row_font
             middle_filename(list_button(opener))
             glyph, label = {'local': ('storage_local', 'Local file'),

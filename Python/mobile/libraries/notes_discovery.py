@@ -23,7 +23,7 @@ from commonUtils.ui.native.adaptive import allocated_width
 from services.folders.labels import encrypted_copy_label
 from ..ui.appearance import accessible_name, action_button, list_button, surface
 from ..ui.control_icons import button_icons
-from ..files.browser import middle_filename
+from ..files.browser.presentation import middle_filename
 
 
 def fit_discovery_status(label, frame):

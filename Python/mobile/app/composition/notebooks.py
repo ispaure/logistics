@@ -4,7 +4,7 @@
 def style_template_row(row, *, selected=None):
     """A notebook template row: a wrapped list button, outlined while selected."""
     from ...ui.appearance import accessible_name, list_button, surface
-    from ...files.browser import wrapped_filename
+    from ...files.browser.presentation import wrapped_filename
     if selected is None:
         wrapped_filename(list_button(row))
         return

@@ -18,7 +18,7 @@ from toga.style import Pack
 from toga.style.pack import ROW
 from ..ui.appearance import surface, template_icon, accessible_name
 from ..ui.bundled_icons import icon
-from ..files.browser import BrowserStatusLabel
+from ..files.browser_location import BrowserStatusLabel
 
 
 def storage_identity(copies=None, reader=None):

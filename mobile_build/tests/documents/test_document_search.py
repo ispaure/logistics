@@ -316,7 +316,7 @@ class LocalDocumentSearchTests(TestCase):
         from contextlib import closing
         from sqlite3 import connect
         from features.notes_library import library_files
-        from mobile.files.browser import FileBrowser
+        from mobile.files.browser.file_browser import FileBrowser
         from mobile.files.document_search import _scan_locations
         from mobile.files.local_sources import PhoneFiles
         from mobile.app.composition.notes import hosted_vault_browser

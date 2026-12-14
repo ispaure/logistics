@@ -15,7 +15,8 @@ from .notes import notes_drawer_host as notes_drawer_host, notes_host as notes_h
 def rclone_host_ui(app):
     from features.rclone.mobile.host import MobileHostUI, ConnectionPresentation
     from mobile.ui.control_icons import icon_button
-    from mobile.files.browser import FileBrowser as NativeBrowser, refresh_download_directory
+    from mobile.files.browser.file_browser import FileBrowser as NativeBrowser
+    from mobile.files.browser.mounted import refresh_download_directory
     from mobile.ui.action_menu import FeatureCommands
     from mobile.documents.providers.ui import private_label
     from mobile.workspaces.folder_choices import visible_remotes

@@ -65,7 +65,7 @@ class WorkspaceSurfacesTests(TestCase):
 
     def test_tile_selection_includes_icon_but_preserves_photo_preview(self):
         import toga
-        from mobile.files.browser import entry_icon, highlight_entry
+        from mobile.files.browser.presentation import entry_icon, highlight_entry
         glyph, photo = entry_icon(True), toga.ImageView()
         title = appearance.surface(toga.Button('Folder'), foreground='text')
         card = toga.Box(children=[toga.Box(children=[glyph, photo]), title])
@@ -80,7 +80,7 @@ class WorkspaceSurfacesTests(TestCase):
         import toga
         row = toga.Box()
         row.title_button, row.disclosure = toga.Button('Chapter'), toga.Button('Expand')
-        from mobile.files.browser import entry_icon
+        from mobile.files.browser.presentation import entry_icon
         glyph = entry_icon(True)
         row.add(row.title_button, row.disclosure, glyph)
         appearance.hierarchy_row_style(row, True)

@@ -93,7 +93,7 @@ def _retained_ancestry(desired_routes, current_routes, base):
 class FolderPreview:
     """Read-only parent contents, ready before UIKit begins an interactive pop."""
     def __init__(self, app, entry, *, captured=False):
-        from .browser import FileBrowser
+        from .browser.file_browser import FileBrowser
         from .browser_view import LocalFileBrowser
         self.app, self.entry = app, entry
         self.provider = entry.browser.search_provider
@@ -488,7 +488,7 @@ class FolderNavigation:
             mount_live_header()
             self.restore_viewport(destination)
             if routes.host.state.destination == destination:
-                from .browser import schedule_visible_file_browser_refresh
+                from .browser.mounted import schedule_visible_file_browser_refresh
                 schedule_visible_file_browser_refresh(routes.app)
             return
         if self.task is not None and not self.task.done():

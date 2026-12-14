@@ -69,7 +69,7 @@ class ScreenSwitching:
         # Material selection is reported before the shared destination commits.
         self.routes.sync_back(destination)
         if destination != origin:
-            from ..files.browser import schedule_visible_file_browser_refresh
+            from ..files.browser.mounted import schedule_visible_file_browser_refresh
             schedule_visible_file_browser_refresh(self)
         key = self.pending_reader_restore
         if destination == 'documents' and key is not None:
@@ -121,7 +121,7 @@ class ScreenSwitching:
             owner = getattr(overlay, 'chapter_owner', None)
             if owner is not None and not contains(body, owner):
                 overlay.panel.hide()
-        from ..files.browser import sync_browser_population
+        from ..files.browser.mounted import sync_browser_population
         sync_browser_population(self, body)
         self._cancel_abandoned_cloud_listing(body)
         if self.native_host.state.destination == 'settings' and hasattr(self, 'settings_navigation'):

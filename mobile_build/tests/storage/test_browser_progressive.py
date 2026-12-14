@@ -24,7 +24,7 @@ from unittest.mock import patch, AsyncMock
 
 import toga
 from mobile.app.application import LogisticsMobile
-from mobile.files.browser import FileBrowser
+from mobile.files.browser.file_browser import FileBrowser
 
 
 class RecycledBrowserTests(unittest.TestCase):
@@ -282,7 +282,7 @@ class RecycledBrowserTests(unittest.TestCase):
         browser.set_entries(self.provider, '', self.rows(500))
         encoded = b64decode(ICONS['documents'])
         browser.icons.update(((entry.identity, entry.revision), encoded) for entry in browser.entries)
-        with patch('mobile.files.browser.toga.Image', wraps=toga.Image) as decode:
+        with patch('mobile.files.browser.file_browser.toga.Image', wraps=toga.Image) as decode:
             browser.render()
             self.assertEqual(decode.call_count, 0)
             browser.native_list.row_visible(7)

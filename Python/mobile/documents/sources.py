@@ -132,7 +132,8 @@ def opening_status(app, source, *, destination=None):
     from toga.style import Pack
     from services.mobile_busy import busy_bar
     from toga.style.pack import COLUMN, CENTER
-    from ..files.browser import BrowserStatusLabel, entry_icon
+    from ..files.browser_location import BrowserStatusLabel
+    from ..files.browser.presentation import entry_icon
     name = Path(source.get('path') or source.get('key') or 'File').name
     label = BrowserStatusLabel(name, style=Pack(font_size=18, text_align=CENTER, margin_top=SECTION_GAP))
     label.style.margin_left = label.style.margin_right = 0

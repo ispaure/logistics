@@ -55,9 +55,8 @@ def notes_host(app):
     from ...ui.action_menu import FeatureCommands, file_command_groups
     from ...ui.appearance import accessible_name, batch_surfaces, list_button
     from ...system.audio_output import for_app
-    from ...files.browser import (
-        FileBrowser, breadcrumb_separator, entry_icon, highlight_entry, middle_filename,
-    )
+    from ...files.browser.file_browser import FileBrowser
+    from ...files.browser.presentation import breadcrumb_separator, entry_icon, highlight_entry, middle_filename
     from ...documents.pickers.destination_controls import FolderDestinationPanel
     from ...hubs.favourites import relocate
     from ...workspaces.style import source_tab

@@ -447,7 +447,7 @@ class SessionTransitions:
 
 
     def reader_closed(self, key, *, refresh_roots=False):
-        from ...files.browser import frame_returned_files
+        from ...files.browser.mounted import frame_returned_files
         host = self.host
         returns = host.__dict__.setdefault('_reader_returns', {})
         target = returns.pop(key, None)

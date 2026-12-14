@@ -278,7 +278,7 @@ class WorkspaceNavigationTests(unittest.TestCase):
 
     def test_system_metadata_is_hidden_in_folders_and_file_lists(self):
         from commonUtils.runtime.resources.local import LocalFiles
-        from mobile.files.browser import FileBrowser
+        from mobile.files.browser.file_browser import FileBrowser
         app = self.app
         root = Path(self.directory.name) / 'metadata-fixture'
         root.mkdir()
@@ -394,7 +394,7 @@ class WorkspaceNavigationTests(unittest.TestCase):
     def test_browser_never_hides_legacy_named_folders_for_any_provider(self):
         # Show Legacy is about locations; inside one, only system files are left out.
         from types import SimpleNamespace
-        from mobile.files.browser import FileBrowser
+        from mobile.files.browser.file_browser import FileBrowser
         from commonUtils.runtime.resources.selection import ResourceSelection
         app = self.app
         with patch.object(type(app._impl), '__module__', 'toga_iOS.app'), patch('mobile.system.external_display.sync'):

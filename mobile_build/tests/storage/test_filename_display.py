@@ -19,7 +19,8 @@ from types import SimpleNamespace
 import unittest
 from unittest.mock import Mock, patch
 from mobile.app.application import LogisticsMobile
-from mobile.files.browser import FileBrowser, middle_filename
+from mobile.files.browser.file_browser import FileBrowser
+from mobile.files.browser.presentation import middle_filename
 
 
 class FilenameDisplayTests(unittest.TestCase):

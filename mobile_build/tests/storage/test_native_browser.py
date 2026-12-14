@@ -20,7 +20,7 @@ from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
 from mobile.app.application import LogisticsMobile
-from mobile.files.browser import FileBrowser
+from mobile.files.browser.file_browser import FileBrowser
 import toga
 from commonUtils.ui.native_browser import NativeBrowser
 
@@ -381,7 +381,7 @@ class NativeBrowserTests(unittest.TestCase):
     def test_closed_file_is_centered_unselected_in_list_and_tiles(self):
         from commonUtils.runtime.resources.local import LocalFiles
         from mobile_build.tests.support.app import create_app
-        from mobile.files.browser import frame_returned_files
+        from mobile.files.browser.mounted import frame_returned_files
 
         app = create_app(self)
         root = app.private_root / 'frame-return'

@@ -440,7 +440,7 @@ class WorkspaceNavigation(AdaptiveWorkspace):
             fit_text(status, (detail_width if isinstance(detail_width, (int, float)) else width) - 32)
         if native is not None:
             native.reflow_surface()
-        from ..files.browser import sync_browser_population
+        from ..files.browser.mounted import sync_browser_population
         sync_browser_population(self.app, body)
 
     def diagnostics(self):

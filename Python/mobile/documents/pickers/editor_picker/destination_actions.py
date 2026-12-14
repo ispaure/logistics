@@ -321,6 +321,6 @@ class PickerDestinationActions:
         self.clear()
         completed = await operation.destination_action.complete(self.app, destination, target)
         if completed:
-            from ....files.browser import refresh_download_directory
+            from ....files.browser.mounted import refresh_download_directory
             await refresh_download_directory(self.app, destination, target)
         return completed

@@ -543,7 +543,7 @@ class ShowInFolderTests(TestCase):
         app.loop.run_until_complete(exercise())
 
     def test_native_folder_header_has_one_title_and_keeps_storage_identity_and_actions(self):
-        from mobile.files.browser import FolderLocationHeader
+        from mobile.files.browser_location import FolderLocationHeader
         app = self.app
         async def exercise():
             await app.show_files()
@@ -582,7 +582,7 @@ class ShowInFolderTests(TestCase):
         from threading import Event
         from commonUtils.runtime.resources.lifetime import ResourceLeases
         from commonUtils.runtime.resources.local import LocalFiles
-        from mobile.files.browser import FileBrowser
+        from mobile.files.browser.file_browser import FileBrowser
         from mobile.files.folder_navigation import FolderPreview, FolderScreen
 
         app = self.app

@@ -281,7 +281,7 @@ class FileBrowsing:
             self.current_folder_commands(), self.show_file_actions)
         self.file_browser.attach_location_header(self.file_status,
             icon_button('back', 'Back to Workspaces', on_press=self.parent_file_folder))
-        from ..browser import browser_command
+        from ..browser_location import browser_command
         browser_command(self.file_actions_button)
         self.file_browser.location_bar.add(self.file_browser.view_switch, self.file_actions_button)
         self.build_file_selection()
@@ -481,5 +481,5 @@ class FileBrowsing:
         from ..folder_navigation import record
         record(getattr(self, 'app', self), self.files_view, self.file_browser, 'browser', label,
                self.file_path, self.browser_file_location, root_title=root_title)
-        from ..browser import sync_browser_population
+        from ..browser.mounted import sync_browser_population
         sync_browser_population(self.app)

@@ -188,7 +188,7 @@ class LocalSearchTests(unittest.TestCase):
 class BackgroundSearchTests(unittest.TestCase):
     def test_browser_prepares_off_ui_thread_and_cancels_on_stop(self):
         from mobile.app.application import LogisticsMobile
-        from mobile.files.browser import FileBrowser
+        from mobile.files.browser.file_browser import FileBrowser
         with TemporaryDirectory() as temporary:
             LogisticsMobile.storage_root = Path(temporary)
             self.addCleanup(setattr, LogisticsMobile, 'storage_root', None)
@@ -229,7 +229,7 @@ class BackgroundSearchTests(unittest.TestCase):
 class SavedSearchPublicationTests(unittest.TestCase):
     def setUp(self):
         from mobile.app.application import LogisticsMobile
-        from mobile.files.browser import FileBrowser
+        from mobile.files.browser.file_browser import FileBrowser
 
         temporary = TemporaryDirectory()
         self.addCleanup(temporary.cleanup)
