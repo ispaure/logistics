@@ -14,9 +14,9 @@ __email__ = "marcandre.voyer@gmail.com"
 __status__ = "Production"
 
 import base64
-import os
 from pathlib import Path
 
+from commonUtils.persistence.atomic import atomic_write_bytes
 from features.notebooks.mobile.tablet_credentials import MAX_FILE, TabletSettings, decode, encode, open_sealed, seal
 
 
@@ -48,13 +48,7 @@ class TabletCredentialStore:
 
     def save(self, settings):
         data = seal(self._key(create=True), encode(settings))
-        temporary = self.path.with_name(self.path.name + '.tmp')
-        descriptor = os.open(temporary, os.O_WRONLY | os.O_CREAT | os.O_TRUNC | getattr(os, 'O_NOFOLLOW', 0), 0o600)
-        with os.fdopen(descriptor, 'wb') as stream:
-            stream.write(data)
-            stream.flush()
-            os.fsync(stream.fileno())
-        os.replace(temporary, self.path)
+        atomic_write_bytes(self.path, data, file_mode=0o600)
         return settings
 
     def forget(self):

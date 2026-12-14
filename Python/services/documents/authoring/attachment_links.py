@@ -23,6 +23,7 @@ from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
 from urllib.parse import quote
 
+from commonUtils.persistence.atomic import atomic_write_bytes
 from commonUtils.runtime.operations import check_cancelled
 
 # Pictures Markdown readers show in place (``![...](...)``).
@@ -93,15 +94,8 @@ def save_copy(source, destination, *, cancelled=lambda: False):
     destination = Path(destination)
     if not isinstance(source, bytes) and Path(source).resolve() == destination.resolve():
         return destination
-    temporary = destination.with_name(f'.{destination.name}.logistics-copy')
     check_cancelled(cancelled)
-    try:
-        temporary.write_bytes(data)
-        os.replace(temporary, destination)
-    finally:
-        if temporary.exists():
-            temporary.unlink()
-    return destination
+    return atomic_write_bytes(destination, data)
 
 
 def unreachable_message(name):
