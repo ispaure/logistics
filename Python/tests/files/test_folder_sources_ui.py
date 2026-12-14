@@ -31,7 +31,7 @@ from models.folder_entry import FolderEntry
 from models.local_folder import LocalFolder
 from desktop.main_window import MainWindow
 from desktop.pages.folders import FoldersPage
-from services.folders.sources import discover_folder_sources
+from desktop.pages.folder_sources import discover_folder_sources
 from services.folders.ui.workspace_visibility import WorkspaceVisibility, workspace_visibility
 
 
@@ -370,9 +370,9 @@ class FolderSourceTests(QtTestCase):
                 from unittest.mock import patch
 
                 sys.modules['features.application'] = None
-                from services.folders.sources import discover_folder_sources
+                from desktop.pages.folder_sources import discover_folder_sources
 
-                with patch('services.folders.sources.get_folder_entries', return_value=()):
+                with patch('desktop.pages.folder_sources.get_folder_entries', return_value=()):
                     discover_folder_sources(remote_providers=(), local_providers=())
             """)],
             cwd=Path(__file__).resolve().parents[2], capture_output=True, text=True, timeout=30,

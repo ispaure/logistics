@@ -79,6 +79,7 @@
     "transfers/mobile/native_fallback.py",
     "transfers/assets/surface.html",
     "transfers/assets/surface.css",
-    "transfers/assets/surface.js"
+    "transfers/assets/surface.js",
+    "mobile/reader_history.py"
   ]
 }

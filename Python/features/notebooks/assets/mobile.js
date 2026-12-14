@@ -829,7 +829,7 @@ renderEraserChoices();
   };
 
   // Apple Pencil double-tap or Pencil Pro squeeze, as chosen in Settings › Apple
-  // Pencil (services/documents/pencil_actions.py reads UIKit's preferred action).
+  // Pencil (features/notebooks/mobile/pencil_actions.py reads UIKit's preferred action).
   // Switching tools moves between the pen, eraser and lasso the toolbar offers;
   // palettes open Writing tools. Capture counts as the lasso's Select tools.
   function notePencilTool() {

@@ -52,7 +52,7 @@ class LocationCatalog(qt.QObject):
         self._local_root = None
 
     def publish(self, sources):
-        from services.folders.workspaces import local_entries
+        from desktop.pages.folder_workspaces import local_entries
         self.roots = tuple((entry.local.path, entry.name) for entry in local_entries(sources))
         self.changed.emit()
 

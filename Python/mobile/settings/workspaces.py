@@ -29,7 +29,7 @@ def workspaces(app):
         from mobile.system import transfer_notice_delivery_native as transfer_notification_native
         if transfer_notification_native.supported(app):
             add_transfer_notification_setting(app, box)
-        from services.documents.mobile_reader_history import migration_controls
+        from features.rclone.mobile.reader_history import migration_controls
         migration_controls(app, box)
     return box
 

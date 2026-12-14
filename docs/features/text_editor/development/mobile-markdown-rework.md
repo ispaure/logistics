@@ -5,7 +5,7 @@ On Android or iOS, open a disposable Markdown file, enter Formatted with the pen
 | Change | Owner under `Python/` |
 | --- | --- |
 | Managed widgets | `features/text_editor/mobile/ui.py` |
-| Provider mode and render admission | `services/documents/authoring/provider_markdown.py` |
+| Provider mode and render admission | `mobile/documents/providers/markdown.py` |
 | Block mapping and retirement | `services/documents/authoring/markdown_editor.py` |
 | DOM commands, delimiters and typography | `services/documents/authoring/markdown_{script,live_script,style}.py` |
 

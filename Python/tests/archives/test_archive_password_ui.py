@@ -124,7 +124,7 @@ class ArchivePasswordUITests(QtTestCase):
         self.assertEqual(source.read_bytes(), b'Original source')
 
     def test_password_prompt_requires_nonempty_matching_confirmation(self):
-        from services.documents.ui.password_prompt import confirmed_password
+        from features.archives.ui.password_prompt import confirmed_password
         def interact(dialog):
             fields = dialog.findChildren(qt.QLineEdit)
             buttons = dialog.findChild(qt.QDialogButtonBox)

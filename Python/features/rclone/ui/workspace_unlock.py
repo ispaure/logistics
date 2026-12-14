@@ -137,7 +137,7 @@ class WorkspaceUnlockView(qt.QWidget):
                 self.error.setText('Credentials changed while loading. Try again.')
                 self.error.show()
             else:
-                from services.documents.ui.reader_history import recover_after_unlock
+                from features.rclone.ui.reader_history import recover_after_unlock
                 recover_after_unlock(self, self.config)
                 self.unlocked.emit()
         self.idle.emit()

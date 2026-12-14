@@ -96,7 +96,7 @@ class DocumentationViewerTests(QtTestCase):
                          for state in states})
         # Verify every route, but render one representative header action.
         # The exhaustive feature-button render sweep remains extended coverage.
-        with patch('services.documentation.open_guide') as open_guide:
+        with patch('desktop.help_guides.open_guide') as open_guide:
             with patch.object(registry, 'get_feature_states', return_value=states):
                 HeaderMenus.update_guides(harness)
             for action in menu.actions():

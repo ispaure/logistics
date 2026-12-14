@@ -40,7 +40,7 @@ class NotebookInputLifecycleTests(unittest.TestCase):
 
     def test_pencil_double_tap_and_squeeze_follow_the_canvas_web_view(self):
         first, second = Mock(), Mock()
-        with patch('services.documents.pencil_actions.attach', side_effect=[first, second]) as attach:
+        with patch('features.notebooks.mobile.pencil_actions.attach', side_effect=[first, second]) as attach:
             panel = create_notebook(self, private=False)
             self.assertIs(panel.pencil_actions, first)
             self.assertEqual(attach.call_args.args[1], 'window.notebookPencilAction')

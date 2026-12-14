@@ -18,7 +18,7 @@ from commonUtils.ui import pyside
 
 from models.local_folder import LocalFolder
 from services.folders.policy import folder_parts
-from services.folders.workspaces import local_entries, local_entry_category, remote_entries
+from desktop.pages.folder_workspaces import local_entries, local_entry_category, remote_entries
 
 
 LOCAL_SOURCE_NAME = 'Local'

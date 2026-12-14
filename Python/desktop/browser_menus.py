@@ -65,7 +65,7 @@ class BrowserMenus(qt.QObject):
         return action
 
     def guide(self):
-        from services.documentation import open_guide
+        from desktop.help_guides import open_guide
         open_guide(Path(__file__).resolve().parents[2] / 'docs/user/files-and-documents.md',
                       parent=self.view.window(), detached=True, allow_new_tabs=False)
 

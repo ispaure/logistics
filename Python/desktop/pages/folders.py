@@ -21,8 +21,8 @@ from commonUtils.ui.tasks.operation_progress import OperationProgress
 from features.application import registry
 from features.contributions import UIAction
 from services.folders.labels import local_source_label, RCLONE_REMOTES
-from services.folders.sources import discover_folder_sources
-from services.folders.workspaces import SOURCE_NAMES, source_category, workspace_remote_sources
+from desktop.pages.folder_sources import discover_folder_sources
+from desktop.pages.folder_workspaces import SOURCE_NAMES, source_category, workspace_remote_sources
 from desktop.pages.workspace_panes import WorkspacePanes, WORKSPACE_PANES_LOCKED
 from desktop.pages.workspace_tree import WorkspaceTree
 from services.folders.ui.workspace_visibility import workspace_visibility

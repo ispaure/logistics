@@ -114,8 +114,8 @@ assert not any(name.startswith(('PySide', 'toga', 'mobile', 'config')) for name 
 
 
         missing_markdown = tuple(name for name in mobile_tools.DOCUMENT_MODULES
-                                 if name != 'services/documents/authoring/provider_markdown.py')
-        with self.assertRaisesRegex(ValueError, 'imports unstaged services.documents.authoring.provider_markdown'):
+                                 if name != 'services/documents/authoring/markdown_editor.py')
+        with self.assertRaisesRegex(ValueError, 'imports unstaged services.documents.authoring.markdown_editor'):
             mobile_tools.validate_app_modules(REPO / 'Python/mobile', document_modules=missing_markdown)
 
     def test_from_import_requires_existing_child_package_but_allows_attributes(self):
@@ -277,7 +277,7 @@ if typing.TYPE_CHECKING:
             for name in evidence:
                 self.assertEqual((repo / name).read_text(), '# Local QA fixture\n')
             self.assertTrue((payload / 'features/books/epub.py').exists())
-            self.assertTrue((payload / 'services/documents/authoring/provider_markdown.py').is_file())
+            self.assertTrue((payload / 'mobile/documents/providers/markdown.py').is_file())
             self.assertTrue((payload / 'commonUtils/ui/native/android/io/github/ispaure/commonutils/NavigationBack.java').exists())
             self.assertEqual(list(payload.glob('*.py')), [])
             testbed = base / 'testbed'

@@ -284,7 +284,7 @@ class NotesMarkdownFeedbackProbe(DocumentWorkspaceProbe):
             entered.set()
             assert release.wait(15), 'Regular preparation gate not released'
             return prepare_editor(*args, **kwargs)
-        with patch('services.documents.authoring.provider_markdown.prepare_editor', side_effect=slow):
+        with patch('mobile.documents.providers.markdown.prepare_editor', side_effect=slow):
             self.click(workflow.preview_button)
             try:
                 assert await asyncio.to_thread(entered.wait, 5)

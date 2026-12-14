@@ -84,7 +84,7 @@ class HeaderMenus(qt.QObject):
 
     def guide(self, menu, title, path):
         if path.is_file():
-            from services.documentation import open_guide
+            from desktop.help_guides import open_guide
             menu.addAction(title, lambda checked=False: open_guide(
                 path, parent=self.owner.dlg, detached=True, allow_new_tabs=False))
 
@@ -96,7 +96,7 @@ class HeaderMenus(qt.QObject):
             # External features own their documentation; keep it in their settings.
             if state.name == 'emulation':
                 continue
-            from services.documentation import feature_guide
+            from desktop.help_guides import feature_guide
             path, _ = feature_guide(registry.feature_root / state.name)
             self.guide(self.guides, state.label, path)
 

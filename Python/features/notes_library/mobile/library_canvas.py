@@ -431,7 +431,7 @@ class LibraryCanvas:
         """Pencil double-tap, squeeze and hover (for palm rejection) on iOS."""
         if getattr(self, "pencil", None) is not None:
             return
-        from services.documents.pencil_actions import attach
+        from features.notebooks.mobile.pencil_actions import attach
         owners = []
         for make in (lambda web: attach(web, "window.board?.pencilAction"), self.pencil_hover):
             try:

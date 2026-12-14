@@ -252,7 +252,7 @@ def reading_presentation(owner):
 def provider_markdown(owner, view, footer):
     """Compose the Markdown workflow without exposing the host to the feature."""
     import asyncio
-    from services.documents.authoring.provider_markdown import (
+    from mobile.documents.providers.markdown import (
         ProviderMarkdown,
         ProviderMarkdownHost,
     )

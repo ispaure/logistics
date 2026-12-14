@@ -566,7 +566,7 @@ class NotebookPanel:
         from .ios_input import attach
         self.pencil_hover = attach(self.web)
         # Apple Pencil double-tap and squeeze follow Settings › Apple Pencil.
-        from services.documents.pencil_actions import attach as attach_pencil_actions
+        from features.notebooks.mobile.pencil_actions import attach as attach_pencil_actions
         self.pencil_actions = attach_pencil_actions(self.web, "window.notebookPencilAction")
         location = getattr(self.view, '_document_location_row', None)
         restore_location = location is not None and location.parent is self.view

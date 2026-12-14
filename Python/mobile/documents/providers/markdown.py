@@ -19,7 +19,7 @@ from services.mobile_sizes import BUTTON_HEIGHT
 from commonUtils.ui.native.inline_html import set_inline_html
 from toga.style import Pack
 from commonUtils.ui.native.markdown_search import MarkdownPageSearch
-from .markdown_editor import FormattedMarkdownInput, prepare_editor
+from services.documents.authoring.markdown_editor import FormattedMarkdownInput, prepare_editor
 from services.documents.mobile_views import markdown_webview
 from services.documents.mobile_views import retire_webview
 
@@ -57,7 +57,7 @@ class ProviderMarkdown:
     def __init__(self, host, *, source, content, toolbar, save, actions, footer,
                  action_items, actions_menu, read_only=False, private=False):
         self.host = host
-        from .media_attachments import AttachmentDraft
+        from services.documents.authoring.media_attachments import AttachmentDraft
         self.attachments = AttachmentDraft()
         self.source, self.content, self.toolbar = source, content, toolbar
         self.save, self.actions, self.footer = save, actions, footer
@@ -119,7 +119,7 @@ class ProviderMarkdown:
             mode = ('View source text' if read_only else 'Edit Markdown') if reading else 'View Markdown'
             actions.insert(0, (mode, self.request_preview))
             if self.host.attachment is not None and not read_only:
-                from .media_attachments import LABEL
+                from services.documents.authoring.media_attachments import LABEL
                 actions.insert(0, (LABEL, self.host.attachment))
             if reading:
                 actions.insert(0, ('Read aloud…', self.speech.show))
@@ -258,7 +258,7 @@ class ProviderMarkdown:
                 self.show_editor()
             return
         if self.host.follow_attachment is not None and not self.private and rendered is not None:
-            from .media_attachments import preview_video_links
+            from services.documents.authoring.media_attachments import preview_video_links
             # The prepared opening render already applies ordinary local links.
             rendered = preview_video_links(rendered, reader.key)
         content = rendered if rendered is not None else '<p>Loading preview…</p>'

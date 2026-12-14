@@ -60,7 +60,7 @@ class IndexService(qt.QObject):
             self.activity.emit(job)
 
     def _start_host(self):
-        root = Path(__file__).resolve().parents[3]
+        root = Path(__file__).resolve().parents[1]
         environment = dict(os.environ)
         environment['PYTHONPATH'] = os.pathsep.join(
             filter(None, (str(root), environment.get('PYTHONPATH'))))

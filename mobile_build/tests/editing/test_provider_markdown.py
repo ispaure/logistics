@@ -63,7 +63,7 @@ class ProviderMarkdownTests(unittest.TestCase):
                 await asyncio.gather(task, return_exceptions=True)
             self.assertIsNone(workflow.formatted)
             self.assertIn(workflow.preview, workflow.content.children)
-        with patch('services.documents.authoring.provider_markdown.prepare_editor', side_effect=slow):
+        with patch('mobile.documents.providers.markdown.prepare_editor', side_effect=slow):
             self.app.loop.run_until_complete(exercise())
 
     def test_remote_markdown_opens_rendered_and_rejects_edit_and_save(self):
@@ -85,7 +85,7 @@ class ProviderMarkdownTests(unittest.TestCase):
         # This test covers supported-preview actions; unsupported private
         # backends are checked separately by the host privacy tests.
         import toga
-        with patch('services.documents.authoring.provider_markdown.markdown_webview',
+        with patch('mobile.documents.providers.markdown.markdown_webview',
                    side_effect=lambda *, private, **options: toga.WebView(**options)):
             self.app.loop.run_until_complete(exercise())
 
@@ -97,7 +97,7 @@ class ProviderMarkdownTests(unittest.TestCase):
 
     def test_video_embed_in_markdown_preview_opens_in_native_player(self):
         (self.files / 'Private Clip.mp4').write_bytes(b'synthetic video bytes')
-        with patch('services.documents.authoring.provider_markdown.set_inline_html') as publish:
+        with patch('mobile.documents.providers.markdown.set_inline_html') as publish:
             owner = self.open_note('Video.md', b'![Clip](Private%20Clip.mp4)')
         workflow = owner._provider_markdown
         _, base, html = next(call.args for call in publish.call_args_list

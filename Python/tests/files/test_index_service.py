@@ -24,7 +24,7 @@ from commonUtils.runtime.operations import OperationCancelled, check_cancelled
 from commonUtils.tests.qt_test_case import QtTestCase
 from commonUtils.ui import pyside as qt
 from commonUtils.ui.file_browser.status import IndexProgress
-from services.folders.ui.indexing import IndexService
+from desktop.folder_indexing import IndexService
 
 
 class IndexServiceTests(QtTestCase):
@@ -50,7 +50,7 @@ class IndexServiceTests(QtTestCase):
                 return original(cache, folder, **options)
 
             with (DirectoryCache(database=base / 'cache' / 'index.sqlite3') as cache,
-                  patch('services.folders.ui.indexing.directory_cache', cache),
+                  patch('desktop.folder_indexing.directory_cache', cache),
                   patch.object(DirectoryCache, 'reconcile_folder', reconcile)):
                 service = IndexService()
                 coordinator = service.coordinator
@@ -88,7 +88,7 @@ class IndexServiceTests(QtTestCase):
             (root/'nested').mkdir(parents=True)
             (root/'nested'/'example.txt').write_text('example')
             with DirectoryCache(database=base/'cache'/'index.sqlite3') as cache:
-                with patch('services.folders.ui.indexing.directory_cache', cache):
+                with patch('desktop.folder_indexing.directory_cache', cache):
                     service = IndexService(separate_process=True)
                     identity = service.coordinator.submit(root, background_priority=False)
                     activity = []
@@ -128,7 +128,7 @@ class IndexServiceTests(QtTestCase):
             root.mkdir()
             (root/'example.txt').write_text('example')
             with DirectoryCache(database=base/'cache'/'index.sqlite3') as cache:
-                with patch('services.folders.ui.indexing.directory_cache', cache):
+                with patch('desktop.folder_indexing.directory_cache', cache):
                     service = IndexService()
                     identity = service.coordinator.submit(root, background_priority=False)
                     activity = []

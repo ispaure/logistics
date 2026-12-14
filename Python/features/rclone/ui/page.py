@@ -519,7 +519,7 @@ class RclonePage(pyside.QWidget, CredentialPanels):
                                       'Return to Workspaces → Cloud or Home Server to browse or pull files. '
                                       'No connection has been made yet.')
             if not remember:
-                from services.documents.ui.reader_history import recover_after_unlock
+                from features.rclone.ui.reader_history import recover_after_unlock
                 recover_after_unlock(self, config_path)
         else:
             self.remove_button.setEnabled(self.loaded_status.text() in ('Persistent save', 'Session-Only'))

@@ -13,7 +13,7 @@ import os
 from pathlib import Path
 from commonUtils.ui import pyside as qt
 from commonUtils.ui.settings.forms import settings_form
-from services.documents.ui.password_prompt import confirmed_password
+from features.archives.ui.password_prompt import confirmed_password
 from services.documents.zip_passwords import configured_password
 
 

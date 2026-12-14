@@ -12,7 +12,7 @@ __status__ = "Production"
 from pathlib import Path
 
 from services.folders.entries import get_folder_entries
-from .catalog import FolderCopy, project_catalog, source_category as catalog_category
+from services.folders.catalog import FolderCopy, project_catalog, source_category as catalog_category
 
 
 SOURCE_NAMES = ('Local', 'Cloud', 'Home Server')

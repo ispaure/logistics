@@ -90,6 +90,7 @@
     "mobile/ios_native_pen.py",
     "mobile/ios_photos.py",
     "mobile/ios/NotebookInputWindow.m",
-    "mobile/ios/NotebookPhotoPicker.m"
+    "mobile/ios/NotebookPhotoPicker.m",
+    "mobile/pencil_actions.py"
   ]
 }

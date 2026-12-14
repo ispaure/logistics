@@ -23,7 +23,7 @@ from commonUtils.ui.diagnostics import present_diagnostic
 
 from desktop.main_window import MainWindow
 from desktop.speech_outputs import monitor_private_speech
-from services.folders.ui.indexing import IndexService
+from desktop.folder_indexing import IndexService
 
 
 def main() -> int:
