@@ -1180,7 +1180,7 @@ class NotesLibraryDesktopTests(QtTestCase):
 
     def test_delayed_search_cannot_cancel_calendar_or_restart_hidden_scan(self):
         from threading import Event
-        from features.notes_library.library_files import daily_notes
+        from features.notes_library.files.operations import daily_notes
         with self.temporary_directory() as directory:
             root = Path(directory)
             (root / '2026-11-02.md').write_text('# Today')
@@ -1191,7 +1191,7 @@ class NotesLibraryDesktopTests(QtTestCase):
                 release.wait(5)
                 return daily_notes(*args, **kwargs)
             try:
-                with patch('features.notes_library.library_files.daily_notes', side_effect=slow) as scan:
+                with patch('features.notes_library.files.operations.daily_notes', side_effect=slow) as scan:
                     window.panel_tabs.setCurrentWidget(window.calendar_panel)
                     self.wait_until(entered.is_set)
                     generation = window.aux_generation
@@ -1350,7 +1350,7 @@ class NotesLibraryDesktopTests(QtTestCase):
 
     def test_failed_mutation_resumes_search_and_connections(self):
         from commonUtils.search.providers import search_resources
-        from features.notes_library.notes_links import connections
+        from features.notes_library.links.connections import connections
         with self.temporary_directory() as directory:
             root = Path(directory)
             (root / 'Home.md').write_text('# Needle\n\n[[Other]]')
@@ -1365,8 +1365,8 @@ class NotesLibraryDesktopTests(QtTestCase):
             window.toggle_links()
             self.wait_until(lambda: not window.aux.busy and not window.connections_progress.busy)
             with patch.object(qt.QInputDialog, 'getText', return_value=('Other.md', True)), \
-                    patch('features.notes_library.library_files.search_resources', wraps=search_resources) as search, \
-                    patch('features.notes_library.notes_links.connections', wraps=connections) as links:
+                    patch('features.notes_library.files.operations.search_resources', wraps=search_resources) as search, \
+                    patch('features.notes_library.links.connections.connections', wraps=connections) as links:
                 window.copy_entry('Home.md')
                 self.wait_until(lambda: not window.progress.busy and not window.aux.busy and not window.connections_progress.busy)
                 self.assertGreaterEqual(search.call_count, 1)
@@ -1491,7 +1491,7 @@ class NotesLibraryDesktopTests(QtTestCase):
     def test_connections_do_not_cancel_file_search_and_close_waits_for_both(self):
         from threading import Event
         from shiboken6 import isValid
-        from features.notes_library.notes_links import connections
+        from features.notes_library.links.connections import connections
         with self.temporary_directory() as directory:
             root = Path(directory)
             (root / 'Home.md').write_text('# Searchable home')
@@ -1504,7 +1504,7 @@ class NotesLibraryDesktopTests(QtTestCase):
                 release.wait(5)
                 return connections(*args, **kwargs)
             try:
-                with patch('features.notes_library.notes_links.connections', side_effect=slow):
+                with patch('features.notes_library.links.connections.connections', side_effect=slow):
                     window.toggle_links()
                     self.wait_until(entered.is_set)
                     window.panel_tabs.setCurrentWidget(window.search_panel)

@@ -280,7 +280,7 @@ class NeuralViewTests(unittest.TestCase):
             self.fail("Graph progress stopped")
 
         with (
-            patch("features.notes_library.library_files.directory_index",
+            patch("features.notes_library.files.operations.directory_index",
                   side_effect=AssertionError("Graph queued behind the shared index")),
             patch.object(self.library, "read", side_effect=delayed),
         ):

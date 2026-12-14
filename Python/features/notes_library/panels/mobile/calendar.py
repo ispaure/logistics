@@ -10,7 +10,7 @@ from services.mobile_sizes import BUTTON_HEIGHT, COMPACT_BUTTON_HEIGHT
 from toga.style import Pack
 from toga.style.pack import COLUMN, ROW
 from commonUtils.runtime.operations import OperationCancelled
-from features.notes_library import library_files
+from features.notes_library.files import operations as file_operations
 from services.documents.authoring.document_dialogs import DocumentTypeDialog
 
 CAPTION_FONT = 10
@@ -40,7 +40,7 @@ class CalendarPanel:
             return not self.valid() or generation != self.calendar_generation
 
         try:
-            entries = await asyncio.to_thread(library_files.daily_notes, self.library,
+            entries = await asyncio.to_thread(file_operations.daily_notes, self.library,
                 visible=self.host.folder_visible, cancelled=cancelled)
             if not cancelled():
                 self.calendar_entries = entries

@@ -15,9 +15,8 @@ to open and navigate a library.
 | --- | --- |
 | `core/` | The library model: `library.py` (`NotesLibrary`: opening, listing, creating, moving), `documents.py` (document kinds, limits and new-document templates), `discovery.py` (finding library roots), `breadcrumbs.py`, `path_changes.py` (renames and moves for history) and `preparation.py` (documents prepared off the UI thread) |
 | `config/` | Configuration logic: `library_folder.py` owns each library's `.noteslibrary` folder (marker name, `settings.json`, attachment rule, playlists folder); `app_settings.py` names the app-level keys and the desktop board pens file |
-| `library_files.py` | File operations and search inside a library |
-| `links/` | Wiki links: `resolution.py` (resolving a link), `links/catalog.py` (the file and link catalog), `links/connection_index.py` (backlinks and connections); `notes_links.py` at the top level holds link helpers shared with the mobile host |
-| `files/` | Files placed into documents: `files/attachments.py` (where they are saved), `files/drops.py` (drop rules), `previews.py` (read-only image, PDF and video previews) and the desktop and mobile preview pages (`desktop/preview.py`, `mobile/preview.py`) |
+| `links/` | Wiki links: `resolution.py` (resolving a link), `links/catalog.py` (the file and link catalog), `links/connection_index.py` (backlinks and connections cache) and `links/connections.py` (a note's outgoing links and backlinks) |
+| `files/` | File operations and search inside a library (`files/operations.py`) and files placed into documents: `files/attachments.py` (where they are saved), `files/drops.py` (drop rules), `previews.py` (read-only image, PDF and video previews) and the desktop and mobile preview pages (`desktop/preview.py`, `mobile/preview.py`) |
 | `neural_view/` | The Neural view: `feed.py` (indexing and the page feed), `cache.py` (the saved layout), the page in `assets/`, and the desktop and mobile pages |
 | `playlists/` | Playlists: `store.py`, `queue.py` and the desktop and mobile panel and speech modules |
 | `canvas/` | The canvas editor shared by `.canvas` and `.bettercanvas`: `json_canvas.py` (board model), `runtime.py` (page requests), `surface.py` (page and previews), `note_cards.py`, the editor page in `assets/` and its desktop and mobile hosts (`desktop/editor.py`, `mobile/editor.py`) |
@@ -41,7 +40,7 @@ Open a temporary library with `needle2.md`, `needle10.md` and a
 `Body.md` containing “needle”. In document search, the two filename hits
 precede the body hit and the numeric part of each filename determines their
 order. Filename search only returns the two named files.
-In `Python/features/notes_library/library_files.py`, `search` collects the
+In `Python/features/notes_library/files/operations.py`, `search` collects the
 matches and `ranked_search_rows` orders them. The folder suite verifies
 the order and fails if a filename-only search reads a note body.
 
@@ -158,8 +157,8 @@ painting, viewport and touch. [Neural view controls](../user/neural_view.md)
 ## Navigation, search and links
 
 - `browser/desktop/window.py:NotesLibraryWindow` shares Files, Search and Calendar across tabs. `document/desktop/pane.py:NotesDocumentPane` owns each tab's editor, history, Links and lease. Normal navigation resolves Save/Discard/Cancel. Explicit new-tab navigation opens or focuses a separate pane.
-- `library_files.search` cancels work on scope switches, restores each scope's query and invalidates results on mutation. Ordinary local filename search publishes saved names before per-hit filesystem validation, retaining that list while refreshing the index and then replacing it with reconciled results. Provisional folder landing notes are inferred from saved matching paths without opening files. Mobile cached-row clicks and actions independently revalidate the selected item. Updates preserve selection and scroll where possible. The 300 ms typing delay and SQL lookup still precede display; filename mode never reads note bodies. Content search reads visible Markdown. LocalCrypt validates ciphertext revisions and keeps decoded names out of the ordinary index.
-- `notes_links.py` tries current folder, root, then unique contained suffix. Extensionless lookup tries exact names before adding `.md`. Try decoded spelling first and literal only on no match. Reject ambiguity, hidden entries and links outside admitted storage. `links/connection_index.py` caches parsed Markdown by revision, invalidates on mutation and retires with the session.
+- `files/operations.search` cancels work on scope switches, restores each scope's query and invalidates results on mutation. Ordinary local filename search publishes saved names before per-hit filesystem validation, retaining that list while refreshing the index and then replacing it with reconciled results. Provisional folder landing notes are inferred from saved matching paths without opening files. Mobile cached-row clicks and actions independently revalidate the selected item. Updates preserve selection and scroll where possible. The 300 ms typing delay and SQL lookup still precede display; filename mode never reads note bodies. Content search reads visible Markdown. LocalCrypt validates ciphertext revisions and keeps decoded names out of the ordinary index.
+- `links/connections.py` tries current folder, root, then unique contained suffix. Extensionless lookup tries exact names before adding `.md`. Try decoded spelling first and literal only on no match. Reject ambiguity, hidden entries and links outside admitted storage. `links/connection_index.py` caches parsed Markdown by revision, invalidates on mutation and retires with the session.
 - Rename stays in the parent and can rename a matching landing note. Move retains basename and requires an unoccupied contained destination outside the moved subtree. `navigation.py:PathChange` updates history after commit. Keep the draft and path if a required save fails. A failed refresh leaves the committed move authoritative.
 
 ## Mobile browsing and document lifecycle

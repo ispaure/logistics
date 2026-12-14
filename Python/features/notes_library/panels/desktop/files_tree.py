@@ -83,7 +83,7 @@ class FilesTree:
     def list_folder(self, path):
         if self.progress.busy or self.library is None or self.locked:
             return
-        from ...library_files import focus
+        from ...files.operations import focus
         focus(self.library, path)
         self.pending = ('folder', path)
         self.file_listing_status.hide()

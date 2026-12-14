@@ -18,7 +18,7 @@ from unittest.mock import Mock, patch
 from commonUtils.runtime.operations import OperationCancelled
 from commonUtils.runtime.resources.local import LocalFiles
 from commonUtils.testing.stages import TestStage
-from features.notes_library import library_files
+from features.notes_library.files import operations as file_operations
 from features.notes_library.core.library import NotesLibrary
 
 TEST_STAGE = TestStage.REGRESSION
@@ -92,7 +92,7 @@ class LibrarySearchTests(unittest.TestCase):
                 (root / f'Note-{number:03}.md').write_text('# Note')
             library = NotesLibrary(LocalFiles(root), index_database=base / 'index.sqlite3')
             self.addCleanup(library.close)
-            library_files.search(library, 'Note', include_text=False)
+            file_operations.search(library, 'Note', include_text=False)
             updates = []
             prepare = IndexedLocalSearch.prepare
 
@@ -104,7 +104,7 @@ class LibrarySearchTests(unittest.TestCase):
 
             with patch('commonUtils.search.indexed.monotonic', return_value=0), \
                     patch.object(IndexedLocalSearch, 'prepare', refresh):
-                result = library_files.search(library, 'Note', include_text=False,
+                result = file_operations.search(library, 'Note', include_text=False,
                     visible=lambda path, **kwargs: path >= 'Note-050.md', progress=updates.append)
             self.assertEqual([row['path'] for row in result.rows], [row['path'] for row in updates[-1].rows])
 
@@ -118,18 +118,18 @@ class LibrarySearchTests(unittest.TestCase):
             provider = LocalFiles(root)
             library = NotesLibrary(provider, index_database=base / 'index.sqlite3')
             self.addCleanup(library.close)
-            expected = library_files.search(library, 'Note', include_text=False).rows
+            expected = file_operations.search(library, 'Note', include_text=False).rows
             with patch.object(provider, 'entry', wraps=provider.entry) as entry, \
                     patch('commonUtils.search.indexed.monotonic', return_value=0):
                 updates = []
-                result = library_files.search(library, 'Note', include_text=False, progress=updates.append)
+                result = file_operations.search(library, 'Note', include_text=False, progress=updates.append)
                 self.assertEqual(result.rows, expected)
                 self.assertEqual([len(update.rows) for update in updates], [50, 125])
                 self.assertFalse(updates[0].complete)
                 self.assertTrue(all(update.cached for update in updates))
                 self.assertEqual(entry.call_count, 125)
                 entry.reset_mock()
-                result = library_files.search(library, 'Note', include_text=False)
+                result = file_operations.search(library, 'Note', include_text=False)
                 self.assertEqual(result.rows, expected)
                 self.assertEqual(entry.call_count, 125)
 
@@ -142,14 +142,14 @@ class LibrarySearchTests(unittest.TestCase):
             library = NotesLibrary(LocalFiles(root))
             self.addCleanup(library.close)
             snapshots = []
-            result = library_files.search(library, 'Topic', include_text=False,
+            result = file_operations.search(library, 'Topic', include_text=False,
                 collapse_folder_notes=True, progress=snapshots.append)
             self.assertEqual({row['path']: row.get('page') for row in result.rows},
                              {'Topic': 'Topic/Topic.md', 'Topic.md': None})
             self.assertTrue(snapshots)
             self.assertTrue(all('Topic/Topic.md' not in {row['path'] for row in snapshot.rows}
                                 for snapshot in snapshots))
-            body = library_files.search(library, 'Unique body', include_text=True,
+            body = file_operations.search(library, 'Unique body', include_text=True,
                                         collapse_folder_notes=True)
             self.assertEqual([row['path'] for row in body.rows], ['Topic/Topic.md'])
 
@@ -165,12 +165,12 @@ class LibrarySearchTests(unittest.TestCase):
                 (root / path).write_text(body)
             library = NotesLibrary(LocalFiles(root), 'Vault')
             self.addCleanup(library.close)
-            result = library_files.search(library, 'needle', include_text=True)
+            result = file_operations.search(library, 'needle', include_text=True)
             self.assertTrue(result.complete, result.errors)
-            self.assertEqual([row['path'] for row in library_files.ranked_search_rows(result.rows)], [
+            self.assertEqual([row['path'] for row in file_operations.ranked_search_rows(result.rows)], [
                 'Vault/A/needle2.md', 'Vault/B/needle2.md', 'Vault/A/needle10.md', 'Vault/Body.md'])
             with patch.object(library, 'read_text', side_effect=AssertionError('Filename-only search read a body')):
-                names = library_files.search(library, 'needle', include_text=False)
+                names = file_operations.search(library, 'needle', include_text=False)
             self.assertEqual({row['path'] for row in names.rows}, {
                 'Vault/A/needle2.md', 'Vault/B/needle2.md', 'Vault/A/needle10.md'})
 
@@ -186,7 +186,7 @@ class LibrarySearchTests(unittest.TestCase):
                 return path != 'Vault/Excluded'
             with patch.object(library, 'folders', wraps=library.folders) as folders, \
                     patch.object(library, 'read_text', wraps=library.read_text) as read:
-                result = library_files.search(library, 'needle', include_text=True, visible=visible)
+                result = file_operations.search(library, 'needle', include_text=True, visible=visible)
             self.assertEqual([row['path'] for row in result.rows], ['Vault/Visible.md'])
             self.assertEqual([call.args[0] for call in folders.call_args_list], ['Vault'])
             self.assertEqual([call.args[0] for call in read.call_args_list], ['Vault/Visible.md'])
@@ -207,15 +207,15 @@ class LibrarySearchTests(unittest.TestCase):
                     stopped = cancel_on_failure
                     raise ValueError('Folder cannot be listed')
                 return original(folder, cancelled=cancelled)
-            with (patch.object(library_files, 'directory_index', return_value=None),
+            with (patch.object(file_operations, 'directory_index', return_value=None),
                   patch.object(library, 'folders', side_effect=listing)):
-                result = library_files.search(library, 'needle', include_text=False, cancelled=lambda: stopped)
+                result = file_operations.search(library, 'needle', include_text=False, cancelled=lambda: stopped)
                 self.assertEqual([row['path'] for row in result.rows], ['Vault/needle.md'])
                 self.assertFalse(result.complete)
                 self.assertEqual(result.errors, [('Vault/Broken', 'Folder cannot be listed')])
                 cancel_on_failure = True
                 with self.assertRaises(OperationCancelled):
-                    library_files.search(library, 'needle', include_text=False, cancelled=lambda: stopped)
+                    file_operations.search(library, 'needle', include_text=False, cancelled=lambda: stopped)
 
 
 if __name__ == '__main__':

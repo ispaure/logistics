@@ -40,7 +40,7 @@ class NotesLibrary:
 
     def close(self):
         """Retire in-memory names, including work completing after revocation."""
-        from ..library_files import clear_focus
+        from ..files.operations import clear_focus
         clear_focus(self)
         with self._link_lock:
             self._links_closed = True

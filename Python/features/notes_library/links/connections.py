@@ -32,7 +32,7 @@ def outgoing_connections(library, current, *, cancelled=lambda: False, visible=l
 
 def connections(library, current, *, cancelled=lambda: False, visible=lambda path, **kw: True):
     """Read a detached backlink projection with the caller's visibility scope."""
-    from .links.catalog import Catalog
+    from .catalog import Catalog
     catalog = Catalog(library, visible, include_embeds=False).scan(cancelled, max_notes=5000)
     if current not in catalog.rows:
         return dict(incoming=[], outgoing=[], unresolved=[], words=0, characters=0)

@@ -315,7 +315,7 @@ class LocalDocumentSearchTests(TestCase):
     def test_notes_documents_and_browser_reuse_one_physical_folder_snapshot(self):
         from contextlib import closing
         from sqlite3 import connect
-        from features.notes_library import library_files
+        from features.notes_library.files import operations as file_operations
         from mobile.files.browser.file_browser import FileBrowser
         from mobile.files.document_search import _scan_locations
         from mobile.files.local_sources import PhoneFiles
@@ -348,8 +348,8 @@ class LocalDocumentSearchTests(TestCase):
               patch('mobile.files.device_name_cache.local_folder_snapshot', side_effect=cold_only),
               patch.object(app, 'storage_provider', side_effect=lambda label, roots: roots[label]),
               patch.object(app, 'feature_enabled', return_value=False)):
-            note_hits = library_files.search(notes.library, 'needle', include_text=False)
-            body_hits = library_files.search(notes.library, 'separate body phrase', include_text=True)
+            note_hits = file_operations.search(notes.library, 'needle', include_text=False)
+            body_hits = file_operations.search(notes.library, 'separate body phrase', include_text=True)
             global_hits, failures = _scan_locations(app, {'On My Phone': phone}, 'needle',
                                                     cancelled=lambda: False, progress=None)
         self.assertEqual([row['path'] for row in note_hits.rows], ['Needle.md'])

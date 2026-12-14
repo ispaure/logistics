@@ -71,7 +71,7 @@ class LibraryConnections:
         if self.connections_running == self.connections_generation and self.check_provider():
             self.render_connections(result, error)
             if self.connections_phase == 'outgoing' and not error:
-                from features.notes_library.notes_links import connections
+                from features.notes_library.links.connections import connections
                 library, path = self.connections_source
                 self.connections_phase = 'incoming'
                 self.connections_pending = (self.connections_generation,
@@ -97,7 +97,7 @@ class LibraryConnections:
         self.backlinks_tree.addTopLevelItem(qt.QTreeWidgetItem(['Finding backlinks…']))
         self.connections_source = library, path
         self.connections_phase = 'outgoing'
-        from features.notes_library.notes_links import outgoing_connections
+        from features.notes_library.links.connections import outgoing_connections
         self.connections_pending = (self.connections_generation,
             lambda report, cancelled: outgoing_connections(library, path, cancelled=cancelled))
         self.start_connections()

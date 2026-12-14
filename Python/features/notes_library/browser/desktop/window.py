@@ -153,7 +153,7 @@ class NotesLibraryWindow(FilesTree, EntryCommands, LibraryPanels, DocumentPresen
     def showEvent(self, event):
         super().showEvent(event)
         if self.library is not None and not self.locked:
-            from ...library_files import focus
+            from ...files.operations import focus
             focus(self.library)
         self.refresh_connections()
 
@@ -170,7 +170,7 @@ class NotesLibraryWindow(FilesTree, EntryCommands, LibraryPanels, DocumentPresen
 
     def hideEvent(self, event):
         if self.library is not None:
-            from ...library_files import clear_focus
+            from ...files.operations import clear_focus
             clear_focus(self.library)
         super().hideEvent(event)
 

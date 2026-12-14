@@ -20,7 +20,7 @@ from toga.style.pack import COLUMN
 
 from commonUtils.runtime.operations import OperationCancelled
 from services.documents.names import document_name
-from ...library_files import renamed_path
+from ...files.operations import renamed_path
 from ...core.documents import DOCUMENT_LABELS, MARKDOWN, document_suffix
 from .destination import LibraryDestination
 

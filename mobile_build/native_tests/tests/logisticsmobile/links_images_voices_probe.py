@@ -25,7 +25,7 @@ import toga
 from commonUtils.runtime.resources.local import LocalFiles
 from commonUtils.testing.stages import TestStage
 from commonUtils.ui.native.speech import NativeSpeech
-from features.notes_library.notes_links import connections
+from features.notes_library.links.connections import connections
 from mobile.app.application import LogisticsMobile
 from features.notes_library.mobile.sessions import open_library_session
 from . import start_native_check
@@ -88,7 +88,7 @@ class LinksImagesVoicesProbe(LogisticsMobile):
             return connections(*args, **kwargs)
         try:
             assert await owner.open_note('Home.md')
-            with patch('features.notes_library.notes_links.connections', side_effect=slow):
+            with patch('features.notes_library.links.connections.connections', side_effect=slow):
                 task = self.loop.create_task(owner.show_links(toggle=False))
                 await self.until(lambda: started.is_set() or task.done(), 'Backlink scan did not start')
                 if task.done() and not started.is_set():

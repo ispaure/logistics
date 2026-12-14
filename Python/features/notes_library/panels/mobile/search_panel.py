@@ -2,7 +2,7 @@
 
 import asyncio
 from dataclasses import dataclass
-from features.notes_library import library_files
+from features.notes_library.files import operations as file_operations
 from ...better_canvas.members import split_board_path
 
 _SEARCH_FIELDS = ('search_rows', 'search_status', 'search_paused', 'search_query')
@@ -78,7 +78,7 @@ class SearchPanel:
         if self._index_work_suspended or self.cancelled.is_set():
             return
         self._index_work_suspended = True
-        library_files.clear_focus(self.library)
+        file_operations.clear_focus(self.library)
         self._retire_search_task()
         tree_task = getattr(self, 'tree_task', None)
         if self.panel_tab == 'Search' and tree_task is not None and not tree_task.done():
@@ -94,7 +94,7 @@ class SearchPanel:
         if not self._index_work_suspended or not self.valid():
             return
         self._index_work_suspended = False
-        library_files.focus(self.library)
+        file_operations.focus(self.library)
         self.resume_visible_index_work()
 
     def resume_visible_index_work(self):

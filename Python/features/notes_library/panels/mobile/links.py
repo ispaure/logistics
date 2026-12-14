@@ -106,7 +106,7 @@ class LinksPanel:
         spinner.start()
         rows = self.link_rows
         try:
-            from features.notes_library.notes_links import connections, outgoing_connections
+            from features.notes_library.links.connections import connections, outgoing_connections
             result = await asyncio.to_thread(outgoing_connections, self.library, path,
                 cancelled=cancelled, visible=self.host.folder_visible)
             if cancelled():

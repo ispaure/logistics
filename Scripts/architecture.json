@@ -773,7 +773,7 @@
       "reason": "Existing standalone image compression tool owns exclusive sibling staging, encoded-image verification and publication/cleanup. It is separate from provider-backed image viewing; no source document path is opened by the viewer."
     },
     {
-      "module": "features.notes_library.library_files",
+      "module": "features.notes_library.files.operations",
       "scope": "search",
       "operation": "raw-method:read_text",
       "reason": "Bounded NotesLibrary.read_text delegates to DocumentResource after containment/type checks; this is not filesystem Path.read_text."

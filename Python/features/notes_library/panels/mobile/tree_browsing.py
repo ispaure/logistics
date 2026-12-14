@@ -8,7 +8,7 @@ from time import monotonic
 import toga
 from toga.style import Pack
 from toga.style.pack import COLUMN
-from features.notes_library import library_files
+from features.notes_library.files import operations as file_operations
 from ...better_canvas.members import split_board_path
 from commonUtils.runtime.operations import OperationCancelled
 from .tree_projection import (
@@ -66,7 +66,7 @@ class TreeBrowsing:
         try:
             path = self.contained(path)
             if not self._index_work_suspended:
-                library_files.focus(self.library, path)
+                file_operations.focus(self.library, path)
             def listing():
                 entries = self.library.folders(path, cancelled=lambda: not self.valid()) if rows is None else rows
                 pages = self.library.folder_pages(

@@ -18,7 +18,7 @@ import unittest
 from unittest.mock import AsyncMock, patch
 from mobile_build.tests.support import notes as fixtures
 from features.notes_library.mobile.sessions import open_library_session
-from features.notes_library import library_files
+from features.notes_library.files import operations as file_operations
 
 TEST_STAGE = TestStage.REGRESSION
 
@@ -99,7 +99,7 @@ class NotesLibraryPanelTests(unittest.TestCase):
             (self.vault / 'Empty').mkdir()
             owner = await open_library_session(self.app, self.provider, 'Vault', 'files')
             owner.sidebar.show('files')
-            original = library_files.LibraryFolderProvider.list
+            original = file_operations.LibraryFolderProvider.list
             entered, release = Event(), Event()
 
             def slow(projection, path, *, cancelled):
@@ -119,7 +119,7 @@ class NotesLibraryPanelTests(unittest.TestCase):
             for retire in (False, True):
                 entered.clear()
                 release.clear()
-                with patch.object(library_files.LibraryFolderProvider, 'list', slow):
+                with patch.object(file_operations.LibraryFolderProvider, 'list', slow):
                     pending = asyncio.create_task(browser.on_open_folder({'path': 'Later'}))
                     try:
                         self.assertTrue(await asyncio.to_thread(entered.wait, 2))
@@ -288,7 +288,7 @@ class NotesLibraryPanelTests(unittest.TestCase):
         self.run_async(exercise())
 
     def test_outgoing_tab_is_ready_while_backlinks_are_loading(self):
-        from features.notes_library.notes_links import connections
+        from features.notes_library.links.connections import connections
         started, release = Event(), Event()
         def slow(*args, **kwargs):
             started.set()
@@ -298,7 +298,7 @@ class NotesLibraryPanelTests(unittest.TestCase):
             owner = await open_library_session(self.app, self.provider, 'Vault', 'documents')
             await owner.open_note('Vault/Home.md')
             try:
-                with patch('features.notes_library.notes_links.connections', side_effect=slow):
+                with patch('features.notes_library.links.connections.connections', side_effect=slow):
                     task = self.app.loop.create_task(owner.show_links())
                     self.assertTrue(await asyncio.to_thread(started.wait, 2), 'Backlink worker did not start')
                     self.assertEqual(owner.links_tab, 'outgoing')
@@ -935,7 +935,7 @@ class NotesLibraryPanelTests(unittest.TestCase):
                 if not release.wait(3):
                     raise RuntimeError('Test did not release search')
                 return SearchResult([], 1000, True, [])
-            with patch.object(library_files, 'search', side_effect=scan):
+            with patch.object(file_operations, 'search', side_effect=scan):
                 owner.search.value = 'missing'
                 try:
                     self.assertTrue(await asyncio.to_thread(entered.wait, 2))
@@ -1032,7 +1032,7 @@ class NotesLibraryPanelTests(unittest.TestCase):
                 if not release.wait(3):
                     raise RuntimeError('Test did not release search')
                 return SearchResult(result.rows, 1, True, [])
-            with patch.object(library_files, 'search', side_effect=scan):
+            with patch.object(file_operations, 'search', side_effect=scan):
                 owner.search.value = 'Plan'
                 try:
                     self.assertTrue(await asyncio.to_thread(entered.wait, 2))
@@ -1049,7 +1049,7 @@ class NotesLibraryPanelTests(unittest.TestCase):
             for name in ('Cached A.md', 'Cached B.md'):
                 (self.vault / name).write_text('# Cached note')
             owner = await open_library_session(self.app, self.provider, 'Vault', 'files')
-            await asyncio.to_thread(library_files.search, owner.library, 'Cached', include_text=False)
+            await asyncio.to_thread(file_operations.search, owner.library, 'Cached', include_text=False)
             (self.vault / 'Cached A.md').unlink()
             entered, release = Event(), Event()
             list_names = owner.provider.list_names
@@ -1109,7 +1109,7 @@ class NotesLibraryPanelTests(unittest.TestCase):
                 return [row['path'] for row in owner.search_rows]
 
             owner.select_panel_tab('Search')
-            with patch.object(library_files, 'search', side_effect=scan):
+            with patch.object(file_operations, 'search', side_effect=scan):
                 owner.search.value = 'fixture'
                 try:
                     await wait_until(lambda: len(paths()) == 3)
@@ -1153,7 +1153,7 @@ class NotesLibraryPanelTests(unittest.TestCase):
                             kwargs['progress'](SearchResult([row], 1, False, []))
                         return SearchResult([row], 1, True, [])
 
-                    with patch.object(library_files, 'search' if panel == 'Search' else 'daily_notes', scan):
+                    with patch.object(file_operations, 'search' if panel == 'Search' else 'daily_notes', scan):
                         if panel == 'Search':
                             owner.search.value = 'Plan'
                         else:
@@ -1433,20 +1433,20 @@ class NotesLibraryPanelTests(unittest.TestCase):
                 name = 'Plan - Copy' + (' (2)' if number == 2 else '') + '.MD'
                 self.assertEqual((self.vault / 'Projects' / name).read_bytes(),
                                  (self.vault / 'Projects/Plan.MD').read_bytes())
-            self.assertEqual(library_files.copy(owner.library, 'Vault/Projects'), 'Vault/Projects - Copy')
+            self.assertEqual(file_operations.copy(owner.library, 'Vault/Projects'), 'Vault/Projects - Copy')
             self.assertTrue((self.vault / 'Projects - Copy/Plan.MD').exists())
         self.run_async(exercise())
 
     def test_copy_preserves_source_and_refuses_collision_escape_and_recursion(self):
         async def exercise():
             owner = await open_library_session(self.app, self.provider, 'Vault', 'files')
-            library_files.copy(owner.library, 'Vault/Projects', 'Vault/Backup')
+            file_operations.copy(owner.library, 'Vault/Projects', 'Vault/Backup')
             self.assertEqual((self.vault / 'Backup/Plan.MD').read_bytes(), (self.vault / 'Projects/Plan.MD').read_bytes())
             with self.assertRaises(FileExistsError):
-                library_files.copy(owner.library, 'Vault/Home.md', 'Vault/Backup/Plan.MD')
+                file_operations.copy(owner.library, 'Vault/Home.md', 'Vault/Backup/Plan.MD')
             for target in ('Elsewhere.md', 'Vault/Projects/Nested'):
                 with self.assertRaises(ValueError):
-                    library_files.copy(owner.library, 'Vault/Projects', target)
+                    file_operations.copy(owner.library, 'Vault/Projects', target)
             self.assertFalse(list(self.vault.rglob('.notes-copy-*')))
             self.assertTrue((self.vault / 'Home.md').exists())
         self.run_async(exercise())
@@ -1693,9 +1693,9 @@ class NotesLibraryPanelTests(unittest.TestCase):
                 self.assertEqual([action.id for action in dialog.call_args.args[0].actions],
                                  ['playlist', 'cancel'])
                 with self.assertRaises(PermissionError):
-                    library_files.copy(owner.library, 'Vault/Home.md', 'Vault/Copy.md')
+                    file_operations.copy(owner.library, 'Vault/Home.md', 'Vault/Copy.md')
                 with self.assertRaises(PermissionError):
-                    library_files.remove(owner.library, 'Vault/Home.md')
+                    file_operations.remove(owner.library, 'Vault/Home.md')
             self.assertFalse((self.vault / '2026-10-16.md').exists())
         self.run_async(exercise())
 
@@ -1788,7 +1788,7 @@ class NotesLibraryPanelTests(unittest.TestCase):
             owner.search_mode.value = 'Search within Documents'
             owner.search.value = 'Plan'
             await owner.search_task
-            library_files.copy(owner.library, 'Vault/Projects/Plan.MD', 'Vault/Plan copy.MD')
+            file_operations.copy(owner.library, 'Vault/Projects/Plan.MD', 'Vault/Plan copy.MD')
             owner.refresh_library_indexes()
             await owner.search_task
             owner.search_mode.value = 'Search in File Names'

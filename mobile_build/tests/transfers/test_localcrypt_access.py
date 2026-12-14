@@ -221,7 +221,8 @@ class LocalCryptAccessTests(unittest.TestCase):
             self.notes_index_journey(Path(root))
 
     def notes_index_journey(self, root):
-        from features.notes_library import library_files, notes_links
+        from features.notes_library.files import operations as file_operations
+        from features.notes_library.links import connections as link_connections
         from features.notes_library.core.library import NotesLibrary
 
         today = '2026-11-13'
@@ -243,7 +244,7 @@ class LocalCryptAccessTests(unittest.TestCase):
                 provider.close()
 
             def search(library, query, *, include_text):
-                result = library_files.search(library, query, include_text=include_text)
+                result = file_operations.search(library, query, include_text=include_text)
                 self.assertTrue(result.complete, result.errors)
                 return [row['path'] for row in result.rows]
 
@@ -299,9 +300,9 @@ class LocalCryptAccessTests(unittest.TestCase):
                 [note], 2, (0, 0))
             run('body_search', lambda library: search(library, 'needle', include_text=True),
                 [note], 2, (3, 3))
-            run('calendar', library_files.daily_notes, {today: [f'Topics/{today}.md']}, 2, (0, 0))
+            run('calendar', file_operations.daily_notes, {today: [f'Topics/{today}.md']}, 2, (0, 0))
             run('link', lambda library: library.link('Start.md', 'Target.md'), (note, ''), 0, (0, 0))
-            run('backlinks', lambda library: notes_links.connections(library, note)['incoming'],
+            run('backlinks', lambda library: link_connections.connections(library, note)['incoming'],
                 ['Start.md'], 2, (3, 0))
             self.assertFalse(list(root.rglob('*.sqlite*')))
         return metrics

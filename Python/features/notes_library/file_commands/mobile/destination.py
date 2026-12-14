@@ -5,7 +5,7 @@ import posixpath
 
 from commonUtils.runtime.operations import OperationCancelled
 
-from ...library_files import LibraryFolderProvider
+from ...files.operations import LibraryFolderProvider
 
 
 class LibraryDestination:

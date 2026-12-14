@@ -14,7 +14,7 @@ from pathlib import PurePosixPath
 from commonUtils.ui import pyside as qt
 from commonUtils.ui.tasks.operation_progress import OperationProgress
 from commonUtils.search.names import search_terms
-from features.notes_library import library_files
+from features.notes_library.files import operations as file_operations
 from ...browser.desktop.icons import entry_icon
 from .connections import LibraryConnections
 from ...playlists.desktop.panel import PlaylistPanel
@@ -302,7 +302,7 @@ class LibraryPanels(LibraryConnections):
             self.sync_search_footer()
             return
         library = self.library
-        library_files.focus(library)
+        file_operations.focus(library)
         include_text = self.search_mode.currentIndex() == 0
         generation = self.aux_generation + 1
         self._search_running_query = query
@@ -312,14 +312,14 @@ class LibraryPanels(LibraryConnections):
         self.sync_search_footer()
         self.search_shown = 50
         def scan(report, cancelled):
-            return library_files.search(library, query, include_text=include_text, cancelled=cancelled,
+            return file_operations.search(library, query, include_text=include_text, cancelled=cancelled,
                 progress=lambda result: self.aux_snapshot.emit(generation, result))
         self.request_aux('search', scan)
 
     def search_snapshot(self, generation, result):
         if generation != self.aux_generation or self.closing or self.locked:
             return
-        self.search_rows = library_files.ranked_search_rows(result.rows)
+        self.search_rows = file_operations.ranked_search_rows(result.rows)
         if result.cached:
             self.search_notice.setText('Cached results · Checking…')
         self.render_results()
@@ -430,7 +430,7 @@ class LibraryPanels(LibraryConnections):
         library = self.library
         self.calendar_entries = None
         self.calendar_notice.setText('Finding daily notes…')
-        self.request_aux('calendar', lambda report, cancelled: library_files.daily_notes(library, cancelled=cancelled))
+        self.request_aux('calendar', lambda report, cancelled: file_operations.daily_notes(library, cancelled=cancelled))
 
     def mark_daily_notes(self):
         self.calendar.setDateTextFormat(qt.QDate(), qt.QTextCharFormat())
@@ -533,7 +533,7 @@ class LibraryPanels(LibraryConnections):
 
     def move_path(self, path):
         from commonUtils.ui.resources.picker import choose_resource
-        projection = library_files.LibraryFolderProvider(self.library, exclude=path)
+        projection = file_operations.LibraryFolderProvider(self.library, exclude=path)
         choice = choose_resource([('Notes Library', lambda: (projection,
             projection.acquire() if hasattr(projection, 'acquire') else lambda: None))],
             parent=self, mode='folder')
@@ -552,7 +552,7 @@ class LibraryPanels(LibraryConnections):
             'Copy beside the source, or choose another path. Existing files are kept.',
             text=default)
         if accepted:
-            self.mutate(lambda cancelled: library_files.copy(self.library, path,
+            self.mutate(lambda cancelled: file_operations.copy(self.library, path,
                 None if destination == default else posixpath.join(self.library.root, destination), cancelled=cancelled), leave=False)
 
     def delete_entry(self, path):
@@ -562,5 +562,5 @@ class LibraryPanels(LibraryConnections):
                 qt.QMessageBox.StandardButton.No) == qt.QMessageBox.StandardButton.Yes:
             current = self.history[self.index] if self.index >= 0 else None
             leaving = current is not None and (current == path or current.startswith(path + '/'))
-            self.mutate(lambda cancelled: (library_files.remove(self.library, path, cancelled=cancelled), path)[1],
+            self.mutate(lambda cancelled: (file_operations.remove(self.library, path, cancelled=cancelled), path)[1],
                         deleted=path, leave=leaving)

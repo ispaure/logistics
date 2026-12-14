@@ -24,7 +24,7 @@ from commonUtils.testing.stages import TestStage
 from commonUtils.runtime.operations import OperationCancelled
 from features.notes_library.core.library import NotesLibrary
 from features.notes_library.core.discovery import marked_library_root
-from features.notes_library.notes_links import connections
+from features.notes_library.links.connections import connections
 from features.notes_library.mobile.sessions import open_library_session
 from mobile_build.tests.support import notes as fixtures
 
@@ -697,7 +697,7 @@ assert.equal(swipe(-90), '/next?drawer=links');
                 entered.set()
                 release.wait(5)
                 return dict(incoming=['private.md'], outgoing=[], unresolved=[], words=1, characters=1)
-            with patch('features.notes_library.notes_links.connections', side_effect=delayed):
+            with patch('features.notes_library.links.connections.connections', side_effect=delayed):
                 task = asyncio.create_task(owner.show_links())
                 try:
                     for _ in range(100):

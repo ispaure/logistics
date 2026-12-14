@@ -79,7 +79,7 @@ class NotesLibraryTests(unittest.TestCase):
         self.run_async(exercise())
 
     def test_filename_index_publishes_provisional_rows_before_revalidating_a_rename(self):
-        from features.notes_library.library_files import search
+        from features.notes_library.files.operations import search
 
         library = NotesLibrary(LocalFiles(self.root), 'Vault',
                                index_database=self.root / 'notes-test.sqlite3')
@@ -1195,7 +1195,7 @@ class NotesLibraryTests(unittest.TestCase):
         self.run_async(exercise())
 
     def test_percent_encoded_links_and_connections_prefer_decoded_then_literal(self):
-        from features.notes_library.notes_links import connections
+        from features.notes_library.links.connections import connections
         library = NotesLibrary(self.provider, 'Vault')
         raw = self.vault / 'Two%20Words.md'
         decoded = self.vault / 'Projects/Two Words.md'
@@ -1219,7 +1219,7 @@ class NotesLibraryTests(unittest.TestCase):
         self.assertIn('Two%20Words.md#heading', connections(library, 'Vault/Home.md')['unresolved'])
 
     def test_connections_apply_navigation_normalization_and_containment_before_fallback(self):
-        from features.notes_library.notes_links import connections
+        from features.notes_library.links.connections import connections
         library = NotesLibrary(self.provider, 'Vault')
         (self.vault / 'Projects/Two Words.md').write_text('# Target')
         source = self.vault / 'Other/Source.md'

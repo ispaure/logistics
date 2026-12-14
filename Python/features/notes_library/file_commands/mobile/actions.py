@@ -8,7 +8,7 @@ import toga
 from services.mobile_sizes import BUTTON_HEIGHT
 from toga.style import Pack
 from toga.style.pack import COLUMN
-from features.notes_library import library_files
+from features.notes_library.files import operations as file_operations
 from ...core.path_changes import PathChange
 from ...better_canvas.members import split_board_path
 from .destination import LibraryDestination
@@ -204,7 +204,7 @@ class FileActions:
             self.file_command_busy = True
             button.enabled = False
             try:
-                target = await asyncio.to_thread(library_files.copy, self.library, path,
+                target = await asyncio.to_thread(file_operations.copy, self.library, path,
                     None if name.value == default else posixpath.join(self.root, name.value),
                     cancelled=lambda: not self.valid())
                 if self.valid():
@@ -257,7 +257,7 @@ class FileActions:
             release = self.host.hold_document(self.provider, path, subtree=True)
             from commonUtils.runtime.operations import drain_worker
             worker = asyncio.create_task(asyncio.to_thread(
-                library_files.remove, self.library, path, cancelled=lambda: not self.valid()))
+                file_operations.remove, self.library, path, cancelled=lambda: not self.valid()))
             try:
                 await asyncio.shield(worker)
             except asyncio.CancelledError:

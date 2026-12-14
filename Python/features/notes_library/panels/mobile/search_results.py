@@ -4,7 +4,7 @@ from commonUtils.search.policy import SEARCH_DEBOUNCE_SECONDS
 import asyncio
 import posixpath
 import toga
-from features.notes_library import library_files
+from features.notes_library.files import operations as file_operations
 from commonUtils.runtime.operations import OperationCancelled
 from commonUtils.search.names import search_terms
 from commonUtils.search.providers import SearchResult
@@ -94,7 +94,7 @@ class SearchResults:
         await asyncio.sleep(SEARCH_DEBOUNCE_SECONDS)
         if cancelled():
             return
-        library_files.focus(self.library)
+        file_operations.focus(self.library)
         if not preserve_viewport:
             self.shown = 50
         self.search_status = 'Searching…'
@@ -131,7 +131,7 @@ class SearchResults:
                     self.host.loop.call_soon_threadsafe(deliver_progress)
         try:
             def scan():
-                return project(library_files.search(self.library, query, include_text=include_text,
+                return project(file_operations.search(self.library, query, include_text=include_text,
                     visible=self.host.folder_visible, cancelled=cancelled, progress=progress,
                     collapse_folder_notes=True))
             result = await asyncio.to_thread(scan)

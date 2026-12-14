@@ -96,7 +96,7 @@ class EntryCommands:
     def rename_tree_entry(self, source, name):
         if name == PurePosixPath(source).name:
             return
-        from ...library_files import renamed_path
+        from ...files.operations import renamed_path
         try:
             destination = renamed_path(source, name)
         except ValueError as error:
