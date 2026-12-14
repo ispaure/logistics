@@ -68,7 +68,7 @@ from features.rclone.transfers.transfer_options import TransferOptions
 assert TransferOptions().copy_links
 from features.rclone.mobile.cloud import CloudClient
 from features.rclone.mobile.cloud_ui import CloudUI
-from mobile.documents.providers.ui import ProviderUI
+from mobile.documents.providers.provider_ui.provider_ui import ProviderUI
 from mobile.documents.providers.private_sessions import PrivateController
 from features.rclone.localcrypt.mobile.ui import LocalCryptUI
 from services.documents.archive_access import NativeArchiveAccess

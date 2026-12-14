@@ -286,7 +286,7 @@ class DocumentMutation:
             raise ValueError('Files changed; some saved references could not be updated.') from handoff.reference_error
 
     def _adopt_text_document(self, document: ReopenedTextDocument):
-        from .providers.ui import private_label
+        from .providers.provider_ui.labels import private_label
         from .sources import file_source
         app = self.app
         binding = document.binding

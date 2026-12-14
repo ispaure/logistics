@@ -15,7 +15,8 @@ import toga
 from mobile.ui.metrics import BUTTON_HEIGHT
 from toga.style import Pack
 from toga.style.pack import COLUMN
-from .ui import private_label, _MarkdownState
+from .provider_ui.labels import private_label
+from .provider_ui.markdown_state import _MarkdownState
 
 
 def _sync_pdf_artwork(app):

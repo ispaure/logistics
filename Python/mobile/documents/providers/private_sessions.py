@@ -17,7 +17,8 @@ from features.comics.mobile.provider_controller import ProviderComicController
 
 from ..window_owners import DocumentAlreadyOpen, provider_identity, hold_document
 from pathlib import Path
-from mobile.documents.providers.ui import ProviderUI, private_label
+from mobile.documents.providers.provider_ui.provider_ui import ProviderUI
+from mobile.documents.providers.provider_ui.labels import private_label
 from ...reading.reader_host import ReaderHost
 from services.documents import status_text
 from services.documents.mobile_reading import reading_capabilities

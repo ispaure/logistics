@@ -144,7 +144,7 @@ def _private_actions(self, view, comic):
 
 def _pdf_tools(self, view):
     """Assemble PDF navigation with the existing retained-session guards."""
-    from .ui import private_label
+    from .provider_ui.labels import private_label
     async def jump(index):
         reader = view.crypt_reader
         if reader is None or not 0 <= index < len(reader.labels):

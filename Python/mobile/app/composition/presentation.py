@@ -18,7 +18,7 @@ def rclone_host_ui(app):
     from mobile.files.browser.file_browser import FileBrowser as NativeBrowser
     from mobile.files.browser.mounted import refresh_download_directory
     from mobile.ui.action_menu import FeatureCommands
-    from mobile.documents.providers.ui import private_label
+    from mobile.documents.providers.provider_ui.labels import private_label
     from mobile.workspaces.folder_choices import visible_remotes
     from mobile.workspaces.folder_choices import exclusions
     from mobile.documents.pickers import system_pickers as pickers
@@ -220,7 +220,8 @@ def reading_presentation(owner):
     from ...ui.layout_events import layout_waiter, notify_layout
     from ...reading.reader_controls import provider_comic_path
     from ...ui.palette import themed_chapter
-    from ...documents.providers.ui import private_label, speech_session_valid
+    from ...documents.providers.provider_ui.labels import private_label
+    from ...documents.providers.provider_ui.paging import speech_session_valid
 
     app = getattr(owner, "app", owner)
     from features.comics.mobile.boundary_feedback import boundary, clear
@@ -261,7 +262,8 @@ def provider_markdown(owner, view, footer):
     from ...ui.palette import css_variables
     from features.books.mobile.markdown_speech import MarkdownSpeech
     from ...ui.action_menu import FeatureCommands
-    from ...documents.providers.ui import private_label, speech_session_valid
+    from ...documents.providers.provider_ui.labels import private_label
+    from ...documents.providers.provider_ui.paging import speech_session_valid
     from ...documents.navigation_bar_items import sync_reader_toolbar
 
     from services.documents.mobile_reading import reading_capabilities

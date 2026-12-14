@@ -15,7 +15,7 @@ from ..reading.reader_sessions import ReaderWorkspace
 from ..documents.managed import ManagedDocumentWorkflows
 from services.workflow_host import OwnedAttribute
 from .composition.assembly import composed_workflow
-from ..documents.providers.ui import ProviderUI
+from ..documents.providers.provider_ui.provider_ui import ProviderUI
 from ..reading.reader_lifecycle import ReaderLifecycle
 
 from features.comics.mobile.collection.workflows import ComicBatchController

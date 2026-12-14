@@ -15,7 +15,7 @@ from pathlib import Path
 from commonUtils.archives.zip_access import ArchivePasswordError
 from commonUtils.runtime.operations import check_cancelled
 from services.documents.mobile_reading import reading_capabilities, close_document_reader
-from .ui import private_label
+from .provider_ui.labels import private_label
 from services.documents import status_text
 from .view import ProviderDocumentView
 from commonUtils.runtime.operations import drain_worker

@@ -18,7 +18,7 @@ import unittest
 from unittest.mock import AsyncMock
 
 from mobile.reading.reader_chrome import ReaderChrome
-from mobile.documents.providers.ui import ProviderUI
+from mobile.documents.providers.provider_ui.provider_ui import ProviderUI
 from mobile.reading.reader_controls import schedule_swipe
 
 

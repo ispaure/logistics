@@ -264,7 +264,7 @@ def document_webview(resource=None, *, inline_video=False, **options):
         view_type = InlineVideoView
     options['on_webview_load'] = _keyboard_on_load(options.get('on_webview_load'))
     view = view_type(**options)
-    from mobile.ui.appearance import paint_webview_background
+    from mobile.ui.appearance.surfaces import paint_webview_background
     paint_webview_background(view)
     if inline_video and backend.startswith('toga_android.'):
         view._impl.settings.setMediaPlaybackRequiresUserGesture(False)

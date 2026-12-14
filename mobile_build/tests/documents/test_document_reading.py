@@ -97,7 +97,7 @@ class ProviderWorkerLifetimeTests(unittest.IsolatedAsyncioTestCase):
     async def test_explicit_pdf_page_render_borrow_survives_repeated_cancellation(self):
         import asyncio
         from threading import Event
-        from mobile.documents.providers.ui import ProviderUI
+        from mobile.documents.providers.provider_ui.provider_ui import ProviderUI
         from mobile.documents.providers.document import ProviderDocumentSession
         release, started = Event(), asyncio.Event()
         loop = asyncio.get_running_loop()
@@ -145,7 +145,7 @@ class ProviderWorkerLifetimeTests(unittest.IsolatedAsyncioTestCase):
 
     def save_owner(self, *, metadata=False):
         import asyncio
-        from mobile.documents.providers.ui import ProviderUI
+        from mobile.documents.providers.provider_ui.provider_ui import ProviderUI
         class Owner(ProviderUI):
             @property
             def cloud_busy(self):

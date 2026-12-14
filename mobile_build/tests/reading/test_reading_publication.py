@@ -131,7 +131,7 @@ class ProviderPresentationTests(unittest.TestCase):
         return controller, view, spread
 
     def test_provider_decode_failure_preserves_visible_pixels_and_navigation_commit(self):
-        from mobile.documents.providers.ui import ProviderUI
+        from mobile.documents.providers.provider_ui.provider_ui import ProviderUI
         controller, view, old = self.comic()
         old.prepare_replacement.side_effect = ValueError('Synthetic decoding failure')
         with patch('features.comics.mobile.presentation.SpreadView', Surface), \
@@ -146,7 +146,7 @@ class ProviderPresentationTests(unittest.TestCase):
         begin.assert_not_called()
 
     def test_provider_retired_during_placement_cannot_commit_prepared_spread(self):
-        from mobile.documents.providers.ui import ProviderUI
+        from mobile.documents.providers.provider_ui.provider_ui import ProviderUI
         controller, view, old = self.comic()
         publish = old.prepare_replacement.return_value
         def retire(*args):
