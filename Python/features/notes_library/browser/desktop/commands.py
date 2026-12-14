@@ -32,14 +32,14 @@ def library_commands(window):
     usable = lambda: window.library is not None and not window.locked and not window.progress.busy
     creatable = lambda: usable() and window.library.supports("create")
     commands = [
-        Command("new-document", "New Document…", window.new_note, "File", qt_keys('features.notes_library', 'new-document'), creatable, group="new"),
-        Command("new-folder", "New Folder", lambda: window.new_entry(folder=True), "File", qt_keys('features.notes_library', 'new-folder'),
+        Command("new-document", "New Document…", window.new_note, "File", qt_keys('features.notes_library.browser', 'new-document'), creatable, group="new"),
+        Command("new-folder", "New Folder", lambda: window.new_entry(folder=True), "File", qt_keys('features.notes_library.browser', 'new-folder'),
                 creatable, group="new"),
         Command("library-settings", "Library Settings…", lambda: _library_settings(window), "File", None,
                 usable, group="settings"),
         Command("files-panel", "Files", lambda: window.panel_tabs.setCurrentWidget(window.files_panel), "View",
-                qt_keys('features.notes_library', 'files-panel'), usable, group="panels"),
-        Command("search-panel", "Search Library", lambda: _show_search(window), "View", qt_keys('features.notes_library', 'search-panel'),
+                qt_keys('features.notes_library.browser', 'files-panel'), usable, group="panels"),
+        Command("search-panel", "Search Library", lambda: _show_search(window), "View", qt_keys('features.notes_library.browser', 'search-panel'),
                 lambda: usable() and window.panel_tabs.isTabEnabled(window.panel_tabs.indexOf(window.search_panel)),
                 group="panels"),
         # Each document pane binds Alt+Left/Right to its own history.
@@ -50,7 +50,7 @@ def library_commands(window):
     tabs = getattr(window, "document_tabs", None)
     if tabs is not None:
         commands.append(Command("close-tab", "Close Tab", lambda: tabs.close_tab(tabs.current) if tabs.current else None,
-                                "File", qt_keys('features.notes_library', 'close-tab'), lambda: tabs.current is not None, group="close"))
+                                "File", qt_keys('features.notes_library.browser', 'close-tab'), lambda: tabs.current is not None, group="close"))
     return commands
 
 
@@ -88,11 +88,11 @@ def document_commands(pane):
 def text_commands(editor):
     text = editor.editor
     return [
-        Command("undo", "Undo", text.undo, "Edit", qt_keys('features.notes_library', 'undo', section='text'), lambda: text.document().isUndoAvailable(),
+        Command("undo", "Undo", text.undo, "Edit", qt_keys('features.notes_library.browser', 'undo', section='text'), lambda: text.document().isUndoAvailable(),
                 group="history", scope="document"),
-        Command("redo", "Redo", text.redo, "Edit", qt_keys('features.notes_library', 'redo', section='text'), lambda: text.document().isRedoAvailable(),
+        Command("redo", "Redo", text.redo, "Edit", qt_keys('features.notes_library.browser', 'redo', section='text'), lambda: text.document().isRedoAvailable(),
                 group="history", scope="document"),
-        Command("find", "Find / Replace…", lambda: editor.search.open(True), "Edit", qt_keys('features.notes_library', 'find', section='text'), group="find"),
+        Command("find", "Find / Replace…", lambda: editor.search.open(True), "Edit", qt_keys('features.notes_library.browser', 'find', section='text'), group="find"),
     ]
 
 

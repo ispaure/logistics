@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "modules": [
-    "keymaps.ini",
+    "browser/keymaps.ini",
     "obsidian_compat/bases/keymaps.ini",
     "obsidian_compat/plugins/kanban/keymaps.ini",
     "__init__.py",
