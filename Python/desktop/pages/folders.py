@@ -25,7 +25,7 @@ from services.folders.sources import discover_folder_sources
 from services.folders.workspaces import SOURCE_NAMES, source_category, workspace_remote_sources
 from desktop.pages.workspace_panes import WorkspacePanes, WORKSPACE_PANES_LOCKED
 from desktop.pages.workspace_tree import WorkspaceTree
-from desktop.settings.workspaces import workspace_visibility
+from services.folders.ui.workspace_visibility import workspace_visibility
 from desktop.actions import execute_action
 from services.workflow_host import StateAttribute
 from .folder_controller import FolderController
@@ -227,7 +227,7 @@ class FoldersPage(pyside.QWidget):
         # The source column opens just wide enough for Local's
         # Dropbox / Rclone Copies / On This Computer row, whichever source is
         # showing, and keeps any width the person drags instead.
-        from desktop.pane_widths import fit_dock
+        from services.pane_widths import fit_dock
         margins = left_layout.contentsMargins()
         self.sources_width = fit_dock(
             self.panes, self.panes.docks[2], self.panes.docks[0],

@@ -165,7 +165,7 @@ class NotesLibraryWindow(LibraryPanels, DocumentPresentation, qt.QMainWindow):
         self.split.setSizes([260, 740])
         # The side panel keeps its tab row's width as the window grows, until
         # the divider is dragged; a dragged width is kept in pixels and saved.
-        from desktop.pane_widths import fit_side
+        from services.pane_widths import fit_side
         self.side_width = fit_side(self.split, 0, self.side_panel_width, 'notes_library.side')
         body = qt.QWidget()
         layout = qt.QVBoxLayout(body)

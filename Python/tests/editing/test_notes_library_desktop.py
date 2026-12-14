@@ -69,7 +69,7 @@ class NotesLibraryDesktopTests(QtTestCase):
         with self.temporary_directory() as directory:
             root = Path(directory)
             (root / 'Vault').mkdir()
-            from desktop.pane_widths import pane_width_store
+            from services.pane_widths import pane_width_store
             store = pane_width_store()
             store.save('notes_library.side', None)
             self.addCleanup(lambda: pane_width_store().save('notes_library.side', None))

@@ -56,7 +56,7 @@ def choose_editor_resource(parent, mode, provider=None, name='', *, markdown=Fal
     from features.application import registry
     from collections import Counter
     from services.folders.labels import encrypted_copy_label
-    from desktop.settings.workspaces import workspace_visibility
+    from services.folders.ui.workspace_visibility import workspace_visibility
     copies = connections() if registry.is_feature_enabled('rclone') else ()
     # Storages follow Settings → Workspaces → Show Legacy like every other location list.
     copies = workspace_visibility().filter(copies, workspace=lambda item: item.remote,

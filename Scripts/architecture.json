@@ -786,18 +786,6 @@
       "reason": "Writes the tablet send stream to an in-process pipe read by the native SSH bridge; never touches storage, so LocalCrypt plaintext stays in memory."
     },
     {
-      "module": "features.notebooks.paper_appearance",
-      "scope": "load_appearance",
-      "operation": "raw-method:read_text",
-      "reason": "Reads the desktop paper appearance choice. App preference file outside any library; never document content or private storage."
-    },
-    {
-      "module": "features.notebooks.paper_appearance",
-      "scope": "save_appearance",
-      "operation": "raw-call:commonUtils.persistence.atomic_write_json",
-      "reason": "Saves the desktop paper appearance choice. App preference file outside any library; never document content or private storage."
-    },
-    {
       "module": "features.notes_library.better_canvas.pens",
       "scope": "FilePens.load",
       "operation": "raw-method:read_text",

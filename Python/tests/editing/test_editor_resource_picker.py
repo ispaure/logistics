@@ -44,7 +44,7 @@ class EditorResourcePickerTests(QtTestCase):
 
     def test_choose_folder_storages_follow_show_legacy(self):
         from types import SimpleNamespace
-        from desktop.settings.workspaces import workspace_visibility
+        from services.folders.ui.workspace_visibility import workspace_visibility
         from services.documents.ui.editors import choose_editor_resource
         copies = [SimpleNamespace(remote=name, package=Path(package)) for name, package in
                   [('Personal', 'keys.zip'), ('Legacy-Archive', 'keys.zip'), ('Shared', 'Legacy keys.zip')]]

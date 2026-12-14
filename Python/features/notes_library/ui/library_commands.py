@@ -88,11 +88,11 @@ def document_commands(pane):
 def text_commands(editor):
     text = editor.editor
     return [
-        Command("undo", "Undo", text.undo, "Edit", qt_keys('features.text_editor', 'undo'), lambda: text.document().isUndoAvailable(),
+        Command("undo", "Undo", text.undo, "Edit", qt_keys('features.notes_library', 'undo', section='text'), lambda: text.document().isUndoAvailable(),
                 group="history", scope="document"),
-        Command("redo", "Redo", text.redo, "Edit", qt_keys('features.text_editor', 'redo'), lambda: text.document().isRedoAvailable(),
+        Command("redo", "Redo", text.redo, "Edit", qt_keys('features.notes_library', 'redo', section='text'), lambda: text.document().isRedoAvailable(),
                 group="history", scope="document"),
-        Command("find", "Find / Replace…", lambda: editor.search.open(True), "Edit", qt_keys('features.text_editor', 'find'), group="find"),
+        Command("find", "Find / Replace…", lambda: editor.search.open(True), "Edit", qt_keys('features.notes_library', 'find', section='text'), group="find"),
     ]
 
 

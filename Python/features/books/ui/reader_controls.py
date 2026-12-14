@@ -44,7 +44,7 @@ def build_controls(page):
     page.splitter.setSizes([240, 900])
     # Contents/Bookmarks opens as wide as its tab row (as the Notes Library
     # side panel does) and keeps any width the person drags.
-    from desktop.pane_widths import fit_side
+    from services.pane_widths import fit_side
     page.sidebar_width = fit_side(
         page.splitter, 0,
         lambda: max(page.sidebar.minimumSizeHint().width(), page.sidebar.tabBar().sizeHint().width()),

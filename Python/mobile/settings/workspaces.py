@@ -29,7 +29,7 @@ def workspaces(app):
         from mobile import transfer_notification_native
         if transfer_notification_native.supported(app):
             add_transfer_notification_setting(app, box)
-        from .reader_history import migration_controls
+        from services.documents.mobile_reader_history import migration_controls
         migration_controls(app, box)
     return box
 

@@ -183,7 +183,7 @@ class ProjectWorkspace(Navigation, qt.QMainWindow):
         self.splitter.setSizes([max(220, em * 24), 800])
         # The file tree opens wide enough for its filter field, not a share of
         # the window, and keeps any width the person drags (in pixels).
-        from desktop.pane_widths import fit_side
+        from services.pane_widths import fit_side
         self.browser_width = fit_side(self.splitter, 0, self.browser_natural_width, 'ide.browser')
         self.search = SearchPanel(self)
         self.search.hide()

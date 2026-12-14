@@ -226,7 +226,7 @@ class SavedDataSettingsTests(QtTestCase):
         self.assertIn('Favourites', self.detail())
         # Encrypted data from earlier versions is legacy: shown with Show Legacy.
         self.assertNotIn('From earlier versions', labels)
-        from desktop.settings.workspaces import workspace_visibility
+        from services.folders.ui.workspace_visibility import workspace_visibility
         workspace_visibility().set_show_legacy(True)
         self.addCleanup(workspace_visibility().set_show_legacy, False)
         labels = [label for _, children in self.rows() for label in children]

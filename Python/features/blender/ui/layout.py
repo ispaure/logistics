@@ -103,7 +103,7 @@ def _build_configuration_pages(page, settings_mode, title, description):
         page.preset_splitter.setStretchFactor(0, 0)
         page.preset_splitter.setStretchFactor(1, 1)
         page.preset_splitter.setSizes([230, 750])
-        from desktop.pane_widths import fit_side
+        from services.pane_widths import fit_side
         page.preset_width = fit_side(page.preset_splitter, 0, lambda: selector.minimumSizeHint().width(),
                                      'blender.presets')
         page.stack.addWidget(page.preset_splitter)

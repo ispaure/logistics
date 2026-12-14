@@ -282,7 +282,7 @@ class CloudUI(LocalCryptUI):
         return shown
 
     def _show_cloud_history_recovery(self, package, identity, client, generation):
-        from mobile.settings.reader_history import migration_controls
+        from services.documents.mobile_reader_history import migration_controls
         from services.mobile_sizes import BUTTON_HEIGHT
 
         def leave(widget=None, **kwargs):
