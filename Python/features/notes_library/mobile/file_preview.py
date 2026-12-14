@@ -46,6 +46,8 @@ class LibraryFilePreview:
             # The same flat icon buttons as Back and Forward on the row above.
             self.previous = presentation.icon_button('back', 'Previous page', on_press=lambda widget: self.turn(-1))
             self.following = presentation.icon_button('forward', 'Next page', on_press=lambda widget: self.turn(1))
+            for button in (self.previous, self.following):
+                presentation.surface(button, radius=8, background='transparent', foreground='text', outlined=False)
         else:
             self.previous = toga.Button('Previous page', on_press=lambda widget: self.turn(-1))
             self.following = toga.Button('Next page', on_press=lambda widget: self.turn(1))

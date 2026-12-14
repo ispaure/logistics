@@ -22,7 +22,7 @@ sheets and popups. They float beside what they act on.
 | Kind | Desktop | iOS | Android | Boox (no native bar) |
 | --- | --- | --- | --- | --- |
 | Document | Always in the menu bar (`CommandMenus`). Save also shows once on screen, at the end of the topmost row of the document area | Native navigation-bar items: Close leads, Save is the pinned checkmark, up to three grouped document buttons follow, and ⋯ comes last | Action bar, same order | In-page header row |
-| Tool and History | One docked row at the top of the document area, history first | Drawing and board editors (notebook, canvas): the top row. Typing editors (formatted Markdown): a tray at the bottom that rides above the virtual keyboard and stays at the bottom with a hardware keyboard | Same as iOS | Same as iOS |
+| Tool and History | One docked row at the top of the document area, history first | Drawing and board editors (notebook, canvas): the top row, with history after the tools as in the notebook editor. Typing editors (formatted Markdown): a tray at the bottom that rides above the virtual keyboard and stays at the bottom with a hardware keyboard | Same as iOS | Same as iOS |
 | View | A floating pill at the bottom centre over the document. Readers may keep a footer | A floating pill at the bottom centre | Same | Same |
 
 Save shows only by the shared rule `services/documents/storage.py:shows_save`.
@@ -124,13 +124,13 @@ and drop any fill or border the page gave those rows.
 | --- | --- |
 | Canvas and `.bettercanvas` | Flat `#bar` (`ec-dock`, `ec-row`). The view pill is `ec-float ec-view`. On desktop in the library, Save moves to the navigation row; a board window on its own keeps Save at the end of its row. **Deferred:** the mobile page keeps its checkmark, because it is the only visible Save in cloud libraries until the Notes Library uses native bar items |
 | Kanban, Bases | Flat headers and pager; the status lines have no trim. **Deferred:** a base window on its own has only File › Save; it needs a host row to show Save on screen |
-| Graph | The view pill floats at the bottom centre (`ec-float`). Desktop and mobile controls are on the document row |
-| Notebook (`.rmdoc`) | Desktop header and footer are flat; `theme.css` keeps the side-action title row flat on mobile. The standalone iOS and Android buttons are declared through `DocumentChrome` (`services/documents/mobile_notebooks.py:install_notebook_controls`). **Deferred:** restructuring the in-page tool rows, which another change to the notebook toolbar owns |
+| Graph | The view pill floats at the bottom centre (`ec-float`). Desktop and mobile controls are on the document row, at their own width. On mobile the filter field stays at the top of the page |
+| Notebook (`.rmdoc`) | Desktop header and footer are flat; `theme.css` keeps the side-action title row flat on mobile. A hidden icon button stays hidden (`.icon-button[hidden]`), so Save shows only in the notebook's own window, from the first render. The standalone iOS and Android buttons are declared through `DocumentChrome` (`services/documents/mobile_notebooks.py:install_notebook_controls`). In a mobile library the title row names the notebook and the page shows no title of its own (`_notebook_title_layout = 'native'`). **Deferred:** restructuring the in-page tool rows, which another change to the notebook toolbar owns |
 | Markdown, mobile formatted editor | The bottom formatting tray is flat. It keeps its CSS in `markdown_style.py`, because the DOM tests load that module on its own. **Deferred:** moving the keyboard-following behaviour into a shared script |
 | Markdown, desktop viewer | Already flat. Lives in commonUtils. **Deferred:** splitting its single row into navigation and formatting rows |
 | PDF reader | Already flat. Desktop keeps its zoom footer. In the library, its controls row is the document row |
 | Text editor, provider Markdown (mobile) | Already flat. **Deferred:** declaring their native buttons through `DocumentChrome`. Their Save, Preview and Find swap with the editor state and the adaptive two-pane layout, so they move together in a later change |
-| Notes Library text page | Shares the navigation row's Save; Find stays in its own row |
+| Notes Library text page | Shares the navigation row's Save; its own row holds only Find, since the breadcrumb names the file |
 | Notes Library on iOS | The title row and navigation row stay in the content. **Deferred:** moving the document actions into native bar items. It touches the Duo top band and the breadcrumbs, so it needs a design of its own |
 
 ## Checks
