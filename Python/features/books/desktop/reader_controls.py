@@ -14,7 +14,7 @@ from commonUtils.ui import pyside as qt
 from commonUtils.ui.settings.forms import settings_form
 from ui_toolkit.qt.menus.reader_menus import ReaderCommandMenus
 from commonUtils.ui.readers.reader_chrome import ReaderLabel, ReaderFullscreen, reader_button, READER_MARGINS, READER_SPACING, reading_spin
-from features.books.preferences import THEMES
+from features.books.themes import THEMES
 from features.books.desktop.text_view import BookText
 from commonUtils.ui.readers.read_aloud import reader_text
 from .speech import BookReadAloud

@@ -288,7 +288,7 @@ with patch.object(backend.configuration, 'get_credential_config_path', return_va
 
     def test_epub_migrates_legacy_passage_and_bookmarks_then_clear_retains_bookmarks(self):
         from features.books.epub import EPUBBook
-        from features.books.preferences import ReadingState
+        from features.books.reading_state import ReadingState
         from features.books.desktop.reader import BooksPage
         from services.documents.history_controls import clear_saved_positions
         from tests.books_fixture import make_book

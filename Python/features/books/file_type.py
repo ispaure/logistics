@@ -45,7 +45,8 @@ class EPUBFile(File):
         return cover_thumbnail(book, size)[0]
 
     def browser_thumbnail_badge(self):
-        from .preferences import ReadingState, defaults
+        from .config.settings import defaults
+        from .reading_state import ReadingState
         if not defaults()['remember']:
             return ''
         return ReadingState(self.path).badge(getattr(self, '_reading_spine', None),

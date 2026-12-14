@@ -24,7 +24,7 @@ from features.books import register
 from features.books.epub import EPUBBook, BookError
 from features.books.desktop.reader import BooksPage, BookWindow
 from features.books.desktop.metadata_editor import MetadataEditor
-from features.books.preferences import ReadingState
+from features.books.reading_state import ReadingState
 
 
 class ReaderTests(QtTestCase):

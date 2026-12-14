@@ -23,7 +23,7 @@ from tests.books_fixture import make_book
 from features.books.epub import EPUBBook, BookError, OPF, DC, resolve_href
 from features.books.metadata import save_metadata, package_metadata
 from features.books.desktop.content import chapter_html
-from features.books.preferences import ReadingState
+from features.books.reading_state import ReadingState
 
 
 class EPUBTests(unittest.TestCase):
@@ -248,7 +248,7 @@ class EPUBTests(unittest.TestCase):
 
     def test_thumbnail_progress_supports_legacy_state_and_live_updates(self):
         from features.books.file_type import EPUBFile
-        with patch('features.books.preferences.cache_directory', return_value=self.folder / 'cache'):
+        with patch('features.books.reading_state.cache_directory', return_value=self.folder / 'cache'):
             state = ReadingState(self.path)
             item = EPUBFile(self.path)
             self.assertEqual(item.browser_thumbnail_badge(), '')

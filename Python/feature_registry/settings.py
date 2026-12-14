@@ -196,7 +196,7 @@ def validate_configuration(path, values):
         from features.lm.config.settings import validate
         validate(values)
     elif feature == 'books':
-        from features.books.preferences import THEMES
+        from features.books.themes import THEMES
         for key, low, high in (('line_spacing_int', 100, 220), ('reading_width_int', 480, 1400)):
             if not low <= int(values.get(('Reader', key), low)) <= high:
                 raise ValueError(f'{key}: choose a value between {low} and {high}')

@@ -23,7 +23,7 @@ MAX_STATE_BYTES = 128 * 1024
 
 def remember_position():
     return get_setting('Reader', 'remember_position_bool', True,
-                       path=Path(__file__).parent.parent / 'books' / 'config.ini')
+                       path=Path(__file__).parents[1] / 'books' / 'config' / 'config.ini')
 
 
 def _position(state, pages):

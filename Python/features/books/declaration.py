@@ -50,7 +50,7 @@ def declare():
                                     edit, order=10, shared_key='books.edit_metadata')),
                        activation=(FileActivation(kind, read),), create_controller=create_controller),
                    settings=[SettingsContribution('Reader defaults', 'books_reader', create_settings,
-                                                  config_files=(Path(__file__).with_name('config.ini'),))])
+                                                  config_files=(Path(__file__).with_name('config') / 'config.ini',))])
 
 
 def launch(parent):

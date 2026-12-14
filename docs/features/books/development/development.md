@@ -62,3 +62,12 @@ checks the depth limit, marker type and folder navigation.
 
 See [imported metadata publication](../../../development/architecture/document-storage.md#imported-metadata-publication)
 for mobile EPUB and CBZ copies.
+
+## Reader settings and reading positions
+
+`config/config.ini` holds the reader defaults (theme, line spacing, reading
+width, remembering positions). `config/settings.py` reads them with the shared
+reading font (`defaults`) and returns the store each appearance control saves
+to (`appearance_store`). Personal overrides keep the file name
+`configuration/features/books/config.ini`. `reading_state.py:ReadingState`
+keeps each book's position and bookmarks in the user cache, one file per book.

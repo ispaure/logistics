@@ -16,7 +16,9 @@ from features.books.desktop.content import chapter_html
 from features.books.epub import EPUBBook, BookError, resolve_href
 from features.books.metadata import save_metadata
 from features.books.desktop.metadata_editor import MetadataEditor
-from features.books.preferences import THEMES, ReadingState, defaults
+from features.books.config.settings import defaults
+from features.books.reading_state import ReadingState
+from features.books.themes import THEMES
 from features.books.desktop.bookmarks import Bookmarks
 from features.books.desktop.tasks import BookTask
 from features.books.desktop.reader_controls import build_controls
@@ -56,7 +58,7 @@ class BooksPage(Bookmarks, qt.QWidget):
         styling().changed.connect(self._shared_settings_changed)
         from commonUtils.ui.settings.monitor import subscribe_settings
         from feature_registry.settings import settings_store
-        store = settings_store(Path(__file__).parents[1] / 'config.ini')
+        store = settings_store(Path(__file__).parents[1] / 'config' / 'config.ini')
         self._settings_subscription = subscribe_settings((store.defaults, store.personal), self._check_settings, self)
         if isinstance(initial_path, EPUBBook):
             self._loaded(initial_path)
@@ -123,7 +125,7 @@ class BooksPage(Bookmarks, qt.QWidget):
         return font
 
     def _save_appearance(self, key, value):
-        from features.books.preferences import appearance_store, APPEARANCE_KEYS
+        from features.books.config.settings import appearance_store, APPEARANCE_KEYS
         section, field = APPEARANCE_KEYS[key]
         try:
             appearance_store(key).save({(section, field): str(value)}, scope='personal')
