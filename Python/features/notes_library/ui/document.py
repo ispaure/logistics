@@ -375,11 +375,11 @@ class DocumentPresentation:
         # Line 2 ends with the document's ⋯ menu, as on mobile: its own commands, then
         # the file actions of the Files tree. Line 3 (tools_bar, or the editor's own
         # row) holds the controls of that document type. See editor-controls.md.
-        from commonUtils.ui.readers.reader_chrome import reader_button
+        from commonUtils.ui.readers.reader_chrome import plain_menu_button, reader_button
         self.document_actions = reader_button(self, 'Document actions', text='⋯')
         self.document_actions.setPopupMode(qt.QToolButton.ToolButtonPopupMode.InstantPopup)
         # ⋯ already says "menu", as on mobile; no extra arrow under it.
-        self.document_actions.setStyleSheet('QToolButton::menu-indicator { image: none; width: 0; }')
+        plain_menu_button(self.document_actions)
         self.document_menu = qt.QMenu(self.document_actions)
         self.document_menu.aboutToShow.connect(self.fill_document_menu)
         self.document_actions.setMenu(self.document_menu)

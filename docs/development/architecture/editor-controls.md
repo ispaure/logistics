@@ -96,7 +96,8 @@ Few controls look like buttons, so those that do stand out.
   children of `.ec-row` are plain, `aria-pressed="true"` gives the selection
   fill, and `ec-commit` keeps an outline. A page's own ID rule outranks the
   shared rule, so such a rule drops its outline itself (`#menu summary`). Qt
-  uses `setAutoRaise(True)`, as `reader_button` does. Toga uses
+  uses `setAutoRaise(True)`, as `reader_button` does; a menu button uses
+  `plain_menu_button` and a mode picker `plain_picker`. Toga uses
   `presentation.surface(..., background='transparent', outlined=False)`;
   `icon_button` alone starts with a filled tile.
 
@@ -158,7 +159,7 @@ and drop any fill or border the page gave those rows.
 | Graph | The view pill floats at the bottom centre (`ec-float`). Its panels have plain node rows and pager and an accent Done; settings commands keep their outline. Desktop and mobile controls are on the document row, at their own width. On mobile the filter field stays at the top of the page |
 | Notebook (`.rmdoc`) | Desktop header and footer are flat; `theme.css` keeps the side-action title row flat on mobile. A hidden icon button stays hidden (`.icon-button[hidden]`), so Save shows only in the notebook's own window, from the first render. The standalone iOS and Android buttons are declared through `DocumentChrome` (`services/documents/mobile_notebooks.py:install_notebook_controls`). In a mobile library the title row names the notebook and the page shows no title of its own (`_notebook_title_layout = 'native'`). **Deferred:** restructuring the in-page tool rows, which another change to the notebook toolbar owns. That change also decides the look of Capture and Pages Overview, still outlined in desktop rows |
 | Markdown, mobile formatted editor | The bottom formatting tray is flat. It keeps its CSS in `markdown_style.py`, because the DOM tests load that module on its own. **Deferred:** moving the keyboard-following behaviour into a shared script |
-| Markdown, desktop viewer | Already flat. Lives in commonUtils. **Deferred:** splitting its single row into navigation and formatting rows, and making its Formatted picker and heading menu plain (they are still outlined) |
+| Markdown, desktop viewer | Already flat. Lives in commonUtils. Its Format menu and document options use `plain_menu_button`, and the Formatted/Source picker uses `plain_picker`, both from `commonUtils.ui.readers.reader_chrome`. **Deferred:** splitting its single row into navigation and formatting rows |
 | PDF reader | Already flat. Desktop keeps its zoom footer. In the library, its controls row is the document row |
 | Text editor, provider Markdown (mobile) | Already flat. **Deferred:** declaring their native buttons through `DocumentChrome`. Their Save, Preview and Find swap with the editor state and the adaptive two-pane layout, so they move together in a later change |
 | Notes Library text page | Shares the navigation row's Save; its own row holds only Find, since the breadcrumb names the file |
