@@ -547,7 +547,7 @@ class WorkspaceNavigation(AdaptiveWorkspace):
         self.wide = self.wide or fold is not None
         if frame is not None and frame.destination == 'files':
             minimum = 516 if self.app.preferences.values.get('android_eink') == 'true' else 640
-            from .pane_layout import browser_columns
+            from .fold_layout import browser_columns
             self.wide = browser_columns(self.content_width('files', margin=0),
                 self.app.main_window.size.height, minimum=minimum, fold=fold,
                 allow_portrait=minimum == 516)
@@ -936,7 +936,7 @@ class WorkspaceFrame:
         margin = view.style.margin_left + view.style.margin_right if destination == 'files' else 24
         available = navigation.content_width(destination, margin=margin)
         from .fold_layout import division, has_fold
-        from .pane_layout import panes
+        from .fold_layout import panes
         fold = division(navigation.app, self.row)
         foldable = has_fold(navigation.app, self.row)
         priority = (destination == 'files' or opened) and (

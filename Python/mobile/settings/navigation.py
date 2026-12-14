@@ -15,7 +15,7 @@ from dataclasses import dataclass
 import toga
 from toga.style import Pack
 from toga.style.pack import COLUMN, ROW, CENTER
-from ..pane_layout import PaneLayout, panes
+from ..fold_layout import PaneLayout, panes
 from .categories import BY_TITLE, display_title
 from .titles import show_body_title
 from .forms import settings_presentation, fit_section, disclosure, group_rows

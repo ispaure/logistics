@@ -63,7 +63,7 @@ class FoldLayoutTests(unittest.TestCase):
 
     def test_workspace_ratios_and_reserved_gaps(self):
         from mobile.fold_layout import Division
-        from mobile.pane_layout import panes
+        from mobile.fold_layout import panes
         flat = panes(960, 700, browser_priority=True)
         self.assertAlmostEqual(flat.leading / (flat.leading + flat.trailing), 1 / 3)
         self.assertEqual(flat.leading + flat.gap + flat.trailing, 960)

@@ -140,7 +140,6 @@
     "notes_library_host.py",
     "page_animation.py",
     "palette.py",
-    "pane_layout.py",
     "pickers.py",
     "preferences.py",
     "preference_schema.py",

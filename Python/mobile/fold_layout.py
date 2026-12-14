@@ -1,4 +1,5 @@
-"""Window-local fold geometry from UIKit and Android WindowManager."""
+"""Window-local fold geometry from UIKit and Android WindowManager, and the
+portable workspace pane allocation it drives (physical divisions override preferences)."""
 
 # AUTHORSHIP INFORMATION
 
@@ -29,6 +30,38 @@ class Division:
         # Ignore regions that do not divide this particular container.
         return (self.y <= 1 and self.y + self.height >= height - 1 if self.vertical
                 else self.x <= 1 and self.x + self.width >= width - 1)
+
+
+@dataclass(frozen=True)
+class PaneLayout:
+    axis: str
+    leading: float
+    gap: float
+    trailing: float
+
+
+def panes(width, height, *, fold=None, browser_priority=False, leading_fraction=None, gutter=16):
+    """Allocate local points, including the whole fold's interaction margins."""
+    width, height = max(1, width), max(1, height)
+    if fold is not None:
+        extent = width if fold.vertical else height
+        start, thickness = (fold.x, fold.width) if fold.vertical else (fold.y, fold.height)
+        if 0 < start <= start + thickness < extent:
+            return PaneLayout('row' if fold.vertical else 'column', start,
+                              thickness, extent - start - thickness)
+    gap = min(gutter, width / 10)
+    usable = width - gap
+    # Keep workspace labels usable, without taking half of a broad file browser.
+    preferred = max(180, min(320, usable / 3)) if browser_priority else usable / 2
+    leading = min(preferred, max(1, usable - 320)) if browser_priority else preferred
+    if leading_fraction is not None:
+        leading = usable * leading_fraction
+    return PaneLayout('row', leading, gap, usable - leading)
+
+
+def browser_columns(width, height, *, minimum=640, fold=None, allow_portrait=False):
+    """Portrait and compact windows browse one pane; landscape may show sources."""
+    return bool(fold is not None or width >= minimum and (allow_portrait or width > height >= 500))
 
 
 def reserved_divisions(widget, *, include_inactive=False):

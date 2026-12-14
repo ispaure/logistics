@@ -201,7 +201,7 @@ class WorkspaceColumns:
         if self.closed:
             return
         from rubicon.objc import CGRect
-        from .pane_layout import panes
+        from .fold_layout import panes
         from dataclasses import replace
         from .fold_layout import division, has_fold
         native = self.controller.view
@@ -340,7 +340,7 @@ def sync(workspace):
     master = getattr(view, '_workspace_frame', None)
     active = getattr(workspace, 'file_columns', None)
     from .fold_layout import division
-    from .pane_layout import browser_columns
+    from .fold_layout import browser_columns
     wide = browser_columns(workspace.content_width('files', margin=0),
         workspace.app.main_window.size.height,
         fold=division(workspace.app, workspace.app.main_window))

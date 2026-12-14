@@ -75,7 +75,7 @@ class DocumentsHub:
     def reflow_documents_hub(self):
         from commonUtils.ui.native.forms import fit_text
         from .fold_layout import division
-        from .pane_layout import panes
+        from .fold_layout import panes
 
         if self.main_window is None:
             return

@@ -504,7 +504,7 @@ class HubSections(toga.Box):
 
     def reflow(self, app, destination):
         from .fold_layout import division
-        from .pane_layout import panes
+        from .fold_layout import panes
         fold = division(app, self)
         width = app.adaptive.content_width(destination, margin=0)
         # The navigation container owns the current safe width. This retained
