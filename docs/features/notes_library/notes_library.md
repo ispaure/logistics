@@ -6,7 +6,7 @@ folder before opening it as a library.
 
 - [Open a library and edit files on desktop](user/user.md)
 - [Find and edit a library on Android and iOS](user_mobile/user_mobile.md)
-- [Explore the library graph](user/graph.md) or [work with tables and properties](user/bases.md)
+- [Open the Neural view](user/neural_view.md) or [work with tables and properties](user/bases.md)
 - [Plan work on Kanban boards](user/kanban.md)
 - [Notes Library owners and tests](development/development.md)
 - [Obsidian compatibility](obsidian_compat.md)

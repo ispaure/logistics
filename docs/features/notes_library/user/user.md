@@ -113,7 +113,7 @@ Workspaces offers **Open as Notes Library** for folders marked with `.noteslibra
 
 In writable libraries, use **New folder**, **F2** to rename, or right-click (or press **Shift+F10** on the selected entry) for **Rename…**, **Move…**, **Copy…** and **Delete…** (**Move To…** and **Copy To…** on desktop, where local libraries also offer **Reveal in Finder**). On desktop, right-click empty space in the sidebar for **New Folder…** and **New Document**, which lists every document type; they are created at the top of the library. A folder's right-click menu offers the same two commands, which create inside that folder. Drag an item onto a folder or empty sidebar space to move it. Moving resolves unsaved edits first and preserves history. Existing destinations are refused. Links keep their original paths. Renaming a folder also renames its matching landing note. Permanent deletion includes descendants and requires confirmation.
 
-Above an open document, the row with Back, Forward, Up and the breadcrumb ends with **Save**, shown only where the library does not save by itself, and **⋯**. **⋯** lists the document's own File commands, then the same **Rename…**, **Move To…**, **Copy To…**, reveal and **Delete…** actions as the Files tree. The controls of that kind of document sit in the row below: a PDF's page box and **Find in PDF**, a board's tools, a Kanban board's or base's header, or the graph's filter, **Nodes** and **Settings**.
+Above an open document, the row with Back, Forward, Up and the breadcrumb ends with **Save**, shown only where the library does not save by itself, and **⋯**. **⋯** lists the document's own File commands, then the same **Rename…**, **Move To…**, **Copy To…**, reveal and **Delete…** actions as the Files tree. The controls of that kind of document sit in the row below: a PDF's page box and **Find in PDF**, a board's tools, a Kanban board's or base's header, or the Neural view's filter, **Nodes** and **Settings**.
 
 To favourite the open note on desktop, choose **File → Add to Favourites**. The favourite reopens the note inside this library rather than in the plain Markdown editor.
 
@@ -154,9 +154,9 @@ Use `dv.table`, `dv.list`, `dv.header`, `dv.paragraph`, `dv.span`, `dv.el` and `
 
 Runs have no network or host write access. Limits include 64 blocks, 128 file requests, 2 MiB per file, 8 MiB overall and 30 seconds. Closing, locking or switching notes retires the run. LocalCrypt content stays in memory.
 
-## Explore the library graph
+## Open the Neural view
 
-Explore incoming and outgoing connections, filter by metadata and inspect a note’s immediate neighborhood in the [Library graph](graph.md).
+Explore incoming and outgoing connections, filter by metadata and inspect a note’s immediate neighborhood in the [Neural view](neural_view.md).
 
 ## Notes Library document groups
 

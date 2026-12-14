@@ -143,7 +143,7 @@ class NotesLibraryWindow(LibraryPanels, DocumentPresentation, qt.QMainWindow):
             button.setAutoRaise(True)
             note_controls.addWidget(button)
         note_controls.addStretch()
-        # Remote libraries browse without editing; folder and graph views stay.
+        # Remote libraries browse without editing; folder and Neural views stay.
         for button in (self.new_note_button, self.new_folder_button):
             button.setVisible(not remote)
         side.addWidget(self.note_controls)

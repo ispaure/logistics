@@ -7,7 +7,7 @@
 | Feature enablement | `[FeatureDefaults] disabled_list-str`, sparse personal `[FeatureOverrides] <feature_id>_bool` |
 | Git identities/actions/bookmarks | `git.json`; scalar options use INI |
 | Editor drafts and reader state | Owner cache/recovery directories. [Reader state](reader-state.md) |
-| Per-location caches (library graphs) | `Location Data/Local`, `LocalCrypt/<connection>` and `Other/<connection>`; see [per-location data](#per-location-data) |
+| Per-location caches (neural views) | `Location Data/Local`, `LocalCrypt/<connection>` and `Other/<connection>`; see [per-location data](#per-location-data) |
 | Blender installations and presets | Per-user `software/blender/<version>` and `preferences/blender/<version>/<preset>` |
 | LocalCrypt, copy associations and FUSE | `LocalCrypt/.connections`, `Connections/Local` and config-path/remote mount identity |
 
@@ -118,7 +118,7 @@ write, the tracker records the file's relative path in the location folder's pla
 under an rclone copy (`RcloneCopies://<folder>/…`) instead use
 `copy_location(root, folder)`, a `role: copy` folder labelled by the copy's
 folder name. A file belongs to one manifest: recording it removes earlier
-attributions. Mobile `summary` lists library graphs under their copy (the
+attributions. Mobile `summary` lists neural views under their copy (the
 `copy` key `locate` writes into `location.json`) or This device
 (`Saved.graph_folders`); desktop lists each library on its own. One alpha build
 kept per-folder device locations (`role: location`); `merge_device_folders`
@@ -133,7 +133,7 @@ the keys of connections unlocked now (`saved_data.unlocked_owners`, mobile
 into. Mobile Saved data runs it in the background on open and redraws the list
 when files moved; routes call the revealed page's `_on_revealed` on Back.
 Protected ones use the connection folder, the same one that holds their sealed
-graphs. The names are hashes, so the list reveals no document. Recording happens
+Neural view caches. The names are hashes, so the list reveals no document. Recording happens
 only when the history root is the platform's own (desktop `cache_directory()`,
 mobile `app.private_root`), and it never raises into a reader.
 
@@ -168,7 +168,7 @@ rows, whose scopes are hashes, so no name is read); their size joins the
 location's size. Earlier versions also wrote one sealed ZIP per folder
 (`records/*/*.zip`) and older slot files; the `indexes` store's migration
 (`retire_legacy_index_files`) deletes them at launch, drops them from manifests,
-and those folders are listed again when next browsed. `summary` merges graphs, history, lists and index parts into one row per
+and those folders are listed again when next browsed. `summary` merges Neural view caches, history, lists and index parts into one row per
 location for the settings pages, and `delete_saved` deletes the chosen kinds.
 
 A protected connection's root folder has no document key of its own
@@ -190,7 +190,7 @@ launch and the mobile startup storage job use it rather than calling
 
 Each kind of data is a `Store` (`store.py`) with a `key`, a `title`, counted words,
 `kept_by_default`, `platforms`, and `counts(cache)` → `{(kind, label): (count,
-bytes)}`, `delete`, `delete_all`, `claim` and `migrate`. Built-in stores (graphs,
+bytes)}`, `delete`, `delete_all`, `claim` and `migrate`. Built-in stores (Neural view caches under the `graphs` key,
 positions, bookmarks, recent, favourites, the LocalCrypt name index) are counted
 by `location_data.summary` in one pass. Plugged stores add `(key, count, bytes)` to
 `Saved.extra`; `Saved.count(key)` and `Saved.size` read both. A store whose
@@ -216,8 +216,8 @@ once, so a new cache appears on both pages with no page changes:
   letter, or below an empty mount folder) is kept. Pages hide gone roots until then.
 
 The desktop page groups `summary()` rows into places (`saved_data.places`): This
-computer, each synced share and each connection. A desktop library graph is saved by
-its folder path and joins the place that folder belongs to, named by `name_of`; a graph
+computer, each synced share and each connection. A desktop Neural view is saved by
+its folder path and joins the place that folder belongs to, named by `name_of`; a Neural view
 from an earlier version without a `location.json` is shown as **Library from an
 earlier version** until its library opens again. Choosing a place shows a checkable
 tree of what it keeps; nothing starts ticked.
@@ -258,7 +258,7 @@ reader). `Scripts/architecture.py` (`cipher_errors`) refuses
 `DesktopCredentialCipher(...)` or `MobileCredentialCipher(...)` anywhere else in
 `Python/`, and `cipher_for(...)` outside those listed stores, tests excepted;
 `test_architecture_contracts.py` checks the rule and the tree.
-`location_data.locate` keeps a protected library's graph only when `keeping` seals it.
+`location_data.locate` keeps a protected library's Neural view cache only when `keeping` seals it.
 
 Sealed Recent/Favourites/open lists stay where their stores read them
 (`DocumentCatalog/<identity>.zip`, desktop `DocumentRecent/<identity>.zip`, mobile

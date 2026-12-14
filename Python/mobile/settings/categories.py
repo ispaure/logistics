@@ -143,7 +143,7 @@ class SettingsCategories:
         from .saved_data import TITLE as saved_data_title, show as show_saved_data
         box.add(page_button(saved_data_title, on_press=lambda widget, **kw: show_saved_data(app),
                             style=Pack(height=BUTTON_HEIGHT)))
-        box.add(SettingsLabel('Graphs, reading positions, bookmarks, recent files, favourites and playlists for each '
+        box.add(SettingsLabel('Neural views, reading positions, bookmarks, recent files, favourites and playlists for each '
                               'location. Delete them for one location or all of them, without a password.'))
         box.add(page_button('Cached documents', on_press=app.show_saved_files, style=Pack(height=BUTTON_HEIGHT)))
         box.add(SettingsLabel('Copies of imported books, comics and text documents. Clear the ones identical to '

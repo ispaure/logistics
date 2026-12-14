@@ -1,7 +1,7 @@
-<!doctype html><html lang="en" data-theme="GRAPH_THEME" data-layout="GRAPH_LAYOUT" data-chrome="GRAPH_CHROME"><head><meta charset="utf-8">
+<!doctype html><html lang="en" data-theme="VIEW_THEME" data-layout="VIEW_LAYOUT" data-chrome="VIEW_CHROME"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><style>html,body{touch-action:manipulation}</style>
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; worker-src blob:; style-src 'unsafe-inline'; connect-src 'none'; form-action 'none'; base-uri 'none'">
-<title>Library graph</title><style>
+<title>Neural view</title><style>
 /*EDITOR_CHROME*/
 *{box-sizing:border-box}html,body{height:100%;margin:0}html{color-scheme:light;--bg:#f5f7f8;--panel:#fff;--ink:#202a32;--sub:#495b68;--line:#c1cbd1;--accent:#215d91;--wash:#e4edf3}
 html[data-theme=dark]{color-scheme:dark;--bg:#171b1f;--panel:#22282e;--ink:#e5ebef;--sub:#b1bec6;--line:#46535c;--accent:#9cc7fa;--wash:#303c47}
@@ -43,8 +43,8 @@ footer{bottom:0;left:0;right:0;display:block;padding:0 0 max(6px,calc(var(--edge
 #selection{min-width:0;padding:4px 7px;border-radius:5px;background:var(--panel);color:var(--ink);overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 #open{flex:none}
 @media(max-width:540px){#selectedRow{grid-column:1/-1;grid-row:2;margin-inline-start:max(0px,calc(var(--edge-left) - 10px))}}
-#notice{top:calc(var(--edge-top) + var(--graph-header,54px) + 4px);left:calc(var(--edge-left) + 8px);right:auto;max-width:calc(100% - var(--edge-left) - var(--edge-right) - 16px);background:var(--wash);border-radius:6px;font-size:13px;font-variant-numeric:tabular-nums}
-aside{top:calc(var(--edge-top) + var(--graph-header,54px));bottom:var(--graph-footer,54px);right:var(--edge-right);max-width:calc(100% - var(--edge-left) - var(--edge-right));border:1px solid var(--line);border-radius:12px 0 0 12px;background:color-mix(in srgb,var(--panel) 86%,transparent);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
+#notice{top:calc(var(--edge-top) + var(--view-header,54px) + 4px);left:calc(var(--edge-left) + 8px);right:auto;max-width:calc(100% - var(--edge-left) - var(--edge-right) - 16px);background:var(--wash);border-radius:6px;font-size:13px;font-variant-numeric:tabular-nums}
+aside{top:calc(var(--edge-top) + var(--view-header,54px));bottom:var(--view-footer,54px);right:var(--edge-right);max-width:calc(100% - var(--edge-left) - var(--edge-right));border:1px solid var(--line);border-radius:12px 0 0 12px;background:color-mix(in srgb,var(--panel) 86%,transparent);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
 #rails{position:absolute;inset:0;z-index:2;pointer-events:none}
 .rail{position:absolute;top:0;bottom:0;width:0}
 .rail.left{left:0;width:var(--rail-left,0px);--direction:to left}
@@ -59,23 +59,23 @@ html[data-chrome=host] header{display:none}
 html[data-chrome=embedded] header{flex-wrap:nowrap}
 html[data-chrome=embedded] header :is(#back,h1){display:none}
 html[data-chrome=embedded] header input{min-width:0;flex:1 1 0}
-.graph-control{display:grid;place-items:center;flex:none;min-width:44px;min-height:44px;padding:0}
-.graph-control svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round}
+.view-control{display:grid;place-items:center;flex:none;min-width:44px;min-height:44px;padding:0}
+.view-control svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round}
 html[data-layout=mobile] header h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 html[data-layout=mobile] header input{order:0;flex:1 1 84px;min-width:84px}
 html[data-layout=mobile] #back{min-width:40px;font-size:25px}
 @media(max-width:375px){#bottomRow{gap:5px;padding-inline:8px}#zoom{gap:2px}#zoom button{min-width:32px;padding-inline:7px}#count{font-size:12px}}
 </style></head><body>
-<header class="ec-controls"><button id="back" aria-label="Back to Notes Library">‹</button><h1>Library graph</h1>
-<input id="query" type="search" aria-label="Filter graph" placeholder="Filter graph">
-<button id="listToggle" class="graph-control" aria-label="Nodes" title="Nodes" aria-controls="nodeList" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h12M8 12h12M8 18h12M4 6h.1M4 12h.1M4 18h.1"/></svg></button>
-<button id="settingsToggle" class="graph-control" aria-label="Graph settings" title="Graph settings" aria-controls="settings" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h10m4 0h4M3 12h4m4 0h10M3 18h10m4 0h4"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="15" cy="18" r="2"/></svg></button></header>
-<div id="notice" role="status">Opening graph…</div>
-<main><canvas tabindex="0" aria-label="Library graph. Use arrow keys to pan, plus and minus to zoom. Browse files with Nodes."></canvas><div id="labels" aria-hidden="true"></div>
+<header class="ec-controls"><button id="back" aria-label="Back to Notes Library">‹</button><h1>Neural view</h1>
+<input id="query" type="search" aria-label="Filter Neural view" placeholder="Filter Neural view">
+<button id="listToggle" class="view-control" aria-label="Nodes" title="Nodes" aria-controls="nodeList" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h12M8 12h12M8 18h12M4 6h.1M4 12h.1M4 18h.1"/></svg></button>
+<button id="settingsToggle" class="view-control" aria-label="Neural view settings" title="Neural view settings" aria-controls="settings" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h10m4 0h4M3 12h4m4 0h10M3 18h10m4 0h4"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="15" cy="18" r="2"/></svg></button></header>
+<div id="notice" role="status">Opening Neural view…</div>
+<main><canvas tabindex="0" aria-label="Neural view. Use arrow keys to pan, plus and minus to zoom. Browse files with Nodes."></canvas><div id="labels" aria-hidden="true"></div>
 <div id="rails" aria-hidden="true"><div class="rail left"></div><div class="rail right"></div></div>
-<aside id="settings" hidden><div class="heading"><h2>Graph settings</h2><button data-close>Done</button></div>
+<aside id="settings" hidden><div class="heading"><h2>Neural view settings</h2><button data-close>Done</button></div>
 <details open><summary>Filters</summary>
-<label>Local graph <input id="local" type="checkbox"></label><label>Link depth <input id="depth" type="range" min="1" max="8" value="1"></label>
+<label>Local view <input id="local" type="checkbox"></label><label>Link depth <input id="depth" type="range" min="1" max="8" value="1"></label>
 <label>Tags <input id="tags" type="checkbox"></label><label>Attachments <input id="attachments" type="checkbox"></label>
 <label>Existing files only <input id="existing" type="checkbox"></label><label>Orphans <input id="orphans" type="checkbox" checked></label>
 <label class="col">Excluded paths <textarea id="exclude" rows="2" placeholder="One path, wildcard or /regex/ per line"></textarea></label></details>
@@ -99,6 +99,6 @@ html[data-layout=mobile] #back{min-width:40px;font-size:25px}
 <footer><div id="bottomRow"><span id="count" role="status"></span><div id="zoom" class="ec-float" role="group" aria-label="View"><button id="minus" aria-label="Zoom out">−</button><button id="plus" aria-label="Zoom in">+</button><button id="fit">Fit</button></div>
 <div id="selectedRow"><span id="selection"></span><button id="open" hidden>Open file</button></div></div></footer>
 <script id="workerSource" type="text/plain">/* query.js */
-/* worker.js */</script><script>const sessionToken="GRAPH_TOKEN", activePath=GRAPH_ACTIVE, reduceByDefault=GRAPH_REDUCED;
+/* worker.js */</script><script>const sessionToken="VIEW_TOKEN", activePath=VIEW_ACTIVE, reduceByDefault=VIEW_REDUCED;
 /* draw.js */
 /* view.js */</script></body></html>

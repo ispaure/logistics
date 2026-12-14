@@ -153,23 +153,23 @@ def layout_notebook_rail(web, container, left, right, *, material_weight=1):
     blur.maskView = mask_view
 
 
-def embedded_graph(view, depth=0):
-    """The edge-to-edge canvas (graph, Canvas or Better Canvas) a library shows
+def embedded_edge_canvas(view, depth=0):
+    """The edge-to-edge canvas (Neural view, Canvas or Better Canvas) a library shows
     in its article pane, if any."""
-    if (getattr(view, '_graph_canvas', False) and getattr(view, '_graph_embedded', False)) or getattr(
+    if (getattr(view, '_neural_view_canvas', False) and getattr(view, '_neural_view_embedded', False)) or getattr(
             view, '_edge_canvas_embedded', False):
         return view if view.children else None
     if depth > 12:
         return None
     for child in getattr(view, 'children', ()):
-        found = embedded_graph(child, depth + 1)
+        found = embedded_edge_canvas(child, depth + 1)
         if found is not None:
             return found
     return None
 
 
-def graph_canvas_edges(view, container, edge, window):
-    """Extend an embedded graph to the display edges beside the rail and below.
+def edge_canvas_edges(view, container, edge, window):
+    """Extend an embedded Neural view or board to the display edges beside the rail and below.
 
     Only the side touching the rail extends; a visible Files pane keeps its
     place. The rail area gets the same progressive native blur as notebooks,
@@ -204,20 +204,20 @@ def graph_canvas_edges(view, container, edge, window):
     bottom = remaining_clearance(float(canvas_frame.origin.y + canvas_frame.size.height), safe_bottom)
     # Native material covers the rail, so the page draws no blur of its own.
     insets = (left, right, 0, ceil(bottom), 0, 0, opaque)
-    if insets != getattr(view, '_graph_viewport_insets', None):
-        view._graph_viewport_insets = insets
+    if insets != getattr(view, '_edge_canvas_insets', None):
+        view._edge_canvas_insets = insets
         apply = getattr(view, '_edge_insets', None)
         if apply is not None:
             apply(insets)
     return changed
 
 
-def extend_graph_canvas(container):
-    """Give graph pixels the entire leaf while keeping controls inside the safe area."""
+def extend_neural_view_canvas(container):
+    """Give Neural view pixels the entire leaf while keeping controls inside the safe area."""
     if container.content is None:
         return False
     root = container.content.interface
-    view = next((child for child in getattr(root, 'children', ()) if getattr(child, '_graph_canvas', False)), None)
+    view = next((child for child in getattr(root, 'children', ()) if getattr(child, '_neural_view_canvas', False)), None)
     if view is None:
         return False
     from math import ceil
@@ -241,7 +241,7 @@ def extend_graph_canvas(container):
         frame = native.convertRect(native.bounds, toView=window)
         safe_bottom = float(window.bounds.size.height - window.safeAreaInsets.bottom)
         bottom = max(bottom, ceil(float(frame.origin.y + frame.size.height) - safe_bottom))
-    view._graph_viewport_insets = (left, right, top, bottom, left if edge == 1 else 0,
+    view._edge_canvas_insets = (left, right, top, bottom, left if edge == 1 else 0,
                                   right if edge == 2 else 0, reduce_transparency())
     container.left_inset = container.right_inset = container.top_inset = container.bottom_inset = 0
     return bool(left or right or top or bottom)
@@ -316,11 +316,11 @@ def compact_apple_reader(container, *, notebook=None):
     if notebook:
         extension = home
         changed = notebook_canvas_edges(view, container, edge, window) or changed
-    graph = embedded_graph(root)
-    if graph is not None:
-        # Like a notebook, the graph draws beneath the Home indicator and rail.
+    canvas = embedded_edge_canvas(root)
+    if canvas is not None:
+        # Like a notebook, the canvas draws beneath the Home indicator and rail.
         extension = home
-        changed = graph_canvas_edges(graph, container, edge, window) or changed
+        changed = edge_canvas_edges(canvas, container, edge, window) or changed
     from ..documents.area import edge_document
     if edge_document(view):
         # Every document area at the bottom of its route reaches the display

@@ -15,7 +15,7 @@ from commonUtils.ui import pyside as qt
 from commonUtils.ui.workspaces.scoped_tabs import ScopedTabBar
 from .notes_library import NotesLibraryWindow
 from .document import NotesDocumentPane
-from ..core.documents import GRAPH_ENTRY, entry_name
+from ..core.documents import NEURAL_VIEW_ENTRY, entry_name
 
 
 class LibraryTabs(qt.QStackedWidget):
@@ -47,7 +47,7 @@ class LibraryTabs(qt.QStackedWidget):
                 return
 
     def parent_folder(self, child):
-        if child.index < 0 or child.closing or self.path(child) == GRAPH_ENTRY:
+        if child.index < 0 or child.closing or self.path(child) == NEURAL_VIEW_ENTRY:
             return
         group = self.documents[child]['group']
         group.setCurrentWidget(child)
@@ -286,8 +286,8 @@ class TabbedNotesLibrary(NotesLibraryWindow):
         old.hide()
         old.setParent(self)
         self.document_tabs = tabs
-        from ..neural_view.desktop.page import install_graph_button
-        install_graph_button(self)
+        from ..neural_view.desktop.page import install_neural_view_button
+        install_neural_view_button(self)
         self.viewer.status.clear()
         self.navigation.hide()
         self.controls_bar.hide()
@@ -298,17 +298,17 @@ class TabbedNotesLibrary(NotesLibraryWindow):
         self.resize(1200, 800)
 
     @property
-    def graph(self):
-        """Graph page of the focused tab, while it shows the library graph."""
-        from ..neural_view.desktop.page import current_graph
-        return current_graph(self) if self.document_tabs is not None else None
+    def neural_view(self):
+        """Neural view page of the focused tab, while it shows the Neural view."""
+        from ..neural_view.desktop.page import current_neural_view
+        return current_neural_view(self) if self.document_tabs is not None else None
 
     def open_note(self, path, *, remember=True, fragment='', index=None, resolve_link=False, new_tab=False):
         if self.document_tabs is None:
             return super().open_note(path, remember=remember, fragment=fragment, index=index, resolve_link=resolve_link)
         if self.progress.busy or self.library is None or self.locked or self.closing:
             return
-        if path == GRAPH_ENTRY:
+        if path == NEURAL_VIEW_ENTRY:
             return self.document_tabs.open(path, remember=remember, index=index, replace=not new_tab)
         if resolve_link and self.document_tabs.current is not None:
             return self.document_tabs.current.open_note(path, fragment=fragment, resolve_link=True)
@@ -338,7 +338,7 @@ class TabbedNotesLibrary(NotesLibraryWindow):
         self.history, self.index = list(child.history), child.index
         self.back.setEnabled(child.index > 0)
         self.forward.setEnabled(0 <= child.index < len(child.history) - 1)
-        self.up.setEnabled(child.history[child.index] != GRAPH_ENTRY)
+        self.up.setEnabled(child.history[child.index] != NEURAL_VIEW_ENTRY)
         self.refresh_connections()
         self.idle.emit()
 

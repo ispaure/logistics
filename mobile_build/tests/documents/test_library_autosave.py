@@ -105,7 +105,7 @@ class MobileSaveCheckmarkTests(unittest.TestCase):
         fake = SimpleNamespace(
             library=SimpleNamespace(writable=writable),
             access=SimpleNamespace(policy=SimpleNamespace(persistent=persistent)),
-            embedded=embedded, valid=lambda: True, graph_showing=False,
+            embedded=embedded, valid=lambda: True, neural_view_showing=False,
             save_button=SimpleNamespace(enabled=False), view=object(),
             host=SimpleNamespace(sync_document_bar=synced.append))
         fake.save_shown = lambda: VaultBrowser.save_shown(fake)

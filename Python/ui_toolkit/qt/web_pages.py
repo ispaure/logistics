@@ -37,7 +37,7 @@ def match_theme(page, view=None):
     """Paint ``page`` in the window colour until its own content draws.
 
     A web page is white until its first frame, which flashes on a dark theme
-    while a notebook, board or graph is built. Call this as soon as the page
+    while a notebook, board or Neural view is built. Call this as soon as the page
     exists, before it loads; pass its ``view`` to follow later theme changes.
     """
     page.setBackgroundColor(window_color())

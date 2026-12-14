@@ -3,7 +3,7 @@
 A share's files are kept in ``<synced folder>/<share>/...`` (``path_remote_local``).
 Whether a document is opened through the share or through the file browser,
 it resolves to the same identity, ``('local', SYNCED, '<share>/<path in share>')``,
-so its reading position, bookmarks and library graph belong to the share and
+so its reading position, bookmarks and Neural view belong to the share and
 survive the synced folder moving. Files directly in the synced folder, and
 dot folders such as ``.local-connections``, are not in a share and keep their
 ordinary path; a share folder itself is in its share (a library can be one).

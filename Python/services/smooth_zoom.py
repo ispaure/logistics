@@ -3,7 +3,7 @@
 A mouse-wheel notch (or a zoom button) changes the zoom by ``NOTCH`` and the
 view eases there over about ``DURATION_MS`` instead of jumping; a trackpad
 pinch follows the fingers directly. The web editors (rmdoc pages, canvas
-boards, the Notes graph) run ``web_assets/smooth_zoom.js`` with these values;
+boards, the Neural view) run ``web_assets/smooth_zoom.js`` with these values;
 Qt views (the PDF viewer) use ``target_after_wheel`` and ``eased``.
 """
 

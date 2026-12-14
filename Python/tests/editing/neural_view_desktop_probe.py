@@ -118,9 +118,9 @@ def run(args, scratch):
         wait(lambda: not owner.progress.busy)
         base = memory_kib()
         started = time.monotonic()
-        owner.graph_button.click()
-        wait(lambda: owner.graph is not None)
-        page = owner.graph.page
+        owner.neural_view_button.click()
+        wait(lambda: owner.neural_view is not None)
+        page = owner.neural_view.page
 
         def js(source):
             out = []
@@ -129,13 +129,13 @@ def run(args, scratch):
             return out[0]
 
         def diagnostics():
-            raw = js("JSON.stringify(window.notesGraph?.diagnostics())")
+            raw = js("JSON.stringify(window.neuralView?.diagnostics())")
             return json.loads(raw) if raw else {}
 
         wait(lambda: diagnostics().get("loadedScene"))
         wait(lambda: diagnostics().get("ticks", 0) >= 4)
         drawn = {
-            layer: js("window.notesGraph.coverage(" + json.dumps(layer) + ")")
+            layer: js("window.neuralView.coverage(" + json.dumps(layer) + ")")
             for layer in ("links", "nodes")
         }
         assert min(drawn.values()) > 100, (
@@ -181,7 +181,7 @@ def run(args, scratch):
         wait(lambda: diagnostics().get("nodes") == args.notes + 1)
         if not args.smoke:
             js(
-                "window.notesGraph.measure(true);window.panFrames=0;const plot=document.querySelector('canvas');plot.focus();function interact(){"
+                "window.neuralView.measure(true);window.panFrames=0;const plot=document.querySelector('canvas');plot.focus();function interact(){"
                 + "const key=panFrames%30===10?'+':panFrames%30===20?'-':panFrames%2?'ArrowLeft':'ArrowRight';"
                 + "plot.dispatchEvent(new KeyboardEvent('keydown',{bubbles:true,key}));"
                 + "if(++window.panFrames<300)requestAnimationFrame(interact);}requestAnimationFrame(interact);"
@@ -202,19 +202,19 @@ def run(args, scratch):
             wait(lambda: diagnostics().get("links") == before_edit["links"] + 1)
             report["edit_to_scene_ms"] = (time.monotonic() - edit) * 1000
         owner.document_tabs.close_tab(owner.document_tabs.current)
-        wait(lambda: owner.graph is None)
+        wait(lambda: owner.neural_view is None)
         deadline = time.monotonic() + 1
         wait(lambda: time.monotonic() >= deadline, 3)
         report["rss_kib_closed"] = memory_kib()
         if not args.smoke:
             begin = time.monotonic()
-            owner.graph_button.click()
-            wait(lambda: owner.graph is not None)
-            page = owner.graph.page
+            owner.neural_view_button.click()
+            wait(lambda: owner.neural_view is not None)
+            page = owner.neural_view.page
             wait(lambda: diagnostics().get("nodes") == args.notes + 1)
             report["warm_seconds"] = time.monotonic() - begin
             owner.document_tabs.close_tab(owner.document_tabs.current)
-            wait(lambda: owner.graph is None)
+            wait(lambda: owner.neural_view is None)
         results.joinpath("report.json").write_text(json.dumps(report, indent=2))
         print(json.dumps(report), flush=True)
     finally:

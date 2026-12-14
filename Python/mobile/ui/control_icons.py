@@ -143,7 +143,7 @@ def _spec(name, artwork):
         stroke_width=FOLDER_STROKE_WIDTH if name in FOLDER_PATHS else 1.7 if skip else 1.8,
         filled=name in {'stop', 'play'}, text='15' if skip else None,
         # SF Symbols has no converging chevron pair; draw both folder toggles.
-        apple_vector=name in {'group', 'folder_document', 'collapse', 'expand', 'notes_graph'}
+        apple_vector=name in {'group', 'folder_document', 'collapse', 'expand', 'neural_view'}
         or skip or name in FOLDER_PATHS)
 
 

@@ -1,4 +1,4 @@
-"""Integrated device check for the Notes graph, its actual GPU, and a single-file edit."""
+"""Integrated device check for the Neural view, its actual GPU, and a single-file edit."""
 
 import asyncio
 import json
@@ -51,7 +51,7 @@ def generate(folder, count):
         folder.joinpath(f"Node-{i:04}.md").write_text(frontmatter + " ".join(references) + f"\n#group/g{group}\n")
 
 
-async def pinch(web, apple, zoom_expression="window.notesGraph.diagnostics().camera.z"):
+async def pinch(web, apple, zoom_expression="window.neuralView.diagnostics().camera.z"):
     """Deliver a two-contact spread and verify the production plot camera."""
     geometry = json.loads(
         await web.evaluate_javascript("""
@@ -138,7 +138,7 @@ async def pinch(web, apple, zoom_expression="window.notesGraph.diagnostics().cam
     return dict(source=source, before=initial_zoom, after=zoom)
 
 
-async def check_notes_graph(probe, owner, root, evidence):
+async def check_neural_view(probe, owner, root, evidence):
     """Called by the joint Notes probe with an admitted, synthetic library."""
     count = 1800
     result = dict(synthetic_notes=count, before=memory())
@@ -148,8 +148,8 @@ async def check_notes_graph(probe, owner, root, evidence):
         assert await owner.open_note("Home.md")
         owner.sidebar.show_sidebar()
         start = monotonic()
-        owner.graph_button.on_press()
-        graph = owner.graph
+        owner.neural_view_button.on_press()
+        graph = owner.neural_view
         assert graph is not None and owner.host.view_current(graph.view)
 
         async def js(code):
@@ -168,12 +168,12 @@ async def check_notes_graph(probe, owner, root, evidence):
             raise TimeoutError("Timed out waiting for " + code[:80])
 
         try:
-            debug = "window.notesGraph?.diagnostics()"
+            debug = "window.neuralView?.diagnostics()"
             result["index_progress"] = await wait_value(
                 debug + "?.indexProgress",
                 lambda p: p and p["phase"] == "links" and p["total"] >= count and p["links"] > 0,
             )
-            await capture_window(probe, evidence / "notes-graph-progress.png")
+            await capture_window(probe, evidence / "neural-view-progress.png")
             state = await wait_value(
                 debug, lambda d: d and d["loadedScene"] and d["ticks"] >= 1
             )
@@ -221,7 +221,7 @@ async def check_notes_graph(probe, owner, root, evidence):
                 frame = native.convertRect(native.bounds, toView=window)
                 result["native_viewport"] = [float(frame.origin.x), float(frame.origin.y),
                     float(frame.size.width), float(frame.size.height)]
-                # The graph draws below the Home indicator on every device.
+                # The Neural view draws below the Home indicator on every device.
                 assert abs(float(frame.origin.y) + float(frame.size.height)
                            - float(window.bounds.size.height)) < 2, result["native_viewport"]
                 from mobile.platform.ios.toolbar import vertical_edge
@@ -278,11 +278,11 @@ async def check_notes_graph(probe, owner, root, evidence):
                 result["android_view_hardware_accelerated"] = accelerated_view
             for layer in ("nodes", "links"):
                 result[layer + "_pixels"] = await js(
-                    "window.notesGraph.coverage(" + json.dumps(layer) + ")"
+                    "window.neuralView.coverage(" + json.dumps(layer) + ")"
                 )
                 assert result[layer + "_pixels"] > 100, result
             await wait_value(debug, lambda d: d and d["ticks"] >= 180, timeout=40)
-            await capture_window(probe, evidence / "notes-graph.png")
+            await capture_window(probe, evidence / "neural-view.png")
             await js("""
               document.getElementById('listToggle').click();
               const find=document.getElementById('find');
@@ -304,20 +304,20 @@ async def check_notes_graph(probe, owner, root, evidence):
               for (let i = 0; i < 7; i++) document.getElementById('plus').click();
             """)
             await wait_value("document.querySelectorAll('#labels span').length", lambda n: n and n > 0)
-            await capture_window(probe, evidence / "notes-graph-zoom.png")
+            await capture_window(probe, evidence / "neural-view-zoom.png")
             await js("send('choose', {id:null});document.getElementById('fit').click()")
             result["pinch"] = await pinch(graph.web, probe._is_apple())
             await js("""
               const plot=document.querySelector('canvas'); plot.focus();
-              window.notesGraph.measure(true);window.graphPanFrames=0;
+              window.neuralView.measure(true);window.neuralViewPanFrames=0;
               function moveGraph(){
-                const key = graphPanFrames%30===10 ? '+' : graphPanFrames%30===20 ? '-' :
-                  graphPanFrames%2 ? 'ArrowLeft' : 'ArrowRight';
+                const key = neuralViewPanFrames%30===10 ? '+' : neuralViewPanFrames%30===20 ? '-' :
+                  neuralViewPanFrames%2 ? 'ArrowLeft' : 'ArrowRight';
                 plot.dispatchEvent(new KeyboardEvent('keydown',{bubbles:true,key}));
-                if(++window.graphPanFrames<180)requestAnimationFrame(moveGraph);
+                if(++window.neuralViewPanFrames<180)requestAnimationFrame(moveGraph);
               }requestAnimationFrame(moveGraph);
             """)
-            await wait_value("window.graphPanFrames", lambda n: n == 180, timeout=50)
+            await wait_value("window.neuralViewPanFrames", lambda n: n == 180, timeout=50)
             perf = await wait_value(debug, lambda d: d and len(d["frames"]) >= 100)
             frames = sorted(perf["frames"])
             result.update(
@@ -330,7 +330,7 @@ async def check_notes_graph(probe, owner, root, evidence):
             )
             result["frames"] = len(frames)
             result["over_33_ms"] = sum(ms > 33.34 for ms in frames)
-            await js("window.notesGraph.measure(false)")
+            await js("window.neuralView.measure(false)")
             changed = folder / "Node-0000.md"
             begin = monotonic()
             await asyncio.to_thread(changed.write_text, "[[Home]]\n#indexed/edit")
@@ -367,16 +367,16 @@ async def check_notes_graph(probe, owner, root, evidence):
             ):
                 await asyncio.sleep(0.05)
             assert owner.path == changed.relative_to(root).as_posix()
-            assert owner.graph is None and graph.feed is None
+            assert owner.neural_view is None and graph.feed is None
             assert await owner.open_note("Home.md")
             result.update(after_close=memory(), opened_file=True)
             assert result["hardware_renderer_identified"], (
                 f"Hardware renderer unconfirmed: {driver}"
             )
         finally:
-            if owner.graph:
-                owner.return_from_file_action(view=owner.graph.view)
-            (evidence / "notes-graph-metrics.json").write_text(
+            if owner.neural_view:
+                owner.return_from_file_action(view=owner.neural_view.view)
+            (evidence / "neural-view-metrics.json").write_text(
                 json.dumps(result, indent=2)
             )
     return result

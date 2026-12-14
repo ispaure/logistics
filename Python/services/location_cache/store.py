@@ -1,6 +1,6 @@
 """What a location cache store is, and the stores every platform has.
 
-A store owns one kind of saved data (graphs, reading positions, a file
+A store owns one kind of saved data (Neural view layouts, reading positions, a file
 index…). The manager asks each store what it keeps per location, deletes
 through it, and lets it sort older data and migrate at launch. Features plug
 their own store in with ``register``; the Saved data pages list whatever is
@@ -25,8 +25,8 @@ class Store:
     """One kind of saved data. Override what applies; the defaults keep nothing."""
 
     key = ''
-    title = ''          # A switch or checkbox label: 'Saved graphs'
-    one = many = ''     # Counted in a summary: '1 graph', '3 graphs'
+    title = ''          # A switch or checkbox label: 'Saved neural views'
+    one = many = ''     # Counted in a summary: '1 neural view', '3 neural views'
     kept_by_default = False   # Your own choices (bookmarks) stay unless chosen.
     platforms = (DESKTOP, MOBILE)
     built_in = False    # Counted by ``location_data.summary`` itself.
@@ -73,9 +73,9 @@ class _BuiltIn(Store):
         location_data.delete_saved(cache.root, cache.history_root, item, mobile=cache.mobile, **chosen)
 
 
-class _Graphs(_BuiltIn):
+class _NeuralViewStore(_BuiltIn):
     def describe(self, count):
-        return ('graph' if count == 1 else f'{count} graphs') if count else ''
+        return ('neural view' if count == 1 else f'{count} neural views') if count else ''
 
     def delete_all(self, cache):
         location_data.delete_all_graphs(cache.root)
@@ -102,7 +102,7 @@ class _NameIndex(_BuiltIn):
 
 
 BUILT_IN = (
-    _Graphs('graphs', 'Saved graphs', 'graph', 'graphs'),
+    _NeuralViewStore('graphs', 'Saved neural views', 'neural view', 'neural views'),
     _HistoryStore('positions', 'Reading positions', 'reading position', 'reading positions'),
     _HistoryStore('bookmarks', 'Bookmarks', 'bookmark', 'bookmarks', kept_by_default=True),
     _BuiltIn('recent', 'Recent files', 'recent file', 'recent files'),

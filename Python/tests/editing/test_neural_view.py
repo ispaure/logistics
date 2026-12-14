@@ -1,4 +1,4 @@
-"""Graph indexing, visibility, incremental edits and retirement on synthetic libraries."""
+"""Neural view indexing, visibility, incremental edits and retirement on synthetic libraries."""
 
 import json
 import shutil
@@ -14,20 +14,20 @@ from unittest.mock import patch
 from commonUtils.runtime.resources.local import LocalFiles
 from commonUtils.testing.stages import TestStage
 from features.notes_library.links.catalog import Catalog, markdown_scopes
-from features.notes_library.neural_view.feed import GraphFeed
+from features.notes_library.neural_view.feed import NeuralViewFeed
 from features.notes_library.obsidian_compat.vault_config import excluded_patterns
 from features.notes_library.core.library import NotesLibrary
 
 TEST_STAGE = TestStage.REGRESSION
 
 
-class GraphTests(unittest.TestCase):
+class NeuralViewTests(unittest.TestCase):
     @unittest.skipUnless(shutil.which("node"), "Graph worker checks require Node.")
     def test_shipped_worker_search_filters_depth_and_color_groups(self):
         subprocess.run(
             [
                 shutil.which("node"),
-                Path(__file__).with_name("notes_graph_worker_checks.js"),
+                Path(__file__).with_name("neural_view_worker_checks.js"),
             ],
             check=True,
             timeout=15,
@@ -35,7 +35,7 @@ class GraphTests(unittest.TestCase):
 
     def setUp(self):
         base = Path(self.enterContext(TemporaryDirectory()))
-        # The graph cache writes to app-private storage; keep it in the test folder.
+        # The Neural view cache writes to app-private storage; keep it in the test folder.
         self.enterContext(patch.dict("os.environ", {"COMMONUTILS_STORAGE_ROOT": str(base / "storage")}))
         self.root = base / "Library"
         self.root.mkdir()
@@ -132,12 +132,12 @@ class GraphTests(unittest.TestCase):
         self.assertEqual(catalog.file("Library/Orphan.md")["backlinks"], ())
 
     def test_saved_graph_cache_reopens_without_rereading_unchanged_notes(self):
-        from features.notes_library.neural_view.cache import GraphCache
+        from features.notes_library.neural_view.cache import NeuralViewCache
 
         initial = Catalog(self.library, self.visible).scan(lambda: False)
-        cache = GraphCache(self.library)
+        cache = NeuralViewCache(self.library)
         self.assertIsNotNone(cache.location)
-        path = cache.location.folder / GraphCache.NAME
+        path = cache.location.folder / NeuralViewCache.NAME
         self.assertTrue(str(path).startswith(str(self.root.parent / "storage" / "Location Data" / "Local")))
         cache.save(positions={"Library/A.md": [12.5, -3.0], "tag:demo": [1, 2]})
         if sys.platform != "win32":
@@ -150,7 +150,7 @@ class GraphTests(unittest.TestCase):
         reopened = NotesLibrary(LocalFiles(self.root.parent), "Library",
                                 index_database=self.root.parent / "index.sqlite")
         self.addCleanup(reopened.close)
-        positions = GraphCache(reopened).load()
+        positions = NeuralViewCache(reopened).load()
         self.assertEqual(positions["Library/A.md"], [12.5, -3.0])
         with patch.object(reopened, "read", wraps=reopened.read) as read:
             restored = Catalog(reopened, self.visible).scan(lambda: False)
@@ -162,7 +162,7 @@ class GraphTests(unittest.TestCase):
         another = NotesLibrary(LocalFiles(self.root.parent), "Library",
                                index_database=self.root.parent / "index.sqlite")
         self.addCleanup(another.close)
-        GraphCache(another).load()
+        NeuralViewCache(another).load()
         with patch.object(another, "read", wraps=another.read) as read:
             updated = Catalog(another, self.visible).scan(lambda: False)
         self.assertEqual([call.args[0] for call in read.call_args_list], ["Library/B.md"])
@@ -170,7 +170,7 @@ class GraphTests(unittest.TestCase):
 
         # A corrupt cache is ignored rather than trusted.
         path.write_bytes(b"not a cache")
-        self.assertEqual(GraphCache(another).load(), {})
+        self.assertEqual(NeuralViewCache(another).load(), {})
 
         class PrivateFiles(LocalFiles):
             private = True
@@ -178,7 +178,7 @@ class GraphTests(unittest.TestCase):
         private = NotesLibrary(PrivateFiles(self.root.parent), "Library",
                                index_database=self.root.parent / "private.sqlite")
         self.addCleanup(private.close)
-        self.assertIsNone(GraphCache(private).location,
+        self.assertIsNone(NeuralViewCache(private).location,
                           "a protected library without a credential key is never cached")
 
     def test_saved_graph_draws_first_and_the_scan_sends_only_changes(self):
@@ -200,7 +200,7 @@ class GraphTests(unittest.TestCase):
         def completes(count):
             return lambda seen: sum(kind == "complete" for kind, _ in seen) >= count
 
-        first = GraphFeed(self.library, self.visible)
+        first = NeuralViewFeed(self.library, self.visible)
         try:
             opened = messages(first, completes(1))
             first.remember_layout({"Library/A.md": [1.0, 2.0]})
@@ -212,13 +212,13 @@ class GraphTests(unittest.TestCase):
             first.thread.join(3)
         self.assertNotIn("positions", [kind for kind, _ in opened], "Nothing saved yet")
 
-        # A note changes and one is deleted while the graph is closed.
+        # A note changes and one is deleted while the Neural view is closed.
         (self.root / "B.md").write_text("B now links [[Orphan]]")
         (self.root / "asset.png").unlink()
         reopened = NotesLibrary(LocalFiles(self.root.parent), "Library",
                                 index_database=self.root.parent / "index.sqlite")
         self.addCleanup(reopened.close)
-        second = GraphFeed(reopened, self.visible)
+        second = NeuralViewFeed(reopened, self.visible)
         try:
             seen = messages(second, completes(2))
         finally:
@@ -227,7 +227,7 @@ class GraphTests(unittest.TestCase):
         kinds = [kind for kind, _ in seen]
         first_complete = kinds.index("complete")
         self.assertEqual(kinds[0], "positions")
-        self.assertIn("reset", kinds[:first_complete], "The saved graph is drawn before scanning")
+        self.assertIn("reset", kinds[:first_complete], "The saved Neural view is drawn before scanning")
         drawn = {row["id"] for kind, rows in seen[:first_complete] if kind == "rows" for row in rows}
         self.assertIn("Library/asset.png", drawn)
         self.assertNotIn("progress", kinds[:first_complete])
@@ -284,7 +284,7 @@ class GraphTests(unittest.TestCase):
                   side_effect=AssertionError("Graph queued behind the shared index")),
             patch.object(self.library, "read", side_effect=delayed),
         ):
-            feed = GraphFeed(self.library, self.visible)
+            feed = NeuralViewFeed(self.library, self.visible)
             try:
                 first = list(packets_until(feed, lambda p: p.kind == "progress" and '"links"' in p.text))
                 self.assertEqual([json.loads(p.text)["phase"] for p in first][0], "folders")
@@ -319,7 +319,7 @@ class GraphTests(unittest.TestCase):
             return original(*args, **kwargs)
 
         with patch.object(self.library, "read", side_effect=delayed):
-            feed = GraphFeed(self.library, self.visible)
+            feed = NeuralViewFeed(self.library, self.visible)
             try:
                 self.assertTrue(entered.wait(3))
                 feed.close()
@@ -340,7 +340,7 @@ class GraphTests(unittest.TestCase):
             PrivateFiles(self.root.parent), "Library", index_database=database
         )
         with patch("features.notes_library.neural_view.feed.CHUNK", 16):
-            feed = GraphFeed(library, self.visible)
+            feed = NeuralViewFeed(library, self.visible)
             try:
                 deadline = monotonic() + 3
                 while monotonic() < deadline:
@@ -374,7 +374,7 @@ class GraphTests(unittest.TestCase):
         ):
             database = Path(directory) / "plain-index.sqlite"
             library = NotesLibrary(fixture.provider, index_database=database)
-            feed = GraphFeed(library)
+            feed = NeuralViewFeed(library)
             try:
                 deadline = monotonic() + 12
                 while monotonic() < deadline:
@@ -398,3 +398,25 @@ class GraphTests(unittest.TestCase):
             finally:
                 feed.close()
                 library.close()
+
+
+class NeuralViewSavedNamesTests(unittest.TestCase):
+    """Names written to disk or kept in saved history stay the same across releases."""
+
+    def test_saved_layout_file_store_key_and_history_entry_keep_their_names(self):
+        from features.notes_library.core.documents import NEURAL_VIEW_ENTRY
+        from features.notes_library.neural_view.cache import NeuralViewCache
+        from services.location_cache.store import BUILT_IN
+
+        # Each library's saved layout file in its Location Data folder.
+        self.assertEqual(NeuralViewCache.NAME, "graph.z")
+        # The location cache store key that Saved data counts and deletes by.
+        self.assertIn("graphs", [store.key for store in BUILT_IN])
+        # The history entry a tab or note history keeps for the view.
+        self.assertEqual(NEURAL_VIEW_ENTRY, "\x00graph")
+
+    def test_launch_migration_still_reads_the_old_shared_cache_folder(self):
+        import inspect
+        from services import location_data
+
+        self.assertIn("'NotesGraph'", inspect.getsource(location_data.migrate_legacy_graphs))

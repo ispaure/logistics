@@ -4,7 +4,7 @@ The rows follow docs/development/architecture/editor-controls.md: line 1 is the
 title row (panes, file name, Close); line 2 (``secondary``) is history, the
 breadcrumbs, Edit/View and the ⋯ document actions; line 3 (``document_row``)
 holds the controls of that document type, such as a PDF's page field or the
-graph's Nodes and Settings. Every row is flat: no fill or trim of its own.
+Neural view's Nodes and Settings. Every row is flat: no fill or trim of its own.
 """
 
 # AUTHORSHIP INFORMATION
@@ -39,8 +39,8 @@ def refresh_library_chrome(browser):
         left = right = 4
     if (browser.secondary.style.margin_left, browser.secondary.style.margin_right) != (left, right):
         browser.secondary.style.margin_left, browser.secondary.style.margin_right = left, right
-    graph = getattr(browser, 'graph_showing', False)
-    show = (browser.path is not None or graph) and not browser.sidebar.sidebar_open
+    neural_view = getattr(browser, 'neural_view_showing', False)
+    show = (browser.path is not None or neural_view) and not browser.sidebar.sidebar_open
     browser.secondary.style.display = PACK if show else NONE
     _mount_article_chrome(browser, show)
     _refresh_actions(browser)
@@ -117,26 +117,26 @@ def _page_controls(browser):
 
 def edit_applies(browser):
     """Whether Edit/View shows: a writable library with Markdown (or no file) in front."""
-    graph = getattr(browser, 'graph_showing', False)
-    editable = not graph and (not browser.path or PurePosixPath(browser.path).suffix.lower() in MARKDOWN)
+    neural_view = getattr(browser, 'neural_view_showing', False)
+    editable = not neural_view and (not browser.path or PurePosixPath(browser.path).suffix.lower() in MARKDOWN)
     return editable and browser.library.writable
 
 
 def _refresh_actions(browser):
     _page_controls(browser)
-    graph = getattr(browser, 'graph_showing', False)
+    neural_view = getattr(browser, 'neural_view_showing', False)
     rail = getattr(browser, '_rail', False)
     # On the Duo's side rail (``native_note_buttons``) Edit/View and ⋯ live in the
     # native bar; otherwise ⋯ ends the breadcrumb row with Edit/View before it.
     actions = browser.reader_actions_button
-    if graph and actions.parent is browser.secondary:
+    if neural_view and actions.parent is browser.secondary:
         browser.secondary.remove(actions)
     if rail:
         for button in (browser.edit, actions):
             if button.parent is browser.secondary:
                 browser.secondary.remove(button)
     else:
-        if not graph and actions.parent is not browser.secondary:
+        if not neural_view and actions.parent is not browser.secondary:
             if actions.parent is not None:
                 actions.parent.remove(actions)
             browser.secondary.add(actions)

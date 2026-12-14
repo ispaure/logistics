@@ -98,13 +98,13 @@ class SavedDataSettingsTests(QtTestCase):
 
     def test_locations_are_grouped_like_mobile_and_named_in_plain_words(self):
         # One row per location, not one per folder: shares and connections
-        # each hold their own graphs and indexed folders.
+        # each hold their own neural views and indexed folders.
         self.assertEqual(self.rows(), [('On this computer', ['This computer', 'Books']), ('LocalCrypt', ['Vault'])])
         self.assertEqual(self.panel.detail_title.text(), 'This computer', 'The first location is shown')
-        self.assertEqual(self.detail(), {'Saved graphs': ['Notes'], 'File index': ['/Volumes/Photos', 'Notes'],
+        self.assertEqual(self.detail(), {'Saved neural views': ['Notes'], 'File index': ['/Volumes/Photos', 'Notes'],
                                          'Kept file index': []})
         self.panel.select_place('Books')
-        self.assertEqual(self.detail(), {'Saved graphs': ['Comics'], 'File index': ['Comics']})
+        self.assertEqual(self.detail(), {'Saved neural views': ['Comics'], 'File index': ['Comics']})
         self.assertTrue(self.panel.delete_all_index.isEnabled())
 
     def test_folders_that_no_longer_exist_are_hidden_and_pruned_at_launch(self):
@@ -164,14 +164,14 @@ class SavedDataSettingsTests(QtTestCase):
 
     def test_deletes_one_graph_and_a_whole_connection(self):
         self.panel.select_place('This computer')
-        self.tick({'Notes'}, group='Saved graphs')
+        self.tick({'Notes'}, group='Saved neural views')
         self.panel.delete_checked()
         self.panel.wait_for_counts()
         self.assertEqual(sorted(entry.label for entry in data.entries(self.root)),
                          sorted([str(self.shares / 'Books' / 'Comics'), 'Vault']))
         self.assertIn(str(self.home / 'Notes'), self.indexed())
         self.panel.select_place('Vault')
-        self.tick({'Saved graphs'})
+        self.tick({'Saved neural views'})
         self.panel.delete_checked()
         self.panel.wait_for_counts()
         self.assertEqual([entry.kind for entry in data.entries(self.root)], [data.LOCAL])
@@ -180,7 +180,7 @@ class SavedDataSettingsTests(QtTestCase):
     def test_cancelling_keeps_everything(self):
         self.answer.return_value = qt.QMessageBox.StandardButton.No
         self.panel.select_place('Vault')
-        self.tick({'Saved graphs'})
+        self.tick({'Saved neural views'})
         self.panel.delete_checked()
         self.assertEqual(len(data.entries(self.root)), 3)
 
@@ -191,7 +191,7 @@ class SavedDataSettingsTests(QtTestCase):
         self.panel.refresh()
         self.rows()
         self.panel.select_place('This computer')
-        self.assertIn('Library from an earlier version', self.detail()['Saved graphs'])
+        self.assertIn('Library from an earlier version', self.detail()['Saved neural views'])
 
     def test_nothing_starts_ticked_so_one_click_cannot_clear_a_location(self):
         item = data.Saved(data.OTHER, 'Drive', None, 0, 0, 3, 1, 2, 4)
@@ -279,6 +279,6 @@ class SavedDataSettingsTests(QtTestCase):
 
     def test_failures_are_reported_and_the_list_refreshes(self):
         with patch('services.location_data.delete_all_graphs', side_effect=OSError('busy')):
-            self.panel.delete_every_graph()
+            self.panel.delete_every_neural_view()
         self.assertIn('busy', self.panel.status.text())
         self.assertEqual(len(data.entries(self.root)), 3)

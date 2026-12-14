@@ -5,7 +5,7 @@ from unittest.mock import AsyncMock, patch
 
 from commonUtils.testing.stages import TestStage
 from .fixtures import capture_window
-from .notes_graph_checks import pinch
+from .neural_view_checks import pinch
 
 TEST_STAGE = TestStage.REGRESSION
 

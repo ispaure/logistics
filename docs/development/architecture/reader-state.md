@@ -10,12 +10,12 @@ and bookmarks publish independently. Interrupted writes preserve old bytes.
 On desktop, a file inside an rclone share synced to `path_remote_local` resolves
 to `('local', 'synced', '<share>/<path in share>')` (`services/documents/synced_shares.py`),
 whether it was opened through the share or the file browser. Its position,
-bookmarks and library graph belong to the share in Saved data and survive the
+bookmarks and Neural view belong to the share in Saved data and survive the
 synced folder moving. Files lying directly in the synced folder and dot folders
 keep their full-path identity. Mobile copies use the `RcloneCopies://` alias instead.
 State saved under the earlier full-path (or video same-file) key is read when the
 share key has none. `location_data.sort_synced_history` moves it once at launch,
-along with library graph folders, and records it under the share.
+along with Neural view folders, and records it under the share.
 
 Ordinary files use bounded atomic JSON, including read-only local documents.
 Protected providers persist through `credential_state.py` only with approved

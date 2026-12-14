@@ -1,13 +1,13 @@
-# Library graph
+# Neural view
 
-1. In **Files**, choose the graph icon to the right of the folder toggle.
-   The graph opens in place of the current document. Other split groups on
+1. In **Files**, choose the Neural view icon to the right of the folder toggle.
+   The Neural view opens in place of the current document. Other split groups on
    desktop stay as they are.
 
-   The graph is a page in your note history, like any document. Its header
-   shows **Library Graph** with the usual **Back** and **Forward** buttons.
-   On desktop, the graph filter, **Nodes** and **Settings** sit on the
-   right. On mobile, **Nodes** and **Settings** sit at the end of **Filter graph**.
+   The Neural view is a page in your note history, like any document. Its header
+   shows **Neural view** with the usual **Back** and **Forward** buttons.
+   On desktop, the Neural view filter, **Nodes** and **Settings** sit on the
+   right. On mobile, **Nodes** and **Settings** sit at the end of **Filter Neural view**.
 2. Drag empty space, drag with the right or middle mouse button, or scroll
    with two fingers on a trackpad to pan. Pinch, turn a mouse wheel or use
    **+** and **−** to zoom. Choose **Fit** to see all visible nodes. Labels
@@ -17,18 +17,18 @@
    cluster stays where you leave it. On a touch screen, hold a node still for half a second, then
    drag it. A quick swipe still pans.
 4. Select a node to highlight its connections, then choose **Open file** beside
-   the filename at the bottom of the graph.
-   The file opens in place of the graph, and **Back** returns to the graph.
+   the filename at the bottom of the Neural view.
+   The file opens in place of the Neural view, and **Back** returns to the Neural view.
 
-With keyboard focus on the graph, use the arrow keys to pan, hold **Shift**
+With keyboard focus on the Neural view, use the arrow keys to pan, hold **Shift**
 to move farther, press **Home** to fit, and press **Enter** to open the
 selection.
 
-The graph connects files through wikilinks, Markdown links and embeds in
+The Neural view connects files through wikilinks, Markdown links and embeds in
 the note body or YAML properties. Repeated links from one file to the same
 destination share a line. Enable **Link arrows** to see the direction.
 
-The graph remembers each library between sessions. When you reopen it, the
+The Neural view remembers each library between sessions. When you reopen it, the
 points start where they settled last time and only notes changed since then
 are read again, so a large library appears in its previous arrangement much
 sooner. This memory is kept in the app's own private storage, not in the
@@ -39,7 +39,7 @@ fresh.
 
 ## Filter files and connections
 
-Use **Filter graph** to narrow the files with search expressions such as these.
+Use **Filter Neural view** to narrow the files with search expressions such as these.
 
 | Filter | What it shows |
 | --- | --- |
@@ -52,16 +52,16 @@ Use **Filter graph** to narrow the files with search expressions such as these.
 
 Spaces combine terms. Use uppercase `OR` for alternatives, `-` to exclude a term and parentheses to group terms. Wrap phrases in double quotes and regular expressions in slashes. Use `match-case:` or `ignore-case:` to change matching within an expression. Other scopes include `line:`, `block:`, `task:` and `task-done:`. Property searches use Notes Library’s parsed frontmatter values. Filename and path searches also work on attachments. Their contents stay unopened.
 
-Under **Settings → Filters**, enable **Tags** for tag nodes and **Attachments** for other files. **Existing files only** hides missing link destinations. **Orphans** shows files with no displayed connections around the linked clusters. **Local graph** centers the scope on the note that was open when you entered the graph. **Link depth** follows incoming and outgoing connections for one to eight hops.
+Under **Settings → Filters**, enable **Tags** for tag nodes and **Attachments** for other files. **Existing files only** hides missing link destinations. **Orphans** shows files with no displayed connections around the linked clusters. **Local view** centers the scope on the note that was open when you entered the Neural view. **Link depth** follows incoming and outgoing connections for one to eight hops.
 
-The graph respects the vault’s excluded-file patterns. Add temporary
+The Neural view respects the vault’s excluded-file patterns. Add temporary
 exclusions under **Excluded paths**, one vault-relative path, wildcard or
 `/regular expression/` per line. Use **Refresh library** to pick up outside edits.
 
-While the graph opens or refreshes, the status below **Filter graph** shows the current step and the number of files, links and tags found so far. The counts at the bottom show the nodes and links visible with your current filters.
+While the Neural view opens or refreshes, the status below **Filter Neural view** shows the current step and the number of files, links and tags found so far. The counts at the bottom show the nodes and links visible with your current filters.
 
 ## Color and layout
 
-Under **Color groups**, add a search and choose its color. The first matching group wins. **Display** controls arrows, zoom-dependent labels, node size and line thickness. **Pause layout** holds the positions while you pan and zoom. When the graph opens, the layout eases to a stop over a few seconds and the view then glides to fit it, unless you have already panned or zoomed. **Play creation history** shows files in creation order when the provider supplies dates.
+Under **Color groups**, add a search and choose its color. The first matching group wins. **Display** controls arrows, zoom-dependent labels, node size and line thickness. **Pause layout** holds the positions while you pan and zoom. When the Neural view opens, the layout eases to a stop over a few seconds and the view then glides to fit it, unless you have already panned or zoomed. **Play creation history** shows files in creation order when the provider supplies dates.
 
-Under **Forces**, adjust how strongly nodes move toward the center, push apart or follow their links, and choose their preferred link distance. **Reset settings** restores the initial filters, styles and forces. Leaving the graph discards its settings and search text.
+Under **Forces**, adjust how strongly nodes move toward the center, push apart or follow their links, and choose their preferred link distance. **Reset settings** restores the initial filters, styles and forces. Leaving the Neural view discards its settings and search text.

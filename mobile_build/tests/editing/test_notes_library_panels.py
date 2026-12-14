@@ -420,7 +420,7 @@ class NotesLibraryPanelTests(unittest.TestCase):
             self.assertEqual(collapse.control_icon, 'expand')
             self.assertEqual(collapse.accessible_name, 'Expand all folders')
             commands = list(owner.panel_actions.children)
-            self.assertIs(commands[commands.index(collapse) + 1], owner.graph_button)
+            self.assertIs(commands[commands.index(collapse) + 1], owner.neural_view_button)
             collapse.on_press()
             await owner.expand_task
             self.assertIn('Vault/Projects', owner.expanded)

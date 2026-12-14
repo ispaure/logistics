@@ -1,7 +1,7 @@
 """Saved data & caches: review and delete what Logistics keeps, per location.
 
 Like the mobile page, locations are listed first (this computer, each synced
-share, each connection) and choosing one shows what it keeps. Library graphs
+share, each connection) and choosing one shows what it keeps. Saved neural views
 and indexed folders are named for the folder they belong to, so the page is
 never one long list of paths.
 """
@@ -31,14 +31,14 @@ from services.location_cache import LocationCache
 from services.location_cache import file_index
 from services.location_cache.file_index import FileIndex, THIS_COMPUTER, name_of, place_of
 
-INTRO = ('Logistics saves library graphs, a file index and reading history so locations open faster. '
+INTRO = ('Logistics saves neural views, a file index and reading history so locations open faster. '
          'Choose a location to see what it keeps. Deleting never changes your files, and locked '
          'locations can be cleared without their password.')
 
 OLDER = 'older'
 GROUP_TITLES = {location_data.LOCAL: 'On this computer', location_data.LOCALCRYPT: 'LocalCrypt',
                 location_data.OTHER: 'Other locations'}
-UNKNOWN_GRAPH = 'Library from an earlier version'
+UNKNOWN_NEURAL_VIEW = 'Library from an earlier version'
 _workers = set()
 _ROLE = qt.Qt.ItemDataRole.UserRole
 
@@ -66,8 +66,8 @@ class Place:
         return sum(item.size for item in self.items) + sum(item.size for item, _, _ in self.graphs)
 
 
-def _graph_only(item):
-    """A desktop library graph is saved by its folder path; history lives in This device."""
+def _neural_view_only(item):
+    """A desktop Neural view is saved by its folder path; history lives in This device."""
     return (item.kind == location_data.LOCAL and item.label != location_data.DEVICE_LABEL
             and item.graph_folders and not (item.positions or item.bookmarks or item.recent
                                             or item.favourites or item.extra))
@@ -91,10 +91,10 @@ def places(saved, folders, *, shares=None, unsorted=None, legacy=False):
         return found[key]
 
     for item in saved:
-        if _graph_only(item):
+        if _neural_view_only(item):
             path = item.label if os.path.isabs(item.label) else None
             target = place(*place_of(path, shares)) if path else place(location_data.LOCAL, location_data.DEVICE_LABEL)
-            target.graphs.append((item, name_of(path, shares) if path else UNKNOWN_GRAPH, path))
+            target.graphs.append((item, name_of(path, shares) if path else UNKNOWN_NEURAL_VIEW, path))
             continue
         place(item.kind, item.label).items.append(item)
     for root in folders:
@@ -169,13 +169,13 @@ class SavedDataPanel(qt.QWidget):
 
         layout.addWidget(self._heading('All locations'))
         row = qt.QHBoxLayout()
-        self.delete_all_graphs = qt.QPushButton('Delete all graphs…')
-        self.delete_all_graphs.clicked.connect(self.delete_every_graph)
+        self.delete_all_neural_views = qt.QPushButton('Delete all neural views…')
+        self.delete_all_neural_views.clicked.connect(self.delete_every_neural_view)
         self.delete_all_index = qt.QPushButton('Delete entire file index…')
         self.delete_all_index.clicked.connect(self.delete_every_index)
         everything = qt.QPushButton('Delete all saved data…')
         everything.clicked.connect(self.delete_everything)
-        for button in (self.delete_all_graphs, self.delete_all_index, everything):
+        for button in (self.delete_all_neural_views, self.delete_all_index, everything):
             row.addWidget(button)
         row.addStretch()
         layout.addLayout(row)
@@ -262,7 +262,7 @@ class SavedDataPanel(qt.QWidget):
             qt.QCoreApplication.processEvents()
 
     def describe(self, place):
-        """Plain words for what a location keeps: '2 graphs, 3 indexed folders'."""
+        """Plain words for what a location keeps: '2 neural views, 3 indexed folders'."""
         if place.extra:
             return place.extra
         cache = self.cache()
@@ -270,8 +270,8 @@ class SavedDataPanel(qt.QWidget):
         for store in cache.stores():
             count = place.count(store.key)
             if count:
-                parts.append('1 graph' if store.key == 'graphs' and count == 1
-                             else f'{count:,} graphs' if store.key == 'graphs' else store.describe(count))
+                parts.append('1 neural view' if store.key == 'graphs' and count == 1
+                             else f'{count:,} neural views' if store.key == 'graphs' else store.describe(count))
         size = place.size()
         return ', '.join(parts) + (f' ({format_size(size, binary_units=True)})' if size else '')
 
@@ -308,7 +308,7 @@ class SavedDataPanel(qt.QWidget):
             chosen.setSelected(True)
             self.locations.setCurrentItem(chosen)
         self._show_selected()
-        self.delete_all_graphs.setEnabled(any(place.count('graphs') for place in found))
+        self.delete_all_neural_views.setEnabled(any(place.count('graphs') for place in found))
         self.delete_all_index.setEnabled(any(place.count(FileIndex.key) for place in found))
 
     # --- One location ----------------------------------------------------------------------------------------------
@@ -362,7 +362,7 @@ class SavedDataPanel(qt.QWidget):
                 # Nothing starts ticked: a whole-disk index takes hours to rebuild.
                 checked = False
                 if store.key == 'graphs':
-                    parent = self._row(None, 'Saved graphs', f'{count:,}', ('store', 'graphs'), checked)
+                    parent = self._row(None, 'Saved neural views', f'{count:,}', ('store', 'graphs'), checked)
                     for item, name, path in place.graphs:
                         child = self._row(parent, name, format_size(item.size, binary_units=True),
                                           ('graph', item), checked)
@@ -468,10 +468,10 @@ class SavedDataPanel(qt.QWidget):
             self.status.setText(done)
         self.refresh()
 
-    def delete_every_graph(self):
-        if self._confirm('Delete all saved graphs?',
-                         'Every library graph is rebuilt the next time you open it.'):
-            self._run(lambda: self.cache().delete_all({'graphs'}), 'All saved graphs deleted.')
+    def delete_every_neural_view(self):
+        if self._confirm('Delete all saved neural views?',
+                         'Every Neural view is rebuilt the next time you open it.'):
+            self._run(lambda: self.cache().delete_all({'graphs'}), 'All saved neural views deleted.')
 
     def _run_in_background(self, work, done, label):
         """Run a long delete off the UI thread behind a busy dialog; nothing to cancel half-way."""
@@ -505,7 +505,7 @@ class SavedDataPanel(qt.QWidget):
     def delete_everything(self):
         if not self._confirm(
                 'Delete all saved data?',
-                'Delete every saved graph, the file index, saved reading positions and recent files? '
+                'Delete every saved Neural view, the file index, saved reading positions and recent files? '
                 'Your files, settings, bookmarks, favourites and credentials are kept.'):
             return
         from services.documents.history_controls import clear_recent_files, clear_saved_positions

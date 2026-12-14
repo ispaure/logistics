@@ -56,7 +56,7 @@ class NotesLibraryRowTests(QtTestCase):
             self.assertFalse(child.breadcrumbs.autoFillBackground())
             self.assertIn('menu-indicator', child.document_actions.styleSheet())
             # The Files pane's commands are plain icons, like Back and Forward.
-            for button in (owner.new_note_button, owner.new_folder_button, owner.collapse_button, owner.graph_button):
+            for button in (owner.new_note_button, owner.new_folder_button, owner.collapse_button, owner.neural_view_button):
                 self.assertTrue(button.autoRaise(), button.accessibleName())
             # The text page's row holds only its own controls; the breadcrumb names the file.
             self.assertFalse(child.text_document.title.isVisibleTo(child.text_document))

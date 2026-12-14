@@ -12,7 +12,7 @@ desktop its sidebar has four groups: **General**, **Accounts & connections**,
 | Change update channels | [Logistics updates](#logistics-updates) |
 | Set up tools, local folders or credentials | [Configuration files](#configuration-layers), [resource directories](#private-resource-directories) |
 | Clear recent files or saved positions | [Reader history](reader-history.md) |
-| Delete saved graphs, the file index or all saved data | [Saved data and caches](saved-data.md) |
+| Delete saved neural views, the file index or all saved data | [Saved data and caches](saved-data.md) |
 
 ## Accounts and connections
 

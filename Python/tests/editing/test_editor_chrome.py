@@ -152,9 +152,9 @@ class NotesPageTests(unittest.TestCase):
         self.assertIn("el('find').setAttribute('aria-pressed', String(open))", board)
 
     def test_graph_panels_keep_plain_chrome_and_outlined_settings_commands(self):
-        from features.notes_library.neural_view.feed import graph_html
+        from features.notes_library.neural_view.feed import neural_view_html
 
-        css = page_style(graph_html('token', mobile=True, host_chrome='filter'))
+        css = page_style(neural_view_html('token', mobile=True, host_chrome='filter'))
         selectors, plain = next((s, d) for s, d in rules(css) if 'aside .heading [data-close]' in s and 'border-color' in d)
         self.assertEqual(plain['border-color'], 'transparent')
         for target in ('#listItems button', '#prev', '#next'):
@@ -164,9 +164,9 @@ class NotesPageTests(unittest.TestCase):
         self.assertTrue(default['border'].startswith('1px solid'))
 
     def test_graph_view_controls_float_at_the_bottom_centre(self):
-        from features.notes_library.neural_view.feed import graph_html
+        from features.notes_library.neural_view.feed import neural_view_html
 
-        html = graph_html('token', mobile=True, host_chrome='filter')
+        html = neural_view_html('token', mobile=True, host_chrome='filter')
         self.assertIn(EDITOR_CHROME_MARKER, html)
         self.assertRegex(html, r'<div id="zoom" class="ec-float"')
         zoom = {}

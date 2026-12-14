@@ -417,7 +417,7 @@ against the notebook separately from native hit testing and accessibility labels
 
 Fixed drawer controls use `scroll_edges.sync_bottom` with the footer
 registered by the feature. Keep the controls above system clearance and
-let the scrolling list reach them. The Notes Files graph button is an
+let the scrolling list reach them. The Notes Files Neural view button is an
 example. Check `test_scroll_edges.py` and the native Notes drawer journey.
 
 ## Offline documentation wiki

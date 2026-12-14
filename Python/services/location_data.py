@@ -15,7 +15,7 @@ Without an available key (a locked or session-only source that has no saved
 key) nothing is written.
 
 Desktop roots follow each platform's application data folder; mobile passes
-its own private folder. The graph cache is the first owner; others can add
+its own private folder. The Neural view cache is the first owner; others can add
 files beside it.
 """
 
@@ -802,7 +802,7 @@ def sort_synced_history(root, history_root, synced_root, *, limit=200000):
     Files were keyed by their full path before shares were named, so walking
     the synced folder recognises them. Each reading position or bookmark is
     saved again under its share identity (``synced_shares``) and attributed to
-    the share; a library graph's folder is renamed. A file saved under both
+    the share; a Neural view's folder is renamed. A file saved under both
     keys keeps its newer share copy. Returns how many moved.
     """
     from services.documents.progress_store import encode
@@ -1323,7 +1323,7 @@ def summary(root, history_root, *, mobile):
             if not graphs:
                 continue
             if mobile:
-                # Mobile lists locations: a library graph joins its rclone copy,
+                # Mobile lists locations: a Neural view joins its rclone copy,
                 # or This device.
                 segment = _read_meta(entry.folder / 'location.json').get('copy')
                 place = ((copy_location(root, segment)[1].name, segment) if isinstance(segment, str) and segment
@@ -1339,7 +1339,7 @@ def summary(root, history_root, *, mobile):
         indexes, index_bytes = index_stats(history_root, entry.folder) if history_root is not None else (0, 0)
         found.append(Saved(entry.kind, entry.label, entry.folder, graphs, size, positions, bookmarks, recent, favourites,
                            indexes, index_bytes=index_bytes))
-    # Library graphs join the location they live in (mobile lists locations).
+    # Neural views join the location they live in (mobile lists locations).
     for (name, label), libraries in grouped.items():
         size = sum(size for _, size in libraries)
         folders = tuple(folder for folder, _ in libraries)
@@ -1412,7 +1412,7 @@ def describe(item):
     """Plain words for what a location keeps, for the settings pages."""
     parts = []
     if item.graphs:
-        parts.append('graph' if item.graphs == 1 else f'{item.graphs} graphs')
+        parts.append('neural view' if item.graphs == 1 else f'{item.graphs} neural views')
     for count, one, many in ((item.positions, 'reading position', 'reading positions'),
                              (item.bookmarks, 'bookmark', 'bookmarks'),
                              (item.recent, 'recent file', 'recent files'),

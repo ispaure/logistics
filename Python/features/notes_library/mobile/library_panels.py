@@ -101,8 +101,8 @@ class LibraryPanels:
             getattr(state['rows'], 'native_list', state['scroll']) for state in self._row_panels.values()
         ))
         self._mount_panel_layout(tabs)
-        from ..neural_view.mobile.page import install_graph_button
-        install_graph_button(self)
+        from ..neural_view.mobile.page import install_neural_view_button
+        install_neural_view_button(self)
         self.search_mode.items = [_DOCUMENTS_SCOPE, _FILE_NAMES_SCOPE]
         self.search_mode.value = _FILE_NAMES_SCOPE
         self.search_mode.on_change = self.search_scope_changed
@@ -324,9 +324,9 @@ class LibraryPanels:
                 presentation.surface(button, radius=0, background='transparent', foreground=foreground, outlined=False)
                 self.panel_actions.add(button)
         self.folder_toggle_button, self.folder_toggle_mode = button, 'collapse'
-        # The graph command sits to the right of the folder toggle.
-        presentation.surface(self.graph_button, radius=0, background='transparent', foreground='muted', outlined=False)
-        self.panel_actions.add(self.graph_button)
+        # The Neural view command sits to the right of the folder toggle.
+        presentation.surface(self.neural_view_button, radius=0, background='transparent', foreground='muted', outlined=False)
+        self.panel_actions.add(self.neural_view_button)
         self.panel_actions.add(toga.Box(style=Pack(flex=1)))
         self.sync_folder_toggle()
 
@@ -778,8 +778,8 @@ class LibraryPanels:
             self.sidebar.show(side)
 
     def clear_file_action(self):
-        if getattr(self, 'graph', None) is not None:
-            self.graph.close()
+        if getattr(self, 'neural_view', None) is not None:
+            self.neural_view.close()
         self.clear_folder_chooser()
         self.file_action_request = getattr(self, 'file_action_request', 0) + 1
         self.file_action_view = None

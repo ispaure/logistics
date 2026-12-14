@@ -1,4 +1,4 @@
-"""An admitted vault inventory, with directed links shared by Bases, Graph and Links."""
+"""An admitted vault inventory, with directed links shared by Bases, the Neural view and Links."""
 
 import posixpath
 import re
@@ -32,7 +32,7 @@ def markdown_tokens(body):
 
 
 def markdown_scopes(text):
-    """Map source line intervals for graph block, section and task searches."""
+    """Map source line intervals for Neural view block, section and task searches."""
     parts = split_frontmatter(text)
     offset = len(parts.prefix.splitlines())
     blocks, headings, tasks = [], [0], []
@@ -225,7 +225,7 @@ class Catalog:
                 visible=self.visible,
                 cancelled=cancelled,
                 progress=discovered if progress else None,
-                # The graph already has its own session index. A foreground
+                # The Neural view already has its own session index. A foreground
                 # open should never wait behind shared filesystem index jobs.
                 use_shared_index=progress is None,
             )
@@ -234,7 +234,7 @@ class Catalog:
                     "Some library folders could not be indexed. Refresh to try again."
                 )
             if len(inventory.rows) > MAX_ENTRIES:
-                raise ValueError("Library exceeds the 10,000-entry graph limit.")
+                raise ValueError("Library exceeds the 10,000-entry Neural view limit.")
             entries = {
                 row["path"]: row for row in inventory.rows if not row["directory"]
             }
@@ -360,7 +360,7 @@ class Catalog:
         self.total_bytes += note.get("size", 0) - (current or {}).get("parsed_size", 0)
         if self.total_bytes > MAX_BYTES:
             raise ValueError(
-                "The graph exceeds the 64 MiB note and Canvas source limit."
+                "The Neural view exceeds the 64 MiB note and Canvas source limit."
             )
         old = set(current["links"]) if current else set()
         for target in old - outgoing:

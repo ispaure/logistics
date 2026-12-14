@@ -31,7 +31,7 @@ ACTION_ICONS = {
         ((11, 8), (13, 8)), ((17, 8), (19, 8)), ((17, 12), (19, 12)))),
     # Neural view: a neuron, its cell body with branching dendrites and an axon
     # ending in synapse terminals. Drawn from these lines on every platform.
-    'notes_graph': ('brain', '✳', (
+    'neural_view': ('brain', '✳', (
         ((10, 8.6), (12.4, 9.6), (13.4, 12), (12.4, 14.4), (10, 15.4), (7.6, 14.4), (6.6, 12), (7.6, 9.6), (10, 8.6)),
         ((7.6, 9.6), (5.2, 6.4), (2.6, 5.4)), ((5.2, 6.4), (5, 3)),
         ((6.6, 12), (2.6, 11.4)),

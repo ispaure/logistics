@@ -215,9 +215,9 @@ class LocationDataTests(unittest.TestCase):
         self.assertEqual(data.migrate(cache_directory=self.base / 'absent', root=self.root)['graphs'], 0)
 
 
-class GraphCacheLocationTests(unittest.TestCase):
+class NeuralViewCacheLocationTests(unittest.TestCase):
     def test_protected_library_saves_sealed_and_reloads(self):
-        from features.notes_library.neural_view.cache import GraphCache
+        from features.notes_library.neural_view.cache import NeuralViewCache
         base = Path(self.enterContext(TemporaryDirectory()))
         cipher = FakeCipher()
         exported = [('Notes/A.md', ('rev', 1), {'links': ('Notes/B.md',)})]
@@ -235,19 +235,19 @@ class GraphCacheLocationTests(unittest.TestCase):
         folder = base / data.FOLDER / data.OTHER / ('b' * 64)
         location = data.Location(data.OTHER, folder / ('a' * 64), 'remote', cipher=cipher, connection=folder)
         with patch('services.location_data.locate', return_value=location):
-            cache = GraphCache(library, root=base / data.FOLDER)
+            cache = NeuralViewCache(library, root=base / data.FOLDER)
             cache.save(positions={'Notes/A.md': [1, 2]}, rows=[{'id': 'Notes/A.md', 'kind': 'note'}], ignores=['x'])
             self.assertTrue(cipher.sealed)
             raw = b''.join(path.read_bytes() for path in location.folder.iterdir())
             self.assertNotIn(b'Notes/A.md', raw)
-            reloaded = GraphCache(library, root=base / data.FOLDER)
+            reloaded = NeuralViewCache(library, root=base / data.FOLDER)
             self.assertEqual(reloaded.load(), {'Notes/A.md': [1, 2]})
         self.assertEqual(reloaded.rows, [{'id': 'Notes/A.md', 'kind': 'note'}])
         self.assertEqual(reloaded.ignores, ['x'])
         self.assertEqual(Index.seeded, [('Notes/A.md', ('rev', 1), {'links': ('Notes/B.md',)})])
         cipher.locked = True
         with patch('services.location_data.locate', return_value=location):
-            self.assertEqual(GraphCache(library, root=base / data.FOLDER).load(), {}, 'Locked: start fresh')
+            self.assertEqual(NeuralViewCache(library, root=base / data.FOLDER).load(), {}, 'Locked: start fresh')
 
 
 if __name__ == '__main__':

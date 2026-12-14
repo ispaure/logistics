@@ -290,7 +290,7 @@ def show_location(app, item, widget=None, status='', **kwargs):
     switches = {}
     if item.empty:
         children.append(connection_note('Nothing is saved for this location. Reading positions, recent files and '
-                                        'graphs appear here when you open its documents.'))
+                                        'neural views appear here when you open its documents.'))
     else:
         children.append(connection_heading('Choose what to delete'))
         rows = []
@@ -471,14 +471,14 @@ def _render(app, status, counts, *, counting, refresh=False):
         return run
     actions = [(title, refreshing(handler)) for title, handler, _ in history_actions(app)]
     if any(item.graphs for item in found):
-        async def delete_graphs(widget=None, **kw):
-            await _run(app, 'Delete all saved graphs?', 'Every library graph is rebuilt the next time you open it.',
-                       lambda: cache.delete_all({'graphs'}), 'All saved graphs deleted.', after=after)
-        actions.append(('Delete all graphs…', delete_graphs))
+        async def delete_neural_views(widget=None, **kw):
+            await _run(app, 'Delete all saved neural views?', 'Every Neural view is rebuilt the next time you open it.',
+                       lambda: cache.delete_all({'graphs'}), 'All saved neural views deleted.', after=after)
+        actions.append(('Delete all neural views…', delete_neural_views))
     # Session-only connections' encrypted lists are counted and deleted with
     # their own location, like any other location's lists.
     note = ('Saved positions and recent files are cleared for every source and window, including locked ones. '
-            'Graphs are rebuilt when a library next opens.')
+            'Neural views are rebuilt when a library next opens.')
     children += [connection_heading('All locations'), _destructive_group(actions),
                  connection_note(note + ' Bookmarks, favourites and your files are kept.')]
 
@@ -490,12 +490,12 @@ def _render(app, status, counts, *, counting, refresh=False):
 
     async def delete_everything(widget=None, **kw):
         await _run(app, 'Delete all saved data?',
-                   'Delete every saved graph, folder listing, saved reading positions and recent files? '
+                   'Delete every saved Neural view, folder listing, saved reading positions and recent files? '
                    'Your files, settings, bookmarks, favourites and credentials are kept.',
                    everything, 'All saved data deleted.', after=after)
     children += [connection_heading('Everything'),
                  _destructive_group([('Delete all saved data…', delete_everything)]),
-                 connection_note('Graphs, folder listings, reading positions and recent files for every location. '
+                 connection_note('Neural views, folder listings, reading positions and recent files for every location. '
                                  'Your files, '
                                  'settings, bookmarks, favourites and credentials are kept.')]
     # Recounting usually finds what the page already shows: keep it untouched.

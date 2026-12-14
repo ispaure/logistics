@@ -20,7 +20,7 @@ from ..obsidian_compat.dataview.desktop.views import NotesMarkdownViewer
 from .library_connections import LibraryConnections
 from .library_icons import breadcrumb_chevron_source, breadcrumb_icon_source
 from ..core.preparation import prepare_document
-from ..core.documents import GRAPH_ENTRY, GRAPH_TITLE, MAX_NOTE
+from ..core.documents import NEURAL_VIEW_ENTRY, NEURAL_VIEW_TITLE, MAX_NOTE
 from ..core.library import NotesLibrary
 from ..core.breadcrumbs import breadcrumb_folders
 
@@ -97,9 +97,9 @@ class NotesBreadcrumbs(qt.QLabel):
     def show_path(self, path):
         changed = path != self._path
         self._path = path
-        if path == GRAPH_ENTRY:
-            # The graph has no folder trail; its title stands alone.
-            self.folders, self.entries = [], [(GRAPH_TITLE, None)]
+        if path == NEURAL_VIEW_ENTRY:
+            # The Neural view has no folder trail; its title stands alone.
+            self.folders, self.entries = [], [(NEURAL_VIEW_TITLE, None)]
         else:
             self.folders = breadcrumb_folders(self.owner.library.root, path)
             # A board holding the open notebook opens the board itself.
@@ -144,7 +144,7 @@ class NotesBreadcrumbs(qt.QLabel):
             title = escape(label)
             if page:
                 title = f'<span style="text-decoration:underline">{title}</span>'
-            crumb = (title if self._path == GRAPH_ENTRY else
+            crumb = (title if self._path == NEURAL_VIEW_ENTRY else
                      f'<img src="{source}" width="{icon_size}" height="{icon_size}" '
                      f'style="vertical-align:middle">&nbsp;{title}')
             if directory:
@@ -297,7 +297,7 @@ class DocumentPresentation:
         self.canvas = None
         self.text_document = None
         self.structured_editors = {}
-        self.graph_page = None
+        self.neural_view_page = None
         self.document_stack = qt.QStackedWidget()
         self.welcome = qt.QWidget()
         welcome = qt.QVBoxLayout(self.welcome)
@@ -363,7 +363,7 @@ class DocumentPresentation:
         controls.setContentsMargins(0, 0, 0, 0)
         self.viewer.place_navigation(self.navigation)
         self.document_controls = controls
-        self.document_stack.currentChanged.connect(self.leave_graph)
+        self.document_stack.currentChanged.connect(self.leave_neural_view)
         self.document_stack.currentChanged.connect(self.place_navigation)
         self.document_stack.currentChanged.connect(self.commands_changed)
         self.document_stack.currentChanged.connect(lambda *_: self.refresh_save())
@@ -448,10 +448,10 @@ class DocumentPresentation:
 
 
     def document_path(self):
-        """The library path of the document in front, or None (welcome page, graph)."""
+        """The library path of the document in front, or None (welcome page, Neural view)."""
         current = self.document_stack.currentWidget()
         if (self.library is None or self.index < 0 or current is self.welcome
-                or current is self.graph_page):
+                or current is self.neural_view_page):
             return None
         return self.history[self.index]
 
@@ -506,12 +506,12 @@ class DocumentPresentation:
             self.document_controls.insertWidget(0, self.navigation, 1)
             self.document_controls.addWidget(self.save_button)
             self.document_controls.addWidget(self.document_actions)
-        graph = self.graph_page
-        in_front = graph is not None and self.document_stack.currentWidget() is graph
+        neural_view = self.neural_view_page
+        in_front = neural_view is not None and self.document_stack.currentWidget() is neural_view
         if in_front:
-            # The graph's filter and panels are its own controls: line 3.
-            self.document_tools.insertWidget(0, graph.controls)
-            graph.controls.show()
+            # The Neural view's filter and panels are its own controls: line 3.
+            self.document_tools.insertWidget(0, neural_view.controls)
+            neural_view.controls.show()
         self.tools_bar.setVisible(in_front)
         self.document_actions.setVisible(self.document_path() is not None)
 
@@ -537,8 +537,8 @@ class DocumentPresentation:
     def open_note(self, path, *, remember=True, fragment='', index=None, resolve_link=False):
         if self.progress.busy or self.library is None or self.locked:
             return
-        if path == GRAPH_ENTRY:
-            return self.show_graph(remember=remember, index=index)
+        if path == NEURAL_VIEW_ENTRY:
+            return self.show_neural_view(remember=remember, index=index)
         try:
             if not resolve_link:
                 path = self.library.contained(path)
@@ -587,16 +587,16 @@ class DocumentPresentation:
         self.progress.start(read, message='Finding file…' if resolve_link else 'Reading ' + PurePosixPath(path).name + '…')
 
 
-    def show_graph(self, *, remember=True, index=None):
-        """Show the library graph as this tab's current history entry."""
+    def show_neural_view(self, *, remember=True, index=None):
+        """Show the Neural view as this tab's current history entry."""
         current = self.history[self.index] if self.index >= 0 else None
-        if current == GRAPH_ENTRY and self.graph_page is not None:
-            self.graph_page.web.setFocus()
+        if current == NEURAL_VIEW_ENTRY and self.neural_view_page is not None:
+            self.neural_view_page.web.setFocus()
             return
         if not self.can_leave_document():
-            self.defer_after_save(lambda: self.show_graph(remember=remember, index=index))
+            self.defer_after_save(lambda: self.show_neural_view(remember=remember, index=index))
             return
-        from ..neural_view.desktop.page import GraphPage
+        from ..neural_view.desktop.page import NeuralViewPage
         self.viewer.speech.stop()
         self.remember_position()
         self.clear_document()
@@ -604,12 +604,12 @@ class DocumentPresentation:
         self.document_resource_path = self.document_provider = None
         if remember:
             del self.history[self.index + 1:]
-            self.history.append(GRAPH_ENTRY)
+            self.history.append(NEURAL_VIEW_ENTRY)
             self.index = len(self.history) - 1
         elif index is not None:
             self.index = index
-        # The graph centers on the file it was opened from, when there is one.
-        page = self.graph_page = GraphPage(self, current if current != GRAPH_ENTRY else None)
+        # The Neural view centers on the file it was opened from, when there is one.
+        page = self.neural_view_page = NeuralViewPage(self, current if current != NEURAL_VIEW_ENTRY else None)
         self.document_stack.addWidget(page)
         self.document_stack.setCurrentWidget(page)
         self.back.setEnabled(self.index > 0)
@@ -620,10 +620,10 @@ class DocumentPresentation:
         self.idle.emit()
         return self
 
-    def leave_graph(self, *args):
-        page = self.graph_page
+    def leave_neural_view(self, *args):
+        page = self.neural_view_page
         if page is not None and self.document_stack.currentWidget() is not page:
-            self.graph_page = None
+            self.neural_view_page = None
             self.document_stack.removeWidget(page)
             page.dispose()
 
@@ -703,7 +703,7 @@ class DocumentPresentation:
     def refresh_save(self):
         """Show Save for the document in front by the shared save rule
         (``autosave.shows_save``): hidden where the library saves it itself.
-        Boards and text pages share it; files and the graph have none."""
+        Boards and text pages share it; files and the Neural view have none."""
         if getattr(self, 'save_button', None) is None:
             return
         from .autosave import autosaves, shows_save

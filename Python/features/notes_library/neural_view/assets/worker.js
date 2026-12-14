@@ -375,7 +375,7 @@ function rebuild() {
     if (a === b || !candidates.has(b))
       return;
     if (edges.length >= 200000)
-      throw Error("More than 200,000 links match. Narrow the graph filter.");
+      throw Error("More than 200,000 links match. Narrow the filter.");
     edges.push([a, b]);
     adjacency.get(a).add(b);
     adjacency.get(b).add(a);
@@ -448,7 +448,7 @@ function rebuild() {
         (!settings.orphans && !degree && !(settings.local && id === settings.active)))
       continue;
     if (nextNodes.length >= 24000)
-      throw Error("More than 24,000 nodes match. Narrow the graph filter.");
+      throw Error("More than 24,000 nodes match. Narrow the filter.");
     index.set(id, nextNodes.length);
     const radius = Math.min(14, 1.7 + Math.pow(degree, .65) * 1.0);
     nextNodes.push({id, path: row.path, kind: row.kind, degree, radius, seed: initial(id)});

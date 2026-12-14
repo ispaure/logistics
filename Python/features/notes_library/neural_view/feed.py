@@ -1,4 +1,4 @@
-"""Session-owned graph feed. Provider I/O, parsing, diffs and encoding run off the UI thread."""
+"""Session-owned Neural view feed. Provider I/O, parsing, diffs and encoding run off the UI thread."""
 
 import json
 import logging
@@ -43,34 +43,34 @@ def template():
     return html
 
 
-def graph_html(
+def neural_view_html(
     token, active=None, *, dark=None, reduced=False, mobile=False, host_chrome=False
 ):
     theme = "auto" if dark is None else "dark" if dark else "light"
     return (
         template()
-        .replace("GRAPH_TOKEN", token)
-        .replace("GRAPH_THEME", theme)
-        .replace("GRAPH_LAYOUT", "mobile" if mobile else "desktop")
-        # True: the host draws the whole header. An embedded mobile graph
+        .replace("VIEW_TOKEN", token)
+        .replace("VIEW_THEME", theme)
+        .replace("VIEW_LAYOUT", "mobile" if mobile else "desktop")
+        # True: the host draws the whole header. An embedded mobile Neural view
         # keeps its filter and panel buttons together at the top of the page.
-        .replace("GRAPH_CHROME", "host" if host_chrome is True else host_chrome or "page")
-        .replace("GRAPH_REDUCED", json.dumps(bool(reduced)))
+        .replace("VIEW_CHROME", "host" if host_chrome is True else host_chrome or "page")
+        .replace("VIEW_REDUCED", json.dumps(bool(reduced)))
         .replace(
-            "GRAPH_ACTIVE",
+            "VIEW_ACTIVE",
             json.dumps(active, ensure_ascii=True).replace("<", "\\u003c"),
         )
     )
 
 
 @dataclass
-class GraphMessage:
+class NeuralViewMessage:
     kind: str
     text: str
     last: bool
 
 
-class GraphFeed:
+class NeuralViewFeed:
     def __init__(self, library, visible=lambda path, **kw: True, *, cache_root=None, app=None):
         self.library, self.visible = library, visible
         self.cache_root, self.app = cache_root, app
@@ -87,7 +87,7 @@ class GraphFeed:
         self._layout = None  # Settled positions waiting to be saved.
         self._release = getattr(library.provider, "acquire", lambda: lambda: None)()
         library.connection_index.watch(self.wake)
-        self.thread = Thread(target=self._run, name="Notes graph index", daemon=True)
+        self.thread = Thread(target=self._run, name="Neural view index", daemon=True)
         self.thread.start()
 
     def cancelled(self):
@@ -158,7 +158,7 @@ class GraphFeed:
             value, ensure_ascii=True, separators=(",", ":"), default=str
         )
         for start in range(0, len(payload), CHUNK):
-            message = GraphMessage(
+            message = NeuralViewMessage(
                 kind, payload[start : start + CHUNK], start + CHUNK >= len(payload)
             )
             with self._lock:
@@ -224,7 +224,7 @@ class GraphFeed:
         return json.loads(json.dumps(data, default=str))
 
     def _preview(self, cache):
-        """Draw the saved graph before the library is scanned again."""
+        """Draw the saved Neural view before the library is scanned again."""
         rows = cache.rows
         if not rows:
             return None
@@ -240,13 +240,13 @@ class GraphFeed:
         self._send("progress", dict(phase=phase, **counts))
 
     def _run(self):
-        from .cache import GraphCache
+        from .cache import NeuralViewCache
 
         catalog, generation, text_ready, scopes_ready = None, None, False, False
-        cache = GraphCache(self.library, root=self.cache_root, app=self.app)
+        cache = NeuralViewCache(self.library, root=self.cache_root, app=self.app)
         try:
             # Saved metadata lets unchanged notes skip reading; saved positions
-            # let the graph reopen in its last arrangement.
+            # let the Neural view reopen in its last arrangement.
             positions = cache.load()
             if positions:
                 self._send("positions", positions)
@@ -292,7 +292,7 @@ class GraphFeed:
                             ignores = excluded_patterns(self.library, self.cancelled)
                             self._ignores = ignores
                             if catalog is None and preview is not None:
-                                # Correct the saved graph in place: no reset,
+                                # Correct the saved Neural view in place: no reset,
                                 # so the view keeps showing it while updating.
                                 self._send("exclusions", ignores)
                                 gone = list(preview.keys() - replacement.rows.keys())
@@ -377,9 +377,9 @@ class GraphFeed:
         except OperationCancelled:
             return
         except Exception:
-            log.exception("Notes graph index stopped")
+            log.exception("Neural view index stopped")
             try:
-                self._send("error", "The graph index stopped. Close the graph and reopen it to try again.")
+                self._send("error", "The Neural view index stopped. Close the Neural view and reopen it to try again.")
                 with self._lock:
                     while self._output and not self.cancelled():
                         self._lock.wait(.1)
@@ -390,7 +390,7 @@ class GraphFeed:
                 try:
                     self._save_cache(cache)
                 except Exception:
-                    log.exception("Notes graph cache was not saved")
+                    log.exception("Neural view cache was not saved")
             with self._lock:
                 self._output.clear()
                 self._admitted = frozenset()
@@ -418,7 +418,7 @@ class GraphFeed:
 
     def script(self, message):
         return (
-            "window.notesGraph?.receive("
+            "window.neuralView?.receive("
             + json.dumps(self.token)
             + ","
             + json.dumps(message.kind)

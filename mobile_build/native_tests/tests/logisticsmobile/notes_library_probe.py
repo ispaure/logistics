@@ -399,8 +399,8 @@ class NotesLibraryProbe(LogisticsMobile):
             from .notes_bases_checks import check_bases
             await check_bases(self, owner, root, evidence)
             report['bases'] = True
-            from .notes_graph_checks import check_notes_graph
-            report['graph'] = await check_notes_graph(self, owner, root, evidence)
+            from .neural_view_checks import check_neural_view
+            report['neural_view'] = await check_neural_view(self, owner, root, evidence)
             with patch.object(self.main_window, 'dialog', new=AsyncMock(return_value='rmdoc')):
                 await owner.new_note()
             await capture_window(self, evidence / 'notes-new-name.png')

@@ -162,7 +162,7 @@ class EmbeddedCanvasHomeStripTests(TestCase):
         impl.container = NS(native=NS(bounds=rect(0, 669), convertRect=lambda *a, **kw: rect(0, 669)),
                             top_inset=0, bottom_inset=0)
         canvas = toga.Box(children=[toga.Box()])
-        canvas._graph_canvas = canvas._graph_embedded = embedded
+        canvas._neural_view_canvas = canvas._neural_view_embedded = embedded
         view = NS(_impl=impl, style=Pack(), children=[canvas])
         bar = NS(isHidden=lambda: True, bounds=rect(0, 0), convertRect=lambda *a, **kw: bar.bounds)
         app = NS(native_host=NS(adapter=NS(navigation=[], controller=NS(tabBar=bar), tabs_hidden=lambda: True)),

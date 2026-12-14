@@ -685,7 +685,7 @@ class NotesLibraryTabTests(QtTestCase):
             # The tree starts with the top-level folders closed (no library-root row).
             self.assertEqual(toggle.accessibleName(), 'Expand all folders')
             layout = owner.note_controls.layout()
-            self.assertEqual(layout.indexOf(owner.graph_button), layout.indexOf(toggle) + 1)
+            self.assertEqual(layout.indexOf(owner.neural_view_button), layout.indexOf(toggle) + 1)
             toggle.click()
             # Expand all lists unloaded folders until every level is open.
             self.wait_until(lambda: 'Folder/Inner' in owner.loaded and not owner.progress.busy)
@@ -701,7 +701,7 @@ class NotesLibraryTabTests(QtTestCase):
             owner.close()
 
     def test_graph_is_a_history_entry_of_the_active_tab(self):
-        from features.notes_library.core.documents import GRAPH_ENTRY
+        from features.notes_library.core.documents import NEURAL_VIEW_ENTRY
         with self.temporary_directory() as directory:
             self.enterContext(patch.dict('os.environ', {'COMMONUTILS_STORAGE_ROOT': str(Path(directory) / 'storage')}))
             owner = self.opened(Path(directory))
@@ -711,17 +711,17 @@ class NotesLibraryTabTests(QtTestCase):
             tabs.move(second, tabs.active_group, 'right')
             left = tabs.documents[first]['group']
             tabs.activate(left)
-            owner.graph_button.click()
-            # The graph opens in the active tab like any document; the other group stays.
+            owner.neural_view_button.click()
+            # The Neural view opens in the active tab like any document; the other group stays.
             self.assertIs(tabs.current, first)
-            self.assertEqual(first.history, ['A.md', GRAPH_ENTRY])
-            graph = owner.graph
-            self.assertIs(graph, first.graph_page)
+            self.assertEqual(first.history, ['A.md', NEURAL_VIEW_ENTRY])
+            graph = owner.neural_view
+            self.assertIs(graph, first.neural_view_page)
             self.assertIs(first.document_stack.currentWidget(), graph)
-            self.assertEqual(left.tabText(left.indexOf(first)), 'Library Graph')
-            self.assertEqual(first.breadcrumbs.entries, [('Library Graph', None)])
+            self.assertEqual(left.tabText(left.indexOf(first)), 'Neural view')
+            self.assertEqual(first.breadcrumbs.entries, [('Neural view', None)])
             self.assertIs(tabs.documents[second]['group'].currentWidget(), second)
-            # The shared header: history on the left, graph controls on the right.
+            # The shared header: history on the left, Neural view controls on the right.
             self.assertTrue(first.controls_bar.isVisible())
             self.assertTrue(first.navigation.isVisibleTo(first.controls_bar))
             self.assertTrue(graph.controls.isVisibleTo(first.controls_bar))
@@ -732,28 +732,28 @@ class NotesLibraryTabTests(QtTestCase):
             self.assertFalse(owner.up.isEnabled())
             graph.actions('[{"kind": "panel", "path": "settings"}]')
             self.assertEqual([b.isChecked() for b in graph.controls.panels.values()], [False, True])
-            # Opening a file from the graph adds it after the graph.
+            # Opening a file from the Neural view adds it after the Neural view.
             first.open_note('B.md')
             self.wait_until(lambda: not first.progress.busy and first.index == 2)
-            self.assertEqual(first.history, ['A.md', GRAPH_ENTRY, 'B.md'])
-            self.assertIsNone(first.graph_page)
+            self.assertEqual(first.history, ['A.md', NEURAL_VIEW_ENTRY, 'B.md'])
+            self.assertIsNone(first.neural_view_page)
             self.assertFalse(isValid(graph) and graph.isVisible())
             self.assertEqual(left.tabText(left.indexOf(first)), 'B.md')
             first.back.click()
-            self.assertIs(first.document_stack.currentWidget(), first.graph_page)
+            self.assertIs(first.document_stack.currentWidget(), first.neural_view_page)
             self.assertEqual(first.index, 1)
             self.assertTrue(first.forward.isEnabled())
             first.forward.click()
             self.wait_until(lambda: not first.progress.busy and first.index == 2)
-            self.assertIsNone(first.graph_page)
+            self.assertIsNone(first.neural_view_page)
             self.assertEqual(first.history[first.index], 'B.md')
-            # Choosing the graph again from a file adds a new entry.
-            owner.graph_button.click()
-            self.assertEqual(first.history, ['A.md', GRAPH_ENTRY, 'B.md', GRAPH_ENTRY])
+            # Choosing the Neural view again from a file adds a new entry.
+            owner.neural_view_button.click()
+            self.assertEqual(first.history, ['A.md', NEURAL_VIEW_ENTRY, 'B.md', NEURAL_VIEW_ENTRY])
             # Closing the tab closes its graph with it.
             left.tabCloseRequested.emit(left.indexOf(first))
             self.wait_until(lambda: first not in tabs.documents)
-            self.assertIsNone(owner.graph)
+            self.assertIsNone(owner.neural_view)
             owner.close()
 
     def test_graph_without_documents_opens_its_own_tab(self):
@@ -761,13 +761,13 @@ class NotesLibraryTabTests(QtTestCase):
             self.enterContext(patch.dict('os.environ', {'COMMONUTILS_STORAGE_ROOT': str(Path(directory) / 'storage')}))
             owner = self.opened(Path(directory))
             tabs = owner.document_tabs
-            owner.graph_button.click()
-            self.wait_until(lambda: owner.graph is not None)
+            owner.neural_view_button.click()
+            self.wait_until(lambda: owner.neural_view is not None)
             child = tabs.current
             self.assertIs(tabs.currentWidget(), tabs.splitter)
             self.assertFalse(child.back.isEnabled())
             group = tabs.documents[child]['group']
-            self.assertEqual(group.tabText(group.indexOf(child)), 'Library Graph')
+            self.assertEqual(group.tabText(group.indexOf(child)), 'Neural view')
             group.tabCloseRequested.emit(group.indexOf(child))
             self.wait_until(lambda: tabs.currentWidget() is owner.welcome)
             owner.close()

@@ -177,7 +177,7 @@ def notes_host(app):
         playlists=partial(_playlists, app),
         playlist_speech=partial(_playlist_speech, app),
         preferences=lambda: getattr(app, "preferences", None),
-        graph_cache=partial(_graph_cache, app),
+        neural_view_cache=partial(_neural_view_cache, app),
         sync_document_bar=partial(_sync_document_bar, app),
         audio_output=lambda: for_app(app),
         folder_browser=folder_browser,
@@ -397,7 +397,7 @@ def _tree_row_factory(app):
     return tree_rows
 
 
-def _graph_cache(app):
+def _neural_view_cache(app):
     from services.location_data import mobile_root
 
     root = getattr(app, "private_root", None)

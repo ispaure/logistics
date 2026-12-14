@@ -15,7 +15,7 @@ area, not the document type, decides how the content meets the display bottom:
   reader footer) keeps the safe area: a control never sits under the indicator.
 
 A new document type gets this by mounting into an area; it needs no geometry
-code of its own. Notebook, graph and board canvases draw beneath the indicator
+code of its own. Notebook, Neural view and board canvases draw beneath the indicator
 through their own page insets (``reading/reader_edges.py``) and count as edge
 documents too, so the shell asks one question: ``edge_document(view)``.
 
@@ -74,8 +74,8 @@ def _fills_height(widget):
 
 
 def _owns_edges(widget):
-    """Graph and board pages place their own controls from ``--edge-*`` insets."""
-    return getattr(widget, '_edge_insets', None) is not None or getattr(widget, '_graph_canvas', False)
+    """Neural view and board pages place their own controls from ``--edge-*`` insets."""
+    return getattr(widget, '_edge_insets', None) is not None or getattr(widget, '_neural_view_canvas', False)
 
 
 def surfaces(widget, depth=0, *, root=False):
@@ -167,8 +167,8 @@ def edge_document(view):
     """Whether route ``view`` draws its document beneath the bottom system edge."""
     if getattr(view, '_notebook_canvas', None) is not None:
         return True
-    from ..reading.reader_edges import embedded_graph
-    return embedded_graph(view) is not None or bottom_area(view) is not None
+    from ..reading.reader_edges import embedded_edge_canvas
+    return embedded_edge_canvas(view) is not None or bottom_area(view) is not None
 
 
 def android_route(app, view=None):
@@ -236,7 +236,7 @@ def _android_keyboard(native):
 def reserve(view, clearance):
     """Give the surfaces along route ``view``'s bottom ``clearance`` units of inset.
 
-    Pages that place their own controls with ``--edge-*`` insets (graph,
+    Pages that place their own controls with ``--edge-*`` insets (Neural view,
     boards) receive them from ``reader_edges``; every other surface gets a
     native scroll inset here. Surfaces that left the edge are restored.
     Returns whether the route has a document area at its bottom.

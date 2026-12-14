@@ -184,12 +184,12 @@ a line saying what it keeps:
 - **Server**: network shares on your computer.
 - **Rclone Remotes**: other rclone remotes.
 
-Tap a location to open its page, which lists its saved graphs,
+Tap a location to open its page, which lists its saved neural views,
 reading positions, bookmarks, recent files, favourites and folder listings
 (encrypted for LocalCrypt), with switches and **Delete…**. No password is needed, even for a
 locked location.
 The main page holds the actions for every location: clearing saved positions,
-recent files and favourites, **Delete all graphs…** and **Delete all saved data…**. A session-only connection's
+recent files and favourites, **Delete all neural views…** and **Delete all saved data…**. A session-only connection's
 encrypted recent files are counted and deleted with that connection. With **Workspaces → Show Legacy** on, legacy
 connections are listed and **From earlier versions** appears while encrypted
 data saved by an earlier version is not sorted by location yet. Unlocking a

@@ -67,10 +67,10 @@ and mobile:
    - a PDF's page field and Find (the PDF reader's own controls row);
    - a board's tool row (in the page);
    - a Kanban board's or base's header (in the page);
-   - the graph's filter, Nodes and Settings (desktop `tools_bar`, mobile
+   - the Neural view's filter, Nodes and Settings (desktop `tools_bar`, mobile
      `document_row` in `features/notes_library/mobile/library_chrome.py`).
 
-   The graph is not a file, so it has no ⋯.
+   The Neural view is not a file, so it has no ⋯.
 
 On mobile the rows stack with no slack between them. The title row is 48pt and
 starts at the safe area. On iOS its header has no bottom margin when the
@@ -103,9 +103,9 @@ Few controls look like buttons, so those that do stand out.
 
 | Look | When | Examples |
 | --- | --- | --- |
-| Plain icon or word | Any command in lines 1–3, a tool row, a pane toolbar, a panel header or a floating pill; list rows | Back, Forward, Up, ⋯, PDF page arrows, the Files pane's New document, New folder, Collapse and Graph, canvas tools, Filter, Sort, View settings, Add list, the zoom pill's − + Fit, graph node rows |
-| Selection fill | A toggle while it is on, or the chosen tool | Edit while editing, an open side pane, the graph's Nodes, the kanban Filter while its field is open, the chosen canvas tool |
-| Plain accent word | Closing a panel or sheet | The graph panels' Done |
+| Plain icon or word | Any command in lines 1–3, a tool row, a pane toolbar, a panel header or a floating pill; list rows | Back, Forward, Up, ⋯, PDF page arrows, the Files pane's New document, New folder, Collapse and Neural view, canvas tools, Filter, Sort, View settings, Add list, the zoom pill's − + Fit, Neural view node rows |
+| Selection fill | A toggle while it is on, or the chosen tool | Edit while editing, an open side pane, the Neural view's Nodes, the kanban Filter while its field is open, the chosen canvas tool |
+| Plain accent word | Closing a panel or sheet | The Neural view panels' Done |
 | Outlined button | A command that commits or confirms, in a dialog, a settings panel or an inline form; an empty state's actions | Cancel, Unlock PDF, Refresh library, Reset settings, Add color group, Open Document |
 | Filled accent button | The one main action of a dialog or step | Save in a dialog, Next, Create here |
 | Field outline | Text, number and search inputs | Filter cards, Find a node, the page number box |
@@ -148,7 +148,7 @@ The area owns the display-edge rule, in `mobile/documents/area.py`:
 - An area that ends in a fixed control, or sits above a status line, footer or
   margin, keeps the safe area. Put host rows and status lines **above** the area
   so the document can be the route's bottom.
-- Graph and board pages place their controls from `--edge-*` insets and notebooks
+- Neural view and board pages place their controls from `--edge-*` insets and notebooks
   from their own viewport insets (`mobile/reading/reader_edges.py`). They count as
   edge documents too: `edge_document(view)` answers for all three.
 - Side panes that keep their own bottom policy (`_bottom_scrolls`, such as the
@@ -178,7 +178,7 @@ The area owns the display-edge rule, in `mobile/documents/area.py`:
   The page then adds the variable below its last line: `READING_CSS` for
   Markdown pages, guides and previews, and `EDITOR_CSS` for the formatted
   editor, where it also lifts the formatting row. Pages that do not read the
-  variable (boards, kanban, graph) keep their fixed height. Graph and board
+  variable (boards, kanban, Neural view) keep their fixed height. Neural view and board
   pages still use their `--edge-*` insets.
 - commonUtils' Android navigation adapter pads its root only by the software
   keyboard's overlap (`update_keyboard_inset`), never by the navigation bar, so
@@ -214,7 +214,7 @@ and drop any fill or border the page gave those rows.
 | --- | --- |
 | Canvas and `.bettercanvas` | Flat, centred `#bar` (`ec-dock`, `ec-row`). While drawing, the pen, saved pens, eraser and lasso join the row after Draw when they fit with the add buttons folded into Add (+); otherwise they float below it (`fitTools`, rechecked on every resize). The view pill is `ec-float ec-view`. On desktop in the library, Save moves to the navigation row; a board window on its own keeps Save at the end of its row. **Deferred:** the mobile page keeps its checkmark, because it is the only visible Save in cloud libraries until the Notes Library uses native bar items |
 | Kanban, Bases | Flat headers and pager; the status lines have no trim. Header commands and the pager are plain words; the base's view picker reads as its title. **Deferred:** a base window on its own has only File › Save; it needs a host row to show Save on screen |
-| Graph | The view pill floats at the bottom centre (`ec-float`). Its panels have plain node rows and pager and an accent Done; settings commands keep their outline. Desktop and mobile controls are on the document row, at their own width. On mobile the filter field stays at the top of the page |
+| Neural view | The view pill floats at the bottom centre (`ec-float`). Its panels have plain node rows and pager and an accent Done; settings commands keep their outline. Desktop and mobile controls are on the document row, at their own width. On mobile the filter field stays at the top of the page |
 | Notebook (`.rmdoc`) | Desktop header and footer are flat; on mobile the tool header is a flat, centred row in every layout (`theme.css`), with plain brush buttons. Lasso and Images open small popups (`toolMenu` in `assets/mobile.js`). A hidden icon button stays hidden (`.icon-button[hidden]`), so Save shows only in the notebook's own window, from the first render. The standalone iOS and Android buttons are declared through `DocumentChrome` (`features/notebooks/mobile/documents.py:install_notebook_controls`). In a mobile library the title row names the notebook and the page shows no title of its own (`_notebook_title_layout = 'native'`). **Deferred:** restructuring the in-page tool rows, which another change to the notebook toolbar owns. That change also decides the look of Capture and Pages Overview, still outlined in desktop rows |
 | Markdown, mobile formatted editor | The bottom formatting tray is flat. It keeps its CSS in `markdown_style.py`, because the DOM tests load that module on its own. **Deferred:** moving the keyboard-following behaviour into a shared script |
 | Markdown, desktop viewer | Already flat. Lives in commonUtils. Its Format menu and document options use `plain_menu_button`, and the Formatted/Source picker uses `plain_picker`, both from `commonUtils.ui.readers.reader_chrome`. **Deferred:** splitting its single row into navigation and formatting rows |
@@ -233,4 +233,4 @@ and drop any fill or border the page gave those rows.
 - `mobile_build/tests/native/test_document_area.py` covers which routes reach the
   display edge and the insets their surfaces receive.
 - The Notes Library row placement is covered by `test_notes_library_tabs.py`
-  (desktop), `test_notes_library_host.py` and `test_notes_library_graph_mobile.py` (mobile).
+  (desktop), `test_notes_library_host.py` and `test_neural_view_mobile.py` (mobile).

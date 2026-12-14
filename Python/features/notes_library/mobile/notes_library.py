@@ -29,7 +29,7 @@ from toga.style.pack import COLUMN, ROW, CENTER
 from features.notes_library.core.library import NotesLibrary
 from features.notes_library.core.documents import MARKDOWN, document_kind
 from features.notes_library import library_files
-from ..core.documents import GRAPH_ENTRY, GRAPH_TITLE
+from ..core.documents import NEURAL_VIEW_ENTRY, NEURAL_VIEW_TITLE
 from ..core.breadcrumbs import breadcrumb_folders
 from ..better_canvas.members import is_board_path, split_board_path, split_member_path
 from ..core.path_changes import MutationResult
@@ -100,8 +100,8 @@ class NotesHost:
     hold_document: Callable = lambda provider, path, **options: lambda: None
     # The app preferences (values/save), for per-device choices such as saved board pens.
     preferences: Callable = lambda: None
-    # (Location Data folder, app) for the graph cache; False saves nothing.
-    graph_cache: Callable = lambda: (False, None)
+    # (Location Data folder, app) for the Neural view cache; False saves nothing.
+    neural_view_cache: Callable = lambda: (False, None)
     # Redraws the system bar buttons of a shown view after they change.
     sync_document_bar: Callable = lambda view: None
     # (host, provider, root, destination) -> the app-wired VaultBrowser for this host
@@ -213,7 +213,7 @@ class VaultBrowser(LibraryFileForms, LibraryPanels):
         self.sidebar.opening_swipes_enabled = lambda: (
             self.web.parent is not self.article
             and not getattr(self.embedded, 'owns_document_swipes', False)
-            and getattr(self, 'graph', None) is None
+            and getattr(self, 'neural_view', None) is None
         )
         self.sidebar.open_links = lambda: host.loop.create_task(self.show_links(toggle=False))
         self.sidebar.on_close = self.cancel_links
@@ -303,7 +303,7 @@ class VaultBrowser(LibraryFileForms, LibraryPanels):
         self.view._native_reader_toolbar = self.toolbar
         # Every document type names its file here (editor-controls.md, line 1).
         self.view._native_reader_title = (
-            lambda: (GRAPH_TITLE if self.graph_showing else
+            lambda: (NEURAL_VIEW_TITLE if self.neural_view_showing else
                      PurePosixPath(self.path).name if self.path else self.library_title)
         )
         from services.documents.storage import display_path
@@ -444,25 +444,25 @@ class VaultBrowser(LibraryFileForms, LibraryPanels):
     async def _open_note(self, path, *, remember, fragment='', resolve_link=False, search_return=None):
         if not self.valid():
             return False
-        if path == GRAPH_ENTRY:
-            return self.open_graph(remember=remember)
+        if path == NEURAL_VIEW_ENTRY:
+            return self.open_neural_view(remember=remember)
         board, member = split_board_path(path)
         if member is not None and split_member_path(path)[1] is None:
             return await self.open_board_member(board, member, remember=remember)
-        leaving_graph = self.graph is not None
-        if leaving_graph:
+        leaving_neural_view = self.neural_view is not None
+        if leaving_neural_view:
             # Restore the replaced page first; a failed open keeps it showing.
-            # The graph stays in history, so Back returns to it.
-            self.graph.close(navigating=True)
+            # The Neural view stays in history, so Back returns to it.
+            self.neural_view.close(navigating=True)
         side = self.sidebar.side
         epoch = self.document.cancel_open()
         opened = await self.document.open_note(path, epoch=epoch, remember=remember, fragment=fragment, resolve_link=resolve_link)
         if not opened or not self.document.accepts(epoch):
-            if (leaving_graph and 0 < self.history_index < len(self.history)
-                    and self.history[self.history_index] == GRAPH_ENTRY):
-                # The restored page is current again; the graph is Forward.
+            if (leaving_neural_view and 0 < self.history_index < len(self.history)
+                    and self.history[self.history_index] == NEURAL_VIEW_ENTRY):
+                # The restored page is current again; the Neural view is Forward.
                 self.history_index -= 1
-                self.graph_closed()
+                self.neural_view_closed()
             return False
         if side is not None and self.path is not None:
             self._document_return_side = None if side == 'files' and self.sidebar.expanded else side
@@ -528,13 +528,13 @@ class VaultBrowser(LibraryFileForms, LibraryPanels):
         self.host.render()
 
     @property
-    def graph_showing(self):
-        graph = getattr(self, 'graph', None)
-        return graph is not None and graph.showing
+    def neural_view_showing(self):
+        neural_view = getattr(self, 'neural_view', None)
+        return neural_view is not None and neural_view.showing
 
-    def graph_shown(self):
-        """The graph is the current history entry: show its header."""
-        self.title.text = GRAPH_TITLE
+    def neural_view_shown(self):
+        """The Neural view is the current history entry: show its header."""
+        self.title.text = NEURAL_VIEW_TITLE
         self.sync_history_buttons()
         self.up_button.enabled = False
         self.notice.text = ''
@@ -542,7 +542,7 @@ class VaultBrowser(LibraryFileForms, LibraryPanels):
         self.refresh_chrome()
         self.host.render()
 
-    def graph_closed(self):
+    def neural_view_closed(self):
         if not self.valid():
             return
         self.title.text = (fill(PurePosixPath(self.path).name, width=28) if self.path
@@ -590,14 +590,14 @@ class VaultBrowser(LibraryFileForms, LibraryPanels):
     def rail_note_buttons(self):
         """Edit/View (where it applies) and ⋯, for the Duo's side rail."""
         from .library_chrome import edit_applies
-        graph = getattr(self, 'graph_showing', False)
-        return [*([self.edit] if edit_applies(self) else []), *([] if graph else [self.reader_actions_button])]
+        neural_view = getattr(self, 'neural_view_showing', False)
+        return [*([self.edit] if edit_applies(self) else []), *([] if neural_view else [self.reader_actions_button])]
 
     def save_shown(self):
         """Whether the document in front shows the Save checkmark, by the
         shared save rule: once edited, where the library does not save it itself."""
         embedded = self.embedded if self.valid() else None
-        if embedded is None or getattr(embedded, 'kind', None) == 'file' or getattr(self, 'graph_showing', False):
+        if embedded is None or getattr(embedded, 'kind', None) == 'file' or getattr(self, 'neural_view_showing', False):
             return False
         try:
             dirty = bool(embedded.dirty) and not getattr(embedded, 'quiet', False)
@@ -630,14 +630,14 @@ class VaultBrowser(LibraryFileForms, LibraryPanels):
             [{'path': folder, 'directory': True} for folder in folders], cancelled=cancelled)
 
     def refresh_breadcrumbs(self):
-        if self.graph_showing:
-            # The graph has no folder trail; its title stands alone.
-            key = (GRAPH_ENTRY, self._breadcrumb_width)
+        if self.neural_view_showing:
+            # The Neural view has no folder trail; its title stands alone.
+            key = (NEURAL_VIEW_ENTRY, self._breadcrumb_width)
             if key != self._breadcrumb_key:
                 self._breadcrumb_key = key
                 self.breadcrumb_scroll.cancel_pending_end()
                 self.breadcrumbs.clear()
-                label = toga.Label(GRAPH_TITLE, style=Pack(font_size=self.breadcrumb_font, margin_left=6, margin_right=6))
+                label = toga.Label(NEURAL_VIEW_TITLE, style=Pack(font_size=self.breadcrumb_font, margin_left=6, margin_right=6))
                 self.host.presentation.surface(label, radius=0, background='transparent', foreground='text')
                 self.breadcrumbs.add(label)
             return
@@ -1123,10 +1123,10 @@ class VaultBrowser(LibraryFileForms, LibraryPanels):
             return self.return_to_search
         if self._document_return_side is not None:
             return self.return_to_browsing
-        if (self.path is not None or self.graph_showing) and self.history_index > 0:
+        if (self.path is not None or self.neural_view_showing) and self.history_index > 0:
             return self.previous_note
-        if self.graph_showing:
-            return self.graph.back
+        if self.neural_view_showing:
+            return self.neural_view.back
         return None
 
     def return_to_browsing(self):
@@ -1162,8 +1162,8 @@ class VaultBrowser(LibraryFileForms, LibraryPanels):
         return True
 
     def clear_document(self):
-        if getattr(self, 'graph', None) is not None:
-            self.graph.close(restore=False)
+        if getattr(self, 'neural_view', None) is not None:
+            self.neural_view.close(restore=False)
         path = self.document.clear()
         self.article.clear()
         self.article.add(self.welcome)

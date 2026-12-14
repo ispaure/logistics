@@ -48,7 +48,7 @@ function showProgress(update) {
   const steps = {
     folders: "Scanning folders",
     links: "Indexing links" + (total ? " " + n(done) + "/" + n(total) : ""),
-    building: "Building graph",
+    building: "Building Neural view",
     contents: "Indexing note contents" + (total ? " " + n(done) + "/" + n(total) : "")
   };
   const counts = [];
@@ -299,7 +299,7 @@ function startWorker() {
   worker = nextWorker;
   URL.revokeObjectURL(url);
   worker.onerror = () => {
-    if (!closed && worker === nextWorker) failWorker("The graph worker stopped. Refresh the library.");
+    if (!closed && worker === nextWorker) failWorker("The Neural view worker stopped. Refresh the library.");
   };
   worker.onmessage = ({data: m}) => {
     if (closed || worker !== nextWorker)
@@ -337,7 +337,7 @@ function startWorker() {
         if (!indexing) {
           indexProgress = null;
           notice(graphics ? (m.count ? "" : "No files match these filters.") :
-                            "GPU graph unavailable. Browse the nodes list.");
+                            "GPU drawing unavailable. Browse the nodes list.");
         }
         if (!$("nodeList").hidden)
           list();
@@ -415,7 +415,7 @@ function startWorker() {
     }
   };
 }
-function closeGraph() {
+function closeNeuralView() {
   if (closed)
     return;
   closed = true;
@@ -433,7 +433,7 @@ function closeGraph() {
   selectedNode = null;
   document.body.replaceChildren();
 }
-window.notesGraph = {
+window.neuralView = {
   token: sessionToken,
   viewport([left, right, top, bottom, railLeft, railRight, opaque]) {
     for (const [name, value] of [["edge-left", left], ["edge-right", right], ["edge-top", top],
@@ -463,7 +463,7 @@ window.notesGraph = {
   },
   showPanel: id => panel($(id)?.tagName === "ASIDE" && $(id).hidden ? id : null),
   poll: token => token === sessionToken && !closed ? JSON.stringify(commands.splice(0, 16)) : null,
-  close: closeGraph,
+  close: closeNeuralView,
   coverage(layer) {
     if (!graphics || !xy)
       return 0;
@@ -494,7 +494,7 @@ window.notesGraph = {
   }
 };
 try {
-  graphics = graphRenderer(canvas);
+  graphics = neuralViewRenderer(canvas);
 } catch (e) {
   graphics = null;
 }
@@ -762,14 +762,14 @@ canvas.addEventListener("webglcontextlost", e => {
   graphics = null;
   moving = false;
   panel("nodeList");
-  notice("Graphics context lost. Browse nodes, or reopen the graph.");
+  notice("Graphics context lost. Browse nodes, or reopen the Neural view.");
 });
 document.addEventListener("visibilitychange", repaint);
 new ResizeObserver(repaint).observe(canvas);
 const measureChrome = new ResizeObserver(() => {
   const header = document.querySelector("header"), footer = document.querySelector("footer");
-  html.style.setProperty("--graph-header", header.offsetHeight + "px");
-  html.style.setProperty("--graph-footer", footer.offsetHeight + "px");
+  html.style.setProperty("--view-header", header.offsetHeight + "px");
+  html.style.setProperty("--view-footer", footer.offsetHeight + "px");
 });
 measureChrome.observe(document.querySelector("header"));
 measureChrome.observe(document.querySelector("footer"));

@@ -23,7 +23,7 @@ def rect(x, y, width, height):
     return NS(origin=NS(x=x, y=y), size=NS(width=width, height=height))
 
 
-class GraphCanvasEdgeTests(unittest.TestCase):
+class EdgeCanvasEdgeTests(unittest.TestCase):
     def layout(self, *, edge, x, width=700, container_width=1000, left=84, right=0,
                bottom=640, window_height=669, home=21, opaque=False):
         web = NS(style=NS(margin_left=0, margin_right=0))
@@ -36,7 +36,7 @@ class GraphCanvasEdgeTests(unittest.TestCase):
             return rect(moved, 0, grown, bottom)
 
         web._impl = NS(native=NS(bounds=None, convertRect=frame))
-        view = NS(children=[web], _graph_canvas=True, _graph_embedded=True)
+        view = NS(children=[web], _neural_view_canvas=True, _neural_view_embedded=True)
         applied = []
         view._edge_insets = applied.append
         self.applied = applied
@@ -49,15 +49,15 @@ class GraphCanvasEdgeTests(unittest.TestCase):
                    lambda w, c, l, r, *, material_weight: rails.append((l, r, material_weight))), \
                 patch('mobile.reading.reader_edges.clear_notebook_rail', lambda w: rails.append('clear')), \
                 patch('mobile.platform.ios.content_background.reduce_transparency', lambda: opaque):
-            reader_edges.graph_canvas_edges(view, container, edge, window)
-            reader_edges.graph_canvas_edges(view, container, edge, window)
+            reader_edges.edge_canvas_edges(view, container, edge, window)
+            reader_edges.edge_canvas_edges(view, container, edge, window)
         return web, view, rails
 
     def test_left_rail_side_extends_with_native_blur(self):
         web, view, rails = self.layout(edge=1, x=84)
         self.assertEqual((web.style.margin_left, web.style.margin_right), (-84, 0))
         self.assertEqual(rails, [(84, 0, .72), (84, 0, .72)], 'Measured from the resting frame each pass')
-        left, right, top, bottom, rail_left, rail_right, opaque = view._graph_viewport_insets
+        left, right, top, bottom, rail_left, rail_right, opaque = view._edge_canvas_insets
         self.assertEqual((left, right, top), (84, 0, 0))
         self.assertEqual((rail_left, rail_right, opaque), (0, 0, False), 'No second, page-drawn blur')
         self.assertEqual(bottom, 0, 'The canvas above the Home indicator needs no page clearance')
@@ -74,26 +74,26 @@ class GraphCanvasEdgeTests(unittest.TestCase):
 
     def test_canvas_below_the_safe_area_reports_home_clearance(self):
         _, view, _ = self.layout(edge=0, x=0, width=1000, left=0, bottom=669)
-        self.assertEqual(view._graph_viewport_insets[3], 21)
+        self.assertEqual(view._edge_canvas_insets[3], 21)
 
     def test_reduced_transparency_keeps_an_opaque_inset(self):
         web, view, rails = self.layout(edge=1, x=84, opaque=True)
         self.assertEqual(web.style.margin_left, 0)
         self.assertEqual(rails, ['clear', 'clear'])
-        self.assertTrue(view._graph_viewport_insets[-1])
+        self.assertTrue(view._edge_canvas_insets[-1])
 
     def test_finds_only_an_embedded_graph_with_a_canvas(self):
-        graph = NS(children=[object()], _graph_canvas=True, _graph_embedded=True)
+        graph = NS(children=[object()], _neural_view_canvas=True, _neural_view_embedded=True)
         page = NS(children=[NS(children=[NS(children=[graph])])])
-        self.assertIs(reader_edges.embedded_graph(page), graph)
+        self.assertIs(reader_edges.embedded_edge_canvas(page), graph)
         graph.children = []
-        self.assertIsNone(reader_edges.embedded_graph(page), 'A closed graph is ignored')
-        standalone = NS(children=[object()], _graph_canvas=True)
-        self.assertIsNone(reader_edges.embedded_graph(NS(children=[standalone])))
+        self.assertIsNone(reader_edges.embedded_edge_canvas(page), 'A closed Neural view is ignored')
+        standalone = NS(children=[object()], _neural_view_canvas=True)
+        self.assertIsNone(reader_edges.embedded_edge_canvas(NS(children=[standalone])))
 
     def test_finds_an_embedded_board_editor(self):
         board = NS(children=[object()], _edge_canvas_embedded=True)
-        self.assertIs(reader_edges.embedded_graph(NS(children=[NS(children=[board])])), board)
+        self.assertIs(reader_edges.embedded_edge_canvas(NS(children=[NS(children=[board])])), board)
 
     def test_insets_reach_the_page_once_per_change(self):
         self.layout(edge=1, x=84)

@@ -1,9 +1,9 @@
-"""Persistent per-library cache that lets the graph reopen quickly.
+"""Persistent per-library cache that lets the Neural view reopen quickly.
 
-The graph's slow part is reading every note to find its links, tags and
+The Neural view's slow part is reading every note to find its links, tags and
 properties. ConnectionIndex already keeps that metadata in memory, keyed by
 each file's revision. This cache saves it, the graph rows last shown and the
-last settled node positions. On the next open the saved graph is drawn at
+last settled node positions. On the next open the saved Neural view is drawn at
 once, the index is seeded so only changed files are read again, and the
 fresh scan then sends just what changed.
 
@@ -71,8 +71,8 @@ def _decode(value):
     return value
 
 
-class GraphCache:
-    """Load once when the graph opens; save from the graph's worker thread."""
+class NeuralViewCache:
+    """Load once when the Neural view opens; save from the Neural view's worker thread."""
 
     NAME = "graph.z"
 
@@ -82,12 +82,12 @@ class GraphCache:
         self.positions, self.rows, self.ignores = {}, [], None
         self.location = None
         if root is False:
-            return  # The host keeps no graph cache.
+            return  # The host keeps no Neural view cache.
         from services.location_data import note
         try:
             self.location = locate(library.provider, library.root, root=root or default_root(), app=app)
         except Exception as error:
-            note(f'graph cache unavailable: {type(error).__name__}: {error}')
+            note(f'Neural view cache unavailable: {type(error).__name__}: {error}')
             self.location = None
 
     def load(self):

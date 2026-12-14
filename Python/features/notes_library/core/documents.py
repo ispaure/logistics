@@ -4,17 +4,17 @@ import posixpath
 from pathlib import PurePosixPath
 
 
-# Document history entry for the library graph. It cannot name a real file, so
+# Document history entry for the Neural view. It cannot name a real file, so
 # remaps, deletes and link resolution never match it.
-GRAPH_ENTRY = '\x00graph'
+NEURAL_VIEW_ENTRY = '\x00graph'
 
 
-GRAPH_TITLE = 'Library Graph'
+NEURAL_VIEW_TITLE = 'Neural view'
 
 
 def entry_name(path):
-    """Display name of a document history entry: a file name or the graph."""
-    return GRAPH_TITLE if path == GRAPH_ENTRY else posixpath.basename(path.rstrip('/')) or path
+    """Display name of a document history entry: a file name or the Neural view."""
+    return NEURAL_VIEW_TITLE if path == NEURAL_VIEW_ENTRY else posixpath.basename(path.rstrip('/')) or path
 
 
 MARKDOWN = {'.md', '.markdown'}

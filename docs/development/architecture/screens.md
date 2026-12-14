@@ -126,6 +126,7 @@ open lives in `ui_toolkit/qt/`.
 | Image compression, EXIF comments | `features/images/desktop/dialogs.py:ImageCompressDialog` | images | File Browser selection → Compress images; Debug page (EXIF comments) |
 | LM profiles | `features/lm/desktop/profiles.py:ProfilesDialog` | lm | LM Chat page |
 | Notes Library settings | `features/notes_library/desktop/settings_dialog.py:LibrarySettingsDialog` | notes_library | Notes Library → File → Library Settings… |
+| Neural view | `features/notes_library/neural_view/desktop/page.py:NeuralViewPage` | notes_library | Notes Library → Files → Open Neural view (a page in the document tab) |
 | Retrieve from reMarkable | `features/notebooks/desktop/remarkable_retrieval.py:RetrievalDialog` | notebooks | Debug page |
 | Notebook setup | `features/notebooks/desktop/setup.py:NotebookSetup` | notebooks | New / Open Document → new Notebook |
 | Repository settings | `features/git/desktop/settings.py:RepositorySettingsDialog` | git | Git page |
@@ -249,6 +250,7 @@ session, folder or feature id added at run time.
 | Speech overlay | `mobile/reading/speech_overlay.py:SpeechOverlay` | mobile-host | Read aloud from a reader or note |
 | Notes Files and Links drawers | `features/notes_library/mobile/drawers.py:NotesDrawers` | notes_library | Notes → swipe or toolbar |
 | Notes playlist | `features/notes_library/playlists/mobile/panel.py:PlaylistPanel` | notes_library | Notes → Play |
+| Neural view | `features/notes_library/neural_view/mobile/page.py:MobileNeuralView` | notes_library | Notes → Files → Open Neural view (a page in the note history) |
 | Read aloud panels | `features/books/mobile/speech_view.py:ReadAloudPanel`, `features/books/mobile/epub_speech.py:EpubReadAloudPanel` | books | EPUB and Markdown → Read aloud |
 | Notebook panel and Layers sheet | `features/notebooks/mobile/panel.py:NotebookPanel` | notebooks | Open notebook; Layers (`features/notebooks/assets/mobile.js`) |
 | reMarkable tablet panel | `features/notebooks/mobile/remarkable_panel.py:TabletPanel` | notebooks | Notebook → reMarkable |

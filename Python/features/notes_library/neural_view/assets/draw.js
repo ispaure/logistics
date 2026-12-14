@@ -1,5 +1,5 @@
 /* Graph geometry stays on the GPU. Each layout update transfers only XY pairs. */
-function graphRenderer(canvas) {
+function neuralViewRenderer(canvas) {
   const gl = canvas.getContext("webgl2", {
     alpha: true,
     antialias: true,

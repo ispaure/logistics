@@ -1,4 +1,4 @@
-"""Mobile Saved data & caches lists graphs per location and deletes them."""
+"""Mobile Saved data & caches lists neural views per location and deletes them."""
 
 # AUTHORSHIP INFORMATION
 
@@ -33,7 +33,7 @@ class SavedDataPageTests(unittest.TestCase):
         from mobile_build.tests.support.app import create_app
         self.app = create_app(self)
         self.root = data.mobile_root(self.app.private_root)
-        # Library graphs in two device folders; both belong to This device.
+        # Neural views in two device folders; both belong to This device.
         for name, label in (('a', 'Notes/Library'), ('c', 'Work/Library')):
             data.Location(data.LOCAL, self.root / data.LOCAL / (name * 64), label).write('graph.z', b'1')
         self.shown = []
@@ -97,7 +97,7 @@ class SavedDataPageTests(unittest.TestCase):
         self.settle()
         self.assertEqual(self.shown[-1][1]['destination'], 'settings')
         texts = self.texts()
-        self.assertIn('On My Phone 2 graphs · 2 B', texts, 'Device folders stay within On My Phone')
+        self.assertIn('On My Phone 2 neural views · 2 B', texts, 'Device folders stay within On My Phone')
         self.assertNotIn('Notes', texts)
         self.assertNotIn('Back to Settings', texts, 'The native back arrow returns')
         self.assertIn('Clear all saved positions…', texts, 'Reader history moved here from Reset')
@@ -107,7 +107,7 @@ class SavedDataPageTests(unittest.TestCase):
         self.assertNotIn('Back', self.texts())
         switches = [widget for widget in walk(self.shown[-1][0]) if type(widget).__name__ == 'Switch']
         self.assertEqual(len(switches), 1)
-        self.assertIn('Saved graphs · 2', self.texts())
+        self.assertIn('Saved neural views · 2', self.texts())
         self.press('Delete…', confirm=False)
         self.assertEqual(len(data.entries(self.root)), 2, 'Declining keeps the graphs')
         self.press('Delete…')
@@ -137,7 +137,7 @@ class SavedDataPageTests(unittest.TestCase):
             self.assertTrue(any(type(widget).__name__ == 'ActivityIndicator' for widget in walk(page)))
             self.assertIn('Delete all saved data…', texts, 'Actions for every location are ready')
             release.set()
-            self.assertIn('On My Phone 2 graphs · 2 B', self.texts())
+            self.assertIn('On My Phone 2 neural views · 2 B', self.texts())
         self.assertNotIn('Counting saved data…', self.texts())
         # Reopening shows the last counts at once, with no progress row to flash.
         saved_data.show(self.app)
@@ -158,7 +158,7 @@ class SavedDataPageTests(unittest.TestCase):
         self.assertEqual(len(self.shown), 1)
         texts = self.texts()
         self.assertNotIn('Counting saved data…', texts)
-        self.assertIn('On My Phone 2 graphs · 2 B', texts)
+        self.assertIn('On My Phone 2 neural views · 2 B', texts)
 
     def test_leaving_settings_while_the_first_count_runs_opens_nothing(self):
         from mobile.settings import saved_data
@@ -215,7 +215,7 @@ class SavedDataPageTests(unittest.TestCase):
             self.assertIn('Drive', texts)
             self.assertNotIn('Legacy Vault', texts, 'Legacy credentials follow Show Legacy')
             self.press('Vault')
-            self.assertIn('Nothing is saved for this location. Reading positions, recent files and graphs appear '
+            self.assertIn('Nothing is saved for this location. Reading positions, recent files and neural views appear '
                           'here when you open its documents.', self.texts())
 
     def test_copies_join_on_this_device_and_server_shares_are_apart_from_remotes(self):
@@ -258,18 +258,18 @@ class SavedDataPageTests(unittest.TestCase):
         saved_data.show(self.app)
         texts = self.texts()
         self.assertIn('Server-Lib-Calibre 1 reading position', texts)
-        self.assertIn('On My Phone 2 graphs · 2 B', texts)
+        self.assertIn('On My Phone 2 neural views · 2 B', texts)
 
     def test_back_to_the_list_rereads_its_counts(self):
         from mobile.settings import saved_data
         saved_data.show(self.app)
         self.settle()
         page = self.shown[-1][0]
-        self.assertIn('On My Phone 2 graphs · 2 B', self.texts())
+        self.assertIn('On My Phone 2 neural views · 2 B', self.texts())
         data.delete_all_graphs(self.root)
         page._on_revealed()
         self.assertIs(self.shown[-1][0], page, 'Back updates the revealed page; it opens no other')
-        self.assertNotIn('On My Phone 2 graphs · 2 B', self.texts())
+        self.assertNotIn('On My Phone 2 neural views · 2 B', self.texts())
         self.assertIn('On My Phone Nothing saved', self.texts())
 
     def test_unlocked_session_connections_claim_older_history_on_open(self):
@@ -329,7 +329,7 @@ class SavedDataPageTests(unittest.TestCase):
         texts = self.texts()
         self.assertNotIn('Show older saved data', texts, 'No switch: older data is migrated')
         self.assertIn('On My Phone', texts)
-        self.assertIn('On My Phone 2 graphs, 1 reading position · 2 B', texts,
+        self.assertIn('On My Phone 2 neural views, 1 reading position · 2 B', texts,
                       'Plain older history moved to On My Phone')
         self.assertIn('Delete unsorted data…', texts, 'Encrypted history of locked connections stays deletable')
         self.press('Delete unsorted data…')
@@ -362,7 +362,7 @@ class SavedDataPageTests(unittest.TestCase):
             saved_data.show(self.app)
             texts = self.texts()
             # Sizes are each location's share of the database file, by listings.
-            self.assertTrue(any(text.startswith('On My Phone 2 graphs, 2 saved folder listings · ') for text in texts))
+            self.assertTrue(any(text.startswith('On My Phone 2 neural views, 2 saved folder listings · ') for text in texts))
             self.assertTrue(any(text.startswith('Server-Lib-Calibre 1 saved folder listing · ') for text in texts))
             self.press('Server-Lib-Calibre')
             self.assertIn('Folder listings · 1', self.texts())

@@ -216,9 +216,9 @@ def install():
                 changed = compact_heading(container) or changed
                 from .content_background import expand_preview
                 changed = expand_preview(container) or changed
-                from ...reading.reader_edges import compact_apple_reader, extend_graph_canvas
+                from ...reading.reader_edges import compact_apple_reader, extend_neural_view_canvas
                 changed = compact_apple_reader(container) or changed
-                changed = extend_graph_canvas(container) or changed
+                changed = extend_neural_view_canvas(container) or changed
             if changed and container.content is not None:
                 container.content.interface.refresh()
             from ...ui.scroll_edges import reserve_container

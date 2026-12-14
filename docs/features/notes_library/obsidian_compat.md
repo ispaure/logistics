@@ -32,7 +32,7 @@ available on mobile.
 - `dataview` (query language) and `dataviewjs` blocks in notes render their results;
   see [Data views](#data-views) and [the user guide](user/user.md#json-data-views-in-notes-library).
 - From `.obsidian/app.json` the library honours `attachmentFolderPath` (until the library
-  chooses its own attachment folder) and `userIgnoreFilters` (left out of the library graph
+  chooses its own attachment folder) and `userIgnoreFilters` (left out of the Neural view
   and search). Property types come from `.obsidian/types.json` when it exists, and choosing
   a type in the Properties panel updates it. Workspaces and the mobile Documents hub treat a
   folder holding `.obsidian` as a Notes Library.

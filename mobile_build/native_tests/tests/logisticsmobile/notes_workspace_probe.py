@@ -1,4 +1,4 @@
-"""Installed Canvas, Bases and graph checks with an independent synthetic vault per feature."""
+"""Installed Canvas, Bases and Neural view checks with an independent synthetic vault per feature."""
 
 import asyncio
 import json
@@ -12,7 +12,7 @@ from features.notes_library.mobile.library_sessions import open_vault
 from .notes_library_probe import NotesLibraryProbe
 from .notes_canvas_checks import check_json_canvas
 from .notes_bases_checks import check_bases
-from .notes_graph_checks import check_notes_graph
+from .neural_view_checks import check_neural_view
 
 TEST_STAGE = TestStage.REGRESSION
 
@@ -24,7 +24,7 @@ class NotesWorkspaceProbe(NotesLibraryProbe):
         evidence.mkdir(exist_ok=True)
         report = {}
         for name, check, budget in (('canvas', check_json_canvas, 45), ('bases', check_bases, 45),
-                                    ('graph', check_notes_graph, 110)):
+                                    ('neural_view', check_neural_view, 110)):
             owner = None
             with TemporaryDirectory(dir=cache) as vault:
                 root = Path(vault)
