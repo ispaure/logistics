@@ -16,7 +16,7 @@ class ImageFile(File):
     browser_has_thumbnail = True
 
     def browser_thumbnail(self, size):
-        from features.images.desktop.decoding import image_thumbnail
+        from features.images.viewer.desktop.decoding import image_thumbnail
         from services.documents.storage import read_local_bytes
         try:
             data = read_local_bytes(self.path, max_bytes=16 * 1024 * 1024)

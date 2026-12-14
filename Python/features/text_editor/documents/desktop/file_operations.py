@@ -17,7 +17,7 @@ from commonUtils.persistence.text import (
     FileConflictError,
     MAX_BYTES,
 )
-from features.text_editor.desktop.document import Document
+from features.text_editor.documents.desktop.document import Document
 from services.documents.storage import read_local_bytes, write_local_document as write_text_file, read_local_document as read_text_file
 
 

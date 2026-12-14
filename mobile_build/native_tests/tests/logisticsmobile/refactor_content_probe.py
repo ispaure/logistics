@@ -60,7 +60,7 @@ class Probe(LogisticsMobile):
         from tests.logisticsmobile.fixtures import make_books
         from commonUtils.runtime.resources.documents import LocalDocuments
         from commonUtils.runtime.resources.local import LocalFiles
-        from features.text_editor.resources import LocalTextCopies
+        from features.text_editor.documents.text_sessions import LocalTextCopies
         from services.documents.readers import PrivateReader
         fixtures = self.private_root / 'synthetic-books'
         fixtures.mkdir(exist_ok=True)

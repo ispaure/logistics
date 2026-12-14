@@ -94,7 +94,7 @@ class ReaderCloseIconProbe(LogisticsMobile):
             await self.show_files()
             origin = self.body
             from commonUtils.runtime.resources.local import LocalFiles
-            from features.text_editor.resources import LocalTextCopies
+            from features.text_editor.documents.text_sessions import LocalTextCopies
             path = self.private_root / 'Synthetic close safety.txt'
             path.write_text('Original saved text')
             copies = LocalTextCopies(LocalFiles(path.parent))

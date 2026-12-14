@@ -454,7 +454,7 @@ class FileOperationTests(unittest.TestCase):
         self.assertEqual((self.source.root / 'second.txt').read_text(), 'Second')
 
     def test_new_folder_keeps_unrelated_open_edits(self):
-        from features.text_editor.resources import LocalTextCopies
+        from features.text_editor.documents.text_sessions import LocalTextCopies
         self.run_async(self.app.open_crypt(copies=LocalTextCopies(self.app.file_provider), key='first.txt'))
         owner = self.app.private_sessions.active
         owner.crypt_text.value = 'Keep open draft'

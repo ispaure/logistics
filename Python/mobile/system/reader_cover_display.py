@@ -65,7 +65,7 @@ def epub_cover(book):
 
 
 def comic_cover(reader):
-    from features.images.validation import MAX_IMAGE
+    from features.images.viewer.validation import MAX_IMAGE
     with reader.document.open_archive() as archive:
         member = archive.getinfo(reader.pages[0])
         return archive.read(member) if member.file_size <= MAX_IMAGE else None
@@ -133,8 +133,8 @@ class ReaderCoverDisplay:
 
     async def load(self, app, reader, load, allowed, bridge):
         try:
-            from features.images.validation import image_dimensions
-            from features.images.mobile.decoding import decode_page
+            from features.images.viewer.validation import image_dimensions
+            from features.images.viewer.mobile.decoding import decode_page
             data = await asyncio.to_thread(load)
             current = self.candidate(app, allowed)
             if current is None or current[0] is not reader:

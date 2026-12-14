@@ -22,7 +22,7 @@ import errno
 from unittest.mock import patch
 
 from PIL import Image
-from features.images import actions, processing
+from features.images.processing import actions, image_files as processing
 from commonUtils.persistence import exclusive_copy
 
 

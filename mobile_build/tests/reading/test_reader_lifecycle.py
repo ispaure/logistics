@@ -21,7 +21,7 @@ from unittest.mock import patch
 import toga
 
 from commonUtils.runtime.resources.local import LocalFiles
-from features.text_editor.resources import LocalTextCopies
+from features.text_editor.documents.text_sessions import LocalTextCopies
 from features.rclone.mobile.remote_readers import RemoteReaders
 from mobile_build.tests.support.app import create_app
 from mobile_build.tests.support.localcrypt import seed_offline_copy

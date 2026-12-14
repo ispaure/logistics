@@ -16,7 +16,7 @@ def prepare_file_preview(content):
     """Decode into a QImage on the document worker, before widget publication."""
     image = None
     if content.image:
-        from features.images.desktop.decoding import read_oriented
+        from features.images.viewer.desktop.decoding import read_oriented
         buffer = qt.QBuffer()
         buffer.setData(content.image)
         buffer.open(qt.QIODevice.OpenModeFlag.ReadOnly)
@@ -36,7 +36,7 @@ class PreviewBrowser(qt.QStackedWidget):
         self.details.setOpenLinks(False)
         self.details.setOpenExternalLinks(False)
         # The image viewer's own surface, fitted to the page width here.
-        from features.images.desktop.image_view import ImageView
+        from features.images.viewer.desktop.image_view import ImageView
         self.scroll = ImageView(fit_width=True)
         self.canvas = self.scroll.canvas
         self.canvas.setStyleSheet('background: white')

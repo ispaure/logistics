@@ -148,7 +148,7 @@ class TextEditorTests(QtTestCase):
             self.assertTrue(path.read_bytes().endswith(b" more"))
 
     def test_save_as_retargets_after_publication_and_restores_readonly_state(self):
-        from features.text_editor.desktop import file_operations
+        from features.text_editor.documents.desktop import file_operations
         for readonly in (False, True):
             with self.subTest(readonly=readonly):
                 original = b'\xef\xbb\xbforiginal\r\n'
@@ -601,7 +601,7 @@ class TextEditorTests(QtTestCase):
     def test_real_browser_activation_and_disable_reenable_reuse_buffers(self):
         from shiboken6 import isValid
         from features.text_editor import register
-        from features.text_editor.desktop.service import EditorService
+        from features.text_editor.documents.desktop.service import EditorService
         from commonUtils.filesystem.files import File
         from commonUtils.formats.markdown.file import MarkdownFile
         from desktop.browser.file_browser import FileBrowserWindow
@@ -611,7 +611,7 @@ class TextEditorTests(QtTestCase):
         with patch.object(registry, "get_browser_extensions", return_value=[]):
             host = FileBrowserWindow(self.root)
         definition = register()
-        with patch("features.text_editor.desktop.service.editor_service", return_value=service):
+        with patch("features.text_editor.documents.desktop.service.editor_service", return_value=service):
             binding = definition.install_browser(host.file_browser, host=host)
         path = self.root / "script.py"
         path.write_text("print(1)")

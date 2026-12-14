@@ -225,7 +225,7 @@ class LocalAdapterTests(unittest.TestCase):
         from unittest.mock import patch
         from commonUtils.runtime.resources.local import LocalFiles
         from commonUtils.runtime.operations import MutationIncomplete
-        from features.text_editor.resources import LocalTextCopies
+        from features.text_editor.documents.text_sessions import LocalTextCopies
         with TemporaryDirectory() as directory:
             provider = LocalFiles(directory)
             path = Path(directory) / 'note.txt'

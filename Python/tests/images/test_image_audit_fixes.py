@@ -22,7 +22,7 @@ from unittest.mock import patch
 import zipfile
 
 from PIL import Image, ImageCms
-from features.images import processing, actions
+from features.images.processing import actions, image_files as processing
 from features.comics import cbz
 
 

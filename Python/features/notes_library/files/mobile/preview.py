@@ -17,7 +17,7 @@ from commonUtils.ui.native.inline_html import set_inline_html
 from features.notes_library.files.previews import FilePreview
 from ...core.preparation import PreparedDocument
 from ...document.mobile.preparation import read_prepared
-from features.images.validation import VIEWER_READ_LIMIT
+from features.images.viewer.validation import VIEWER_READ_LIMIT
 
 PREVIEW_HTML_LIMIT = 48 * 1024 * 1024
 
@@ -80,8 +80,8 @@ class LibraryFilePreview:
     @staticmethod
     def _image_canvas(data):
         from commonUtils.ui.native.image_canvas import ImageCanvas
-        from features.images.mobile.decoding import decode_page, viewer_target
-        from features.images.validation import image_dimensions
+        from features.images.viewer.mobile.decoding import decode_page, viewer_target
+        from features.images.viewer.validation import image_dimensions
         from toga.platform import get_factory
         canvas = ImageCanvas(style=Pack(flex=1))
         size = image_dimensions(data, bounded=False)

@@ -224,7 +224,7 @@ async def _readers(app, fixtures, selected, check):
 
 async def _provider_text(app, fixtures, selected, check):
     from commonUtils.runtime.resources.local import LocalFiles
-    from features.text_editor.resources import LocalTextCopies
+    from features.text_editor.documents.text_sessions import LocalTextCopies
     app.show_home()
     assert await app.open_crypt(copies=LocalTextCopies(LocalFiles(fixtures.root / 'Child')), key='Note.md')
     if 'provider-markdown' in selected:

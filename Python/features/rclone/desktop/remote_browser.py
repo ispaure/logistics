@@ -195,9 +195,9 @@ class RemoteBrowserView(qt.QMainWindow):
             from features.video.desktop.player import open_video_choice
             from commonUtils.runtime.resources.selection import ResourceChoice
             return open_video_choice(ResourceChoice(self.provider, self.provider.relative(path), self.provider.acquire()), self)
-        from features.images.document import IMAGE_EXTENSIONS
+        from features.images.viewer.document import IMAGE_EXTENSIONS
         if suffix in IMAGE_EXTENSIONS:
-            from features.images.desktop.viewer import open_image_choice
+            from features.images.viewer.desktop.viewer import open_image_choice
             from commonUtils.runtime.resources.selection import ResourceChoice
             return open_image_choice(ResourceChoice(self.provider, self.provider.relative(path), self.provider.acquire()), self)
         if suffix in {'.pdf', '.epub', '.cbz', '.zip'}:

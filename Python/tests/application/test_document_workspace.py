@@ -191,7 +191,7 @@ class DocumentWorkspaceTests(QtTestCase):
         self.assertEqual(self.page.attached_count, 1)
 
     def test_text_files_use_separate_host_tabs_without_inner_tabs_or_untitled_buffers(self):
-        from features.text_editor.desktop.service import EditorService
+        from features.text_editor.documents.desktop.service import EditorService
         from time import monotonic, sleep
         with TemporaryDirectory() as temporary:
             root = Path(temporary)
@@ -398,9 +398,9 @@ class DocumentWorkspaceTests(QtTestCase):
 
     def test_async_session_restore_keeps_all_documents_in_originating_container(self):
         from time import monotonic, sleep
-        from features.text_editor.desktop.document import Document
-        from features.text_editor.desktop.session import document_record
-        from features.text_editor.desktop.service import EditorService
+        from features.text_editor.documents.desktop.document import Document
+        from features.text_editor.documents.desktop.session import document_record
+        from features.text_editor.documents.desktop.service import EditorService
         from commonUtils.persistence.session import SessionStore
         first = qt.QMainWindow(); show_document(first); self.settle()
         self.page.detach_current(); self.settle()
@@ -432,7 +432,7 @@ class DocumentWorkspaceTests(QtTestCase):
             first.close(); self.settle()
 
     def test_detached_text_creation_keeps_service_alive_after_return(self):
-        from features.text_editor.desktop.service import EditorService
+        from features.text_editor.documents.desktop.service import EditorService
         from features.text_editor.declaration import new_document
         first = qt.QMainWindow(); show_document(first); self.settle()
         self.page.detach_current(); self.settle()

@@ -13,7 +13,7 @@ from services.documents.keymap import qt_keys
 from pathlib import Path
 from commonUtils.ui import pyside as qt
 from commonUtils.ui.tasks.operation_progress import OperationProgress
-from features.images.document import adjacent_image
+from features.images.viewer.document import adjacent_image
 
 
 class ImageWindow(qt.QMainWindow):
@@ -51,10 +51,10 @@ class ImageWindow(qt.QMainWindow):
         self.pixmap = qt.QPixmap()
         from ui_toolkit.qt.menus.commands import Command, CommandMenus
         window = [
-            Command("close", "Close", self.close, "File", qt_keys('features.images', 'close'), group="close"),
-            Command("previous-image", "Previous Image", self.previous.click, "View", qt_keys('features.images', 'previous-image'),
+            Command("close", "Close", self.close, "File", qt_keys('features.images.viewer', 'close'), group="close"),
+            Command("previous-image", "Previous Image", self.previous.click, "View", qt_keys('features.images.viewer', 'previous-image'),
                     self.previous.isEnabled, group="images"),
-            Command("next-image", "Next Image", self.following.click, "View", qt_keys('features.images', 'next-image'),
+            Command("next-image", "Next Image", self.following.click, "View", qt_keys('features.images.viewer', 'next-image'),
                     self.following.isEnabled, group="images"),
         ]
         self.command_menus = CommandMenus(self, lambda: [window, self.scroll.commands()])
@@ -72,7 +72,7 @@ class ImageWindow(qt.QMainWindow):
         def read(report, cancelled):
             from services.documents.storage import document_operation
             from commonUtils.runtime.streams import read_up_to
-            from features.images.validation import MAX_IMAGE, image_dimensions
+            from features.images.viewer.validation import MAX_IMAGE, image_dimensions
             with document_operation(provider, cancelled):
                 rows = provider.list(key.rpartition('/')[0], cancelled=cancelled)
                 target = adjacent_image(rows, key, direction) if direction else key
@@ -101,7 +101,7 @@ class ImageWindow(qt.QMainWindow):
                 buffer.setData(data)
                 buffer.open(qt.QIODevice.OpenModeFlag.ReadOnly)
                 decoder = qt.QImageReader(buffer)
-                from features.images.desktop.decoding import read_oriented
+                from features.images.viewer.desktop.decoding import read_oriented
                 pixmap = qt.QPixmap.fromImage(read_oriented(decoder, data))
             if data is not None and pixmap.isNull():
                 qt.QMessageBox.warning(self, 'Image viewer', 'Cannot decode this image.')
@@ -158,6 +158,6 @@ def open_image(path, parent=None):
 
 def launch(parent):
     from ui_toolkit.qt.documents.opening.editors import choose_editor_resource
-    from features.images.document import IMAGE_EXTENSIONS
+    from features.images.viewer.document import IMAGE_EXTENSIONS
     choice = choose_editor_resource(parent, 'open', extensions=tuple(sorted(IMAGE_EXTENSIONS)))
     return open_image_choice(choice, parent) if choice is not None else None

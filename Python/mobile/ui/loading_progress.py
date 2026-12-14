@@ -53,7 +53,7 @@ def file_sha256(path):
 
 
 def opening_options(copies):
-    from features.text_editor.resources import LocalTextCopies
+    from features.text_editor.documents.text_sessions import LocalTextCopies
     if current_progress.get() is not None and type(copies) is LocalTextCopies:
         return dict(read_provider=ReadingProvider(copies.provider, progress=current_progress.get().publish))
     return {}

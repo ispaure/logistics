@@ -20,7 +20,7 @@ from PIL import Image
 import piexif
 from commonUtils.integrations.wrappers import piexifWrapper
 from commonUtils.testing.stages import TestStage
-from features.images import actions, processing
+from features.images.processing import actions, image_files as processing
 
 TEST_STAGE = TestStage.REGRESSION
 

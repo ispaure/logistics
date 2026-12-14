@@ -29,7 +29,7 @@ def main():
     with scratch() as workspace:
         os.environ['COMMONUTILS_STORAGE_ROOT'] = str(workspace / 'common')
         from commonUtils.ui import pyside as qt
-        from features.text_editor.desktop.service import EditorService
+        from features.text_editor.documents.desktop.service import EditorService
         # Keep QMessageBox widgets inspectable on Cocoa; native NSAlert helpers
         # do not expose their buttons through Qt's widget inventory.
         qt.QApplication.setAttribute(qt.Qt.ApplicationAttribute.AA_DontUseNativeDialogs)

@@ -19,7 +19,7 @@ import traceback
 from uuid import uuid4
 
 from commonUtils.runtime.resources.local import LocalFiles
-from features.text_editor.resources import LocalTextCopies
+from features.text_editor.documents.text_sessions import LocalTextCopies
 from mobile.app.application import LogisticsMobile
 from . import start_native_check
 from .settings import MARKDOWN_ROTATION_SETTLE

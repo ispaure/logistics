@@ -18,7 +18,7 @@ from pathlib import Path
 import traceback
 from mobile.app.application import LogisticsMobile
 from commonUtils.runtime.resources.local import LocalFiles
-from features.text_editor.resources import LocalTextCopies
+from features.text_editor.documents.text_sessions import LocalTextCopies
 
 
 class Probe(LogisticsMobile):

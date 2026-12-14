@@ -216,8 +216,8 @@ class ProviderUI(ProviderPaging, ProviderMetadataEditing, ProviderTextControls, 
                 surface = view.crypt_image
             elif kind == 'image':
                 view.crypt_image._external_comic_page = view.crypt_reader.kind in {'.cbz', '.zip'}
-                from features.images.mobile.decoding import decode_page, viewer_target
-                from features.images.validation import image_dimensions
+                from features.images.viewer.mobile.decoding import decode_page, viewer_target
+                from features.images.viewer.validation import image_dimensions
                 from toga.platform import get_factory
                 standalone = getattr(view.crypt_reader, 'image_document', False)
                 size = image_dimensions(content, bounded=not standalone)

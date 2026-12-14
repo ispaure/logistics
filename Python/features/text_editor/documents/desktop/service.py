@@ -24,7 +24,7 @@ class EditorService(qt.QObject):
         self.preferences_path = preferences_path
         from pathlib import Path
         from commonUtils.filesystem.storage import cache_directory
-        from features.text_editor.desktop.session import EditorSession
+        from features.text_editor.documents.desktop.session import EditorSession
         directory = Path(preferences_path).parent if preferences_path else cache_directory(create=False) / "TextEditor"
         self.session = EditorSession(self, directory / "sessions")
         self._restore_checked = False

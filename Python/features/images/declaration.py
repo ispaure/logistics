@@ -14,7 +14,7 @@ from commonUtils.ui.features import BrowserExtension, SelectionAction, FileType,
 from commonUtils.filesystem.directories import Directory
 
 def _open_compress(context):
-    from features.images.desktop.dialogs import ImageCompressDialog
+    from features.images.processing.desktop.dialogs import ImageCompressDialog
     dialog = ImageCompressDialog(initial_path=context.paths, parent=context.host or context.browser)
     try:
         return dialog.exec()
@@ -24,28 +24,28 @@ def _open_compress(context):
 
 
 def _open_exif_comments(data=None, parent=None):
-    from features.images.desktop.dialogs import ExifCommentsDialog
+    from features.images.processing.desktop.dialogs import ExifCommentsDialog
 
     dialog = ExifCommentsDialog(initial_path=data, parent=parent)
     return dialog.exec()
 
 
 def _open_image(context):
-    from .desktop.viewer import open_image
+    from .viewer.desktop.viewer import open_image
     return open_image(context.path, context.host or context.browser)
 
 
 def launch(parent):
-    from .desktop.viewer import launch as open_viewer
+    from .viewer.desktop.viewer import launch as open_viewer
     return open_viewer(parent)
 
 
 def declare() -> Feature:
     return Feature(id='images', label='Image Tools',
-        file_types=[FileType('features.images.file_type:ImageFile', extensions=('png', 'jpg', 'jpeg', 'webp'))],
+        file_types=[FileType('features.images.viewer.file_type:ImageFile', extensions=('png', 'jpg', 'jpeg', 'webp'))],
         document_launchers=[DocumentLauncherContribution('images', 'Image Viewer', launch, 'image', 46,
             description='View images and navigate neighboring files in the same folder.')],
-        browser=BrowserExtension(activation=[FileActivation('features.images.file_type:ImageFile', _open_image)], actions=[SelectionAction('compress_webp', 'Compress Images to WebP…', Directory, _open_compress, order=60)]),
+        browser=BrowserExtension(activation=[FileActivation('features.images.viewer.file_type:ImageFile', _open_image)], actions=[SelectionAction('compress_webp', 'Compress Images to WebP…', Directory, _open_compress, order=60)]),
         debug_actions=[
             DebugActionContribution(
                 name='JPG EXIF - Set Comments...',

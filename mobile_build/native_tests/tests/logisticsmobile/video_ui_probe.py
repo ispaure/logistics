@@ -175,8 +175,8 @@ async def exercise(app):
         startup = getattr(app, 'startup_task', None)
         if startup is not None:
             await asyncio.shield(startup)
-        from features.images.mobile.decoding import decode_page
-        from features.images.validation import image_dimensions
+        from features.images.viewer.mobile.decoding import decode_page
+        from features.images.viewer.validation import image_dimensions
         from toga.platform import get_factory
         fixtures = Path(__file__).with_name('image-orientation-fixtures')
         oriented = output / 'orientation'

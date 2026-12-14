@@ -155,9 +155,9 @@ class UnboundedImageViewingTests(unittest.TestCase):
                 LogisticsMobile.storage_root = None
 
     def test_viewer_paths_accept_any_size_and_bounded_callers_keep_limits(self):
-        from features.images.document import ImageReader
-        from features.images.mobile.decoding import ANDROID_DRAW_PIXELS, sample_size, viewer_target
-        from features.images.validation import image_dimensions
+        from features.images.viewer.document import ImageReader
+        from features.images.viewer.mobile.decoding import ANDROID_DRAW_PIXELS, sample_size, viewer_target
+        from features.images.viewer.validation import image_dimensions
         from features.rclone.remote_policy import LocalCopyRequired, direct_kind
         from features.notes_library.files.previews import FilePreview
         wide, heavy = self.large_images()

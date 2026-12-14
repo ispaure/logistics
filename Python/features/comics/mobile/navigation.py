@@ -10,7 +10,7 @@ __email__ = "marcandre.voyer@gmail.com"
 __status__ = "Production"
 
 from features.comics.reading import visible_pages
-from features.images.validation import image_dimensions
+from features.images.viewer.validation import image_dimensions
 
 
 class ComicNavigation:

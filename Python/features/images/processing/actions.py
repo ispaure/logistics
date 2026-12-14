@@ -18,7 +18,7 @@ from pathlib import Path
 
 from commonUtils.integrations.wrappers import piexifWrapper
 
-from features.images import processing
+from features.images.processing import image_files as processing
 
 
 # ----------------------------------------------------------------------------------------------------------------------

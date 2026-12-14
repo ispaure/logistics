@@ -160,7 +160,7 @@ def pdf_picture(data, *, cancelled, page=0, edge=320):
 
 def preview_card(library, canvas_path, name, subpath, *, visible, cancelled, dark=False, page=0, edge=320):
     from features.notes_library.files.previews import FilePreview
-    from features.images.document import IMAGE_EXTENSIONS
+    from features.images.viewer.document import IMAGE_EXTENSIONS
 
     path = canvas_file(library, name, visible=visible, cancelled=cancelled)
     check_cancelled(cancelled)

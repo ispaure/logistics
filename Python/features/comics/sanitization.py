@@ -14,7 +14,7 @@ from typing import List
 from commonUtils.filesystem.directories import Directory
 from commonUtils.filesystem.files import File, has_subdirectories
 from commonUtils.runtime.diagnostics import Severity, log
-from features.images import processing as imageUtils
+from features.images.processing import image_files as imageUtils
 
 tool_name = "features.comics.cbz"
 

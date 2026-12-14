@@ -270,7 +270,7 @@ class NotesMarkdownFeedbackProbe(DocumentWorkspaceProbe):
 
     async def regular_checks(self, app, report):
         self.record_stage('regular_editor')
-        from features.text_editor.resources import LocalTextCopies
+        from features.text_editor.documents.text_sessions import LocalTextCopies
         from services.documents.authoring.markdown_editor import prepare_editor
         root = app.private_root / 'RegularMarkdown'
         root.mkdir(exist_ok=True)

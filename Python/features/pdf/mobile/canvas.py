@@ -95,8 +95,8 @@ class PDFReaderCanvas(toga.Box):
 
     def update_image(self, png):
         if png:
-            from features.images.mobile.decoding import decode_page
-            from features.images.validation import image_dimensions
+            from features.images.viewer.mobile.decoding import decode_page
+            from features.images.viewer.validation import image_dimensions
             from toga.platform import get_factory
             size = image_dimensions(png)
             self.artwork.image = decode_page(png, size, size, get_factory().Image.__module__)

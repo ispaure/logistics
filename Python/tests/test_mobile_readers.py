@@ -25,7 +25,7 @@ from books_fixture import make_book
 from commonUtils.runtime.resources.documents import LocalDocuments
 from mobile.libraries.imported_books import LibraryStore
 from features.books.mobile.content import chapter_html
-from features.images.validation import image_dimensions
+from features.images.viewer.validation import image_dimensions
 
 
 def png_page():

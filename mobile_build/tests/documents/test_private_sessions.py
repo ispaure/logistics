@@ -19,7 +19,7 @@ from unittest.mock import AsyncMock, patch
 from toga_dummy.utils import EventLog
 from commonUtils.runtime.resources.local import LocalFiles
 from mobile.app.application import LogisticsMobile
-from features.text_editor.resources import LocalTextCopies
+from features.text_editor.documents.text_sessions import LocalTextCopies
 from mobile_build.tests.support.app import create_app
 
 

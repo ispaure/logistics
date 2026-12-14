@@ -47,7 +47,7 @@ def decode_page(data, size, target, backend):
         bitmap = BitmapFactory.decodeByteArray(data, 0, len(data), options)
         if bitmap is None:
             raise ValueError('Cannot decode comic page.')
-        from features.images.orientation import image_orientation
+        from features.images.viewer.orientation import image_orientation
         orientation = image_orientation(data)
         if orientation != 1:
             from android.graphics import Bitmap, Matrix

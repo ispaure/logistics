@@ -260,7 +260,7 @@ class Probe(LogisticsMobile):
                 report['landscape'] = True
             await asyncio.sleep(1)
             from commonUtils.runtime.resources.local import LocalFiles
-            from features.text_editor.resources import LocalTextCopies
+            from features.text_editor.documents.text_sessions import LocalTextCopies
             from types import SimpleNamespace
             class DraftText:
                 def __init__(self, field):

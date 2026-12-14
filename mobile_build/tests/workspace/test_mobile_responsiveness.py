@@ -264,7 +264,7 @@ class ResponsivenessTests(unittest.TestCase):
 
     def test_local_markdown_initial_render_runs_once_off_ui_thread(self):
         from commonUtils.runtime.resources.local import LocalFiles
-        from features.text_editor.resources import LocalTextCopies
+        from features.text_editor.documents.text_sessions import LocalTextCopies
         from mobile.ui.markdown_preview import markdown_preview
         app = self.app
         app.show_cloud(present=False)
@@ -322,7 +322,7 @@ class ResponsivenessTests(unittest.TestCase):
 
     def test_cancel_during_markdown_render_does_not_publish_reader(self):
         from commonUtils.runtime.resources.local import LocalFiles
-        from features.text_editor.resources import LocalTextCopies
+        from features.text_editor.documents.text_sessions import LocalTextCopies
         app = self.app
         app.show_cloud(present=False)
         path = Path(self.temp.name) / 'Cancel.md'
@@ -350,7 +350,7 @@ class ResponsivenessTests(unittest.TestCase):
 
     def test_markdown_render_error_keeps_source_without_rerendering_on_ui_thread(self):
         from commonUtils.runtime.resources.local import LocalFiles
-        from features.text_editor.resources import LocalTextCopies
+        from features.text_editor.documents.text_sessions import LocalTextCopies
         app = self.app
         app.show_cloud(present=False)
         path = Path(self.temp.name) / 'Source.md'

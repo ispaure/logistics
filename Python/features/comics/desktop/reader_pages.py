@@ -102,7 +102,7 @@ def read_image(pages, index):
     if size.width() * size.height() > MAX_DISPLAY_PIXELS:
         reader.setScaledSize(size.scaled(MAX_DISPLAY_SIDE, MAX_DISPLAY_SIDE,
                                         qt.Qt.AspectRatioMode.KeepAspectRatio))
-    from features.images.desktop.decoding import read_oriented
+    from features.images.viewer.desktop.decoding import read_oriented
     image = read_oriented(reader, data)
     if not image.isNull():
         return image

@@ -22,7 +22,7 @@ import zipfile
 
 from PIL import Image
 from features.comics import cbz
-from features.images import processing
+from features.images.processing import image_files as processing
 
 
 class ImageAlphaTests(unittest.TestCase):

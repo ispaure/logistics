@@ -10,7 +10,7 @@ __email__ = "marcandre.voyer@gmail.com"
 __status__ = "Production"
 
 from commonUtils.ui import pyside as qt
-from features.images.orientation import image_orientation
+from features.images.viewer.orientation import image_orientation
 
 
 def read_oriented(reader, data):

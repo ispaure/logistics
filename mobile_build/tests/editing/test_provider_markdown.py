@@ -23,7 +23,7 @@ from unittest.mock import AsyncMock, patch
 from urllib.parse import quote
 
 from commonUtils.runtime.resources.local import LocalFiles
-from features.text_editor.resources import LocalTextCopies
+from features.text_editor.documents.text_sessions import LocalTextCopies
 from mobile.app.application import LogisticsMobile
 
 

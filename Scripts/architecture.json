@@ -70,7 +70,7 @@
       "desktop.browser.file_browser"
     ],
     [
-      "Python/features/text_editor/desktop/editing.py",
+      "Python/features/text_editor/editing/desktop/editor_controls.py",
       "desktop.settings.window"
     ],
     [
@@ -299,7 +299,7 @@
     "features.comics.reading_state",
     "features.comics.sanitization",
     "features.comics.selection",
-    "features.images.validation",
+    "features.images.viewer.validation",
     "features.lm.domain",
     "features.lm.generation",
     "features.lm.session",
@@ -339,7 +339,7 @@
     "features.notes_library.core.documents",
     "features.notes_library.core.discovery",
     "features.notes_library.core.breadcrumbs",
-    "features.text_editor.resources",
+    "features.text_editor.documents.text_sessions",
     "services.documents.archive_access",
     "services.documents.limits",
     "services.documents.metadata",
@@ -701,31 +701,31 @@
       "reason": "Opens the notebook's owned temporary PDF backing for Android PdfRenderer."
     },
     {
-      "module": "features.text_editor.desktop.commands",
+      "module": "features.text_editor.editing.desktop.commands",
       "scope": "CommandControls._build_command_controls",
       "operation": "raw-method:read_text",
       "reason": "User keyboard shortcut preference JSON, not document content."
     },
     {
-      "module": "features.text_editor.desktop.commands",
+      "module": "features.text_editor.editing.desktop.commands",
       "scope": "CommandControls._save_shortcuts",
       "operation": "raw-call:commonUtils.persistence.atomic_write_json",
       "reason": "User keyboard shortcut preference JSON, not document content."
     },
     {
-      "module": "features.text_editor.desktop.session",
+      "module": "features.text_editor.documents.desktop.session",
       "scope": "EditorSession.finished",
       "operation": "raw-method:unlink",
       "reason": "Remove owned ordinary editor recovery checkpoints during privacy transition or successful recovery handoff."
     },
     {
-      "module": "features.text_editor.desktop.session",
+      "module": "features.text_editor.documents.desktop.session",
       "scope": "EditorSession.privatize.scrub",
       "operation": "raw-method:unlink",
       "reason": "Remove owned ordinary editor recovery checkpoints during privacy transition or successful recovery handoff."
     },
     {
-      "module": "features.text_editor.desktop.syntax_settings",
+      "module": "features.text_editor.editing.desktop.syntax_settings",
       "scope": "SyntaxSettings.reset_preferences",
       "operation": "raw-method:unlink",
       "reason": "Reset user syntax preferences, not document content."
@@ -743,31 +743,31 @@
       "reason": "Validated ordinary recovery identity cleanup after document deletion; private resources have no recovery repository."
     },
     {
-      "module": "features.images.processing",
+      "module": "features.images.processing.image_files",
       "scope": "ImageFile.compress",
       "operation": "raw-call:os.replace",
       "reason": "Existing standalone image compression tool owns exclusive sibling staging, encoded-image verification and publication/cleanup. It is separate from provider-backed image viewing; no source document path is opened by the viewer."
     },
     {
-      "module": "features.images.processing",
+      "module": "features.images.processing.image_files",
       "scope": "ImageFile.compress.allocate_output",
       "operation": "raw-method:unlink",
       "reason": "Standalone image compression registers cleanup only after exclusively creating its sibling staging file. The callback removes only the owned candidate and is disarmed on publication or handoff."
     },
     {
-      "module": "features.images.processing",
+      "module": "features.images.processing.image_files",
       "scope": "ImageFile.compress.allocate_output",
       "operation": "raw-method:open",
       "reason": "Existing standalone image compression tool owns exclusive sibling staging, encoded-image verification and publication/cleanup. It is separate from provider-backed image viewing; no source document path is opened by the viewer."
     },
     {
-      "module": "features.images.processing",
+      "module": "features.images.processing.image_files",
       "scope": "compress_image",
       "operation": "raw-call:os.replace",
       "reason": "Existing standalone image compression tool owns exclusive sibling staging, encoded-image verification and publication/cleanup. It is separate from provider-backed image viewing; no source document path is opened by the viewer."
     },
     {
-      "module": "features.images.processing",
+      "module": "features.images.processing.image_files",
       "scope": "compress_image",
       "operation": "raw-method:unlink",
       "reason": "Existing standalone image compression tool owns exclusive sibling staging, encoded-image verification and publication/cleanup. It is separate from provider-backed image viewing; no source document path is opened by the viewer."

@@ -591,7 +591,7 @@ class RemoteBrowserTests(QtTestCase):
                         dialog = warning if warning.called else info
                         self.assertTrue(dialog.called, name)
                         if name == 'broken.png':
-                            from features.images.desktop.viewer import ImageWindow
+                            from features.images.viewer.desktop.viewer import ImageWindow
                             self.assertIsInstance(opened, ImageWindow)
                             self.assertTrue(opened.document_read_only)
                             self.assertIs(opened.choice.provider, view.provider)

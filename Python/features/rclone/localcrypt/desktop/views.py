@@ -171,7 +171,7 @@ class CryptBrowserView(qt.QMainWindow):
             from features.books.desktop.preview import cover_thumbnail
             return cover_thumbnail(EPUBBook(path, source=self.provider), size)[0]
         if suffix in {'.png', '.jpg', '.jpeg', '.webp', '.gif', '.bmp'}:
-            from features.images.desktop.decoding import image_thumbnail
+            from features.images.viewer.desktop.decoding import image_thumbnail
             with self.provider.open(relative) as stream:
                 data = stream.read(16 * 1024 * 1024 + 1)
             check_cancelled(cancelled)
@@ -215,7 +215,7 @@ class CryptBrowserView(qt.QMainWindow):
                 check_cancelled(cancelled)
                 return [('Book Metadata', BrowserDetails(tuple(fields), cover, message))]
             if path.suffix.lower() in {'.png', '.jpg', '.jpeg', '.webp', '.gif', '.bmp'}:
-                from features.images.desktop.decoding import image_thumbnail
+                from features.images.viewer.desktop.decoding import image_thumbnail
                 with self.provider.open(path) as stream:
                     data = stream.read(16 * 1024 * 1024 + 1)
                 check_cancelled(cancelled)
@@ -226,7 +226,7 @@ class CryptBrowserView(qt.QMainWindow):
                 buffer.open(qt.QIODevice.OpenModeFlag.ReadOnly)
                 decoder = qt.QImageReader(buffer)
                 dimensions = decoder.size()
-                from features.images.orientation import image_orientation
+                from features.images.viewer.orientation import image_orientation
                 if image_orientation(data) >= 5:
                     dimensions.transpose()
                 fields = (('Width', dimensions.width()), ('Height', dimensions.height())) if dimensions.isValid() else ()
@@ -324,9 +324,9 @@ class CryptBrowserView(qt.QMainWindow):
             from features.video.desktop.player import open_video_choice
             from commonUtils.runtime.resources.selection import ResourceChoice
             return open_video_choice(ResourceChoice(self.provider, self.provider.relative(path), self.provider.acquire()), self)
-        from features.images.document import IMAGE_EXTENSIONS
+        from features.images.viewer.document import IMAGE_EXTENSIONS
         if suffix in IMAGE_EXTENSIONS:
-            from features.images.desktop.viewer import open_image_choice
+            from features.images.viewer.desktop.viewer import open_image_choice
             from commonUtils.runtime.resources.selection import ResourceChoice
             return open_image_choice(ResourceChoice(self.provider, self.provider.relative(path), self.provider.acquire()), self)
         if suffix == '.rmdoc':

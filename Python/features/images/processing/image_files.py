@@ -102,7 +102,7 @@ class ImageFile(files.File):
         except Exception as e:
             log(
                 Severity.ERROR,
-                "features.images.processing.ImageFile.__set_width_height",
+                "features.images.processing.image_files.ImageFile.__set_width_height",
                 f"Failed to read image dimensions for {self.path}: {e}",
             )
             raise
@@ -142,7 +142,7 @@ class ImageFile(files.File):
         except Exception as e:
             log(
                 Severity.ERROR,
-                "features.images.processing.ImageFile.__set_color_property",
+                "features.images.processing.image_files.ImageFile.__set_color_property",
                 f"Failed to determine if image is color for {self.path}: {e}",
             )
             raise
@@ -233,7 +233,7 @@ class ImageFile(files.File):
             except Exception as error:
                 log(
                     Severity.ERROR,
-                    "features.images.processing.ImageFile.compress",
+                    "features.images.processing.image_files.ImageFile.compress",
                     f"Failed to convert/compress image {self.path}: {error}",
                 )
                 return False
@@ -289,7 +289,7 @@ def compress_image(
             raise FileExistsError(f"Output already exists: {dest_path}")
         log(
             Severity.DEBUG,
-            "features.images.processing.compress_image",
+            "features.images.processing.image_files.compress_image",
             f"Compressing {img_file_cls.file_name}...",
         )
         result = img_file_cls.compress(
@@ -403,7 +403,7 @@ def batch_compress_image(
                 preserve_animated_and_multipage_originals=preserve_animated_and_multipage_originals,
             )
         except Exception as error:
-            log(Severity.ERROR, f"features.images.processing.{func_name}", str(error))
+            log(Severity.ERROR, f"features.images.processing.image_files.{func_name}", str(error))
             return False
 
     log(

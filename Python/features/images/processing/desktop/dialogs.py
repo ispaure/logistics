@@ -14,8 +14,8 @@ __status__ = "Production"
 from commonUtils import ui
 from commonUtils.ui import pyside
 
-from features.images import actions as image_actions
-from features.images import processing
+from features.images.processing import actions as image_actions
+from features.images.processing import image_files as processing
 from commonUtils.ui.tasks.tool_dialog import ToolDialog, coerce_initial_path
 
 

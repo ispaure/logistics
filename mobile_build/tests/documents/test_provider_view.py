@@ -19,7 +19,7 @@ from tempfile import TemporaryDirectory
 from unittest import TestCase
 from unittest.mock import Mock, patch
 
-from features.text_editor.resources import TextReader
+from features.text_editor.documents.text_sessions import TextReader
 from mobile.app.application import LogisticsMobile
 from mobile.documents.providers.view import ProviderDocumentView, ProviderView
 

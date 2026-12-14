@@ -19,7 +19,7 @@ from unittest.mock import AsyncMock, patch
 from commonUtils.testing.stages import TestStage
 from mobile.documents.private_text import DocumentStore
 from commonUtils.runtime.resources.local import LocalFiles
-from features.text_editor.resources import LocalTextCopies
+from features.text_editor.documents.text_sessions import LocalTextCopies
 import test_document_navigation as navigation
 from mobile_build.tests.support import notes as fixtures
 

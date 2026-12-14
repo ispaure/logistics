@@ -91,11 +91,11 @@ class ImageView(qt.QScrollArea):
         from ui_toolkit.qt.menus.commands import Command
         shown = lambda: not self.pixmap.isNull()
         return [
-            Command("zoom-in", "Zoom In", lambda: self.zoom_by(smooth_zoom.BUTTON), "View", qt_keys('features.images', 'zoom-in'),
+            Command("zoom-in", "Zoom In", lambda: self.zoom_by(smooth_zoom.BUTTON), "View", qt_keys('features.images.viewer', 'zoom-in'),
                     shown, group="zoom"),
-            Command("zoom-out", "Zoom Out", lambda: self.zoom_by(1 / smooth_zoom.BUTTON), "View", qt_keys('features.images', 'zoom-out'),
+            Command("zoom-out", "Zoom Out", lambda: self.zoom_by(1 / smooth_zoom.BUTTON), "View", qt_keys('features.images.viewer', 'zoom-out'),
                     shown, group="zoom"),
-            Command("fit-page", "Fit Image", self.fit, "View", qt_keys('features.images', 'fit-page'), shown, group="zoom"),
+            Command("fit-page", "Fit Image", self.fit, "View", qt_keys('features.images.viewer', 'fit-page'), shown, group="zoom"),
         ]
 
     # --- Zoom -------------------------------------------------------------------------------------------------------

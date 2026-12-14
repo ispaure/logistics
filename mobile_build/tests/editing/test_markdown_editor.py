@@ -340,7 +340,7 @@ class MarkdownEditorTests(unittest.TestCase):
         import threading
         from unittest.mock import patch
         from commonUtils.runtime.resources.local import LocalFiles
-        from features.text_editor.resources import LocalTextCopies
+        from features.text_editor.documents.text_sessions import LocalTextCopies
         from mobile.ui.markdown_preview import markdown_preview
         root = Path(self.temporary.name) / 'worker-preview'
         root.mkdir()
@@ -362,7 +362,7 @@ class MarkdownEditorTests(unittest.TestCase):
 
     def test_provider_markdown_uses_one_toolbar_and_no_clean_save(self):
         from commonUtils.runtime.resources.local import LocalFiles
-        from features.text_editor.resources import LocalTextCopies
+        from features.text_editor.documents.text_sessions import LocalTextCopies
         root = Path(self.temporary.name) / 'provider-compact'
         root.mkdir()
         (root / 'Note.md').write_text('# Note\n')
@@ -429,7 +429,7 @@ class MarkdownEditorTests(unittest.TestCase):
         from PIL import Image
         from unittest.mock import patch
         from commonUtils.runtime.resources.local import LocalFiles
-        from features.text_editor.resources import LocalTextCopies
+        from features.text_editor.documents.text_sessions import LocalTextCopies
         self.app.show_cloud()
         local = Path(self.temporary.name) / 'images'
         local.mkdir()
@@ -453,7 +453,7 @@ class MarkdownEditorTests(unittest.TestCase):
     def test_provider_preview_edit_source_resume_and_explicit_editor_open(self):
         from asyncio import wait_for
         from commonUtils.runtime.resources.local import LocalFiles
-        from features.text_editor.resources import LocalTextCopies
+        from features.text_editor.documents.text_sessions import LocalTextCopies
         self.app.show_cloud()
         local = Path(self.temporary.name) / 'provider'
         local.mkdir()
@@ -494,7 +494,7 @@ class MarkdownEditorTests(unittest.TestCase):
 
     def test_memory_trim_preserves_active_markdown_surface_across_sleep(self):
         from commonUtils.runtime.resources.local import LocalFiles
-        from features.text_editor.resources import LocalTextCopies
+        from features.text_editor.documents.text_sessions import LocalTextCopies
         root = Path(self.temporary.name) / 'sleep'
         root.mkdir()
         (root / 'Read.md').write_text('# Keep reading\n')

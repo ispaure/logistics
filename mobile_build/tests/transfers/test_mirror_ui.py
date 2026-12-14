@@ -239,7 +239,7 @@ class MirrorUITests(unittest.TestCase):
 
     def test_pull_replaces_an_open_document_without_losing_its_unsaved_draft(self):
         from commonUtils.runtime.resources.local import LocalFiles
-        from features.text_editor.resources import LocalTextCopies
+        from features.text_editor.documents.text_sessions import LocalTextCopies
         class Client(MirrorClient):
             def restore(self, **kwargs): return []
             def crypt_remotes(self): return []

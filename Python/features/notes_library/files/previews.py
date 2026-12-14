@@ -63,7 +63,7 @@ class FilePreview:
     @classmethod
     def open(cls, provider, path, *, cancelled=lambda: False, bounded_images=True):
         """``bounded_images=False`` is mobile viewing: images have no size cap."""
-        from features.images.document import IMAGE_EXTENSIONS
+        from features.images.viewer.document import IMAGE_EXTENSIONS
         from features.video.formats import VIDEO_EXTENSIONS
         suffix = PurePosixPath(path).suffix.lower()
         result = None
@@ -84,7 +84,7 @@ class FilePreview:
                         result.document = PDFDocument(resource.read(cancelled=cancelled))
                     result.count = result.document.count
                 elif suffix in IMAGE_EXTENSIONS | {'.gif'}:
-                    from features.images.validation import MAX_IMAGE, VIEWER_READ_LIMIT, image_dimensions
+                    from features.images.viewer.validation import MAX_IMAGE, VIEWER_READ_LIMIT, image_dimensions
                     from commonUtils.formats.image_headers import image_header, gif_header
                     limit = MAX_IMAGE if bounded_images else VIEWER_READ_LIMIT
                     with DocumentResource(provider, path, max_bytes=limit) as resource:

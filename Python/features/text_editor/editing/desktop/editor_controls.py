@@ -25,7 +25,7 @@ class EditingCommands:
         self._build_editor_structure_commands()
         self._build_editor_preferences()
         self.escape = qt.QShortcut(self)
-        self.escape.setKeys(key_sequences(qt_keys('features.text_editor', 'escape')))
+        self.escape.setKeys(key_sequences(qt_keys('features.text_editor.editing', 'escape')))
         for key in ('font', 'zoom_in', 'zoom_out', 'wrap', 'numbers', 'whitespace', 'auto_indent', 'auto_pairs'):
             self.actions[key].setVisible(False)
             self.actions[key].setShortcut(qt.QKeySequence())

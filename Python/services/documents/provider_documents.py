@@ -53,9 +53,9 @@ class ProviderDocuments:
         read_provider = self.provider if read_provider is None else read_provider
         content = self.archive_content(read_provider, key, password=password, cancelled=cancelled)
         try:
-            from features.images.document import IMAGE_EXTENSIONS, ImageReader
+            from features.images.viewer.document import IMAGE_EXTENSIONS, ImageReader
             if Path(key).suffix.lower() in IMAGE_EXTENSIONS:
-                from features.images.validation import VIEWER_READ_LIMIT
+                from features.images.viewer.validation import VIEWER_READ_LIMIT
                 with content.open(key) as stream:
                     data = read_up_to(stream, VIEWER_READ_LIMIT, cancelled=cancelled)
                 reader = ImageReader(Path(key).name, data, content)
@@ -64,7 +64,7 @@ class ProviderDocuments:
                     data = read_up_to(stream, 1024 * 1024 + 1, cancelled=cancelled)
                 if len(data) > 1024 * 1024:
                     raise ValueError('Text editing is limited to 1 MiB.')
-                from features.text_editor.resources import TextReader
+                from features.text_editor.documents.text_sessions import TextReader
                 reader = TextReader(Path(key).name, data, key=key, revision=content.expected)
             else:
                 from services.documents.readers import PrivateReader

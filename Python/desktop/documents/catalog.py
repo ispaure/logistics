@@ -200,9 +200,9 @@ def open_resource(provider, path, parent=None, *, editor=''):
         if suffix in VIDEO_EXTENSIONS:
             from features.video.desktop.player import open_video_choice
             return open_video_choice(choice, parent)
-        from features.images.document import IMAGE_EXTENSIONS
+        from features.images.viewer.document import IMAGE_EXTENSIONS
         if suffix in IMAGE_EXTENSIONS:
-            from features.images.desktop.viewer import open_image_choice
+            from features.images.viewer.desktop.viewer import open_image_choice
             return open_image_choice(choice, parent)
         if editor != 'text' and _opens_standalone(provider, suffix):
             from features.notes_library.desktop.standalone_document import open_standalone_document

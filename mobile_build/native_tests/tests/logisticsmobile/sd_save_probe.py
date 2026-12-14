@@ -32,7 +32,7 @@ class SaveProbe(toga.App):
 
     def check(self):
         from services.documents.collection_drive import MobileLocalFiles
-        from features.text_editor.resources import LocalTextCopies
+        from features.text_editor.documents.text_sessions import LocalTextCopies
         cache = Path(self.paths.cache)
         report = dict(success=False, cases=[])
         root = None

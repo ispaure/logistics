@@ -424,7 +424,7 @@ class CredentialDocumentListTests(unittest.TestCase):
 
     def test_live_reader_replaces_restored_entry_and_explicit_close_updates_cache(self):
         from commonUtils.runtime.resources.local import LocalFiles
-        from features.text_editor.resources import LocalTextCopies
+        from features.text_editor.documents.text_sessions import LocalTextCopies
         self.client.unlock()
         folder = self.root / 'SyntheticEncryptedProvider'
         folder.mkdir()

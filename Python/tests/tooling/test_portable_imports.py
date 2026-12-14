@@ -111,12 +111,12 @@ with TemporaryDirectory() as root:
     def test_provider_adapters_import_without_presentation_and_read_private_text(self):
         result = self.probe([
             'services.documents.readers', 'services.documents.archive_access',
-            'services.documents.preparation', 'features.images.validation',
+            'services.documents.preparation', 'features.images.viewer.validation',
             'features.books.mobile.content', 'features.rclone.localcrypt.mobile.copies'], checks='''
 from services.documents.readers import PrivateReader
 from services.documents.archive_access import NativeArchiveAccess
 from services.documents.preparation import prepare_editor
-from features.images.validation import image_dimensions
+from features.images.viewer.validation import image_dimensions
 from features.books.mobile.content import chapter_html
 from features.rclone.localcrypt.mobile.copies import LocalCryptCopies
 reader = PrivateReader('hello.txt', b'hello')
@@ -159,7 +159,7 @@ if reader.page(0) != ('text', 'hello'):
     def test_probe_rejects_loaded_dependencies_that_bypass_import_hooks(self):
         for name, forbidden in (('PySide6.QtCore', ()), ('toga_dummy', ()),
                                 ('features.text_editor', ('features.text_editor',)),
-                                ('features.text_editor.resources', ('features.text_editor',))):
+                                ('features.text_editor.documents.text_sessions', ('features.text_editor',))):
             with self.subTest(module=name):
                 result = self.probe([], forbidden=forbidden, checks=(
                     'from types import ModuleType\n'

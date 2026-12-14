@@ -15,7 +15,7 @@ from commonUtils.formats.image_headers import image_header
 
 MAX_IMAGE = 8 * 1024 * 1024
 # Standalone image viewing on mobile has no byte or pixel cap. Decoders sample
-# to the platform's draw ceiling instead (see features.images.mobile.decoding).
+# to the platform's draw ceiling instead (see features.images.viewer.mobile.decoding).
 VIEWER_READ_LIMIT = maxsize
 
 

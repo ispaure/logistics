@@ -10,7 +10,7 @@ See the [desktop guide](../user/user.md) and [mobile guide](../user_mobile/user_
 ## Follow compression options
 
 The desktop folder action **Compress Images to WebP…** opens
-`Python/features/images/desktop/dialogs.py:ImageCompressDialog`. It captures options
+`Python/features/images/processing/desktop/dialogs.py:ImageCompressDialog`. It captures options
 for the folder workflow and keeps results visible when work completes. The
 focused fixture uses disposable images to check that resize and recursion
 choices reach the worker and produce the expected files:
@@ -33,5 +33,5 @@ Run `python3 dev.py test-owner images`. Under `Python/tests/images/`, use `test_
 
 ## Viewer and camera
 
-- `desktop/viewer.py` and `mobile/navigation.py` publish the replacement before retiring the current view. Private views release content on revocation. `validation.py` bounds comic, PDF and EPUB page images to 8 MiB, 8192 per axis and 16 megapixels; standalone mobile image viewing calls `image_dimensions(..., bounded=False)` and reads with `VIEWER_READ_LIMIT` (no cap), including `ImageReader`, `FilePreview.open(..., bounded_images=False)` for mobile Notes Library and rclone's `direct_kind(..., image_limit=None)`. `mobile/decoding.viewer_target` samples only Android's decoded bitmap below its 100 MB draw ceiling. Animated WebP is rejected. `orientation.py` and platform decoders share display orientation. Check `test_viewer_orientation.py` and mobile `test_image_documents.py`.
+- `viewer/desktop/viewer.py` and `viewer/mobile/navigation.py` publish the replacement before retiring the current view. Private views release content on revocation. `viewer/validation.py` bounds comic, PDF and EPUB page images to 8 MiB, 8192 per axis and 16 megapixels; standalone mobile image viewing calls `image_dimensions(..., bounded=False)` and reads with `VIEWER_READ_LIMIT` (no cap), including `ImageReader`, `FilePreview.open(..., bounded_images=False)` for mobile Notes Library and rclone's `direct_kind(..., image_limit=None)`. `viewer/mobile/decoding.viewer_target` samples only Android's decoded bitmap below its 100 MB draw ceiling. Animated WebP is rejected. `orientation.py` and platform decoders share display orientation. Check `test_viewer_orientation.py` and mobile `test_image_documents.py`.
 - iOS Home calls `mobile/burst_camera.py` and `mobile/ios/BurstCamera.m`. Update native source and permission packaging via `mobile_build/build_support/camera_build.py`. Requests run at 1–30 per second subject to backpressure. Encoded originals stay in `Documents/Local/Camera Pending` until Photos confirms. Failed saves stop capture and leave local files. Run `python3 dev.py test mobile --exact-file mobile_build/tests/native/test_burst_camera.py`. Capture, switching and achieved rate require an iPhone.

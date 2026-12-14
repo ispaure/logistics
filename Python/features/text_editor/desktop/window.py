@@ -16,11 +16,11 @@ from ui_toolkit.qt.prompts import show_error
 from commonUtils.ui.tasks.operation_progress import OperationProgress
 from commonUtils.ui.readers.reader_menus import RecentFiles
 from commonUtils.filesystem.storage import cache_directory
-from features.text_editor.desktop.file_operations import FileOperations
-from features.text_editor.desktop.editing import EditingCommands
-from features.text_editor.desktop.syntax_settings import SyntaxSettings
+from features.text_editor.documents.desktop.file_operations import FileOperations
+from features.text_editor.editing.desktop.editor_controls import EditingCommands
+from features.text_editor.editing.desktop.syntax_settings import SyntaxSettings
 from commonUtils.formats.code_language import language_label
-from features.text_editor.desktop.commands import CommandControls
+from features.text_editor.editing.desktop.commands import CommandControls
 from ui_toolkit.qt.menus.commands import CommandMenus, adopt_action, adopt_menu
 
 # Menu order; Search sits before View as it always has.
@@ -46,7 +46,7 @@ class EditorWindow(CommandControls, SyntaxSettings, EditingCommands, FileOperati
         self.document_stack = qt.QStackedWidget(self)
         self.document_stack.currentChanged.connect(self._active_changed)
         self._opening_path = None
-        from features.text_editor.desktop.service import EditorService
+        from features.text_editor.documents.desktop.service import EditorService
         self.service = service or EditorService(qt.QApplication.instance(),
             history_path=history_path, preferences_path=preferences_path)
         self.service.register(self)
@@ -103,7 +103,7 @@ class EditorWindow(CommandControls, SyntaxSettings, EditingCommands, FileOperati
         top.addWidget(self.save_button)
         layout.insertLayout(0, top)
         if create_blank:
-            from features.text_editor.desktop.document import Document
+            from features.text_editor.documents.desktop.document import Document
             self._add_document(Document())
 
     @property
@@ -130,7 +130,7 @@ class EditorWindow(CommandControls, SyntaxSettings, EditingCommands, FileOperati
 
         action = qt.QAction(label, self)
         action.setCheckable(checkable)
-        action.setShortcuts(key_sequences(qt_keys('features.text_editor', key)))
+        action.setShortcuts(key_sequences(qt_keys('features.text_editor.editing', key)))
         action.setShortcutContext(qt.Qt.ShortcutContext.WidgetWithChildrenShortcut)
         self.addAction(action)
         action.triggered.connect(lambda checked=False: callback())

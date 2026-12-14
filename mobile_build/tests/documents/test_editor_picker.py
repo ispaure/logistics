@@ -700,7 +700,7 @@ class EditorPickerTests(unittest.TestCase):
         self.app.loop.run_until_complete(exercise())
 
     def test_save_as_cancel_restores_managed_origin_even_with_old_provider_active(self):
-        from features.text_editor.resources import LocalTextCopies
+        from features.text_editor.documents.text_sessions import LocalTextCopies
         app = self.app
         saved = self.root / 'earlier.txt'
         saved.write_text('Earlier saved file')

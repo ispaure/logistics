@@ -913,7 +913,7 @@ class NotesLibraryDesktopTests(QtTestCase):
     def test_attachment_image_decodes_on_worker_then_publishes_oriented_pixels(self):
         from threading import get_ident
         from PIL import Image
-        from features.images.desktop import decoding
+        from features.images.viewer.desktop import decoding
 
         with self.temporary_directory() as directory:
             root = Path(directory)

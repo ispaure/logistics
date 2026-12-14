@@ -183,7 +183,7 @@ class SpeechPrivacyIntegrationTests(unittest.TestCase):
         import json
         from unittest.mock import patch
         from commonUtils.runtime.resources.local import LocalFiles
-        from features.text_editor.resources import LocalTextCopies
+        from features.text_editor.documents.text_sessions import LocalTextCopies
         from mobile_build.tests.editing.test_markdown_speech import Engine as SpeechEngine
         from services.documents.mobile_reading import DocumentReadCapabilities
         class Copies(LocalTextCopies):

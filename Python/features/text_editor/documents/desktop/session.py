@@ -246,7 +246,7 @@ class EditorSession(qt.QObject):
             with document_creation_scope(window):
                 restore_documents(result)
         def restore_documents(result):
-            from features.text_editor.desktop.document import Document
+            from features.text_editor.documents.desktop.document import Document
             from features.text_editor.desktop.window import EditorWindow
             from commonUtils.ui.document_host import show_document
             payload, records = result

@@ -739,7 +739,7 @@ class ShowInFolderTests(TestCase):
 
     def test_provider_text_reveals_original_and_unbacked_document_has_no_action(self):
         from commonUtils.runtime.resources.local import LocalFiles
-        from features.text_editor.resources import LocalTextCopies
+        from features.text_editor.documents.text_sessions import LocalTextCopies
         from mobile.documents.sources import folder_action, show_in_folder
         app = self.app
         async def exercise():

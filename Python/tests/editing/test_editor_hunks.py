@@ -102,7 +102,7 @@ class HunkRestoreTests(QtTestCase):
 
     def test_click_red_boundary_reviews_deletion_instead_of_overlapping_modify(self):
         from PySide6.QtTest import QTest
-        from features.text_editor.desktop.document import Document
+        from features.text_editor.documents.desktop.document import Document
         from commonUtils.persistence.text import TextSnapshot
         from ui_toolkit.qt.code_editors.hunk_review import HunkReview
         document = Document(TextSnapshot(None, b'old\nremoved', 'old\nremoved'))
@@ -130,7 +130,7 @@ class HunkRestoreTests(QtTestCase):
         self.assertEqual(review.change.kind, 'delete')
 
     def test_review_restores_through_host_and_blocks_stale_ui(self):
-        from features.text_editor.desktop.document import Document
+        from features.text_editor.documents.desktop.document import Document
         from commonUtils.persistence.text import TextSnapshot
         from ui_toolkit.qt.code_editors.change_markers import compare
         from ui_toolkit.qt.code_editors.hunk_review import HunkReview
@@ -208,7 +208,7 @@ class HunkRestoreTests(QtTestCase):
 
     def test_destroying_document_cancels_queued_baseline_read(self):
         from concurrent.futures import Future
-        from features.text_editor.desktop.document import Document
+        from features.text_editor.documents.desktop.document import Document
         document = Document()
         markers = document.markers
         cancel = markers.cancel

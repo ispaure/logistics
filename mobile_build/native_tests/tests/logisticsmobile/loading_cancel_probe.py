@@ -40,7 +40,7 @@ class LoadingCancelProbe(LogisticsMobile):
         result = dict(success=False, samples=[])
         try:
             from commonUtils.runtime.resources.local import LocalFiles
-            from features.text_editor.resources import LocalTextCopies
+            from features.text_editor.documents.text_sessions import LocalTextCopies
             from .fixtures import capture_window
             path = self.private_root / 'Cancellation.txt'
             path.write_text('Synthetic cancellation fixture')

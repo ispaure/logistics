@@ -111,7 +111,7 @@ for saved_document in (False, True):
     assert 'All files' in discovery.cached_choices()
     assert 'All files' in app.folder_picker_choices
     from commonUtils.runtime.resources.local import LocalFiles
-    from features.text_editor.resources import LocalTextCopies
+    from features.text_editor.documents.text_sessions import LocalTextCopies
     print('PACKAGED_PHASE: markdown', flush=True)
     notes = root / 'provider-notes'
     notes.mkdir(exist_ok=True)

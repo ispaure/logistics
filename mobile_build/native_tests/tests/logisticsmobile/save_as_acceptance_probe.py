@@ -22,7 +22,7 @@ from unittest.mock import patch
 
 from commonUtils.runtime.resources.local import LocalFiles
 from commonUtils.runtime.resources.provider import ResourceCapabilities
-from features.text_editor.resources import LocalTextCopies
+from features.text_editor.documents.text_sessions import LocalTextCopies
 from tests.logisticsmobile.destination_probe import DestinationProbe
 from tests.logisticsmobile.fixtures import capture_window, make_books
 

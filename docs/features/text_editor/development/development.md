@@ -10,7 +10,7 @@ edit can prompt comparison or merge before another write.
 Open a temporary file on desktop, select `{"a":1}` between other lines and
 choose **Tools → Format JSON**. The surrounding lines stay as they were and
 one Undo restores the original text. In
-`Python/features/text_editor/desktop/editing.py:EditingCommands.structured_text`,
+`Python/features/text_editor/editing/desktop/editor_controls.py:EditingCommands.structured_text`,
 the same command path chooses the selection or whole document, calls the
 shared formatter or validator, and groups a successful formatting change
 into a single undo step. The extensions suite checks formatting, Undo and
@@ -25,11 +25,13 @@ python3 dev.py test desktop --exact-file Python/tests/editing/test_text_editor_e
 | Change | Owner under `Python/features/text_editor/` |
 | --- | --- |
 | Launcher, browser actions and settings | `declaration.py` |
-| Pane reuse and close | `desktop/service.py`, `desktop/window.py` |
-| Encoding, revisions and worker saves | `desktop/document.py`, `desktop/file_operations.py` |
-| Checkpoints and shortcuts | `desktop/session.py`, `desktop/commands.py` |
+| Pane reuse and close | `documents/desktop/service.py`, `desktop/window.py` |
+| Encoding, revisions and worker saves | `documents/desktop/document.py`, `documents/desktop/file_operations.py` |
+| Checkpoints and shortcuts | `documents/desktop/session.py`, `editing/desktop/commands.py`, `editing/keymaps.ini` |
+| Provider-backed text sessions | `documents/text_sessions.py` |
+| Syntax choices | `editing/desktop/syntax_settings.py` |
 | Menus | `desktop/window.py:action` keeps each keyed `QAction` (and its configurable shortcut) and adopts it into the shared `CommandMenus`; pass a menu name, or `"View/Code Folding"` for a submenu |
-| Mobile managed widgets | `mobile/editor_view.py` |
+| Mobile managed widgets | `editing/mobile/editor_view.py` |
 | Editor defaults and preferences | `config/config.ini` (packaged defaults; personal overrides keep `configuration/features/text_editor/config.ini`) and `config/settings.py:Preferences` (reading, saving and the one-time move of older preferences) |
 
 Explicit Open in Text Editor preserves ordinary specialized-reader activation. Disable withdraws entry points while open panes remain. [Notes Library provider documents](../../notes_library/development/development.md#notes-document-ownership)
@@ -44,4 +46,4 @@ Desktop opens up to 16 MiB with reduced presentation above 1 MiB. JSON/XML opera
 
 ## Mobile editor
 
-`mobile/editor_view.py:TextEditorView` owns managed documents. The host owns picker choices, workspace lifetime and provider sessions. For shared mobile editing, see [Mobile Markdown editing and layout](mobile-markdown-rework.md).
+`editing/mobile/editor_view.py:TextEditorView` owns managed documents. The host owns picker choices, workspace lifetime and provider sessions. For shared mobile editing, see [Mobile Markdown editing and layout](mobile-markdown-rework.md).

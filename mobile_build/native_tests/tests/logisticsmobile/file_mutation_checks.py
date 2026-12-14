@@ -18,7 +18,7 @@ from uuid import uuid4
 
 from commonUtils.runtime.resources.local import LocalFiles
 from commonUtils.testing.waiting import wait_until
-from features.text_editor.resources import LocalTextCopies
+from features.text_editor.documents.text_sessions import LocalTextCopies
 from features.rclone.localcrypt.mobile.resources import encrypted_copies
 from mobile.files.operations import FileOperationRequest
 

@@ -12,11 +12,11 @@ __status__ = "Production"
 import toga
 from toga.style import Pack
 from toga.style.pack import NONE
-from features.images.validation import image_dimensions
+from features.images.viewer.validation import image_dimensions
 
 
 def page_view(data, *, canvas, on_page, on_toggle, width=None):
-    from features.images.mobile.decoding import decode_page
+    from features.images.viewer.mobile.decoding import decode_page
     from toga.platform import get_factory
     size = image_dimensions(data)
     image = decode_page(data, size, size, get_factory().Image.__module__)

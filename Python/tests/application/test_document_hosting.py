@@ -29,7 +29,7 @@ class DocumentHostingTests(MainWindowFixture, QtTestCase):
         from tempfile import TemporaryDirectory
         from PySide6.QtTest import QTest
         from features.text_editor import register
-        from features.text_editor.desktop.service import EditorService
+        from features.text_editor.documents.desktop.service import EditorService
         launcher = RegisteredContribution('text_editor', 'Text Editor', register().document_launchers[0])
         with TemporaryDirectory() as temporary, patch.object(main_window.registry,
                 'get_document_launchers', return_value=[launcher]), patch(

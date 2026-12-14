@@ -94,7 +94,7 @@ class ToolbarProbe(LogisticsMobile):
         try:
             from commonUtils.runtime.resources.documents import LocalDocuments
             from commonUtils.runtime.resources.local import LocalFiles
-            from features.text_editor.resources import LocalTextCopies
+            from features.text_editor.documents.text_sessions import LocalTextCopies
             from services.documents.collection_drive import collection_path
             from tests.logisticsmobile.fixtures import make_books, png_page
             from types import SimpleNamespace

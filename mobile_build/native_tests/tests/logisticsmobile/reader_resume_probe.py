@@ -21,7 +21,7 @@ from uuid import uuid4
 from commonUtils.runtime.resources.documents import LocalDocuments
 from commonUtils.runtime.resources.local import LocalFiles
 from features.pdf.mobile.copies import PDFCopies
-from features.text_editor.resources import LocalTextCopies
+from features.text_editor.documents.text_sessions import LocalTextCopies
 from services.session_auth import ResumePassword
 from mobile.app.application import LogisticsMobile
 from .fixtures import make_books, capture_window, png_page

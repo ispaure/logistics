@@ -19,7 +19,7 @@ from pathlib import Path
 from typing import Callable, List, Union
 from commonUtils.filesystem import files, directories
 from commonUtils.runtime.diagnostics import Severity, log
-from features.images import processing as imageUtils
+from features.images.processing import image_files as imageUtils
 import os
 from commonUtils.filesystem.storage import temporary_directory, temporary_workspace
 from PIL import Image

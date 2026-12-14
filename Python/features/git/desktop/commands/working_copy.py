@@ -59,7 +59,7 @@ class WorkingCopyCommands(qt.QObject):
         if not registry.is_feature_enabled('text_editor'):
             view._message('Enable the Text Editor feature in Settings to edit files outside registered IDE projects.', error=True)
             return
-        from features.text_editor.desktop.service import editor_service
+        from features.text_editor.documents.desktop.service import editor_service
         service = editor_service()
         if self._editor_service is None:
             self._editor_service = service

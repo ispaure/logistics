@@ -93,7 +93,7 @@ Document and in the rail's document tree.
 | EPUB Reader | `features/books/desktop/reader.py:BookWindow`, `ui_toolkit/qt/documents/opening/readers.py:choose_reader_document` | books | New / Open Document; File Browser open |
 | Comic Reader | `features/comics/desktop/reader.py:ComicReaderWindow` | comics | New / Open Document; File Browser open |
 | PDF Reader | `features/pdf/desktop/reader.py:PDFWindow` | pdf | New / Open Document; File Browser open |
-| Image Viewer | `features/images/desktop/viewer.py:ImageWindow` | images | New / Open Document; File Browser open |
+| Image Viewer | `features/images/viewer/desktop/viewer.py:ImageWindow` | images | New / Open Document; File Browser open |
 | Video Player | `features/video/desktop/player.py:VideoWindow` | video | New / Open Document; File Browser open |
 | Notebook (.rmdoc) | `features/notebooks/desktop/workspace.py:NotebookWindow`, `ui_toolkit/qt/documents/opening/notebooks.py:choose_notebook_document` | notebooks | New / Open Document; File Browser open |
 | Canvas | `features/notes_library/desktop/standalone_document.py:StandaloneDocumentWindow` | notes_library | New / Open Document |
@@ -123,7 +123,7 @@ open lives in `ui_toolkit/qt/`.
 | Book metadata | `features/books/desktop/metadata_window.py:MetadataWindow` | books | EPUB reader and File Browser |
 | New archive | `features/archives/desktop/create.py:NewArchiveDialog` | archives | Archives → Create Archive… |
 | Calibre library | `features/calibre/desktop/manage_dialog.py:CalibreManageDialog` | calibre | Workspaces → Actions |
-| Image compression, EXIF comments | `features/images/desktop/dialogs.py:ImageCompressDialog` | images | File Browser selection → Compress images; Debug page (EXIF comments) |
+| Image compression, EXIF comments | `features/images/processing/desktop/dialogs.py:ImageCompressDialog` | images | File Browser selection → Compress images; Debug page (EXIF comments) |
 | LM profiles | `features/lm/desktop/profiles.py:ProfilesDialog` | lm | LM Chat page |
 | Notes Library settings | `features/notes_library/desktop/settings_dialog.py:LibrarySettingsDialog` | notes_library | Notes Library → File → Library Settings… |
 | Neural view | `features/notes_library/neural_view/desktop/page.py:NeuralViewPage` | notes_library | Notes Library → Files → Open Neural view (a page in the document tab) |
@@ -201,7 +201,7 @@ session, folder or feature id added at run time.
 | `file-loading:…` | `mobile/documents/sources.py:reopen_file` | mobile-host | Loading panel while a file opens, replaced by its reader |
 | `editor`, `preview` | `mobile/app/screen_switching.py:show_documents`, `mobile/documents/managed.py:show_preview` | mobile-host | A text or Markdown document; View document |
 | `actions` | `mobile/app/screen_switching.py:show_editor_actions` | mobile-host | Editor → Document actions |
-| `document-name` | `features/text_editor/mobile/editor_view.py:rename_document` | text_editor | Editor → Rename |
+| `document-name` | `features/text_editor/editing/mobile/editor_view.py:rename_document` | text_editor | Editor → Rename |
 | `text-destination` | `mobile/documents/pickers/editor_picker/picker.py:show_editor_browser`, `mobile/documents/pickers/editor_picker/saving.py:PickerSaving` | mobile-host | New document, Open, Save As and Move… |
 | `pair-document` | `mobile/documents/workspace_navigation.py:show_pair_picker` | mobile-host | Documents → Two documents |
 | `unavailable:…` | `mobile/app/document_sessions.py:show_unavailable_session` | mobile-host | A retained document whose source went away |
