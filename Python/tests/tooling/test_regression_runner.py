@@ -438,9 +438,40 @@ class Cases(unittest.TestCase):
                         self.assertIn(reason, first['evidence_error'])
                         self.assertFalse(report.data['coverage_complete'])
                         self.assertEqual([r for r in report.data['tests'] if r['file'] == 'test_first.py'],
-                                         [dict(row, file='test_first.py') for row in kept])
+                                         [dict(row, file='test_first.py', owner=root.resolve().name) for row in kept])
                         if expected == 2:
                             self.assertEqual(report.data['modules'][1]['outcome'], 'passed')
+
+    def test_rows_carry_their_owner_and_runs_summarize_time_by_owner(self):
+        with patch.object(sys, 'path', [str(RUNNER.parent), *sys.path]):
+            spec = importlib.util.spec_from_file_location('timing_owner_probe', RUNNER)
+            runner = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(runner)
+            from suite_roots import owner
+        repository = RUNNER.parents[2]
+        central, mobile = repository / 'Python/tests', repository / 'mobile_build/tests'
+        self.assertEqual(owner('Python/features/rclone/tests/desktop/smb/test_smb.py', central, repository), 'rclone')
+        self.assertEqual(owner('Python/features/books/tests/mobile/test_epub_dom.py', mobile, repository), 'books')
+        self.assertEqual(owner('tooling/test_dev_commands.py', central, repository), 'logistics/tooling')
+        self.assertEqual(owner('documents/test_audio_output.py', mobile, repository), 'mobile-host/documents')
+        self.assertEqual(owner('native_ui_smoke.py', central, repository), 'logistics')
+        with TemporaryDirectory() as temporary:
+            root = Path(temporary).resolve()
+            report = runner.TimingReport(root / 'result.json', root, 'test*.py', True)
+            for path, seconds in (('Python/features/git/tests/desktop/test_a.py', 2.0),
+                                  ('Python/features/git/tests/desktop/test_b.py', 5.0),
+                                  ('tools/test_c.py', 1.0)):
+                report.data['modules'].append(dict(path=path, stage='regression', duration_seconds=seconds,
+                                                   outcome='passed'))
+                report.data['tests'].append(dict(id='x.T.test', file=path, outcome='passed', duration_seconds=seconds))
+            report.save(complete=True, exit_code=0)
+            saved = json.loads((root / 'result.json').read_text())
+            self.assertEqual([row['owner'] for row in saved['tests']], ['git', 'git', root.name + '/tools'])
+            self.assertEqual([row['owner'] for row in saved['modules']], ['git', 'git', root.name + '/tools'])
+            summary = dict(report.owner_summary())
+            self.assertEqual(list(summary), ['git', root.name + '/tools'])
+            self.assertEqual((summary['git']['files'], summary['git']['seconds'], summary['git']['slowest']),
+                             (2, 7.0, 'Python/features/git/tests/desktop/test_b.py'))
 
     def test_abnormal_child_exit_fails_validation(self):
         with TemporaryDirectory() as temporary:

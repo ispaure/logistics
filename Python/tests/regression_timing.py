@@ -57,9 +57,41 @@ class TimingReport:
             'tests': [], 'modules': [],
         }
 
+    def owner(self, name):
+        """The feature or central owner of a reported file, cached per name."""
+        owners = self.__dict__.setdefault('_owners', {})
+        if name not in owners:
+            try:
+                from suite_roots import owner
+            except ImportError:  # Imported as a package module rather than from the runner.
+                from .suite_roots import owner
+            owners[name] = owner(name, Path(self.data['directory']))
+        return owners[name]
+
+    def annotate_owners(self):
+        """Give every file-bearing row the owner its location implies."""
+        for key, field in (('tests', 'file'), ('modules', 'path'), ('not_run', 'file')):
+            for row in self.data.get(key, []):
+                if row.get(field) and 'owner' not in row:
+                    row['owner'] = self.owner(row[field])
+
+    def owner_summary(self):
+        """Per owner: files, total seconds of whole-file processes, and the slowest file."""
+        owners = {}
+        for row in self.data['modules']:
+            entry = owners.setdefault(row.get('owner') or self.owner(row['path']),
+                                      dict(files=set(), seconds=0.0, slowest=None, slowest_seconds=-1.0))
+            entry['files'].add(row['path'])
+            entry['seconds'] += row['duration_seconds']
+            if row['duration_seconds'] > entry['slowest_seconds']:
+                entry.update(slowest=row['path'], slowest_seconds=row['duration_seconds'])
+        return sorted(((name, dict(entry, files=len(entry['files']))) for name, entry in owners.items()),
+                      key=lambda item: item[1]['seconds'], reverse=True)
+
     def save(self, *, complete=False, exit_code=None, compact=False):
         self.data.update(duration_seconds=perf_counter() - self.started,
                          complete=complete, exit_code=exit_code)
+        self.annotate_owners()
         if complete:
             self.data['finished_at'] = timestamp()
         self.path.parent.mkdir(parents=True, exist_ok=True)
@@ -114,6 +146,11 @@ class TimingReport:
                     if key == 'modules' and row.get('stage'):
                         label += f" [stage={row['stage']}]"
                     print(f"  {row['duration_seconds']:8.3f}s  {row['outcome']:18} {label}", flush=True)
+        if owners := self.owner_summary():
+            print('\nTime by owner (files, whole-file seconds, slowest file):', flush=True)
+            for name, entry in owners:
+                print(f"  {entry['seconds']:9.3f}s  {entry['files']:4} files  {name:32} "
+                      f"slowest {entry['slowest']} ({entry['slowest_seconds']:.3f}s)", flush=True)
         print(f'Timing report: {self.path}', flush=True)
 
 

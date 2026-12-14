@@ -82,3 +82,23 @@ def resolve_name(name, directory, repository=REPOSITORY):
                                   for root in suite_directories(directory, repository)):
             return path
     return None
+
+
+def owner(name, directory, repository=REPOSITORY):
+    """Who a reported test file belongs to, from where it lives.
+
+    A colocated file belongs to its feature (``rclone``). A file in a central
+    root belongs to the root's declared owner and its first folder
+    (``logistics/tooling``, ``mobile-host/documents``), or to the root owner
+    alone when it sits at the root.
+    """
+    parts = Path(name).parts
+    if len(parts) > 3 and parts[:2] == FEATURES.parts and parts[3] == FEATURE_TESTS:
+        return parts[2]
+    directory = Path(directory).resolve()
+    repository = Path(repository).resolve()
+    root = next((row['owner'] for row in declared_roots(repository)
+                 if isinstance(row, dict) and isinstance(row.get('directory'), str)
+                 and isinstance(row.get('owner'), str) and (repository / row['directory']).resolve() == directory),
+                directory.name)
+    return f'{root}/{parts[0]}' if len(parts) > 1 else root
