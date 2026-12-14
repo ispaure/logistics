@@ -105,7 +105,7 @@ class DesktopVideoPrivacyTests(QtTestCase):
         window.transport.resume.assert_not_called()
 
     def test_resume_authorization_comes_from_the_retained_provider(self):
-        from services.documents.video_authorization import resume_authorization
+        from features.video.resume_authorization import resume_authorization
         proof = object()
         owner = SimpleNamespace(document_protection=SimpleNamespace(resume_authorization=lambda: proof))
         self.assertIs(resume_authorization(SimpleNamespace(provider=owner)), proof)

@@ -28,7 +28,7 @@ def get_credential_package_directories() -> tuple[Path, ...]:
 
     Select one package root without creating the optional Dropbox location.
     """
-    from services.personal_paths import get_marc_dropbox_root
+    from features.rclone.personal_paths import get_marc_dropbox_root
     local = config.LogisticsConfig().path_logistics_remote_cred
     dropbox = get_marc_dropbox_root() / 'Software/GIT/logistics/Credentials/rclone'
     if dropbox.is_dir() and dropbox.resolve() != local.resolve():

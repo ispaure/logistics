@@ -17,7 +17,7 @@ from commonUtils.tests.qt_test_case import QtTestCase
 from commonUtils.ui import pyside as qt
 from services.documents.protection import document_protections
 from services.documents.ui.private_views import protect_private_view, prepare_credential_lock
-from services.documents.video_authorization import resume_authorization
+from features.video.resume_authorization import resume_authorization
 
 
 class Protection:
@@ -98,7 +98,7 @@ class DocumentProtectionTests(QtTestCase):
 
     def test_rejected_wrapped_credential_does_not_configure_temporary_password(self):
         from services.documents.protection import TemporaryResumeAuthorization
-        from services.documents.video_authorization import CombinedResumeAuthorization
+        from features.video.resume_authorization import CombinedResumeAuthorization
         temporary = TemporaryResumeAuthorization()
         credential = SimpleNamespace(password_gate=None, verify=lambda secret: secret == 'correct')
         proof = CombinedResumeAuthorization((temporary, credential))
@@ -122,7 +122,7 @@ class DocumentProtectionTests(QtTestCase):
 
     def test_wrapped_setup_exposes_an_unconfigured_gate_for_confirmation(self):
         from services.documents.protection import TemporaryResumeAuthorization
-        from services.documents.video_authorization import CombinedResumeAuthorization
+        from features.video.resume_authorization import CombinedResumeAuthorization
         established, pending = TemporaryResumeAuthorization(), TemporaryResumeAuthorization()
         established.verify('correct')
         proof = CombinedResumeAuthorization((established, pending))

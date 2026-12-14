@@ -3,7 +3,7 @@
   "backend_neutral_modules": [
     "services.protection",
     "services.documents.protection",
-    "services.documents.video_authorization",
+    "features.video.resume_authorization",
     "services.documents.ui.private_views",
     "services.appearance_palette"
   ],

@@ -42,8 +42,3 @@ copies with the same display name and distinct package identities. Run
 deduplication and lock state to follow the requested grouping. The stable
 physical key drives UI selection restoration. Run `test_folder_sources_ui.py`
 for the provider discovery and encrypted-name snapshot handoff.
-
-`documents.file_preview` owns preview admission and memory-only content.
-The library supplies contained provider paths and retains its document lifetime.
-`services.personal_paths.get_marc_dropbox_root()` owns the historical Windows
-B-drive and home-directory fallback used by rclone discovery.

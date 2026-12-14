@@ -9,7 +9,7 @@ __maintainer__ = "Marc-André Voyer"
 __email__ = "marcandre.voyer@gmail.com"
 __status__ = "Production"
 
-from .protection import TemporaryResumeAuthorization, document_protections
+from services.documents.protection import TemporaryResumeAuthorization, document_protections
 
 
 def resume_authorization(provider):

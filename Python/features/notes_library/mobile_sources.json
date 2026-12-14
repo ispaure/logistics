@@ -97,6 +97,7 @@
     "playlists.py",
     "preparation.py",
     "property_types.py",
-    "mobile/notes_return.py"
+    "mobile/notes_return.py",
+    "file_preview.py"
   ]
 }

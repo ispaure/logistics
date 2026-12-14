@@ -11,7 +11,7 @@ __status__ = "Production"
 
 from concurrent.futures import ThreadPoolExecutor
 from commonUtils.ui import pyside as qt
-from services.documents.video_authorization import resume_authorization
+from features.video.resume_authorization import resume_authorization
 
 
 class VideoResumeGuard(qt.QObject):

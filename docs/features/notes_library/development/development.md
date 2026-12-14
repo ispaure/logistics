@@ -14,6 +14,7 @@ to open and navigate a library.
 | Location | Owns |
 | --- | --- |
 | `notes.py`, `library_files.py`, `catalog.py`, `navigation.py`, `preparation.py` | Opening a library, file operations, the file and link catalog, navigation history and document preparation |
+| `file_preview.py` | File previews: admission and memory-only content for images, PDFs and video. The library supplies contained provider paths and keeps its document lifetime |
 | `notes_links.py`, `link_policy.py`, `connection_index.py` | Wiki links, backlinks and the connections index |
 | `graph.py`, `graph_view/` | The library graph and its page |
 | `canvas/` | `.canvas` and `.bettercanvas`: `json_canvas.py` (source model), `board_package.py` (the package), `runtime.py` (page requests), `surface.py` (page and previews), `sub_boards.py`, `embedded_notebooks.py` and the editor page in `assets/` |

@@ -547,7 +547,7 @@ class DocumentPresentation:
             self.defer_after_save(lambda: self.open_note(path, remember=remember, fragment=fragment,
                                                         index=index, resolve_link=resolve_link))
             return
-        from services.documents.file_preview import is_video_file
+        from features.notes_library.file_preview import is_video_file
         if not resolve_link and is_video_file(path):
             return self.open_video_file(path)
         self.viewer.speech.stop()

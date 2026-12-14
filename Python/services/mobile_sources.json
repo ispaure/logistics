@@ -22,7 +22,6 @@
     "documents/credential_state.py",
     "documents/dropped_files.py",
     "documents/entry_icons.py",
-    "documents/file_preview.py",
     "documents/history_controls.py",
     "documents/library_action_icons.py",
     "documents/limits.py",

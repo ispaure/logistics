@@ -317,7 +317,7 @@ class TabbedNotesLibrary(NotesLibraryWindow):
         except ValueError as error:
             self.viewer.status.setText(str(error))
             return
-        from services.documents.file_preview import is_video_file
+        from features.notes_library.file_preview import is_video_file
         if is_video_file(path):
             document = self.document_tabs.current
             return (document if document is not None else self).open_video_file(path)

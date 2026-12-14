@@ -159,7 +159,7 @@ class UnboundedImageViewingTests(unittest.TestCase):
         from features.images.mobile.decoding import ANDROID_DRAW_PIXELS, sample_size, viewer_target
         from features.images.validation import image_dimensions
         from features.rclone.remote_policy import LocalCopyRequired, direct_kind
-        from services.documents.file_preview import FilePreview
+        from features.notes_library.file_preview import FilePreview
         wide, heavy = self.large_images()
         for data in (wide, heavy):
             with self.assertRaises(ValueError):
