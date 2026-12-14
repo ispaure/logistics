@@ -584,8 +584,8 @@ class WindowOwnerTests(unittest.TestCase):
                         'This document is already open in another Logistics window.')
                 self.assertEqual((child.workspace.active, child.body, child.navigation_generation), before)
                 await child.show_text_destination(note.name, b'Sibling draft')
-                with patch('mobile.documents.pickers.editor_picker.prompt_confirm', new_callable=AsyncMock, return_value=True), patch(
-                        'mobile.documents.pickers.editor_picker.prompt_message', new_callable=AsyncMock) as notice:
+                with patch('mobile.documents.pickers.editor_picker.saving.prompt_confirm', new_callable=AsyncMock, return_value=True), patch(
+                        'mobile.documents.pickers.editor_picker.saving.prompt_message', new_callable=AsyncMock) as notice:
                     await child.save_text_destination()
                     notice.assert_awaited_once_with(child.main_window, 'Could not open document',
                         'This document is already open in another Logistics window.')

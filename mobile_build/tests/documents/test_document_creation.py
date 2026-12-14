@@ -283,7 +283,7 @@ class DocumentCreationTests(unittest.TestCase):
             elif len(calls) == 2:
                 app.cloud_client.generation = 1
             return await original(*args, **kwargs)
-        with patch('mobile.documents.pickers.editor_picker.asyncio.to_thread', side_effect=restoring), \
+        with patch('mobile.documents.pickers.editor_picker.folder_browsing.asyncio.to_thread', side_effect=restoring), \
                 patch.object(app.main_window, 'dialog', new=AsyncMock(return_value='txt')):
             app.loop.run_until_complete(app.choose_document_type())
             picker = app.editor_picker()

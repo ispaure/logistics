@@ -79,7 +79,7 @@ class EditorPickerTests(unittest.TestCase):
         self.assertEqual(picker.save_as_name.value, 'Destination check.rmdoc')
 
     def test_new_text_destination_drops_previous_operation_owners(self):
-        from mobile.documents.pickers.editor_picker import PickerOperation
+        from mobile.documents.pickers.editor_picker.operation import PickerOperation
         picker = self.app.editor_picker()
         previous = PickerOperation(data=b'private', source_document=object(),
             privacy_gate=object(), binary_owner=object(), destination_action=object())

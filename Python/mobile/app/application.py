@@ -1108,7 +1108,7 @@ class LogisticsMobile(ManagedDocumentWorkflows, ReaderLifecycle, ReaderWorkspace
         return await self.saved_files().delete_all_saved_files(widget, **kwargs)
 
     def editor_picker(self):
-        from ..documents.pickers.editor_picker import EditorPicker
+        from ..documents.pickers.editor_picker.picker import EditorPicker
         if not hasattr(self, '_editor_picker'):
             self._editor_picker = EditorPicker(self)
         return self._editor_picker

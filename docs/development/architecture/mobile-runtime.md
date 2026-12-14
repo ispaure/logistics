@@ -195,6 +195,18 @@ refusal, captured Delete identity, stale status and cancellation cleanup.
 
 `app.editor_picker()` lazily retains one `EditorPicker` per host. It owns the
 origin, provider selection, pending bytes, privacy gate and current operation.
+Its package `documents/pickers/editor_picker/` splits the work by step:
+
+| Module | Owns |
+| --- | --- |
+| `picker.py` | `EditorPicker`: state, entry points (`show_*`), the primary action and cancellation |
+| `operation.py` | `PickerOperation`, `PickerOrigin` and `PickerWork` (the captured operation and in-flight work) |
+| `storage_choices.py` | Which storage entries and start folders are offered; unlocking encrypted entries |
+| `folder_browsing.py` | Listing and moving between folders, New folder, the reMarkable tablet listing |
+| `creation.py` | New document naming, format and template steps; new Notes libraries |
+| `destination_actions.py` | Completing Move, Download, reMarkable and archive actions |
+| `saving.py` | Save As and New document publication and reopening |
+
 `document_destination_form` attaches named controls to that owner.
 Listing, resolution, writes and verification run on workers with captured
 values. Admission checks host, operation/epoch, navigation, credentials and

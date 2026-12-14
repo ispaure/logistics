@@ -93,7 +93,7 @@ class DestinationWorkflowTests(unittest.TestCase):
             self.picker.editor_storage_folders = {}
 
         with (patch.object(self.picker, 'destination_storage', side_effect=nothing),
-              patch('mobile.documents.pickers.editor_picker.prompt_message', new=AsyncMock()) as message):
+              patch('mobile.documents.pickers.editor_picker.picker.prompt_message', new=AsyncMock()) as message):
             picker = self.open_move(LocalFiles(self.root), 'plan.txt', '')
         message.assert_awaited_once()
         self.assertEqual(message.await_args.args[1], 'No location available')
