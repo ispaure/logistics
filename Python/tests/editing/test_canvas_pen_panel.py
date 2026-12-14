@@ -46,6 +46,13 @@ class PenPanelTests(QtTestCase):
     def pressed(self, group):
         return self.js(f"$('{group}').querySelector('[aria-pressed=true]')?.getAttribute('aria-label') || ''")
 
+    def test_toolbar_and_brush_options_do_not_select_text_but_card_editor_does(self):
+        self.assertEqual(self.js("getComputedStyle($('tools')).userSelect"), "none")
+        self.assertEqual(self.js("getComputedStyle($('inkPen')).userSelect"), "none")
+        self.assertEqual(self.js("getComputedStyle($('inkBrushes').firstElementChild).userSelect"), "none")
+        self.js("setDrawing(false); board.pick('t'); board.edit(); true")
+        self.assertEqual(self.js("getComputedStyle(inPlace.input.element).userSelect"), "text")
+
     def test_pen_options_are_buttons_with_notebook_nibs(self):
         # No dropdowns anywhere in the drawing options.
         self.assertEqual(self.js("document.querySelectorAll('#context select, .ink-panel select').length"), 0)

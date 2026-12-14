@@ -36,7 +36,8 @@ def editor_html(state, bridge, *, console_bridge=False, desktop=False, mobile=Fa
     if desktop and mobile:
         raise ValueError('Choose one notebook presentation.')
     from services.appearance_palette import css_variables
-    style = css_variables() + '\n' + asset('base.css')
+    from services.web_assets import editor_chrome_css, smooth_zoom_script
+    style = css_variables() + '\n' + editor_chrome_css() + '\n' + asset('base.css')
     chrome = asset('controls.html')
     presentation = ''
     if desktop:
@@ -68,7 +69,6 @@ const templateArtwork=__TEMPLATE_ARTWORK__;
     # neither budget changes native ink geometry or exported document quality.
     setup = setup.replace('__CANVAS_PIXEL_LIMIT__', str((8 if mobile else 16) * 1024 * 1024))
     setup = setup.replace('__TEMPLATE_ARTWORK__', _template_artwork_json())
-    from services.web_assets import smooth_zoom_script
     from services.documents.keymap import web_keys
     engine = setup + ICON_SCRIPT + '\n' + smooth_zoom_script() + '\n' + web_keys('features.notebooks') + '\n' + '\n'.join(asset(name) for name in (
         'drawing.js', 'queue.js', 'viewport.js', 'palm.js', 'input.js', 'zoom.js', 'keys.js', 'images.js', 'selection.js', 'links.js', 'touch_navigation.js', 'boot.js'))

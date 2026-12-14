@@ -17,3 +17,15 @@
 .ec-row>button:not(.ec-commit),.ec-row>details>summary{background:transparent;border-color:transparent}
 .ec-row>button:not(.ec-commit):hover:not(:disabled),.ec-row>details>summary:hover,.ec-row>details[open]>summary{background:var(--hover,#8882)}
 .ec-row>button[aria-pressed=true]{background:var(--notes_selection,var(--hover,#8882));color:var(--accent,inherit)}
+
+/* Long presses on editor chrome must not start WebKit's selection or callout. */
+:where(button, summary, [role=button], [role=toolbar], [role=menu], .ec-controls, .ec-dock, .ec-row, .ec-tray, .ec-float){
+    -webkit-user-select:none;
+    user-select:none;
+    -webkit-touch-callout:none;
+}
+:where(input, textarea, [contenteditable]:not([contenteditable=false])){
+    -webkit-user-select:text;
+    user-select:text;
+    -webkit-touch-callout:default;
+}
