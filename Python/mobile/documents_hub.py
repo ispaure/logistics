@@ -201,7 +201,7 @@ class DocumentsHub:
                 source_tab(button, selected, quiet=True)
 
     def stop_library_discovery(self):
-        from .notes_discovery import cancel
+        from .libraries.notes_discovery import cancel
 
         cancel(self.app)
         for name in ('_document_books_discovery', '_document_comics_discovery'):
@@ -326,7 +326,7 @@ class DocumentsHub:
 
     def populate_document_libraries(self):
         self._document_libraries_ready = True
-        from .notes_discovery import populate
+        from .libraries.notes_discovery import populate
         populate(self.app, self.document_notes_list, title='Notes', refresh=False,
                  title_style=library_heading_style(), row_font=FILENAME_FONT)
         self.populate_book_libraries()
@@ -362,7 +362,7 @@ class DocumentsHub:
 
     def populate_book_libraries(self):
         from commonUtils.runtime.operations import OperationCancelled
-        from .library_ui import discover_book_libraries
+        from .libraries.book_discovery import discover_book_libraries
 
         app, target = self.app, self.document_books_list
         old = getattr(self, '_document_books_discovery', None)

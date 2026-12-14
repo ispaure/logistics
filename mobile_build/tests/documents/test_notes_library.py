@@ -22,7 +22,7 @@ import shutil
 from unittest.mock import patch
 from mobile_build.tests.support import notes as fixtures
 from commonUtils.runtime.resources.local import LocalFiles
-from mobile.notes_actions import RemoteNotes, offer_notes
+from mobile.libraries.notes_actions import RemoteNotes, offer_notes
 from features.notes_library.notes import NotesLibrary
 import toga
 from toga.style import Pack

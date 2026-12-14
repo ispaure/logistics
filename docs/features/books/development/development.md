@@ -49,7 +49,7 @@ so another line can fit before the page break.
 
 ## Find the mobile Books and Comics panel
 
-**Documents → Libraries → Books** uses `mobile/library_ui.py:discover_book_libraries`
+**Documents → Libraries → Books** uses `mobile/libraries/book_discovery.py:discover_book_libraries`
 to check ordinary local roots and their first two levels for `metadata.db`.
 The scan runs off the UI thread and stops descending once a folder matches.
 Rows open the shared file browser in the Documents destination. `test_document_search.py`

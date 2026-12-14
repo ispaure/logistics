@@ -483,7 +483,7 @@ async def _exercise_library(app, fixtures, epub, comic, passed):
     large.unlink()
     protected_fixture = json.loads(Path(__file__).with_name('comic_fixture.json').read_text())
     from commonUtils.archives.zip_access import ArchivePasswordError
-    from mobile.imported_books import LibraryStore
+    from mobile.libraries.imported_books import LibraryStore
     for codec in ('aes', 'legacy'):
         protected_comic = fixtures / (codec + '-standalone.cbz')
         original = base64.b64decode(protected_fixture[codec])

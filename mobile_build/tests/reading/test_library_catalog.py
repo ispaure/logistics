@@ -18,7 +18,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
 
-from mobile.library_ui import discover_libraries
+from mobile.libraries.book_discovery import discover_libraries
 from mobile_build.tests.support.localcrypt import CryptClient
 
 

@@ -26,7 +26,7 @@ from commonUtils.runtime.resources.documents import LocalDocuments
 from features.books.locations import ChapterText, contents, link_destination, utf16_length
 from features.books.mobile.content import chapter_html
 from features.comics.mobile.navigation import ComicNavigation, adjacent_comic
-from mobile.imported_books import LibraryStore
+from mobile.libraries.imported_books import LibraryStore
 from tests.test_mobile_readers import png_page
 
 
@@ -145,7 +145,7 @@ class ReaderExpansionTests(unittest.TestCase):
                 store.save_metadata(record, reader, {'title': ['Stale']})
 
     def test_published_archive_recovers_after_record_write_failure(self):
-        import mobile.library_edits as edits
+        import mobile.libraries.imported_book_edits as edits
         with TemporaryDirectory() as directory:
             root = Path(directory)
             source = make_book(root / 'book.epub')

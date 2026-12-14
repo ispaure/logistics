@@ -188,7 +188,7 @@ def clear_saved_positions(root, *, mobile=False):
             if directory.is_symlink():
                 raise ValueError("Linked library metadata was preserved.")
             if directory.is_dir() and directory not in libraries:
-                from mobile.imported_books import LibraryStore
+                from mobile.libraries.imported_books import LibraryStore
 
                 libraries[directory] = LibraryStore(directory)
             for library in libraries.values():

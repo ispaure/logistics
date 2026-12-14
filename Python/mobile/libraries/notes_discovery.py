@@ -21,9 +21,9 @@ from commonUtils.runtime.operations import check_cancelled, OperationCancelled
 from commonUtils.ui.native.forms import FittedLabel, fit_text
 from commonUtils.ui.native.adaptive import allocated_width
 from services.folders.labels import encrypted_copy_label
-from .ui.appearance import accessible_name, action_button, list_button, surface
-from .ui.control_icons import button_icons
-from .files.browser import middle_filename
+from ..ui.appearance import accessible_name, action_button, list_button, surface
+from ..ui.control_icons import button_icons
+from ..files.browser import middle_filename
 
 
 def fit_discovery_status(label, frame):
@@ -144,7 +144,7 @@ async def _open_library(request, library, status):
 
 def _library_button(request, library, status, row_font):
     from services.documents.mobile_locations import COPIES, enabled
-    from .files.local_sources import device_files_label
+    from ..files.local_sources import device_files_label
 
     async def open_library(widget=None, **kwargs):
         await _open_library(request, library, status)
@@ -171,7 +171,7 @@ def _library_button(request, library, status, row_font):
     source = f'{source_label} / {path.parent}' if path.parent.parts else source_label
     accessible_name(button, f'{caption} · {source}' if root else source)
     if row_font is not None:
-        from .hub_controls import source_title
+        from ..hub_controls import source_title
         return source_title(button, kinds[-1:], text='Encrypted library') if encrypted else button
     return button_icons(button, kinds)
 
@@ -179,13 +179,13 @@ def _library_button(request, library, status, row_font):
 def _show_libraries(request, rows, status, row_font, libraries, had_errors):
     buttons = [_library_button(request, library, status, row_font) for library in libraries]
     if row_font is not None:
-        from .hub_controls import document_list
+        from ..hub_controls import document_list
         rows.add(document_list(buttons, 'No Notes libraries found.', outlined=True))
     elif buttons:
         rows.add(*buttons)
         surface(rows, radius=16)
     else:
-        from .hub_controls import empty_document_row
+        from ..hub_controls import empty_document_row
         rows.add(empty_document_row('No Notes libraries found.'))
     status.text = 'Some locations could not be checked.' if had_errors else ''
 
@@ -201,13 +201,13 @@ async def _run_discovery(request, rows, status, row_font, finish):
 
 
 def _fit_status_label(app, key, label):
-    from .ui.layout_participants import participants, LayoutFrame
+    from ..ui.layout_participants import participants, LayoutFrame
     label._layout_subscription = participants(app).register(key, label, fit_discovery_status)
     fit_discovery_status(label, LayoutFrame(app.main_window.size.width, app.adaptive.content_width))
 
 
 def populate(app, container, *, title='Notes Library', refresh=True, title_style=None, row_font=None):
-    from .hub_controls import library_discovery_heading
+    from ..hub_controls import library_discovery_heading
 
     container.clear()
     title_style = title_style or Pack(font_size=19, font_weight='bold', margin_top=16, margin_bottom=8)

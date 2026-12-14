@@ -25,7 +25,7 @@ from features.books.ui.content import chapter_html as desktop_html
 from features.books.mobile.content import chapter_html, chapter_text
 from features.books.mobile.navigation import chapter_labels
 from features.books.epub import BookError
-from mobile.imported_books import LibraryStore
+from mobile.libraries.imported_books import LibraryStore
 from services.documents.readers import PrivateReader
 from tests.test_mobile_readers import png_page
 

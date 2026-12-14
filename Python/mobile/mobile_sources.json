@@ -125,9 +125,9 @@
     "system/keep_awake.py",
     "ui/layout_events.py",
     "ui/layout_participants.py",
-    "imported_books.py",
-    "library_edits.py",
-    "library_ui.py",
+    "libraries/imported_books.py",
+    "libraries/imported_book_edits.py",
+    "libraries/book_discovery.py",
     "ui/loading_progress.py",
     "files/local_search.py",
     "files/device_name_cache.py",
@@ -146,8 +146,8 @@
     "native/ios_clipboard.py",
     "native/media_picker_ios.py",
     "navigation.py",
-    "notes_actions.py",
-    "notes_discovery.py",
+    "libraries/notes_actions.py",
+    "libraries/notes_discovery.py",
     "system/outbound_share.py",
     "page_animation.py",
     "ui/palette.py",
@@ -239,6 +239,7 @@
     "privacy/__init__.py",
     "system/__init__.py",
     "files/__init__.py",
-    "workspaces/__init__.py"
+    "workspaces/__init__.py",
+    "libraries/__init__.py"
   ]
 }

@@ -148,7 +148,7 @@ def mobile_presentation(app):
 
 def library_host(app):
     from features.books.mobile.library.catalog import LibraryHost
-    from .. import library_ui
+    from ..libraries import book_discovery as library_ui
     from ..files.file_manager import local_read_available
 
     async def open_folder(library, *, destination='files'):

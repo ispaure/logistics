@@ -168,7 +168,7 @@ and LocalCrypt rename tests for persisted identities.
 
 ## Imported metadata publication
 
-`Python/mobile/library_edits.py` replaces the managed UUID copy after revision and checksum validation. A bounded journal recovers matching before/after digests on open and stays available on conflict. Check cancellation before each file enters publication. Provider adapters own their transactions and credentials.
+`Python/mobile/libraries/imported_book_edits.py` replaces the managed UUID copy after revision and checksum validation. A bounded journal recovers matching before/after digests on open and stays available on conflict. Check cancellation before each file enters publication. Provider adapters own their transactions and credentials.
 
 ## Document action matrix
 

@@ -69,7 +69,7 @@ class HostLifecycle:
             self._retire(task, 'cancel')
 
     def stop_local_searches(self):
-        from .notes_discovery import cancel
+        from .libraries.notes_discovery import cancel
         cancel(self.host)
         for value in tuple(vars(self.host).values()):
             stop = getattr(type(value), 'stop_local_search', None)

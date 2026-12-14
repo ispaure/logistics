@@ -22,7 +22,7 @@ from unittest.mock import patch
 from uuid import uuid4
 from types import SimpleNamespace
 
-from mobile.imported_books import LibraryStore
+from mobile.libraries.imported_books import LibraryStore
 
 
 class LibraryInventoryTests(TestCase):
@@ -93,7 +93,7 @@ class LibraryInventoryTests(TestCase):
             await catalog.refresh_library_folders()
             self.assertEqual(discover.call_count, 4)
             await catalog.metadata_task
-        with patch('mobile.library_ui.discover_libraries', return_value=([], 0)) as discover:
+        with patch('mobile.libraries.book_discovery.discover_libraries', return_value=([], 0)) as discover:
             app.loop.run_until_complete(exercise(discover))
 
     def test_folder_rows_are_recycled_and_lock_retires_private_callbacks(self):

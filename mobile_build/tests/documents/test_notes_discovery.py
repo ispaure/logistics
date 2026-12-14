@@ -20,7 +20,7 @@ import toga
 from commonUtils.runtime.resources.local import LocalFiles
 from commonUtils.testing.settings import WAIT_TIMEOUT
 from commonUtils.testing.stages import TestStage
-from mobile.notes_discovery import populate
+from mobile.libraries.notes_discovery import populate
 from mobile_build.tests.support.app import create_app
 
 TEST_STAGE = TestStage.REGRESSION
