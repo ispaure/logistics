@@ -208,7 +208,7 @@ def _software_settings_note(parent):
     return note
 
 
-def get_contributions() -> Feature:
+def register() -> Feature:
     """Return UI contributions provided by rclone."""
 
     from . import initialize

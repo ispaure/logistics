@@ -23,7 +23,6 @@ from unittest.mock import patch
 from commonUtils.ui import pyside as qt
 from commonUtils.formats.registry import file_types
 from features.application import registry
-from features.contributions import FeatureContributions
 from desktop.pages.features import FeaturesPage
 
 
@@ -31,15 +30,9 @@ class FeaturesPageTests(QtTestCase):
     def setUp(self):
         self.app = qt.QApplication.instance() or qt.QApplication([])
         self.base = ModuleType('features.test_base')
-        self.base.FEATURE_NAME = 'test_base'
-        self.base.FEATURE_LABEL = 'Test Base'
         self.child = ModuleType('features.test_child')
-        self.child.FEATURE_NAME = 'test_child'
-        self.child.FEATURE_LABEL = 'Test Child'
         self.child.FEATURE_DEPENDENCIES = ('test_base',)
-        self.child.get_contributions = lambda: FeatureContributions()
         self.missing = ModuleType('features.test_missing')
-        self.missing.FEATURE_NAME = 'test_missing'
         self.missing.FEATURE_DEPENDENCIES = ('not_installed',)
         temporary = TemporaryDirectory(); self.addCleanup(temporary.cleanup)
         from commonUtils.configuration.layered import register_settings
@@ -143,9 +136,7 @@ class FeaturesPageTests(QtTestCase):
     def test_toggle_preserves_scrolling_and_keyboard_focus(self):
         features = []
         for index in range(30):
-            feature = ModuleType(f'features.scroll_{index}')
-            feature.FEATURE_NAME = f'scroll_{index}'
-            feature.FEATURE_LABEL = f'Scroll {index:02}'
+            feature = ModuleType(f'features.scroll_{index:02}')
             feature.FEATURE_DESCRIPTION = 'A short description of this feature.'
             features.append(feature)
         registry.load_features.return_value = features

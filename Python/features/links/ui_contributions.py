@@ -20,7 +20,7 @@ def _create_page(parent=None):
     return LinksPage(parent=parent)
 
 
-def get_contributions() -> Feature:
+def register() -> Feature:
     """Return UI contributions provided by Links."""
 
     return Feature(

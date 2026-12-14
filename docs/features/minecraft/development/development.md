@@ -15,6 +15,6 @@ server markers and executables without starting a real server:
 python3 dev.py test desktop --exact-file Python/tests/integrations/test_minecraft_platforms.py
 ```
 
-`detection.get_servers()` scans local Workspaces one to three levels deep for regular `server.properties`. Private LocalCrypt copies skip local discovery. Legacy `get_minecraft_server_lst()` looks at immediate children, skips `*Backups` and accepts missing markers. `get_contributions()` remains a compatibility entry point.
+`detection.get_servers()` scans local Workspaces one to three levels deep for regular `server.properties`. Private LocalCrypt copies skip local discovery. Legacy `get_minecraft_server_lst()` looks at immediate children, skips `*Backups` and accepts missing markers.
 
 Either Bedrock filename classifies a server. Windows and Linux have adapters for their own binary. Java uses the configured `[LaunchScript]` with the server folder as its working directory. See [launch and wiki settings](../user/user.md#configure-launching) and [mobile availability](../user_mobile/user_mobile.md).

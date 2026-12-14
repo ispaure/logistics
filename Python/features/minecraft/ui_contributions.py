@@ -36,7 +36,7 @@ def _create_widget(entry: FolderEntry, parent=None):
     return MinecraftFolderWidget(entry, parent=parent)
 
 
-def get_contributions() -> Feature:
+def register() -> Feature:
     """Return UI contributions provided by Minecraft."""
 
     return Feature(

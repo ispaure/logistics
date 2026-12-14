@@ -46,18 +46,10 @@ class ContributionCatalog:
         }
         for feature in features:
             definition = definition_of(feature)
-            if definition is not None:
-                contributions = definition if isinstance(definition, FeatureContributions) else FeatureContributions()
-            else:
-                get_contributions = getattr(feature, 'get_contributions', None)
-                if get_contributions is None:
-                    continue
-                if not callable(get_contributions):
-                    raise TypeError(f"Feature '{feature.__name__}' defines get_contributions, but it is not callable.")
-                contributions = get_contributions()
-                if not isinstance(contributions, FeatureContributions):
-                    raise TypeError(f"Feature '{feature.__name__}' get_contributions() must return "
-                                    f'FeatureContributions, got {type(contributions).__name__}.')
+            if definition is None:
+                # Placeholder modules (failed imports, test doubles) declare nothing.
+                continue
+            contributions = definition if isinstance(definition, FeatureContributions) else FeatureContributions()
             for category, expected in expected_types.items():
                 for item in getattr(contributions, category):
                     if not isinstance(item, expected):

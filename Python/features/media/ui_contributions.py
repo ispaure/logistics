@@ -21,7 +21,7 @@ def _open_rename_mka(data=None, parent=None):
     return dialog.exec()
 
 
-def get_contributions() -> Feature:
+def register() -> Feature:
     return Feature(
         id='media', label='Media Tools',
         debug_actions=[

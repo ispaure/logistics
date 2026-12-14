@@ -33,7 +33,7 @@ def _open_delete_pyc(context):
     return _open_tool(context, DeletePycDialog)
 
 
-def get_contributions():
+def register():
     return Feature(id='file_tools', label='File Tools', browser=BrowserExtension(actions=[
         SelectionAction('weird_characters', 'List Weird Characters…', Directory,
                         _open_weird_characters, order=90),

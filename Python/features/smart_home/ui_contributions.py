@@ -20,7 +20,7 @@ def _create_page(parent=None):
     return SmartHomePage(parent=parent)
 
 
-def get_contributions() -> Feature:
+def register() -> Feature:
     """Return UI contributions provided by Smart Home."""
 
     return Feature(

@@ -22,8 +22,8 @@ def get_feature_names(features_path=None) -> list[str]:
     Return the package names of features available in the features directory.
 
     A valid feature is a public direct package, excluding registry infrastructure.
-    Discovery does not import packages or require modern registration metadata:
-    legacy features and failed imports remain visible to the registry.
+    Discovery does not import packages, so packages that fail to import remain
+    visible to the registry with their load error.
     """
 
     features_path = Path(features_path) if features_path is not None else Path(__file__).parent
@@ -56,7 +56,6 @@ def load_named_features(names, package):
             feature = importlib.import_module(f'{package}.{name}')
         except Exception as error:
             feature = ModuleType(f'{package}.{name}')
-            feature.FEATURE_NAME = name
             feature.FEATURE_LOAD_ERROR = f'{type(error).__name__}: {error}'
         features.append(feature)
     return features

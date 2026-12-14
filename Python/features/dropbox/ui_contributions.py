@@ -80,7 +80,7 @@ def _open_conflicts(data=None, parent=None):
     return dialog.exec()
 
 
-def get_contributions() -> Feature:
+def register() -> Feature:
     return Feature(
         id='dropbox', label='Dropbox',
         local_folder_sources=[

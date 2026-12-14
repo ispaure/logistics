@@ -19,7 +19,7 @@ from features.contributions import DebugActionContribution, Feature, SettingsCon
 from features.system_tools import actions
 
 
-def get_contributions() -> Feature:
+def register() -> Feature:
     current_os = get_os()
 
     return Feature(

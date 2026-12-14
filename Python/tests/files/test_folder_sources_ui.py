@@ -1423,7 +1423,7 @@ class FolderSourceTests(QtTestCase):
         from types import SimpleNamespace
         from features.contributions import FolderFeatureContribution
         from features.rclone.localcrypt.backend import LocalCryptFolder
-        from features.rclone.ui_contributions import get_contributions
+        from features.rclone.ui_contributions import register as rclone_declaration
         from models.folder_entry import FolderEntry
         from features.calibre import ui_contributions as calibre
         from features.obsidian import ui_contributions as obsidian
@@ -1432,9 +1432,9 @@ class FolderSourceTests(QtTestCase):
         local_only = FolderFeatureContribution('Local only', local_detector, lambda entry: [])
         tools = [RegisteredContribution('local', 'Local', local_only)]
         for module in (calibre, obsidian, minecraft):
-            feature = module.get_contributions()
+            feature = module.register()
             tools.extend(RegisteredContribution(feature.id, feature.label, tool) for tool in feature.folder_features)
-        rclone_tool = get_contributions().folder_features[0]
+        rclone_tool = rclone_declaration().folder_features[0]
         tools.append(RegisteredContribution('rclone', 'rclone', rclone_tool))
         from features.rclone import session
         config, package = self.root / 'keys.session', self.root / 'keys.zip'

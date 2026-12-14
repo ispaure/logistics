@@ -59,7 +59,7 @@ def _get_actions(entry: FolderEntry) -> list[UIAction]:
     ]
 
 
-def get_contributions() -> Feature:
+def register() -> Feature:
     """Return UI contributions provided by Perforce."""
 
     return Feature(

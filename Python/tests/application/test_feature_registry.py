@@ -13,6 +13,7 @@ from commonUtils.testing.stages import TestStage
 
 TEST_STAGE = TestStage.SMOKE
 
+from dataclasses import fields
 from types import ModuleType, SimpleNamespace
 from unittest.mock import Mock, patch
 import unittest
@@ -21,13 +22,20 @@ from features.application import registry
 from features.contributions import Feature, BrowserExtensionContribution, FeatureContributions, WorkflowContribution
 
 
-def feature(name, dependencies=(), optional_dependencies=(), **hooks):
+def feature(name, dependencies=(), optional_dependencies=(), contributions=None, **hooks):
+    """Build a feature module; ``contributions`` makes it declare through register()."""
     module = ModuleType(f'features.{name}')
-    module.FEATURE_NAME = name
     module.FEATURE_DEPENDENCIES = dependencies
     module.FEATURE_OPTIONAL_DEPENDENCIES = optional_dependencies
     for key, value in hooks.items():
         setattr(module, key, value)
+    if contributions is not None:
+        def register():
+            declared = contributions()
+            return Feature(id=name, label=hooks.get('label', ''), requires=dependencies,
+                           optional_requires=optional_dependencies, initialize=hooks.get('initialize'),
+                           **{item.name: getattr(declared, item.name) for item in fields(FeatureContributions)})
+        module.register = register
     return module
 
 
@@ -56,7 +64,7 @@ class FeatureRegistryTests(unittest.TestCase):
         from features.contributions import SettingsContribution
         wrong = FeatureContributions(remote_folder_sources=[
             SettingsContribution('Downloads', 'downloads', lambda parent: None)])
-        provider = feature('bad', get_contributions=lambda: wrong)
+        provider = feature('bad', contributions=lambda: wrong)
         with patch.object(registry, 'get_enabled_features', return_value=[provider]):
             with self.assertRaisesRegex(TypeError, 'remote_folder_sources requires RemoteFolderSourceContribution'):
                 registry.get_feature_contributions()
@@ -74,7 +82,7 @@ class FeatureRegistryTests(unittest.TestCase):
         with patch.object(registry, '_log_unavailable_features'), patch.object(
                 registry, 'load_features', return_value=[consumer, unrelated, middle, base]):
             initialized = registry.initialize_features()
-        self.assertEqual([item.FEATURE_NAME for item in initialized], ['base', 'middle', 'consumer', 'unrelated'])
+        self.assertEqual([item.__name__.rsplit('.', 1)[-1] for item in initialized], ['base', 'middle', 'consumer', 'unrelated'])
         self.assertEqual(events, [(kind, name) for kind in ('register', 'initialize')
                                  for name in ('base', 'middle', 'consumer', 'unrelated')])
 
@@ -87,14 +95,16 @@ class FeatureRegistryTests(unittest.TestCase):
         self.assertEqual(registry._get_initialization_order([consumer]), [consumer])
 
     def test_missing_transitive_dependency_skips_consumer_contributions(self):
-        hook = Mock(return_value=FeatureContributions())
-        consumer = feature('consumer', ('middle',), get_contributions=hook)
+        handler = Mock()
+        consumer = feature('consumer', ('middle',), contributions=lambda: FeatureContributions(
+            workflows=[WorkflowContribution('consumer', handler)]))
         middle = feature('middle', ('missing',))
         available = feature('available')
         with patch.object(registry, 'load_features', return_value=[consumer, middle, available]):
             self.assertEqual(registry.get_available_features(), [available])
             self.assertEqual(registry.get_feature_contributions(), [])
-        hook.assert_not_called()
+            self.assertEqual(registry.get_workflows(), [])
+        handler.assert_not_called()
 
     def test_cycles_fail_before_registration_or_initialization(self):
         hook = Mock()
@@ -130,9 +140,9 @@ class FeatureRegistryTests(unittest.TestCase):
                     registry.get_feature_dependencies(feature('bad', dependencies))
 
     def test_workflow_resolution_rejects_duplicates_and_missing_ids(self):
-        one = feature('one', get_contributions=lambda: FeatureContributions(
+        one = feature('one', contributions=lambda: FeatureContributions(
             workflows=[WorkflowContribution('shared', lambda data, parent: None)]))
-        two = feature('two', get_contributions=lambda: FeatureContributions(
+        two = feature('two', contributions=lambda: FeatureContributions(
             workflows=[WorkflowContribution('shared', lambda data, parent: None)]))
         with patch.object(registry, 'load_features', return_value=[one, two]):
             with self.assertRaisesRegex(ValueError, 'Duplicate UI workflow ID'):
@@ -157,7 +167,8 @@ class FeatureRegistryTests(unittest.TestCase):
     def test_states_preserve_groups_transitive_disabling_and_load_errors(self):
         base = feature('base')
         middle = feature('middle', ('base',))
-        owner = feature('owner', ('middle',), FEATURE_LABEL='Reader', FEATURE_DESCRIPTION='Read files')
+        owner = feature('owner', ('middle',), contributions=FeatureContributions, label='Reader',
+                        FEATURE_DESCRIPTION='Read files')
         engine = feature('engine', ('middle',), FEATURE_GROUP='owner')
         consumer = feature('consumer', ('engine', 'owner'))
         optional = feature('optional', optional_dependencies=('missing',))
@@ -186,7 +197,7 @@ class FeatureRegistryTests(unittest.TestCase):
     def test_browser_extensions_preserve_feature_identity_and_are_lazy(self):
         install = Mock()
         extension = BrowserExtensionContribution(install)
-        comics = feature('comics', get_contributions=lambda: FeatureContributions(browser_extensions=[extension]))
+        comics = feature('comics', contributions=lambda: FeatureContributions(browser_extensions=[extension]))
         with patch.object(registry, 'load_features', return_value=[comics]):
             contributions = registry.get_browser_extensions()
         self.assertEqual(len(contributions), 1)
@@ -195,14 +206,11 @@ class FeatureRegistryTests(unittest.TestCase):
         self.assertIs(contributions[0].contribution, extension)
         install.assert_not_called()
 
-    def test_browser_extensions_keep_enabled_roster_when_contribution_hook_changes_preferences(self):
+    def test_browser_extensions_mix_installers_and_declared_bindings_lazily(self):
         from commonUtils.ui.features import BrowserExtension
         install = Mock()
         extension = BrowserExtensionContribution(install)
-        def contributions():
-            registry.preferences.disabled.add('modern')
-            return FeatureContributions(browser_extensions=[extension])
-        legacy = feature('legacy', get_contributions=contributions)
+        legacy = feature('legacy', contributions=lambda: FeatureContributions(browser_extensions=[extension]))
         definition = Feature(id='modern', label='Modern', browser=BrowserExtension())
         modern = feature('modern', register=Mock(return_value=definition))
         with patch.object(registry, 'load_features', return_value=[modern, legacy]), \
@@ -215,6 +223,7 @@ class FeatureRegistryTests(unittest.TestCase):
             host = SimpleNamespace(file_browser=object())
             self.assertEqual(extensions[1].contribution.install(host), 'controller')
             install_browser.assert_called_once_with(host.file_browser, host=host)
+            registry.preferences.disabled.add('modern')
             self.assertEqual([entry.feature_name for entry in registry.get_browser_extensions()], ['legacy'])
         modern.register.assert_called_once_with()
 
@@ -223,7 +232,7 @@ class FeatureRegistryTests(unittest.TestCase):
         events = []
         base = feature('toggle_base', initialize=lambda: events.append('base'))
         child = feature('toggle_child', ('toggle_base',), initialize=lambda: events.append('child'),
-                        get_contributions=lambda: FeatureContributions(workflows=[WorkflowContribution('toggle', Mock())]))
+                        contributions=lambda: FeatureContributions(workflows=[WorkflowContribution('toggle', Mock())]))
         with patch.object(registry, 'load_features', return_value=[child, base]), patch.object(registry, '_log_unavailable_features'):
             registry.initialize_features()
             with self.assertRaisesRegex(ValueError, 'Toggle Child'):

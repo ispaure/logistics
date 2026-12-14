@@ -16,7 +16,7 @@ from pathlib import Path
 from features.flight_sim import actions
 
 
-def get_contributions() -> Feature:
+def register() -> Feature:
     """Return UI contributions provided by Flight Simulator."""
 
     return Feature(

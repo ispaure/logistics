@@ -21,7 +21,7 @@ from unittest.mock import Mock
 
 from features.application import registry
 from features.feature_runtime import FeatureRegistry
-from features.contributions import BrowserExtensionContribution, Feature, FeatureContributions
+from features.contributions import BrowserExtensionContribution, Feature
 from features.preferences import load_disabled
 
 
@@ -54,7 +54,8 @@ class FeatureRuntimeTests(unittest.TestCase):
             install = Mock()
             installers.append(install)
             legacy = ModuleType(f'features.{name}_legacy')
-            legacy.get_contributions = Mock(return_value=FeatureContributions(
+            legacy.register = Mock(return_value=Feature(
+                id=f'{name}_legacy', label=f'{name.title()} Legacy',
                 browser_extensions=[BrowserExtensionContribution(install)]))
             modern = ModuleType(f'features.{name}_modern')
             modern.register = Mock(return_value=Feature(
@@ -72,12 +73,12 @@ class FeatureRuntimeTests(unittest.TestCase):
             self.assertEqual(loader.call_count, calls)
         for modern, legacy in rosters:
             modern.register.assert_called_once_with()
+            legacy.register.assert_called_once_with()
         for install in installers:
             install.assert_not_called()
 
     def test_enablement_and_preference_files_are_independent(self):
         module = ModuleType('features.isolated_runtime')
-        module.FEATURE_NAME = 'isolated_runtime'
         left = FeatureRegistry(feature_loader=lambda: [module])
         right = FeatureRegistry(feature_loader=lambda: [module])
         with TemporaryDirectory() as directory:

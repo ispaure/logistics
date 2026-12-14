@@ -66,7 +66,7 @@ def _open_manage_pms(data=None, parent=None):
     return dialog.exec()
 
 
-def get_contributions() -> Feature:
+def register() -> Feature:
     """Return UI contributions provided by Plex."""
 
     return Feature(

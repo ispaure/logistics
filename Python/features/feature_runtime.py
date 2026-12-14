@@ -140,7 +140,7 @@ class FeatureRegistry:
         return load_named_features(self.get_feature_names(), __package__)
 
     def get_feature_definition(self, feature):
-        """Return the cached register() declaration, or None for a legacy feature."""
+        """Return the cached register() declaration, or None for a module without one."""
         if isinstance(feature, str):
             feature = self._get_feature_map().get(feature)
             if feature is None:
@@ -161,7 +161,7 @@ class FeatureRegistry:
         """Return the stable feature name for a feature module."""
 
         definition = self.get_feature_definition(feature)
-        return definition.id if definition is not None else getattr(feature, 'FEATURE_NAME', feature.__name__.rsplit('.', 1)[-1])
+        return definition.id if definition is not None else feature.__name__.rsplit('.', 1)[-1]
 
     def _get_feature_label(self, feature: ModuleType) -> str:
         """Return the human-readable feature label used for grouping contributions."""
@@ -169,11 +169,6 @@ class FeatureRegistry:
         definition = self.get_feature_definition(feature)
         if definition is not None:
             return definition.label
-        explicit_label = getattr(feature, 'FEATURE_LABEL', None)
-
-        if explicit_label is not None:
-            return explicit_label
-
         return self._get_feature_name(feature).replace('_', ' ').title()
 
     def _get_dependency_names(self, feature: ModuleType, attribute_name: str) -> tuple[str, ...]:
@@ -207,7 +202,7 @@ class FeatureRegistry:
         return definition.optional_requires if definition is not None else self._get_dependency_names(feature, 'FEATURE_OPTIONAL_DEPENDENCIES')
 
     def _get_feature_map(self) -> dict[str, ModuleType]:
-        """Return loaded features indexed by stable FEATURE_NAME."""
+        """Return loaded features indexed by stable feature ID."""
 
         feature_map = {}
 

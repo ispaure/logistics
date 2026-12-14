@@ -44,7 +44,7 @@ def _open_manage(data=None, parent=None):
     return dialog.exec()
 
 
-def get_contributions() -> Feature:
+def register() -> Feature:
     """Return UI contributions provided by YouTube Downloader."""
 
     return Feature(

@@ -14,17 +14,7 @@ __status__ = "Production"
 FEATURE_DESCRIPTION = 'Launch configured local Perforce servers and open their console.'
 
 
-FEATURE_NAME = "perforce"
-FEATURE_LABEL = "Perforce Server"
-
-
-def get_contributions():
-    """Return UI contributions provided by this feature."""
-
-    from features.perforce.ui_contributions import get_contributions as _get_contributions
-    return _get_contributions()
-
-
 def register():
-    """Unified declaration; get_contributions remains a compatibility entry point."""
-    return get_contributions()
+    """Return this feature's unified declaration."""
+    from .ui_contributions import register as declaration
+    return declaration()

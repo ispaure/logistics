@@ -42,7 +42,7 @@ def _launch_image(parent):
     return launch(parent)
 
 
-def get_contributions() -> Feature:
+def register() -> Feature:
     return Feature(id='images', label='Image Tools',
         file_types=[FileType('features.images.file_type:ImageFile', extensions=('png', 'jpg', 'jpeg', 'webp'))],
         document_launchers=[DocumentLauncherContribution('images', 'Image Viewer', _launch_image, 'image', 46,

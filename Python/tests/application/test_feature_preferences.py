@@ -34,8 +34,8 @@ class FeaturePreferencesTests(unittest.TestCase):
             patcher = patch.object(owner, attribute, value)
             patcher.start()
             self.addCleanup(patcher.stop)
-        self.base = ModuleType('features.pref_base'); self.base.FEATURE_NAME = 'pref_base'
-        self.child = ModuleType('features.pref_child'); self.child.FEATURE_NAME = 'pref_child'
+        self.base = ModuleType('features.pref_base')
+        self.child = ModuleType('features.pref_child')
         self.child.FEATURE_DEPENDENCIES = ('pref_base',)
         self.base.initialize = Mock(); self.child.initialize = Mock()
         replacement = patch.object(registry, 'load_features', return_value=[self.base, self.child])

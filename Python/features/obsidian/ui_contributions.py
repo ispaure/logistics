@@ -53,7 +53,7 @@ def _open_vault_workflow(data=None, parent=None):
     return actions.open_vault(data)
 
 
-def get_contributions() -> Feature:
+def register() -> Feature:
     """Return UI contributions provided by Obsidian."""
 
     return Feature(

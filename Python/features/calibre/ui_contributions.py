@@ -36,7 +36,7 @@ def _create_widget(entry: FolderEntry, parent=None):
     return CalibreFolderWidget(entry, parent=parent)
 
 
-def get_contributions() -> Feature:
+def register() -> Feature:
     """Return UI contributions provided by Calibre."""
 
     return Feature(

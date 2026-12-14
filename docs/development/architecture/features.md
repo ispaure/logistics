@@ -15,6 +15,8 @@ Export lazy `register() -> Feature` from the package, using
 dependencies, deferred file types, browser bindings, pages and workflows.
 The registry registers owned types before any startup hook. It validates hooks
 and runs hard dependencies first. Initialization runs once per session.
+`register()` is the only declaration entry point: a package without one, such
+as a failed import, keeps its package name and contributes nothing.
 Legacy browser installers still work, with one binding style per feature.
 [Extension points](extension-points.md) · [Browser declarations](file-browser.md)
 
