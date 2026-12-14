@@ -6,7 +6,7 @@ and launch eligibility must remain separate from starting a server.
 
 ## Follow launch eligibility
 
-`Python/features/minecraft/server.py:MinecraftServer.__get_disk_app` checks
+`Python/features/minecraft/servers/server.py:MinecraftServer.__get_disk_app` checks
 the platform binary and permissions. On Linux, a readable but nonexecutable
 `bedrock_server` must not enable launch. The platform fixtures use disposable
 server markers and executables without starting a real server:

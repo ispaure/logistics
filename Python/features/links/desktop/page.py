@@ -14,7 +14,7 @@ __status__ = "Production"
 from commonUtils.ui.appearance.typography import point_size, setting_size
 from commonUtils.ui import pyside
 
-from features.links import actions, catalog
+from features.links.catalog import actions, definitions as catalog
 
 
 class LinksPage(pyside.QWidget):

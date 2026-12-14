@@ -20,7 +20,7 @@ import unittest
 from unittest.mock import patch
 
 from commonUtils.runtime.platform import OS
-from features.minecraft import server
+from features.minecraft.servers import server
 
 
 class BedrockPlatformTests(unittest.TestCase):

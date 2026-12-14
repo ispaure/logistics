@@ -5,7 +5,7 @@ from subprocess import TimeoutExpired
 
 from commonUtils.filesystem.directories import Directory
 from commonUtils.runtime.diagnostics import Severity, log
-from .export import build_export_plan, execute_export_plan
+from ..export.mirror import build_export_plan, execute_export_plan
 from .launching import launch_library
 
 __author__ = 'Marc-André Voyer'

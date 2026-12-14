@@ -21,7 +21,7 @@ from unittest.mock import patch
 
 from commonUtils.runtime.platform import OS
 from commonUtils.integrations.wrappers.cmdShellWrapper import CommandResult
-from features.youtube_downloader import downloader, detection
+from features.youtube_downloader.downloads import downloader, detection
 from features.youtube_downloader.config import download_settings as settings
 
 
@@ -148,7 +148,7 @@ class DownloaderTests(unittest.TestCase):
 
 
     def test_season_sync_filters_names_and_preserves_remote_context(self):
-        from features.youtube_downloader import sync
+        from features.youtube_downloader.downloads import sync
         folder = SimpleNamespace(path=self.root, name='Videos')
         (self.root / 'remoteConfig.ini').write_text('[Youtube-Download]\nconfig_sub_path=Download Config\n')
         for name in ('Season 1', 'Seasonal Extras', 'Old Season 2'):
@@ -162,7 +162,7 @@ class DownloaderTests(unittest.TestCase):
                                          config_path='/credentials.ini', operation='Push', review=False, wait_for_output=True)
 
     def test_config_sync_uses_normalized_relative_path(self):
-        from features.youtube_downloader import sync
+        from features.youtube_downloader.downloads import sync
         folder = SimpleNamespace(path=self.root, name='Videos')
         (self.root / 'remoteConfig.ini').write_text('[Youtube-Download]\nconfig_sub_path=Configs\\YouTube\n')
         with patch('features.rclone.transfers.workflow.sync_transfer') as transfer:
@@ -173,7 +173,7 @@ class DownloaderTests(unittest.TestCase):
 
     def test_season_batch_handles_transfer_outcomes(self):
         from features.rclone.transfers.launch import SyncOutcome, SyncState
-        from features.youtube_downloader import sync
+        from features.youtube_downloader.downloads import sync
 
         folder = SimpleNamespace(path=self.root, name='Videos')
         (self.root / 'remoteConfig.ini').write_text('[Youtube-Download]\nconfig_sub_path=Download Config\n')
@@ -205,7 +205,7 @@ class DownloaderTests(unittest.TestCase):
                 self.assertIs(transfer.call_args.kwargs['wait_for_output'], not review)
 
     def test_config_sync_captures_local_and_remote_paths_together(self):
-        from features.youtube_downloader import sync
+        from features.youtube_downloader.downloads import sync
 
         folder = SimpleNamespace(path=self.root, name='Videos')
         config = self.root / 'remoteConfig.ini'

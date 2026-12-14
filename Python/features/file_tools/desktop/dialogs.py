@@ -11,7 +11,7 @@ __status__ = "Production"
 
 from pathlib import Path
 from commonUtils.ui import pyside as qt
-from features.file_tools import filesystem
+from features.file_tools.maintenance import filesystem
 from commonUtils.ui.tasks.tool_dialog import ToolDialog, coerce_initial_path
 
 

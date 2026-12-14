@@ -14,7 +14,7 @@ __status__ = "Production"
 from commonUtils.filesystem.directories import Directory
 from services.folders.managed_folders import LocalFolder
 
-from features.minecraft.server import MinecraftServer
+from features.minecraft.servers.server import MinecraftServer
 
 
 MAX_SERVER_DEPTH = 3

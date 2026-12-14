@@ -19,7 +19,7 @@ import shlex
 from commonUtils.runtime.platform import OS, get_os
 from commonUtils.integrations.wrappers import cmdShellWrapper
 
-from features.perforce import detection
+from features.perforce.server import detection
 from services.folders.managed_folders import LocalFolder
 
 

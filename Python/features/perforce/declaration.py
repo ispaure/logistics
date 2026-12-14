@@ -12,7 +12,7 @@ __status__ = "Production"
 from commonUtils.runtime.platform import OS, get_os
 
 from feature_registry.contributions import Feature, FolderFeatureContribution, UIAction
-from features.perforce import actions, detection
+from features.perforce.server import actions, detection
 from services.folders.managed_folders import FolderEntry
 
 

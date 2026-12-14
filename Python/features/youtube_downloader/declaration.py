@@ -10,7 +10,7 @@ __email__ = "marcandre.voyer@gmail.com"
 __status__ = "Production"
 
 from feature_registry.contributions import Feature, FolderFeatureContribution, UIAction, WorkflowContribution
-from features.youtube_downloader import detection
+from features.youtube_downloader.downloads import detection
 from services.folders.managed_folders import FolderEntry
 
 

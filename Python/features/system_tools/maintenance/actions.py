@@ -22,7 +22,7 @@ from services.personal_preferences import preferences_path
 from commonUtils.runtime.diagnostics import Severity, log
 from commonUtils.runtime.platform import OS, get_os
 from commonUtils.integrations.wrappers import cmdShellWrapper, powerShellWrapper
-from .config.settings import ntfs_drive
+from ..config.settings import ntfs_drive
 
 
 # ----------------------------------------------------------------------------------------------------------------------

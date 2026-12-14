@@ -17,7 +17,7 @@ import base64
 from unittest.mock import patch, Mock
 from pathlib import Path
 from tempfile import TemporaryDirectory
-from features.system_tools import actions
+from features.system_tools.maintenance import actions
 from commonUtils.runtime.platform import OS
 
 

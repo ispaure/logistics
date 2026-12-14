@@ -17,4 +17,4 @@ opening a browser.
 python3 dev.py test desktop --exact-file Python/tests/application/test_ini_settings.py
 ```
 
-`declaration.py` registers settings and the desktop page. Add shortcuts to `catalog.py` and config defaults together. `actions.py` substitutes `<goat-pc>` and `<yagi-mac>`, admits HTTP(S) URLs with a hostname, rejecting whitespace and unresolved placeholders, and hands off to the browser. Mock dispatch and check inline errors for missing/invalid URLs and failed launch. [Desktop usage](../user/user.md)
+`declaration.py` registers settings and the desktop page. Add shortcuts to `catalog/definitions.py` and config defaults together. `catalog/actions.py` substitutes `<goat-pc>` and `<yagi-mac>`, admits HTTP(S) URLs with a hostname, rejecting whitespace and unresolved placeholders, and hands off to the browser. Mock dispatch and check inline errors for missing/invalid URLs and failed launch. [Desktop usage](../user/user.md)

@@ -17,7 +17,7 @@ from feature_registry.contributions import (
     UIAction,
     WorkflowContribution,
 )
-from features.dropbox import detection
+from features.dropbox.accounts import detection
 from services.folders.managed_folders import FolderEntry
 
 

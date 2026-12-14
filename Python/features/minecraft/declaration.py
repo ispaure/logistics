@@ -10,7 +10,7 @@ __email__ = "marcandre.voyer@gmail.com"
 __status__ = "Production"
 
 from feature_registry.contributions import Feature, FolderFeatureContribution
-from features.minecraft import detection
+from features.minecraft.servers import detection
 from services.folders.managed_folders import FolderEntry
 
 

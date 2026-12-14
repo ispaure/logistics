@@ -11,7 +11,7 @@ __status__ = "Production"
 
 from feature_registry.contributions import DebugActionContribution, Feature, SettingsContribution
 from pathlib import Path
-from features.flight_sim import actions
+from features.flight_sim.xplane import preferences as actions
 
 
 def declare() -> Feature:

@@ -7,7 +7,7 @@ engine to apply the reviewed batch.
 ## Follow a chapter rename
 
 **Debug → Rename MKA from CSV…** reaches
-`Python/features/media/mka.py:_build_rename_plan` before the dialog permits
+`Python/features/media/mka/chapter_renaming.py:_build_rename_plan` before the dialog permits
 application. Use the synthetic chapter fixtures to verify successful byte
 preservation and restoration of original names after a failed batch:
 

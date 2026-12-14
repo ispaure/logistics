@@ -21,7 +21,7 @@ from commonUtils.ui import pyside as qt
 from features.smart_home.desktop.page import SmartHomePage
 from features.dropbox.desktop.dialogs import DropboxConflictsDialog
 from features.media.desktop.dialogs import RenameMkaDialog
-from features.media import mka
+from features.media.mka import chapter_renaming as mka
 
 
 class IntegrationWorkerTests(QtTestCase):

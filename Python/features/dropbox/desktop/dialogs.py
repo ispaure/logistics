@@ -10,7 +10,7 @@ __email__ = "marcandre.voyer@gmail.com"
 __status__ = "Production"
 
 from commonUtils.ui import pyside as qt
-from features.dropbox import conflicts
+from features.dropbox.conflicts import conflicting_copies as conflicts
 from commonUtils.ui.tasks.tool_dialog import ToolDialog, coerce_initial_path
 
 

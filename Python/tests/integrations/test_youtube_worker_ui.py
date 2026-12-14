@@ -19,7 +19,7 @@ from unittest.mock import patch
 
 from commonUtils.tests.qt_test_case import QtTestCase
 from commonUtils.ui import pyside as qt
-from features.youtube_downloader import downloader
+from features.youtube_downloader.downloads import downloader
 from features.youtube_downloader.desktop.dialog import YouTubeDownloaderDialog
 from services.folders.managed_folders import FolderEntry
 from services.folders.managed_folders import LocalFolder

@@ -17,7 +17,7 @@ from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import patch
 from commonUtils.runtime.streams import file_sha256
-from features.dropbox.conflicts import review_conflicts, delete_reviewed_conflicts
+from features.dropbox.conflicts.conflicting_copies import review_conflicts, delete_reviewed_conflicts
 
 
 class ConflictTests(unittest.TestCase):
@@ -88,7 +88,7 @@ class ConflictTests(unittest.TestCase):
                                 path.write_bytes(b'changed after hash')
                         return digest
 
-                    with patch('features.dropbox.conflicts.file_sha256', side_effect=hash_then_change):
+                    with patch('features.dropbox.conflicts.conflicting_copies.file_sha256', side_effect=hash_then_change):
                         result = delete_reviewed_conflicts(review)
                     self.assertEqual(len(result.failed), 1)
                     self.assertEqual(len(result.completed), 0)
@@ -111,7 +111,7 @@ class ConflictTests(unittest.TestCase):
                 cancelled = True
                 return file_sha256(path)
 
-            with patch('features.dropbox.conflicts.file_sha256', side_effect=hash_and_cancel):
+            with patch('features.dropbox.conflicts.conflicting_copies.file_sha256', side_effect=hash_and_cancel):
                 result = delete_reviewed_conflicts((first, second), cancelled=lambda: cancelled)
             self.assertTrue(result.cancelled)
             self.assertEqual(result.completed, [first])

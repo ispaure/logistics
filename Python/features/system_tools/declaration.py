@@ -14,7 +14,7 @@ from pathlib import Path
 from commonUtils.runtime.platform import OS, get_os
 
 from feature_registry.contributions import DebugActionContribution, Feature, SettingsContribution
-from features.system_tools import actions
+from features.system_tools.maintenance import actions
 
 
 def declare() -> Feature:

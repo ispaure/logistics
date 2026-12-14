@@ -16,7 +16,7 @@ import shutil
 from tempfile import NamedTemporaryFile
 
 from commonUtils.filesystem.directories import Directory
-from . import metadata
+from . import opf_names as metadata
 from commonUtils.runtime.operations import check_cancelled
 from commonUtils.runtime.streams import file_sha256
 

@@ -16,8 +16,8 @@ __status__ = "Production"
 
 from pathlib import Path
 
-from features.calibre import detection
-from features.calibre.library import CalibreLibrary
+from features.calibre.library import detection
+from features.calibre.library.model import CalibreLibrary
 from services.folders.managed_folders import LocalFolder
 
 

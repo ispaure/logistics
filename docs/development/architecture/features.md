@@ -2,24 +2,39 @@
 
 ## Where new code belongs
 
-Use `Python/features/<id>/` for lightweight registration, named domain modules,
+Use `Python/features/<id>/` for lightweight registration, topic folders,
 `config/`, `desktop/` and optional `mobile/` with its own manifest. Keep the
 stable ID. Put audience guides in `docs/features/<owner>/`; package README and
 `user_docs/index.md` are compatibility links. [Documentation hierarchy](../documentation/documentation-hierarchy.md)
 
 ## Feature folder layout
 
-Every feature folder has the same shape, so where a file runs shows in its path:
+Every feature root looks the same and holds only these standard entries, so a
+coder knows what each root file is at a glance. Everything specific to the
+feature lives in a topic folder named for what it is:
 
-| Path | Holds |
+| Root entry | Holds |
 | --- | --- |
-| `__init__.py`, `declaration.py` | Registration (below) |
-| top level | Portable domain modules that desktop and mobile share; `desktop_*.py` modules are desktop-only services without widgets |
-| `desktop/` | Qt pages, windows, dialogs and widgets |
-| `mobile/` | Toga screens and their adapters, shipped through the feature's `mobile_sources.json` |
-| `assets/` | Packaged web assets |
-| `config/` | The feature's packaged defaults (`config.ini`, Blender's `config-<version>.ini`) and its configuration logic: `settings.py` (or precisely named modules) for settings keys, defaults, validation and reading or writing them, and any configuration files the feature keeps in folders or documents it opens (Notes Library's `config/library_folder.py` owns `.noteslibrary`, Comics' `config/library_folders.py` reads a folder's `remoteConfig.ini`, rclone's `config/rclone_conf.py` owns rclone's `.conf` files). Settings screens stay in `desktop/` and `mobile/`. Personal overrides keep the name without `config/` (`configuration/features/<id>/config.ini`) |
-| `<area>/` | A large feature's sub-area with the same split, such as rclone's `transfers/` and `localcrypt/` |
+| `__init__.py` | `FEATURE_DESCRIPTION`, optional `FEATURE_GROUP` and `register()` (below) |
+| `declaration.py` | What the feature declares to the app, with the callbacks it binds (below) |
+| `__main__.py` | Only for a feature that also runs as its own program (`python -m features.bulk_rename`) |
+| `mobile_sources.json` | The files the mobile app ships for this feature |
+| `README.md` | A short link to the feature's guides in `docs/features/<owner>/` |
+| `config/` | Packaged defaults and configuration logic (below) |
+| `desktop/` | Qt glue that no topic owns: the page or window shell, host registration and settings screens |
+| `mobile/` | Toga glue that no topic owns, shipped through `mobile_sources.json` |
+| `tests/` | The feature's own tests |
+| `user_docs/` | The in-app help link, where present |
+| `assets/` | Packaged web assets, only when the whole feature shares them |
+| `<topic>/` | Everything else: portable logic at the topic root, its Qt UI in `<topic>/desktop/`, its Toga UI in `<topic>/mobile/`, and the data files (CSV, `keymaps.ini`, HTML/JS) the topic uses |
+
+A small feature has one or two topic folders, such as Minecraft's `servers/` or
+Dropbox's `accounts/` and `conflicts/`. Avoid a vague catch-all like `core/`
+unless it is genuinely the feature's central model, as Notes Library's is.
+`desktop_*.py` modules are desktop-only services without widgets; they belong
+in their topic's `desktop/` folder.
+
+`config/` holds the feature's packaged defaults (`config.ini`, Blender's `config-<version>.ini`) and its configuration logic: `settings.py` (or precisely named modules) for settings keys, defaults, validation and reading or writing them, and any configuration files the feature keeps in folders or documents it opens (Notes Library's `config/library_folder.py` owns `.noteslibrary`, Comics' `config/library_folders.py` reads a folder's `remoteConfig.ini`, rclone's `config/rclone_conf.py` owns rclone's `.conf` files). Settings screens stay in `desktop/` and `mobile/`. Personal overrides keep the name without `config/` (`configuration/features/<id>/config.ini`).
 
 Larger features group by topic first and platform last. Each topic (a screen,
 a panel set, document opening, file commands) is a folder at the feature level

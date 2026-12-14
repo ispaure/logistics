@@ -12,7 +12,7 @@ __status__ = "Production"
 from pathlib import Path
 from commonUtils.ui import pyside as qt
 from commonUtils.runtime.operations import OperationCancelled, BatchResult
-from features.calibre.export import build_export_plan, execute_export_plan
+from features.calibre.export.mirror import build_export_plan, execute_export_plan
 from commonUtils.ui.tasks.tool_dialog import ToolDialog
 
 

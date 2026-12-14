@@ -17,7 +17,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
 import unittest
-from features.flight_sim import actions
+from features.flight_sim.xplane import preferences as actions
 
 
 class PreferenceTests(unittest.TestCase):

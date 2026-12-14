@@ -12,8 +12,8 @@ __status__ = "Production"
 from commonUtils.ui import pyside
 from commonUtils.ui.pyside.selection_details import SelectionDetails
 
-from features.minecraft import detection
-from features.minecraft.server import MinecraftServer, MinecraftServerType
+from features.minecraft.servers import detection
+from features.minecraft.servers.server import MinecraftServer, MinecraftServerType
 from services.folders.managed_folders import FolderEntry
 
 

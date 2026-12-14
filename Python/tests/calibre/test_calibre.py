@@ -24,8 +24,9 @@ import unittest
 from commonUtils.tests.qt_test_case import QtTestCase
 
 from commonUtils.filesystem.directories import Directory
-from features.calibre import metadata, launching, actions, library
-from features.calibre.export import build_export_plan, execute_export_plan
+from features.calibre.export import opf_names as metadata
+from features.calibre.library import launching, actions, model as library
+from features.calibre.export.mirror import build_export_plan, execute_export_plan
 from commonUtils.runtime.platform import OS
 
 
@@ -99,7 +100,7 @@ class CalibreExportTests(unittest.TestCase):
             if len(calls) == 2:
                 raise OSError('device full')
             return real_copy(source, target)
-        with patch('features.calibre.export.shutil.copy2', side_effect=copy):
+        with patch('features.calibre.export.mirror.shutil.copy2', side_effect=copy):
             with self.assertRaisesRegex(OSError, 'device full'):
                 self.export()
         self.assertEqual((self.destination / 'Author/First.epub').read_bytes(), b'old first')
@@ -179,7 +180,7 @@ class CalibreExportTests(unittest.TestCase):
         file = self.book(content=b'original')
         self.export()
         file.write_bytes(b'new book')
-        with patch('features.calibre.export.shutil.copy2', side_effect=lambda source, target: target.write_bytes(b'partial')):
+        with patch('features.calibre.export.mirror.shutil.copy2', side_effect=lambda source, target: target.write_bytes(b'partial')):
             with self.assertRaisesRegex(RuntimeError, 'copy failed'):
                 self.export()
         self.assertEqual((self.destination / 'Author/Book.epub').read_bytes(), b'original')
@@ -190,7 +191,7 @@ class CalibreExportTests(unittest.TestCase):
         stale = self.destination / 'stale.epub'
         stale.touch()
         file.write_bytes(b'changed')
-        with patch('features.calibre.export.os.replace', side_effect=OSError('device unavailable')):
+        with patch('features.calibre.export.mirror.os.replace', side_effect=OSError('device unavailable')):
             with self.assertRaisesRegex(OSError, 'device unavailable'):
                 self.export()
         self.assertEqual((self.destination / 'Author/Book.epub').read_bytes(), b'original')
@@ -206,7 +207,7 @@ class CalibreExportTests(unittest.TestCase):
         def copy(source, temporary):
             real_copy(source, temporary)
             target.write_bytes(b'external change')
-        with patch('features.calibre.export.shutil.copy2', side_effect=copy):
+        with patch('features.calibre.export.mirror.shutil.copy2', side_effect=copy):
             with self.assertRaisesRegex(RuntimeError, 'changed since planning'):
                 self.export()
         self.assertEqual(target.read_bytes(), b'external change')
@@ -340,7 +341,7 @@ class CalibreDialogFailureTests(QtTestCase):
         from features.calibre.desktop.manage_dialog import CalibreManageDialog
         from commonUtils.ui import pyside as qt
         from services.folders.managed_folders import LocalFolder
-        from features.calibre import actions
+        from features.calibre.library import actions
         app = qt.QApplication.instance() or qt.QApplication([])
         book_library = library.CalibreLibrary(Path('/books/<literal>'))
         with patch.object(actions, 'get_libraries', return_value=[book_library]):

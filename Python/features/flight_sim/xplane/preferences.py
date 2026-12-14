@@ -16,7 +16,7 @@ from pathlib import Path
 import config
 
 
-from features.flight_sim import detection
+from features.flight_sim.xplane import detection
 
 
 def _updated_preferences(path, values):

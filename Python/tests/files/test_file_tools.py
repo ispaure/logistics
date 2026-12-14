@@ -23,7 +23,7 @@ from commonUtils.tests.qt_test_case import QtTestCase
 from unittest.mock import patch
 from commonUtils.runtime.operations import OperationCancelled
 from commonUtils.ui import pyside as qt
-from features.file_tools import filesystem
+from features.file_tools.maintenance import filesystem
 from features.file_tools.desktop.dialogs import WeirdCharactersDialog, DeletePycDialog
 from feature_registry.application import registry
 from desktop.browser.file_browser import FileBrowserWindow

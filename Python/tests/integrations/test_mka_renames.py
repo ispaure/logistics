@@ -21,7 +21,7 @@ from unittest.mock import patch
 from commonUtils.filesystem import rename as renameUtils
 from commonUtils.filesystem.directories import Directory
 from commonUtils.tests.qt_test_case import QtTestCase
-from features.media import mka
+from features.media.mka import chapter_renaming as mka
 
 
 class MkaRenameTests(unittest.TestCase):

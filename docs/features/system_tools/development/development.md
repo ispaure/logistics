@@ -7,7 +7,7 @@ the operating system performs the requested repair or power-setting change.
 ## Trace a repair command safely
 
 **Repair configured NTFS drive** reaches
-`Python/features/system_tools/actions.py:run_repair_ntfs_on_d`. Use the mocked
+`Python/features/system_tools/maintenance/actions.py:run_repair_ntfs_on_d`. Use the mocked
 launcher fixtures to inspect normalized drive arguments and rejected input
 without running CHKDSK or other maintenance commands:
 

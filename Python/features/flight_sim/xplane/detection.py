@@ -19,7 +19,7 @@ from commonUtils.filesystem import files
 def get_xp12_dir() -> Path:
     """Return the expected X-Plane 12 Steam installation directory."""
 
-    from .config.settings import configured_installation_path
+    from ..config.settings import configured_installation_path
     configured = configured_installation_path()
     if configured:
         return Path(configured).expanduser()

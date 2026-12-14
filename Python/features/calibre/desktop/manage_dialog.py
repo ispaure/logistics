@@ -16,7 +16,7 @@ from commonUtils import ui
 from commonUtils.ui import pyside
 from commonUtils.ui.settings.forms import settings_form
 
-from features.calibre import actions
+from features.calibre.library import actions
 from services.folders.managed_folders import LocalFolder
 
 

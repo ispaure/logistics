@@ -21,7 +21,8 @@ import unittest
 from unittest.mock import patch
 
 from commonUtils.runtime.platform import OS
-from features.perforce import actions, declaration, detection
+from features.perforce import declaration
+from features.perforce.server import actions, detection
 from services.folders.managed_folders import FolderEntry
 from services.folders.managed_folders import LocalFolder
 

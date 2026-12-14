@@ -8,7 +8,7 @@ revalidates the selected files.
 
 In File Browser, choose **List Weird Characters… → Scan files** for a disposable
 folder containing `note-é.txt`. `desktop/dialogs.py:WeirdCharactersDialog._show_results`
-presents the matches from `filesystem.py`, which checks full paths and skips
+presents the matches from `maintenance/filesystem.py`, which checks full paths and skips
 directory links. The fixtures verify the Unicode result and preserved files:
 
 ```sh
