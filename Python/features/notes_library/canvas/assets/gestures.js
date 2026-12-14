@@ -75,10 +75,13 @@ function hit(p) {
             continue;
         if (!includesPoint(n, world, tolerance))
             continue;
-        // The corner grip resizes any card (other than ink and headings),
-        // selected or not; a selected card's grip is a little easier to catch.
-        const reach = (board.selected.has(n.id) ? 18 : 13) / board.camera.z;
-        const handle = n.type !== 'drawing' && (n.type !== 'heading' || board.selected.has(n.id)) &&
+        // The corner grip resizes any card (other than ink and headings) the
+        // mouse is over; with touch and pens only the selected card, so
+        // dragging another card's corner moves it. A selected card's grip is
+        // a little easier to catch.
+        const chosen = board.selected.has(n.id);
+        const reach = (chosen ? 18 : 13) / board.camera.z;
+        const handle = n.type !== 'drawing' && (n.type !== 'heading' || chosen) && (chosen || !board.touchInput) &&
             Math.hypot(world.x - n.x - n.width, world.y - n.y - n.height) < reach;
         if (handle && board.model.writable)
             return {id: n.id, resize: true};
@@ -113,9 +116,26 @@ function abandon() {
     board.marquee = null;
     board.draw();
 }
+// The last kind of pointer decides how resize grips show (see paintGrip).
+// A pen seen hovering (a desktop tablet, Apple Pencil hover) counts as able to hover.
+let penHoverAt = -Infinity;
+function hovers(ev) {
+    if (ev.pointerType === 'pen' && ev.type === 'pointermove' && !ev.buttons)
+        penHoverAt = performance.now();
+    return ev.pointerType === 'mouse' || (ev.pointerType === 'pen' && performance.now() - penHoverAt < 600);
+}
+function noteInput(ev) {
+    const touch = !hovers(ev);
+    if (touch !== board.touchInput) {
+        board.touchInput = touch;
+        board.gripHover = null;
+        board.draw();
+    }
+}
 canvas.addEventListener('pointerdown', ev => {
     if (!board.model || (ev.pointerType === 'mouse' && ![0, 1].includes(ev.button)))
         return;
+    noteInput(ev);
     ev.preventDefault();
     canvas.focus({preventScroll: true});
     canvas.setPointerCapture(ev.pointerId);
@@ -219,11 +239,10 @@ canvas.addEventListener('pointermove', ev => {
 function activate(target, p) {
     if (target.edge)
         return board.model.writable && board.edit();
+    // Double-tapping empty board does nothing: items are added from the toolbar.
     const n = board.model.nodes.get(target.id);
     if (n)
         runPrimary(n.id);
-    else if (board.model.writable)
-        add(board.world(p));
 }
 function finish(ev) {
     if (!contacts.has(ev.pointerId))
@@ -282,8 +301,17 @@ function finish(ev) {
 }
 // The mouse shows the connection dots of the card it is over.
 canvas.addEventListener('pointermove', ev => {
-    if (ev.pointerType !== 'mouse' || contacts.size || !board.model?.writable)
+    if (!contacts.size)
+        noteInput(ev);
+    if (board.touchInput || (ev.pointerType === 'pen' && ev.buttons) || contacts.size || !board.model?.writable)
         return;
+    // Its resize grip fades in on the card under the mouse (or hovering pen).
+    const under = hit(point(ev));
+    const grip = !under.edge && under.id !== null ? under.id : null;
+    if (grip !== board.gripHover) {
+        board.gripHover = grip;
+        board.draw();
+    }
     const world = board.world(point(ev));
     let over = null;
     const dot = dotAt(world);
@@ -301,8 +329,8 @@ canvas.addEventListener('pointermove', ev => {
     }
 });
 canvas.addEventListener('pointerleave', () => {
-    if (board.hover) {
-        board.hover = null;
+    if (board.hover || board.gripHover) {
+        board.hover = board.gripHover = null;
         board.draw();
     }
 });
@@ -387,7 +415,7 @@ document.addEventListener('keydown', ev => {
     else if (key === 'n' && model.writable)
         add();
     else if (key === 'p' && model.writable && board.container)
-        setDrawing(!ink.active);
+        toggleDrawing();
     else if (key === 'e' && ink.active)
         setInkMode(ink.erasing ? 'pen' : 'erase');
     else if (key === 'v' && ink.active)

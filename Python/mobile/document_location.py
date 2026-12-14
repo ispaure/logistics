@@ -304,7 +304,9 @@ def _mount_content_title(view, controller, frame, placement, subtitle, was_mount
     close = placement.notes_close
     if header is None:
         top = 0 if close is not None or placement.stacked_notebook else 6
-        bottom = 0 if getattr(view, '_epub_reader', False) else 6
+        # The Notes Library's navigation row follows its title row directly: both
+        # are full touch-height rows, so a gap between them only wastes space.
+        bottom = 0 if getattr(view, '_epub_reader', False) or close is not None else 6
         header = view._document_title_header = toga.Box(style=Pack(margin_top=top, margin_bottom=bottom))
         header._empty_bar_title = empty_bar_title()
         if controls:

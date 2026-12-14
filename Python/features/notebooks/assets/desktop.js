@@ -35,7 +35,7 @@ document.addEventListener('pointerdown', event => {
   if (eraserDialog.open && !eraserDialog.contains(event.target) && !$('erase').contains(event.target))
     closeEraserSettings()
 });
-window.addEventListener('resize', () => {if (eraserDialog.open) positionEraserSettings()});
+window.addEventListener('resize', () => {if (eraserDialog.open) positionEraserSettings(); if (mode === 'capture') imageRender()});
 window.addEventListener('scroll', () => {if (eraserDialog.open) positionEraserSettings()}, true);
 continuousInk = true;
 // Desktop bounds work to display frames; mobile paints delivered pen batches immediately.
@@ -68,7 +68,7 @@ const snapToText = snapToTextControl();
 $('swatches').after(snapToText.label);
 
 function syncSwatches() {
-  let key = $('tool').value + ':' + $('grayscale').checked;
+  let key = $('tool').value + ':' + $('grayscale').checked + ':' + darkNotebookPaper();
   if (key === swatchKey) return;
   swatchKey = key;
   $('swatches').replaceChildren();
@@ -220,6 +220,10 @@ window.notebookViewState = () => ({
 window.notebookDarkPaper = dark => {
   if (darkNotebookPaper() === !!dark) return;
   document.body.classList.toggle('dark-notebook-paper', !!dark);
+  // Brush swatches, the graphite tile and page cards show ink as it is drawn.
+  syncChrome();
+  warmSelectedGraphite();
+  refreshPagePreviews($('pagePreviews'));
   draw();
 };
 window.notebookUI = (name, value) => {

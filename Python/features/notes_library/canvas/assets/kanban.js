@@ -68,8 +68,7 @@ function openKanban(n, model) {
     inPlace = {open: true, node: n.id, box, panel: true, minWidth: 640, minHeight: 380, model, kanban: true,
                finish: () => board.refreshEmbedded(n.file)};
     renderKanban();
-    placeInPlace();
-    board.controls();
+    editorOpened();
     box.querySelector('button, [tabindex]')?.focus();
     box.addEventListener('keydown', ev => {
         if (ev.key === 'Escape' && !ev.target.closest('textarea')) {

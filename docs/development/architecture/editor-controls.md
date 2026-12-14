@@ -56,6 +56,16 @@ and mobile:
 
    The graph is not a file, so it has no ⋯.
 
+On mobile the rows stack with no slack between them. The title row is 48pt and
+starts at the safe area. On iOS its header has no bottom margin when the
+library's Close sits in it (`_mount_content_title` in `mobile/document_location.py`).
+The navigation row's buttons are `COMPACT_BUTTON_HEIGHT` (44pt), the same
+height as its breadcrumb (`_fit_breadcrumb_row`). A board's tool row is 44px:
+its coarse-pointer buttons are 42px with 1px of padding above and below. The
+library's status line (`NoticeLabel`) has no height while it is empty. Toga
+Pack still lays out `display: none` widgets, so a row that must collapse needs
+a height of 0 or must be removed from its parent.
+
 ## Look
 
 - **Docked rows have no fill, trim line or shadow of their own.** This covers

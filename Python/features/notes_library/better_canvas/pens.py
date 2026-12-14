@@ -1,16 +1,18 @@
-"""Saved pens for drawing on boards: up to three per device.
+"""Saved pens for drawing on boards: two beside the pen, as in the notebook editor.
 
 Each pen is ``{"id": ..., "brush": [tool, color, width]}``, the same brush
 settings the notebook editor's presets use, so they are checked the same way.
-Desktop keeps them in a small JSON file beside the app preferences; mobile
-keeps them in the app's preferences under ``PREFERENCE``.
+A Better Canvas board keeps its own pens in its ``manifest.json`` (``BoardSnapshot``).
+Other boards share the device's: desktop keeps them in a small JSON file beside the
+app preferences; mobile keeps them in the app's preferences under ``PREFERENCE``.
 """
 
 import json
 from pathlib import Path
 from threading import RLock
 
-LIMIT = 3
+LIMIT = 2
+MAX_ENTRIES = 16  # Older lists held more pens: the first LIMIT are kept.
 PREFERENCE = "board_brush_presets"
 MAX_BYTES = 4096
 _lock = RLock()
@@ -21,7 +23,7 @@ def read_pens(value):
     from features.notebooks.brushes import validate_brush_settings
 
     entries = json.loads(value) if isinstance(value, str) else value
-    if not isinstance(entries, list) or len(entries) > LIMIT:
+    if not isinstance(entries, list) or len(entries) > MAX_ENTRIES:
         raise ValueError("Invalid saved pens.")
     pens = []
     for entry in entries:
@@ -32,7 +34,7 @@ def read_pens(value):
         pens.append({"id": entry["id"], "brush": list(entry["brush"])})
     if len({pen["id"] for pen in pens}) != len(pens):
         raise ValueError("Duplicate saved pens.")
-    return pens
+    return pens[:LIMIT]
 
 
 def dump_pens(pens):

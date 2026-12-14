@@ -146,7 +146,8 @@ def merge(base, ours, current):
         # Removed here, and nobody changed it since: remove it from the file too.
         if name not in ours.members and members.get(name) == value:
             members.pop(name, None)
-    return current.with_board(ours.board, members).to_bytes()
+    from .package import board_pens, with_pens
+    return with_pens(current.with_board(ours.board, members), board_pens(ours.manifest)).to_bytes()
 
 
 class AttachmentResource:

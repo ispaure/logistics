@@ -38,6 +38,20 @@ class NotebookInputLifecycleTests(unittest.TestCase):
             second.close.assert_called_once_with()
             self.assertIsNone(panel.pencil_hover)
 
+    def test_pencil_double_tap_and_squeeze_follow_the_canvas_web_view(self):
+        first, second = Mock(), Mock()
+        with patch('services.documents.pencil_actions.attach', side_effect=[first, second]) as attach:
+            panel = create_notebook(self, private=False)
+            self.assertIs(panel.pencil_actions, first)
+            self.assertEqual(attach.call_args.args[1], 'window.notebookPencilAction')
+            panel.mount_canvas()
+            first.close.assert_called_once_with()
+            self.assertIs(panel.pencil_actions, second)
+            panel.dispose()
+            panel.retire_canvas()
+            second.close.assert_called_once_with()
+            self.assertIsNone(panel.pencil_actions)
+
     def test_private_ipad_native_subclass_keeps_hover_eligibility(self):
         import sys
         from types import SimpleNamespace

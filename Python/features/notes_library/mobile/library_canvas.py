@@ -23,6 +23,27 @@ from ..preparation import PreparedDocument
 from .preparation import read_prepared
 
 
+def pencil_only_drawing(web):
+    """Whether "Only Draw with Apple Pencil" is on (Settings › Apple Pencil).
+
+    UIKit reports it from iOS 14 on every iOS device: iPad and iPhone Duo pair
+    a Pencil, and devices without one read false. Android has no such setting,
+    so fingers may draw there once Draw is chosen.
+    """
+    from commonUtils.ui.native.text_size import native_backend
+    if not native_backend(web).startswith("toga_iOS."):
+        return False
+    try:
+        from ctypes import c_bool
+        from rubicon.objc import ObjCClass, SEL, send_message
+        interaction = ObjCClass("UIPencilInteraction")
+        if not interaction.respondsToSelector_(SEL("prefersPencilOnlyDrawing")):
+            return False
+        return bool(send_message(interaction, "prefersPencilOnlyDrawing", restype=c_bool, argtypes=[]))
+    except (ImportError, NameError, AttributeError, OSError):
+        return False
+
+
 class LibraryCanvas:
     kind = "canvas"
     owns_document_swipes = True
@@ -49,7 +70,10 @@ class LibraryCanvas:
         self.view._edge_canvas_embedded = True
         self.view._edge_insets = self.edge_insets
         try:
-            set_inline_html(self.web, self.base, canvas_html(browser.host.presentation.css_variables()))
+            # E-ink screens show the board's loading ring standing still.
+            from services.appearance_palette import eink_enabled
+            still = ".spinner{animation:none!important}" if eink_enabled() else ""
+            set_inline_html(self.web, self.base, canvas_html(browser.host.presentation.css_variables() + still))
         except BaseException:
             self.dispose()
             raise
@@ -146,12 +170,19 @@ class LibraryCanvas:
                 return
             try:
                 options = editor_options(self.snapshot, self.browser.library, self.path)
-                pens = self.pens()
-                options["pens"] = pens.load() if pens else []
+                # A Better Canvas board brings its own pens; others use this device's.
+                if "pens" not in options:
+                    pens = self.pens()
+                    options["pens"] = pens.load() if pens else []
                 options["paper"] = self.paper_appearances()
                 # E-ink screens show loading cards with a still placeholder.
                 from services.appearance_palette import eink_enabled
                 options["still"] = eink_enabled()
+                # Fingers never draw when iPadOS asks for Apple Pencil-only drawing.
+                options["pencilOnly"] = pencil_only_drawing(self.web)
+                # iPhone Duo's stylus reports no usable pressure, as in notebooks.
+                duo = getattr(self.browser.host.presentation, "is_iphone_duo", None)
+                options["constantPenPressure"] = bool(duo and duo())
                 # Save is the system bar's checkmark here (VaultBrowser.refresh_save),
                 # as for every library document, so the page draws none of its own.
                 options["showSave"] = False
@@ -161,6 +192,8 @@ class LibraryCanvas:
                 ok = False
             if self.active():
                 self.ready = bool(ok)
+                if self.ready:
+                    self.attach_pencil()
                 if not self.ready:
                     self.browser.notice.text = "Canvas could not load."
                 elif self.browser.notice.text == "Canvas could not load.":
@@ -243,6 +276,10 @@ class LibraryCanvas:
                         await self.save()
                     elif op == "editEmbedded":
                         await self.edit_embedded(str(request.get("name", "")))
+                    elif op == "pencilOnly":
+                        # The page asks again on returning from the background,
+                        # where Settings may have changed the Apple Pencil choice.
+                        await self.call("setPencilOnly", pencil_only_drawing(self.web))
                     elif slow_request(request):
                         # The page asks again after 15 seconds; one query is enough.
                         if request.get("key") not in self.slow_keys:
@@ -353,10 +390,37 @@ class LibraryCanvas:
             if self.closed:
                 self.resource.close()
 
+    def attach_pencil(self):
+        """Pencil double-tap, squeeze and hover (for palm rejection) on iOS."""
+        if getattr(self, "pencil", None) is not None:
+            return
+        from services.documents.pencil_actions import attach
+        owners = []
+        for make in (lambda web: attach(web, "window.board?.pencilAction"), self.pencil_hover):
+            try:
+                owners.append(make(self.web))
+            except Exception:  # noqa: BLE001 - optional Pencil extras never stop a board
+                import logging
+                logging.getLogger(__name__).debug("Board Pencil input unavailable", exc_info=True)
+        self.pencil = tuple(owners)
+
+    @staticmethod
+    def pencil_hover(web):
+        # The notebook's Pencil-only UIKit hover recognizer (iPad).
+        from features.notebooks.mobile.ios_input import attach
+        return attach(web)
+
+    def detach_pencil(self):
+        for owner in getattr(self, "pencil", None) or ():
+            if owner is not None:
+                owner.close()
+        self.pencil = None
+
     def dispose(self):
         if self.closed:
             return
         self.closed = True
+        self.detach_pencil()
         self.dirty = self.ready = self.quiet = False
         retire_webview(self.web)
         self.view.clear()

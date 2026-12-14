@@ -274,7 +274,7 @@ class BoardHostTests(QtTestCase):
             self.assertEqual(js("hit({x: 150, y: 160}).id"), picked[0])
             self.assertEqual(js("String(hit({x: 150, y: 100}).id)"), "null")
             # Open color swatches follow a light/dark switch, as the ink they paint does.
-            swatch = "document.querySelector('#inkColors .swatch.chosen').style.background"
+            swatch = "document.querySelector('#inkColors .swatch.chosen .disc').style.background"
             light = js(f"setInkMode('pen'); ink.tool = 15; ink.color = 0; renderInkTools(); {swatch}")
             dark = js("document.documentElement.style.setProperty('--paper', '#111111'); board.theme();"
                       f"[{swatch}, inkRgba({{tool: 15, color: 0}}, true)].join('|')").split("|")

@@ -9,11 +9,15 @@ let cutoutPending = false;
 const captureTools = document.createElement('div');
 captureTools.className = 'capture-tools';
 captureTools.innerHTML = '<button id="newCutout" type="button">New cutout</button><button id="pasteImage" type="button">Paste</button><button id="clearCutout" type="button" hidden>Clear clipboard</button><label class="image-import">Add image<input id="imageFile" type="file" accept="image/png,image/jpeg" hidden></label><span id="imageActions" hidden><button id="copyImage" type="button">Copy</button><button id="cutImage" type="button">Cut</button><button id="imageSmaller" type="button" aria-label="Scale image down">− Size</button><button id="imageLarger" type="button" aria-label="Scale image up">+ Size</button><button id="imageRotate" type="button">Rotate 15°</button><select id="imageArrange" aria-label="Arrange selected image"><option value="">Arrange…</option><option value="forward">Bring forward</option><option value="backward">Send backward</option><option value="front">Bring to front</option><option value="back">Send to back</option></select><button id="deleteImage" type="button">Delete image</button></span>';
+// One Images button, right after the lasso on every layout, switches to the
+// image tools: cutouts, pasting, adding pictures and arranging them.
 const captureToggle = document.createElement('button');
-captureToggle.id = 'capture'; captureToggle.type = 'button'; captureToggle.textContent = 'Capture';
-captureToggle.setAttribute('aria-label', 'Capture cutouts and arrange images');
+captureToggle.id = 'capture'; captureToggle.type = 'button'; captureToggle.className = 'icon-button';
+captureToggle.dataset.icon = 'image'; captureToggle.title = 'Images';
+captureToggle.setAttribute('aria-label', 'Images: cut out, add and arrange');
 captureToggle.setAttribute('aria-pressed', 'false');
-document.querySelector('header').append(captureToggle);
+if ($('select')?.parentElement) $('select').after(captureToggle);
+else document.querySelector('header').append(captureToggle);
 document.body.append(captureTools);
 const pdfUnlock = document.createElement('form');
 pdfUnlock.id = 'pdfUnlock';
@@ -33,6 +37,9 @@ function imageVisible(p) { return state.layers.some(row => row[0] === p.layer &&
 function selectedPicture() { return (state.images || []).find(p => p.id === imageSelection && imageVisible(p)) }
 function imageRender() {
   captureTools.hidden = mode !== 'capture' || !!state.password_required;
+  // The desktop toolbar wraps by width; keep the image tools just below it.
+  if (!captureTools.hidden && !document.body.classList.contains('notebook-mobile'))
+    captureTools.style.top = Math.round(document.querySelector('header').getBoundingClientRect().bottom + 6) + 'px';
   pdfUnlock.hidden = !state.password_required;
   $('unlockPDF').disabled = busy;
   $('viewport').style.visibility = state.password_required ? 'hidden' : '';

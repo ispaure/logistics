@@ -26,7 +26,7 @@ def _canvas_template():
 
     # Markdown cards edit with the live Markdown grammar the other editors share.
     code = smooth_zoom_script() + "\n" + live_markdown_script() + "\n" + "\n".join(asset(name) for name in scripts).replace(
-        "/*INK_PROFILES*/null", _ink_profiles(), 1)
+        "/*INK_PROFILES*/null", _ink_profiles(), 1).replace("/*INK_ICONS*/null", _ink_icons(), 1)
     return (asset("editor.html").replace("/*CANVAS_STYLE*/", "/*PALETTE*/" + editor_chrome_css() + asset("editor.css"))
             .replace("/*CANVAS_SCRIPT*/", code))
 
@@ -42,6 +42,20 @@ def _ink_profiles():
         "shaders": {str(k): list(v) for k, v in brushes.SHADERS.items()},
         "dark_ink_colors": {k: list(v) for k, v in brushes.DARK_INK_COLORS.items()},
     })
+
+
+def _ink_icons():
+    """The notebook editor's brush nibs and eraser glyphs, so board pens look the same."""
+    import re
+    from features.notebooks.icons import ICON_SCRIPT
+
+    def block(name):
+        found = re.search(r"const " + name + r"=(\{.*?\});", ICON_SCRIPT, re.S)
+        if found is None:
+            raise ValueError("The notebook icons changed shape; update the board's pen icons.")
+        return found.group(1)
+
+    return "{nibs:" + block("nibs") + ",glyphs:" + block("glyphs") + "}"
 
 
 def canvas_html(stylesheet=None):

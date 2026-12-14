@@ -3,7 +3,8 @@
 A ``.bettercanvas`` file is a zip archive with a fixed layout:
 
 ``manifest.json``
-    Format name and version, plus creation and modification times.
+    Format name and version, creation and modification times, and the board's
+    saved pens (``pens``: up to two ``{"id", "brush"}`` entries).
 ``board.json``
     The board itself, in the JSON Canvas node/edge structure that the shared
     canvas editor reads and writes.
@@ -191,13 +192,25 @@ class BoardSnapshot:
         self.text = board.text
         self.pool = dict(pool or {})
         self.pool.update((name, data) for name, data in archive.members.items() if name != BOARD)
+        self.pens = board_pens(archive.manifest)
 
     def editor_options(self):
         notes = {}
         for name, data in self.pool.items():
             if name.startswith("notes/"):
                 notes[name] = data.decode("utf-8-sig", errors="replace")
-        return {"container": True, "notes": notes}
+        options = {"container": True, "notes": notes}
+        if self.pens is not None:
+            options["pens"] = self.pens
+        return options
+
+    def update_pens(self, pens):
+        # Pens never stop a board from saving: unreadable ones keep the last good set.
+        from .pens import read_pens
+        try:
+            self.pens = read_pens(pens)
+        except (ValueError, TypeError):
+            pass
 
     def member(self, name):
         if name not in self.pool or not name.startswith(OWNED):
@@ -241,7 +254,24 @@ class BoardSnapshot:
         referenced = embedded_members(board.decode("utf-8-sig"))
         members = {name: data for name, data in self.pool.items()
                    if not name.startswith(OWNED) or name in referenced}
-        return self.archive.with_board(board, members).to_bytes()
+        return with_pens(self.archive.with_board(board, members), self.pens).to_bytes()
+
+
+def board_pens(manifest):
+    """The pens a board saved, or None when it has none of its own (a board from before pens)."""
+    from .pens import read_pens
+    if "pens" not in manifest:
+        return None
+    try:
+        return read_pens(manifest["pens"])
+    except (ValueError, TypeError):
+        return None
+
+
+def with_pens(archive, pens):
+    if pens is not None:
+        archive.manifest["pens"] = pens
+    return archive
 
 
 class EmbeddedVideo:

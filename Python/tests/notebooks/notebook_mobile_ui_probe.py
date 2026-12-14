@@ -80,7 +80,7 @@ def check_toolbar_layout(view, js, wait, output):
         })())"""))
         assert not dimensions['overflow'], dimensions
         assert 0 <= dimensions['header']['left'] and dimensions['header']['right'] <= width, dimensions
-        assert len(dimensions['buttons']) == 6, dimensions
+        assert len(dimensions['buttons']) == 7, dimensions  # brush, add preset, eraser, lasso, Images, undo, redo
         assert all(row['rect']['width'] >= 44 and row['rect']['height'] >= 44
                    for row in dimensions['buttons']), dimensions
         reachable = json.loads(js("""JSON.stringify([...document.querySelectorAll('.mobile-tools button')].map(b=>{
@@ -134,14 +134,16 @@ def check_canvas_header(view, js, wait, output):
         if layout == 'stacked':
             assert js("""(()=>{
                 const dock=document.querySelector('.mobile-dock'), bounds=dock.getBoundingClientRect();
-                const buttons=[...dock.querySelectorAll('button')].filter(b=>!b.hidden);
+                // The Duo's narrow screen keeps one pinned preset so its seven
+                // tools fit one row without scrolling.
+                const buttons=[...dock.querySelectorAll('button')].filter(b=>b.getClientRects().length);
                 return buttons.length===7 && buttons.every(b=>{
                     const r=b.getBoundingClientRect();
                     return r.width>=44 && r.height>=44 && r.left>=bounds.left && r.right<=bounds.right &&
                         r.top===buttons[0].getBoundingClientRect().top;
                 });
             })()"""), report
-        reachable = js("""[...document.querySelectorAll('.mobile-tools button')].filter(b=>!b.hidden).every(b=>{
+        reachable = js("""[...document.querySelectorAll('.mobile-tools button')].filter(b=>b.getClientRects().length).every(b=>{
             b.scrollIntoView({block:'nearest',inline:'nearest',behavior:'instant'});
             const r=b.getBoundingClientRect();
             return r.width>=44 && r.height>=44 &&
@@ -273,11 +275,29 @@ def check_paper_appearance(view, js, wait, preferences, book, output):
             pass
         return seen[-1]
 
+    # Brush previews show black ink as the paper draws it while the chosen
+    # colour, and what a stroke saves, stays black.
+    js("$('tool').value='17';$('tool').onchange();$('color').value='0';"
+       "$('color').dispatchEvent(new Event('change'))")
+    previews = """JSON.stringify({color:$('color').value,
+        swatch:getComputedStyle(document.querySelector('.swatches .swatch[data-color="0"] circle')).fill,
+        current:getComputedStyle($('brushToggle').querySelector('.current-ink circle')).fill,
+        sample:document.querySelector('.stroke-sample path').style.stroke})"""
+    def shown(ink):
+        expected = dict(color='0', swatch=ink, current=ink, sample=ink)
+        seen = []
+        try:
+            wait(lambda: seen.append(json.loads(js(previews))) or seen[-1] == expected)
+        except AssertionError:
+            pass
+        assert seen[-1] == expected, seen[-1]
+
     choose('dark')
     assert js('darkNotebookPaper()')
     dark = [[255,255,255],[0,0,0],[125,155,255],[223,191,159],[0,0,0]]
     dark_pixels = painted(dark)
     assert dark_pixels == dark, dark_pixels
+    shown('rgb(255, 255, 255)')
     assert Preferences(preferences.path.parent).values['notebook_paper_appearance'] == 'dark'
     view.grab().save(str(output / 'dark-paper.png'))
     choose('light')
@@ -285,6 +305,7 @@ def check_paper_appearance(view, js, wait, preferences, book, output):
     light = [[0,0,0],[255,255,255],[48,74,224],[32,64,96],[255,255,255]]
     light_pixels = painted(light)
     assert light_pixels == light, light_pixels
+    shown('rgb(0, 0, 0)')
     choose('system')
     assert js("darkNotebookPaper() === matchMedia('(prefers-color-scheme: dark)').matches")
     assert book.page(0).to_bytes() == original
@@ -304,7 +325,7 @@ def main(output, *, palm_only=False, laptop_only=False, native_only=False, toolb
         failures, received = [], []
         header_state = dict(canvas_header=True, display_name='Field notes.rmdoc', storage_status='On-device',
                             storage_icons=[[[[2, 15], [22, 15]]]],
-                            native_close=True, native_actions=False, notes_library=True,
+                            native_close=True, native_actions=False, notes_library=True, photo_sources=['photos', 'camera'],
                             brush_presets=[dict(id='blue', brush=[17,6,2]), dict(id='yellow', brush=[18,13,1])]) if header_only else {}
 
         class Page(QWebEnginePage):
@@ -374,6 +395,9 @@ def main(output, *, palm_only=False, laptop_only=False, native_only=False, toolb
             print('Notebook header browser loaded', flush=True)
             try:
                 assert js("document.querySelector('.notebook-storage svg').getBoundingClientRect().width === 13")
+                # Phone photo sources sit with the other image tools, after Add image.
+                assert js("[...document.querySelectorAll('.capture-tools .image-import ~ [data-photo-source]')]"
+                          ".map(b => b.dataset.photoSource).join()") == 'photos,camera'
                 reports = check_canvas_header(view, js, wait, output)
                 check_layer_and_template_controls(view, js, wait, output)
                 check_paper_appearance(view, js, wait, preferences, book, output)
@@ -418,21 +442,18 @@ def main(output, *, palm_only=False, laptop_only=False, native_only=False, toolb
             wait(lambda: js("!busy && colorPreviewFilter().every(filter=>filter!=='none')"))
             assert Preferences(root / 'preferences').values['notebook_paper_preview'] == 'true'
             js("document.querySelector('.sheet-heading button').click();$('colorPreviewProbe').remove();delete window.colorPreviewFilter")
-            assert js("!document.querySelector('.mobile-tools #capture') && !!document.querySelector('.mobile-tools #select')")
+            # The lasso selects strokes; Images, right after it, owns cutouts,
+            # pictures and the photo sources, as on desktop.
+            assert js("$('select').nextElementSibling === $('capture') && !!$('capture').closest('.mobile-tools')")
             js("$('select').click()")
-            assert js("mode==='select' && $('mobileSheet').hidden")
+            assert js("mode==='select' && $('mobileSheet').hidden && $('select').ariaPressed==='true'")
             js("$('select').click()")
-            assert js("$('mobileSheet').dataset.panel==='selection' && $('capture').getClientRects().length>0")
-            assert js("""(() => {
-                const panel = $('mobileSheet'), opener = $('select');
-                return panel.getBoundingClientRect().top >= opener.getBoundingClientRect().bottom &&
-                    getComputedStyle(panel, '::before').content !== 'none' &&
-                    !panel.querySelector('.sheet-heading').getClientRects().length && $('mobileBackdrop').hidden;
-            })()""")
+            assert js("mode==='ink' && $('mobileSheet').hidden")
             js("$('capture').click()")
-            assert js("mode==='capture' && $('mobileSheet').hidden && $('select').ariaPressed==='true'")
-            js("$('select').click();$('capture').parentElement.firstElementChild.click()")
-            assert js("mode==='select' && $('mobileSheet').hidden")
+            assert js("""mode==='capture' && $('mobileSheet').hidden && $('capture').ariaPressed==='true' &&
+                $('select').ariaPressed==='false' && !document.querySelector('.capture-tools').hidden""")
+            js("$('capture').click()")
+            assert js("mode==='ink' && document.querySelector('.capture-tools').hidden")
             js("$('brushToggle').click();$('erase').click();$('erase').click()")
             assert js("eraserDialog.open && document.querySelectorAll('.eraser-sizes button svg').length===3")
             assert js("""eraserDialog.style.getPropertyValue('--drawer-notch') &&
@@ -447,7 +468,7 @@ def main(output, *, palm_only=False, laptop_only=False, native_only=False, toolb
             # The native strip must invoke the real mobile handlers, including
             # popup toggle/dismissal; counter-only dispatcher tests cannot prove it.
             state = json.loads(js("window.notebookNativeTools(null)"))
-            assert list(state) == ['pen', 'preset-0', 'preset-1', 'add-preset', 'erase', 'select', 'undo', 'redo']
+            assert list(state) == ['pen', 'preset-0', 'preset-1', 'add-preset', 'erase', 'select', 'images', 'undo', 'redo']
             assert state['add-preset']['visible'] and not state['preset-0']['visible']
             assert js("document.body.classList.contains('native-drawing-tools')")
             native_anchor = json.dumps(dict(name='pen', anchor=[220, -48, 44, 48]))
@@ -510,7 +531,7 @@ def main(output, *, palm_only=False, laptop_only=False, native_only=False, toolb
             js("document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape'}))")
             js("window.notebookNativeAction('pages')")
             js("window.notebookNativeAction('layers')")
-            assert js("$('mobileSheet').dataset.panel === 'layers' && !$('layer').hidden")
+            assert js("$('mobileSheet').dataset.panel === 'layers' && $('layerRows').getClientRects().length > 0")
             js("window.notebookNativeAction('view')")
             assert js("$('mobileSheet').dataset.panel === 'view'")
             js("window.notebookNativeAction('add-page')")
@@ -644,7 +665,10 @@ def main(output, *, palm_only=False, laptop_only=False, native_only=False, toolb
             reports.append(dimensions)
             chrome = json.loads(js(CHROME_CHECKS))
             assert chrome['top_toolbar'] and chrome['compact_shortcuts']
-            # iOS supplies its close button in the native reader instead.
+            # iOS supplies its close button in the native reader instead. The
+            # brush picks above are still saving; their full-state replies
+            # would replace this simulated state, so let them land first.
+            wait(lambda: js('window.notebookIdle()'))
             js("state.native_close=true;document.querySelector('header button').hidden=true")
             ios_chrome = json.loads(js(CHROME_CHECKS))
             assert ios_chrome['top_toolbar']

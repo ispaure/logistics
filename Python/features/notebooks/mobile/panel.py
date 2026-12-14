@@ -223,6 +223,7 @@ class NotebookPanel:
         self.boox_refresh = None
         self.pen_input = None
         self.pencil_hover = None
+        self.pencil_actions = None
         self.pencil_input_trace = None
         self.key = None
         self.busy = False
@@ -564,6 +565,9 @@ class NotebookPanel:
                 self.web._impl.native, self.boox_refresh)
         from .ios_input import attach
         self.pencil_hover = attach(self.web)
+        # Apple Pencil double-tap and squeeze follow Settings › Apple Pencil.
+        from services.documents.pencil_actions import attach as attach_pencil_actions
+        self.pencil_actions = attach_pencil_actions(self.web, "window.notebookPencilAction")
         location = getattr(self.view, '_document_location_row', None)
         restore_location = location is not None and location.parent is self.view
         header = getattr(self.view, '_document_title_header', None)
@@ -1163,6 +1167,9 @@ class NotebookPanel:
         if self.pencil_hover is not None:
             self.pencil_hover.close()
             self.pencil_hover = None
+        if self.pencil_actions is not None:
+            self.pencil_actions.close()
+            self.pencil_actions = None
         if self.pen_input is not None:
             self.pen_input.close()
             self.pen_input = None

@@ -98,12 +98,49 @@ function outlineCard(c, n, color, width) {
     cardShape(c, n);
     c.stroke();
 }
+// The resize grip shows on the card under the mouse, or on the selected card
+// with touch and pens (where dragging any other card moves it). It fades in
+// and out quickly; still boards (e-ink, reduced motion) switch it at once.
+const GRIP_FADE_IN = 110, GRIP_FADE_OUT = 170;  // ms
+const gripFades = new Map();                    // card id -> {from, to, start}
+let gripsFading = false, gripsHidden = false;
+function gripWanted(id, active) {
+    return board.touchInput ? active : board.gripHover === id;
+}
+function fadeValue(fade, now) {
+    if (fade.from === fade.to)
+        return fade.to;
+    const t = (now - fade.start) / (fade.to ? GRIP_FADE_IN : GRIP_FADE_OUT);
+    return t >= 1 ? fade.to : fade.from + (fade.to - fade.from) * t * (2 - t);
+}
+function gripAlpha(id, active) {
+    const target = gripWanted(id, active) ? 1 : 0, now = performance.now();
+    let fade = gripFades.get(id);
+    if (!fade && !target)
+        return 0;
+    if (!fade || fade.to !== target) {
+        fade = {from: fade ? fadeValue(fade, now) : 0, to: target, start: now};
+        gripFades.set(id, fade);
+    }
+    const value = board.still ? target : fadeValue(fade, now);
+    if (value !== target)
+        gripsFading = true;
+    else if (target)
+        fade.from = target;
+    else
+        gripFades.delete(id);
+    return value;
+}
 // Diagonal grip in the lower-right corner of a card that can be resized.
 function paintGrip(c, n, p, z, active) {
+    // Saved thumbnails never show grips.
+    const alpha = gripsHidden ? 0 : gripAlpha(n.id, active);
+    if (!alpha)
+        return;
     const s = 4 / z, x = n.x + n.width - 5 / z, y = n.y + n.height - 5 / z;
     c.save();
     c.strokeStyle = active ? p.selection : (p.muted || p.line);
-    c.globalAlpha = active ? 1 : .7;
+    c.globalAlpha = (active ? 1 : .7) * alpha;
     c.lineWidth = 1.4 / z;
     c.lineCap = 'round';
     c.beginPath();
@@ -270,6 +307,7 @@ const LOADING_FRAME = 40;                                // ms between placehold
 const REDUCED_MOTION = matchMedia('(prefers-reduced-motion: reduce)');
 REDUCED_MOTION.addEventListener?.('change', () => {
     board.still = board.stillHost || REDUCED_MOTION.matches;
+    document.documentElement.classList.toggle('still', board.still);
     board.draw();
 });
 function paintLoading(c, n, p, z, top, moving, dark) {
@@ -351,6 +389,9 @@ function paint(board) {
             break;
     board.busyPaint = inView > 80;
     board.loadingInView = false;
+    gripsHidden = detached;
+    if (!detached)
+        gripsFading = false;
     const drawCard = n => {
         if (!visible(n))
             return;

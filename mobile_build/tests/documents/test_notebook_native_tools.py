@@ -268,7 +268,7 @@ class NativeToolsTests(unittest.IsolatedAsyncioTestCase):
 
 
 class NativeToolsMountTests(unittest.TestCase):
-    def test_real_factory_fits_five44pt_buttons_beside_title_and_retires_task(self):
+    def test_real_factory_fits_six44pt_buttons_beside_title_and_retires_task(self):
         import toga
         from toga.style import Pack
         from mobile_build.tests.support.app import create_app
@@ -290,8 +290,8 @@ class NativeToolsMountTests(unittest.TestCase):
                              native_notebook_toolbar=True, fold_division=lambda web:None)):
             self.assertTrue(manager.fits(controller))
             manager.mount(header, controller)
-        self.assertEqual(len(manager.buttons), 5)
-        self.assertEqual([button.style.width for button in manager.buttons.values()], [44] * 5)
+        self.assertEqual(len(manager.buttons), 6)  # pen, eraser, lasso, Images, undo, redo
+        self.assertEqual([button.style.width for button in manager.buttons.values()], [44] * 6)
         self.assertEqual(header._title_content.style.height, 48)
         from features.notebooks.mobile.native_tools import LANDSCAPE_INSET
         leading, title, gap, strip = header.children

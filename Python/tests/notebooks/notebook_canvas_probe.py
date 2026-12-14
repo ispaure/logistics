@@ -168,8 +168,13 @@ def main(output):
                     key = qt.QKeySequence(steps[index][0])[0]
                     QTest.keyClick(workspace.web.focusProxy() or workspace.web, key.key(), key.keyboardModifiers())
                     qt.QTimer.singleShot(150, lambda: zoom_snapshot(lambda data: checked(index, data)))
-                def checked(index, data):
+                def checked(index, data, attempt=0):
+                    # Shortcut zoom eases over several frames and lands on its
+                    # target on the last one; read again until it settles.
                     if abs(data['scale'] - steps[index][1]) > .0002:
+                        if attempt < 20:
+                            return qt.QTimer.singleShot(50, lambda: zoom_snapshot(
+                                lambda again: checked(index, again, attempt + 1)))
                         return fail('Zoom shortcut changed scale incorrectly: ' + repr((steps[index], data)))
                     if index + 1 < len(steps):
                         return press(index + 1)
@@ -193,12 +198,14 @@ def main(output):
                             return fail('Modified wheel lost its page anchor: ' + repr((before, after)))
                     if after['scale'] <= before['scale'] or workspace.web.zoomFactor() != 1:
                         return fail('Modified wheel did not zoom only the notebook page: ' + repr(after))
+                    # Stop any running ease first: each modified wheel lands its
+                    # first step at once only when no earlier zoom is still easing.
                     script = """(()=>{
 let v=document.getElementById('viewport'),r=v.getBoundingClientRect(),x=r.left+v.clientWidth/2,y=r.top+v.clientHeight/2;
-let before=canvas.getBoundingClientRect().width;
+pageZoom.stop();let before=canvas.getBoundingClientRect().width;
 v.dispatchEvent(new WheelEvent('wheel',{bubbles:true,cancelable:true,deltaY:120,clientX:x,clientY:y}));
 let plain=canvas.getBoundingClientRect().width===before;
-for(let modifier of ['ctrlKey','metaKey']){let size=canvas.getBoundingClientRect().width;v.dispatchEvent(new WheelEvent('wheel',{bubbles:true,cancelable:true,deltaY:-80,clientX:x,clientY:y,[modifier]:true}));if(canvas.getBoundingClientRect().width<=size)return false}
+for(let modifier of ['ctrlKey','metaKey']){pageZoom.stop();let size=canvas.getBoundingClientRect().width;v.dispatchEvent(new WheelEvent('wheel',{bubbles:true,cancelable:true,deltaY:-80,clientX:x,clientY:y,[modifier]:true}));if(canvas.getBoundingClientRect().width<=size)return false}
 setZoom(20);let upper=document.getElementById('zoom').value==='4';setZoom(.001);let lower=document.getElementById('zoom').value==='0.1';setZoom('page');return plain&&upper&&lower;
 })()"""
                     def finished(ok):
@@ -299,10 +306,29 @@ setZoom(20);let upper=document.getElementById('zoom').value==='4';setZoom(.001);
                 chrome = json.loads(encoded)
                 if chrome != dict(brushes=9, colors=9, shortcuts=True):
                     return fail('Visual notebook controls failed: ' + encoded)
+                # The host switches paper on an open notebook; swatches follow at once.
+                workspace.web.page().runJavaScript("""(()=>{const start=darkNotebookPaper(),color=$('color').value;
+                    document.querySelector('#brushes [data-value="17"]').click();
+                    const shown=()=>document.querySelector('#swatches [data-value="0"]').style.getPropertyValue('--swatch');
+                    window.notebookDarkPaper(false);const light=shown();
+                    window.notebookDarkPaper(true);const dark=shown();
+                    window.notebookDarkPaper(false);const back=shown();
+                    window.notebookDarkPaper(start);
+                    return JSON.stringify({light,dark,back,tool:$('tool').value,color:$('color').value})})()""", paper)
+            def paper(encoded):
+                swatches = json.loads(encoded)
+                if [swatches['light'], swatches['dark'], swatches['back']] != ['rgb(0,0,0)', 'rgb(255,255,255)', 'rgb(0,0,0)'] \
+                        or swatches['tool'] != '17':
+                    return fail('Brush swatches did not follow dark paper: ' + encoded)
                 workspace.web.page().runJavaScript("send({op:'stroke',points:[],padding:'x'.repeat(8*1024*1024)});document.getElementById('status').textContent", rejected)
-            def rejected(status):
+            def rejected(status, attempt=0):
+                # The size check runs when the command reaches the front of the
+                # queue; the brush shortcut above may still be saving.
                 if 'too large' not in str(status):
-                    return fail('Oversized canvas command did not report an error.')
+                    if attempt < 100:
+                        return qt.QTimer.singleShot(50, lambda: workspace.web.page().runJavaScript(
+                            "document.getElementById('status').textContent", lambda text: rejected(text, attempt + 1)))
+                    return fail('Oversized canvas command did not report an error: ' + str(status))
                 workspace.web.page().runJavaScript("document.querySelector('#brushes [data-value=\"12\"]').click();document.querySelector('#swatches [data-value=\"6\"]').click();document.querySelector('#widths [data-value=\"3\"]').click();JSON.stringify(document.getElementById('paper').getBoundingClientRect())", draw)
             qt.QTimer.singleShot(300, ready)
 

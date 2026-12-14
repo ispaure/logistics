@@ -97,6 +97,8 @@ def serialize(source, snapshot, raw):
     if value.get("thumbnail") and getattr(snapshot, "container", False):
         from ..better_canvas.sub_boards import THUMBNAIL, decode_thumbnail
         snapshot.pool[THUMBNAIL] = decode_thumbnail(value["thumbnail"])
+    if "pens" in value and getattr(snapshot, "container", False):
+        snapshot.update_pens(value["pens"])
     text = source.updated(value["data"])
     return snapshot.encode(text), value["version"]
 
@@ -170,7 +172,8 @@ def query(library, path, request, *, visible, cancelled, snapshot=None):
     if op == "reveal":
         return "reveal", (canvas_file(library, request["name"], visible=visible, cancelled=cancelled),)
     if op == "pens":
-        # Saved pens belong to the device, not the board: the host stores them.
+        # Plain boards share the device's pens: the host stores them. A Better Canvas
+        # board saves its own with the board instead (``serialize``).
         from ..better_canvas.pens import read_pens
         return "pens", (read_pens(request.get("pens")),)
     raise ValueError("Unknown canvas action.")

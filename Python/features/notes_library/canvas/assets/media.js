@@ -32,7 +32,11 @@ board.playVideo = (id, url) => {
         stopVideo(id);
         board.tell('This video format cannot play here. Use Open to play it in the video player.');
     };
-    box.append(video, close);
+    // A ring turns over the black box until the video can play.
+    const spinner = document.createElement('span');
+    spinner.className = 'spinner';
+    video.addEventListener('loadeddata', () => spinner.remove(), {once: true});
+    box.append(video, spinner, close);
     document.getElementById('stage').append(box);
     players.set(id, {box, video});
     placePlayers();

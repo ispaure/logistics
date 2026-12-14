@@ -168,7 +168,9 @@ class LibraryCanvasEditor(qt.QWidget):
             options = editor_options(snapshot, self.owner.library, resource.path)
             # Library windows can select a linked file in Files; a board window on its own cannot.
             options["reveals"] = hasattr(self.owner, "show_in_files")
-            options["pens"] = desktop_pens().load()
+            # A Better Canvas board brings its own pens; others use this device's.
+            if "pens" not in options:
+                options["pens"] = desktop_pens().load()
             from services.documents.ui.paper_appearance import desktop_appearances
             options["paper"] = desktop_appearances()
             # A board window on its own draws Save at the end of its row. In a library

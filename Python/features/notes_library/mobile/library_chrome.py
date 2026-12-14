@@ -21,6 +21,7 @@ from pathlib import PurePosixPath
 from toga.style.pack import NONE, PACK
 
 from features.notes_library.notes import MARKDOWN
+from services.mobile_sizes import COMPACT_BUTTON_HEIGHT
 
 
 def refresh_library_chrome(browser):
@@ -179,6 +180,9 @@ def _fit_breadcrumb_row(browser, available):
         if button.style.width != title_width:
             button.style.width = title_width
     for button in controls:
+        # Line 2 is a dense strip beside the document, as tall as its breadcrumbs.
+        if button.style.height != COMPACT_BUTTON_HEIGHT:
+            button.style.height = COMPACT_BUTTON_HEIGHT
         if button.style.width != width:
             button.style.width = width
             impl = button._impl

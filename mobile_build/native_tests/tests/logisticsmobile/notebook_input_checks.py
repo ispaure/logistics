@@ -58,7 +58,9 @@ try{
     require(actions.length===3&&actions[2].op==='stroke'&&actions[2].points.length===6,'Native samples were lost or duplicated');
     require(paints===(frameBatchedInk?before+2:before+3),'Pen-up did not preview the final sample');
     const pressures=actions[2].points.map(p=>p[2]);
-    require(JSON.stringify(pressures)==='[0.2,0.4,0.8,0.9,0.95,0.96]','Native pressure not retained');
+    // Pen-up keeps its position but takes the last contact's dynamics, since a
+    // release can report zero or fallback force (input.js finish()).
+    require(JSON.stringify(pressures)==='[0.2,0.4,0.8,0.9,0.95,0.95]','Native pressure not retained '+JSON.stringify(pressures));
     const widths=strokePoints(actions[2].points,12,2).map(p=>p[3]);
     require(widths[0]<widths[3],'Paintbrush pressure does not change width');
     window.logisticsNativePen('down',10,[[x,y,.5]],innerWidth,innerHeight);

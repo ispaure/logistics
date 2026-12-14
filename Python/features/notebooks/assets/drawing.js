@@ -169,14 +169,21 @@ function darkNotebookPaper() {
   return document.body.classList.contains('dark-notebook-paper');
 }
 
+// The colour ink shows on the page. Dark paper swaps black and white and lifts
+// the dark pen hues; the colour saved to the notebook never changes.
+function displayedInkRgb(rgb, tool, dark) {
+  if (dark && (rgb.every(value => value === 0) || rgb.every(value => value === 255)))
+    return rgb.map(value => 255 - value);
+  if (dark && brushFor(tool).family !== 'highlighter')
+    return state.dark_ink_colors?.[rgb.join(',')] || rgb;
+  return rgb;
+}
+
 function inkColor(s, dark = false) {
   let rgba = s.color_rgba,
     hex = palette[s.color] || '#000000',
     rgb = rgba ? rgba.slice(0, 3) : s.tool === 18 && state.native_highlights[s.color] ? state.native_highlights[s.color].slice(0, 3) : [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16));
-  if (dark && (rgb.every(value => value === 0) || rgb.every(value => value === 255)))
-    rgb = rgb.map(value => 255 - value);
-  else if (dark && brushFor(s.tool).family !== 'highlighter')
-    rgb = state.dark_ink_colors?.[rgb.join(',')] || rgb;
+  rgb = displayedInkRgb(rgb, s.tool, dark);
   if ($('grayscale').checked) {
     let gray = Math.round(.2126 * rgb[0] + .7152 * rgb[1] + .0722 * rgb[2]);
     rgb = [gray, gray, gray]
@@ -191,11 +198,11 @@ function colorCss(rgb) {
   return 'rgb(' + rgb.join(',') + ')'
 }
 
-function swatchColor(tool, color) {
-  let {
-    rgb,
-    alpha
-  } = inkColor(nativeColor(tool, color));
+// Brush previews follow the paper: on dark paper black ink previews as white
+// and white as black, as it is drawn. Transparency keeps its light-paper tint.
+function swatchColor(tool, color, dark = darkNotebookPaper()) {
+  const ink = nativeColor(tool, color);
+  const {rgb} = inkColor(ink, dark), {alpha} = inkColor(ink);
   return rgb.map(v => Math.round(v * alpha + 255 * (1 - alpha)))
 }
 const grainCache = new Map();

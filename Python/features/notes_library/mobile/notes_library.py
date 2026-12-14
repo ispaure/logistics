@@ -110,6 +110,24 @@ from .library_tree import (
 )
 
 
+class NoticeLabel(toga.Label):
+    """The library's status line: it takes no room while it has nothing to say,
+    so the document's rows start right under the system bar."""
+
+    @property
+    def text(self):
+        return toga.Label.text.fget(self)
+
+    @text.setter
+    def text(self, value):
+        toga.Label.text.fset(self, value)
+        # Pack still lays out display:none widgets, so an empty line is given no height.
+        from toga.style.pack import NONE
+        height = NONE if self.text else 0
+        if self.style.height != height:
+            self.style.height = height
+
+
 class VaultBrowser(LibraryFileForms, LibraryPanels):
     def __init__(self, host, provider, root, destination, *, index_database=None, filename_listing=None):
         self.host, self.provider, self.destination = host, provider, destination
@@ -134,7 +152,7 @@ class VaultBrowser(LibraryFileForms, LibraryPanels):
         self._search_return = None
         self.shown = 50
         self.rows = self.new_panel_rows()
-        self.notice = toga.Label("", style=Pack(font_size=12))
+        self.notice = NoticeLabel("", style=Pack(font_size=12))
         self.tree = toga.Box(
             children=[
                 toga.Label("Files", style=Pack(font_size=20, font_weight='bold', margin_bottom=4)),

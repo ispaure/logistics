@@ -29,9 +29,9 @@ python3 dev.py test desktop --exact-file Python/tests/notebooks/test_brush_calib
 
 | Change | Owner under `Python/features/notebooks/` |
 | --- | --- |
-| Creation and controls | Desktop `ui/setup.py`, `ui/workspace.py`. Mobile `mobile/setup.py`, `mobile/panel.py`, `mobile/native_tools.py`. |
+| Creation and controls | Desktop `ui/setup.py`, `ui/workspace.py`. Mobile `mobile/setup.py`, `mobile/panel.py`, `mobile/native_tools.py`. The one **Images** button (`#capture`, made in `assets/images.js`) follows the lasso on desktop, the phone toolbar and the native iOS strip (`images`); its floating tools hold cutouts, Paste, Add image and, on phones, the photo sources. Phone tool gaps shrink so eight tools (two presets) fit from 375 px; the Duo's narrow screen scrolls its row. |
 | Archive layout, commands and recovery | `notebook.py`, `editor.py:Editor.apply`, `storage.py:NotebookDocument`, `recovery.py:Repository`. Check `test_notebooks.py` and `test_notebook_protocol.py`. |
-| Brush pressure, texture and color | `brushes.py` and `assets/drawing.js`. See [calibration](brush-calibration.md) and the [Canvas probe](brush-calibration.md#canvas-probe). |
+| Brush pressure, texture and color | `brushes.py` and `assets/drawing.js`. See [calibration](brush-calibration.md) and the [Canvas probe](brush-calibration.md#canvas-probe). Color swatches and brush previews use `displayedInkRgb` (`swatchColor` on desktop, `paletteColor` on mobile), so dark paper shows black ink as white there too; `notebookDarkPaper` and the mobile appearance refresh rebuild them. The `--header-only` mobile probe and the desktop canvas probe check a live switch. |
 | Pen delivery and zoom | [Viewport and pen input](viewport-input.md). |
 | New stroke points or lasso | [Saved stroke sampling](stroke-sampling.md) and [stroke selection](stroke-selection.md). |
 | Tablet retrieval and qualification | [SSH transfers](ssh-transfers.md). |

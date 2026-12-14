@@ -22,6 +22,9 @@ const board = window.board = {
     connection: null,
     connectionSide: null,
     hover: null,              // card under the mouse (shows connection dots)
+    gripHover: null,          // card under the mouse (shows its resize grip)
+    // Touch and pens show the grip on the selected card; a mouse on the card it is over.
+    touchInput: matchMedia('(hover: none)').matches,
     link: null,               // connection being dragged from a side dot
     draft: null,
     start(data, writable, token, mobile, options = {}) {
@@ -32,14 +35,20 @@ const board = window.board = {
         this.container = !!options.container;
         this.reveals = !!options.reveals;
         ink.presets = Array.isArray(options.pens) ? options.pens.slice(0, INK_PRESETS) : [];
+        this.pensChanged = false;
         this.folder = options.folder || '';
         this.notes = new Map(Object.entries(options.notes || {}));
         this.trail = options.trail || [];
+        // Fingers never draw when Settings › Apple Pencil asks for Pencil-only drawing (iPad, iPhone Duo).
+        ink.pencilOnly = !!options.pencilOnly;
+        ink.constantPressure = !!options.constantPenPressure;
         // Notebook and PDF cards follow the app-wide paper choice for their type.
         this.paper = {notebook: 'system', pdf: 'system', ...(options.paper || {})};
         // E-ink screens (and reduced motion) get a still loading placeholder.
         this.stillHost = !!options.still;
         this.still = this.stillHost || REDUCED_MOTION.matches;
+        document.documentElement.classList.toggle('still', this.still);
+        $('boardLoading').hidden = true;
         if (mobile) {
             // Mobile editors finish with a checkmark; desktop keeps the save icon.
             $('save').querySelector('svg').innerHTML = '<path d="M4 10.5l4 4 8-9"/>';
@@ -97,6 +106,9 @@ const board = window.board = {
             placePlayers();
             placeCardBar();
             placeInPlace();
+            // A resize grip still fading in or out asks for the next frame.
+            if (gripsFading)
+                this.draw();
             // Cards still waiting for a picture keep their placeholder moving.
             if (this.loadingInView && !this.still && !this.loadingTick)
                 this.loadingTick = setTimeout(() => {
@@ -275,16 +287,21 @@ const board = window.board = {
         const value = {version: this.model.version, data: this.model.rows};
         if (this.changedNotes.size)
             value.notes = Object.fromEntries(this.changedNotes);
-        if (this.container)
+        if (this.container) {
             value.thumbnail = boardThumbnail();
+            value.pens = ink.presets;
+        }
         return JSON.stringify(value);
     },
     dirty() {
-        return this.model.version !== this.model.saved || !!this.draft?.modified || this.changedNotes.size > 0;
+        return this.model.version !== this.model.saved || !!this.draft?.modified || this.changedNotes.size > 0 ||
+               !!this.pensChanged;
     },
     // Unsaved changes are only page turns: hosts save these without asking.
     quiet() {
-        return this.dirty() && !!this.pageOnly && !this.draft?.modified && this.changedNotes.size === 0;
+        // Saved pens alike: a board whose only change is its pens saves quietly.
+        return this.dirty() && !this.draft?.modified && this.changedNotes.size === 0 &&
+               (!!this.pageOnly || this.model.version === this.model.saved);
     },
     state() {
         return JSON.stringify({dirty: this.dirty(), quiet: this.quiet(), version: this.model.version});
@@ -292,6 +309,7 @@ const board = window.board = {
     didSave(version) {
         this.model.saved = version;
         this.pageOnly = false;
+        this.pensChanged = false;
         this.changedNotes.clear();
         this.changed();
     },
@@ -331,7 +349,7 @@ const board = window.board = {
             },
             delete: () => this.model.writable && this.remove(),
             edit: () => this.selected.size === 1 || this.edge ? this.edit() : null,
-            add: () => value ? addCard(value) : add(), draw: () => setDrawing(!ink.active),
+            add: () => value ? addCard(value) : add(), draw: toggleDrawing,
             import: () => addCard('upload'),
             promote: () => {
                 const n = this.model.nodes.get([...this.selected][0]);
@@ -1014,11 +1032,30 @@ for (const b of document.querySelectorAll('#tools button, #inkPen, #inkSelect, #
         b.title = label || '';
 }
 matchMedia('(prefers-color-scheme:dark)').addEventListener('change', () => board.theme());
-// The trail and notices sit below the drawing options while those show.
-new ResizeObserver(() => {
-    const bar = $('context');
-    $('stage').style.setProperty('--context-space', bar.hidden ? '0px' : bar.offsetHeight + 8 + 'px');
-}).observe($('context'));
+// The drawing options float over the board: turning Draw on moves neither the board
+// nor the trail of parent boards. They sit under the trail only where they would
+// cover it. --context-space is their lower edge, for the pen panels and notices.
+function placeContext() {
+    const bar = $('context'), trail = $('trail'), notice = $('notice');
+    const beside = (a, b) => {
+        const r = a.getBoundingClientRect(), s = b.getBoundingClientRect();
+        return r.left < s.right + 6 && s.left < r.right + 6;
+    };
+    bar.style.top = '';
+    if (!bar.hidden && !trail.hidden && beside(bar, trail))
+        bar.style.top = trail.offsetTop + trail.offsetHeight + 6 + 'px';
+    const below = bar.hidden ? 0 : bar.offsetTop + bar.offsetHeight;
+    $('stage').style.setProperty('--context-space', below + 'px');
+    // Notices go under the trail, and under the options where those would cover them.
+    const top = trail.hidden ? 8 : trail.offsetTop + trail.offsetHeight + 6;
+    notice.style.top = top + 'px';
+    if (below && notice.textContent && beside(notice, bar) && top < below + 4)
+        notice.style.top = below + 4 + 'px';
+}
+new ResizeObserver(placeContext).observe($('context'));
+new ResizeObserver(placeContext).observe($('trail'));
+new ResizeObserver(placeContext).observe($('stage'));
+new ResizeObserver(placeContext).observe($('notice'));
 
 // A page picture on paper; dark paper turns white black and black text white.
 function paperPage(img, dark) {

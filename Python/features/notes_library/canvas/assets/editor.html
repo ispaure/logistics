@@ -26,16 +26,20 @@
 <span class="divider boardTool"></span><button id="draw" class="boardTool" aria-pressed="false" title="Draw on the board (P)"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 16l1-4 8-8 3 3-8 8z"/><path d="M11.5 5.5l3 3"/></svg><span>Draw</span></button>
 <span class="spacer"></span><button id="save" class="editTool" title="Save canvas (Ctrl+S)" aria-label="Save canvas"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 3h10l3 3v11H4z"/><path d="M7 3v4h6V3M7 17v-5h7v5"/></svg><span>Save</span></button>
 </nav></header>
-<main id="stage"><canvas tabindex="0" aria-label="Canvas. Use Jump to navigate cards, Enter to edit, and arrow keys to move a selected card."></canvas>
+<main id="stage"><div id="boardLoading" role="status" aria-label="Loading board"><span class="spinner"></span></div><canvas tabindex="0" aria-label="Canvas. Use Jump to navigate cards, Enter to edit, and arrow keys to move a selected card."></canvas>
 <nav id="trail" aria-label="Parent boards" hidden></nav>
 <div id="notice" role="status" aria-live="polite"></div>
 <div id="context" class="floating" role="toolbar" aria-label="Options" hidden>
-<span id="inkTools" role="group" aria-label="Drawing tools" hidden><button id="inkPen" aria-pressed="true" title="Pen"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 16l1-4 8-8 3 3-8 8z"/></svg><span>Pen</span></button><button id="inkSelect" aria-pressed="false" title="Lasso: circle strokes to move them (V)"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 4c4.4 0 7 1.8 7 4.2S14.4 12.5 10 12.5 3 10.6 3 8.2 5.6 4 10 4z" stroke-dasharray="2.5 2"/><path d="M6.5 11.5c-1 1.2-1 3 .5 3.8 1.2.6 2.6 0 2.8-1.2"/></svg><span>Lasso</span></button><button id="inkErase" aria-pressed="false" title="Eraser (E)"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M8 16h8M3.5 11.5l7-7 5 5-6.5 6.5H8z"/><path d="M7 8l5 5"/></svg><span>Eraser</span></button><span class="divider"></span>
-<span id="inkPresets" role="group" aria-label="Saved pens"></span>
-<span id="inkPenTools"><select id="inkBrush" aria-label="Brush"></select><span id="inkColors" role="group" aria-label="Ink color"></span>
-<select id="inkWidth" aria-label="Line width"><option value="1">Thin</option><option value="2">Medium</option><option value="3">Thick</option></select></span>
-<span id="inkEraserTools" hidden><select id="inkEraserKind" aria-label="Eraser type"><option value="partial">Erase part of a stroke</option><option value="whole">Erase whole strokes</option></select>
-<select id="inkEraserSize" aria-label="Eraser size"><option value="8">Small</option><option value="16">Medium</option><option value="32">Large</option></select></span></span>
+<span id="inkTools" role="group" aria-label="Drawing tools" hidden><button id="inkPen" class="ink-mode" aria-pressed="true" aria-haspopup="dialog" aria-expanded="false" aria-controls="inkPanel" title="Pen: tap again for brush, color and width"><svg viewBox="0 0 24 24" aria-hidden="true"></svg><span class="ink-dot" aria-hidden="true"></span><span>Pen</span></button><span id="inkPresets" role="group" aria-label="Saved pens"></span><span class="divider"></span><button id="inkErase" class="ink-mode" aria-pressed="false" aria-haspopup="dialog" aria-expanded="false" aria-controls="eraserPanel" title="Eraser (E): tap again for its kind and size"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M8 16h8M3.5 11.5l7-7 5 5-6.5 6.5H8z"/><path d="M7 8l5 5"/></svg><span>Eraser</span></button><button id="inkSelect" class="ink-mode" aria-pressed="false" title="Lasso: circle strokes to move them (V)"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 4c4.4 0 7 1.8 7 4.2S14.4 12.5 10 12.5 3 10.6 3 8.2 5.6 4 10 4z" stroke-dasharray="2.5 2"/><path d="M6.5 11.5c-1 1.2-1 3 .5 3.8 1.2.6 2.6 0 2.8-1.2"/></svg><span>Lasso</span></button></span>
+</div>
+<div id="inkPanel" class="ink-panel" role="dialog" aria-label="Brush, color and width" hidden>
+<h3>Brush</h3><div id="inkBrushes" class="ink-brushes" role="group" aria-label="Brush"></div>
+<h3>Ink color</h3><div id="inkColors" class="ink-swatches" role="group" aria-label="Ink color"></div>
+<h3>Stroke width</h3><div id="inkWidths" class="ink-widths" role="group" aria-label="Stroke width"></div>
+</div>
+<div id="eraserPanel" class="ink-panel" role="dialog" aria-label="Eraser" hidden>
+<h3>Eraser</h3><div id="inkEraserKinds" class="ink-choices" role="group" aria-label="Eraser type"></div>
+<h3>Size</h3><div id="inkEraserSizes" class="ink-widths" role="group" aria-label="Eraser size"></div>
 </div>
 <div id="viewbar" class="zoom-controls ec-float ec-view" role="group" aria-label="View">
 <button id="jump" title="Jump to a card">Jump</button><button id="fit" title="Fit canvas (Shift+1)">Fit</button>

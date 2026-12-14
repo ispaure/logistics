@@ -25,18 +25,8 @@ HELPERS = r'''window.imageQA = {
   },
   captureMode(enabled) {
     if ((mode === 'capture') === enabled) return;
-    if (document.body.classList.contains('notebook-mobile')) {
-      if (enabled) {
-        const select = $('select');
-        if (mode !== 'select') this.click(select);
-        if ($('mobileSheet').hidden || $('mobileSheet').dataset.panel !== 'selection') this.click(select);
-        this.click($('capture'));
-      } else {
-        this.click($('brushToggle'));
-      }
-    } else {
-      this.click($('capture'));
-    }
+    if (!enabled && document.body.classList.contains('notebook-mobile')) this.click($('brushToggle'));
+    else this.click($('capture'));
     if ((mode === 'capture') !== enabled) throw Error('Ordinary Capture action did not change mode');
   },
   overlapBrush() {

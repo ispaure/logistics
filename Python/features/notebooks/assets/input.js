@@ -144,6 +144,7 @@ function beginPan(e, capture = canvas) {
   capture.setPointerCapture(e.pointerId);
   e.preventDefault()
 }
+const inkSettingOps = new Set(['working-brush', 'brush-intensity', 'brush-color', 'snap-to-text', 'eraser-kind']);
 canvas.onpointerdown = e => {
   // A second contact (often the resting palm) must not fall through to the
   // browser's default selection even while a Pencil stroke owns the canvas.
@@ -161,7 +162,9 @@ canvas.onpointerdown = e => {
     beginPan(e);
     return
   }
-  if ((busy && !(continuousInk && mode === 'ink' && queue.length < 64 && queue.every(a => a.op === 'stroke' || (e.nativePen && ['save', 'save-as', 'export', 'library'].includes(a.op))))) || state.warning || state.read_only || state.password_required) {inputTrace('reject-locked-or-busy',e);return}
+  // Ink may queue behind strokes and behind setting saves that leave the page
+  // alone, so picking a brush or colour and drawing at once keeps the stroke.
+  if ((busy && !(continuousInk && mode === 'ink' && queue.length < 64 && queue.every(a => a.op === 'stroke' || inkSettingOps.has(a.op) || (e.nativePen && ['save', 'save-as', 'export', 'library'].includes(a.op))))) || state.warning || state.read_only || state.password_required) {inputTrace('reject-locked-or-busy',e);return}
   if (e.pointerType === 'pen') {
     notePenContact(true);
     pan = null;

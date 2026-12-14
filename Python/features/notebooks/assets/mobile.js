@@ -41,6 +41,8 @@ renderEraserChoices();
   // Cache controls while detached so each original handler and input value survives.
   const ids = {};
   for (let el of old.querySelectorAll('[id]')) ids[el.id] = el;
+  // The tool in use and the one before, for Apple Pencil's switch actions (notebookPencilAction).
+  const pencilTools = {current: 'ink', previous: 'erase'};
 
   function control(id) {
     return ids[id] || $(id)
@@ -129,7 +131,8 @@ renderEraserChoices();
   tools.append(
     toolGroup('Brushes', brushToggle, presetButtons, addPreset),
     toolGroup('Editing tools', iconButton(control('erase'), 'erase', 'Erase', 'Erase'),
-      iconButton(control('select'), 'select', 'Select / move', 'Select')),
+      iconButton(control('select'), 'select', 'Select / move', 'Select'),
+      iconButton(control('capture'), 'image', 'Images: cut out, add and arrange', 'Images')),
     toolGroup('Edit history', iconButton(control('undo'), 'undo', 'Undo', 'Undo'),
       iconButton(control('redo'), 'redo', 'Redo', 'Redo'))
   );
@@ -190,7 +193,6 @@ renderEraserChoices();
     layers: 'Page template and layers',
     pages: 'Pages Overview',
     document: 'Notebook',
-    selection: 'Select',
     view: 'View and input'
   };
   for (let key of Object.keys(names)) {
@@ -470,50 +472,33 @@ renderEraserChoices();
   let vp = panels.view;
   const selectButton = control('select'), selectLasso = selectButton.onclick;
   const captureButton = control('capture'), toggleCapture = captureButton.onclick;
-  const lassoButton = document.createElement('button');
-  lassoButton.type = 'button';
-  lassoButton.textContent = 'Select and move strokes';
-  lassoButton.onclick = () => {
+  selectButton.onclick = () => {
     if (active !== null || busy) return;
     closeSheet();
-    if (mode !== 'select') selectLasso();
+    selectLasso();
     sync();
   };
-  captureButton.className = '';
-  captureButton.textContent = 'Capture cutouts and arrange images';
   captureButton.onclick = event => {
     if (active !== null || busy) return;
     closeSheet();
-    if (mode !== 'capture') toggleCapture(event);
+    toggleCapture(event);
     sync();
   };
-  const selectionChoices = document.createElement('div');
-  selectionChoices.className = 'sheet-actions';
-  selectionChoices.append(lassoButton, captureButton);
-  for (const [source, label] of [['photos', 'Choose from Photos…'], ['camera', 'Take a photo…']]) {
+  // Photos and the camera join the image tools beside Add image.
+  const imageImport = captureTools.querySelector('.image-import');
+  for (const [source, label] of [['camera', 'Take photo…'], ['photos', 'From Photos…']]) {
     if (!state.photo_sources?.includes(source)) continue;
     const button = document.createElement('button');
     button.type = 'button';
+    button.dataset.photoSource = source;
     button.textContent = label;
     button.onclick = () => {
       if (active !== null || busy || state.read_only || state.warning || state.password_required) return;
       const {x, y, width, height} = paperBounds();
-      closeSheet();
-      if (mode !== 'capture') toggleCapture();
-      sync();
       send({op:'insert-photo', source, layer:$('layer').value, page_id:state.page_id, bounds:[x,y,width,height]});
     };
-    selectionChoices.append(button);
+    imageImport.after(button);
   }
-  panels.selection.append(selectionChoices);
-  selectButton.setAttribute('aria-haspopup', 'dialog');
-  selectButton.setAttribute('aria-expanded', 'false');
-  selectButton.onclick = () => {
-    if (active !== null || busy) return;
-    if (toolPanelOpener === selectButton) closeSheet();
-    else if (mode === 'select' || mode === 'capture') openSheet('selection', selectButton);
-    else selectLasso();
-  };
   control('zoom').add(new Option('Fit page', 'page'));
   field(vp, 'Zoom', control('zoom'));
   const zoomControls = document.createElement('div');
@@ -703,8 +688,7 @@ renderEraserChoices();
     for (let k of Object.keys(panels)) panels[k].hidden = k !== key && !(fold && panels[k].parentElement === laptopTools);
     $('sheetTitle').textContent = names[key];
     sheet.dataset.panel = key;
-    selectButton.setAttribute('aria-expanded', String(key === 'selection'));
-    const menu = key === 'document', floating = key === 'brush' || key === 'selection', nonmodal = menu || floating;
+    const menu = key === 'document', floating = key === 'brush', nonmodal = menu || floating;
     sheet.setAttribute('role', menu ? 'menu' : 'dialog');
     sheet.setAttribute('aria-modal', String(!nonmodal));
     documentDropdown.deactivate();
@@ -712,7 +696,7 @@ renderEraserChoices();
     backdrop.hidden = nonmodal;
     closer.hidden = nonmodal;
     if (floating) {
-      toolPanelOpener = key === 'selection' ? selectButton : (opener?.matches('[data-preset]') ? opener : brushToggle);
+      toolPanelOpener = opener?.matches('[data-preset]') ? opener : brushToggle;
       toolPanelOpener.setAttribute('aria-expanded', 'true');
       toolPanelAnchor = nativeToolAnchor;
       positionPanel(sheet, toolPanelOpener);
@@ -737,7 +721,6 @@ renderEraserChoices();
     zoomControls.inert = pageFeedback.inert = !nonmodal;
     $('viewport').inert = !nonmodal;
     if (menu) documentDropdown.activate();
-    else if (key === 'selection') (mode === 'capture' ? captureButton : lassoButton).focus({preventScroll: true});
     else (floating ? grid.querySelector('[aria-pressed=true]') || grid.firstElementChild : closer).focus({preventScroll: true})
   }
 
@@ -754,6 +737,42 @@ renderEraserChoices();
                 'add-page', 'library', 'delete-file'].includes(name)) {
       closeSheet(false);
       send({op: name});
+    }
+  };
+
+  // Apple Pencil double-tap or Pencil Pro squeeze, as chosen in Settings › Apple
+  // Pencil (services/documents/pencil_actions.py reads UIKit's preferred action).
+  // Switching tools moves between the pen, eraser and lasso the toolbar offers;
+  // palettes open Writing tools. Capture counts as the lasso's Select tools.
+  function notePencilTool() {
+    const now = mode === 'capture' ? 'select' : mode;
+    if (now !== pencilTools.current) {
+      pencilTools.previous = pencilTools.current;
+      pencilTools.current = now;
+    }
+  }
+  function usePencilTool(next) {
+    if (next === 'erase') selectEraser();
+    else {
+      mode = next;
+      control('erase').classList.remove('active');
+      control('select').classList.toggle('active', next === 'select');
+      selected.clear();
+      draw();
+    }
+    sync();
+  }
+  window.notebookPencilAction = action => {
+    if (active !== null || busy || state.read_only || state.warning || state.password_required) return;
+    notePencilTool();
+    const {current, previous} = pencilTools;
+    if (action === 'switchEraser')
+      usePencilTool(current === 'erase' ? (previous === 'erase' ? 'ink' : previous) : 'erase');
+    else if (action === 'switchPrevious')
+      usePencilTool(previous === current ? (current === 'ink' ? 'erase' : 'ink') : previous);
+    else if (['showColorPalette', 'showInkAttributes', 'showContextualPalette'].includes(action)) {
+      if (mode !== 'ink') usePencilTool('ink');
+      openSheet('brush', brushToggle);
     }
   };
 
@@ -777,7 +796,7 @@ renderEraserChoices();
     if (action === false) { restoreTools(); return null; }
     const hidden = document.body.classList.contains('tools-hidden');
     const controls = {pen:brushToggle, ...window.notebookPresetTargets?.(), erase:control('erase'),
-                      select:control('select'), undo:control('undo'), redo:control('redo')};
+                      select:control('select'), images:control('capture'), undo:control('undo'), redo:control('redo')};
     const snapshot = () => JSON.stringify(Object.fromEntries(Object.entries(controls).map(([name, button]) => {
       const unavailable = active !== null || busy;
       const row = {disabled:!button || !!(button.disabled || header.inert || dock.inert || unavailable),
@@ -824,7 +843,6 @@ renderEraserChoices();
   function closeSheet(restoreFocus = true) {
     cancelTitleHold();
     sheet.hidden = backdrop.hidden = true;
-    selectButton.setAttribute('aria-expanded', 'false');
     documentDropdown.deactivate();
     toolPanelOpener?.setAttribute('aria-expanded', 'false');
     toolPanelOpener = null;
@@ -987,10 +1005,13 @@ renderEraserChoices();
     if (b && b.dataset.action && b.dataset.action !== 'add-layer') closeSheet()
   });
 
+  // Previews show ink as the page draws it (black reads white on dark paper);
+  // the chosen native colour, and what is saved, stay the same.
   function paletteColor(tool, color) {
     let native = nativeColor(tool, color),
       rgba = native.color_rgba || (tool === 18 ? state.native_highlights[native.color] : null);
     let rgb = rgba ? rgba.slice(0, 3) : [1, 3, 5].map(i => parseInt((palette[native.color] || '#000000').slice(i, i + 2), 16));
+    rgb = displayedInkRgb(rgb, tool, darkNotebookPaper());
     let alpha = rgba ? rgba[3] / 255 : 1;
     return colorCss(rgb.map(v => Math.round(v * alpha + 255 * (1 - alpha))))
   }
@@ -1165,13 +1186,15 @@ renderEraserChoices();
       if (presetButtons.children[index] !== button) {
         presetButtons.insertBefore(button, presetButtons.children[index] || null);
       }
-      if (button.dataset.brush !== brush.join(',')) {
+      const paper = darkNotebookPaper() ? 'dark' : 'light';
+      if (button.dataset.brush !== brush.join(',') || button.dataset.paper !== paper) {
         const [tool, color, width] = brush;
         const brushName = Object.keys(state.tools).find(name => state.tools[name] === tool);
         const colorName = Object.keys(state.colors).find(name => state.colors[name] === color);
         const fixed = brushFor(tool).fixed_width;
         const widthName = fixed ? 'Fixed' : Object.keys(state.widths)[width - 1];
         button.dataset.brush = brush.join(',');
+        button.dataset.paper = paper;
         button.dataset.nativeColor = paletteColor(tool, color);
         button.title = [brushName, colorName, widthName].join(' · ');
         button.setAttribute('aria-label', 'Use preset ' + button.title);
@@ -1278,7 +1301,7 @@ renderEraserChoices();
 
       }
     }
-    const colors = t.value + ':' + JSON.stringify([...c.options].map(o => [o.textContent, o.value]));
+    const colors = t.value + ':' + darkNotebookPaper() + ':' + JSON.stringify([...c.options].map(o => [o.textContent, o.value]));
     if (colorSignature !== colors) {
       colorSignature = colors;
       swatches.replaceChildren();
@@ -1343,8 +1366,9 @@ renderEraserChoices();
     brushToggle.setAttribute('aria-label', 'Working brush ' + brushToggle.title);
     brushToggle.setAttribute('aria-pressed', String(mode === 'ink' && activePreset === null));
     control('erase').setAttribute('aria-pressed', String(mode === 'erase'));
-    selectButton.setAttribute('aria-pressed', String(mode === 'select' || mode === 'capture'));
-    lassoButton.setAttribute('aria-pressed', String(mode === 'select'));
+    selectButton.setAttribute('aria-pressed', String(mode === 'select'));
+    captureButton.setAttribute('aria-pressed', String(mode === 'capture'));
+    notePencilTool();
     syncPresets();
   }
   for (let id of ['erase', 'select']) control(id).addEventListener('click', sync);

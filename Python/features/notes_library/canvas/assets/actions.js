@@ -226,7 +226,10 @@ function renderCardBar() {
     const items = cardActions();
     cardbar.replaceChildren();
     closeCardMenu();
-    if (!items.length || ink.active) {
+    // While Draw is on, fingers still pick cards on phones and tablets (a pen
+    // turned Draw on by itself, or the system keeps fingers from drawing):
+    // their actions show as usual. Only ink picked with the lasso has none here.
+    if (!items.length || (ink.active && ink.selecting)) {
         cardbar.hidden = true;
         return;
     }
@@ -306,12 +309,14 @@ function placeCardBar() {
         return;
     const {x, y, z} = board.camera, w = cardbar.offsetWidth, h = cardbar.offsetHeight;
     const width = canvas.clientWidth, height = canvas.clientHeight;
+    // Clear of the drawing options floating at the top while Draw is on.
+    const context = document.getElementById('context'), above = context.hidden ? 4 : context.offsetTop + context.offsetHeight + 4;
     let left = x + (box.left + box.width / 2) * z - w / 2;
     let top = y + box.top * z - h - 8;
-    if (top < 4)
+    if (top < above)
         top = y + (box.top + box.height) * z + 8;
     left = Math.max(4, Math.min(left, width - w - 4));
-    top = Math.max(4, Math.min(top, height - h - 4));
+    top = Math.max(above, Math.min(top, height - h - 4));
     cardbar.style.left = left + 'px';
     cardbar.style.top = top + 'px';
 }

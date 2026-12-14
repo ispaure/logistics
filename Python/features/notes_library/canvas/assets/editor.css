@@ -4,7 +4,7 @@ body{display:flex;flex-direction:column}main{flex:1;min-height:0;margin:0;overfl
 body{font:14px system-ui,sans-serif;color:var(--ink);background:var(--paper)}
 canvas{display:block;touch-action:none;outline-offset:-3px}
 #bar{flex:none;padding-left:var(--edge-left,0px);padding-right:var(--edge-right,0px)}
-#tools{display:flex;align-items:center;gap:2px;padding:4px 6px;overflow:hidden}
+#tools{display:flex;align-items:center;gap:2px;padding:1px 6px;overflow:hidden}
 /* Icons only; the label is the hover tip. When the row is too narrow the least-used add
    buttons move into the Add (+) menu, so the toolbar stays one line. */
 #tools button>span{display:none}#tools button{padding:5px;min-width:32px;justify-content:center}
@@ -27,23 +27,24 @@ dialog{width:min(430px,calc(100% - 20px));max-height:85%;border:1px solid var(--
 dialog::backdrop{background:#15252555}h2{font-size:17px;margin:0 0 12px}#fields{display:grid;gap:8px}#buttons{display:flex;gap:8px;justify-content:flex-end;margin-top:10px}
 label{display:grid;gap:4px;font-size:13px}input,textarea,select{border:1px solid var(--line);background:var(--paper);border-radius:4px;padding:7px;min-width:0;width:100%}
 textarea{min-height:110px;resize:vertical}.items{max-height:44vh;overflow:auto;display:grid}.items button,#fields>button{text-align:left;border-bottom:1px solid var(--grid);white-space:normal;overflow-wrap:anywhere}
-@media(max-width:620px),(pointer:coarse){button{min-height:42px;min-width:40px;padding:5px 8px}dialog{padding:14px}#context .swatch{width:30px;height:30px;min-width:30px;min-height:30px;max-height:30px}}
+@media(max-width:620px),(pointer:coarse){button{min-height:42px;min-width:40px;padding:5px 8px}dialog{padding:14px}}
 
 /* Drawing options float just under the toolbar, as the notebook editor's do, so the board never shifts.
    The parent-board trail and notices move below them while they show. */
 #context{position:absolute;left:calc(50% + (var(--edge-left,0px) - var(--edge-right,0px)) / 2);top:8px;transform:translateX(-50%);z-index:2;display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:4px;padding:3px 6px;max-width:calc(100% - 16px);width:max-content;border:1px solid var(--line);border-radius:10px;background:var(--surface);box-shadow:0 2px 10px #0002}
-#inkTools,#inkPenTools,#inkEraserTools,#inkPresets{display:flex;align-items:center;flex-wrap:wrap;justify-content:center;gap:4px}#context button{display:inline-flex;align-items:center;gap:5px;flex:none}
-#inkTools select{width:auto;padding:4px 6px;flex:none}#inkTools button>span{display:none}
-#inkColors{display:flex;flex-wrap:wrap;gap:5px;padding:0 4px}
+#inkTools,#inkPresets{display:flex;align-items:center;flex-wrap:wrap;justify-content:center;gap:4px}#context button{display:inline-flex;align-items:center;gap:5px;flex:none}
+#inkTools .ink-mode>span:not(.ink-dot){display:none}#inkPen,#inkPresets button{position:relative}
+#inkPen svg,#inkPresets svg{width:20px;height:22px}
+.ink-dot{position:absolute;right:3px;top:3px;width:9px;height:9px;border-radius:50%;border:1px solid var(--line)}
 .swatch{flex:none;width:22px;height:22px;min-width:22px;min-height:22px;max-height:22px;aspect-ratio:1;padding:0!important;border-radius:50%;border:1px solid var(--line)}
 .swatch.chosen{outline:2px solid var(--selection);outline-offset:1px}
 #tools button.chosen,#context button.chosen{background:var(--notes_selection,var(--hover));color:var(--ink)}
 .player{position:absolute;z-index:1;background:#000;overflow:hidden}
 .player video{width:100%;height:100%;display:block}
 .player button{position:absolute;top:4px;right:4px;min-width:28px;min-height:28px;border-radius:50%;background:#000a;color:#fff;border:0}
-#trail{position:absolute;left:calc(8px + var(--edge-left,0px));top:calc(6px + var(--context-space,0px));z-index:2;display:flex;align-items:center;gap:4px;padding:2px 6px;border-radius:8px;background:var(--surface);border:1px solid var(--line);font-size:13px;max-width:calc(100% - 16px);overflow-x:auto;white-space:nowrap}
+#trail{position:absolute;left:calc(8px + var(--edge-left,0px));top:6px;z-index:2;display:flex;align-items:center;gap:4px;padding:2px 6px;border-radius:8px;background:var(--surface);border:1px solid var(--line);font-size:13px;max-width:calc(100% - 16px);overflow-x:auto;white-space:nowrap}
 #trail button{padding:2px 4px;min-height:0;min-width:0}#trail [aria-current]{font-weight:600;padding:0 4px}
-#notice{top:calc(8px + var(--context-space,0px))}#trail:not([hidden])~#notice{top:calc(44px + var(--context-space,0px))}
+
 .colors{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:13px}.colors span{margin-right:4px}
 .colors .swatch{width:26px;height:26px;min-width:26px;min-height:26px}.colors .swatch.none{background:linear-gradient(135deg,transparent 45%,var(--line) 45% 55%,transparent 55%)}
 .colors input[type=color]{width:34px;height:28px;padding:0;border:1px solid var(--line);border-radius:6px;background:none}.colors input.chosen{outline:2px solid var(--selection);outline-offset:1px}
@@ -55,7 +56,9 @@ textarea{min-height:110px;resize:vertical}.items{max-height:44vh;overflow:auto;d
 #cardmenu{position:absolute;z-index:4;display:grid;min-width:180px;padding:4px;border:1px solid var(--line);border-radius:8px;background:var(--surface);box-shadow:0 4px 14px #0004}
 #cardmenu button{display:flex;align-items:center;gap:8px;justify-content:flex-start;text-align:left}
 @media(pointer:coarse){#cardbar button{min-height:40px;min-width:40px}}
-/* In-place editors sit over their card. */
+/* In-place editors sit over their card; phones and tablets get Done at the top right. */
+#doneEditing{position:absolute;right:calc(8px + var(--edge-right,0px));top:8px;z-index:4;display:inline-flex;align-items:center;gap:5px;border:1px solid var(--line);border-radius:8px;background:var(--surface);box-shadow:0 2px 8px #0003;font-weight:600}
+#stage.keyboard #viewbar{display:none}
 .inplace{position:absolute;z-index:3;transform-origin:0 0;background:var(--surface);border:2px solid var(--selection);border-radius:10px;box-shadow:0 2px 12px #0003;overflow:hidden}
 .inplace textarea{width:100%;height:100%;border:0;border-radius:0;background:transparent;resize:none;padding:9px 10px;font:15px/1.45 system-ui,sans-serif;outline:none}
 .inplace.heading textarea{font-size:28px;font-weight:700;line-height:1.2}
@@ -82,7 +85,30 @@ textarea{min-height:110px;resize:vertical}.items{max-height:44vh;overflow:auto;d
 .kcard span{flex:1;overflow-wrap:anywhere;cursor:text}.kcard.checked span{opacity:.6;text-decoration:line-through}
 .kcard input{width:auto;margin:2px 0 0}.kremove{min-height:0!important;min-width:0!important;padding:0 4px!important;opacity:.5}.kcard:hover .kremove{opacity:1}
 .kadd{justify-content:flex-start;color:var(--muted,var(--ink))}.kedit{min-height:60px;font-size:13px}
-#inkPresets button{min-width:30px;min-height:30px;padding:0 6px;gap:4px;border:1px dashed var(--line)}
-#inkPresets button.filled{border-style:solid}
-#inkPresets .dot{width:14px;height:14px;border-radius:50%;border:1px solid var(--line);flex:none}
-#inkPresets .bar{display:inline-block;width:14px;border-radius:2px}
+#inkPresets button{min-width:34px;padding:3px 10px 3px 4px;border:1px dashed var(--line)}
+#inkPresets button.filled{border-style:solid}#inkPresets button:not(.filled){padding:3px 7px}
+#inkPresets .bar{position:absolute;right:3px;bottom:6px;width:6px;border-radius:2px;background:currentColor}
+/* Pen and Eraser options open under the bar, laid out as the notebook editor's writing tools:
+   brush cards with their nibs, color tiles, and width or size samples. No dropdowns. */
+.ink-panel{position:absolute;z-index:3;left:calc(50% + (var(--edge-left,0px) - var(--edge-right,0px)) / 2);top:calc(4px + var(--context-space,0px));transform:translateX(-50%);width:min(560px,calc(100% - 16px));max-height:calc(100% - var(--context-space,0px) - 16px);overflow:auto;overscroll-behavior:contain;padding:8px 10px 10px;border:1px solid var(--line);border-radius:14px;background:var(--surface);box-shadow:0 4px 18px #0003}
+.ink-panel h3{margin:8px 2px 4px;font-size:12px;font-weight:600;color:var(--muted,var(--ink))}.ink-panel h3:first-child{margin-top:0}
+.ink-panel button{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-width:0;min-height:0;padding:4px 2px;border:1px solid var(--line);border-radius:8px;background:var(--paper);white-space:normal}
+.ink-panel button span{font-size:11px;line-height:12px;text-align:center}
+.ink-panel button.chosen{background:var(--notes_selection,var(--hover));border-color:var(--selection);box-shadow:inset 0 0 0 1px var(--selection)}
+.ink-panel button.chosen::after{content:'\2713';position:absolute;right:4px;top:2px;font-size:11px;font-weight:700;line-height:1}
+/* Phones: five brushes, then four, each row filling the width; wider screens: one row. */
+.ink-brushes{display:grid;grid-template-columns:repeat(20,minmax(0,1fr));gap:4px}.ink-brushes button{grid-column:span 4;min-height:50px}.ink-brushes button:nth-child(n+6){grid-column:span 5}
+@media(min-width:640px){.ink-brushes{grid-template-columns:repeat(9,minmax(0,1fr))}.ink-brushes button:nth-child(n){grid-column:span 1}}.ink-brushes svg{width:22px;height:24px}
+.ink-swatches{display:flex;gap:4px}
+#inkColors .swatch{flex:1 1 0;max-width:44px;width:auto;height:40px;min-width:0;min-height:0;max-height:none;aspect-ratio:auto;border-radius:8px;padding:0!important;outline:none}
+#inkColors .swatch .disc{width:min(24px,80%);aspect-ratio:1;border-radius:50%;border:1px solid var(--line)}
+#inkColors .swatch.chosen::after{right:2px;bottom:1px;top:auto;width:15px;height:15px;line-height:15px;border-radius:50%;background:var(--surface)}
+.ink-widths{display:flex;gap:4px}.ink-widths button{flex:1 1 0;min-height:40px}.ink-widths svg{width:48px;height:16px;stroke:currentColor;stroke-linecap:round}.ink-widths circle{fill:currentColor;stroke:none}
+.ink-choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}.ink-choices button{flex-direction:row;gap:8px;min-height:40px;padding:6px 8px}.ink-choices svg{width:22px;height:22px}.ink-choices button span{font-size:12px}
+/* A turning ring in the theme's colors while the board starts and while a video buffers.
+   Still on e-ink (html.still) and with reduced motion. */
+#boardLoading{position:absolute;inset:0;z-index:2;display:flex;align-items:center;justify-content:center;pointer-events:none}
+.spinner{width:28px;height:28px;border-radius:50%;border:3px solid var(--line);border-top-color:var(--accent,var(--selection));animation:canvas-spin .9s linear infinite}
+.player .spinner{position:absolute;left:50%;top:50%;margin:-14px 0 0 -14px;border-color:#fff4;border-top-color:#fff}
+@keyframes canvas-spin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.spinner{animation:none}}html.still .spinner{animation:none}

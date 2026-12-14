@@ -7,7 +7,7 @@ const src=fs.readFileSync(process.argv[2] || path.resolve(__dirname,'../../featu
 const block=src.slice(src.indexOf('  let nativeToolsLease = null,'),src.indexOf('  function closeSheet(restoreFocus'));
 const classes=new Set(), clicks=[], timers=new Map();let serial=0;
 function button(name){return {disabled:false,pressed:name==='pen',getAttribute(){return String(this.pressed)},click(){clicks.push(name);this.pressed=true}}}
-const buttons=Object.fromEntries(['pen','erase','select','undo','redo'].map(n=>[n,button(n)]));buttons.redo.disabled=true;
+const buttons=Object.fromEntries(['pen','erase','select','capture','undo','redo'].map(n=>[n,button(n)]));buttons.redo.disabled=true;
 const context={window:{},document:{body:{classList:{add:n=>classes.add(n),remove:n=>classes.delete(n),contains:n=>classes.has(n)}}},
  state:{},active:null,busy:false,queue:[],resize:()=>{},dismissToolPanels:()=>{},header:{inert:false},dock:{inert:false},brushToggle:buttons.pen,control:n=>buttons[n],
  setTimeout:(f,ms)=>{f.delay=ms;timers.set(++serial,f);return serial},clearTimeout:id=>timers.delete(id)};

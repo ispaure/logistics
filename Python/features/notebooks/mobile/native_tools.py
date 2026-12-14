@@ -16,7 +16,7 @@ from traceback import extract_tb
 import weakref
 from .brush_presets import PREFERENCE, TOOLBAR_PRESET_LIMIT, read_presets
 
-TOOLS = ('pen', 'erase', 'select', 'undo', 'redo')
+TOOLS = ('pen', 'erase', 'select', 'images', 'undo', 'redo')
 PRESET_TOOLS = ('pen', 'preset-0', 'preset-1', 'add-preset', *TOOLS[1:])
 STRIP_WIDTH = len(TOOLS) * 44
 MINIMUM_TITLE_WIDTH = 96
@@ -113,7 +113,7 @@ class NativeDrawingTools:
         names = PRESET_TOOLS if hasattr(panel, '_brush_presets_sent') else TOOLS
         surface = panel.app.presentation.surface
         renderer = IconRenderer({name: IconSpec(symbol, fallback, ()) for name, symbol, fallback in (
-            ('pen', 'pencil.tip', '✎'), ('erase', 'eraser', '▱'), ('select', 'lasso', '◌'),
+            ('pen', 'pencil.tip', '✎'), ('erase', 'eraser', '▱'), ('select', 'lasso', '◌'), ('images', 'photo', '▣'),
             ('undo', 'arrow.uturn.backward', '↶'), ('redo', 'arrow.uturn.forward', '↷'),
             ('add-preset', 'plus', '+'))})
         self.header, self.web = header, panel.web
@@ -134,7 +134,7 @@ class NativeDrawingTools:
                 button.style.display = 'none'
             else:
                 renderer.apply(button, name, {'pen': 'Brush, color and width', 'erase': 'Erase',
-                    'select': 'Select / move', 'undo': 'Undo', 'redo': 'Redo',
+                    'select': 'Select / move', 'images': 'Images: cut out, add and arrange', 'undo': 'Undo', 'redo': 'Redo',
                     'add-preset': 'Add current brush preset'}[name], preserve_layout=True)
             surface(button, foreground='text')
             self.buttons[name] = button

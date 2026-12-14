@@ -50,7 +50,7 @@ For a mouse or other fixed-pressure input, use **Intensity** to adjust each pres
 
 Editor rendering approximates tablet brushes. **Grayscale Preview** affects display. Exports keep native geometry and colors.
 
-On a PDF page with selectable text, turn on **Snap to text** beside the highlighter colors and drag across the text. The notebook remembers this setting and your working brush. **View → Paper Appearance** chooses **Follow System** (the default), **Light** or **Dark** paper for every notebook, and open notebook windows and board cards follow at once. Dark paper adjusts the paper and ink colors on screen only; the saved notebook is unchanged. PDFs have their own choice in the [PDF Reader](../../pdf/user/user.md#paper-appearance).
+On a PDF page with selectable text, turn on **Snap to text** beside the highlighter colors and drag across the text. The notebook remembers this setting and your working brush. **View → Paper Appearance** chooses **Follow System** (the default), **Light** or **Dark** paper for every notebook, and open notebook windows and board cards follow at once. Dark paper adjusts the paper and ink colors on screen only; the saved notebook is unchanged. The color swatches show ink as dark paper draws it, so Black shows as white and still writes black. PDFs have their own choice in the [PDF Reader](../../pdf/user/user.md#paper-appearance).
 
 ## Current compatibility limits
 
@@ -88,7 +88,7 @@ Navigating away from a writable persistent notebook saves it. A failed save keep
 
 ## Image cutouts and protected PDFs
 
-Use **Capture** to lasso visible ink, images and background. Open the receiving notebook and tap where you want the cutout. **Paste** is also available in Capture, and **Clear clipboard** removes the reusable cutout. **Add image** accepts PNG/JPEG. **New cutout** starts a new lasso over an existing image. Select an image to move, scale, rotate, copy, cut, delete or **Arrange** it within its layer. Captures are capped at four megapixels and about 3 MiB.
+Click **Images** (the picture button after **Select and Move**) to open the image tools, and click it again to go back to drawing. Lasso visible ink, images and background, then open the receiving notebook and click where you want the cutout. **Paste** is also available in the image tools, and **Clear clipboard** removes the reusable cutout. **Add image** accepts PNG/JPEG. **New cutout** starts a new lasso over an existing image. Select an image to move, scale, rotate, copy, cut, delete or **Arrange** it within its layer. Captures are capped at four megapixels and about 3 MiB.
 
 Use **Unlock PDF** for an encrypted embedded PDF. Password and decrypted preview stay in memory, and Save/Export keep the embedded PDF encrypted. Reopen and unlock again to view it.
 
