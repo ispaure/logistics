@@ -25,7 +25,7 @@ from .fixtures import capture_window
 
 def assert_tree_alignment(app):
     """Compare connector endpoints with actual native child-row centers."""
-    from mobile.folder_hub_style import TREE_INDENT, TREE_STROKE, ROW_HEIGHT
+    from mobile.workspaces.style import TREE_INDENT, TREE_STROKE, ROW_HEIGHT
     def rect(widget):
         native = widget._impl.native
         if type(widget._impl).__module__.startswith('toga_iOS.'):

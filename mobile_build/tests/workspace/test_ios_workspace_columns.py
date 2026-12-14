@@ -116,7 +116,7 @@ class WorkspaceColumnsTests(TestCase):
         columns.app, columns.sidebar_box = Mock(), Mock()
         with patch('mobile.ui.appearance.reserve_navigation') as reserve, \
                 patch('mobile.destination_actions.compact_content_top') as project_header, \
-                patch('mobile.folder_hub_ui.reflow_folder_notice') as notice:
+                patch('mobile.workspaces.folder_actions.reflow_folder_notice') as notice:
             columns.layout_sidebar(container)
         project_header.assert_called_once_with(container)
         notice.assert_called_once_with(columns.app, 306)
@@ -209,7 +209,7 @@ class WorkspaceColumnsTests(TestCase):
                 patch('ctypes.CDLL') as library, \
                 patch('mobile.ios_toolbar.vertical_edge', return_value=2) as edge, \
                 patch('mobile.ui.appearance.reserve_navigation'), \
-                patch('mobile.folder_hub_ui.reflow_folder_notice'), \
+                patch('mobile.workspaces.folder_actions.reflow_folder_notice'), \
                 patch('mobile.ios_system_occlusions.reserve_bar_clearance'), \
                 patch('mobile.ios_reader_chrome.occlusion_geometry') as regions:
             window_regions = ()

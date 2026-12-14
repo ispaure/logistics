@@ -47,7 +47,7 @@ def reader_notice(view):
 
 def refresh_transfer_chrome(app):
     """Sync status belongs to main tabs, never individual document viewers."""
-    from .transfer_status import refresh
+    from .workspaces.transfer_status import refresh
     refresh(app)
 
 

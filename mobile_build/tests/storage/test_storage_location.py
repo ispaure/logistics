@@ -26,7 +26,7 @@ from services.documents.locations import (
 )
 from features.rclone.transfers.mobile.jobs import MirrorJobs
 from mobile_build.tests.support.mirror import MirrorClient
-from mobile.folder_hub import hub_entries
+from mobile.workspaces.folder_choices import hub_entries
 
 
 class CollectionStorageTests(unittest.TestCase):

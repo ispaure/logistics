@@ -29,7 +29,7 @@ from .browser_location import (
     provider_session_only as provider_session_only,
 )
 from ..ui.bundled_icons import icon
-from ..folder_hub_style import (
+from ..workspaces.style import (
     ENTRY_ICON_SIZE, ENTRY_ICON_MARGIN,
 )
 

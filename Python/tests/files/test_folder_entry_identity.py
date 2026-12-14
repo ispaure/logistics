@@ -16,7 +16,7 @@ from unittest.mock import patch
 
 from commonUtils.configuration.layered import register_settings
 from commonUtils.testing.stages import TestStage
-from mobile import folder_hub
+from mobile.workspaces import folder_choices as folder_hub
 from models.local_folder import LocalFolder
 from services.folders.entries import get_folder_entries
 
@@ -79,7 +79,7 @@ class FolderEntryPolicyParityTests(unittest.TestCase):
                          ('Folders', 'excluded_folder_name_suffixes'): '-new'}
 
             with patch('config.get_config_file_path', return_value=settings), patch.object(
-                folder_hub, '__file__', str(root / 'mobile/folder_hub.py')
+                folder_hub, '__file__', str(root / 'mobile/workspaces/folder_choices.py')
             ):
                 def check_visible(expected):
                     self.assertCountEqual(folder_hub.visible_remotes(remotes), expected)

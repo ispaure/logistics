@@ -62,15 +62,15 @@ class FolderPolicyTests(unittest.TestCase):
             self.assertEqual(read_exclusions(defaults), packaged)
 
     def test_unregistered_mobile_payload_uses_packaged_defaults(self):
-        from mobile import folder_hub
+        from mobile.workspaces import folder_choices as folder_hub
 
-        source = Path(folder_hub.__file__).resolve().parents[1] / 'configFile.ini'
+        source = Path(folder_hub.__file__).resolve().parents[2] / 'configFile.ini'
         with TemporaryDirectory() as temporary:
             payload = Path(temporary)
             packaged_config = payload / 'services/configFile.ini'
             packaged_config.parent.mkdir()
             packaged_config.write_bytes(source.read_bytes())
-            with patch.object(folder_hub, '__file__', str(payload / 'mobile/folder_hub.py')):
+            with patch.object(folder_hub, '__file__', str(payload / 'mobile/workspaces/folder_choices.py')):
                 self.assertEqual(folder_hub.visible_remotes(
                     ['Dropbox', 'gDRIVE2', 'Archive-pmsdata', 'Library']), ['Library'])
 

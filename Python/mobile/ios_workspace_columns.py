@@ -156,7 +156,7 @@ class WorkspaceColumns:
         if previous_insets == (container.top_inset, container.bottom_inset,
                                container.left_inset, container.right_inset):
             return
-        from .folder_hub_ui import reflow_folder_notice
+        from .workspaces.folder_actions import reflow_folder_notice
         reflow_folder_notice(self.app, float(container.native.bounds.size.width - safe.left - safe.right) - 24)
         if container.content is not None:
             container.content.interface.refresh()

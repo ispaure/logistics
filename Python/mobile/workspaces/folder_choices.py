@@ -19,7 +19,7 @@ from services.folders.policy import read_exclusions, visible_name, folder_parts
 
 
 def exclusions():
-    root = Path(__file__).resolve().parents[1]
+    root = Path(__file__).resolve().parents[2]
     source = root / 'configFile.ini'
     if not source.is_file():
         source = root / 'services/configFile.ini'
@@ -286,9 +286,9 @@ def discover_folder_choices(snapshot):
                 key += ' (on device)'
             choices[key] = choices.pop(group.name)
         choices[group.name] = entry
-    from .system.incoming_files import inbox_path
+    from ..system.incoming_files import inbox_path
     if enabled(snapshot.private_root):
-        from .files.local_sources import PhoneFiles
+        from ..files.local_sources import PhoneFiles
         try:
             rows = PhoneFiles(snapshot.private_root).list_names()
         except OSError:

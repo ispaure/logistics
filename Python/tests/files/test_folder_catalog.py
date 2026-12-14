@@ -43,12 +43,12 @@ class FolderCatalogTests(unittest.TestCase):
         self.assertNotEqual(scope, CredentialScope({'Drive'}, '/b/keys.zip'))
 
     def test_mobile_cloud_uses_loaded_package_identity_even_when_retained_names_match(self):
-        from mobile.folder_hub import FolderDiscoverySnapshot, discover_folder_choices, credential_choices, folder_browse_copy
+        from mobile.workspaces.folder_choices import FolderDiscoverySnapshot, discover_folder_choices, credential_choices, folder_browse_copy
         with TemporaryDirectory() as directory:
             first, second = dict(zip='A.zip', remotes=['Drive']), dict(zip='B.zip', remotes=['Drive'])
             snapshot = FolderDiscoverySnapshot(Path(directory), {}, ('Drive',), (first, second), (), {},
                 (dict(package_name='B.zip', remotes=['Drive']),))
-            with patch('mobile.folder_hub.hub_entries', return_value=[('Drive', (), [('Remote', ('remote', 'Drive'))])]), \
+            with patch('mobile.workspaces.folder_choices.hub_entries', return_value=[('Drive', (), [('Remote', ('remote', 'Drive'))])]), \
                  patch('mobile.files.local_sources.shared_files', return_value=None):
                 choices = discover_folder_choices(snapshot).choices
             self.assertEqual(set(choices), {'All files', 'Drive', 'Received Files'})

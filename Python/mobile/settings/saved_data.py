@@ -185,7 +185,7 @@ def configured_locations(app, snapshot=None):
     """
     found = [(location_data.LOCAL, location_data.DEVICE_LABEL)]
     try:
-        from ..folder_hub import hub_entries
+        from ..workspaces.folder_choices import hub_entries
         snapshot = snapshot or app.folder_controller().discovery_snapshot()
         for name, _, sources in hub_entries(snapshot.private_root, snapshot.jobs, snapshot.remote_names,
                                             snapshot.crypt_locations):

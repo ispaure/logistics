@@ -35,7 +35,7 @@ from features.comics.mobile.collection.workflows import ComicBatchController
 from features.lm.mobile.controller import ChatController
 from features.rclone.mobile.controller import CloudController
 from features.rclone.transfers.mobile.controller import TransferController
-from mobile.folder_controller import FolderController
+from mobile.workspaces.controller import FolderController
 from mobile.hub_controller import HubController
 from mobile.storage_controller import StorageController
 

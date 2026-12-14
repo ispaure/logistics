@@ -226,7 +226,7 @@ class SavedDataPageTests(unittest.TestCase):
         controller = SimpleNamespace(discovery_snapshot=lambda: snapshot)
         with patch.object(self.app, 'folder_controller', lambda: controller, create=True), \
                 patch.object(self.app, 'network_share_remotes', lambda: {'Computer'}, create=True), \
-                patch('mobile.folder_hub.hub_entries', return_value=[
+                patch('mobile.workspaces.folder_choices.hub_entries', return_value=[
                     ('Server-Lib-Calibre', (), [('Local', ('job', 'j1'))]),
                     ('Vault', (), [('LocalCrypt', ('crypt', 'Vault'))]),
                     ('Computer', (), [('Remote', ('remote', 'Computer'))]),
@@ -299,7 +299,7 @@ class SavedDataPageTests(unittest.TestCase):
         with patch.object(self.app, 'cloud_client', Client(), create=True), \
                 patch.object(self.app, 'folder_controller', lambda: SimpleNamespace(discovery_snapshot=lambda: snapshot),
                              create=True), \
-                patch('mobile.folder_hub.hub_entries', return_value=[('Vault', (), [('LocalCrypt', ('crypt', 'Vault'))])]), \
+                patch('mobile.workspaces.folder_choices.hub_entries', return_value=[('Vault', (), [('LocalCrypt', ('crypt', 'Vault'))])]), \
                 patch.dict(self.app.native_host.state.routes, {'settings': ['saved-data']}):
             async def open_and_wait():
                 saved_data.show(self.app)

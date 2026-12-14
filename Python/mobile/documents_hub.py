@@ -194,7 +194,7 @@ class DocumentsHub:
         self._style_document_tabs()
 
     def _style_document_tabs(self):
-        from .folder_hub_style import source_tab
+        from .workspaces.style import source_tab
         with batch_surfaces():
             for name, button in self.document_view_buttons.items():
                 selected = self.documents_view == name

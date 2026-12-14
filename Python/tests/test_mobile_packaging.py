@@ -102,8 +102,8 @@ assert not any(name.startswith(('PySide', 'toga', 'mobile', 'config')) for name 
         missing_recent = tuple(name for name in mobile_tools.APP_MODULES if name != 'recent_documents.py')
         with self.assertRaisesRegex(ValueError, 'imports unstaged mobile.recent_documents'):
             mobile_tools.validate_app_modules(REPO / 'Python/mobile', missing_recent)
-        missing_discovery = tuple(name for name in mobile_tools.APP_MODULES if name != 'folder_discovery.py')
-        with self.assertRaisesRegex(ValueError, 'imports unstaged mobile.folder_discovery'):
+        missing_discovery = tuple(name for name in mobile_tools.APP_MODULES if name != 'workspaces/discovery.py')
+        with self.assertRaisesRegex(ValueError, 'imports unstaged mobile.workspaces.discovery'):
             mobile_tools.validate_app_modules(REPO / 'Python/mobile', missing_discovery)
         missing_listing = tuple(name for name in mobile_tools.APP_MODULES if name != 'files/folder_listing.py')
         with self.assertRaisesRegex(ValueError, 'imports unstaged mobile.files.folder_listing'):
@@ -260,7 +260,7 @@ if typing.TYPE_CHECKING:
             self.assertNotIn('toga-iOS==0.5.7', dependencies['android'])
             self.assertTrue((payload / 'logisticsmobile/__main__.py').is_file())
             self.assertFalse((payload / 'logisticsmobile/app.py').exists())
-            self.assertTrue((payload / 'mobile/folder_discovery.py').is_file())
+            self.assertTrue((payload / 'mobile/workspaces/discovery.py').is_file())
             self.assertTrue((payload / 'mobile/files/operations.py').is_file())
             self.assertTrue((payload / 'mobile/files/folder_listing.py').is_file())
             self.assertTrue((payload / 'mobile/recent_documents.py').is_file())

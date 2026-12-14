@@ -23,7 +23,7 @@ from toga.style.pack import CENTER, COLUMN, ROW
 
 from mobile.ui.appearance import list_button, paint_surface
 from mobile.ui.control_icons import icon_button
-from mobile.folder_hub_style import compact_icon, folder_name, folder_row
+from mobile.workspaces.style import compact_icon, folder_name, folder_row
 from mobile.ui.palette import set_eink_enabled
 
 

@@ -18,12 +18,12 @@ def rclone_host_ui(app):
     from mobile.files.browser import FileBrowser as NativeBrowser, refresh_download_directory
     from mobile.ui.action_menu import FeatureCommands
     from mobile.provider_ui import private_label
-    from mobile.folder_hub import visible_remotes
-    from mobile.folder_hub import exclusions
+    from mobile.workspaces.folder_choices import visible_remotes
+    from mobile.workspaces.folder_choices import exclusions
     from mobile import pickers
     from mobile.resource_imports import ResourceImports
     from mobile.ui.appearance import accessible_name
-    from mobile.folder_hub_style import source_actions
+    from mobile.workspaces.style import source_actions
     from mobile.files.file_manager import local_read_available
     from mobile.files.folder_navigation import record
     from mobile.document_sources import opening_status

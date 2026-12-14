@@ -102,7 +102,7 @@ def tablet_panel_host(app):
     from ..ui.control_icons import icon_button
     from ..files.item_commands import native_menu
     from ..files.operations import retiring_work
-    from ..folder_hub_style import compact_icon, folder_name, folder_row, ROW_HEIGHT
+    from ..workspaces.style import compact_icon, folder_name, folder_row, ROW_HEIGHT
     from commonUtils.runtime.resources.mutations import delete_resource
 
     def open_settings():

@@ -214,7 +214,7 @@ Use `rclone-transfer` to check rendering and selected crypt downloads.
 
 ## Mobile sync shortcut layout
 
-`mobile/transfer_status.py` mounts the 48-point/dp root shortcut. Nested readers hide it. Use `document_storage_tools --probe sync-status` for bounds, rotation and reader animation retirement. [Mobile commands](../../../development/build-release/mobile-launchers.md)
+`mobile/workspaces/transfer_status.py` mounts the 48-point/dp root shortcut. Nested readers hide it. Use `document_storage_tools --probe sync-status` for bounds, rotation and reader animation retirement. [Mobile commands](../../../development/build-release/mobile-launchers.md)
 
 ## Checks for a change
 

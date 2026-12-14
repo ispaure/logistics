@@ -556,7 +556,7 @@ class WorkspaceNavigation(AdaptiveWorkspace):
     def _mount_workspace(self, frame, fold, foldable):
         from .ios_workspace_columns import sync
         sync(self)
-        from .folder_hub_ui import reflow_folder_notice
+        from .workspaces.folder_actions import reflow_folder_notice
         reflow_folder_notice(self.app)
         # Only stacked panes allocate explicit heights. Keyboard/search
         # height changes must not unmount a side-by-side browser: UIKit
@@ -608,7 +608,7 @@ class WorkspaceNavigation(AdaptiveWorkspace):
             self.app.reflow_home()
         from .ui.appearance import reserve_navigation
         reserve_navigation(self.app)
-        from .transfer_status import refresh as refresh_sync_status
+        from .workspaces.transfer_status import refresh as refresh_sync_status
         refresh_sync_status(self.app, destination)
         dismiss = getattr(view, '_workspace_status_dismiss', None)
         if dismiss is not None:

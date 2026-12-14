@@ -148,7 +148,7 @@ class ReceivedFilesTests(TestCase):
 
     def test_android_browse_all_and_workspace_use_same_received_files(self):
         from mobile.app import LogisticsMobile
-        from mobile.folder_hub import FolderDiscoverySnapshot, discover_folder_choices
+        from mobile.workspaces.folder_choices import FolderDiscoverySnapshot, discover_folder_choices
         LogisticsMobile.storage_root = self.private
         self.addCleanup(setattr, LogisticsMobile, 'storage_root', None)
         app = LogisticsMobile('Logistics', 'io.github.ispaure.logisticsmobile')

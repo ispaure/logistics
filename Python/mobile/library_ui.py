@@ -19,7 +19,7 @@ from commonUtils.runtime.operations import check_cancelled
 def discover_book_libraries(app, *, cancelled):
     """Find Calibre roots in ordinary local storage without opening the database."""
     from services.folders.policy import visible_name
-    from .folder_hub import exclusions
+    from .workspaces.folder_choices import exclusions
     from .files.local_sources import DeviceFiles
     from services.documents.mobile_locations import COPIES, enabled
 
@@ -70,7 +70,7 @@ def discover_book_libraries(app, *, cancelled):
 def discover_libraries(root, jobs, client=None, crypt_remotes=()):
     """Inspect collection-root INIs, without recursively scanning book files."""
     from features.rclone.localcrypt.mobile.resources import encrypted_library_sources
-    from .folder_hub import exclusions, visible_remotes
+    from .workspaces.folder_choices import exclusions, visible_remotes
     from services.folders.policy import visible_name
     root = Path(root)
     sources, records, failures, seen = [], [], 0, set()

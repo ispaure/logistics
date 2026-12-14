@@ -14,7 +14,7 @@ from copy import deepcopy
 from dataclasses import dataclass
 from typing import Callable
 
-from .folder_hub import discover_folder_choices, ordinary_browser_choices
+from .folder_choices import discover_folder_choices, ordinary_browser_choices
 
 
 @dataclass(frozen=True)

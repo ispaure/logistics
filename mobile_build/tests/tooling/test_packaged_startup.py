@@ -60,7 +60,7 @@ patch.object(Path, 'home', return_value=fixture_home).start()
         code = '''
 import mobile
 import sys
-from mobile.folder_discovery import FolderDiscovery
+from mobile.workspaces.discovery import FolderDiscovery
 from mobile.files.operations import FileOperations
 from mobile.files.folder_listing import FolderListing
 assert not any(name.startswith(('PySide', 'toga')) for name in sys.modules)

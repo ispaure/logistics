@@ -38,7 +38,7 @@ class FolderSourceTabTests(unittest.TestCase):
     def test_device_caption_uses_native_class_not_window_width(self):
         from types import SimpleNamespace as NS
         from unittest.mock import patch
-        from mobile.workspaces_screen import device_label
+        from mobile.workspaces.screen import device_label
         for idiom, expected in ((0, 'Phone'), (1, 'Tablet')):
             app = NS(_impl=type('Impl', (), {'__module__': 'toga_iOS.app'})())
             with patch.dict('sys.modules', {'rubicon': NS(), 'rubicon.objc': NS(
@@ -655,7 +655,7 @@ class FolderSourceTabTests(unittest.TestCase):
         self.assertEqual(app.native_host.state.destination, 'files')
 
     def test_mapped_copies_also_appear_locally(self):
-        from mobile.folder_hub import source_choices
+        from mobile.workspaces.folder_choices import source_choices
         choices = {'Offline': dict(source='Local', kind='job', remote='Drive', copies=[
             dict(source='Local', remote='Drive'), dict(source='Remote', remote='Drive')]),
             'Share copy': dict(source='Local', kind='job', remote='Mac', copies=[])}

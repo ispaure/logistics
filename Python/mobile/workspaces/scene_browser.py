@@ -15,9 +15,9 @@ from pathlib import Path
 class OrdinarySceneBrowser:
     """A scene owns its ordinary folder listing, selection and open callbacks."""
     def __init__(self, host):
-        from .files.browser_view import LocalFileBrowser
-        from .files.folder_listing import FolderListing
-        from .files.local_sources import destination_location_labels
+        from ..files.browser_view import LocalFileBrowser
+        from ..files.folder_listing import FolderListing
+        from ..files.local_sources import destination_location_labels
         self.host = host
         self.roots = destination_location_labels(host, host.ordinary_file_roots(include_collections=False))
         self.roots.setdefault('Local', None)
@@ -42,7 +42,7 @@ class OrdinarySceneBrowser:
             rows = await self.listing.read(request)
             if rows is None:
                 return False
-            from .files.browser_preview import LocalThumbnails, dark_paper_thumbnails
+            from ..files.browser_preview import LocalThumbnails, dark_paper_thumbnails
             previews = LocalThumbnails(provider, None, '', dark_notebooks=dark_paper_thumbnails(self.host))
             self.browser.configure_previews(previews)
             self.browser.details = previews.details

@@ -94,7 +94,7 @@ class FontScalingTests(unittest.TestCase):
 
     def test_settings_and_workspace_controls_are_not_converted_twice(self):
         from mobile.ui.metrics import BODY_TEXT, CAPTION_TEXT, CONTROL_TEXT
-        from mobile.folder_hub_style import folder_name
+        from mobile.workspaces.style import folder_name
         from mobile.settings.forms import OPTION_FONT_SIZE, NOTE_FONT_SIZE
         self.assertEqual((OPTION_FONT_SIZE, NOTE_FONT_SIZE), (CONTROL_TEXT, CAPTION_TEXT))
         label_type = type('MobileLabel', (toga.Label,), {'backend_name': 'toga_android.widgets.label'})

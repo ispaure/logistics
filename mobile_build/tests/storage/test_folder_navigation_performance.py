@@ -111,7 +111,7 @@ class FolderNavigationTests(unittest.TestCase):
             self.assertEqual(len(app.folder_buttons), 120)
             self.assertEqual(loaded.call_count, 1)
             self.assertLessEqual(retained.call_count, 3)
-        with patch('mobile.folder_hub_ui.toga.Button', side_effect=AssertionError('Rebuilt tab')):
+        with patch('mobile.workspaces.folder_actions.toga.Button', side_effect=AssertionError('Rebuilt tab')):
             app.update_folder_list(choices)
 
     def test_remote_metadata_publications_do_not_rebuild_unchanged_local_rows(self):
@@ -124,7 +124,7 @@ class FolderNavigationTests(unittest.TestCase):
         previous = app.folder_picker_choices
         app.cloud_remote.items = ['RemoteOnly']
         app.remember_credential_association('Cloud.zip', ['RemoteOnly'], session_only=True)
-        with patch('mobile.folder_hub_ui.toga.Button', side_effect=AssertionError('Rebuilt unchanged rows')):
+        with patch('mobile.workspaces.folder_actions.toga.Button', side_effect=AssertionError('Rebuilt unchanged rows')):
             # Tab entry can see old discovery choices with new credential state,
             # followed by the worker's newer choices. Neither changes Local.
             app.update_folder_list(previous)

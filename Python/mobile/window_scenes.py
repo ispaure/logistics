@@ -684,7 +684,7 @@ def install_scenes(app):
 
 def workspace_class():
     from .app import LogisticsMobile
-    from .scene_browser import OrdinarySceneBrowser
+    from .workspaces.scene_browser import OrdinarySceneBrowser
     class OrdinaryWindowWorkspace(LogisticsMobile):
         def ordinary_scene_browser(self):
             if not hasattr(self, '_scene_browser'):

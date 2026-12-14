@@ -487,7 +487,7 @@ class TransferFeedbackTests(TestCase):
         app = self.app
         app.show_locations()
         button = app.folder_transfers_button
-        with patch('mobile.transfer_status.eink_enabled', return_value=True):
+        with patch('mobile.workspaces.transfer_status.eink_enabled', return_value=True):
             button.update(True, 42, False)
             active = button.renderer.icons['sync-progress']
             self.assertEqual(active.arcs[0][-1], 360 * 42 / 100)

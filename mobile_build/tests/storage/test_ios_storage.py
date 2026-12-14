@@ -24,7 +24,7 @@ from services.documents.locations import collection_path, CollectionFiles, _shar
 from features.rclone.transfers.mobile.jobs import MirrorJobs
 from services.documents.migrations.ios_storage import MIGRATION, prepare_storage, prepare_for_app
 from mobile.private_text_documents import DocumentStore
-from mobile.folder_hub import hub_entries
+from mobile.workspaces.folder_choices import hub_entries
 from mobile_build.tests.support.mirror import MirrorClient
 
 

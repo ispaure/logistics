@@ -16,7 +16,7 @@ import unittest
 from types import SimpleNamespace as NS
 from unittest.mock import Mock, patch
 
-from mobile.folder_hub_ui import fit_folder_credential, reflow_folder_notice
+from mobile.workspaces.folder_actions import fit_folder_credential, reflow_folder_notice
 from commonUtils.ui.native.forms import FittedLabel
 from toga.style import Pack
 
@@ -39,13 +39,13 @@ class FolderNoticeTests(unittest.TestCase):
         native = NS(bounds=NS(size=NS(width=330)), safeAreaInsets=NS(left=8, right=6))
         notice = object()
         app = NS(incoming_notice=notice, adaptive=NS(file_columns=NS(sidebar=NS(native=native))))
-        with patch('mobile.folder_hub_ui.fit_text') as fit:
+        with patch('mobile.workspaces.folder_actions.fit_text') as fit:
             reflow_folder_notice(app)
         fit.assert_called_once_with(notice, 292)
 
     def test_native_layout_can_supply_sidebar_width_before_children_reflow(self):
         notice = object()
-        with patch('mobile.folder_hub_ui.fit_text') as fit:
+        with patch('mobile.workspaces.folder_actions.fit_text') as fit:
             reflow_folder_notice(NS(incoming_notice=notice), 240)
         fit.assert_called_once_with(notice, 240)
 

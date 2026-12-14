@@ -22,7 +22,7 @@ from unittest import TestCase
 from unittest.mock import patch
 
 from mobile.app import LogisticsMobile
-from mobile.folder_hub import discover_folder_choices, FolderDiscoveryResult, FolderDiscoverySnapshot
+from mobile.workspaces.folder_choices import discover_folder_choices, FolderDiscoveryResult, FolderDiscoverySnapshot
 
 
 class FolderDiscoveryTests(TestCase):
@@ -46,7 +46,7 @@ class FolderDiscoveryTests(TestCase):
             self.assertEqual(get_ident(), ui_thread)
             return []
         ui_thread = get_ident()
-        with patch('mobile.folder_discovery.discover_folder_choices', side_effect=discover), \
+        with patch('mobile.workspaces.discovery.discover_folder_choices', side_effect=discover), \
                 patch.object(self.app, 'loaded_remote_names', side_effect=loaded):
             self.assertTrue(self.app.loop.run_until_complete(self.app.refresh_folder_hub()))
         self.assertTrue(threads)
@@ -76,7 +76,7 @@ class FolderDiscoveryTests(TestCase):
             finally:
                 release.set()
                 await task
-        with patch('mobile.folder_discovery.discover_folder_choices', side_effect=discover):
+        with patch('mobile.workspaces.discovery.discover_folder_choices', side_effect=discover):
             self.app.loop.run_until_complete(exercise())
 
     def test_lock_invalidation_retires_a_discovery_before_credentials_finish_locking(self):
@@ -98,7 +98,7 @@ class FolderDiscoveryTests(TestCase):
             finally:
                 release.set()
                 await task
-        with patch('mobile.folder_discovery.discover_folder_choices', side_effect=discover):
+        with patch('mobile.workspaces.discovery.discover_folder_choices', side_effect=discover):
             self.app.loop.run_until_complete(exercise())
 
     def test_snapshot_is_detached_from_jobs_and_retained_credential_metadata(self):
@@ -153,7 +153,7 @@ class FolderDiscoveryTests(TestCase):
             finally:
                 release.set()
                 await task
-        with patch('mobile.folder_discovery.discover_folder_choices', side_effect=discover):
+        with patch('mobile.workspaces.discovery.discover_folder_choices', side_effect=discover):
             self.app.loop.run_until_complete(exercise())
         self.assertEqual(len(calls), 2 if expect_retry else 1)
 
@@ -196,7 +196,7 @@ class FolderDiscoveryTests(TestCase):
                 self.check_superseded_scan(change, failure=True, expect_retry=True)
 
     def test_current_discovery_failure_is_visible_and_retry_recovers(self):
-        with patch('mobile.folder_discovery.discover_folder_choices', side_effect=OSError('Drive disconnected')):
+        with patch('mobile.workspaces.discovery.discover_folder_choices', side_effect=OSError('Drive disconnected')):
             self.assertFalse(self.app.loop.run_until_complete(self.app.refresh_folder_hub()))
         self.assertEqual(self.app.folder_hub_error, 'Drive disconnected')
         self.assertIn('Drive disconnected', self.app.folder_loading_status.text)
@@ -217,7 +217,7 @@ class FolderDiscoveryTests(TestCase):
         self.assertEqual(controller.discovery.cache, {})
 
     def test_shared_remote_names_are_plain_and_visible_under_each_credential(self):
-        from mobile.folder_hub import credential_choices, source_choices, folder_browse_copy
+        from mobile.workspaces.folder_choices import credential_choices, source_choices, folder_browse_copy
         from services.folders.catalog import CredentialScope
         from services.documents.locations import use_shared_local, _shared_local_roots
         shared_directory = TemporaryDirectory()
@@ -240,7 +240,7 @@ class FolderDiscoveryTests(TestCase):
         self.assertEqual(folder_browse_copy(local['All files'], 'Local')['kind'], 'shared-local')
 
     def test_stale_sync_mapping_does_not_hide_loaded_cloud_credentials(self):
-        from mobile.folder_hub import folder_browse_copy, folder_row_presentation, credential_choices
+        from mobile.workspaces.folder_choices import folder_browse_copy, folder_row_presentation, credential_choices
         from services.folders.catalog import CredentialScope
         from features.rclone.transfers.mobile.jobs import copy_target, remote_location
         remote = 'Server-Lib-Calibre'
@@ -269,7 +269,7 @@ class FolderDiscoveryTests(TestCase):
         self.assertEqual(job['identity'], 'a' * 64)
 
     def test_matching_sync_replaces_only_its_own_package_cloud_target(self):
-        from mobile.folder_hub import folder_browse_copy, credential_choices
+        from mobile.workspaces.folder_choices import folder_browse_copy, credential_choices
         from services.folders.catalog import CredentialScope
         from features.rclone.transfers.mobile.jobs import copy_target
         job = dict(id='1' * 32, remote='Calibre', identity='a' * 64, cipher_identity='',

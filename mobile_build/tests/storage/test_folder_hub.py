@@ -20,7 +20,7 @@ from tempfile import TemporaryDirectory
 import unittest
 from mobile_build.tests.support.app import mobile_app
 from unittest.mock import patch, AsyncMock
-from mobile.folder_hub import hub_entries, visible_remotes
+from mobile.workspaces.folder_choices import hub_entries, visible_remotes
 from mobile.preferences import Preferences
 from features.rclone.transfers.mobile.jobs import MirrorJobs
 from mobile_build.tests.support.mirror import MirrorClient
@@ -609,7 +609,7 @@ class FolderHubTests(unittest.TestCase):
             self.assertTrue(app.folder_list.children)
 
     def test_dash_hierarchy_keeps_all_levels_and_credential_copies(self):
-        from mobile.folder_hub import folder_tree, credential_choices
+        from mobile.workspaces.folder_choices import folder_tree, credential_choices
         choices = {
             'Server-Lib-ComicRack': dict(remote='Server-Lib-ComicRack', copies=[dict(source='Local')]),
             'Server-Lib-Calibre': dict(remote='Server-Lib-Calibre', copies=[dict(source='Remote')]),
@@ -837,7 +837,7 @@ class FolderHubTests(unittest.TestCase):
 
     def test_locked_localcrypt_mapping_stays_local_without_inferred_cloud(self):
         from mobile.app import LogisticsMobile
-        from mobile.folder_hub import source_choices
+        from mobile.workspaces.folder_choices import source_choices
         class Client(MirrorClient):
             def crypt_remotes(self): return []
             def cancel(self): pass
@@ -984,7 +984,7 @@ class FolderHubTests(unittest.TestCase):
             self.assertEqual(nes[1], ('Games', 'NES'))
             self.assertEqual([copy[0] for copy in nes[2]], ['Local', 'Remote'])
             self.assertFalse((root / 'LocalCryptFolders').exists())
-            with patch('mobile.folder_hub.exclusions', return_value=(frozenset({'other'}), ('-extra',))):
+            with patch('mobile.workspaces.folder_choices.exclusions', return_value=(frozenset({'other'}), ('-extra',))):
                 self.assertEqual(visible_remotes(['Dropbox', 'other', 'Hello-extra']), ['Dropbox'])
 
     def test_only_existing_crypt_jobs_are_local_and_session_names_do_not_survive_restart(self):

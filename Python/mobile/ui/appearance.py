@@ -244,7 +244,7 @@ def selection_row(row, selected, controls=(), *, eink_outlined=None):
 
 def hierarchy_row_style(row, selected=False):
     """One quiet browser-style row for contents and documentation trees."""
-    from ..folder_hub_style import folder_row, folder_name
+    from ..workspaces.style import folder_row, folder_name
     folder_row(row)
     folder_name(row.title_button)
     selection_row(row, selected, ((row.title_button, 'text'), (row.disclosure, 'muted')))

@@ -189,7 +189,7 @@ class IncomingTests(unittest.TestCase):
         self.assertEqual(inbox_path(private), documents / 'Received Files')
 
     def test_existing_workspace_named_inbox_is_not_replaced(self):
-        from mobile.folder_hub import FolderDiscoverySnapshot, discover_folder_choices
+        from mobile.workspaces.folder_choices import FolderDiscoverySnapshot, discover_folder_choices
         folder = self.root / 'LocalFiles/Received Files'
         folder.mkdir(parents=True)
         (folder / 'keep.txt').write_bytes(b'existing workspace')

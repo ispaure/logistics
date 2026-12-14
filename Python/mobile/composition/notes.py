@@ -60,7 +60,7 @@ def notes_host(app):
     )
     from ..destination_controls import FolderDestinationPanel
     from ..favourites import relocate
-    from ..folder_hub_style import source_tab
+    from ..workspaces.style import source_tab
     from features.books.mobile.markdown_speech import MarkdownSpeech
     from ..routes import contains
 

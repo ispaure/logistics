@@ -74,7 +74,7 @@ class HiddenCredentialTests(unittest.TestCase):
         self.assertNotIn('Legacy keys', catalog.groups({'Old', 'Books'}, visible=visible))
 
     def test_all_leaves_out_folders_only_hidden_credentials_own(self):
-        from mobile.folder_hub import without_hidden_credentials
+        from mobile.workspaces.folder_choices import without_hidden_credentials
         choices = {
             'Old': dict(remote='Old', copies=[dict(remote='Old')]),
             'Shared': dict(remote='Shared', copies=[dict(remote='Old'), dict(remote='Books')]),
@@ -86,7 +86,7 @@ class HiddenCredentialTests(unittest.TestCase):
 
 class MobileHelperTests(unittest.TestCase):
     def host(self, show=False):
-        from mobile.folder_hub_ui import FolderHubUI
+        from mobile.workspaces.folder_actions import FolderHubUI
         host = FolderHubUI.__new__(FolderHubUI)
         host.show_legacy_session = show
         return host

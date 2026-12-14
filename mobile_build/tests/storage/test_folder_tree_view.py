@@ -15,7 +15,7 @@ TEST_STAGE = TestStage.REGRESSION
 import unittest
 from unittest.mock import AsyncMock, Mock, patch
 
-from mobile.folder_tree_view import FolderTreeView
+from mobile.workspaces.tree_view import FolderTreeView
 
 
 def local(name):

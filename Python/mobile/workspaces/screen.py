@@ -20,16 +20,16 @@ from toga.style.pack import CENTER, COLUMN, END, ROW
 from commonUtils.ui.native.forms import FittedLabel
 from services.folders.labels import local_source_label, RCLONE_REMOTES
 
-from .ui.appearance import accessible_name, batch_surfaces
-from .ui.control_icons import apply_icon
+from ..ui.appearance import accessible_name, batch_surfaces
+from ..ui.control_icons import apply_icon
 from .transfer_status import SyncButton
-from .folder_hub import credential_choices, source_choices, without_hidden_credentials
-from .folder_hub_style import (
+from .folder_choices import credential_choices, source_choices, without_hidden_credentials
+from .style import (
     SOURCE_LABELS, compact_icon, folder_scroll, source_actions, source_tab, surface, toolbar_button,
 )
-from .folder_tree_view import FolderTreeView
-from .files.local_sources import device_files_label, device_label as device_label
-from .ui.metrics import CAPTION_TEXT, CONTROL_TEXT, TOUCH_TARGET
+from .tree_view import FolderTreeView
+from ..files.local_sources import device_files_label, device_label as device_label
+from ..ui.metrics import CAPTION_TEXT, CONTROL_TEXT, TOUCH_TARGET
 
 
 def subtab_button(label, *, on_press=None):
@@ -208,12 +208,12 @@ class WorkspacesScreen:
             self.folder_loading_box, self.app.incoming_notice, scroll],
             style=Pack(direction=COLUMN, margin=(8, 16, 12, 16), flex=1))
         box._workspaces_source_row = self.app._files_status_row
-        from .ui.scroll_edges import fill_bottom
+        from ..ui.scroll_edges import fill_bottom
         fill_bottom(box, scroll)
         self.update_folder_list(choices)
         self.register_transfer_status(box)
         self.folder_picker_view = box
-        from .folder_hub_ui import reflow_folder_notice
+        from .folder_actions import reflow_folder_notice
 
         reflow_folder_notice(self.app)
         return box
@@ -338,7 +338,7 @@ class WorkspacesScreen:
             for child in list(self.folder_picker_header.children):
                 self.folder_picker_header.remove(child)
             self.folder_picker_header.add(*scope)
-            from .folder_hub_ui import reflow_folder_notice
+            from .folder_actions import reflow_folder_notice
             reflow_folder_notice(self.app)
 
     def server_groups(self):
@@ -347,7 +347,7 @@ class WorkspacesScreen:
                      if self.app.feature_enabled(feature))
 
     def _mount_tablet_source(self, panel):
-        from .composition.notebooks import new_tablet_panel
+        from ..composition.notebooks import new_tablet_panel
         if self.app.cloud_client is None:
             # The tablet SSH client lives in the native engine; rclone need not be on.
             self.app.prepare_cloud()
@@ -373,7 +373,7 @@ class WorkspacesScreen:
         for source in sources:
             def select_source(widget=None, selected=source, **kwargs):
                 if self.folder_source != selected:
-                    from .system.haptics import feedback
+                    from ..system.haptics import feedback
                     feedback(widget)
                     self.change_folder_source(selected)
             button = toga.Button(SOURCE_LABELS[source], on_press=select_source,

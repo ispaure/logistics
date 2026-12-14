@@ -138,7 +138,7 @@ class AppearanceTests(unittest.TestCase):
 
     def test_ios_workspace_group_anchor_supports_method_and_property_getters(self):
         from types import SimpleNamespace as NS
-        from mobile.folder_hub_style import tree_anchor
+        from mobile.workspaces.style import tree_anchor
 
         class Impl:
             __module__ = 'toga_iOS.widgets.label'

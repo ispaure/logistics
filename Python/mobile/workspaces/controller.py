@@ -1,4 +1,4 @@
-"""Owned workflow state and explicit application services."""
+"""Workspaces workflow state and the application services its folder actions use."""
 
 # AUTHORSHIP INFORMATION
 
@@ -11,9 +11,9 @@ __status__ = "Production"
 
 from copy import deepcopy
 from services.workflow_host import HostAttribute, HostService
-from .folder_discovery import FolderDiscovery, FolderDiscoveryHost
-from .folder_hub import FolderDiscoverySnapshot
-from mobile.folder_hub_ui import FolderHubUI
+from .discovery import FolderDiscovery, FolderDiscoveryHost
+from .folder_choices import FolderDiscoverySnapshot
+from mobile.workspaces.folder_actions import FolderHubUI
 
 
 class FolderController(FolderHubUI):
