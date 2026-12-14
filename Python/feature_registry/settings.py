@@ -53,13 +53,37 @@ def settings_store(path):
             else:
                 # Feature-owned external configuration retains its own storage.
                 return LayeredSettings(path, preferences_path().parent / 'configuration' / path.name)
-    return register_settings(path, preferences_path().parent / 'configuration' / name)
+    return register_settings(path, preferences_path().parent / 'configuration' / personal_name(name))
+
+
+def personal_name(name):
+    """Personal file name for packaged defaults at ``name`` (relative to Python/).
+
+    Feature defaults live in ``features/<id>/config/``; their personal files keep
+    the names people's settings already use, ``features/<id>/<file>.ini``.
+    """
+    parts = Path(name).parts
+    if len(parts) == 4 and parts[0] == 'features' and parts[2] == 'config':
+        return Path(*parts[:2], parts[3])
+    return Path(name)
+
+
+def feature_of(path):
+    """The feature id owning packaged defaults at ``path``, or None."""
+    path = Path(path).resolve()
+    features = Path(__file__).resolve().parents[1] / 'features'
+    try:
+        parts = path.relative_to(features).parts
+    except ValueError:
+        return None
+    return parts[0] if len(parts) > 1 else None
 
 
 def initialize_settings():
     root = Path(__file__).resolve().parents[1]
     paths = [settings_path(), root / 'configFile.ini', root / 'maintenance.ini', root.parent / 'launch_config.ini']
-    paths += [path for path in (root / 'features').glob('*/config.ini') if path.parent.name != 'emulation']
+    paths += [path for pattern in ('*/config.ini', '*/config/config.ini') for path in (root / 'features').glob(pattern)
+              if path.relative_to(root / 'features').parts[0] != 'emulation']
     for path in paths:
         settings_store(path)
     from features.blender.installation.releases import initialize_release_settings
@@ -164,20 +188,20 @@ def reset_personal_preferences(*, refresh_callbacks=()):
 
 
 def validate_configuration(path, values):
-    path = Path(path).resolve()
-    if path.parent.name == 'git':
+    feature = feature_of(path)
+    if feature == 'git':
         from features.git.configuration import validate
         validate(values)
-    elif path.parent.name == 'lm':
+    elif feature == 'lm':
         from features.lm.configuration import validate
         validate(values)
-    elif path.parent.name == 'books':
+    elif feature == 'books':
         from features.books.preferences import THEMES
         for key, low, high in (('line_spacing_int', 100, 220), ('reading_width_int', 480, 1400)):
             if not low <= int(values.get(('Reader', key), low)) <= high:
                 raise ValueError(f'{key}: choose a value between {low} and {high}')
         if values.get(('Reader', 'theme_mode'), 'sepia') not in THEMES:
             raise ValueError('Choose a supported reading theme')
-    elif path.parent.name == 'text_editor':
+    elif feature == 'text_editor':
         if not 1 <= int(values.get(('Editor', 'indent_width_int'), 4)) <= 16:
             raise ValueError('Indentation width must be between 1 and 16')
