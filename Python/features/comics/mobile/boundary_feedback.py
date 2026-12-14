@@ -74,11 +74,10 @@ class ComicFeedback:
         self.reading_text, self.volume_text = reading, volume
         self.message = '\n'.join(text for text in (reading, volume) if text)
         self.movement = movement
-        from .comic_guidance import present
+        from .boundary_cue import present
         self.native = present(app, owner, reading, volume, movement=movement)
         if self.native is not None:
-            from .layout_participants import participants
-            self.subscription = participants(app).register(('comic-guidance', id(self)), self,
+            self.subscription = app.presentation.register_layout(('comic-guidance', id(self)), self,
                 lambda feedback, frame: feedback.native.relayout() if feedback.native is not None else None)
         self.timer = app.loop.call_later(HINT_SECONDS, self.close)
 

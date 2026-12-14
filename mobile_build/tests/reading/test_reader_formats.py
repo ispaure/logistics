@@ -121,7 +121,7 @@ class ReaderFormatTests(unittest.TestCase):
                 try:
                     app.loop.run_until_complete(exercise())
                 finally:
-                    from mobile.comic_feedback import clear
+                    from features.comics.mobile.boundary_feedback import clear
                     clear(app)
                     app.main_window.close()
                     close_loop(app.loop)

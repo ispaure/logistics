@@ -238,7 +238,7 @@ class ScreenPrivacy:
         sync_transfer_notices(self.app)
         self._pause_folder_work()
         self.wifi_revision = getattr(self, 'wifi_revision', 0) + 1
-        from .comic_feedback import clear as clear_comic_feedback
+        from features.comics.mobile.boundary_feedback import clear as clear_comic_feedback
         clear_comic_feedback(self.app)
         if self.sensitive():
             self.conceal()
@@ -282,7 +282,7 @@ class ScreenPrivacy:
         video = getattr(self.app, 'video_player', None)
         if video is not None:
             video.conceal()
-        from .comic_feedback import clear as clear_comic_feedback
+        from features.comics.mobile.boundary_feedback import clear as clear_comic_feedback
         clear_comic_feedback(self.app)
         from .page_animation import cancel_visible_slides
         cancel_visible_slides(self.app)
@@ -515,7 +515,7 @@ class ScreenPrivacy:
         if locked:
             from .privacy_effects import dismiss_floating_panels
             dismiss_floating_panels(self.app)
-            from .comic_feedback import clear as clear_comic_feedback
+            from features.comics.mobile.boundary_feedback import clear as clear_comic_feedback
             clear_comic_feedback(self.app)
             from features.books.mobile.media_controls import enforce_privacy
             enforce_privacy(self.app)

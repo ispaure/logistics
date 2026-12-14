@@ -103,6 +103,7 @@ def mobile_presentation(app):
     from mobile.favourites import favourite_resource
     from mobile.filename_input import FilenameInput
     from mobile.scroll_edges import fill_bottom
+    from mobile.external_display import comic_canvas
 
     def refresh_notebook_layout(view):
         container = view._impl.container
@@ -130,6 +131,7 @@ def mobile_presentation(app):
         reserved_divisions=reserved_divisions,
         fold_division=lambda widget: division(app, widget),
         is_iphone_duo=is_iphone_duo,
+        comic_canvas=comic_canvas,
         reset_reader_layout=reset_notebook_clearance,
         accessible_name=accessible_name,
         bind_apple_hold=bind_apple_hold,
@@ -218,7 +220,7 @@ def reading_presentation(owner):
     from ..provider_ui import private_label, speech_session_valid
 
     app = getattr(owner, "app", owner)
-    from ..comic_feedback import boundary, clear
+    from features.comics.mobile.boundary_feedback import boundary, clear
     from ..external_display import sharing
 
     return ReadingPresentation(

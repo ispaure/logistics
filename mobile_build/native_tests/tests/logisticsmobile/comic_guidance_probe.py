@@ -23,7 +23,7 @@ from zipfile import ZipFile
 from commonUtils.runtime.resources.documents import LocalDocuments
 from commonUtils.testing.stages import TestStage
 from mobile.app import LogisticsMobile
-from mobile import comic_feedback, comic_guidance
+from features.comics.mobile import boundary_cue as comic_guidance, boundary_feedback as comic_feedback
 from mobile.external_display import comic_canvas
 from services.documents.readers import PrivateReader
 from . import start_native_check

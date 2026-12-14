@@ -33,13 +33,13 @@ class LocalComicSource(NativeArchiveAccess, LocalArchiveSource):
 class LocalPasswordContent(ProviderContent):
     """Use the mobile native ZIP decoder for a protected ordinary file."""
 
-    def __init__(self, provider, path, *, password, cancelled):
+    def __init__(self, provider, path, *, password, cancelled, archive_client):
+        """``archive_client`` builds the host's native descriptor/image bridge."""
         self.local_archive = None
         super().__init__(provider, path, password=password, cancelled=cancelled)
         try:
-            from .browser_preview import local_image_bridge
             self.local_archive = LocalComicSource(
-                self.provider.transfer_location(self.path), local_image_bridge(), password)
+                self.provider.transfer_location(self.path), archive_client(), password)
             self.check()
         except BaseException:
             self.close()

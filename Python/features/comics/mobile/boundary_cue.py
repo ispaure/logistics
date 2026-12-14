@@ -98,8 +98,8 @@ class Cue:
 
     def region(self, content, rectangle):
         """Protect active fold regions using the reader's existing geometry owner."""
-        from .fold_layout import division
-        fold = division(self.owner(), content)
+        app = self.app()
+        fold = app.presentation.fold_division(content) if app is not None else None
         x, y, width, height = rectangle
         if fold is not None:
             if fold.vertical:
@@ -194,8 +194,8 @@ class AppleCue(Cue):
         bottom = min(raw[1] + raw[3], float(size.height - safe.bottom))
         # A folded reader can retain a larger content box than its page's
         # touch surface. Keep every cue over the actual gesture viewport.
-        from .external_display import comic_canvas
-        canvas = comic_canvas(content)
+        app = self.app()
+        canvas = app.presentation.comic_canvas(content) if app is not None else None
         if canvas is not None:
             view = canvas._impl.native
             viewport = view.convertRect(view.bounds, toView=self.window)

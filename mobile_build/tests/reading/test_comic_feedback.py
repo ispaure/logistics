@@ -18,7 +18,7 @@ from types import SimpleNamespace as NS
 import unittest
 from unittest.mock import AsyncMock, Mock, patch
 
-from mobile.comic_feedback import boundary, clear, sync, physical_swipe
+from features.comics.mobile.boundary_feedback import boundary, clear, sync, physical_swipe
 from features.comics.mobile.composite import spread_geometry
 from features.comics.mobile.navigation import folder_comics
 
@@ -27,11 +27,18 @@ class Host:
     pass
 
 
+def layout_presentation(app):
+    """The application's layout registration, as composed for feature presentation."""
+    from mobile.layout_participants import participants
+    return NS(register_layout=lambda *args, **kwargs: participants(app).register(*args, **kwargs))
+
+
 class ComicFeedbackTests(unittest.TestCase):
     def setUp(self):
         self.app = Host()
         self.app._impl = NS()
         self.app.loop = asyncio.new_event_loop()
+        self.app.presentation = layout_presentation(self.app)
         self.owner = Host()
         self.owner.app = self.app
         self.owner.session = NS(id='comic')
@@ -146,7 +153,7 @@ class ComicFeedbackTests(unittest.TestCase):
 
     def test_expiry_and_owner_cleanup_dispose_presentation_and_subscription(self):
         native = Mock()
-        with patch('mobile.comic_guidance.present', return_value=native):
+        with patch('features.comics.mobile.boundary_cue.present', return_value=native):
             feedback = self.swipe(-1)
             subscription, timer = feedback.subscription, feedback.timer
             self.assertIn(subscription.key, subscription.participants.entries)
@@ -159,7 +166,7 @@ class ComicFeedbackTests(unittest.TestCase):
             self.assertFalse(feedback.message)
 
     def test_cue_frames_keep_bottom_hint_separate_in_portrait_landscape_and_panes(self):
-        from mobile.comic_guidance import cue_layout, cue_contents
+        from features.comics.mobile.boundary_cue import cue_layout, cue_contents
         for width, height in ((390, 800), (800, 240), (260, 300), (260, 120), (320, 180)):
             for movement in (-1, 1):
                 card, bottom, start, end = cue_layout(width, height, True, movement)
@@ -180,7 +187,7 @@ class ComicFeedbackTests(unittest.TestCase):
                 self.assertTrue(reading[1] + reading[3] <= hand[1] or reading[0] + reading[2] <= min(start, end))
 
     def test_desktop_backend_does_not_create_a_native_overlay(self):
-        from mobile.comic_guidance import present
+        from features.comics.mobile.boundary_cue import present
         backend = type('Desktop', (), {'__module__': 'toga_cocoa.app'})
         self.app._impl = backend()
         self.assertIsNone(present(self.app, self.owner, 'Reading', '', movement=1))

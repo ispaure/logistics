@@ -245,7 +245,7 @@ class SpreadTests(QtTestCase):
         reader.step(-1); self.wait(reader)
         self.assertEqual(reader.displayed_pages, (0,))
 
-    @patch('mobile.comic_guidance.present')
+    @patch('features.comics.mobile.boundary_cue.present')
     def test_natural_file_order_boundary_double_press_and_dedicated_controls(self, mobile_guidance):
         first = self.archive('comic 1.cbz', colors=('red', 'green'))
         second = self.archive('comic 2.cbz', colors=('blue',), rtl=True)

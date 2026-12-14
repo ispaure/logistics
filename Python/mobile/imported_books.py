@@ -353,7 +353,7 @@ class LibraryStore(LibraryEdits):
                 raise ArchivePasswordError('Enter the comic ZIP password.')
             if not isinstance(password, str) or len(password) > 4096:
                 raise ValueError('Comic password exceeds its length limit.')
-            from .comic_source import LocalComicSource
+            from features.comics.mobile.password_archive import LocalComicSource
             if self.archive_client is None:
                 from features.rclone.mobile.cloud import CloudClient
                 self.archive_client = CloudClient()
