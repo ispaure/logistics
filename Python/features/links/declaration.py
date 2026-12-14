@@ -1,3 +1,5 @@
+"""What the Personal Links feature declares to the app, with the callbacks it binds."""
+
 # AUTHORSHIP INFORMATION
 
 __author__ = "Marc-André Voyer"
@@ -20,8 +22,8 @@ def _create_page(parent=None):
     return LinksPage(parent=parent)
 
 
-def register() -> Feature:
-    """Return UI contributions provided by Links."""
+def declare() -> Feature:
+    """Declare what Links contributes to the app."""
 
     return Feature(
         id='links', label='Personal Links',

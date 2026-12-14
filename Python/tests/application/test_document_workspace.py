@@ -433,7 +433,7 @@ class DocumentWorkspaceTests(QtTestCase):
 
     def test_detached_text_creation_keeps_service_alive_after_return(self):
         from features.text_editor.ui.service import EditorService
-        from features.text_editor.contributions import new_document
+        from features.text_editor.declaration import new_document
         first = qt.QMainWindow(); show_document(first); self.settle()
         self.page.detach_current(); self.settle()
         detached = self.page.records[first]['dock'].workspace

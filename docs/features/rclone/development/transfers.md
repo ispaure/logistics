@@ -1,6 +1,6 @@
 # Transfer planning, review and execution
 
-Desktop **Workspaces → Cloud → Pull** follows `ui_contributions.py:_get_actions` through `actions.py` to `transfers/workflow.py:sync_transfer`. Mobile starts in `transfers/mobile/review_ui.py`.
+Desktop **Workspaces → Cloud → Pull** follows `declaration.py:_get_actions` through `actions.py` to `transfers/workflow.py:sync_transfer`. Mobile starts in `transfers/mobile/review_ui.py`.
 
 ## Follow a transfer
 

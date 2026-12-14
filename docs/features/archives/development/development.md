@@ -8,7 +8,7 @@ come from commonUtils.
 ## Trace an extraction
 
 In File Browser, right-click a disposable ZIP containing `notes.txt` and extract
-it into a new folder. `Python/features/archives/__init__.py:register` declares the
+it into a new folder. `Python/features/archives/declaration.py:declare` declares the
 action and callback. The browser test follows that route through extraction and
 checks preserved source bytes, successful refreshes, and failure/cancellation.
 Run from the checkout root after [desktop setup](../../../development/setup/setup.md):

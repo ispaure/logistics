@@ -7,7 +7,7 @@ console with the corresponding P4 connection.
 ## Trace console arguments
 
 **Open P4 Console** is declared by
-`Python/features/perforce/ui_contributions.py:_get_actions` for an eligible
+`Python/features/perforce/declaration.py:_get_actions` for an eligible
 workspace. The fixtures route explicit server arguments to a stub Bash client
 and check platform guards. POSIX cases skip on Windows:
 

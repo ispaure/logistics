@@ -276,7 +276,7 @@ class LocalCryptBrowserTests(LocalCryptCase):
                 page.close()
 
     def test_hub_refresh_reads_local_and_crypt_folders_once_for_many_accounts(self):
-        from features.rclone.ui_contributions import _get_remote_sources
+        from features.rclone.declaration import _get_remote_sources
         with TemporaryDirectory() as directory, crypt_fixture(directory, self.binary, pull=False) as f, \
              patch('features.rclone.credentials.get_loaded_credential_config_paths',
                    return_value=[f.context, *(f.root / f'account{i}.session' for i in range(7))]), \
@@ -289,7 +289,7 @@ class LocalCryptBrowserTests(LocalCryptCase):
             copies.assert_called_once()
 
     def test_folder_sources_do_not_duplicate_the_same_encrypted_copy(self):
-        from features.rclone.ui_contributions import _get_remote_sources, CopyContext
+        from features.rclone.declaration import _get_remote_sources, CopyContext
         from types import SimpleNamespace
         with TemporaryDirectory() as directory, crypt_fixture(directory, self.binary, pull=False) as f, \
              patch('features.rclone.credentials.get_loaded_credential_config_paths', return_value=[f.context]), \

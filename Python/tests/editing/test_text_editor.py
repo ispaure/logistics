@@ -30,8 +30,8 @@ from commonUtils.runtime.resources.selection import ResourceChoice
 
 class TextEditorContributionTests(unittest.TestCase):
     def test_editor_contributes_settings_and_browser_actions_without_a_navigation_tab(self):
-        from features.text_editor.contributions import register
-        feature = register()
+        from features.text_editor.declaration import declare
+        feature = declare()
         self.assertEqual(feature.pages, [])
         self.assertTrue(feature.settings)
         self.assertTrue(feature.browser.actions)
@@ -455,7 +455,7 @@ class TextEditorTests(QtTestCase):
     def test_feature_has_no_dependencies_and_preserves_markdown_activation(self):
         from features.application import registry
         from features import text_editor
-        from features.text_editor.contributions import activate_text
+        from features.text_editor.declaration import activate_text
         from commonUtils.ui.features import ActionContext
         from commonUtils.formats.markdown.file import MarkdownFile
         from commonUtils.filesystem.files import File

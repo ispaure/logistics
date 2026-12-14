@@ -1,6 +1,4 @@
-"""
-UI contributions exposed by the Logistics Minecraft feature.
-"""
+"""What the Calibre feature declares to the app, with the callbacks it binds."""
 
 # AUTHORSHIP INFORMATION
 
@@ -11,39 +9,39 @@ __maintainer__ = "Marc-André Voyer"
 __email__ = "marcandre.voyer@gmail.com"
 __status__ = "Production"
 
+from features.calibre import detection
 from features.contributions import Feature, FolderFeatureContribution
-from features.minecraft import detection
 from models.folder_entry import FolderEntry
 
 
 def _is_available(entry: FolderEntry) -> bool:
-    """Return whether the selected folder contains a Minecraft server within three levels."""
+    """Return whether the selected folder contains at least one Calibre library."""
 
-    return entry.local is not None and detection.has_server(entry.local)
+    return entry.local is not None and detection.has_library(entry.local)
 
 
 def _get_actions(_entry: FolderEntry):
-    """Minecraft uses a custom folder widget rather than flat folder actions."""
+    """Calibre uses a custom folder widget rather than flat folder actions."""
 
     return []
 
 
 def _create_widget(entry: FolderEntry, parent=None):
-    """Create the Minecraft server selector/action section for a folder."""
+    """Create the Calibre library selector/action section for a folder."""
 
-    from features.minecraft.ui.folder_widget import MinecraftFolderWidget
+    from features.calibre.ui.folder_widget import CalibreFolderWidget
 
-    return MinecraftFolderWidget(entry, parent=parent)
+    return CalibreFolderWidget(entry, parent=parent)
 
 
-def register() -> Feature:
-    """Return UI contributions provided by Minecraft."""
+def declare() -> Feature:
+    """Declare what Calibre contributes to the app."""
 
     return Feature(
-        id='minecraft', label='Minecraft Server',
+        id='calibre', label='Calibre',
         folder_features=[
             FolderFeatureContribution(
-                name='Minecraft',
+                name='Calibre',
                 is_available=_is_available,
                 get_actions=_get_actions,
                 order=20,

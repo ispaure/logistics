@@ -17,6 +17,7 @@ import unittest
 from unittest.mock import Mock, patch
 
 from features import notebooks
+from features.notebooks import declaration
 from features.feature_runtime import FeatureRegistry
 
 
@@ -26,7 +27,7 @@ class NotebookDesktopTests(unittest.TestCase):
         self.assertEqual(runtime.get_pages(), [])
         launcher, = runtime.get_document_launchers()
         self.assertEqual(launcher.contribution.editor_id, 'rmdoc')
-        self.assertIs(launcher.contribution.new_document, notebooks.new_document)
+        self.assertIs(launcher.contribution.new_document, declaration.new_document)
         self.assertEqual(len(runtime.get_browser_extensions()), 1)
         self.assertEqual(notebooks.register().file_types[0].extensions, ('rmdoc',))
 
@@ -79,7 +80,7 @@ class NotebookDesktopTests(unittest.TestCase):
         with patch('features.notebooks.ui.workspace.open_workspace', return_value=window) as open_workspace, \
                 patch('services.documents.ui.editors.choose_editor_resource') as choose, \
                 patch('features.notebooks.ui.setup.choose_new_notebook', return_value=Notebook.new()):
-            self.assertIs(notebooks.new_document(), window)
+            self.assertIs(declaration.new_document(), window)
         choose.assert_not_called()
         document = open_workspace.call_args.kwargs['document']
         self.assertIsNone(document.resource)

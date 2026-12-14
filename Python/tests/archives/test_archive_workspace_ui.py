@@ -248,7 +248,7 @@ class ArchiveWorkspaceUITests(QtTestCase):
                         message='Closed archive window outlived its worker')
 
     def test_browser_action_opens_retained_archive_document(self):
-        from features.archives import _manage
+        from features.archives.declaration import _manage
         from commonUtils.ui.features import ActionContext
         from commonUtils.filesystem.files import File
         from features.archives.ui.window import _windows

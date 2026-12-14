@@ -14,14 +14,7 @@ __status__ = "Production"
 FEATURE_DESCRIPTION = 'Mount rclone remotes as local folders.'
 
 
-def initialize() -> None:
-    """Initialize local mount housekeeping without mounting any remotes."""
-
-    from features.fuse import mounts
-    mounts.initialize()
-
-
 def register():
     """Return this feature's unified declaration."""
-    from .ui_contributions import register as declaration
-    return declaration()
+    from .declaration import declare
+    return declare()

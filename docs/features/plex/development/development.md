@@ -19,7 +19,7 @@ python3 dev.py test desktop --exact-file Python/tests/integrations/test_plex.py
 
 ## Package and restore behavior
 
-**Manage PMS** requires a matching `<folder>-PMSDATA` remote under the selected credential context. `ui_contributions.py` opens the dialog, `folders.py` resolves paths, and `packages.py` handles files. See [rclone transfers](../../rclone/development/transfers.md).
+**Manage PMS** requires a matching `<folder>-PMSDATA` remote under the selected credential context. `declaration.py` opens the dialog, `folders.py` resolves paths, and `packages.py` handles files. See [rclone transfers](../../rclone/development/transfers.md).
 
 Stop Plex before packaging and restoring. Use an account that can access server data. Windows creates split `pms_data.7z.001` and exports registry settings. macOS creates `pms_data_mac.zip` and copies its plist. Linux creates `pms_data_linux.zip`. `PLEX_MEDIA_SERVER_APPLICATION_SUPPORT_DIR` points to the parent of `Plex Media Server`.
 

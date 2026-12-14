@@ -30,7 +30,7 @@ from tests.resources.localcrypt_cases import LocalCryptCase
 class LocalCryptTransfersTests(LocalCryptCase):
     def test_decrypted_pull_remembers_package_after_session_restart(self):
         from features.rclone.localcrypt import connections as local_connections
-        from features.rclone import ui_contributions
+        from features.rclone import declaration
         from models.local_folder import LocalFolder
         from services.folders.entries import get_folder_entries
         with TemporaryDirectory() as directory, crypt_fixture(directory, self.binary) as f:
@@ -42,15 +42,15 @@ class LocalCryptTransfersTests(LocalCryptCase):
             self.assertNotIn(item.record, list(item.data.rglob('*')))
             session.forget(f.context)
             with patch.dict(session.registry._known_packages, {}, clear=True), \
-                 patch.object(ui_contributions.credentials, 'get_loaded_credential_config_paths', return_value=[]):
-                sources = ui_contributions._get_remote_sources()
+                 patch.object(declaration.credentials, 'get_loaded_credential_config_paths', return_value=[]):
+                sources = declaration._get_remote_sources()
                 source, = [source for source in sources if source.name.endswith('— Local')]
                 entry, = get_folder_entries(source.get_remote_names(), remote_source='rclone',
                                             remote_context=source.context, local_folders=source.get_local_folders(),
                                             include_local_only=False)
-                self.assertEqual([action.name for action in ui_contributions._get_actions(entry)], ['Push...', 'Pull'])
+                self.assertEqual([action.name for action in declaration._get_actions(entry)], ['Push...', 'Pull'])
                 with patch.object(actions, 'pull_remote', return_value=True) as pull:
-                    next(action for action in ui_contributions._get_actions(entry) if action.name == 'Pull').callback()
+                    next(action for action in declaration._get_actions(entry) if action.name == 'Pull').callback()
                 pull.assert_called_once_with('Secret', item.context, package=f.package, review=True)
                 with patch('features.rclone.localcrypt.ui.views.ensure_session', return_value=False) as unlock:
                     self.assertFalse(actions.push_to_cloud(LocalFolder(item.data), f.context))
@@ -73,20 +73,20 @@ class LocalCryptTransfersTests(LocalCryptCase):
 
     def test_unloaded_accounts_need_an_existing_local_copy_to_show(self):
         import shutil
-        from features.rclone import ui_contributions
+        from features.rclone import declaration
         with TemporaryDirectory() as directory, crypt_fixture(directory, self.binary) as f:
             self.assertTrue(actions.pull_remote('Secret', f.context))
             values = session.credentials(f.context)
             f.provider.close()
             session.forget(f.context)
-            with patch.object(ui_contributions.credentials, 'get_loaded_credential_config_paths', return_value=[]):
-                self.assertEqual(len(ui_contributions._get_remote_sources()), 2)
+            with patch.object(declaration.credentials, 'get_loaded_credential_config_paths', return_value=[]):
+                self.assertEqual(len(declaration._get_remote_sources()), 2)
                 shutil.rmtree(f.item.data)
                 shutil.rmtree(f.root / 'Server/Local/Secret')
-                self.assertEqual(ui_contributions._get_remote_sources(), [])
+                self.assertEqual(declaration._get_remote_sources(), [])
             session.remember(f.context, values, package_path=f.package)
-            with patch.object(ui_contributions.credentials, 'get_loaded_credential_config_paths', return_value=[f.context]):
-                source, = ui_contributions._get_remote_sources()
+            with patch.object(declaration.credentials, 'get_loaded_credential_config_paths', return_value=[f.context]):
+                source, = declaration._get_remote_sources()
                 self.assertIn('Secret', source.get_remote_names())
                 self.assertEqual(source.get_local_folders(), [])
 
@@ -128,7 +128,7 @@ class LocalCryptTransfersTests(LocalCryptCase):
             dialog.close()
 
     def test_pull_choices_follow_selected_copy(self):
-        from features.rclone.ui_contributions import _get_actions, _matching_local_folders
+        from features.rclone.declaration import _get_actions, _matching_local_folders
         from models.folder_entry import FolderEntry
         from types import SimpleNamespace
         with TemporaryDirectory() as directory, crypt_fixture(directory, self.binary) as f:

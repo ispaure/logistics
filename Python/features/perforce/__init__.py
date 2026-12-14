@@ -16,5 +16,5 @@ FEATURE_DESCRIPTION = 'Launch configured local Perforce servers and open their c
 
 def register():
     """Return this feature's unified declaration."""
-    from .ui_contributions import register as declaration
-    return declaration()
+    from .declaration import declare
+    return declare()

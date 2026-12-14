@@ -1,6 +1,4 @@
-"""
-Debug UI contributions exposed by Media.
-"""
+"""What the Media feature declares to the app, with the callbacks it binds."""
 
 # AUTHORSHIP INFORMATION
 
@@ -21,7 +19,7 @@ def _open_rename_mka(data=None, parent=None):
     return dialog.exec()
 
 
-def register() -> Feature:
+def declare() -> Feature:
     return Feature(
         id='media', label='Media Tools',
         debug_actions=[

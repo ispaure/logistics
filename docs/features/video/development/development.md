@@ -32,7 +32,7 @@ changing a renderer.
 
 | Change | Start here |
 | --- | --- |
-| Enable, open or activate a video | `__init__.py` declares Video Player and `formats.py` owns recognized types. The legacy mobile Media disable preference migrates to Video. |
+| Enable, open or activate a video | `declaration.py` declares Video Player and `formats.py` owns recognized types. The legacy mobile Media disable preference migrates to Video. |
 | Desktop surface or controls | `ui/backend.py`, `ui/player.py`, `ui/chrome.py`, `ui/panels.py`, `ui/presentation.py` |
 | Mobile playback or controls | `mobile/player.py`, `mobile/controls.py`, `mobile/ios.py`, `mobile/android.py`; native `PlaybackControls`, `PausePresentation` and iOS `DuoDeck.m` |
 | Android video view hierarchy and native events | In Android `VideoPlayer.java`, the view setup builds the overlay and controls, `applyControlInsets()` fits the controls to the safe area, `show()` attaches VLC to the mounted view, and `onPlayerEvent()` handles VLC events. |

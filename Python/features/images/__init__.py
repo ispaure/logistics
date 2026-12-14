@@ -16,5 +16,5 @@ FEATURE_DESCRIPTION = 'Compress images to WebP and edit JPG EXIF comments.'
 
 def register():
     """Return this feature's unified declaration."""
-    from .ui_contributions import register as declaration
-    return declaration()
+    from .declaration import declare
+    return declare()

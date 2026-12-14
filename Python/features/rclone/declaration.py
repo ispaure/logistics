@@ -1,6 +1,4 @@
-"""
-UI contributions exposed by the Logistics rclone feature.
-"""
+"""What the rclone feature declares to the app, with the callbacks it binds."""
 
 # AUTHORSHIP INFORMATION
 
@@ -208,10 +206,15 @@ def _software_settings_note(parent):
     return note
 
 
-def register() -> Feature:
-    """Return UI contributions provided by rclone."""
+def initialize() -> None:
+    """Initialize the rclone feature."""
+    from . import api
+    api.initialize()
 
-    from . import initialize
+
+def declare() -> Feature:
+    """Declare what rclone contributes to the app."""
+
     return Feature(
         id='rclone', label='rclone', initialize=initialize,
         remote_folder_sources=[

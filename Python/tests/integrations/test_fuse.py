@@ -21,7 +21,7 @@ from unittest.mock import Mock, patch
 import unittest
 
 from commonUtils.runtime.platform import OS
-from features.fuse import mounts, commands, detection, actions, ui_contributions
+from features.fuse import mounts, commands, declaration, detection, actions
 from models.folder_entry import FolderEntry
 
 
@@ -236,8 +236,8 @@ class FuseTests(unittest.TestCase):
     def test_folder_action_discovery_is_lazy(self):
         entry = FolderEntry('Mount', remote_name='Mount', remote_source='rclone', remote_context=self.config_path)
         with patch.object(actions, 'mount_and_open_remote') as open_remote:
-            self.assertTrue(ui_contributions._is_available(entry))
-            offered = ui_contributions._get_actions(entry)
+            self.assertTrue(declaration._is_available(entry))
+            offered = declaration._get_actions(entry)
             open_remote.assert_not_called()
             offered[0].callback()
         open_remote.assert_called_once_with('Mount', self.config_path)

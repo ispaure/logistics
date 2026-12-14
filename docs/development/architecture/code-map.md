@@ -41,7 +41,7 @@ shows, start with the corresponding desktop or mobile entry point above.
 For example, the plain text file opened in the
 [first document walkthrough](../setup/getting-started.md) enters through
 `Python/desktop/file_browser.py`. Text Editor's browser declaration lives in
-`Python/features/text_editor/contributions.py`; its handler calls the editor
+`Python/features/text_editor/declaration.py`; its handler calls the editor
 service under `Python/features/text_editor/ui/`. That service keeps the
 editor available even after the file browser is closed. The
 [Text Editor development guide](../../features/text_editor/development/development.md)

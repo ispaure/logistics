@@ -39,7 +39,7 @@ def single(context):
     return len(context.selection) == 1
 
 
-def register():
+def declare():
     kind = 'features.books.file_type:EPUBFile'
     return Feature(id='books', label='Books & Comics',
                    document_launchers=[DocumentLauncherContribution('epub', 'EPUB Reader', launch, 'epub', 30, description='Read EPUB books and resume your progress.')], file_types=(FileType(kind, extensions='epub'),),

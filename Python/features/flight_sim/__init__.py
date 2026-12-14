@@ -16,5 +16,5 @@ FEATURE_DESCRIPTION = 'Apply display and graphics presets to X-Plane 12.'
 
 def register():
     """Return this feature's unified declaration."""
-    from .ui_contributions import register as declaration
-    return declaration()
+    from .declaration import declare
+    return declare()

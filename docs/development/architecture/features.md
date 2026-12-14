@@ -10,9 +10,15 @@ stable ID. Put audience guides in `docs/features/<owner>/`; package README and
 
 ## Unified feature declarations
 
-Export lazy `register() -> Feature` from the package, using
-`features.contributions.Feature`. Declare hard `requires` and optional
-dependencies, deferred file types, browser bindings, pages and workflows.
+Every feature uses the same two-file layout. `<id>/__init__.py` holds only
+`FEATURE_DESCRIPTION` (plus `FEATURE_GROUP` when grouped) and a `register()`
+that imports `<id>/declaration.py` and returns its `declare()`, so importing
+any domain module of the feature stays cheap (rclone also keeps its lazy
+`desktop_session()` host helper there). `declaration.py` builds the
+`features.contributions.Feature` and holds the small callbacks it binds; keep
+heavier UI imports inside those callbacks. Declare hard `requires` and optional
+dependencies, deferred file types, browser bindings, pages, workflows and the
+`initialize` hook there.
 The registry registers owned types before any startup hook. It validates hooks
 and runs hard dependencies first. Initialization runs once per session.
 `register()` is the only declaration entry point: a package without one, such

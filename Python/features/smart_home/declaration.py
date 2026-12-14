@@ -1,3 +1,5 @@
+"""What the Smart Home feature declares to the app, with the callbacks it binds."""
+
 # AUTHORSHIP INFORMATION
 
 __author__ = "Marc-André Voyer"
@@ -20,8 +22,8 @@ def _create_page(parent=None):
     return SmartHomePage(parent=parent)
 
 
-def register() -> Feature:
-    """Return UI contributions provided by Smart Home."""
+def declare() -> Feature:
+    """Declare what Smart Home contributes to the app."""
 
     return Feature(
         id='smart_home', label='Smart Home',

@@ -27,7 +27,7 @@ python3 dev.py test desktop --exact-file Python/tests/resources/test_credential_
 | Offline encrypted mappings and saves | [LocalCrypt](localcrypt.md) |
 | Online listings and readers | [Remote browsing](remote-browsing.md) |
 
-Desktop `ui_contributions.py` registers sources, actions and settings.
+Desktop `declaration.py` registers sources, actions and settings.
 Update `mobile_sources.json` when adding imports needed in the mobile build.
 
 ## Mobile ownership

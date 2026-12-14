@@ -13,5 +13,6 @@ FEATURE_DESCRIPTION = 'Read EPUB books and comics, edit metadata and manage comi
 
 
 def register():
-    from .contributions import register as declaration
-    return declaration()
+    """Return this feature's unified declaration."""
+    from .declaration import declare
+    return declare()

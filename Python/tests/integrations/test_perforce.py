@@ -21,7 +21,7 @@ import unittest
 from unittest.mock import patch
 
 from commonUtils.runtime.platform import OS
-from features.perforce import actions, detection, ui_contributions
+from features.perforce import actions, declaration, detection
 from models.folder_entry import FolderEntry
 from models.local_folder import LocalFolder
 
@@ -64,8 +64,8 @@ class PerforceConsoleTests(unittest.TestCase):
             self.assertEqual(result.returncode, 0, result.stderr)
             self.assertIn('ARG:-p\nARG:localhost:27182\nARG:-u\nARG:marca\nARG:passwd', result.stdout)
             self.assertIn('ARG:info\nARG:argument with spaces', result.stdout)
-            with patch.object(ui_contributions, 'get_os', return_value=OS.LINUX):
-                buttons = ui_contributions._get_actions(FolderEntry('server', local=folder))
+            with patch.object(declaration, 'get_os', return_value=OS.LINUX):
+                buttons = declaration._get_actions(FolderEntry('server', local=folder))
             self.assertEqual(buttons[1].name, 'Open P4 Console (Port: 27182)')
             self.assertTrue(buttons[1].enabled)
 

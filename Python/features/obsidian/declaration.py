@@ -1,6 +1,4 @@
-"""
-UI contributions exposed by the Logistics Obsidian feature.
-"""
+"""What the Obsidian feature declares to the app, with the callbacks it binds."""
 
 # AUTHORSHIP INFORMATION
 
@@ -53,8 +51,8 @@ def _open_vault_workflow(data=None, parent=None):
     return actions.open_vault(data)
 
 
-def register() -> Feature:
-    """Return UI contributions provided by Obsidian."""
+def declare() -> Feature:
+    """Declare what Obsidian contributes to the app."""
 
     return Feature(
         id='obsidian', label='Obsidian',

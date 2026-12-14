@@ -283,7 +283,7 @@ class FolderSourceTests(QtTestCase):
 
     def test_remembered_names_remain_discoverable_while_credentials_are_locked(self):
         from features.rclone import desktop_catalog, configuration, session
-        from features.rclone.ui_contributions import _get_remote_sources
+        from features.rclone.declaration import _get_remote_sources
         context, package = self.root / 'Account.session', self.root / 'Account.zip'
         package.touch()
         desktop_catalog.remember(context, package, ['Books', 'Legacy-Books'])
@@ -315,7 +315,7 @@ class FolderSourceTests(QtTestCase):
         from features.rclone import credentials, session
         from features.rclone.localcrypt.connections import LocalConnection
         from features.rclone.localcrypt.mapping import Connection
-        from features.rclone.ui_contributions import _get_remote_sources
+        from features.rclone.declaration import _get_remote_sources
 
         saved = self.root / 'Saved.conf'
         saved.write_text('[SavedPrivate]\ntype=crypt\n[Public]\ntype=drive\n', encoding='utf-8')
@@ -470,7 +470,7 @@ class FolderSourceTests(QtTestCase):
     def test_all_local_copies_and_loaded_cloud_remotes_use_separate_browser_targets(self):
         from types import SimpleNamespace
         from features.rclone.localcrypt.backend import LocalCryptFolder
-        from features.rclone.ui_contributions import CopyContext
+        from features.rclone.declaration import CopyContext
         local = self.folder('Shared')
         dropbox = self.folder('Dropbox', 'dropbox')
         cipher = self.root / 'cipher'
@@ -859,7 +859,7 @@ class FolderSourceTests(QtTestCase):
         from types import SimpleNamespace
         from features.contributions import FolderFeatureContribution, UIAction
         from features.rclone import session
-        from features.rclone.ui_contributions import CopyContext
+        from features.rclone.declaration import CopyContext
         from models.folder_entry import FolderEntry
         config, package = self.root / 'local.session', self.root / 'local.zip'
         self.make_package(package)
@@ -994,7 +994,7 @@ class FolderSourceTests(QtTestCase):
         from types import SimpleNamespace
         from features.contributions import FolderFeatureContribution
         from features.rclone import session
-        from features.rclone.ui_contributions import CopyContext
+        from features.rclone.declaration import CopyContext
         from models.folder_entry import FolderEntry
         config, package = self.root / 'local.session', self.root / 'local.zip'
         self.make_package(package)
@@ -1039,7 +1039,7 @@ class FolderSourceTests(QtTestCase):
 
     def test_cloud_browser_keeps_associated_package_for_inline_unlock(self):
         from types import SimpleNamespace
-        from features.rclone.ui_contributions import CopyContext
+        from features.rclone.declaration import CopyContext
         from features.rclone.ui.remote_browser import RemoteLocation
         from models.folder_entry import FolderEntry
         config, package = self.root / 'cloud.session', self.root / 'cloud.zip'
@@ -1200,7 +1200,7 @@ class FolderSourceTests(QtTestCase):
     def test_local_account_copies_become_cloud_destinations_only_after_loading(self):
         from types import SimpleNamespace
         from features.rclone import session
-        from features.rclone.ui_contributions import CopyContext
+        from features.rclone.declaration import CopyContext
         from features.rclone.localcrypt.backend import LocalCryptFolder
         local = self.folder('Shared')
         private_path = self.root / 'private-copy'
@@ -1269,7 +1269,7 @@ class FolderSourceTests(QtTestCase):
         from types import SimpleNamespace
         from commonUtils.archives.zip_access import open_archive
         from features.rclone import executable, session
-        from features.rclone.ui_contributions import CopyContext
+        from features.rclone.declaration import CopyContext
         binary = executable.get_rclone_path()
         if not binary.is_file():
             self.skipTest('Pinned rclone is not installed')
@@ -1423,16 +1423,16 @@ class FolderSourceTests(QtTestCase):
         from types import SimpleNamespace
         from features.contributions import FolderFeatureContribution
         from features.rclone.localcrypt.backend import LocalCryptFolder
-        from features.rclone.ui_contributions import register as rclone_declaration
+        from features.rclone.declaration import declare as rclone_declaration
         from models.folder_entry import FolderEntry
-        from features.calibre import ui_contributions as calibre
-        from features.obsidian import ui_contributions as obsidian
-        from features.minecraft import ui_contributions as minecraft
+        from features.calibre import declaration as calibre
+        from features.obsidian import declaration as obsidian
+        from features.minecraft import declaration as minecraft
         local_detector = Mock(side_effect=AssertionError('Private copy reached local-only detector'))
         local_only = FolderFeatureContribution('Local only', local_detector, lambda entry: [])
         tools = [RegisteredContribution('local', 'Local', local_only)]
         for module in (calibre, obsidian, minecraft):
-            feature = module.register()
+            feature = module.declare()
             tools.extend(RegisteredContribution(feature.id, feature.label, tool) for tool in feature.folder_features)
         rclone_tool = rclone_declaration().folder_features[0]
         tools.append(RegisteredContribution('rclone', 'rclone', rclone_tool))

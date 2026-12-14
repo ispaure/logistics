@@ -1,6 +1,4 @@
-"""
-Folder UI contribution exposed by the optional Logistics FUSE feature.
-"""
+"""What the FUSE feature declares to the app, with the callbacks it binds."""
 
 # AUTHORSHIP INFORMATION
 
@@ -64,10 +62,15 @@ def _get_actions(entry: FolderEntry) -> list[UIAction]:
     ]
 
 
-def register() -> Feature:
-    """Return UI contributions provided by FUSE."""
+def initialize() -> None:
+    """Initialize local mount housekeeping without mounting any remotes."""
+    from features.fuse import mounts
+    mounts.initialize()
 
-    from . import initialize
+
+def declare() -> Feature:
+    """Declare what FUSE contributes to the app."""
+
     return Feature(
         id='fuse', label='FUSE', requires=('rclone',), initialize=initialize,
         folder_features=[

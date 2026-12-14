@@ -1,6 +1,4 @@
-"""
-UI contributions exposed by the Logistics Plex feature.
-"""
+"""What the Plex feature declares to the app, with the callbacks it binds."""
 
 # AUTHORSHIP INFORMATION
 
@@ -66,8 +64,8 @@ def _open_manage_pms(data=None, parent=None):
     return dialog.exec()
 
 
-def register() -> Feature:
-    """Return UI contributions provided by Plex."""
+def declare() -> Feature:
+    """Declare what Plex contributes to the app."""
 
     return Feature(
         id='plex', label='Plex', requires=('rclone',),

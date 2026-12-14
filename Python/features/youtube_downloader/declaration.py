@@ -1,6 +1,4 @@
-"""
-UI contributions exposed by the Logistics YouTube Downloader feature.
-"""
+"""What the YouTube Downloader feature declares to the app, with the callbacks it binds."""
 
 # AUTHORSHIP INFORMATION
 
@@ -44,8 +42,8 @@ def _open_manage(data=None, parent=None):
     return dialog.exec()
 
 
-def register() -> Feature:
-    """Return UI contributions provided by YouTube Downloader."""
+def declare() -> Feature:
+    """Declare what YouTube Downloader contributes to the app."""
 
     return Feature(
         id='youtube_downloader', label='YouTube Downloader', optional_requires=('rclone',),

@@ -946,7 +946,7 @@ class BrowserWindowTests(QtTestCase):
         self.assertEqual([action.text() for action in actions],
                          ['Open in Archive Manager', 'Extract Archive…', 'Create Archive…'])
         # One creation command; its dialog offers password protection.
-        with patch('features.archives._controller') as controller:
+        with patch('features.archives.declaration._controller') as controller:
             next(action for action in actions if action.text() == 'Create Archive…').trigger()
             controller.return_value.create.assert_called_once_with((self.path,))
         menu.deleteLater()

@@ -323,8 +323,8 @@ class SettingsPageTests(QtTestCase):
             first.text.document().setModified(False)
 
     def test_rclone_contributes_settings_instead_of_navigation_page(self):
-        from features.rclone.ui_contributions import register
-        contributions = register()
+        from features.rclone.declaration import declare
+        contributions = declare()
         self.assertEqual(contributions.pages, [])
         # Credential packages moved to Settings › Accounts & connections.
         from features.contributions import RemoteFolderSourceContribution

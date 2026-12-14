@@ -52,7 +52,7 @@ def activate_text(context):
     )
 
 
-def register():
+def declare():
     return Feature(
         id="text_editor",
         label="Text Editor",

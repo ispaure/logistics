@@ -1,6 +1,4 @@
-"""
-UI contributions exposed by the Logistics Comics feature.
-"""
+"""What the Comics feature declares to the app, with the callbacks it binds."""
 
 # AUTHORSHIP INFORMATION
 
@@ -168,7 +166,7 @@ def _read(context):
     return context.controller._read(context.path)
 
 
-def register() -> Feature:
+def declare() -> Feature:
     # Deferred class references keep discovery independent of Images/UI imports.
     comic_type = 'features.comics.cbz:CBZFile'
     from features.comics.browser_support import folder_fields

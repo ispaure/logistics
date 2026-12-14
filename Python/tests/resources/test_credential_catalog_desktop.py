@@ -53,7 +53,7 @@ class DesktopCredentialCatalogTests(unittest.TestCase):
         self.assertFalse(self.context.exists())
         service.credentials.lock(self.context)
         self.assertTrue(record.exists())
-        from features.rclone.ui_contributions import _get_remote_sources
+        from features.rclone.declaration import _get_remote_sources
         with patch('models.folder_discovery.get_local_folders', return_value=[]), \
                 patch('features.rclone.localcrypt.mapping.connections', return_value=[]), \
                 patch('features.rclone.localcrypt.connections.connections', return_value=[]):
@@ -105,7 +105,7 @@ with patch.object(configuration, 'get_rclone_config_dir', return_value=context.p
                 self.assertEqual(desktop_catalog.contexts(), [])
 
     def test_saved_config_suppresses_duplicate_locked_placeholder(self):
-        from features.rclone.ui_contributions import _get_remote_sources
+        from features.rclone.declaration import _get_remote_sources
         desktop_catalog.remember(self.context, self.package, ['Books'])
         saved = self.context.with_suffix('.conf')
         saved.write_text('[Books]\ntype=local\n')

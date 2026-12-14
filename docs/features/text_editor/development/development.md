@@ -24,7 +24,7 @@ python3 dev.py test desktop --exact-file Python/tests/editing/test_text_editor_e
 
 | Change | Owner under `Python/features/text_editor/` |
 | --- | --- |
-| Launcher, browser actions and settings | `contributions.py` |
+| Launcher, browser actions and settings | `declaration.py` |
 | Pane reuse and close | `ui/service.py`, `ui/window.py` |
 | Encoding, revisions and worker saves | `ui/document.py`, `ui/file_operations.py` |
 | Checkpoints and shortcuts | `ui/session.py`, `ui/commands.py` |

@@ -1,6 +1,4 @@
-"""
-Debug UI contributions exposed by System Tools.
-"""
+"""What the System Tools feature declares to the app, with the callbacks it binds."""
 
 # AUTHORSHIP INFORMATION
 
@@ -19,7 +17,7 @@ from features.contributions import DebugActionContribution, Feature, SettingsCon
 from features.system_tools import actions
 
 
-def register() -> Feature:
+def declare() -> Feature:
     current_os = get_os()
 
     return Feature(

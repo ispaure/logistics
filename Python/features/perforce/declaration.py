@@ -1,6 +1,4 @@
-"""
-UI contributions exposed by the Logistics Perforce feature.
-"""
+"""What the Perforce feature declares to the app, with the callbacks it binds."""
 
 # AUTHORSHIP INFORMATION
 
@@ -59,8 +57,8 @@ def _get_actions(entry: FolderEntry) -> list[UIAction]:
     ]
 
 
-def register() -> Feature:
-    """Return UI contributions provided by Perforce."""
+def declare() -> Feature:
+    """Declare what Perforce contributes to the app."""
 
     return Feature(
         id='perforce', label='Perforce Server',

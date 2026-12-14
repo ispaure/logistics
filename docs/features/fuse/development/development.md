@@ -7,7 +7,7 @@ remote, mount location and readiness when the user invokes it.
 ## Trace mount admission
 
 Selecting a saved remote in **Workspaces → Cloud** asks
-`Python/features/fuse/ui_contributions.py:_get_actions` for **Open Mount Folder**.
+`Python/features/fuse/declaration.py:_get_actions` for **Open Mount Folder**.
 The focused fixtures check that discovery does not mount anything and that
 invocation captures the intended remote and configuration:
 

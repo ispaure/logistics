@@ -1,6 +1,4 @@
-"""
-UI contributions exposed by the Logistics Flight Simulator feature.
-"""
+"""What the Flight Simulator feature declares to the app, with the callbacks it binds."""
 
 # AUTHORSHIP INFORMATION
 
@@ -16,8 +14,8 @@ from pathlib import Path
 from features.flight_sim import actions
 
 
-def register() -> Feature:
-    """Return UI contributions provided by Flight Simulator."""
+def declare() -> Feature:
+    """Declare what Flight Simulator contributes to the app."""
 
     return Feature(
         id='flight_sim', label='X-Plane Presets',

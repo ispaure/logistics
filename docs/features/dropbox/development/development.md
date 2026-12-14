@@ -16,4 +16,4 @@ replaced or edited files survive while unchanged identical copies are eligible:
 python3 dev.py test desktop --exact-file Python/tests/integrations/test_dropbox.py
 ```
 
-`detection.py` discovers account roots from desktop Dropbox's `info.json`; `ui_contributions.py` supplies contained folder actions. Review skips links and compares SHA-256. Apply rechecks both identities and deletes directly without Trash or Undo. A writer can still race the final check. Re-review failures before retrying; Dropbox owns recovery. [Desktop setup](../user/user.md)
+`detection.py` discovers account roots from desktop Dropbox's `info.json`; `declaration.py` supplies contained folder actions. Review skips links and compares SHA-256. Apply rechecks both identities and deletes directly without Trash or Undo. A writer can still race the final check. Re-review failures before retrying; Dropbox owns recovery. [Desktop setup](../user/user.md)

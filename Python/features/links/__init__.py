@@ -16,5 +16,5 @@ FEATURE_DESCRIPTION = 'Open your configured websites and service shortcuts from 
 
 def register():
     """Return this feature's unified declaration."""
-    from .ui_contributions import register as declaration
-    return declaration()
+    from .declaration import declare
+    return declare()

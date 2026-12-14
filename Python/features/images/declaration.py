@@ -1,6 +1,4 @@
-"""
-Debug UI contributions exposed by Images.
-"""
+"""What the Images feature declares to the app, with the callbacks it binds."""
 
 # AUTHORSHIP INFORMATION
 
@@ -42,7 +40,7 @@ def _launch_image(parent):
     return launch(parent)
 
 
-def register() -> Feature:
+def declare() -> Feature:
     return Feature(id='images', label='Image Tools',
         file_types=[FileType('features.images.file_type:ImageFile', extensions=('png', 'jpg', 'jpeg', 'webp'))],
         document_launchers=[DocumentLauncherContribution('images', 'Image Viewer', _launch_image, 'image', 46,

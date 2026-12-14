@@ -1,6 +1,4 @@
-"""
-UI contributions exposed by Dropbox.
-"""
+"""What the Dropbox feature declares to the app, with the callbacks it binds."""
 
 # AUTHORSHIP INFORMATION
 
@@ -80,7 +78,7 @@ def _open_conflicts(data=None, parent=None):
     return dialog.exec()
 
 
-def register() -> Feature:
+def declare() -> Feature:
     return Feature(
         id='dropbox', label='Dropbox',
         local_folder_sources=[
