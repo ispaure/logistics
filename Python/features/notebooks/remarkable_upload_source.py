@@ -10,7 +10,7 @@ from commonUtils.filesystem.local_access import check_local_path
 from commonUtils.filesystem.native_paths import native_path
 from commonUtils.runtime.operations import OperationCancelled, check_cancelled
 
-from services.documents.local_transfer import is_filesystem_link, pin_local_directory, read_local_transfer_file
+from commonUtils.filesystem.pinned import is_filesystem_link, pin_local_directory, read_pinned_file
 
 from .notebook import TABLET_MAX_ARCHIVE
 from .remarkable_transfer import prepare_upload
@@ -33,7 +33,7 @@ class LocalItem:
 
 
 def _candidate(path, parent_fd, identity, size, cancelled):
-    data = read_local_transfer_file(path, parent_fd=parent_fd, identity=identity, size=size,
+    data = read_pinned_file(path, parent_fd=parent_fd, identity=identity, size=size,
                                     limit=TABLET_MAX_ARCHIVE, cancelled=cancelled)
     return prepare_upload(data, cancelled=cancelled)
 

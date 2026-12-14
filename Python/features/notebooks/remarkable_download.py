@@ -9,7 +9,7 @@ import unicodedata
 from commonUtils.filesystem.local_access import check_local_path
 from commonUtils.filesystem.native_paths import native_path
 from commonUtils.runtime.operations import OperationCancelled, check_cancelled
-from services.documents.local_transfer import directory_identity, pin_local_directory
+from commonUtils.filesystem.pinned import directory_identity, pin_local_directory
 from .remarkable_archive import safe_stem
 from .remarkable_ssh import UUID, export_document, ssh_connection
 

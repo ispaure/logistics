@@ -6,7 +6,7 @@ from typing import Protocol
 
 from commonUtils.runtime.operations import OperationCancelled, check_cancelled
 
-from services.documents.local_transfer import read_local_transfer_file
+from commonUtils.filesystem.pinned import read_pinned_file
 
 from .notebook import TABLET_MAX_ARCHIVE
 from .remarkable_store import ROOT, UNFILED, TabletSnapshot
@@ -88,7 +88,7 @@ def prepare_file(path: Path, *, cancelled):
     check_cancelled(cancelled)
     if path.suffix.lower() != '.rmdoc' or not path.is_file():
         raise ValueError('Choose one local .rmdoc file.')
-    data = read_local_transfer_file(path.resolve(strict=True), limit=TABLET_MAX_ARCHIVE, cancelled=cancelled)
+    data = read_pinned_file(path.resolve(strict=True), limit=TABLET_MAX_ARCHIVE, cancelled=cancelled)
     return prepare_upload(data, cancelled=cancelled)
 
 
