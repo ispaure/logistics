@@ -86,7 +86,7 @@ def ios(workspace):
         '-fmodules-cache-path=' + str(workspace / 'modules'),
         '-target', 'arm64-apple-ios15.0-simulator', '-isysroot', sdk,
         '-I', str(includes.parent), '-I', str(includes), '-I', str(workspace / 'VideoFFmpeg'),
-        '-I', str(ROOT / 'Python/mobile/ios'), str(source)], check=True)
+        '-I', str(ROOT / 'Python/mobile/platform/ios/native'), str(source)], check=True)
 
 
 def main():

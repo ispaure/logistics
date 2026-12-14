@@ -180,7 +180,7 @@ class FooterLifetimeTests(unittest.TestCase):
         helpers = {
             'mobile.documents.providers.opening': NS(ProviderDocumentOpening=Mock()),
             'mobile.reading.page_animation': NS(cancel_page_slide=Mock()),
-            'mobile.ios_content_background': NS(clear=Mock()),
+            'mobile.platform.ios.content_background': NS(clear=Mock()),
             'mobile.system.external_display': NS(sync=Mock()),
         }
         with patch.dict(sys.modules, helpers):

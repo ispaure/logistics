@@ -43,7 +43,7 @@ class ShellProbe(ToolbarProbe):
         return sample
 
     async def wait_phase(self, phase):
-        from mobile.ios_reader_chrome import occlusion_geometry
+        from mobile.platform.ios.reader_chrome import occlusion_geometry
         native = self.main_window._impl.native
         if phase == 'audio':
             self.idle_regions = occlusion_geometry(native)
@@ -148,7 +148,7 @@ class ShellProbe(ToolbarProbe):
             adapter = self.native_host.adapter
             root = getattr(adapter, '_logistics_shell_root', None)
             if root is not None:
-                from mobile.ios_reader_chrome import install_shell_root, restore_shell_root
+                from mobile.platform.ios.reader_chrome import install_shell_root, restore_shell_root
                 window = self.main_window._impl.native
                 original_title = self.main_window._impl.container.title
                 self.main_window._impl.container.title = 'Shell lifecycle QA'

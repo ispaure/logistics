@@ -83,7 +83,7 @@ the same two rules in `services/documents/storage.py`, on desktop and mobile:
 - `shows_save(*, writable, autosaves, dirty=None)`: whether the editor shows its
   Save control. On desktop that is a Save button. On mobile it is the checkmark,
   which iPhone and iPad put in the native bar when the control is an
-  `icon_button('save')` in `_native_reader_buttons` (`mobile/ios_toolbar.py`).
+  `icon_button('save')` in `_native_reader_buttons` (`mobile/platform/ios/toolbar.py`).
   Save is hidden where the document cannot be written or saves itself; Ctrl+S
   and menu Save still work. Editors whose Save appears only after an edit pass
   `dirty`.

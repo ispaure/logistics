@@ -129,7 +129,7 @@ class ViewerLayoutProbe(LogisticsMobile):
                 row['errors'].append('Footer extends beyond safe bounds')
             if sys.platform == 'ios':
                 from mobile.documents.location import side_title_reader
-                from mobile.ios_toolbar import vertical_edge
+                from mobile.platform.ios.toolbar import vertical_edge
                 controller = self.native_host.adapter.content_controller(self.native_host.state.destination)
                 reader = side_title_reader(view)
                 title = reader._document_title_view if reader is not None else controller.navigationItem.titleView

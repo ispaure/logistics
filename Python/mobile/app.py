@@ -58,7 +58,7 @@ class LogisticsMobile(ManagedDocumentWorkflows, ReaderLifecycle, ReaderWorkspace
         install_editor_accessory_policy()
         super().__init__(*args, **kwargs)
         if type(self._impl).__module__.startswith('toga_iOS.'):
-            from .window_scenes import SceneManager
+            from .platform.ios.window_scenes import SceneManager
             self.window_id = 'primary'
             self.scene_manager = SceneManager(self, prepare_only=True)
         # Install before Android starts cooperative dispatch or registers Java
@@ -169,7 +169,7 @@ class LogisticsMobile(ManagedDocumentWorkflows, ReaderLifecycle, ReaderWorkspace
 
     def startup(self):
         if type(self._impl).__module__.startswith('toga_iOS.'):
-            from .cycle_collection import bind_ios_timer_ownership, bind_ui_cycle_collection
+            from .platform.ios.cycle_collection import bind_ios_timer_ownership, bind_ui_cycle_collection
             bind_ios_timer_ownership()
             bind_ui_cycle_collection(self.loop)
         if toga.Command.ABOUT in self.commands:
@@ -377,7 +377,7 @@ class LogisticsMobile(ManagedDocumentWorkflows, ReaderLifecycle, ReaderWorkspace
         self.main_window.on_lose_focus = self.checkpoint
         self.main_window.on_resize = self.resize_workspace
         if not hasattr(self, 'scene_manager'):
-            from .window_scenes import install_scenes
+            from .platform.ios.window_scenes import install_scenes
             install_scenes(self)
         self.scene_manager.activate()
         self.on_exit = self.exit_app
@@ -684,7 +684,7 @@ class LogisticsMobile(ManagedDocumentWorkflows, ReaderLifecycle, ReaderWorkspace
         target = destination or self.native_host.state.destination
         self.bind_reader_exit(view, route, target)
         if self.routes.apple:
-            from .ios_toolbar import prepare_form
+            from .platform.ios.toolbar import prepare_form
             form_actions = {
                 'chat-settings': dict(primary='Save & return to chat', back='Back to conversation'),
                 'transfer-settings': dict(primary='Save settings', cancel='Cancel'),

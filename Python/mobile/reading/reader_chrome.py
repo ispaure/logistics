@@ -62,7 +62,7 @@ def bar_room(app):
     through ``DocumentChrome`` show as many buttons as this room allows."""
     try:
         if app.routes.apple:
-            from ..ios_toolbar import vertical_edge
+            from ..platform.ios.toolbar import vertical_edge
             adapter = app.native_host.adapter
             controller = adapter.content_controller(app.native_host.state.destination)
             return float(controller.view.bounds.size.width), bool(vertical_edge(controller))
@@ -103,7 +103,7 @@ def sync_comic_chrome(app, view, *, destination=None):
     # presentation; it does not request fullscreen or remove document controls.
     app.native_host.chrome.set_hidden(hidden or projected_header(view), navigation=navigation)
     sync_document_tabs(app, view, fullscreen=hidden, destination=destination)
-    from ..ios_reader_chrome import sync
+    from ..platform.ios.reader_chrome import sync
     sync(app)
     def page_swipes(widget):
         return (getattr(widget, 'page_swipes_at_edges', False) or hasattr(widget, '_reader_session_id')

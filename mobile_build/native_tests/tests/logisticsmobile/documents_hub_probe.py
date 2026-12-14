@@ -577,7 +577,7 @@ class DocumentsHubProbe(DocumentWorkspaceProbe):
 
     def check_duo_header(self, view, destination, frame, geometry):
         from mobile.destination_actions import HEADINGS
-        from mobile.ios_toolbar import vertical_edge
+        from mobile.platform.ios.toolbar import vertical_edge
 
         state = view._destination_heading_state
         header = state['header']

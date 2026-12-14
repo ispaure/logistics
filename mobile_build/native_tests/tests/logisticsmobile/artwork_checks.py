@@ -17,7 +17,7 @@ TEST_STAGE = TestStage.REGRESSION
 async def accessibility_round_trip(app, canvas):
     """Exercise the real observer callback with a forced policy, not OS settings."""
     import asyncio
-    from mobile import ios_content_background as artwork
+    from mobile.platform.ios import content_background as artwork
     kind = bool(getattr(app.body.children[0], '_image_preview_surface', False))
     checked = getattr(app, '_artwork_accessibility_checks', set())
     if kind in checked:
@@ -48,13 +48,13 @@ async def accessibility_round_trip(app, canvas):
 
 
 async def snapshot(app):
-    from mobile.ios_content_background import candidates
+    from mobile.platform.ios.content_background import candidates
     canvases = list(candidates(app.body.children[0]))
     if canvases:
         await accessibility_round_trip(app, canvases[-1])
     state = getattr(app, '_ios_artwork_extension', None)
     if state is None:
-        from mobile.ios_content_background import preview_edge, candidates
+        from mobile.platform.ios.content_background import preview_edge, candidates
         view = app.body.children[0]
         container = view._impl.container
         edge = preview_edge(app, container)

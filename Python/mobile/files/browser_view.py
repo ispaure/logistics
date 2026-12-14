@@ -337,7 +337,7 @@ class LocalFileBrowser(FileBrowser):
 
     def stop(self):
         if getattr(self, '_file_drag_delegate', None) is not None:
-            from ..native.file_drag_ios import uninstall
+            from ..platform.ios.file_drag import uninstall
             uninstall(self)
         if getattr(self, '_android_file_drag', None) is not None:
             from ..platform.android.file_drag import uninstall
@@ -519,7 +519,7 @@ class LocalFileBrowser(FileBrowser):
                 for control in (card, button):
                     control._tile_hold = attach_tile_hold(self, control._impl.native, entry, native)
         elif backend.startswith('toga_iOS.'):
-            from ..native.file_drag_ios import attach_accessibility_action
+            from ..platform.ios.file_drag import attach_accessibility_action
 
             card._impl.native.accessibilityElements = [control._impl.native for control in controls]
             if self.on_item_actions is not None and self.on_check_entry is None:

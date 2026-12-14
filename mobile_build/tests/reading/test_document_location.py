@@ -33,7 +33,7 @@ class DocumentLocationTests(unittest.TestCase):
         placeholder = object()
         with patch('mobile.documents.location.empty_bar_title', return_value=placeholder), \
                 patch('mobile.ui.fold_layout.is_iphone_duo') as duo, \
-                patch('mobile.ios_toolbar.vertical_edge') as edge, \
+                patch('mobile.platform.ios.toolbar.vertical_edge') as edge, \
                 patch('mobile.files.folder_title.storage_title', return_value=object()) as native_title:
             for is_duo, width, height, rail, layout in (
                     (True, 951, 669, 2, 'inline'),
@@ -147,7 +147,7 @@ class DocumentLocationTests(unittest.TestCase):
         row = view._document_location_row
         self.assertEqual(frame.top_controls, 2)
         with patch('mobile.files.folder_title.storage_title', return_value=object()) as make, \
-                patch('mobile.ios_toolbar.vertical_edge', return_value=2) as edge, \
+                patch('mobile.platform.ios.toolbar.vertical_edge', return_value=2) as edge, \
                 patch('mobile.documents.location.empty_bar_title', return_value=object()), \
                 patch('mobile.documents.location.place_title_in_header') as place:
             mount_apple_title(view, controller, 'Comic.cbz')
@@ -183,7 +183,7 @@ class DocumentLocationTests(unittest.TestCase):
         view._document_path = lambda: 'Vault/Project/Notes.md'
         controller = NS(view=NS(bounds=NS(size=NS(width=466))), navigationItem=NS(titleView=None))
         with patch('mobile.files.folder_title.storage_title', return_value=object()), \
-                patch('mobile.ios_toolbar.vertical_edge', return_value=2) as edge, \
+                patch('mobile.platform.ios.toolbar.vertical_edge', return_value=2) as edge, \
                 patch('mobile.documents.location.bind_apple_hold') as bind, \
                 patch('mobile.documents.location.empty_bar_title', return_value=object()), \
                 patch('mobile.documents.location.place_title_in_header'):
@@ -209,7 +209,7 @@ class DocumentLocationTests(unittest.TestCase):
         view._document_title_controls = (close, left, right)
         controller = NS(view=NS(bounds=NS(size=NS(width=466))), navigationItem=NS(titleView=None))
         with patch('mobile.files.folder_title.storage_title', return_value=object()) as make, \
-                patch('mobile.ios_toolbar.vertical_edge', return_value=2) as edge, \
+                patch('mobile.platform.ios.toolbar.vertical_edge', return_value=2) as edge, \
                 patch('mobile.documents.location.bind_apple_hold'), \
                 patch('mobile.documents.location.empty_bar_title', return_value=object()), \
                 patch('mobile.documents.location.place_title_in_header') as place:
@@ -236,7 +236,7 @@ class DocumentLocationTests(unittest.TestCase):
         controller = NS(view=NS(bounds=NS(size=NS(width=466))), navigationItem=NS(titleView=None))
 
         with patch('mobile.files.folder_title.storage_title', return_value=object()) as make, \
-                patch('mobile.ios_toolbar.vertical_edge', return_value=0) as edge, \
+                patch('mobile.platform.ios.toolbar.vertical_edge', return_value=0) as edge, \
                 patch('mobile.documents.location.empty_bar_title', return_value=object()), \
                 patch('mobile.documents.location.place_title_in_header'):
             mount_apple_title(view, controller, 'Notes.md')

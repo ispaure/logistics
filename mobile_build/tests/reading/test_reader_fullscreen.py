@@ -62,7 +62,7 @@ class ReaderFullscreenTests(unittest.TestCase):
             self.assertEqual(list(frame.widget.children), [content])
 
     def test_status_policy_is_window_local_and_distinguishes_images(self):
-        from mobile import ios_reader_chrome as chrome
+        from mobile.platform.ios import reader_chrome as chrome
         app = NS(_reader_chrome_hidden=True, _comic_chrome_hidden=False)
         with patch.object(chrome, '_hosts', {7: app}):
             self.assertTrue(chrome.fullscreen(NS(ptr=NS(value=7))))

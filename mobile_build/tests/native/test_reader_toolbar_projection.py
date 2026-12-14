@@ -33,10 +33,10 @@ class ReaderToolbarProjectionTests(unittest.TestCase):
                   _native_reader_title='Reader', _reader_close_button=button)
         with patch('mobile.documents.workspace_navigation.detach'), \
                 patch('mobile.reading.reader_chrome.reader_buttons', return_value=[button]), \
-                patch('mobile.ios_toolbar.vertical_edge', return_value=0), \
-                patch('mobile.ios_toolbar.system_occlusions', return_value=()) as occlusions, \
-                patch('mobile.ios_toolbar.mount_leading') as leading, \
-                patch('mobile.ios_toolbar.mount_actions') as mount:
+                patch('mobile.platform.ios.toolbar.vertical_edge', return_value=0), \
+                patch('mobile.platform.ios.toolbar.system_occlusions', return_value=()) as occlusions, \
+                patch('mobile.platform.ios.toolbar.mount_leading') as leading, \
+                patch('mobile.platform.ios.toolbar.mount_actions') as mount:
             sync_reader_toolbar(app, view)
             sync_reader_toolbar(app, view)
             self.assertEqual(mount.call_count, 1)

@@ -117,7 +117,7 @@ def mount_actions(view, buttons, *, apple):
             if button.parent is not None:
                 button.parent.remove(button)
         if apple:
-            from .ios_toolbar import action_groups, inline_action_group
+            from .platform.ios.toolbar import action_groups, inline_action_group
             controls = [inline_action_group(group) for group in action_groups(buttons)]
             header.add(toga.Box(children=controls, style=Pack(direction=ROW, align_items=CENTER, gap=GROUP_GAP)))
         else:
@@ -156,7 +156,7 @@ def update_unlock_hint(view, actions):
 
 def duo_heading_geometry(regions, safe_top, left, right, required, *, vertical, fold=None):
     """Find a complete touch row beside the Island, within the content column."""
-    from .ios_system_occlusions import control_top_clearance
+    from .platform.ios.system_occlusions import control_top_clearance
     from .reading.reader_top_band import NATIVE_TOOLBAR_CENTER_OFFSET, available_intervals
     if not regions or (not vertical and safe_top < 56):
         return None
@@ -175,9 +175,9 @@ def duo_heading_geometry(regions, safe_top, left, right, required, *, vertical, 
 
 def project_apple_heading(app, view, destination, controller, *, folder_sidebar=False):
     from .ui.fold_layout import division, is_iphone_duo
-    from .ios_reader_chrome import occlusion_geometry
-    from .ios_system_occlusions import control_top_clearance
-    from .ios_toolbar import action_groups, vertical_edge
+    from .platform.ios.reader_chrome import occlusion_geometry
+    from .platform.ios.system_occlusions import control_top_clearance
+    from .platform.ios.toolbar import action_groups, vertical_edge
 
     window = app.main_window._impl.native
     bounds = window.bounds.size
@@ -266,7 +266,7 @@ def sync_native_host(app, view, destination, *, preparing_return=False):
     if not app.routes.apple or app.native_host.adapter is None:
         return
     adapter = app.native_host.adapter
-    from .ios_system_occlusions import reserve_bar_clearance
+    from .platform.ios.system_occlusions import reserve_bar_clearance
     outer = adapter.outer_navigation
     if not outer.isNavigationBarHidden():
         outer.setNavigationBarHidden(True, animated=False)

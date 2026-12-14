@@ -11,7 +11,7 @@ __status__ = "Production"
 
 from weakref import ref
 
-from .ios_toolbar import vertical_edge
+from .toolbar import vertical_edge
 
 RAIL_WIDTH = 56
 ITEM_SIZE = 44
@@ -36,7 +36,7 @@ def clear_landscape_gutters(width, left, right, sensor_x, regions):
 class DestinationRail:
     @property
     def app(self):
-        from .navigation import navigation_owner
+        from ...navigation import navigation_owner
         return navigation_owner(self.host)
 
     def __init__(self, host):
@@ -95,7 +95,7 @@ class DestinationRail:
 
     def hardware_gutters(self, window):
         from rubicon.objc import CGPoint
-        from .ios_reader_chrome import occlusion_geometry
+        from .reader_chrome import occlusion_geometry
 
         # The screen's fixed coordinate space is portrait. Project its top
         # edge into the window to locate the sensor after either rotation.
@@ -121,8 +121,8 @@ class DestinationRail:
 
     def layout(self):
         from rubicon.objc import CGRect, ObjCClass, SEL
-        from .ui.appearance import apple_color
-        from .ui.fold_layout import is_iphone_duo
+        from ...ui.appearance import apple_color
+        from ...ui.fold_layout import is_iphone_duo
 
         controller = self.adapter.controller
         if self.host.adapter is not self.adapter:

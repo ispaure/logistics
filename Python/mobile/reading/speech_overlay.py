@@ -125,7 +125,7 @@ class SpeechOverlay:
                     right = min(right, float(frame.origin.x + frame.size.width - safe.right))
                     top = max(top, float(frame.origin.y + safe.top))
                     bottom = min(bottom, float(frame.origin.y + frame.size.height - safe.bottom))
-                from ..ios_reader_chrome import occlusion_geometry
+                from ..platform.ios.reader_chrome import occlusion_geometry
                 # UIKit observes this read during layout, including live-activity
                 # growth that leaves the window's rectangular safe area unchanged.
                 for x, y, width, height in occlusion_geometry(window):

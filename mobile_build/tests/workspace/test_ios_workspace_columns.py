@@ -18,8 +18,8 @@ from unittest.mock import Mock, patch
 
 import toga
 
-from mobile.ios_workspace_columns import WorkspaceColumns, sync
-from mobile.ios_system_occlusions import observe_window_occlusions
+from mobile.platform.ios.workspace_columns import WorkspaceColumns, sync
+from mobile.platform.ios.system_occlusions import observe_window_occlusions
 from mobile.documents.workspace_navigation import WorkspaceFrame
 
 
@@ -43,7 +43,7 @@ class WorkspaceColumnsTests(TestCase):
 
     def test_route_policy_mock_does_not_create_native_controllers(self):
         workspace = NS(app=NS(_impl=NS(), routes=NS(apple=True)))
-        with patch('mobile.ios_workspace_columns.WorkspaceColumns') as create:
+        with patch('mobile.platform.ios.workspace_columns.WorkspaceColumns') as create:
             sync(workspace)
         create.assert_not_called()
 
@@ -57,7 +57,7 @@ class WorkspaceColumnsTests(TestCase):
         app.main_window.size = NS(width=900, height=600)
         workspace = NS(app=app, content_width=Mock(return_value=900))
         with patch('mobile.ui.fold_layout.division', return_value=None), \
-                patch('mobile.ios_workspace_columns.WorkspaceColumns') as create:
+                patch('mobile.platform.ios.workspace_columns.WorkspaceColumns') as create:
             create.return_value.master = master
             sync(workspace)
             columns = workspace.file_columns
@@ -85,7 +85,7 @@ class WorkspaceColumnsTests(TestCase):
         retired = Mock(master=previous)
         workspace = NS(app=app, content_width=lambda *_args, **_kwargs: 900, file_columns=retired)
         with patch('mobile.ui.fold_layout.division', return_value=None), \
-                patch('mobile.ios_workspace_columns.WorkspaceColumns') as create:
+                patch('mobile.platform.ios.workspace_columns.WorkspaceColumns') as create:
             sync(workspace)
         retired.close.assert_called_once()
         retired.layout.assert_not_called()
@@ -207,11 +207,11 @@ class WorkspaceColumnsTests(TestCase):
                 patch('mobile.ui.fold_layout.division', return_value=None), \
                 patch('mobile.ui.fold_layout.has_fold', return_value=True), \
                 patch('ctypes.CDLL') as library, \
-                patch('mobile.ios_toolbar.vertical_edge', return_value=2) as edge, \
+                patch('mobile.platform.ios.toolbar.vertical_edge', return_value=2) as edge, \
                 patch('mobile.ui.appearance.reserve_navigation'), \
                 patch('mobile.workspaces.folder_actions.reflow_folder_notice'), \
-                patch('mobile.ios_system_occlusions.reserve_bar_clearance'), \
-                patch('mobile.ios_reader_chrome.occlusion_geometry') as regions:
+                patch('mobile.platform.ios.system_occlusions.reserve_bar_clearance'), \
+                patch('mobile.platform.ios.reader_chrome.occlusion_geometry') as regions:
             window_regions = ()
             regions.side_effect = lambda view: window_regions if view is window else ()
             library.return_value.UIAccessibilityIsReduceMotionEnabled.return_value = True
@@ -341,7 +341,7 @@ class WorkspaceColumnsTests(TestCase):
                  routes=NS(roots={'files': toga.Box(children=[view])}), main_window=Mock())
         workspace = NS(app=app, content_width=Mock(return_value=600))
         with patch('mobile.ui.fold_layout.division', return_value=object()), \
-                patch('mobile.ios_workspace_columns.WorkspaceColumns') as create:
+                patch('mobile.platform.ios.workspace_columns.WorkspaceColumns') as create:
             sync(workspace)
             self.assertIs(workspace.file_columns, create.return_value)
 

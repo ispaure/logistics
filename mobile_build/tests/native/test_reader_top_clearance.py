@@ -15,7 +15,7 @@ import unittest
 from unittest.mock import patch
 
 from commonUtils.testing.stages import TestStage
-from mobile.ios_system_occlusions import content_column_top
+from mobile.platform.ios.system_occlusions import content_column_top
 from mobile.reading.reader_edges import compact_apple_reader
 
 TEST_STAGE = TestStage.REGRESSION
@@ -34,7 +34,7 @@ class ReaderTopClearanceTests(unittest.TestCase):
                   respondsToSelector=lambda selector:supported)
         container=NS(native=native,left_inset=left,right_inset=right)
         with patch.dict(sys.modules, {'rubicon.objc':NS(SEL=lambda selector:selector)}), patch(
-                'mobile.ios_reader_chrome.occlusion_geometry',return_value=regions):
+                'mobile.platform.ios.reader_chrome.occlusion_geometry',return_value=regions):
             return content_column_top(container,window)
 
     def test_side_cluster_does_not_spend_a_row_across_the_content(self):
@@ -95,8 +95,8 @@ class ReaderTopClearanceTests(unittest.TestCase):
                ('side bar unreported regions',2,102,0,84,(),102))
         with patch.dict(sys.modules, {'rubicon.objc':NS(SEL=lambda selector:selector)}), patch(
                 'mobile.ui.appearance.reserve_navigation'), patch(
-                'mobile.ios_toolbar.vertical_edge') as edge, patch(
-                'mobile.ios_reader_chrome.occlusion_geometry') as regions:
+                'mobile.platform.ios.toolbar.vertical_edge') as edge, patch(
+                'mobile.platform.ios.reader_chrome.occlusion_geometry') as regions:
             for name,bar,top,left,right,occlusions,expected in cases:
                 with self.subTest(allocation=name):
                     edge.return_value=bar

@@ -22,7 +22,7 @@ import unittest
 import weakref
 from unittest.mock import Mock, patch
 
-from mobile.cycle_collection import UICycleCollection, bind_ios_timer_ownership
+from mobile.platform.ios.cycle_collection import UICycleCollection, bind_ios_timer_ownership
 
 
 class CycleCollectionTests(unittest.IsolatedAsyncioTestCase):
@@ -121,9 +121,9 @@ class CycleCollectionTests(unittest.IsolatedAsyncioTestCase):
                 ((900, 0, 0), (0, 10, 10), None),
             ):
                 owner.pending.cancel()
-                with patch('mobile.cycle_collection.gc.get_count', return_value=counts), \
-                        patch('mobile.cycle_collection.gc.get_threshold', return_value=thresholds), \
-                        patch('mobile.cycle_collection.gc.collect') as collect:
+                with patch('mobile.platform.ios.cycle_collection.gc.get_count', return_value=counts), \
+                        patch('mobile.platform.ios.cycle_collection.gc.get_threshold', return_value=thresholds), \
+                        patch('mobile.platform.ios.cycle_collection.gc.collect') as collect:
                     owner.collect_due()
                     if expected is None:
                         collect.assert_not_called()

@@ -224,8 +224,8 @@ async def check_notes_graph(probe, owner, root, evidence):
                 # The graph draws below the Home indicator on every device.
                 assert abs(float(frame.origin.y) + float(frame.size.height)
                            - float(window.bounds.size.height)) < 2, result["native_viewport"]
-                from mobile.ios_toolbar import vertical_edge
-                from mobile.ios_content_background import reduce_transparency
+                from mobile.platform.ios.toolbar import vertical_edge
+                from mobile.platform.ios.content_background import reduce_transparency
                 controller = getattr(graph.view._impl.container, 'controller', None) if graph.view._impl.container else None
                 edge = vertical_edge(controller)
                 result["rail_edge"] = edge

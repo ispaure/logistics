@@ -190,7 +190,7 @@ def bind_android_hold(view, label, callback=show_document_path):
 def notebook_title_layout(controller):
     """Keep the canvas title on the two Duo displays with side actions."""
     from ..ui.fold_layout import is_iphone_duo
-    from ..ios_toolbar import vertical_edge
+    from ..platform.ios.toolbar import vertical_edge
     if not is_iphone_duo() or not vertical_edge(controller):
         return 'native'
     native = controller.view
@@ -217,7 +217,7 @@ class _AppleTitlePlacement:
 
 
 def _apple_title_placement(view, controller, band, *, notebook):
-    from ..ios_toolbar import vertical_edge
+    from ..platform.ios.toolbar import vertical_edge
     edge = vertical_edge(controller)
     notes_controls = getattr(view, '_notes_title_controls', ())
     if notes_controls:

@@ -89,7 +89,7 @@ def assert_home_creator(app):
         return
 
     from mobile.ui.fold_layout import is_iphone_duo
-    from mobile.ios_toolbar import vertical_edge
+    from mobile.platform.ios.toolbar import vertical_edge
     adapter = app.native_host.adapter
     controller = adapter.content_controller('home')
     if is_iphone_duo() and (vertical_edge(adapter.controller) or vertical_edge(controller)):

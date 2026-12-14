@@ -1236,8 +1236,8 @@ class VideoBuildTests(unittest.TestCase):
                     import json
                     host = Path(__file__).resolve().parents[3] / 'Python/mobile'
                     modules = json.loads((host / 'mobile_sources.json').read_text())['modules']
-                    self.assertIn('ios/' + helper, modules)
-                    self.assertTrue((host / 'ios' / helper).is_file())
+                    self.assertIn('platform/ios/native/' + helper, modules)
+                    self.assertTrue((host / 'platform/ios/native' / helper).is_file())
         self.assertEqual(document_feature('movie.MKV'), 'video')
 
 

@@ -27,12 +27,12 @@ def vertical_edge(controller):
 
 
 def system_occlusions(controller):
-    from .ios_reader_chrome import occlusion_geometry
+    from .reader_chrome import occlusion_geometry
     return occlusion_geometry(getattr(controller, 'view', None))
 
 
 def layout_geometry(controller):
-    from .ios_system_occlusions import native_geometry
+    from .system_occlusions import native_geometry
     return (vertical_edge(controller), system_occlusions(controller),
             native_geometry(getattr(controller, 'view', None)))
 
@@ -64,7 +64,7 @@ def bar_item(button, *, prominent=False, symbol=None):
     title = getattr(button, 'accessible_name', None) or native.accessibilityLabel or button.text or ''
     item.accessibilityLabel = str(title)
     icon = getattr(button, 'control_icon', None)
-    from .ui.appearance import apple_color
+    from ...ui.appearance import apple_color
     accent = prominent or getattr(button, 'action_role', None) == 'primary'
     tint = 'text' if icon in {'more', 'overflow'} else 'accent' if accent else None
     item.tintColor = apple_color(tint) if tint is not None else None
@@ -123,7 +123,7 @@ def action_groups(buttons):
 
 def inline_action_group(buttons):
     """Use one UIKit glass capsule for related controls in the Duo top strip."""
-    from .ios_reader_chrome import bar_control, content_control
+    from .reader_chrome import bar_control, content_control
 
     if len(buttons) == 1:
         content_control(buttons[0], glass=True)
@@ -152,7 +152,7 @@ def inline_action_group(buttons):
 
 def action_state(buttons):
     """Capture bar projection values without retaining widgets or private owners."""
-    from .ui.palette import LIGHT, DARK
+    from ...ui.palette import LIGHT, DARK
     def identity(value):
         pointer = getattr(value, 'ptr', None)
         return pointer.value if pointer is not None else id(value) if value is not None else None
@@ -294,7 +294,7 @@ def sync_screen(app, view, destination, *, returning_to=None):
         if folder is not None:
             header = getattr(folder.browser, 'location_bar', None)
             if header is not None and getattr(header, '_native_title_mounted', False):
-                from .files.folder_title import mount_actions as mount_folder
+                from ...files.folder_title import mount_actions as mount_folder
                 mount_folder(header, controller)
                 return
     controls = getattr(view, '_ios_toolbar_buttons', None)
@@ -324,7 +324,7 @@ def sync_screen(app, view, destination, *, returning_to=None):
     if title is not None:
         controller.navigationItem.title = str(title() if callable(title) else title)
     if (drawer := getattr(view, '_document_library_drawer', None)) is not None:
-        from .files.folder_title import mount_title
+        from ...files.folder_title import mount_title
         mount_title(drawer.browser.location_bar, controller, drawer.breadcrumb.value or drawer.library_title,
                     in_pane=drawer._library_split)
 
@@ -333,7 +333,7 @@ def sync_screen(app, view, destination, *, returning_to=None):
 def fit_form(app, view, destination):
     """Refit declared forms to today's safe width, retaining source label text."""
     if getattr(view, '_ios_fitted_form', False):
-        from .settings.forms import fit_section
+        from ...settings.forms import fit_section
         fit_section(view, app.adaptive.content_width(destination, margin=0))
 
 

@@ -390,7 +390,7 @@ def _install_ios_appearance(app):
         _accent_controls.add(impl)
         paint_accent_control(impl)
     Switch.create = create_switch
-    from ..ios_reader_chrome import install
+    from ..platform.ios.reader_chrome import install
     install()
     from rubicon.objc import ObjCInstance, objc_method, send_super, objc_id
     import toga_iOS.widgets.box as box_module

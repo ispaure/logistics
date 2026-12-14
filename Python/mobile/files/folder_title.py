@@ -12,7 +12,7 @@ __status__ = "Production"
 
 def mount_actions(header, controller):
     """Native symbol items adapt independently, including on iPhone Duo."""
-    from ..ios_toolbar import mount_actions as mount, mount_leading, vertical_edge
+    from ..platform.ios.toolbar import mount_actions as mount, mount_leading, vertical_edge
     if getattr(header, 'file_selection_mode', False):
         close = header.parent_button
         close.app, close.window = header.app, header.window

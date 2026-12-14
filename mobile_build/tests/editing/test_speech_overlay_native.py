@@ -103,7 +103,7 @@ class NativeSpeechOverlayTests(TestCase):
             'toga_iOS.container': SimpleNamespace(Container=lambda **kwargs: container),
         }
         with patch.dict('sys.modules', modules), patch('mobile.reading.speech_overlay._apple_dismissal', None), \
-                patch('mobile.ios_reader_chrome.occlusion_geometry', return_value=[]):
+                patch('mobile.platform.ios.reader_chrome.occlusion_geometry', return_value=[]):
             overlay.apple(app)
             self.assertEqual(native.layer.cornerRadius, 16)
             self.assertTrue(native.clipsToBounds)

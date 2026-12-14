@@ -47,7 +47,7 @@ def content_column_top(container, window):
     selector = SEL('reservedRegionsOfKind:options:')
     if not responds(selector):
         return top
-    from .ios_reader_chrome import occlusion_geometry
+    from .reader_chrome import occlusion_geometry
     left, right = container.left_inset, float(native.bounds.size.width) - container.right_inset
     # UIKit may omit a trailing rail's regions from a leading child view.
     # Read the whole window, then compare its regions in the column's space.
@@ -76,7 +76,7 @@ def compact_content_top(container):
     Horizontal title/Back bars retain UIKit's safe area. Reader title headers
     and Home's measured header have their own shared policies below this one.
     """
-    from .ios_toolbar import vertical_edge
+    from .toolbar import vertical_edge
     controller = getattr(container, 'controller', None)
     if controller is None or not vertical_edge(controller):
         return False
@@ -108,7 +108,7 @@ def observe_window_occlusions(app, native, *, fallback=None):
     an unchanged leaf container. Query the root here so UIKit also tracks this
     root's dependency on reserved regions.
     """
-    from .ios_reader_chrome import occlusion_geometry
+    from .reader_chrome import occlusion_geometry
     regions = occlusion_geometry(native)
     if not regions and fallback is not None and fallback != native:
         regions = occlusion_geometry(fallback)
@@ -199,7 +199,7 @@ def reserve_bar_clearance(controller):
     already avoid system activity and own overflow. Never add a camera/Island
     inset to them; clear only a contribution left by the older app policy.
     """
-    from .ios_toolbar import vertical_edge
+    from .toolbar import vertical_edge
     from rubicon.objc import SEL
     content = getattr(controller, 'topViewController', None)
     if content is not None:

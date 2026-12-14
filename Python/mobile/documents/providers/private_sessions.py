@@ -443,7 +443,7 @@ class PrivateSessions:
             progress.schedule(immediate=True)
 
     def suspend(self, *, except_owner=None, keep_active_markdown=False):
-        from ...ios_content_background import clear
+        from ...platform.ios.content_background import clear
         clear(self.app)
         for owner in self.controllers.values():
             if owner is except_owner:

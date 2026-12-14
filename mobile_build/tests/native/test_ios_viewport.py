@@ -17,12 +17,12 @@ import asyncio
 from types import SimpleNamespace
 import unittest
 from unittest.mock import Mock, patch
-from mobile.ios_reader_chrome import notify_viewport
+from mobile.platform.ios.reader_chrome import notify_viewport
 
 
 class ViewportTests(unittest.TestCase):
     def test_regions_materialize_native_array_without_reflecting_swift_collection(self):
-        from mobile.ios_reader_chrome import occlusion_geometry
+        from mobile.platform.ios.reader_chrome import occlusion_geometry
         raw = object()  # Deliberately not Python-iterable.
         region = SimpleNamespace(frame=SimpleNamespace(origin=SimpleNamespace(x=-4, y=0),
             size=SimpleNamespace(width=88, height=212)))
@@ -46,7 +46,7 @@ class ViewportTests(unittest.TestCase):
         container = SimpleNamespace(content=SimpleNamespace(interface=SimpleNamespace(app=app)),
             width=951, height=669, top_inset=0, bottom_inset=0, left_inset=0, right_inset=84)
         async def exercise():
-            with patch('mobile.ios_reader_chrome.occlusion_geometry', return_value=((867, 0, 84, 120),)) as regions:
+            with patch('mobile.platform.ios.reader_chrome.occlusion_geometry', return_value=((867, 0, 84, 120),)) as regions:
                 notify_viewport(container)
                 await asyncio.sleep(0)
                 notify_viewport(container)
@@ -70,7 +70,7 @@ class ViewportTests(unittest.TestCase):
             width=600, height=600, top_inset=0, bottom_inset=0, left_inset=0, right_inset=0,
             controller=controller)
         async def exercise():
-            with patch('mobile.ios_toolbar.vertical_edge', return_value=2) as edge:
+            with patch('mobile.platform.ios.toolbar.vertical_edge', return_value=2) as edge:
                 notify_viewport(container)
                 await asyncio.sleep(0)
                 notify_viewport(container)
@@ -111,7 +111,7 @@ class ViewportTests(unittest.TestCase):
 
 class ShellContainmentTests(unittest.TestCase):
     def test_native_host_removes_outer_bar_and_restores_toolkit_ownership(self):
-        from mobile.ios_reader_chrome import install_shell_root, restore_shell_root
+        from mobile.platform.ios.reader_chrome import install_shell_root, restore_shell_root
         content, outer, root, placeholder = Mock(), Mock(), Mock(), Mock()
         content.title = 'Logistics'
         content.view.autoresizingMask = 0
@@ -143,7 +143,7 @@ class ShellContainmentTests(unittest.TestCase):
             self.assertEqual(content.removeFromParentViewController.call_count, 2)
 
     def test_legacy_sdk_keeps_the_existing_root(self):
-        from mobile.ios_reader_chrome import install_shell_root
+        from mobile.platform.ios.reader_chrome import install_shell_root
         content = Mock()
         content.respondsToSelector.return_value = False
         adapter = SimpleNamespace(parent=content)
@@ -161,7 +161,7 @@ class WindowOcclusionTests(unittest.TestCase):
     def setUp(self):
         self.loop = asyncio.new_event_loop()
         self.addCleanup(close_loop, self.loop)
-        clearance = patch('mobile.ios_system_occlusions.reserve_bar_clearance')
+        clearance = patch('mobile.platform.ios.system_occlusions.reserve_bar_clearance')
         self.clearance = clearance.start(); self.addCleanup(clearance.stop)
         self.navigation = SimpleNamespace(view=Mock(), navigationBar=Mock())
         self.secondary = SimpleNamespace(view=Mock(), navigationBar=Mock())
@@ -171,11 +171,11 @@ class WindowOcclusionTests(unittest.TestCase):
 
     def test_root_only_changes_refresh_bar_owners_and_reclaim_idle_clearance(self):
         from unittest.mock import patch
-        from mobile.ios_system_occlusions import observe_window_occlusions
+        from mobile.platform.ios.system_occlusions import observe_window_occlusions
         native = object()
 
         async def exercise():
-            with patch('mobile.ios_reader_chrome.occlusion_geometry', return_value=((867, 0, 84, 124),)) as regions:
+            with patch('mobile.platform.ios.reader_chrome.occlusion_geometry', return_value=((867, 0, 84, 124),)) as regions:
                 # No leaf layout or window-size notification is delivered.
                 for height in (124, 216, 124):
                     regions.return_value = ((867, 0, 84, height),)
@@ -195,14 +195,14 @@ class WindowOcclusionTests(unittest.TestCase):
         self.loop.run_until_complete(exercise())
 
     def test_outer_action_owner_receives_system_region_updates(self):
-        from mobile.ios_system_occlusions import observe_window_occlusions
+        from mobile.platform.ios.system_occlusions import observe_window_occlusions
         outer = SimpleNamespace(view=Mock(), navigationBar=Mock())
         self.app.native_host.adapter.outer_navigation = outer
         more = SimpleNamespace(view=Mock(), navigationBar=Mock())
         self.app.native_host.destinations = ['chat']
         self.app.native_host.adapter.navigation_for = lambda destination: more
         async def exercise():
-            with patch('mobile.ios_reader_chrome.occlusion_geometry', return_value=((382, 0, 84, 250),)):
+            with patch('mobile.platform.ios.reader_chrome.occlusion_geometry', return_value=((382, 0, 84, 250),)):
                 observe_window_occlusions(self.app, object())
                 await asyncio.sleep(0)
             self.clearance.assert_any_call(outer)
@@ -212,7 +212,7 @@ class WindowOcclusionTests(unittest.TestCase):
         self.loop.run_until_complete(exercise())
 
     def test_missing_adapter_at_refresh_does_not_raise_or_consume_geometry(self):
-        from mobile.ios_system_occlusions import observe_window_occlusions
+        from mobile.platform.ios.system_occlusions import observe_window_occlusions
         host = self.app.native_host
         host.destinations = ['chat']
         adapter = host.adapter
@@ -222,7 +222,7 @@ class WindowOcclusionTests(unittest.TestCase):
         self.loop.set_exception_handler(lambda loop, context: errors.append(context['exception']))
 
         async def exercise():
-            with patch('mobile.ios_reader_chrome.occlusion_geometry', return_value=()):
+            with patch('mobile.platform.ios.reader_chrome.occlusion_geometry', return_value=()):
                 observe_window_occlusions(self.app, native)
                 host.adapter = None
                 await asyncio.sleep(0)
@@ -238,14 +238,14 @@ class WindowOcclusionTests(unittest.TestCase):
         self.loop.run_until_complete(exercise())
 
     def test_same_geometry_on_replacement_coalesces_and_refreshes_current_owner(self):
-        from mobile.ios_system_occlusions import observe_window_occlusions
+        from mobile.platform.ios.system_occlusions import observe_window_occlusions
         host = self.app.native_host
         first = SimpleNamespace(view=Mock(), navigationBar=Mock())
         later = SimpleNamespace(view=Mock(), navigationBar=Mock())
         native = object()
 
         async def exercise():
-            with patch('mobile.ios_reader_chrome.occlusion_geometry', return_value=()):
+            with patch('mobile.platform.ios.reader_chrome.occlusion_geometry', return_value=()):
                 observe_window_occlusions(self.app, native)
                 host.adapter = NavigationAdapter(navigation=[first])
                 observe_window_occlusions(self.app, native)
@@ -262,11 +262,11 @@ class WindowOcclusionTests(unittest.TestCase):
 
     def test_updates_coalesce_and_retired_windows_do_not_refresh(self):
         from unittest.mock import patch
-        from mobile.ios_system_occlusions import observe_window_occlusions
+        from mobile.platform.ios.system_occlusions import observe_window_occlusions
         self.app.adaptive.secondary = self.navigation
 
         async def exercise():
-            with patch('mobile.ios_reader_chrome.occlusion_geometry', return_value=((382, 0, 84, 170),)) as regions:
+            with patch('mobile.platform.ios.reader_chrome.occlusion_geometry', return_value=((382, 0, 84, 170),)) as regions:
                 observe_window_occlusions(self.app, object())
                 regions.return_value = ((382, 0, 84, 250),)
                 observe_window_occlusions(self.app, object())
@@ -381,12 +381,12 @@ class FixedControlAuditTests(unittest.TestCase):
 
 class ControlClearanceTests(unittest.TestCase):
     def test_vertical_bar_delegates_compression_without_adding_insets(self):
-        from mobile.ios_system_occlusions import reserve_bar_clearance
+        from mobile.platform.ios.system_occlusions import reserve_bar_clearance
         item = Mock(verticalBarCompressionBehavior=0)
         bar = Mock()
         bar.isHidden.return_value = False
         owner = SimpleNamespace(navigationBar=bar, topViewController=SimpleNamespace(navigationItem=item))
-        with patch('mobile.ios_toolbar.vertical_edge', return_value=2) as edge, patch.dict(
+        with patch('mobile.platform.ios.toolbar.vertical_edge', return_value=2) as edge, patch.dict(
                 'sys.modules', {'rubicon.objc': SimpleNamespace(SEL=lambda name: name)}):
             self.assertFalse(reserve_bar_clearance(owner))
             self.assertEqual(item.verticalBarCompressionBehavior, 2)
@@ -399,12 +399,12 @@ class ControlClearanceTests(unittest.TestCase):
             self.assertEqual(item.verticalBarCompressionBehavior, 0)
 
     def test_native_bars_do_not_add_island_offsets_as_activity_changes(self):
-        from mobile.ios_system_occlusions import reserve_bar_clearance
+        from mobile.platform.ios.system_occlusions import reserve_bar_clearance
         from types import SimpleNamespace as NS
         insets = NS(top=5, left=2, bottom=3, right=4)
         owner = NS(navigationBar=Mock(), additionalSafeAreaInsets=insets)
         with patch.dict('sys.modules', {'rubicon.objc': NS(SEL=lambda name: name)}), patch(
-                'mobile.ios_reader_chrome.occlusion_geometry') as regions:
+                'mobile.platform.ios.reader_chrome.occlusion_geometry') as regions:
             for occupied in (82, 120, 212, 400, 82):
                 regions.return_value = ((535, 0, 134, occupied),)
                 self.assertFalse(reserve_bar_clearance(owner))
@@ -412,7 +412,7 @@ class ControlClearanceTests(unittest.TestCase):
             regions.assert_not_called()
 
     def test_closed_open_and_two_activities_use_current_column_geometry(self):
-        from mobile.ios_system_occlusions import control_top_clearance as clearance
+        from mobile.platform.ios.system_occlusions import control_top_clearance as clearance
         self.assertEqual(clearance(((170, 8, 120, 62),), 0, 460, 59), 78)
         self.assertEqual(clearance(((850, 0, 90, 40),), 840, 950, 0), 48)
         self.assertEqual(clearance(((850, 0, 90, 40), (850, 52, 90, 52)), 840, 950, 0), 112)
@@ -421,7 +421,7 @@ class ControlClearanceTests(unittest.TestCase):
         self.assertEqual(clearance(((850, 400, 90, 40),), 840, 950, 0), 0)
 
     def test_retiring_old_inset_preserves_other_owners_during_reentrant_layout(self):
-        from mobile.ios_system_occlusions import reserve_bar_clearance
+        from mobile.platform.ios.system_occlusions import reserve_bar_clearance
         from types import SimpleNamespace as NS
         def insets(top, left, bottom, right):
             return NS(top=top, left=left, bottom=bottom, right=right)
@@ -446,18 +446,18 @@ class ControlClearanceTests(unittest.TestCase):
 
 class ContentBandTests(unittest.TestCase):
     def test_visible_native_title_retains_its_vertical_space(self):
-        from mobile.ios_system_occlusions import compact_content_top
+        from mobile.platform.ios.system_occlusions import compact_content_top
         item = SimpleNamespace(title='Nested page', titleView=None, prompt=None)
         owner = SimpleNamespace(navigationItem=item)
         navigation = SimpleNamespace(topViewController=owner, isNavigationBarHidden=lambda: False)
         controller = SimpleNamespace(navigationController=navigation)
         container = SimpleNamespace(controller=controller, top_inset=100)
-        with patch('mobile.ios_toolbar.vertical_edge', return_value=2):
+        with patch('mobile.platform.ios.toolbar.vertical_edge', return_value=2):
             self.assertFalse(compact_content_top(container))
             self.assertEqual(container.top_inset, 100)
 
     def test_vertical_shell_reclaims_only_unoccupied_content_column(self):
-        from mobile.ios_system_occlusions import compact_content_top
+        from mobile.platform.ios.system_occlusions import compact_content_top
         from types import SimpleNamespace as NS
         frame = NS(origin=NS(x=0, y=0), size=NS(width=951, height=669))
         window = NS(safeAreaInsets=NS(top=82), respondsToSelector=lambda selector: True)
@@ -465,9 +465,9 @@ class ContentBandTests(unittest.TestCase):
                     respondsToSelector=lambda selector: True)
         controller = NS(navigationController=None)
         container = NS(controller=controller, native=native, top_inset=82, left_inset=0, right_inset=84)
-        with patch('mobile.ios_toolbar.vertical_edge', return_value=2) as edge, patch.dict(
+        with patch('mobile.platform.ios.toolbar.vertical_edge', return_value=2) as edge, patch.dict(
                 'sys.modules', {'rubicon.objc': NS(SEL=lambda name: name)}), patch(
-                'mobile.ios_reader_chrome.occlusion_geometry') as regions:
+                'mobile.platform.ios.reader_chrome.occlusion_geometry') as regions:
             window_regions = ((867, 0, 84, 212),)
             regions.side_effect = lambda view: window_regions if view is window else ()
             self.assertTrue(compact_content_top(container))
@@ -484,7 +484,7 @@ class ContentBandTests(unittest.TestCase):
             self.assertEqual(container.top_inset, 140)
 
     def test_equal_size_move_and_all_safe_edges_change_geometry(self):
-        from mobile.ios_system_occlusions import native_geometry
+        from mobile.platform.ios.system_occlusions import native_geometry
         from types import SimpleNamespace as NS
         frame = NS(origin=NS(x=0, y=0), size=NS(width=460, height=669))
         window = NS(frame=frame)

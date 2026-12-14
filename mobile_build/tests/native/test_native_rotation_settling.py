@@ -134,7 +134,7 @@ class RotationLayoutReadinessTests(unittest.IsolatedAsyncioTestCase):
     def native_geometry(self):
         stack=ExitStack()
         stack.enter_context(patch.object(rotation_checks.sys,'platform','ios'))
-        stack.enter_context(patch('mobile.ios_content_background.preview_edge',return_value=0))
+        stack.enter_context(patch('mobile.platform.ios.content_background.preview_edge',return_value=0))
         stack.enter_context(patch('mobile.reading.reader_edges.page_footer',return_value=None))
         stack.enter_context(patch('mobile.documents.location.side_title_reader',return_value=None))
         return stack

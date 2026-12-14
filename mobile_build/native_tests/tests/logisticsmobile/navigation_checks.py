@@ -57,7 +57,7 @@ def assert_cold_iphone_tab_labels(app):
     def value(obj, name):
         result = getattr(obj, name)
         return result() if callable(result) else result
-    from mobile.ios_toolbar import vertical_edge
+    from mobile.platform.ios.toolbar import vertical_edge
     if vertical_edge(controller):
         # The native vertical rail is icon-based. UIKit retains zero-sized
         # UILabels for its inactive horizontal presentation.

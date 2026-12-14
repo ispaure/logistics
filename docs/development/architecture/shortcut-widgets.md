@@ -1,6 +1,6 @@
 # iOS Shortcut value widgets
 
-`Python/mobile/ios/widgets/` owns app identity, configuration and Set Widget
+`Python/mobile/platform/ios/native/widgets/` owns app identity, configuration and Set Widget
 Value. `widget_build.py` embeds native-only `LogisticsWidget.appex` in `PlugIns/`
 and `LogisticsWidgetActions.appex` in `Extensions/`. Both use
 `group.io.github.ispaure.logisticsmobile` through commonUtils widget components.

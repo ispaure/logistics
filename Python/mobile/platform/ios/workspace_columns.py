@@ -51,7 +51,7 @@ class WorkspaceColumns:
         self.controller.tabBarItem.accessibilityLabel = item.accessibilityLabel
         self.sidebar = ControlledContainer(on_refresh=lambda value: None,
                                           on_native_layout=self.layout_sidebar)
-        from .files.drawer import detach
+        from ...files.drawer import detach
         detach(master.main)
         if (prompt := getattr(master, 'folder_placeholder', None)) is not None:
             detach(prompt)
@@ -63,11 +63,11 @@ class WorkspaceColumns:
         from toga.style.pack import COLUMN
         self.sidebar_box = toga.Box(children=[master.main],
             style=Pack(direction=COLUMN, flex=1, margin=12))
-        from .ui.scroll_edges import fill_bottom
+        from ...ui.scroll_edges import fill_bottom
         fill_bottom(self.sidebar_box, *master.view()._bottom_scrolls)
         self.sidebar_box.app, self.sidebar_box.window = self.app, self.app.main_window
         self.sidebar.content = self.sidebar_box._impl
-        from .ui.appearance import apple_color
+        from ...ui.appearance import apple_color
         self.sidebar.native.backgroundColor = apple_color('window')
         self.controller.view.backgroundColor = apple_color('window')
         # Replace the tab's controller before reparenting navigation. Modern
@@ -147,21 +147,21 @@ class WorkspaceColumns:
         safe = container.native.safeAreaInsets
         container.top_inset, container.bottom_inset = safe.top, safe.bottom
         container.left_inset, container.right_inset = safe.left, safe.right
-        from .ios_system_occlusions import compact_content_top
+        from .system_occlusions import compact_content_top
         compact_content_top(container)
-        from .destination_actions import compact_content_top as compact_header
+        from ...destination_actions import compact_content_top as compact_header
         compact_header(container)
         if heading_bottom := getattr(self, '_heading_bottom', 0):
             container.top_inset = max(container.top_inset, heading_bottom - self.sidebar_box.style.margin_top)
         if previous_insets == (container.top_inset, container.bottom_inset,
                                container.left_inset, container.right_inset):
             return
-        from .workspaces.folder_actions import reflow_folder_notice
+        from ...workspaces.folder_actions import reflow_folder_notice
         reflow_folder_notice(self.app, float(container.native.bounds.size.width - safe.left - safe.right) - 24)
         if container.content is not None:
             container.content.interface.refresh()
         self.align_prompt()
-        from .ui.appearance import reserve_navigation
+        from ...ui.appearance import reserve_navigation
         reserve_navigation(self.app, view=self.sidebar_box)
 
     def layout_root(self, container):
@@ -174,7 +174,7 @@ class WorkspaceColumns:
         safe = container.native.safeAreaInsets
         container.top_inset, container.bottom_inset = safe.top, safe.bottom
         container.left_inset, container.right_inset = safe.left, safe.right
-        from .ios_system_occlusions import compact_content_top
+        from .system_occlusions import compact_content_top
         compact_content_top(container)
         if not self.app.routes.screens['files']:
             container.top_inset = max(container.top_inset, getattr(self, '_heading_bottom', 0))
@@ -201,11 +201,11 @@ class WorkspaceColumns:
         if self.closed:
             return
         from rubicon.objc import CGRect
-        from .ui.fold_layout import panes
+        from ...ui.fold_layout import panes
         from dataclasses import replace
-        from .ui.fold_layout import division, has_fold
+        from ...ui.fold_layout import division, has_fold
         native = self.controller.view
-        from .ios_system_occlusions import observe_window_occlusions, reserve_bar_clearance
+        from .system_occlusions import observe_window_occlusions, reserve_bar_clearance
         window = getattr(native, 'window', None)
         window = window() if callable(window) else window
         if window is not None:
@@ -222,7 +222,7 @@ class WorkspaceColumns:
         height = float(bounds.size.height)
         if width <= 0 or height <= 0:
             return
-        from .reading.reader_lifecycle import document_stack
+        from ...reading.reader_lifecycle import document_stack
         # Readers share the folder navigation stack, but not its browser column.
         # Include loading and reader child routes so opening tools never brings
         # the workspace sidebar back over an active document.
@@ -308,7 +308,7 @@ class WorkspaceColumns:
             child.view.removeFromSuperview()
             child.removeFromParentViewController()
         self.navigation.view.autoresizingMask = self.navigation_autoresizing
-        from .files.drawer import detach
+        from ...files.drawer import detach
         detach(self.master.main)
         if (prompt := getattr(self.master, 'folder_placeholder', None)) is not None:
             detach(prompt)
@@ -339,8 +339,8 @@ def sync(workspace):
     view = root.children[0] if root.children else None
     master = getattr(view, '_workspace_frame', None)
     active = getattr(workspace, 'file_columns', None)
-    from .ui.fold_layout import division
-    from .ui.fold_layout import browser_columns
+    from ...ui.fold_layout import division
+    from ...ui.fold_layout import browser_columns
     wide = browser_columns(workspace.content_width('files', margin=0),
         workspace.app.main_window.size.height,
         fold=division(workspace.app, workspace.app.main_window))

@@ -69,8 +69,8 @@ def validate(output, *, device_build=False):
             run([str(workspace / 'store-checks'), str(workspace / 'values')], env, output / 'store-checks.log')
             run(['xcrun', 'swiftc', '-parse-as-library', '-module-cache-path', str(workspace / 'modules'),
                  str(shared / 'WidgetValueStore.swift'),
-                 str(ROOT / 'Python/mobile/ios/widgets/WatchValueSnapshot.swift'),
-                 str(ROOT / 'Python/mobile/ios/widgets/WatchValueMessage.swift'),
+                 str(ROOT / 'Python/mobile/platform/ios/native/widgets/WatchValueSnapshot.swift'),
+                 str(ROOT / 'Python/mobile/platform/ios/native/widgets/WatchValueMessage.swift'),
                  str(ROOT / 'mobile_build/native_tests/ios/WatchValueSnapshotChecks.swift'),
                  '-o', str(workspace / 'watch-checks')], env, output / 'watch-compile.log')
             run([str(workspace / 'watch-checks'), str(workspace / 'watch-values')], env, output / 'watch-checks.log')
@@ -115,8 +115,8 @@ def validate(output, *, device_build=False):
             report.update(extensions=extensions, host_actions=host_actions, watch_binaries=watch_binaries,
                 source_sha256={str(path.relative_to(ROOT)): sha256(path.read_bytes()).hexdigest()
                 for path in [*(shared / name for name in ('WidgetValueStore.swift', 'WidgetValueView.swift')),
-                             *(ROOT / 'Python/mobile/ios/widgets').glob('*'),
-                             *(ROOT / 'Python/mobile/ios/watch').glob('*.swift')]})
+                             *(ROOT / 'Python/mobile/platform/ios/native/widgets').glob('*'),
+                             *(ROOT / 'Python/mobile/platform/ios/native/watch').glob('*.swift')]})
         report.update(status='passed', scratch_removed=True)
     except Exception as error:
         report.update(status='failed', error=str(error))

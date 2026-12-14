@@ -108,7 +108,7 @@ class FileDrawer(ScopedFileActions):
             self._library_release = provider.acquire() if hasattr(provider, 'acquire') else None
             self.browser.install_item_commands(self.item_actions)
             if self.browser.native_list.factory.DetailedList.__module__.startswith('toga_iOS.'):
-                from ..native.file_drag_ios import install
+                from ..platform.ios.file_drag import install
                 install(self.app, self.browser, allow_moves=False)
             detach(self.storage)
             self.breadcrumb.value = title

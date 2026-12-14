@@ -316,7 +316,7 @@ class ProviderDocumentSession:
                 failed.append('retained-reader')
         from ...reading.page_animation import cancel_page_slide
         clean('page-slide', lambda: cancel_page_slide(getattr(owner, 'crypt_content', None)))
-        from ...ios_content_background import clear
+        from ...platform.ios.content_background import clear
         clean('background', lambda: clear(getattr(owner, 'app', owner)))
         for key, field in self.metadata_fields.items():
             clean('metadata:' + key, lambda field=field: setattr(field, 'value', ''))

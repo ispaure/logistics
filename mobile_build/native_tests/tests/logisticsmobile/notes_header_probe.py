@@ -33,7 +33,7 @@ class NotesHeaderProbe(NotesDrawersProbe):
             scroll.horizontal_position, scroll.max_horizontal_position)
 
     def assert_duo_header_clearance(self, owner, controller, window):
-        from mobile.ios_toolbar import vertical_edge
+        from mobile.platform.ios.toolbar import vertical_edge
         edge = vertical_edge(controller)
         if edge not in (1, 2):
             return
@@ -142,7 +142,7 @@ class NotesHeaderProbe(NotesDrawersProbe):
                 assert self.native_host.adapter.tabs_hidden(), 'Destination tabs cover the Notes reader'
                 controller = self.native_host.adapter.content_controller(owner.destination)
                 from .fixtures import ios_toolbar_items
-                from mobile.ios_toolbar import vertical_edge
+                from mobile.platform.ios.toolbar import vertical_edge
                 close_item = owner.close_button._native_reader_close_item
                 if vertical_edge(controller):
                     assert close_item is not None

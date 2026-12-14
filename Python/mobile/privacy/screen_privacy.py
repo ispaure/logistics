@@ -115,7 +115,7 @@ class ScreenPrivacy:
             container = app.body.children[0]._impl.container
             if container is not None:
                 app.native_host.adapter.layout_content(container)
-        from ..ios_content_background import sync
+        from ..platform.ios.content_background import sync
         sync(app)
 
     def install_android_lifecycle(self):
@@ -286,7 +286,7 @@ class ScreenPrivacy:
         clear_comic_feedback(self.app)
         from ..reading.page_animation import cancel_visible_slides
         cancel_visible_slides(self.app)
-        from ..ios_content_background import clear
+        from ..platform.ios.content_background import clear
         clear(self.app)
         from features.books.mobile.media_controls import enforce_privacy
         enforce_privacy(self.app)
@@ -358,7 +358,7 @@ class ScreenPrivacy:
         self.interrupted = False
         self.refresh()
         self.resume_reader()
-        from ..ios_content_background import sync
+        from ..platform.ios.content_background import sync
         sync(self.app)
 
     def resume_reader(self):
@@ -473,7 +473,7 @@ class ScreenPrivacy:
             elif not hidden:
                 video.reveal()  # Restore controls, never playback.
         if hidden:
-            from ..ios_content_background import clear
+            from ..platform.ios.content_background import clear
             clear(self.app)
         from ..system.external_display import sync as sync_external
         sync_external(self.app)

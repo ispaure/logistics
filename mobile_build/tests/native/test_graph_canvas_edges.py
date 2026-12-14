@@ -48,7 +48,7 @@ class GraphCanvasEdgeTests(unittest.TestCase):
         with patch('mobile.reading.reader_edges.layout_notebook_rail',
                    lambda w, c, l, r, *, material_weight: rails.append((l, r, material_weight))), \
                 patch('mobile.reading.reader_edges.clear_notebook_rail', lambda w: rails.append('clear')), \
-                patch('mobile.ios_content_background.reduce_transparency', lambda: opaque):
+                patch('mobile.platform.ios.content_background.reduce_transparency', lambda: opaque):
             reader_edges.graph_canvas_edges(view, container, edge, window)
             reader_edges.graph_canvas_edges(view, container, edge, window)
         return web, view, rails

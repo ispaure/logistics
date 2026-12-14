@@ -24,7 +24,7 @@ BUNDLE = 'io.github.ispaure.logisticsconventionsqa'
 
 
 def native_geometry(app, *, verify=True):
-    from mobile.ios_toolbar import vertical_edge
+    from mobile.platform.ios.toolbar import vertical_edge
     from rubicon.objc import ObjCClass
     window = app.main_window._impl.native
 

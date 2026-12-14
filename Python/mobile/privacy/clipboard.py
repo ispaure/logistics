@@ -47,7 +47,7 @@ class MobileClipboard:
             from ..platform.android.clipboard import install
             self.publish = install(self.restricted)
         else:
-            from ..native.ios_clipboard import install
+            from ..platform.ios.clipboard import install
             install(self.restricted)
             self.publish = lambda: None
         self.publish()
@@ -64,6 +64,6 @@ class MobileClipboard:
         if self.android:
             from ..platform.android.clipboard import copy_text
         else:
-            from ..native.ios_clipboard import copy_text
+            from ..platform.ios.clipboard import copy_text
         copy_text(text)
         return True

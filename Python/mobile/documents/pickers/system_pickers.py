@@ -39,7 +39,7 @@ async def export_file(app, path, *, mime_type='application/octet-stream'):
 
 def cancel_media_picker(window):
     if type(window._impl).__module__.startswith('toga_iOS.'):
-        from ...native.media_picker_ios import cancel
+        from ...platform.ios.media_picker import cancel
         cancel(window)
 
 
@@ -119,7 +119,7 @@ async def add_markdown_media(app, draft, provider, note, revision, *, current, s
             valid=valid))
         if kind not in ('files', 'photos'):
             return
-        from ...native.media_picker_ios import pick
+        from ...platform.ios.media_picker import pick
         task = asyncio.create_task(pick(app, kind, valid=valid))
         try:
             selected = await wait(task, cancel=True)

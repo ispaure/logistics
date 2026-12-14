@@ -14,8 +14,8 @@ from rubicon.objc import CGPoint, CGRect, CGSize, ObjCClass, ObjCProtocol, SEL, 
 
 from commonUtils.ui.native.keyboard import native_value
 
-from ..ui.appearance import apple_color
-from ..ui.metrics import CONTROL_TEXT, DESTINATION_GAP, DESTINATION_PADDING
+from ...ui.appearance import apple_color
+from ...ui.metrics import CONTROL_TEXT, DESTINATION_GAP, DESTINATION_PADDING
 
 TILE_MENU_DELAY = .28
 _reduce_motion = CDLL(None).UIAccessibilityIsReduceMotionEnabled
@@ -372,7 +372,7 @@ def attach_accessibility_action(browser, view, entry):
 
 
 def install(owner, browser, *, allow_moves=True):
-    from ..files.drag import FileDrag
+    from ...files.drag import FileDrag
     browser.file_drag = model = FileDrag(owner, browser, allow_moves=allow_moves)
     delegate = BrowserFileDrag.alloc().init()
     delegate.owner = ref(model)

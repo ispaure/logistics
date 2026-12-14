@@ -99,7 +99,7 @@ def configure_ios(project):
     destination = project / 'IncomingShare'
     destination.mkdir(exist_ok=True)
     for name in ('IncomingFiles.m', 'ShareViewController.m'):
-        shutil.copyfile(ROOT / 'Python/mobile/ios' / name, destination / name)
+        shutil.copyfile(ROOT / 'Python/mobile/platform/ios/native' / name, destination / name)
     # The main scene callbacks call the same bounded native receiver for Open in.
     launcher = project / 'LogisticsMobile/main.m'
     text = launcher.read_text()

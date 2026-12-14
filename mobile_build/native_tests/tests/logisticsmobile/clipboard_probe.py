@@ -60,7 +60,7 @@ class ClipboardProbe(LogisticsMobile):
         if self.policy.android:
             from mobile.platform.android.clipboard import copy_text
         else:
-            from mobile.native.ios_clipboard import copy_text
+            from mobile.platform.ios.clipboard import copy_text
         copy_text(text)
 
     def select(self, field):

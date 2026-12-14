@@ -152,14 +152,14 @@ class DocumentAreaHomeIndicatorTests(unittest.TestCase):
 
     def test_a_document_route_reaches_the_display_bottom(self):
         _, container = self.route(bottom_content=toga.WebView(style=Pack(flex=1)))
-        with patch('mobile.ios_toolbar.vertical_edge', return_value=0), \
+        with patch('mobile.platform.ios.toolbar.vertical_edge', return_value=0), \
                 patch('mobile.ui.appearance.reserve_navigation'):
             self.assertTrue(compact_apple_reader(container))
         self.assertEqual(container.bottom_inset, 0)
 
     def test_a_route_ending_in_controls_keeps_the_home_indicator_inset(self):
         _, container = self.route(bottom_content=controls())
-        with patch('mobile.ios_toolbar.vertical_edge', return_value=0), \
+        with patch('mobile.platform.ios.toolbar.vertical_edge', return_value=0), \
                 patch('mobile.ui.appearance.reserve_navigation'):
             self.assertFalse(compact_apple_reader(container))
         self.assertEqual(container.bottom_inset, 34)

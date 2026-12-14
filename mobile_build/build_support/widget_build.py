@@ -72,7 +72,7 @@ def configure_ios(project, *, include_watch=False):
         destination = project / product_name
         destination.mkdir(exist_ok=True)
         for name in local_sources:
-            shutil.copyfile(ROOT / 'Python/mobile/ios/widgets' / name, destination / name)
+            shutil.copyfile(ROOT / 'Python/mobile/platform/ios/native/widgets' / name, destination / name)
         for name in shared_sources:
             shutil.copyfile(ROOT / 'Python/commonUtils/ui/native/ios' / name, destination / name)
         (destination / 'Extension.entitlements').write_bytes(plistlib.dumps({

@@ -235,8 +235,8 @@ def install_apple_destination_layout(host):
     and has inherited the inner display's vertical-bar trait. Rebuilding items
     only then leaves that presentation with stale geometry until a rotation.
     """
-    from .ios_toolbar import vertical_edge
-    from .ios_destination_rail import DestinationRail
+    from .platform.ios.toolbar import vertical_edge
+    from .platform.ios.destination_rail import DestinationRail
     adapter = host.adapter
     adapter.destination_rail = rail = DestinationRail(host)
     container = host.window._impl.container

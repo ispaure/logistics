@@ -168,7 +168,7 @@ matching import and Recent references. See [document actions](document-storage.m
 
 ## Independent UIKit scenes
 
-`window_scenes.py` attaches an independent host to each interactive UIKit scene.
+`platform/ios/window_scenes.py` attaches an independent host to each interactive UIKit scene.
 A secondary workspace stores its recoverable state under `Windows/<id>`. New
 window requests check UIKit capability and the requesting display. iPad and the
 open inner display on iPhone Duo are eligible. External displays and the reader

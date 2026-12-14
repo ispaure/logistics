@@ -363,7 +363,7 @@ def run_ios(workspace, payload, output, env, *, bundle=BUNDLE,
             sources = sorted((payload / 'features/video/mobile/ios').glob('*.m'))
             if not {'VideoPlayer.m', 'PlaybackControls.m'} <= {path.name for path in sources}:
                 raise ValueError('Captured payload is missing the native video progress adapters.')
-            sources.append(payload / 'mobile/ios/ScreenAwake.m')
+            sources.append(payload / 'mobile/platform/ios/native/ScreenAwake.m')
             for source in sources:
                 shutil.copyfile(source, project / 'Support' / source.name)
             (output / 'ios-video-source.json').write_text(json.dumps(
@@ -398,7 +398,7 @@ def run_ios(workspace, payload, output, env, *, bundle=BUNDLE,
             native_sources = source_app.parents[4] / 'build/logisticsmobile/ios/xcode/Support'
         hashes = {}
         for source in [*(SOURCE / 'Python/features/video/mobile/ios').glob('*.m'),
-                       SOURCE / 'Python/mobile/ios/ScreenAwake.m']:
+                       SOURCE / 'Python/mobile/platform/ios/native/ScreenAwake.m']:
             compiled = native_sources / source.name
             if not compiled.is_file() or compiled.read_bytes() != source.read_bytes():
                 raise ValueError('Reusable shell has stale native video source: ' + source.name)

@@ -37,7 +37,7 @@ def configure(project):
     support = Path(project) / 'Support'
     support.mkdir(exist_ok=True)
     shutil.copyfile(source, support / source.name)
-    awake = Path(__file__).resolve().parents[2] / 'Python/mobile/ios/ScreenAwake.m'
+    awake = Path(__file__).resolve().parents[2] / 'Python/mobile/platform/ios/native/ScreenAwake.m'
     shutil.copyfile(awake, support / awake.name)
     pencil = Path(__file__).resolve().parents[2] / 'Python/features/notebooks/mobile/ios/NotebookInputWindow.m'
     shutil.copyfile(pencil, support / pencil.name)

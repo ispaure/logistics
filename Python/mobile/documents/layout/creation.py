@@ -361,7 +361,7 @@ class CreationLayout(toga.Box):
                 self._ios_toolbar_replaces_back = True
                 self._ios_toolbar_title = 'Choose a template'
                 if p.visible():
-                    from ...ios_toolbar import sync_screen
+                    from ...platform.ios.toolbar import sync_screen
                     sync_screen(p.app, self, p.app.native_host.state.destination)
             return
         sizes = pane_sizes(width, height, division(p, self))
@@ -413,5 +413,5 @@ class CreationLayout(toga.Box):
             self._ios_toolbar_title = lambda: 'New document' if self.paired else (
                 'Name your file' if p.panel is p.name_panel else 'Choose a folder')
             if p.visible():
-                from ...ios_toolbar import sync_screen
+                from ...platform.ios.toolbar import sync_screen
                 sync_screen(p.app, self, p.app.native_host.state.destination)

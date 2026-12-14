@@ -110,15 +110,15 @@ class NativeBandOwnershipTests(unittest.TestCase):
         self.enterContext(patch.object(self.app.native_host,'adapter',adapter))
         window = NS(safeAreaInsets=NS(top=82))
         self.enterContext(patch.object(self.app.main_window._impl,'native',window,create=True))
-        self.edge = self.enterContext(patch('mobile.ios_toolbar.vertical_edge',return_value=0))
-        self.enterContext(patch('mobile.ios_toolbar.system_occlusions',return_value=((535,0,134,82),)))
+        self.edge = self.enterContext(patch('mobile.platform.ios.toolbar.vertical_edge',return_value=0))
+        self.enterContext(patch('mobile.platform.ios.toolbar.system_occlusions',return_value=((535,0,134,82),)))
         def mount(view,controller,title):view._document_title_view=object()
         self.mount = self.enterContext(patch('mobile.documents.location.mount_apple_title',side_effect=mount))
-        self.clear = self.enterContext(patch('mobile.ios_toolbar.clear_actions'))
+        self.clear = self.enterContext(patch('mobile.platform.ios.toolbar.clear_actions'))
         def leading(controller,buttons,**kwargs):
             for button in buttons:
                 button._ios_action_item=object()
-        self.leading = self.enterContext(patch('mobile.ios_toolbar.mount_leading',side_effect=leading))
+        self.leading = self.enterContext(patch('mobile.platform.ios.toolbar.mount_leading',side_effect=leading))
         self.place = self.enterContext(patch('mobile.documents.location.place_title_in_header'))
 
     def test_all_original_native_controls_title_and_commands_mount_once(self):
@@ -238,8 +238,8 @@ class NativeBandOwnershipTests(unittest.TestCase):
         self.app._reader_toolbar_controllers=set()
         self.app._reader_toolbar_projections={13:'old',(13,'leading'):'old'}
         with patch.object(type(self.app.routes),'apple',new_callable=PropertyMock,return_value=True), patch.object(self.app,'refresh_reader_exit'), \
-                patch('mobile.ios_toolbar.mount_actions') as trailing, \
-                patch('mobile.ios_toolbar.action_state',return_value=('native-buttons',)):
+                patch('mobile.platform.ios.toolbar.mount_actions') as trailing, \
+                patch('mobile.platform.ios.toolbar.action_state',return_value=('native-buttons',)):
             sync_reader_toolbar(self.app,self.view,'documents')
             self.assertIs(self.app._reader_toolbar_controller,self.controller)
             self.assertIs(self.app._reader_title_controller,self.controller)

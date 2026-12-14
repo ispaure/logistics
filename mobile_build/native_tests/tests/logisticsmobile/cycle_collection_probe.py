@@ -48,7 +48,7 @@ class CycleCollectionProbe(toga.App):
             self.loop.create_task(self.probe())
 
     async def probe(self):
-        from mobile.cycle_collection import UICycleCollection
+        from mobile.platform.ios.cycle_collection import UICycleCollection
         from toga_iOS.constraints import Constraints
         automatic = os.environ.get('LOGISTICS_CYCLE_COLLECTION_CONTROL') == '1'
         report = dict(diagnostic_only=True, automatic_control=automatic,

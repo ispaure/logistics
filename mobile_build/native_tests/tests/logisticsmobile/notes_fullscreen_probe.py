@@ -134,7 +134,7 @@ class NotesFullscreenProbe(LogisticsMobile):
                     assert frame.origin.x >= 0 and frame.origin.y >= 0
                     assert frame.origin.x + frame.size.width <= bounds.size.width + 1
                     assert frame.origin.y + frame.size.height <= bounds.size.height + 1
-                    from mobile.ios_reader_chrome import occlusion_geometry
+                    from mobile.platform.ios.reader_chrome import occlusion_geometry
                     for x, y, width, height in occlusion_geometry(overlay.window):
                         assert not (frame.origin.x < x + width and frame.origin.x + frame.size.width > x
                                     and frame.origin.y < y + height and frame.origin.y + frame.size.height > y)

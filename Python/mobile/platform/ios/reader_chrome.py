@@ -19,7 +19,7 @@ def content_control(button, *, glass=False):
     """Restore inline UIKit glass when a reader leaves the navigation bar."""
     if not type(button._impl).__module__.startswith('toga_iOS.'):
         return
-    from .ui.appearance import paint_surface
+    from ...ui.appearance import paint_surface
     button._impl._native_bar_control = False
     if glass or getattr(button, 'control_icon', None) in {'close', 'more', 'overflow'}:
         button._impl._native_glass_control = True
@@ -28,7 +28,7 @@ def content_control(button, *, glass=False):
 
 def bar_control(button):
     """Use UIKit's bar background, retaining the live button and its menu."""
-    from .ui.appearance import paint_surface
+    from ...ui.appearance import paint_surface
     button._impl._native_bar_control = True
     paint_surface(button._impl, 0)
     return button._impl.native
@@ -45,12 +45,12 @@ def bar_group(buttons, *, size=44):
 from commonUtils.ui.native.bars import apple_bar_separator as bar_separator
 
 
-from .ios_toolbar import action_groups
+from .toolbar import action_groups
 
 
 def reader_title(text, width, actions):
     from commonUtils.ui.native.bars import apple_bar_title
-    from .ui.appearance import apple_color
+    from ...ui.appearance import apple_color
     return apple_bar_title(text, width, actions, color=apple_color('text'))
 
 
@@ -176,7 +176,7 @@ def install():
 
     def layout_window(adapter, container):
         original_window_layout(adapter, container)
-        from .ios_system_occlusions import observe_window_occlusions, reserve_bar_clearance
+        from .system_occlusions import observe_window_occlusions, reserve_bar_clearance
         reserve_bar_clearance(adapter.outer_navigation)
         reserve_bar_clearance(adapter.navigation_for(adapter.host.state.destination))
         window = adapter.window._impl.native
@@ -192,7 +192,7 @@ def install():
             original_layout(container)
             controller = getattr(container, 'controller', None)
             if controller is not None and hasattr(controller, 'navigationBar'):
-                from .ios_system_occlusions import reserve_bar_clearance
+                from .system_occlusions import reserve_bar_clearance
                 reserve_bar_clearance(controller)
             if fullscreen(container.native.window, images=True):
                 # Fullscreen image readers retain their existing all-edge policy.
@@ -210,18 +210,18 @@ def install():
                         horizontal = rail.content_insets(container.native)
                         changed = horizontal != (container.left_inset, container.right_inset)
                         container.left_inset, container.right_inset = horizontal
-                from .ios_system_occlusions import compact_content_top
+                from .system_occlusions import compact_content_top
                 changed = compact_content_top(container) or changed
-                from .destination_actions import compact_content_top as compact_heading
+                from ...destination_actions import compact_content_top as compact_heading
                 changed = compact_heading(container) or changed
-                from .ios_content_background import expand_preview
+                from .content_background import expand_preview
                 changed = expand_preview(container) or changed
-                from .reading.reader_edges import compact_apple_reader, extend_graph_canvas
+                from ...reading.reader_edges import compact_apple_reader, extend_graph_canvas
                 changed = compact_apple_reader(container) or changed
                 changed = extend_graph_canvas(container) or changed
             if changed and container.content is not None:
                 container.content.interface.refresh()
-            from .ui.scroll_edges import reserve_container
+            from ...ui.scroll_edges import reserve_container
             reserve_container(container)
             # Observe effective geometry, not the intermediate safe layout.
             notify_viewport(container)
@@ -240,7 +240,7 @@ def sync(app):
         return
     window = app.main_window._impl.native
     _hosts[window.ptr.value] = app
-    from .ios_content_background import sync as sync_background
+    from .content_background import sync as sync_background
     sync_background(app)
     state = (app._reader_chrome_hidden, app._comic_chrome_hidden)
     if getattr(app, '_ios_reader_chrome_state', None) == state:
@@ -266,8 +266,8 @@ def notify_viewport(container):
     app = root.app
     if app is None or not getattr(app, 'active_host', False):
         return
-    from .ios_toolbar import vertical_edge
-    from .ios_system_occlusions import native_geometry
+    from .toolbar import vertical_edge
+    from .system_occlusions import native_geometry
     regions = occlusion_geometry(getattr(container, 'native', None))
     geometry = (float(container.width), float(container.height),
                 container.top_inset, container.bottom_inset, container.left_inset, container.right_inset,

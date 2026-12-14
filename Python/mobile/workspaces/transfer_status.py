@@ -54,7 +54,7 @@ class SyncButton(toga.Button):
 
     def refresh_native_item(self):
         if hasattr(self, '_ios_action_item'):
-            from ..ios_toolbar import bar_item
+            from ..platform.ios.toolbar import bar_item
             bar_item(self)
 
 

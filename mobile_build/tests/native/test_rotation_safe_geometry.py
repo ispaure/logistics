@@ -39,7 +39,7 @@ class ReaderTitleLayoutTests(unittest.TestCase):
         self.assertEqual(list(rotation_checks.promoted_controls(NS())), [])
 
     def setUp(self):
-        edge = patch('mobile.ios_toolbar.vertical_edge', return_value=2)
+        edge = patch('mobile.platform.ios.toolbar.vertical_edge', return_value=2)
         self.edge = edge.start()
         self.addCleanup(edge.stop)
 
@@ -150,9 +150,9 @@ class RotationSafeGeometryTests(unittest.TestCase):
                                  state=NS(destination='documents')))
 
     def check(self, app, *, compact=True):
-        with patch('mobile.ios_content_background.preview_edge', return_value=0), \
+        with patch('mobile.platform.ios.content_background.preview_edge', return_value=0), \
                 patch('mobile.reading.reader_edges.page_footer', return_value=NS() if compact else None), \
-                patch('mobile.ios_toolbar.vertical_edge', return_value=True), \
+                patch('mobile.platform.ios.toolbar.vertical_edge', return_value=True), \
                 patch.object(rotation_checks.sys, 'platform', 'ios'):
             return rotation_checks.safe_geometry(app)
 
@@ -209,7 +209,7 @@ class RotationSafeGeometryTests(unittest.TestCase):
             ((), False),
         ):
             with self.subTest(regions=regions), patch(
-                    'mobile.ios_reader_chrome.occlusion_geometry', return_value=regions):
+                    'mobile.platform.ios.reader_chrome.occlusion_geometry', return_value=regions):
                 if accepted:
                     self.assertEqual(self.check(app, compact=False)['y'], 8)
                 else:
@@ -226,8 +226,8 @@ class RotationSafeGeometryTests(unittest.TestCase):
         container.native.safeAreaInsets.top = 24
         container.top_inset = 0
         container.controller = object()
-        with patch('mobile.ios_reader_chrome.occlusion_geometry', return_value=()):
+        with patch('mobile.platform.ios.reader_chrome.occlusion_geometry', return_value=()):
             self.assertEqual(self.check(app, compact=False)['y'], 8)
-        with patch('mobile.ios_reader_chrome.occlusion_geometry', return_value=((350, 0, 46, 24),)):
+        with patch('mobile.platform.ios.reader_chrome.occlusion_geometry', return_value=((350, 0, 46, 24),)):
             with self.assertRaises(AssertionError):
                 self.check(app, compact=False)

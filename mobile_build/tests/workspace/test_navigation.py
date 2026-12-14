@@ -109,8 +109,8 @@ class NavigationTests(unittest.TestCase):
         original = container.on_native_layout
         edge = [0]
         async def exercise():
-            with patch('mobile.ios_toolbar.vertical_edge', side_effect=lambda controller: edge[0]), \
-                    patch('mobile.ios_destination_rail.DestinationRail'), \
+            with patch('mobile.platform.ios.toolbar.vertical_edge', side_effect=lambda controller: edge[0]), \
+                    patch('mobile.platform.ios.destination_rail.DestinationRail'), \
                     patch('mobile.navigation.refresh_apple_tab_items') as refresh, \
                     patch('mobile.navigation.restore_apple_selection'):
                 install_apple_destination_layout(host)

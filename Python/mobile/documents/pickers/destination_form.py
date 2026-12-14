@@ -175,7 +175,7 @@ class DestinationForm:
         contents = [*self._browse_controls, self.picker_form, self.picker_actions]
         panel = toga.Box(children=contents,
             style=Pack(direction=COLUMN, flex=1))
-        from ...ios_toolbar import prepare_form
+        from ...platform.ios.toolbar import prepare_form
         if creation is not None:
             self.location_panel = panel
             from ..layout.creation import CreationLayout

@@ -225,7 +225,7 @@ class NotesDrawersProbe(NotesInteractionChecks, LogisticsMobile):
                 await self.check_empty_swipes(owner, report)
             if type(self._impl).__module__.startswith('toga_iOS.'):
                 header = owner.view._document_title_header
-                from mobile.ios_toolbar import vertical_edge
+                from mobile.platform.ios.toolbar import vertical_edge
                 controller = self.native_host.adapter.content_controller(owner.destination)
                 controls = [owner.menu, header._title_content, owner.links_button]
                 if not vertical_edge(controller):

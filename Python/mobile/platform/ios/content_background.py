@@ -82,7 +82,7 @@ def preview_edge(app, container):
              getattr(privacy, 'resume_locked', False) or
              getattr(privacy, 'shield', None) is not None))):
         return 0
-    from .ios_toolbar import vertical_edge
+    from .toolbar import vertical_edge
     index = app.native_host.destinations.index(app.native_host.state.destination)
     return vertical_edge(app.native_host.adapter.content_controller(app.native_host.destinations[index]))
 
@@ -122,7 +122,7 @@ def sync(app, *, settled=False):
                 getattr(privacy, 'shield', None) is not None)) or reduce_transparency()):
         clear(app)
         return
-    from .ios_toolbar import vertical_edge
+    from .toolbar import vertical_edge
     controller = adapter.content_controller(app.native_host.state.destination)
     edge = vertical_edge(controller)
     if edge not in (1, 2) or not app.body.children:

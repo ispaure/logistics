@@ -22,7 +22,7 @@ def configure(project):
     support = project / 'Support'
     support.mkdir(parents=True, exist_ok=True)
     shutil.copyfile(source, support / 'BurstCamera.m')
-    cover = python / 'mobile/ios/ReaderCoverDisplay.m'
+    cover = python / 'mobile/platform/ios/native/ReaderCoverDisplay.m'
     shutil.copyfile(cover, support / cover.name)
     launcher = project / 'LogisticsMobile/main.m'
     text = launcher.read_text()

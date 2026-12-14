@@ -237,7 +237,7 @@ class WorkspaceNavigationTests(unittest.TestCase):
         view._notebook_canvas = canvas
         view._document_title_header = header
 
-        with patch('mobile.ios_toolbar.mount_actions') as mount:
+        with patch('mobile.platform.ios.toolbar.mount_actions') as mount:
             sync_reader_toolbar(app, view)
             self.assertEqual(list(view.children), [header, status, canvas])
             self.assertIs(view._notebook_inline_notice, status)
@@ -633,7 +633,7 @@ class WorkspaceNavigationTests(unittest.TestCase):
               patch('mobile.reading.reader_chrome.set_document_tabs_hidden', calls.show_tabs),
               patch('mobile.reading.reader_chrome.sync_document_tabs', calls.restore_tabs),
               patch('mobile.destination_actions.sync_native_host', calls.prepare_chrome),
-              patch('mobile.ios_toolbar.sync_screen', calls.prepare_actions)):
+              patch('mobile.platform.ios.toolbar.sync_screen', calls.prepare_actions)):
             routes.prepare_workspace_return(navigation, folder, True)
             routes.prepare_workspace_return(navigation, root, False)
             self.assertEqual(calls.mock_calls, [])

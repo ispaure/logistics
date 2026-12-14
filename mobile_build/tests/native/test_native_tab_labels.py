@@ -37,7 +37,7 @@ class NativeTabLabelTests(unittest.TestCase):
 
     def check(self, app, classes, *, vertical):
         with patch.dict(sys.modules, {'rubicon.objc': State(ObjCClass=classes.__getitem__)}), \
-                patch('mobile.ios_toolbar.vertical_edge', return_value=2 if vertical else 0):
+                patch('mobile.platform.ios.toolbar.vertical_edge', return_value=2 if vertical else 0):
             assert_cold_iphone_tab_labels(app)
 
     def test_vertical_rail_uses_native_items_instead_of_zero_sized_legacy_captions(self):

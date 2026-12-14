@@ -76,7 +76,7 @@ def notebook_canvas_edges(view, container, edge, window):
     left = float(container.left_inset) if edge == 1 else 0
     right = float(container.right_inset) if edge == 2 else 0
     if left or right:
-        from ..ios_content_background import reduce_transparency
+        from ..platform.ios.content_background import reduce_transparency
         if reduce_transparency():
             left = right = 0
     if left or right:
@@ -176,7 +176,7 @@ def graph_canvas_edges(view, container, edge, window):
     and the page keeps its controls clear of the rail and Home indicator.
     """
     from math import ceil
-    from ..ios_content_background import reduce_transparency
+    from ..platform.ios.content_background import reduce_transparency
     web = view.children[0]
     native = container.native
     frame = web._impl.native.convertRect(web._impl.native.bounds, toView=native)
@@ -221,15 +221,15 @@ def extend_graph_canvas(container):
     if view is None:
         return False
     from math import ceil
-    from ..ios_toolbar import vertical_edge
-    from ..ios_content_background import reduce_transparency
+    from ..platform.ios.toolbar import vertical_edge
+    from ..platform.ios.content_background import reduce_transparency
     from ..privacy.screen_privacy import native_value
     edge = vertical_edge(getattr(container, 'controller', None))
     left, right, top, bottom = (ceil(max(0, margin)) for margin in (
         container.left_inset, container.right_inset, container.top_inset, container.bottom_inset))
     native = container.native
     if edge in (1, 2):
-        from ..ios_reader_chrome import occlusion_geometry
+        from ..platform.ios.reader_chrome import occlusion_geometry
         width = float(native.bounds.size.width)
         regions = occlusion_geometry(native)
         if edge == 1:
@@ -276,8 +276,8 @@ def compact_apple_reader(container, *, notebook=None):
     if window is None:
         return False
     changed = False
-    from ..ios_toolbar import vertical_edge
-    from ..ios_system_occlusions import content_column_top
+    from ..platform.ios.toolbar import vertical_edge
+    from ..platform.ios.system_occlusions import content_column_top
     edge = vertical_edge(getattr(container, 'controller', None))
     if reader is not None and getattr(reader, '_reader_top_band_state', None) is not None:
         # The native header owns actual system-region clearance inside content.
@@ -290,7 +290,7 @@ def compact_apple_reader(container, *, notebook=None):
         # Notes has interactive rows across the full content width. UIKit can
         # extend that width beneath the floating rail during a layout pass.
         if getattr(reader, '_notes_title_controls', ()) and edge in (1, 2):
-            from ..ios_reader_chrome import occlusion_geometry
+            from ..platform.ios.reader_chrome import occlusion_geometry
             width = float(container.native.bounds.size.width)
             regions = occlusion_geometry(container.native)
             if edge == 1:

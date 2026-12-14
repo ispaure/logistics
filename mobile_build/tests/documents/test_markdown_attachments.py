@@ -248,7 +248,7 @@ class PickerAttachmentAdmission(unittest.IsolatedAsyncioTestCase):
         from mobile.documents.pickers.system_pickers import add_markdown_media
 
         picker = SimpleNamespace(pick=pick)
-        with (patch.dict(modules, {'mobile.native.media_picker_ios': picker}),
+        with (patch.dict(modules, {'mobile.platform.ios.media_picker': picker}),
               patch('services.mobile_prompts.choose', AsyncMock(return_value='files')),
               patch('services.mobile_prompts.message', AsyncMock()) as notice):
             await add_markdown_media(self.app, self.draft, self.provider, self.note, self.revision,

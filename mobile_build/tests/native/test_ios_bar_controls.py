@@ -17,12 +17,12 @@ from unittest import TestCase
 from unittest.mock import Mock, patch
 
 from mobile.ui.appearance import paint_surface
-from mobile.ios_reader_chrome import action_groups
+from mobile.platform.ios.reader_chrome import action_groups
 
 
 class AppleBarControlTests(TestCase):
     def test_reader_content_projection_restores_glass_after_native_bar(self):
-        from mobile.ios_reader_chrome import content_control
+        from mobile.platform.ios.reader_chrome import content_control
         for icon, expected in (('close', True), ('more', True), ('previous_comic', False)):
             impl = type('Button', (), {'__module__': 'toga_iOS.widgets.button'})()
             impl._native_bar_control = True

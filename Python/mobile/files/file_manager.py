@@ -480,7 +480,7 @@ class FilesUI(FileSelectionUI):
         self.file_browser.install_item_commands(lambda row: self.file_item_commands(row=row))
         backend = self.file_browser.native_list.factory.DetailedList.__module__
         if backend.startswith('toga_iOS.'):
-            from ..native.file_drag_ios import install as install_file_drag
+            from ..platform.ios.file_drag import install as install_file_drag
             install_file_drag(self, self.file_browser)
         elif backend.startswith('toga_android.'):
             from ..platform.android.file_drag import install as install_file_drag

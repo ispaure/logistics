@@ -19,7 +19,7 @@ owns preparation, deployment and native validation. Paths below are relative to
 | State or UI | Owner |
 | --- | --- |
 | Startup, lazy services, feature presentation ports | `app.py`, `composition/{assembly,notes,presentation}.py` |
-| Session identity, generation, windows and scenes | `documents/workspace.py`, `documents/window_owners.py`, `window_scenes.py` |
+| Session identity, generation, windows and scenes | `documents/workspace.py`, `documents/window_owners.py`, `platform/ios/window_scenes.py` |
 | Mobile alert lifetime and native action roles | [Prompts](#window-scoped-prompts) |
 | Home and Documents | `hubs/home.py`, `hubs/documents_hub.py`, `hubs/controls.py`; summaries and reopen in `hubs/screens.py` |
 | Destination routes, panes and retained drawers | `routes.py`, `documents/workspace_navigation.py`, `documents/layout/adaptive_workspace.py`, `files/drawer.py` |

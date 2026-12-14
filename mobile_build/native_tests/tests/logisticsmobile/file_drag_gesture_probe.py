@@ -41,7 +41,7 @@ class FileDragGestureProbe(NotebookProbe):
         if getattr(self.file_browser, '_file_drag_delegate', None) is not None:
             from rubicon.objc import Block, ObjCClass, objc_id
             from commonUtils.ui.native.keyboard import native_value
-            from mobile.native import file_drag_ios
+            from mobile.platform.ios import file_drag as file_drag_ios
 
             browser = self.file_browser
             window, delegate, _, _ = browser._file_drag_delegate

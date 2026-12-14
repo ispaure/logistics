@@ -375,7 +375,7 @@ class ScreenPrivacyTests(unittest.TestCase):
         self.assertTrue(privacy.sensitive())
 
     def test_only_application_scenes_can_open_workspaces(self):
-        from mobile.window_scenes import is_workspace_scene
+        from mobile.platform.ios.window_scenes import is_workspace_scene
         self.assertTrue(is_workspace_scene('UIWindowSceneSessionRoleApplication'))
         for role in ('UIWindowSceneSessionRoleExternalDisplay',
                      'UIWindowSceneSessionRoleExternalDisplayNonInteractive', ''):

@@ -18,7 +18,7 @@ from uuid import uuid4
 
 from services.mobile_prompts import set_window_available
 
-from .documents.window_owners import WindowOwners
+from ...documents.window_owners import WindowOwners
 
 
 def is_workspace_scene(role):
@@ -44,7 +44,7 @@ class SceneManager:
         self.owners = WindowOwners()
         from features.video.mobile.cast_admission import CastAdmission
         self.cast_admission = CastAdmission(self.cast_ownership_changed)
-        from .system.external_display import ExternalComicDisplay
+        from ...system.external_display import ExternalComicDisplay
         self.external_comics = ExternalComicDisplay(self)
         if not prepare_only:
             self.owners.attach('primary', app)
@@ -87,7 +87,7 @@ class SceneManager:
             application = ObjCClass('UIApplication').sharedApplication
             self.delegate = application.delegate
             self.application = application
-            from .ui.fold_layout import is_iphone_duo
+            from ...ui.fold_layout import is_iphone_duo
             self.ipad = int(ObjCClass('UIDevice').currentDevice.userInterfaceIdiom) == 1
             self.workspace_device = self.ipad or is_iphone_duo()
 
@@ -176,7 +176,7 @@ class SceneManager:
                 and (not settings or settings[-1][0] == 'settings-category')):
             host.show_settings(present=False, preserve_category=True)
             host.routes.render('settings')
-        from .reading.font_scaling import FONT_KEYS, refresh
+        from ...reading.font_scaling import FONT_KEYS, refresh
         if keys.intersection((*FONT_KEYS, 'markdown_justify', 'epub_justify')):
             refresh(host)
         if keys & {'accent_hue', 'accent_saturation', 'notebook_paper_appearance', 'pdf_paper_appearance'}:
@@ -228,7 +228,7 @@ class SceneManager:
                 existing.native_scene.session, userActivity=None, options=options,
                 errorHandler=Block(lambda error: self.failed(origin), None, objc_id))
             return True
-        from .documents.workspace import uuid
+        from ...documents.workspace import uuid
         identifier = workspace_id if workspace_id is not None else uuid4().hex
         if not uuid(identifier):
             raise ValueError('Invalid window identity.')
@@ -312,7 +312,7 @@ class SceneManager:
     def _workspace_activity(self, session, options):
         """Resolve activity identity without consuming a pending request."""
         identifier = sha256(str(session.persistentIdentifier).encode()).hexdigest()[:32]
-        from .documents.workspace import uuid
+        from ...documents.workspace import uuid
         requested_workspace = False
         workspace_activity = False
         activities = list(options.userActivities.allObjects()) if options.userActivities is not None else []
@@ -391,7 +391,7 @@ class SceneManager:
         import toga
         from toga.types import Size
         manager = self
-        from .system.reader_cover_display import native_bridge
+        from ...system.reader_cover_display import native_bridge
         reader_cover = native_bridge(self.app)
 
         class SceneBackend(MainWindow):
@@ -589,7 +589,7 @@ class SceneManager:
         return not windows.is_symlink() and not folder.is_symlink() and not state.is_symlink() and state.is_file()
 
     def make_host(self, identifier):
-        from .app import LogisticsMobile
+        from ...app import LogisticsMobile
         host = object.__new__(workspace_class())
         # Startup binds a shared settings and history store. Routes, native
         # containers, drafts and credential state belong to this host.
@@ -641,7 +641,7 @@ class SceneManager:
                 return
             from commonUtils.ui.native.documents import cancel_document_picker
             set_window_available(host.main_window, False)
-            from .documents.pickers.system_pickers import cancel_media_picker
+            from ...documents.pickers.system_pickers import cancel_media_picker
             cancel_document_picker(host.main_window)
             cancel_media_picker(host.main_window)
             host.checkpoint()
@@ -651,7 +651,7 @@ class SceneManager:
             if len(self.scenes) == 1:
                 self.app.loop.call_soon(self.recover_foreground_workspace)
             return
-        from .application_lifecycle import lifecycle
+        from ...application_lifecycle import lifecycle
         owner = lifecycle(host)
         if owner.secondary_retiring or (not host.active_host and not owner.secondary_retired):
             return
@@ -683,8 +683,8 @@ def install_scenes(app):
 
 
 def workspace_class():
-    from .app import LogisticsMobile
-    from .workspaces.scene_browser import OrdinarySceneBrowser
+    from ...app import LogisticsMobile
+    from ...workspaces.scene_browser import OrdinarySceneBrowser
     class OrdinaryWindowWorkspace(LogisticsMobile):
         def ordinary_scene_browser(self):
             if not hasattr(self, '_scene_browser'):
@@ -709,7 +709,7 @@ def workspace_class():
             return await self.show_files(local_root=True)
         async def show_files(self, widget=None, *, location=None, **kwargs):
             browser = self.ordinary_scene_browser()
-            from .files.local_sources import device_files_label
+            from ...files.local_sources import device_files_label
             label, path = location or ('Shared files', '')
             aliases = {'Shared files': device_files_label(self) if device_files_label(self) in browser.roots
                        else 'Shared Files', 'Local files': 'Local'}

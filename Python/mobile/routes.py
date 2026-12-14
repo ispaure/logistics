@@ -661,7 +661,7 @@ class MobileRoutes(Routes):
         # updates the route stack. Lay out the retained controls in that frame.
         from .reading.reader_chrome import set_document_tabs_hidden
         from .destination_actions import sync_native_host
-        from .ios_toolbar import sync_screen
+        from .platform.ios.toolbar import sync_screen
         set_document_tabs_hidden(self.app, False)
         sync_native_host(self.app, view, 'files', preparing_return=True)
         sync_screen(self.app, view, 'files', returning_to=root)

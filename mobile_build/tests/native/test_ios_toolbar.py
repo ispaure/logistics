@@ -16,7 +16,7 @@ from types import SimpleNamespace as NS
 from unittest import TestCase
 from unittest.mock import Mock, patch
 
-from mobile.ios_toolbar import action_groups, bar_item, mount_actions, mount_leading, vertical_edge, prepare_form
+from mobile.platform.ios.toolbar import action_groups, bar_item, mount_actions, mount_leading, vertical_edge, prepare_form
 
 
 class Button:
@@ -64,7 +64,7 @@ class ToolbarTests(TestCase):
         self.owner = NS()
 
     def test_screen_drawer_is_optional_but_close_stays_direct(self):
-        from mobile.ios_toolbar import sync_screen
+        from mobile.platform.ios.toolbar import sync_screen
         app = NS(routes=NS(apple=True, screens={'chat': []}), main_window=object(),
                  native_host=NS(adapter=NS(content_controller=lambda destination: self.controller)))
         for icon, flexible in (('notes_files', True), ('close', False)):
@@ -72,8 +72,8 @@ class ToolbarTests(TestCase):
                 button = Button(icon, 'Drawer' if flexible else 'Close')
                 button.parent = None
                 view = NS(_ios_toolbar_buttons=[], _ios_toolbar_leading=[button])
-                with patch('mobile.ios_toolbar.mount_actions') as actions, patch(
-                        'mobile.ios_toolbar.mount_leading') as leading:
+                with patch('mobile.platform.ios.toolbar.mount_actions') as actions, patch(
+                        'mobile.platform.ios.toolbar.mount_leading') as leading:
                     sync_screen(app, view, 'chat')
                 self.assertEqual(actions.call_args.kwargs['supplemental'], [button] if flexible else None)
                 self.assertEqual(leading.call_count, 0 if flexible else 1)
@@ -246,7 +246,7 @@ class ToolbarTests(TestCase):
     def test_system_occlusion_changes_leave_native_groups_and_actions_intact(self):
         close, find = Button('close', 'Close'), Button('find', 'Search')
         nav = self.controller.navigationItem
-        with patch('mobile.ios_toolbar.system_occlusions', return_value=((867, 0, 84, 120),)) as regions:
+        with patch('mobile.platform.ios.toolbar.system_occlusions', return_value=((867, 0, 84, 120),)) as regions:
             mount_leading(self.controller, [close], replaces_back=True)
             mount_actions(self.controller, self.owner, [find])
             leading, trailing = nav.leadingItemGroups, nav.trailingItemGroups
@@ -311,7 +311,7 @@ class FormToolbarTests(TestCase):
 
     def test_declared_form_wraps_and_unwraps_when_safe_width_changes(self):
         import toga
-        from mobile.ios_toolbar import fit_form
+        from mobile.platform.ios.toolbar import fit_form
         label = toga.Label('Exclusions apply only to Push; excluded destination files are kept.')
         save = toga.Button('Save settings')
         page = toga.Box(children=[label, save])

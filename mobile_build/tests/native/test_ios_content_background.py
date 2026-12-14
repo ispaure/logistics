@@ -16,7 +16,7 @@ from types import SimpleNamespace as NS
 import unittest
 from unittest.mock import Mock, patch
 
-from mobile.ios_content_background import Rect, extension_rect, clear, sync, expand_preview
+from mobile.platform.ios.content_background import Rect, extension_rect, clear, sync, expand_preview
 
 
 class ContentBackgroundTests(unittest.TestCase):
@@ -60,7 +60,7 @@ class ContentBackgroundTests(unittest.TestCase):
                 picture = NS(image=object())
                 native = Mock()
                 app._ios_artwork_extension = NS(picture=picture, native=native)
-                with patch('mobile.ios_content_background.reduce_transparency', return_value=field == 'reduce-transparency'):
+                with patch('mobile.platform.ios.content_background.reduce_transparency', return_value=field == 'reduce-transparency'):
                     sync(app)
                 self.assertIsNone(picture.image)
                 native.removeFromSuperview.assert_called_once()
@@ -72,8 +72,8 @@ class ContentBackgroundTests(unittest.TestCase):
             destinations=['files'], state=NS(destination='files'),
             adapter=NS(navigation=[NS(topViewController=object())], content_controller=lambda destination: object())))
         container.content = NS(interface=NS(app=app))
-        with patch('mobile.ios_content_background.reduce_transparency', return_value=False), \
-             patch('mobile.ios_toolbar.vertical_edge', return_value=2):
+        with patch('mobile.platform.ios.content_background.reduce_transparency', return_value=False), \
+             patch('mobile.platform.ios.toolbar.vertical_edge', return_value=2):
             self.assertTrue(expand_preview(container))
             self.assertEqual((container.left_inset, container.right_inset,
                               container.top_inset, container.bottom_inset), (18, 0, 50, 20))
@@ -88,10 +88,10 @@ class ContentBackgroundTests(unittest.TestCase):
                 self.assertEqual(container.right_inset, 84)
             view._impl.container = container
             app.screen_privacy.inactive = False
-            with patch('mobile.ios_content_background.reduce_transparency', return_value=True):
+            with patch('mobile.platform.ios.content_background.reduce_transparency', return_value=True):
                 self.assertFalse(expand_preview(container))
-        with patch('mobile.ios_content_background.reduce_transparency', return_value=False), \
-             patch('mobile.ios_toolbar.vertical_edge', return_value=1):
+        with patch('mobile.platform.ios.content_background.reduce_transparency', return_value=False), \
+             patch('mobile.platform.ios.toolbar.vertical_edge', return_value=1):
             self.assertTrue(expand_preview(container))
             self.assertEqual((container.left_inset, container.right_inset), (0, 84))
 
@@ -104,7 +104,7 @@ class ContentBackgroundTests(unittest.TestCase):
         privacy = object.__new__(ScreenPrivacy)
         privacy.app = app
         privacy.disposed = False
-        with patch('mobile.ios_content_background.sync') as refresh:
+        with patch('mobile.platform.ios.content_background.sync') as refresh:
             privacy.artwork_accessibility_changed()
         adapter.layout_content.assert_called_once_with(container)
         refresh.assert_called_once_with(app)
@@ -118,7 +118,7 @@ class ContentBackgroundTests(unittest.TestCase):
         sync(app)
         sync(app)
         self.assertEqual(len(callbacks), 1)
-        with patch('mobile.ios_content_background.sync') as refresh:
+        with patch('mobile.platform.ios.content_background.sync') as refresh:
             callbacks[0]()
         refresh.assert_called_once_with(app, settled=True)
         self.assertFalse(app._artwork_sync_pending)

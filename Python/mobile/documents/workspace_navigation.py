@@ -129,7 +129,7 @@ def _forget_reader_toolbar_projection(projections, key):
 
 def _clear_reader_toolbar(app, controller, key, owned, projections):
     """Release this retained tab's reader actions, prompt and title."""
-    from ..ios_toolbar import clear_actions
+    from ..platform.ios.toolbar import clear_actions
     clear_actions(controller.navigationItem)
     controller.navigationItem.prompt = None
     controller.navigationItem.titleView = None
@@ -164,7 +164,7 @@ def _bind_reader_toolbar_buttons(app, buttons):
 
 
 def _mount_reader_trailing(app, view, controller, key, projections):
-    from ..ios_toolbar import action_state, layout_geometry, mount_actions
+    from ..platform.ios.toolbar import action_state, layout_geometry, mount_actions
     detach(view._native_reader_toolbar)
     for control in getattr(view, '_native_reader_hidden', ()):
         detach(control)
@@ -204,7 +204,7 @@ def _mount_reader_leading(app, view, controller, key, projections, geometry):
     close = getattr(view, '_reader_close_button', None)
     if close is None:
         return
-    from ..ios_toolbar import action_state, mount_leading
+    from ..platform.ios.toolbar import action_state, mount_leading
     frame = getattr(view, '_workspace_frame', None)
     menu = frame.menu if frame is not None else getattr(view, '_workspace_menu_button', None)
     title_controls = getattr(view, '_document_title_controls', ())
@@ -554,7 +554,7 @@ class WorkspaceNavigation(AdaptiveWorkspace):
         return fold, foldable
 
     def _mount_workspace(self, frame, fold, foldable):
-        from ..ios_workspace_columns import sync
+        from ..platform.ios.workspace_columns import sync
         sync(self)
         from ..workspaces.folder_actions import reflow_folder_notice
         reflow_folder_notice(self.app)
@@ -599,7 +599,7 @@ class WorkspaceNavigation(AdaptiveWorkspace):
             refresh_root_actions(self.app, view)
             from ..destination_actions import sync_native_host
             sync_native_host(self.app, view, destination or self.app.native_host.state.destination)
-            from ..ios_toolbar import sync_screen
+            from ..platform.ios.toolbar import sync_screen
             sync_screen(self.app, view, destination or self.app.native_host.state.destination)
         if hasattr(self.app, 'render_chat_workspace'):
             self.app.render_chat_workspace()

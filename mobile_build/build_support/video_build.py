@@ -77,7 +77,7 @@ def configure_ios(project, *, remux_headers=None):
     support = project / 'Support'
     support.mkdir(parents=True, exist_ok=True)
     shutil.copyfile(source, support / 'VideoPlayer.m')
-    shutil.copyfile(ROOT / 'Python/mobile/ios/ScreenAwake.m', support / 'ScreenAwake.m')
+    shutil.copyfile(ROOT / 'Python/mobile/platform/ios/native/ScreenAwake.m', support / 'ScreenAwake.m')
     for helper in source.parent.glob('*.m'):
         shutil.copyfile(helper, support / helper.name)
     if remux_headers is not None:

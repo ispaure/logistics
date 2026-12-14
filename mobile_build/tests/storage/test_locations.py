@@ -62,7 +62,7 @@ class LocationTests(unittest.TestCase):
 
 class SecondaryWindowNavigationTests(unittest.IsolatedAsyncioTestCase):
     async def test_secondary_window_routes_allow_local_files_and_keep_remote_on_primary(self):
-        from mobile.window_scenes import workspace_class
+        from mobile.platform.ios.window_scenes import workspace_class
         workspace = workspace_class()
         host = SimpleNamespace(show_window_boundary=Mock(), show_files=AsyncMock(return_value=True))
         self.assertFalse(workspace.show_cloud(host))

@@ -177,7 +177,7 @@ def safe_geometry(app):
                   top=float(insets.top), bottom=float(insets.bottom),
                   x=float(rect.origin.x), y=float(rect.origin.y),
                   view_width=float(rect.size.width), view_height=float(rect.size.height))
-    from mobile.ios_content_background import preview_edge
+    from mobile.platform.ios.content_background import preview_edge
     edge = preview_edge(app, container)
     result['image_preview_edge'] = edge
     window = app.main_window._impl.native
@@ -186,7 +186,7 @@ def safe_geometry(app):
     minimum_top = float(insets.top)
     minimum_window_top = float(safe.top)
     from mobile.reading.reader_edges import page_footer
-    from mobile.ios_toolbar import vertical_edge
+    from mobile.platform.ios.toolbar import vertical_edge
     from mobile.documents.location import side_title_reader
     footer = page_footer(view)
     reader = side_title_reader(view)
@@ -238,7 +238,7 @@ def safe_geometry(app):
     layout_top = getattr(container, 'top_inset', minimum_top)
     if (controller is None and layout_top < minimum_top
             and vertical_edge(getattr(container, 'controller', None))):
-        from mobile.ios_reader_chrome import occlusion_geometry
+        from mobile.platform.ios.reader_chrome import occlusion_geometry
         origin = container.native.convertRect(container.native.bounds, toView=window).origin
         hardware_top = max(0, minimum_window_top - float(origin.y))
         rectangular_top = max(minimum_top, hardware_top)
@@ -480,7 +480,7 @@ def assert_visible_controls(app, *, frames=None, phase=None):
         controller = getattr(adapter, 'controller', None)
         if count != before or controller is None:
             return
-        from mobile.ios_toolbar import vertical_edge
+        from mobile.platform.ios.toolbar import vertical_edge
         if not vertical_edge(controller):
             return
         # On Duo, UIKit can project the folder's native buttons into its

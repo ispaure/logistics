@@ -22,7 +22,7 @@ from pathlib import Path
 import toga
 from mobile.app import LogisticsMobile
 from unittest.mock import AsyncMock, Mock, patch
-from mobile.window_scenes import SceneManager
+from mobile.platform.ios.window_scenes import SceneManager
 import sys
 
 
@@ -299,7 +299,7 @@ class SceneRetirementTests(unittest.TestCase):
 
 class WindowOwnerTests(unittest.TestCase):
     def test_creation_rechecks_originating_display_and_coalesces_requests(self):
-        from mobile.window_scenes import is_external_scene, is_workspace_scene
+        from mobile.platform.ios.window_scenes import is_external_scene, is_workspace_scene
         manager = object.__new__(SceneManager)
         host = SimpleNamespace(_hinge_status=3, settings_status=SimpleNamespace(text=''), loop=Mock(),
             native_scene=object(), active_host=True, workspace=SimpleNamespace(sessions={}))
@@ -452,7 +452,7 @@ class WindowOwnerTests(unittest.TestCase):
             try:
                 app.show_settings()
                 before = app.body, app.navigation_generation, app.workspace.active
-                from mobile.ios_destination_rail import DestinationRail
+                from mobile.platform.ios.destination_rail import DestinationRail
                 rail = object.__new__(DestinationRail)
                 rail.host, rail.active, rail.layout = child.native_host, True, Mock()
                 rail.select('files')
@@ -642,7 +642,7 @@ class WindowOwnerTests(unittest.TestCase):
 
     def test_scene_activity_before_privacy_initialization_waits_for_ready_host(self):
         from unittest.mock import Mock
-        from mobile.window_scenes import SceneManager
+        from mobile.platform.ios.window_scenes import SceneManager
         host = SimpleNamespace(main_window=SimpleNamespace(on_gain_focus=Mock()), checkpoint=Mock())
         SceneManager.scene_activity(host, True)
         self.assertTrue(host.scene_active)

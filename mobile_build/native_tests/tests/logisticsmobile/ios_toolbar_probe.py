@@ -23,7 +23,7 @@ import traceback
 from uuid import uuid4
 
 from mobile.app import LogisticsMobile
-from mobile.ios_toolbar import vertical_edge
+from mobile.platform.ios.toolbar import vertical_edge
 
 BUNDLE = 'io.github.ispaure.logisticsduotoolbarqa'
 
