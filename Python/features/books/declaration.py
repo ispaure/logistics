@@ -1,4 +1,4 @@
-"""Lazy settings and browser contributions for the standalone Books feature."""
+"""What the Books feature declares to the app, with the callbacks it binds."""
 
 # AUTHORSHIP INFORMATION
 

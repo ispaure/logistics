@@ -26,11 +26,6 @@ def declare():
        create_controller=_create_browser_controller))
 
 
-def create_page(parent=None):
-    from .ui.page import ArchivePage
-    return ArchivePage(parent)
-
-
 def _can_manage(context):
     from commonUtils.archives import is_supported_archive
     return any(is_supported_archive(path) for path in context.paths)

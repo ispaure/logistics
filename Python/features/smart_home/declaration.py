@@ -16,7 +16,7 @@ UI contributions exposed by the Logistics Smart Home feature.
 
 from features.contributions import Feature, PageContribution, SettingsContribution
 
-def _create_page(parent=None):
+def create_page(parent=None):
     from features.smart_home.ui.page import SmartHomePage
 
     return SmartHomePage(parent=parent)
@@ -33,7 +33,7 @@ def declare() -> Feature:
             PageContribution(
                 name='Smart Home',
                 page_id='smart_home',
-                create_page=_create_page,
+                create_page=create_page,
                 order=30,
                 navigation_icon='smart_home'
             )

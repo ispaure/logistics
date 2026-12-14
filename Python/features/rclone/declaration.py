@@ -194,12 +194,12 @@ def _open_push_workflow(data=None, parent=None):
     return dialog.exec()
 
 
-def _push_settings(parent=None):
+def create_push_settings(parent=None):
     from features.rclone.transfers.ui.push_settings import PushSettings
     return PushSettings(parent)
 
 
-def _software_settings_note(parent):
+def create_software_settings(parent):
     from commonUtils.ui import pyside as qt
     note = qt.QLabel('When changing a version, update its URLs and SHA-256 hashes together.', parent)
     note.setWordWrap(True)
@@ -243,9 +243,9 @@ def declare() -> Feature:
         ],
         settings=[
             # Credential packages live under Settings › Accounts & connections › Cloud credentials.
-            SettingsContribution('Push exclusions', 'push_exclusions', _push_settings, order=15, scope='personal'),
+            SettingsContribution('Push exclusions', 'push_exclusions', create_push_settings, order=15, scope='personal'),
             SettingsContribution(
-                'Software downloads', 'software_downloads', _software_settings_note,
+                'Software downloads', 'software_downloads', create_software_settings,
                 config_files=(Path(__file__).with_name('config.ini'),), order=20)
         ]
     )

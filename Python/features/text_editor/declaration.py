@@ -1,4 +1,4 @@
-"""Lazy browser and page factories, independent of all media/Markdown features."""
+"""What the Text Editor feature declares to the app, with the callbacks it binds."""
 
 # AUTHORSHIP INFORMATION
 
@@ -14,12 +14,6 @@ from commonUtils.filesystem.files import File
 from commonUtils.persistence.text import is_text_path
 from features.contributions import Feature, SettingsContribution, DocumentLauncherContribution
 from pathlib import Path
-
-
-def create_page(parent=None):
-    from features.text_editor.ui.page import TextEditorPage
-
-    return TextEditorPage(parent)
 
 
 def create_controller(host):

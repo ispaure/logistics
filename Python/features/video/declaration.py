@@ -17,9 +17,9 @@ def _open(context):
     return open_video(context.path, context.host or context.browser)
 
 
-def _launch(parent):
-    from .ui.player import launch
-    return launch(parent)
+def launch(parent):
+    from .ui.player import launch as open_player
+    return open_player(parent)
 
 
 def declare():
@@ -28,6 +28,6 @@ def declare():
     from .formats import VIDEO_EXTENSIONS
     return Feature(id='video', label='Video Player',
         file_types=[FileType('features.video.file_type:VideoFile', extensions=tuple(sorted(suffix[1:] for suffix in VIDEO_EXTENSIONS)))],
-        document_launchers=[DocumentLauncherContribution('video', 'Video Player', _launch, 'tools', 47,
+        document_launchers=[DocumentLauncherContribution('video', 'Video Player', launch, 'tools', 47,
             description=FEATURE_DESCRIPTION)],
         browser=BrowserExtension(activation=[FileActivation('features.video.file_type:VideoFile', _open)]))

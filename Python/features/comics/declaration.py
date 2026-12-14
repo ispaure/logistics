@@ -172,7 +172,7 @@ def declare() -> Feature:
     from features.comics.browser_support import folder_fields
     return Feature(
         id='comics', label='Books & Comics', requires=('images',),
-        document_launchers=[DocumentLauncherContribution('comic', 'Comic Reader', _launch_reader, 'comic', 40, description='Read comics and image archives.')],
+        document_launchers=[DocumentLauncherContribution('comic', 'Comic Reader', launch, 'comic', 40, description='Read comics and image archives.')],
         file_types=[FileType(comic_type, extensions=('cbz',))],
         browser=BrowserExtension(
             actions=[SelectionAction('edit_metadata', 'Edit Metadata…',
@@ -206,6 +206,6 @@ def _edit_shared_metadata(context):
     return edit_metadata(context)
 
 
-def _launch_reader(parent):
+def launch(parent):
     from ui_toolkit.qt.documents.opening.readers import choose_reader_document
     return choose_reader_document(parent, 'comic')

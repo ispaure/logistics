@@ -19,6 +19,12 @@ any domain module of the feature stays cheap (rclone also keeps its lazy
 heavier UI imports inside those callbacks. Declare hard `requires` and optional
 dependencies, deferred file types, browser bindings, pages, workflows and the
 `initialize` hook there.
+Name the screen factories the same way in every feature, so the declaration
+points straight at its screens: `create_page` builds a `PageContribution`,
+`create_settings` a `SettingsContribution` widget (`create_<name>_settings`
+when a feature has several), and `launch` and
+`new_document` open a `DocumentLauncherContribution`. The
+[screen index](screens.md) lists what each factory builds.
 The registry registers owned types before any startup hook. It validates hooks
 and runs hard dependencies first. Initialization runs once per session.
 `register()` is the only declaration entry point: a package without one, such

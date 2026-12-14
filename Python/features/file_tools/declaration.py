@@ -1,4 +1,4 @@
-"""Folder context-menu tools owned by the File Tools feature."""
+"""What the File Tools feature declares to the app, with the callbacks it binds."""
 
 # AUTHORSHIP INFORMATION
 

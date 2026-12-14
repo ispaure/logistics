@@ -16,7 +16,7 @@ UI contributions exposed by the Logistics Links feature.
 
 from features.contributions import Feature, PageContribution, SettingsContribution
 
-def _create_page(parent=None):
+def create_page(parent=None):
     from features.links.ui.page import LinksPage
 
     return LinksPage(parent=parent)
@@ -33,7 +33,7 @@ def declare() -> Feature:
             PageContribution(
                 name='Links',
                 page_id='links',
-                create_page=_create_page,
+                create_page=create_page,
                 order=40,
                 navigation_icon='links'
             )
