@@ -21,10 +21,10 @@ The desktop shell groups its code by what you see:
 | Package | Holds |
 | --- | --- |
 | `desktop/shell/` | Main window, sidebar rail, landing, header menus, launch catalog, fullscreen, shortcuts, updates, Help entry points and process-wide services (indexing, narration output) |
-| `desktop/browser/` | File Browser window and its drags, drops, moves, copies, exports, header commands, location rows and folder-operation tabs |
+| `desktop/browser/` | File Browser window and its drags, drops, moves, copies, exports, header commands and location rows |
 | `desktop/documents/` | Documents hosted in the main window (`workspace.py`), favourites and recent (`catalog.py`) and archive password dialogs |
 | `desktop/notifications/` | Application notices (`routing.py`) and transfer outcome delivery |
-| `desktop/pages/` | Core pages: Workspaces (`workspaces/`) and Debug. `servers.py` is not mounted |
+| `desktop/pages/` | Core pages: Workspaces (`workspaces/`), Workspace actions (`workspace_actions.py`, the operation tabs) and Debug. `servers.py` is not mounted |
 | `desktop/settings/` | The Settings page (`page.py`), its standalone window (`window.py`) and one module per sidebar section, including Feature overrides (`feature_overrides.py`) |
 
 `desktop/shell/main_window.py:CORE_TABS` mounts the core pages.
@@ -38,7 +38,7 @@ shown in a standalone window; the chooser and rail are shell presentation.
 | Visible label or entry point | Current owner and next edit point | Desktop check |
 | --- | --- | --- |
 | Home, File Browser | `desktop/shell/{landing,sidebar}.py`, `desktop/browser/file_browser.py`; core entries in `LaunchCatalog.CORE` | `test_main_window_navigation.py`, `test_file_browser_window.py` |
-| Workspaces → Sources, Info, Actions; Bulk Rename | `desktop/pages/workspaces/{page,panes,controller}.py` mount provider and action contributions; `desktop/browser/folder_actions.py` owns the workflow host and `desktop/bulk_rename/` owns the rename UI | `test_folder_sources_ui.py`, `test_main_window_navigation.py` |
+| Workspaces → Sources, Info, Actions; Bulk Rename | `desktop/pages/workspaces/{page,panes,controller}.py` mount provider and action contributions; `desktop/pages/workspace_actions.py` (Workspace actions) hosts the running operations and `desktop/bulk_rename/` owns the rename UI | `test_folder_sources_ui.py`, `test_main_window_navigation.py` |
 | New / Open Document, Read & edit, Open Documents | `desktop/shell/landing.py:DocumentChooser` and the rail use `catalog.py:document_launchers` (built-in Markdown and registered `DocumentLauncherContribution` entries). `desktop/documents/workspace.py` owns retained docks; the selected feature owns the document and its controls | `test_document_launchers.py`, `test_document_hosting.py` |
 | Settings sidebar groups: General (Appearance, Workspaces, Reader history, File indexing, Privacy & Security), Accounts & connections (Cloud credentials, Servers, reMarkable; shown with rclone/Notebooks), Features (a checkable row per feature) and Advanced (Feature overrides, Configuration, Open-source licenses) | `desktop/settings/page.py:SettingsPage` → `desktop/settings/{appearance,configuration,feature_settings,accounts}.py`. Sidebar checkboxes call `registry.set_feature_enabled` (or `set_feature_default` in software scope). `desktop/settings/feature_overrides.py` owns Feature overrides; settings sibling modules own the other built-in panels. A registered `SettingsContribution` owns its feature widget and scope | `test_settings_page.py` |
 | Logistics → Tool Settings; Help / Guides | `desktop/shell/header_menus.py` routes to `SettingsPage.show_feature` or `desktop/shell/help_guides.py:open_guide` | `test_settings_page.py`, `test_documentation_viewer.py` |

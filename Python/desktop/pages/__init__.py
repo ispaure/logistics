@@ -1,4 +1,4 @@
-"""Core pages of the main window: Workspaces and Debug."""
+"""Core pages of the main window: Workspaces, Workspace actions and Debug."""
 
 # AUTHORSHIP INFORMATION
 

@@ -23,7 +23,7 @@ from commonUtils.ui.document_host import register_document_host
 from commonUtils.ui.tasks.process_host import register_process_host
 from commonUtils.ui.tasks.process_progress import ProcessProgressWindow, open_process
 from commonUtils.ui.tasks.process_runner import ProcessResult
-from desktop.browser.folder_actions import FolderActionsPage
+from desktop.pages.workspace_actions import WorkspaceActionsPage
 
 
 class FolderActionTests(QtTestCase):
@@ -32,7 +32,7 @@ class FolderActionTests(QtTestCase):
         self.host = qt.QMainWindow()
         self.tabs = qt.QTabWidget()
         self.tabs.addTab(qt.QLabel('Browser'), 'Browser')
-        self.page = FolderActionsPage(self.activate, self.host)
+        self.page = WorkspaceActionsPage(self.activate, self.host)
         self.tabs.addTab(self.page, 'Workspace actions')
         self.host.setCentralWidget(self.tabs)
         self.host.resize(1000, 700); self.host.show(); self.host.activateWindow()
@@ -189,7 +189,7 @@ class FolderActionTests(QtTestCase):
         self.tabs.setCurrentIndex(0)
         window.runner.completed.emit(ProcessResult('succeeded', 0, 1))
         with patch.object(qt.QSystemTrayIcon, 'isSystemTrayAvailable', return_value=False):
-            FolderActionsPage.notify(self.page, 'Done', 'Details')
+            WorkspaceActionsPage.notify(self.page, 'Done', 'Details')
         self.assertIsNone(self.page.tray)
         self.assertEqual(self.page.unread_count, 1)
 
@@ -197,7 +197,7 @@ class FolderActionTests(QtTestCase):
         with patch('desktop.notifications.routing.qt.QSystemTrayIcon') as tray_type:
             tray_type.isSystemTrayAvailable.return_value = True
             tray_type.supportsMessages.return_value = True
-            FolderActionsPage.notify(self.page, 'Sync failed', 'See details', failed=True)
+            WorkspaceActionsPage.notify(self.page, 'Sync failed', 'See details', failed=True)
             tray_type.return_value.showMessage.assert_called_once_with('Sync failed', 'See details',
                 tray_type.MessageIcon.Warning, 5000)
             tray_type.return_value.messageClicked.connect.assert_called_once()

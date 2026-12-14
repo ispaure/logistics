@@ -368,7 +368,7 @@ class RemoteBrowserTests(QtTestCase):
         from commonUtils.ui.tasks.process_host import register_process_host
         from commonUtils.ui.tasks.process_progress import ProcessProgressWindow
         from desktop.browser.file_browser import BrowserView, FileBrowserWindow
-        from desktop.browser.folder_actions import FolderActionsPage
+        from desktop.pages.workspace_actions import WorkspaceActionsPage
         from features.rclone.ui.remote_browser import RemoteLocation
         from features.rclone.remote_policy import LOCAL_COPY_MESSAGE
         from features.rclone.transfers import remote_download
@@ -413,7 +413,7 @@ class RemoteBrowserTests(QtTestCase):
                 modes = local.file_browser.views
                 modes.select_source(model.index(str(copies / 'keep.txt')))
                 host = qt.QMainWindow()
-                actions = FolderActionsPage(lambda: None, host)
+                actions = WorkspaceActionsPage(lambda: None, host)
                 host.setCentralWidget(actions)
                 host.show()
                 self.enterContext(patch.object(qt.QApplication.instance(), '_commonutils_process_host', create=True))

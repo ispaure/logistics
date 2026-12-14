@@ -1,4 +1,4 @@
-"""Retained folder-operation tabs, unread completion state and native notices."""
+"""The Workspace actions page: retained operation tabs, unread completion state and native notices."""
 
 # AUTHORSHIP INFORMATION
 
@@ -16,14 +16,14 @@ from ..documents.workspace import DocumentRecord, DocumentsPage
 
 
 @dataclass
-class FolderActionRecord(DocumentRecord):
+class WorkspaceActionRecord(DocumentRecord):
     name: str = ''
     unseen: bool = False
     notice_id: str | None = None
 
 
-class FolderActionsPage(DocumentsPage):
-    record_type = FolderActionRecord
+class WorkspaceActionsPage(DocumentsPage):
+    record_type = WorkspaceActionRecord
 
     def __init__(self, activate, parent=None):
         super().__init__(activate, parent)

@@ -21,7 +21,7 @@ from desktop.browser.file_browser import FileBrowserPage
 from desktop.documents.workspace import DocumentsPage, register_document_host
 from desktop.shell.sidebar import DestinationRail
 from desktop.shell.landing import LandingPage, LaunchSurface
-from desktop.browser.folder_actions import FolderActionsPage
+from desktop.pages.workspace_actions import WorkspaceActionsPage
 from commonUtils.ui.tasks.process_host import register_process_host
 
 
@@ -88,7 +88,7 @@ class MainWindow(pyside.Window):
         self.tabs.tabBar().hide()
         self.documents = DocumentsPage(self._show_documents, self.dlg)
         self.documents.hide()  # Added to the tab host only when first opened.
-        self.actions = FolderActionsPage(self._show_actions, self.dlg)
+        self.actions = WorkspaceActionsPage(self._show_actions, self.dlg)
         self.actions.hide()
         self.sidebar = DestinationRail(self.documents, self.dlg)
         self.sidebar.actions = self.actions
