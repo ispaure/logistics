@@ -9,7 +9,7 @@ from commonUtils.runtime.operations import OperationCancelled
 from commonUtils.ui.native.inline_html import set_inline_html
 from services.documents.mobile_views import retire_webview
 from services.documents.storage import DocumentResource
-from services.worker_retirement import drain_worker
+from commonUtils.runtime.operations import drain_worker
 from ..bases.config import MAX_BASE
 from ..bases.query import BaseSession
 from ..bases.surface import execute, request, script, surface_html

@@ -327,7 +327,7 @@ ordinary accepted exit disposes the process-shared external comics display.
 An OS-disconnected secondary scene attempts its checkpoint once, logs sanitized
 failure and retires even on veto; registry cleanup compares host identity.
 `abort_startup` retires partial state without checkpointing.
-`services.worker_retirement.drain_worker` waits through repeated caller
+commonUtils `runtime.operations.drain_worker` waits through repeated caller
 cancellation and retrieves worker errors. The workflow owns signalling, admission
 and the original cancellation. See [incoming files](mobile-file-storage.md#incoming-files-and-inbox)
 for receiver handoff and publication locking. Check `test_application_lifecycle.py`,

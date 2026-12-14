@@ -16,7 +16,7 @@ from typing import Callable
 
 from commonUtils.runtime.operations import check_cancelled
 from features.rclone.credential_loading import CredentialStage, CredentialResult
-from services.worker_retirement import drain_worker
+from commonUtils.runtime.operations import drain_worker
 from .cloud import PACKAGE_LIMIT, download_name
 
 

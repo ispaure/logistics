@@ -883,7 +883,7 @@ class LibraryPanels:
         release = None
         try:
             release = self.host.hold_document(self.provider, path, subtree=True)
-            from services.worker_retirement import drain_worker
+            from commonUtils.runtime.operations import drain_worker
             worker = asyncio.create_task(asyncio.to_thread(
                 library_files.remove, self.library, path, cancelled=lambda: not self.valid()))
             try:

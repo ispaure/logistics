@@ -18,7 +18,7 @@ from toga.style.pack import COLUMN
 from commonUtils.persistence.text import decode_bytes
 from commonUtils.runtime.operations import OperationCancelled
 from services.documents.storage import DocumentResource
-from services.worker_retirement import drain_worker
+from commonUtils.runtime.operations import drain_worker
 from ..notes import MAX_NOTE
 from ..preparation import PreparedDocument
 from .preparation import read_prepared

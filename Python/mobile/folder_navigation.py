@@ -19,7 +19,7 @@ from toga.style import Pack
 from toga.style.pack import COLUMN
 from commonUtils.runtime.operations import OperationCancelled
 from commonUtils.ui.native.routes import Routes
-from services.worker_retirement import drain_worker
+from commonUtils.runtime.operations import drain_worker
 
 
 @dataclass

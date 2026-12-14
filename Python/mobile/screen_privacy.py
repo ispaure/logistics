@@ -746,7 +746,7 @@ class ScreenPrivacy:
                 try:
                     accepted.append(await asyncio.shield(worker))
                 except asyncio.CancelledError:
-                    from services.worker_retirement import drain_worker
+                    from commonUtils.runtime.operations import drain_worker
                     await drain_worker(worker)
                     raise
             if (self.disposed or self.inactive or getattr(self, 'interrupted', False)

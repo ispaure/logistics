@@ -18,7 +18,7 @@ from services.documents.mobile_reading import reading_capabilities, close_docume
 from .provider_ui import private_label
 from services.documents import status_text
 from .provider_view import ProviderDocumentView
-from services.worker_retirement import drain_worker
+from commonUtils.runtime.operations import drain_worker
 
 
 async def _await_opening_worker(worker, cancelled):

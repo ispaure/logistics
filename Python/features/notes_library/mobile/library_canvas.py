@@ -13,7 +13,7 @@ from commonUtils.ui.native.inline_html import set_inline_html
 from services.documents.mobile_views import retire_webview
 from services.documents.storage import DocumentResource
 from services.documents import status_text
-from services.worker_retirement import drain_worker
+from commonUtils.runtime.operations import drain_worker
 from ..better_canvas.pens import PreferencePens
 from ..canvas.runtime import canvas_snapshot, editor_options, query, save_canvas, serialize, slow_request
 from ..canvas.surface import canvas_html, script

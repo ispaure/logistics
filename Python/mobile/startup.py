@@ -149,7 +149,7 @@ def load_startup_models(root, workspace_root):
 
 
 async def prepare_storage_on_worker(app, operation):
-    from services.worker_retirement import drain_worker
+    from commonUtils.runtime.operations import drain_worker
     loop = asyncio.get_running_loop()
     screen = app.startup_screen
 

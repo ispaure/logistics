@@ -339,7 +339,6 @@
     "services.identifiers",
     "services.mobile_presentation",
     "services.workflow_host",
-    "services.worker_retirement",
     "services.audio_output",
     "services.documents.page_visits"
   ],

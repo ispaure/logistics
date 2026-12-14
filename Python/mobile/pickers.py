@@ -53,7 +53,7 @@ async def add_markdown_media(app, draft, provider, note, revision, *, current, s
     from commonUtils.runtime.operations import OperationCancelled
     from services.documents.authoring.media_attachments import LABEL, STALE, copy_attachment, writable_destination
     from services.mobile_prompts import Action, ChoicePrompt, Role, choose, message
-    from services.worker_retirement import drain_worker
+    from commonUtils.runtime.operations import drain_worker
 
     window = app.main_window
     if not type(window._impl).__module__.startswith('toga_iOS.'):

@@ -217,7 +217,7 @@ def percentage(target):
 
 async def load_percentage(app, target, *, active):
     """Serialize background reads across visible surfaces, including cancelled owners."""
-    from services.worker_retirement import drain_worker
+    from commonUtils.runtime.operations import drain_worker
 
     limit = getattr(app, '_document_completion_limit', None)
     if limit is None:
@@ -271,7 +271,7 @@ def mark_labels(target):
 
 
 async def mark(app, target, read):
-    from services.worker_retirement import drain_worker
+    from commonUtils.runtime.operations import drain_worker
 
     label = mark_labels(target)[0 if read else 1]
     stack = ExitStack()

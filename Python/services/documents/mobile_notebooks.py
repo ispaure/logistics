@@ -221,7 +221,7 @@ async def _open_notebook(app, opening, path, resource, key, name, destination):
         try:
             document, progress = await asyncio.shield(worker)
         except asyncio.CancelledError:
-            from services.worker_retirement import drain_worker
+            from commonUtils.runtime.operations import drain_worker
             await drain_worker(worker)
             if not worker.cancelled() and worker.exception() is None:
                 document, progress = worker.result()

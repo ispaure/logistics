@@ -16,7 +16,7 @@ from hashlib import sha256
 from services.documents.mobile_reading import reading_capabilities
 
 from services.documents.progress import ProgressStatus, document_identity, open_progress
-from services.worker_retirement import drain_worker
+from commonUtils.runtime.operations import drain_worker
 
 
 # A standalone archive password authorizes viewing, not credential-history ZIP

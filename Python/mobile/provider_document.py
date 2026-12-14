@@ -13,7 +13,7 @@ import asyncio
 import threading
 
 from commonUtils.runtime.operations import check_cancelled
-from services.worker_retirement import drain_worker
+from commonUtils.runtime.operations import drain_worker
 
 
 class _DocumentOperation:

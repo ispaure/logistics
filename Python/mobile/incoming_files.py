@@ -228,7 +228,7 @@ def start_receiving(app):
         return
     from threading import Event
     from commonUtils.persistence.publication import mutation_lock
-    from services.worker_retirement import drain_worker
+    from commonUtils.runtime.operations import drain_worker
 
     cancelled = Event()
     failed_deliveries = {queue: set() for queue in queues}

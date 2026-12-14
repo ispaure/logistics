@@ -14,7 +14,7 @@ from dataclasses import dataclass, field
 from time import monotonic
 from threading import Event, Lock
 from typing import Protocol
-from services.worker_retirement import drain_worker
+from commonUtils.runtime.operations import drain_worker
 from features.rclone.transfers.presentation import removal_counts
 from .models import TransferOutcome
 

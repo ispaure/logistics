@@ -1440,7 +1440,7 @@ class EditorPicker(DestinationForm):
             try:
                 publication = await asyncio.shield(worker)
             except asyncio.CancelledError:
-                from services.worker_retirement import drain_worker
+                from commonUtils.runtime.operations import drain_worker
                 work.cancel.set()
                 await drain_worker(worker)
                 raise

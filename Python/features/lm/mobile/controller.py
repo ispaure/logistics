@@ -14,7 +14,7 @@ __status__ = "Production"
 import asyncio
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING
-from services.worker_retirement import drain_worker
+from commonUtils.runtime.operations import drain_worker
 from services.workflow_host import HostService, StateAttribute
 from features.lm.execution.mobile import MobileGenerationTransport
 from features.lm.generation import GenerationCoordinator, GenerationInputs

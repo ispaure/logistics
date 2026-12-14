@@ -36,7 +36,7 @@ from commonUtils.search.names import search_terms
 from commonUtils.search.providers import SearchResult
 from commonUtils.ui.native.adaptive import allocated_width
 from commonUtils.ui.native.appearance import accessible_name
-from services.worker_retirement import drain_worker
+from commonUtils.runtime.operations import drain_worker
 
 from .drawers import DrawerHost, NotesDrawers
 from .library_chrome import refresh_library_chrome
