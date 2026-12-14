@@ -1,4 +1,4 @@
-"""Private, bounded EPUB/CBZ imports and conflict-aware reading progress."""
+"""Private store of imported EPUB/CBZ books with bounded imports and conflict-aware reading progress."""
 
 # AUTHORSHIP INFORMATION
 

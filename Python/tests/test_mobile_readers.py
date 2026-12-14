@@ -23,7 +23,7 @@ import zlib
 
 from books_fixture import make_book
 from commonUtils.runtime.resources.documents import LocalDocuments
-from mobile.library import LibraryStore
+from mobile.imported_books import LibraryStore
 from features.books.mobile.content import chapter_html
 from features.images.validation import image_dimensions
 
@@ -179,7 +179,7 @@ class MobileReaderTests(unittest.TestCase):
             record = store.import_book(LocalDocuments(), source)
             self.assertGreater(store.path(record['id'], '.cbz').stat().st_size, 256 * 1024 * 1024)
             # The checksum collected during import avoids another whole-file scan.
-            with patch('mobile.library.file_sha256', side_effect=AssertionError('Unnecessary rehash')):
+            with patch('mobile.imported_books.file_sha256', side_effect=AssertionError('Unnecessary rehash')):
                 record, reader = store.open(record['id'])
                 self.assertEqual(reader.read_page(1), (image, 'image/png'))
             # A reopened store still verifies bytes with a bounded hash stream.

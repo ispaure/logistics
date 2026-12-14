@@ -17,7 +17,7 @@ from mobile.ui_metrics import BUTTON_HEIGHT
 from toga.style import Pack
 from toga.style.pack import COLUMN, ROW
 
-from .library import LibraryStore
+from .imported_books import LibraryStore
 from features.books.locations import contents
 from features.books.mobile.presentation import chapter_view
 from commonUtils.archives.zip_access import ArchivePasswordError

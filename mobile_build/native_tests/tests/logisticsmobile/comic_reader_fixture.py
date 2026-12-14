@@ -20,7 +20,7 @@ async def fixture_reader(app, output, *, pages=1, right_to_left=False):
     import zlib
     from zipfile import ZipFile
     from commonUtils.runtime.resources.documents import LocalDocuments
-    from mobile.library import LibraryStore
+    from mobile.imported_books import LibraryStore
     from mobile.reader_sessions import ReaderController
     from mobile.reader_ui import ReaderUI
     def chunk(kind, data):

@@ -21,7 +21,7 @@ import unittest
 from commonUtils.archives.zip_access import ArchivePasswordError
 from commonUtils.runtime.resources.documents import LocalDocuments
 from features.rclone.mobile.cloud import CloudClient
-from mobile.library import LibraryStore
+from mobile.imported_books import LibraryStore
 
 
 @unittest.skipUnless(os.environ.get('LOGISTICS_MOBILE_BRIDGE'), 'Host native bridge required')

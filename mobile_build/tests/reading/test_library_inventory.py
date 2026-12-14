@@ -22,7 +22,7 @@ from unittest.mock import patch
 from uuid import uuid4
 from types import SimpleNamespace
 
-from mobile.library import LibraryStore
+from mobile.imported_books import LibraryStore
 
 
 class LibraryInventoryTests(TestCase):

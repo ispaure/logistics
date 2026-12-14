@@ -114,7 +114,7 @@
     "keep_awake.py",
     "layout_events.py",
     "layout_participants.py",
-    "library.py",
+    "imported_books.py",
     "library_edits.py",
     "library_ui.py",
     "loading_progress.py",

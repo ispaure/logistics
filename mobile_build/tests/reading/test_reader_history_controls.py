@@ -19,7 +19,7 @@ from tempfile import TemporaryDirectory
 import unittest
 from uuid import uuid4
 
-from mobile.library import LibraryStore
+from mobile.imported_books import LibraryStore
 from mobile.workspace import Workspace, Session
 from services.documents.history_controls import clear_saved_positions, clear_recent_files
 

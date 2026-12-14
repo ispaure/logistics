@@ -21,7 +21,7 @@ from unittest.mock import AsyncMock, patch
 
 from commonUtils.runtime.resources.documents import LocalDocuments
 from mobile.app import LogisticsMobile
-from mobile.library import LibraryStore
+from mobile.imported_books import LibraryStore
 from mobile_build.native_tests.tests.logisticsmobile.fixtures import make_books
 
 

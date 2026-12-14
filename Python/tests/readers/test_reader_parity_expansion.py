@@ -26,7 +26,7 @@ from commonUtils.runtime.resources.documents import LocalDocuments
 from features.books.locations import ChapterText, contents, link_destination, utf16_length
 from features.books.mobile.content import chapter_html
 from features.comics.mobile.navigation import ComicNavigation, adjacent_comic
-from mobile.library import LibraryStore
+from mobile.imported_books import LibraryStore
 from tests.test_mobile_readers import png_page
 
 

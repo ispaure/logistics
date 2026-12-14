@@ -411,7 +411,7 @@ class DocumentMenuTests(TestCase):
         async def exercise():
             for path in (epub, comic):
                 record = store.import_book(LocalDocuments(), path)
-                from mobile.library import LibraryStore
+                from mobile.imported_books import LibraryStore
                 # Simulate restart: no runtime source map, freshly loaded records.
                 app._document_folder_sources = {}
                 app.reader_manager().catalog.library_store = LibraryStore(store.root)
