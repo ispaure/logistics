@@ -117,7 +117,7 @@ def load_startup_models(root, workspace_root):
     from ..documents.private_text import DocumentStore
     from ..hubs.recent_documents import RecentDocuments
     from ..documents.workspace import Workspace
-    from services.documents.migrations.references import upgrade_local_references
+    from mobile.app.local_reference_upgrade import upgrade_local_references
     upgrade_local_references(root)
     preferences = Preferences(workspace_root)
     store = DocumentStore(root / 'Documents')

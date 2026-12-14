@@ -16,7 +16,7 @@ from types import SimpleNamespace
 
 
 def exercise_ios_storage(app):
-    from services.documents.migrations.ios_storage import prepare_for_app
+    from mobile.platform.ios.storage_migration import prepare_for_app
     from services.documents.collection_drive import collection_path, _shared_local_roots
     from services.documents.phone_storage_paths import COPIES, ENCRYPTED_COPIES, _enabled
     root = app.private_root / 'ios-storage-probe'

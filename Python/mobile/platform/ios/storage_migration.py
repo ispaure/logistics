@@ -98,7 +98,7 @@ def prepare_storage(documents, private, *, exclude_backup, move, public_layout=F
     use_shared_local(private, documents)
     from mobile.system.incoming_files import inbox_path
     if public_layout:
-        from .mobile_layout import prepare_layout, ios_upgrade_pending
+        from services.documents.migrations.mobile_layout import prepare_layout, ios_upgrade_pending
         if ios_upgrade_pending(private, documents):
             if (documents / 'Inbox').exists() or (private / 'Inbox').exists():
                 report('Preparing received files…', 0, None)

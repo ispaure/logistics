@@ -223,7 +223,7 @@ Run `test_editor_picker.py`, `test_destination_workflows.py` and
 `test_document_creation.py`. Native Save As and creation probes also exercise
 the keyboard, real returned bytes, replacement/reopen failures and LocalCrypt.
 
-Keep publication in `services.documents.destinations`. A detached worker snapshot
+Keep publication in `mobile.documents.pickers.destination_publication`. A detached worker snapshot
 holds operation identity even when the route is replaced. New picker entry or
 clear invalidates that record, including notebook serialization callbacks. The
 same retained form reflows between compact steps and adjacent naming/location

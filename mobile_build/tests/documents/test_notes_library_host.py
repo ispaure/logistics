@@ -210,7 +210,7 @@ class ObsidianTests(unittest.TestCase):
             history, base = list(owner.history), owner.base
             def check(html, max_bytes):
                 # Exercise the real rejection without allocating 128 MiB.
-                from services.documents.mobile_storage import NotesDocumentAccess
+                from mobile.documents.notes_document_access import NotesDocumentAccess
                 NotesDocumentAccess.validate_preview(owner.access, html, 1)
             async def show(dialog):
                 self.assertFalse(owner.page_loading.active)

@@ -74,7 +74,6 @@
     "mobile/library_drops.py",
     "mobile/library_sessions.py",
     "mobile/library_settings_form.py",
-    "mobile/library_editing.py",
     "mobile/library_file_forms.py",
     "mobile/library_graph.py",
     "mobile/library_kanban.py",
@@ -97,6 +96,7 @@
     "playlist_queue.py",
     "playlists.py",
     "preparation.py",
-    "property_types.py"
+    "property_types.py",
+    "mobile/notes_return.py"
   ]
 }

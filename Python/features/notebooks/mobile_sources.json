@@ -91,6 +91,7 @@
     "mobile/ios_photos.py",
     "mobile/ios/NotebookInputWindow.m",
     "mobile/ios/NotebookPhotoPicker.m",
-    "mobile/pencil_actions.py"
+    "mobile/pencil_actions.py",
+    "mobile/source_bindings.py"
   ]
 }

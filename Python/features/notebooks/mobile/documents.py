@@ -71,7 +71,8 @@ async def _open_notebook(app, opening, path, resource, key, name, destination):
     from features.notebooks.notebook import IS_ANDROID, MAX_ARCHIVE, STREAMED_PDF_THRESHOLD, Notebook, StreamedPDFUnavailable
     from features.notebooks.storage import NotebookDocument
     from services.documents.storage import DocumentResource
-    from services.documents.mobile_storage import restore_notebook_resource, remember_notebook_resource
+    from features.notebooks.mobile.source_bindings import remember_notebook_resource
+    from services.documents.mobile_storage import restore_notebook_resource
     generation = app.navigation_generation
     imports = None
     if path is not None:
@@ -384,7 +385,7 @@ async def retarget_notebook(app, panel, resource):
     import asyncio
     from features.notebooks.notebook import Notebook
     from features.notebooks.storage import NotebookDocument
-    from services.documents.mobile_storage import remember_notebook_resource
+    from features.notebooks.mobile.source_bindings import remember_notebook_resource
     try:
         await asyncio.to_thread(lambda: Notebook.read(resource.read(track_local_content=True)))
         recovery = repository(app) if resource.policy.persistent else None

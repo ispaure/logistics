@@ -76,7 +76,7 @@ class PickerSaving:
             self._finish_work(work)
 
     def _capture_save_request(self, operation, label, folder):
-        from services.documents.destinations import DestinationRequest
+        from mobile.documents.pickers.destination_publication import DestinationRequest
 
         from ...workspace import MAX_SESSIONS
 

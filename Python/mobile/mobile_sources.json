@@ -288,6 +288,10 @@
     "platform/android/__init__.py",
     "platform/ios/__init__.py",
     "app/__init__.py",
-    "documents/providers/markdown.py"
+    "documents/providers/markdown.py",
+    "documents/notes_document_access.py",
+    "platform/ios/storage_migration.py",
+    "app/local_reference_upgrade.py",
+    "documents/pickers/destination_publication.py"
   ]
 }

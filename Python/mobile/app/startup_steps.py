@@ -114,7 +114,7 @@ class ApplicationStartup:
             LocationCache(mobile_root(private), private, mobile=True).migrate(
                 cache_directory=private / 'Cache', copies_root=copies)
         if backend.startswith('toga_iOS.') and self.storage_root is None:
-            from services.documents.migrations.ios_storage import prepare_ios
+            from mobile.platform.ios.storage_migration import prepare_ios
 
             from .reset import finish_ios_reset
             private = Path(self.paths.config).parent / 'Logistics'
@@ -172,7 +172,7 @@ class ApplicationStartup:
         self.document_password = PasswordInput()
         self.store = models['store'] if models is not None else DocumentStore(root / 'Documents')
         if models is None:
-            from services.documents.migrations.references import (
+            from mobile.app.local_reference_upgrade import (
                 upgrade_local_references,
             )
             upgrade_local_references(root)

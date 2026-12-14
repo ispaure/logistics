@@ -462,7 +462,7 @@ class StandaloneTests(QtTestCase):
 
     def test_new_document_data_and_creation_suffixes(self):
         from features.notes_library.notes import new_document_data
-        from services.documents.destinations import DestinationRequest
+        from mobile.documents.pickers.destination_publication import DestinationRequest
         validate_canvas(new_document_data("bettercanvas"))
         validate_canvas(new_document_data("canvas"))
         self.assertTrue(new_document_data("base"))

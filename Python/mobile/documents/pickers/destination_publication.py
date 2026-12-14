@@ -14,7 +14,7 @@ from pathlib import Path
 
 from commonUtils.runtime.operations import MutationIncomplete
 from commonUtils.runtime.resources.selection import ResourceSelection
-from .storage import DocumentResource
+from services.documents.storage import DocumentResource
 
 # Notes Library documents that open in their structured editor after creation.
 STRUCTURED_SUFFIXES = {'.canvas', '.bettercanvas', '.base'}
@@ -92,7 +92,7 @@ class DestinationRequest:
             return destination, entry['revision']
 
     def publish(self, destination, revision, *, cancelled):
-        from .mobile_storage import document_copies
+        from services.documents.mobile_storage import document_copies
         try:
             data = self.data
             if self.notebook_setup is not None:

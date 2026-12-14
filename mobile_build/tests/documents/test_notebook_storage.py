@@ -209,7 +209,7 @@ class NotebookStorageTests(unittest.TestCase):
         self.assertEqual(len(self.app.notebook_panel.editor.notebook.page(0).strokes), 1)
 
     def test_rejected_first_checkpoint_reopens_latest_clean_source(self):
-        from services.documents.mobile_storage import notebook_binding
+        from features.notebooks.mobile.source_bindings import notebook_binding
         panel = self.create(private=False)
         document = panel.document
         key = document.key
@@ -364,7 +364,7 @@ class NotebookStorageTests(unittest.TestCase):
     def test_shared_ios_notebook_save_accepts_metadata_change_but_preserves_external_edits(self):
         import os
         from services.documents.collection_drive import _shared_local_roots
-        from services.documents.migrations.ios_storage import prepare_storage
+        from mobile.platform.ios.storage_migration import prepare_storage
         from services.documents.phone_storage_paths import _enabled
 
         with TemporaryDirectory() as public:
@@ -454,7 +454,7 @@ class NotebookStorageTests(unittest.TestCase):
         from mobile.hubs.recent_documents import RecentDocuments
         from mobile.documents.workspace import Session
         from services.documents.collection_drive import _shared_local_roots
-        from services.documents.migrations.ios_storage import prepare_storage
+        from mobile.platform.ios.storage_migration import prepare_storage
         from services.documents.phone_storage_paths import _enabled
 
         documents = Path(self.enterContext(TemporaryDirectory()))
@@ -776,7 +776,7 @@ class NotebookStorageTests(unittest.TestCase):
 
     def test_owned_ios_source_binding_rebases_without_relaxing_revision(self):
         import json
-        from services.documents.mobile_storage import notebook_binding
+        from features.notebooks.mobile.source_bindings import notebook_binding
         panel = self.create(private=False); self.stroke(panel)
         key, root = panel.key, panel.document.resource.provider.root
         binding = notebook_binding(panel.document.recovery, key)
@@ -795,7 +795,7 @@ class NotebookStorageTests(unittest.TestCase):
 
     def test_rebased_changed_source_retains_draft_and_requires_save_as(self):
         import json
-        from services.documents.mobile_storage import notebook_binding
+        from features.notebooks.mobile.source_bindings import notebook_binding
         panel = self.create(private=False); self.stroke(panel)
         key, root = panel.key, panel.document.resource.provider.root
         source = root / panel.document.resource.path

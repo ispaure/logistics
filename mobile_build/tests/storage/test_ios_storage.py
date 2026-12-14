@@ -22,7 +22,7 @@ from unittest.mock import Mock, patch
 
 from services.documents.collection_drive import collection_path, CollectionFiles, _shared_local_roots
 from features.rclone.transfers.mobile.jobs import MirrorJobs
-from services.documents.migrations.ios_storage import MIGRATION, prepare_storage, prepare_for_app
+from mobile.platform.ios.storage_migration import MIGRATION, prepare_storage, prepare_for_app
 from mobile.documents.private_text import DocumentStore
 from mobile.workspaces.folder_choices import hub_entries
 from mobile_build.tests.support.mirror import MirrorClient
@@ -116,7 +116,7 @@ class IOSStorageTests(unittest.TestCase):
         item = RecentDocuments(self.private).items[0]
         self.assertEqual(item['source']['path'], 'Files://Journal/Entry.md')
         self.assertEqual(item['opener']['root'], 'Files://Journal')
-        from services.documents.migrations.references import upgrade_local_references
+        from mobile.app.local_reference_upgrade import upgrade_local_references
         upgrade_local_references(self.private)
         favourite = catalog(app).entries()[0]
         self.assertEqual(favourite['source']['path'], 'Files://Journal/Entry.md')

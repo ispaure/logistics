@@ -75,7 +75,7 @@ class NotebookMutations:
     def apply(self, updated):
         from .documents import adopt_notebook_document, remember_notebook, repository
         from ..storage import NotebookDocument
-        from services.documents.mobile_storage import remember_notebook_resource
+        from features.notebooks.mobile.source_bindings import remember_notebook_resource
         for panel, previous, resource, token in updated:
             if not self.app.active_host or not self.app.workspace.accepts(token) or panel.document is not previous:
                 resource.close()

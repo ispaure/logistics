@@ -19,7 +19,7 @@ from unittest.mock import Mock, patch
 
 from commonUtils.runtime.resources.local import LocalFiles
 from commonUtils.runtime.operations import MutationIncomplete
-from services.documents.destinations import DestinationRequest
+from mobile.documents.pickers.destination_publication import DestinationRequest
 
 
 class DestinationRequestTests(unittest.TestCase):
