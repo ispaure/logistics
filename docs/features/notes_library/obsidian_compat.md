@@ -129,7 +129,7 @@ show a block error.
 | Area | Path under `obsidian_compat/` |
 | --- | --- |
 | Finding vaults, registering them and opening Obsidian | `vaults/detection.py`, `vaults/registry.py`, `vaults/launch.py`; Workspaces actions in `vaults/folder_actions.py` |
-| Dataview blocks | `dataview/query.py` (block plans and the `ViewFiles` read broker), `dataview/script.py` (the worker, its data arrays and `dv` object), `dataview/dql/` (`parser.py`, `evaluate.py`, `functions.py` for `dataview` queries), `dataview/pages.py` (page fields and metadata from the link catalog), `dataview/values.py` (links, dates, ordering and the worker value format), `dataview/desktop/views.py`, `dataview/mobile/views.py` |
+| Dataview blocks | `dataview/blocks.py` (block plans), `dataview/file_access.py` (the `ViewFiles` read broker), `dataview/js_runtime.py` (the worker, its data arrays and `dv` object, and the page bridge helpers), `dataview/dql/` (`parser.py`, `evaluate.py`, `functions.py` for `dataview` queries), `dataview/pages.py` (page fields and metadata from the link catalog), `dataview/values.py` (links, dates, ordering and the worker value format), `dataview/desktop/views.py`, `dataview/mobile/views.py` |
 | Bases tables | `bases/` (`config.py`, `expression.py`, `query.py`, `surface.py`, `assets/`), editors in `bases/desktop/editor.py` and `bases/mobile/editor.py` |
 | `.obsidian` settings | `vault_config.py` (`VAULT_FOLDER`, attachment folder, exclusions), `property_types.py` |
 

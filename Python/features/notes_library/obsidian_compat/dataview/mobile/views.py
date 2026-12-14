@@ -14,8 +14,8 @@ import json
 
 from commonUtils.runtime.operations import OperationCancelled
 
-from ..query import ViewFiles, runtime_script, javascript, completed_results
-from ..script import POLL, STOP
+from ..file_access import ViewFiles
+from ..js_runtime import POLL, STOP, runtime_script, javascript, completed_results
 
 
 def _view_document(marker):
@@ -49,7 +49,7 @@ async def execute_views(web, library, path, plan, *, valid, marker=None):
             if raw:
                 state = json.loads(raw)
                 if state['done']:
-                    return plan.render(completed_results(state, len(plan.scripts)))
+                    return plan.render(completed_results(state, len(plan.blocks)))
                 for message in state['requests']:
                     reply = await asyncio.to_thread(files.request, message, cancelled=lambda: not valid())
                     if not valid():

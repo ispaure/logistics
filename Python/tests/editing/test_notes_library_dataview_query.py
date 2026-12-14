@@ -12,7 +12,8 @@ from features.notes_library.core.library import NotesLibrary
 from features.notes_library.obsidian_compat.dataview.dql.evaluate import Evaluation, run_query
 from features.notes_library.obsidian_compat.dataview.dql.parser import (Column, FolderSource, Query, SourceNot,
                                                                          parse_expression, parse_query)
-from features.notes_library.obsidian_compat.dataview.query import ViewFiles, view_plan
+from features.notes_library.obsidian_compat.dataview.file_access import ViewFiles
+from features.notes_library.obsidian_compat.dataview.blocks import view_plan
 from features.notes_library.obsidian_compat.dataview.values import DQLError, Link
 
 TEST_STAGE = TestStage.REGRESSION
@@ -298,7 +299,7 @@ class DQLQueryTests(unittest.TestCase):
         source = ('```dataview\nLIST\n```\n\n```dataviewjs\ndv.paragraph(1);\n```\n\n'
                   '````markdown\n```dataview\nLIST\n```\n````\n')
         plan = view_plan(source)
-        self.assertEqual(plan.scripts, [dict(language='dataview', source='LIST\n'),
+        self.assertEqual(plan.blocks, [dict(language='dataview', source='LIST\n'),
                                         dict(language='dataviewjs', source='dv.paragraph(1);\n')])
         self.assertIn('```dataview\nLIST\n```\n````', plan.render(['A', 'B']))
 

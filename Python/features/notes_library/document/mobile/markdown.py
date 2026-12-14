@@ -11,7 +11,7 @@ from uuid import uuid4
 from commonUtils.runtime.operations import OperationCancelled
 from ...kanban.board import is_kanban
 from ...core.documents import MARKDOWN, document_kind
-from ...obsidian_compat.dataview.query import ViewPlan, view_plan
+from ...obsidian_compat.dataview.blocks import ViewPlan, view_plan
 from ...obsidian_compat.dataview.mobile.views import PageDataViews
 from .inline_video import PageVideos
 
@@ -146,7 +146,7 @@ class MarkdownOpening:
     def _prepare_markdown(self, path, base, data, *, cancelled, stage):
         stage('Preparing Markdown preview…')
         plan = view_plan(data.decode("utf-8-sig"))
-        active = bool(plan.scripts)
+        active = bool(plan.blocks)
         text = plan.render() if active else plan.source
         html, videos = self.note_preview(text, path, base, active=active, cancelled=cancelled)
         return _PreparedMarkdown(path, base, html, videos, plan)
@@ -163,7 +163,7 @@ class MarkdownOpening:
         self.article.clear()
         self.article.add(self.web)
         self.path = prepared.path
-        plan = prepared.plan if prepared.plan.scripts else None
+        plan = prepared.plan if prepared.plan.blocks else None
         views = PageDataViews(self.web, self.browser.library, plan)
         page = self._page = _ReaderPage(prepared.base, views, fragment)
         self._set_page_videos(page, prepared.videos)

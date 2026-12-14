@@ -14,8 +14,9 @@ import json
 from commonUtils.ui import pyside as qt
 from commonUtils.ui.markdown.viewer import MarkdownViewer
 from commonUtils.ui.tasks.operation_progress import OperationProgress
-from ..query import ViewFiles, view_plan, runtime_script, javascript, completed_results
-from ..script import POLL, worker_policy
+from ..file_access import ViewFiles
+from ..blocks import view_plan
+from ..js_runtime import POLL, worker_policy, runtime_script, javascript, completed_results
 
 
 class NotesMarkdownViewer(MarkdownViewer):
@@ -48,7 +49,7 @@ class NotesMarkdownViewer(MarkdownViewer):
             self.view_key = key
             try:
                 plan = view_plan(text)
-                if plan.scripts:
+                if plan.blocks:
                     if self.data_views is None:
                         self.data_views = DesktopViews(self)
                         self.data_views.progress.completed.connect(lambda *_: owner.close() if owner.closing or owner.locked else None)
@@ -79,7 +80,7 @@ class DesktopViews(qt.QObject):
         self.deadline.setSingleShot(True)
         self.deadline.setInterval(35000)
         self.deadline.timeout.connect(lambda: self.finish(
-            ['Data view error: execution exceeded 35 seconds.'] * len(self.plan.scripts)))
+            ['Data view error: execution exceeded 35 seconds.'] * len(self.plan.blocks)))
 
     def stop(self):
         self.generation += 1
@@ -124,7 +125,7 @@ class DesktopViews(qt.QObject):
             if generation != self.generation or self.page is None:
                 return
             if not ok:
-                self.finish(['Data view error: JavaScript runtime could not load.'] * len(self.plan.scripts))
+                self.finish(['Data view error: JavaScript runtime could not load.'] * len(self.plan.blocks))
                 return
             self.page.runJavaScript(runtime_script(self.plan))
             self.timer.start()
@@ -149,14 +150,14 @@ class DesktopViews(qt.QObject):
             try:
                 state = json.loads(raw)
                 if state['done']:
-                    self.finish(completed_results(state, len(self.plan.scripts)))
+                    self.finish(completed_results(state, len(self.plan.blocks)))
                 elif state['requests']:
                     messages, files = state['requests'], self.files
                     def read(report, cancelled):
                         return generation, [files.request(message, cancelled=cancelled) for message in messages]
                     self.progress.start(read, message='Reading data view files…')
             except (ValueError, TypeError, KeyError) as error:
-                self.finish(['Data view error: ' + str(error)] * len(self.plan.scripts))
+                self.finish(['Data view error: ' + str(error)] * len(self.plan.blocks))
         self.page.runJavaScript(POLL, received)
 
     def read_completed(self, result, error):
@@ -165,7 +166,7 @@ class DesktopViews(qt.QObject):
             for reply in result[1]:
                 self.page.runJavaScript('window.logisticsDataView?.reply(' + javascript(reply) + ')')
         elif error and self.page is not None and not self.progress.cancelled.is_set():
-            self.finish(['Data view error: ' + error] * len(self.plan.scripts))
+            self.finish(['Data view error: ' + error] * len(self.plan.blocks))
         if self.pending is not None:
             self.launch()
 

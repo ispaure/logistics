@@ -18,8 +18,9 @@ from commonUtils.ui import pyside as qt
 from commonUtils.runtime.resources.local import LocalFiles
 from commonUtils.ui.native.markdown_preview import markdown_preview
 from features.notes_library.core.library import NotesLibrary
-from features.notes_library.obsidian_compat.dataview.query import ViewFiles, view_plan, runtime_script, javascript
-from features.notes_library.obsidian_compat.dataview.script import POLL, worker_policy
+from features.notes_library.obsidian_compat.dataview.file_access import ViewFiles
+from features.notes_library.obsidian_compat.dataview.blocks import view_plan
+from features.notes_library.obsidian_compat.dataview.js_runtime import POLL, worker_policy, runtime_script, javascript
 from features.notes_library.browser.desktop.window import NotesLibraryWindow
 
 TEST_STAGE = TestStage.REGRESSION
@@ -195,7 +196,7 @@ class DataViewTests(QtTestCase):
             self.assertEqual(value['current']['file'], dict(path='Sub/Sub.md', folder='Sub', name='Sub'))
             self.assertEqual([page['file']['path'] for page in value['pages']],
                              ['Home.md', 'Sub/Extra.markdown', 'Sub/Sub.md'])
-            with patch('features.notes_library.obsidian_compat.dataview.query.MAX_TOTAL', 1):
+            with patch('features.notes_library.obsidian_compat.dataview.file_access.MAX_TOTAL', 1):
                 self.assertIn('8 MiB', files.request(dict(id=2, kind='index'))['error'])
             with patch.object(files.library.provider, 'list_names', return_value=[{}] * 10001):
                 self.assertIn('10,000', files.request(dict(id=3, kind='index'))['error'])
@@ -368,7 +369,7 @@ class DataViewTests(QtTestCase):
                   '````markdown\n```dataviewjs\nexample();\n```\n````\n'
                   '\n```dataviewjs\nincomplete();\n')
         plan = view_plan(source)
-        self.assertEqual(len(plan.scripts), 1)
+        self.assertEqual(len(plan.blocks), 1)
         rendered = plan.render(['Result'])
         self.assertIn('Result', rendered)
         self.assertNotIn('dv.paragraph', rendered)
@@ -381,13 +382,13 @@ class DataViewTests(QtTestCase):
         before = 'Text with a Unicode separator\u2028inside one Markdown line.\r\n\r\n'
         source = prefix + before + '```dataviewjs\r\ndv.paragraph("body");\r\n```\r\n\r\nAfter\u2029text.\r\n'
         plan = view_plan(source)
-        self.assertEqual(len(plan.scripts), 1)
+        self.assertEqual(len(plan.blocks), 1)
         rendered = plan.render(['Generated body'])
         self.assertTrue(rendered.startswith(prefix + before))
         self.assertIn('Generated body', rendered)
         self.assertNotIn('dv.paragraph', rendered)
         self.assertTrue(rendered.endswith('After\u2029text.\r\n'))
-        self.assertFalse(view_plan('---\n```dataviewjs\nmetadata();\n```\n').scripts)
+        self.assertFalse(view_plan('---\n```dataviewjs\nmetadata();\n```\n').blocks)
 
     def test_total_read_budget_refuses_additional_io_before_opening_files(self):
         from unittest.mock import patch
@@ -397,7 +398,7 @@ class DataViewTests(QtTestCase):
             provider = LocalFiles(root)
             files = ViewFiles(NotesLibrary(provider), 'Home.md')
             request = dict(id=1, kind='load', path='data.json')
-            with patch('features.notes_library.obsidian_compat.dataview.query.MAX_TOTAL', 8), patch.object(provider, 'open', wraps=provider.open) as opened:
+            with patch('features.notes_library.obsidian_compat.dataview.file_access.MAX_TOTAL', 8), patch.object(provider, 'open', wraps=provider.open) as opened:
                 self.assertEqual(files.request(request)['value'], '[123]')
                 calls = opened.call_count
                 for _ in range(3):

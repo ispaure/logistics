@@ -14,8 +14,9 @@ from commonUtils.tests.qt_test_case import QtTestCase
 from commonUtils.ui import pyside as qt
 from features.notes_library.core.library import NotesLibrary
 from features.notes_library.obsidian_compat.dataview.mobile.views import execute_views
-from features.notes_library.obsidian_compat.dataview.query import ViewFiles, view_plan
-from features.notes_library.obsidian_compat.dataview.script import worker_policy
+from features.notes_library.obsidian_compat.dataview.file_access import ViewFiles
+from features.notes_library.obsidian_compat.dataview.blocks import view_plan
+from features.notes_library.obsidian_compat.dataview.js_runtime import worker_policy
 
 TEST_STAGE = TestStage.REGRESSION
 

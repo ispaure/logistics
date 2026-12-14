@@ -17,7 +17,8 @@ from zipfile import ZipFile
 
 from commonUtils.runtime.resources.local import LocalFiles
 from commonUtils.testing.stages import TestStage
-from features.notes_library.obsidian_compat.dataview.query import ViewFiles, view_plan
+from features.notes_library.obsidian_compat.dataview.file_access import ViewFiles
+from features.notes_library.obsidian_compat.dataview.blocks import view_plan
 from features.notes_library.core.library import NotesLibrary
 from features.notes_library.core.discovery import marked_library_root
 from mobile_build.validation.dataview_review import write_archive
@@ -39,7 +40,7 @@ class DataViewReviewTests(unittest.TestCase):
             library = NotesLibrary(provider, root)
             self.addCleanup(library.close)
             source = (folder / 'Local' / root / 'Home.md').read_text()
-            self.assertEqual(len(view_plan(source).scripts), 1)
+            self.assertEqual(len(view_plan(source).blocks), 1)
             files = ViewFiles(library, root + '/Home.md')
             view = files.request(dict(id=1, kind='view', path='views/inventory'))
             self.assertIn('dv.table', view['value']['code'])

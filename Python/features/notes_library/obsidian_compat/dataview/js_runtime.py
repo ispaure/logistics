@@ -14,6 +14,10 @@ __maintainer__ = "Marc-André Voyer"
 __email__ = "marcandre.voyer@gmail.com"
 __status__ = "Production"
 
+import json
+
+from .blocks import MAX_OUTPUT
+
 SCRIPT = r'''
 (() => {
     window.logisticsDataView?.stop();
@@ -673,3 +677,20 @@ STOP = 'window.logisticsDataView?.stop(); delete window.logisticsDataView;'
 def worker_policy(html):
     """Permit only the disposable worker; network and authored HTML stay inert."""
     return html.replace("default-src 'none';", "default-src 'none'; worker-src blob:; script-src 'unsafe-eval';", 1)
+
+
+def javascript(value):
+    return json.dumps(value, ensure_ascii=True).replace('<', '\\u003c')
+
+
+def runtime_script(plan):
+    return SCRIPT.replace('DATAVIEW_SCRIPTS', javascript(plan.blocks))
+
+
+def completed_results(state, count):
+    results = state.get('results')
+    if not isinstance(results, list) or len(results) != count or not all(isinstance(row, str) for row in results):
+        raise ValueError('Invalid data view results.')
+    if sum(len(row.encode('utf-8')) for row in results) > MAX_OUTPUT:
+        raise ValueError('Data view output exceeds 1 MiB.')
+    return results
