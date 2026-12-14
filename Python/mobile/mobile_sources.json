@@ -52,6 +52,7 @@
     "app/composition/notebooks.py",
     "app/composition/notes.py",
     "app/composition/presentation.py",
+    "app/composition/service_hooks.py",
     "ui/control_icons.py",
     "documents/layout/creation.py",
     "platform/ios/cycle_collection.py",

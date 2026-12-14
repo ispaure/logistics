@@ -71,8 +71,8 @@ def remember_video(app, content):
     if history is None:
         return
     from pathlib import Path
-    from mobile.documents.sources import file_source
-    from mobile.documents.workspace import Session
+    from services.mobile_host import host_object
+    file_source, Session = host_object('file_source'), host_object('workspace_session')
     copies, key = document_source(content.provider, content.path)
     source = file_source(app, copies, key, session_only=True)
     if source is None:
@@ -89,9 +89,9 @@ def remember_video(app, content):
 
 
 def refresh_video_completion(app):
-    from mobile.documents.completion import refresh_browsers, refresh_cards
-    refresh_browsers(app)
-    refresh_cards(app, 'video')
+    from services.mobile_host import host_object
+    host_object('refresh_browsers')(app)
+    host_object('refresh_cards')(app, 'video')
 
 
 def restore_notebook_resource(recovery, key):
@@ -117,9 +117,9 @@ class TextDocumentCopies(ProviderDocuments):
                 and not getattr(provider, 'remote_storage', False)
                 and PurePosixPath(key).suffix.lower() in {'.cbz', '.zip', '.epub'}):
             from features.comics.mobile.password_archive import LocalPasswordContent
-            from mobile.files.browser_preview import local_image_bridge
+            from services.mobile_host import host_object
             return LocalPasswordContent(provider, key, password=password, cancelled=cancelled,
-                                        archive_client=local_image_bridge)
+                                        archive_client=host_object('local_image_bridge'))
         return super().archive_content(provider, key, password=password, cancelled=cancelled)
 
 

@@ -80,15 +80,16 @@ def feature_edges(root):
     return host, feature
 
 
-def toolkit_edges(root):
-    """The shared UI toolkit sits below shells and features, above services.
+def layer_edges(root):
+    """Services sit below the shared UI toolkit, which sits below shells and features.
 
-    Return its references to a shell module or a feature (feature infrastructure
-    is allowed), and every services module that refers back to the toolkit.
+    Return the toolkit's references to a shell module or a feature (feature
+    infrastructure is allowed), and every services reference back up to the
+    toolkit.
     """
     source_root = root / 'Python'
-    upward, services = set(), set()
-    for area, found in (('ui_toolkit', upward), ('services', services)):
+    toolkit, services_toolkit = set(), set()
+    for area in ('ui_toolkit', 'services'):
         for path in sorted((source_root / area).rglob('*.py')):
             if '__pycache__' in path.parts or path.is_symlink():
                 continue
@@ -97,12 +98,12 @@ def toolkit_edges(root):
                 parts = module.split('.')
                 if area == 'services':
                     if parts[0] == 'ui_toolkit':
-                        found.add((source, '.'.join(parts[:3])))
+                        services_toolkit.add((source, '.'.join(parts[:3])))
                 elif parts[0] in {'desktop', 'mobile'} and len(parts) > 1:
-                    found.add((source, '.'.join(parts[:2])))
+                    toolkit.add((source, '.'.join(parts[:2])))
                 elif parts[0] == 'features' and len(parts) > 1 and parts[1] not in INFRASTRUCTURE:
-                    found.add((source, 'features.' + parts[1]))
-    return upward, services
+                    toolkit.add((source, 'features.' + parts[1]))
+    return toolkit, services_toolkit
 
 
 def portable_sources(root, policy):
@@ -191,7 +192,7 @@ def presentation_dependency(module):
 def check(root=ROOT):
     policy = json.loads((root / 'Scripts/architecture.json').read_text())
     host, feature = feature_edges(root)
-    toolkit, services_toolkit = toolkit_edges(root)
+    toolkit, services_toolkit = layer_edges(root)
     errors = []
     for label, actual, allowed in [('feature-to-host', host, policy['host_adapters']),
                                     ('cross-feature', feature, policy['feature_dependencies']),

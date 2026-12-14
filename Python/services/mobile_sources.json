@@ -76,6 +76,7 @@
     "location_cache/sealing.py",
     "mobile_busy.py",
     "mobile_features.py",
+    "mobile_host.py",
     "mobile_presentation.py",
     "mobile_sizes.py",
     "mobile_prompts.py",

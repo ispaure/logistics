@@ -34,7 +34,8 @@ def legacy_inbox_path(private_root):
 
 def _migrate_inbox(private_root, source, destination, *, ios):
     """Copy a legacy tree once; journal publication and retain the source backup."""
-    from mobile.system.incoming_files import _read_json, valid_name
+    from services.mobile_host import host_object
+    _read_json, valid_name = host_object('incoming_read_json'), host_object('incoming_valid_name')
     from commonUtils.persistence.publication import mutation_lock
     from services.documents.collection_drive import _inventory, _stage_collection_tree, _Progress
     with mutation_lock:

@@ -10,6 +10,15 @@ without Qt, Toga or the mobile application.
 | Source discovery, exclusions, destructive checks | `folders/`; the desktop shell owns process-shared indexing (`desktop/folder_indexing.py`) and its source pages (`desktop/pages/folder_{sources,workspaces}.py`) |
 | Appearance, provisioning or Help | `appearance_palette.py`, `software.py`, `updates.py`; desktop Help guides are `desktop/help_guides.py` |
 
+Services do not import the mobile shell. When a service needs a mobile-only
+object, such as `file_source`, the completion refresh calls or the WebView
+background painter, it asks `services.mobile_host.host_object(name)`. The
+shell provides those objects in `mobile/app/composition/service_hooks.py`,
+installed by `mobile/__init__.py`, so they exist whenever the mobile package
+is loaded. Two older direct imports remain: `location_cache/sealing.py`
+(saved connections) and `documents/history_controls.py` (workspace limits and
+imported book libraries).
+
 `MobilePresentation` injects icons, font binding, previews, favourites and fold
 geometry through portable callable protocols. `workflow_host` supplies explicit
 host/state aliases. `mobile.app.composition.assembly.composed_workflow` creates one

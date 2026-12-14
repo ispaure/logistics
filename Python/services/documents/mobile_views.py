@@ -218,8 +218,8 @@ def document_webview(resource=None, *, inline_video=False, **options):
     """
     import toga
     from toga.platform import get_factory
-    from mobile.ui.keyboard import install_editor_accessory_policy
-    install_editor_accessory_policy()
+    from services.mobile_host import host_object
+    host_object('install_editor_accessory_policy')()
     private = resource is not None and not resource.policy.persistent
     backend = get_factory().WebView.__module__ if inline_video else ''
     view_type = toga.WebView
@@ -264,8 +264,7 @@ def document_webview(resource=None, *, inline_video=False, **options):
         view_type = InlineVideoView
     options['on_webview_load'] = _keyboard_on_load(options.get('on_webview_load'))
     view = view_type(**options)
-    from mobile.ui.appearance.surfaces import paint_webview_background
-    paint_webview_background(view)
+    host_object('paint_webview_background')(view)
     if inline_video and backend.startswith('toga_android.'):
         view._impl.settings.setMediaPlaybackRequiresUserGesture(False)
     _install_tap_focus(view)
@@ -287,8 +286,8 @@ async def show_reader_source(app, provider, path):
     """Admit a reader's source and reveal it through the host's file browser."""
     from services.documents.mobile_reading import reading_capabilities
     from services.documents.mobile_storage import document_source
-    from mobile.documents.sources import show_folder_location
+    from services.mobile_host import host_object
     copies, key = document_source(provider, path)
     location = (dict(remote=copies.remote, key=key) if reading_capabilities(copies).remote
                 else dict(provider=provider, key=path))
-    return await show_folder_location(app, location)
+    return await host_object('show_folder_location')(app, location)

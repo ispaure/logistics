@@ -8,3 +8,9 @@ __license__ = "MIT License"
 __maintainer__ = "Marc-André Voyer"
 __email__ = "marcandre.voyer@gmail.com"
 __status__ = "Production"
+
+# Services reach mobile-only objects through services.mobile_host, never by
+# importing this package; provide them whenever the package loads.
+from .app.composition.service_hooks import install_service_hooks  # noqa: E402
+
+install_service_hooks()

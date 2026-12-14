@@ -365,6 +365,7 @@
     "services.folders.safety",
     "services.identifiers",
     "services.mobile_presentation",
+    "services.mobile_host",
     "services.workflow_host",
     "services.audio_output",
     "services.documents.page_visits"
