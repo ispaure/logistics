@@ -40,7 +40,10 @@ for overrides and selection rules.
 
 ## Find the tests for your change
 
-Use a feature's Development guide for its source and focused checks. To
+Use a feature's Development guide for its source and focused checks. A
+feature's tests sit beside its code in `Python/features/<id>/tests/desktop/`
+and `tests/mobile/`; other tests are grouped by owner in the
+[central test folders](runner-reference.md#test-folders). To
 find a guide by owner or preview the suites for a cross-platform change,
 run these commands.
 

@@ -86,7 +86,7 @@ Before enabling native mutations, qualify fresh IDs and asset publication for up
 ## Evidence and exact device work needed
 
 Run `test_remarkable_transfer.py`, `test_remarkable_mutations.py` and
-`test_remarkable_transaction.py` under `Python/tests/notebooks/` for the
+`test_remarkable_transaction.py` under `Python/features/notebooks/tests/desktop/` for the
 host contracts. Include legacy and version-2 packages with mixed ink,
 images and PDF assets in native USB round trips. Verify the re-export after
 a pen edit. An HTTP success alone cannot establish that imported members

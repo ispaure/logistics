@@ -23,7 +23,7 @@ feature lives in a topic folder named for what it is:
 | `config/` | Packaged defaults and configuration logic (below) |
 | `desktop/` | Qt glue that no topic owns: the page or window shell, host registration and settings screens |
 | `mobile/` | Toga glue that no topic owns, shipped through `mobile_sources.json` |
-| `tests/` | The feature's own tests |
+| `tests/` | The feature's own tests: `tests/desktop/` (run by the desktop suite) and `tests/mobile/` (run by the mobile host suite), [described below](#feature-tests) |
 | `user_docs/` | The in-app help link, where present |
 | `assets/` | Packaged web assets, only when the whole feature shares them |
 | `<topic>/` | Everything else: portable logic at the topic root, its Qt UI in `<topic>/desktop/`, its Toga UI in `<topic>/mobile/`, and the data files (CSV, `keymaps.ini`, HTML/JS) the topic uses |
@@ -53,6 +53,26 @@ folder inside it.
 `python3 dev.py architecture` treats any `desktop` or `ui` folder of a feature
 or of services as presentation, so a reviewed portable module cannot import
 it. Blender's `addons/ui/` is Blender add-on code, not Logistics desktop code.
+
+## Feature tests
+
+A feature's tests sit beside its code. `tests/desktop/` runs with the desktop
+suite in the root `.venv`; `tests/mobile/` runs with the mobile host suite in
+`mobile_build/.venv`. A large feature mirrors its topic folders inside each
+(`rclone/tests/desktop/localcrypt/`, `notes_library/tests/mobile/canvas/`), and
+data files such as fixtures, JavaScript drivers and probes stay next to the
+test that reads them. Notebooks keeps its device probes and corpus tools in
+`tests/desktop/validation/`.
+
+`tests/` and `tests/desktop/` are packages (`features.<id>.tests.desktop`);
+`tests/mobile/` folders have no `__init__.py`, like the rest of the mobile host
+suite. Tests may import their own feature, other features and the hosts. The
+[architecture boundaries](../testing/runner-reference.md#test-folders) apply
+to product code only, and `mobile_sources.json` may never list a test folder,
+so tests never ship in the app.
+
+Tests that do not belong to one feature stay in the central suites, grouped by
+owner. See [test folders](../testing/runner-reference.md#test-folders).
 
 ## Unified feature declarations
 

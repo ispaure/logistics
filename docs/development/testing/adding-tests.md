@@ -47,7 +47,8 @@ milestones and preserve cancellation, dismissal and retirement assertions.
 
 | Change | Owner and check |
 | --- | --- |
-| Test in an existing root | Declare its stage and run it. Add a side-effect-free `__init__.py` for new recursive unittest packages. |
+| New test file | Put a feature's test in `Python/features/<id>/tests/desktop/` or `tests/mobile/`, in the topic folder when the feature has one. Put other tests in the owning [central folder](runner-reference.md#test-folders). |
+| Test in an existing root | Declare its stage and run it. Add a side-effect-free `__init__.py` for new desktop test folders; mobile folders have none. |
 | Classified root or pattern | `test-structure.json` and runner discovery. Run structure plus execution. |
 | Owner selection | `logistics_build/dev/ownership.json`. Preview with `dev.py test-owner OWNER --dry-run`. |
 | Suite or prerequisite | `build-tests.json` and owning workflow plan. Inspect phase commands and gates. |

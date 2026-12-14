@@ -439,7 +439,7 @@ python3 dev.py test desktop 'test_video*.py'
 python3 dev.py test mobile test_video_player.py
 ```
 
-The desktop fixtures under `Python/tests/readers/fixtures/video/` cover
+The desktop fixtures under `Python/features/video/tests/desktop/fixtures/video/` cover
 MP4/MKV × AVC/HEVC × AAC/Opus with decoded picture/audio, pause, seek and
 captions. Custom encoder tests use FFmpeg. The mobile host covers credentials,
 mount/retirement, settings and native-source staging. Compile native adapters

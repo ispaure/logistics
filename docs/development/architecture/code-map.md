@@ -61,9 +61,11 @@ workflow is wired, use the
 
 For a desktop registry change, run
 `python3 dev.py test desktop test_feature_registry.py` from root and expect
-dependency, contribution and activation checks to pass. Desktop tests live in
-`Python/tests/`, mobile host tests in `mobile_build/tests/`, and native fixtures
-in `mobile_build/native_tests/`.
+dependency, contribution and activation checks to pass. A feature's tests live
+in `Python/features/<id>/tests/desktop/` and `tests/mobile/`. Other desktop
+tests live in `Python/tests/`, other mobile host tests in `mobile_build/tests/`,
+and native fixtures in `mobile_build/native_tests/`. See
+[test folders](../testing/runner-reference.md#test-folders).
 
 Use canonical imports rooted at `desktop`, `features`, `services`, `mobile` and
 `commonUtils` with `Python/` on the import path. Keep native source paths and

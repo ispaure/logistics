@@ -20,7 +20,8 @@ Declare project inputs and gates through the manager API. Use its `native_comman
 | Guest workload and recovery | `vm_backend.py`, `windows_backend.py`, `guest_results.py` |
 | Reusable transport/signing | SDK `guest_tools`, `app_store_connect`, `firebase` |
 | Native validation and reports | `mobile_build/validation/`, `native_tests/` |
-| Host regressions | `mobile_build/tests/` grouped by responsibility |
+| Host regressions | Each feature's `tests/mobile/`, plus `mobile_build/tests/` grouped by owner ([test folders](../testing/runner-reference.md#test-folders)) |
+| Contributor checks behind `dev.py` | `logistics_build/dev/` |
 
 For plan review and delivery, use the [operator workflows](operator/workflows.md).
 Reconcile ambiguous attempt receipts before another provider write.

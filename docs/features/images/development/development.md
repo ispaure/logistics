@@ -29,7 +29,7 @@ Keep verified exclusive dot-stage output only below 75% of source size or on ove
 
 ## Compression regression coverage
 
-Run `python3 dev.py test-owner images`. Under `Python/tests/images/`, use `test_image_folder_tool.py` for scan/cancel, `test_image_staging.py` for publication and `test_image_audit_fixes.py` and `test_image_alpha.py` for revisions, multiframe and transparency.
+Run `python3 dev.py test-owner images`. Under `Python/features/images/tests/desktop/`, use `test_image_folder_tool.py` for scan/cancel, `test_image_staging.py` for publication and `test_image_audit_fixes.py` and `test_image_alpha.py` for revisions, multiframe and transparency.
 
 ## Viewer and camera
 

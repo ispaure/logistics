@@ -84,10 +84,10 @@ From the repository root with the [development environments](../testing/testing.
 ```sh
 python3 dev.py test desktop 'test_mobile_*.py'
 python3 dev.py test mobile
-PYTHONPATH=Python:Python/tests .venv/bin/python -m mobile_runtime_smoke --target host
+PYTHONPATH=Python:Python/tests:Python/tests/mobile_runtime .venv/bin/python -m mobile_runtime_smoke --target host
 ```
 
-On Windows use `py` and set `$env:PYTHONPATH = "Python;Python/tests"` for the smoke command using `.venv/Scripts/python.exe`. The Toga dummy backend verifies host behavior. Use [platform checks](../testing/platform-checks.md) for native UI and embedded runtime evidence.
+On Windows use `py` and set `$env:PYTHONPATH = "Python;Python/tests;Python/tests/mobile_runtime"` for the smoke command using `.venv/Scripts/python.exe`. The Toga dummy backend verifies host behavior. Use [platform checks](../testing/platform-checks.md) for native UI and embedded runtime evidence.
 
 ## Hosted builds and runtime checks
 

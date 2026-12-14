@@ -224,5 +224,5 @@ out too (desktop `_hidden_credential_sources`, mobile
 `credential_hidden_remotes` with `folder_hub.without_hidden_credentials`).
 Mobile applies the setting on every backend, not only iOS and Android.
 A new list of locations passes its names here to follow **Show Legacy**.
-Check with `tests/files/test_legacy_visibility.py` and
-`tests/editing/test_editor_resource_picker.py`.
+Check with `Python/tests/ui_toolkit/test_legacy_visibility.py` and
+`Python/tests/ui_toolkit/test_editor_resource_picker.py`.

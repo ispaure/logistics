@@ -6,8 +6,12 @@ Commands run from the checkout root; substitute `py` for `python3` on Windows.
 
 ## Selection and environments
 
-`dev.py test desktop` discovers `Python/tests/`; `dev.py test mobile` discovers
-`mobile_build/tests/`. Both recurse through their test roots. Omit the filename
+`dev.py test desktop` discovers `Python/tests/` and every feature's
+`tests/desktop/`; `dev.py test mobile` discovers `mobile_build/tests/` and every
+feature's `tests/mobile/`. `test-structure.json` declares which central root
+also runs which platform's feature tests (`"feature_tests"`), so direct runners,
+CI and Build Manager select the same files. Linked features from other
+repositories are skipped. Both recurse through their folders. Omit the filename
 for the full selection, quote filename globs, or use repeatable
 `--exact-file` repository-relative POSIX paths. A pattern and exact files cannot
 be combined. Unknown paths, duplicate paths and empty selections fail.
@@ -122,8 +126,15 @@ successful coverage.
 
 Standalone Python regression runs save per-environment JSON in `tmp/evidence/test-timings/`.
 The desktop platform runner puts these reports alongside the other evidence for its run.
-Direct runners accept `--report PATH`. File times include imports and fixture/process
-overhead. Case times include case setup and cleanup. Reports checkpoint completed
+Direct runners accept `--report PATH`; otherwise reports go to
+`tmp/evidence/test-timings/`. File times include imports and fixture/process
+overhead. Case times include case setup and cleanup. Every test, file and
+not-run row carries an `owner` taken from where the file lives: the feature ID
+for a feature's tests, or the root's owner and first folder for central tests
+(`logistics/tooling`, `mobile-host/documents`). A run ends with time by owner:
+file count, whole-file seconds and the slowest file. Build Manager's progress
+tree groups files by folder, so a feature's files appear together under their
+repository path. Reports checkpoint completed
 work and reject missing or mismatched case evidence. `complete` describes runner
 completion. Go bridge stage results appear on the console.
 
@@ -133,20 +144,50 @@ Run shared legs separately when supplying history. Compare before/after IDs,
 outcomes and file durations under matched conditions. Keep data-loss, encryption
 and recovery coverage when reducing fixture cost. See [fixture selection](adding-tests.md).
 
-## Desktop test folders
+## Test folders
 
-`Python/tests/` discovers recursively. Group imports as `tests.<owner>`.
+A feature's tests live in `Python/features/<id>/tests/desktop/` and
+`tests/mobile/` ([feature tests](../architecture/features.md#feature-tests)).
+The central roots hold tests that no single feature owns, grouped by owner:
 
-| Behavior | Folders |
+| Desktop suite, `Python/tests/` | Holds |
 | --- | --- |
-| Host, documents and workspace | `application/`, `files/`, `readers/`, `editing/`, `notebooks/` |
-| Storage, credentials and transfers (documents, LocalCrypt, rclone) | `storage/` |
-| Tools and external apps | `integrations/`, `version_control/`, `blender/`, `calibre/`, `ide/` |
-| Conversion, archives and chat | `comics/`, `images/`, `archives/`, `chat/` |
-| Build and policy | `tooling/` |
+| `desktop_shell/` (`browser/`) | Main window, rail, tabs, document hosting and the folder browser |
+| `documents/` | Document storage, protection, progress and reader state shared by features |
+| `feature_registry/` | Registry, feature discovery and activation |
+| `services/` | Host services: folder catalog and policy, directory index, location cache, sealing, licenses and updates |
+| `ui_toolkit/` | Shared Qt controls, editor chrome, dialogs and drops |
+| `mobile_host/` | Mobile host behavior checked in the desktop environment: workspace policy, browser columns and the Markdown WebView DOM checks |
+| `mobile_runtime/` | The flat portable `test_mobile_*.py` contracts and fixtures that the embedded runtime smoke also runs |
+| `support/` | Shared fixtures such as `local_crypt_fixture.py` |
+| `tooling/` | Build, runner, documentation and policy checks |
+| `platform/` | Platform check scripts |
 
-Some `test_mobile_*.py` contracts run here. Check [staging](../../../mobile_build/tools.py?checkout)
-and [runtime smoke](../../../Python/tests/mobile_runtime_smoke.py?checkout) before moving flat portable test modules or fixtures.
+| Mobile suite, `mobile_build/tests/` | Holds |
+| --- | --- |
+| `mobile_host/` (`browser/`, `documents/`, `editing/`, `native/`, `reading/`, `workspace/`) | The Toga host application |
+| `documents/` | Document behavior shared by several mobile features |
+| `mobile_storage/` | App storage, reset and private sessions |
+| `tooling/` (`native/`) | Packaging, deployment and native acceptance tooling |
+| `support/` | Shared Toga fixtures (`mobile_app()`) |
+
+The runners (`run_regressions.py`, `parallel_regressions.py`,
+`regression_timing.py`, `suite_roots.py`), `mobile_runtime_smoke.py`,
+`native_ui_smoke.py` and the comparison scripts stay at the root of
+`Python/tests/`. Desktop test packages import as `tests.<owner>` or
+`features.<id>.tests.desktop`; mobile folders have no `__init__.py` and import
+shared fixtures from `mobile_build.tests.support`.
+
+`python3 dev.py architecture` skips the folders listed in `test_paths` of
+`logistics_build/dev/architecture.json` (`features/*/tests`), so a test may
+import its own feature, other features and the hosts. Product code keeps its
+boundaries. Mobile source manifests reject test folders, so no test ships in
+the app.
+
+Check [staging](../../../mobile_build/tools.py?checkout) and
+[runtime smoke](../../../Python/tests/mobile_runtime_smoke.py?checkout) before moving
+the flat portable modules in `mobile_runtime/`: the testbed payload stores them
+flat by name.
 See the [shared test folder map](../../../Python/commonUtils/docs/development/reference/tests/tests.md?checkout)
 for commonUtils.
 

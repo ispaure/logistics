@@ -225,9 +225,9 @@ and drop any fill or border the page gave those rows.
 
 ## Checks
 
-- `tests/editing/test_editor_chrome.py` reads each assembled page and fails if a
+- `Python/features/text_editor/tests/desktop/test_editor_chrome.py` reads each assembled page and fails if a
   docked row gets a fill, trim line or shadow.
-- `tests/editing/test_editor_controls.py` covers `place()` and `commands_from`.
+- `Python/tests/ui_toolkit/test_editor_controls.py` covers `place()` and `commands_from`.
 - `mobile_build/tests/mobile_host/native/test_document_chrome.py` covers the native adapter
   with stand-in buttons and menus.
 - `mobile_build/tests/mobile_host/native/test_document_area.py` covers which routes reach the

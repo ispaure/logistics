@@ -89,7 +89,7 @@ project registrations, files and a loopback HTTP peer. The suite also injects
 a publication failure to exercise checkpoint recovery. See the
 [CLI guide](../user/cli.md) for the grant format and JSON results.
 
-Use `python3 dev.py test desktop --exact-file` with paths under `Python/tests/chat/`. Select `test_lm_session.py` or `test_lm_generation.py` for publication, `test_lm_streaming.py` for decoding, or `test_lm_edits.py`, `test_lm_changes.py` and `test_lm_undo.py` for writes. `test_lm_ui.py` includes loopback HTTP. See [LM Chat integration](lm.md) for mobile and record checks.
+Use `python3 dev.py test desktop --exact-file` with paths under `Python/features/lm/tests/desktop/`. Select `test_lm_session.py` or `test_lm_generation.py` for publication, `test_lm_streaming.py` for decoding, or `test_lm_edits.py`, `test_lm_changes.py` and `test_lm_undo.py` for writes. `test_lm_ui.py` includes loopback HTTP. See [LM Chat integration](lm.md) for mobile and record checks.
 
 ## Configuration
 
