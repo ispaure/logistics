@@ -51,7 +51,7 @@ class Probe(LogisticsMobile):
                     assert sample['status_hidden'], sample
             from zipfile import ZipFile
             from commonUtils.runtime.resources.documents import LocalDocuments
-            from mobile.book_reader_controls import ReaderUI
+            from mobile.reading.library_reader_controls import ReaderUI
             epub = out / 'synthetic.epub'
             with ZipFile(epub, 'w') as z:
                 z.writestr('mimetype', 'application/epub+zip')

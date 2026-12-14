@@ -9,11 +9,11 @@ __maintainer__ = "Marc-André Voyer"
 __email__ = "marcandre.voyer@gmail.com"
 __status__ = "Production"
 
-from .composition.assembly import composed_workflow
+from ..composition.assembly import composed_workflow
 from features.books.mobile.reader_controller import EpubController
 from features.comics.mobile.reader_controller import ComicController
 
-from .book_reader_controls import ReaderUI
+from .library_reader_controls import ReaderUI
 from .reader_host import ReaderHost
 
 
@@ -22,18 +22,18 @@ from .reader_host import ReaderHost
 class ReaderController(ReaderHost, ReaderUI):
     def __init__(self, manager, session=None):
         self.manager, self.app, self.session = manager, manager.app, session
-        from .composition.presentation import reading_presentation
+        from ..composition.presentation import reading_presentation
         self.format_services = reading_presentation(self)
-        from .composition.presentation import library_host
+        from ..composition.presentation import library_host
         self.library_host = library_host(self.app)
         self.presentation_destination = self.app.native_host.state.destination
 
     def comic_file_entries(self):
-        from .documents.sources import comic_file_entries
+        from ..documents.sources import comic_file_entries
         return comic_file_entries(self.app, self.session, self)
 
     async def open_comic_neighbor(self, path):
-        from .documents.sources import open_local_document
+        from ..documents.sources import open_local_document
         immersive = self.reader_immersive
         opened = await open_local_document(self.app, path, destination=self.presentation_destination)
         if opened:
@@ -311,7 +311,7 @@ class ReaderWorkspace:
 
     async def open_book(self, key, *, password=None, destination=None):
         import asyncio
-        from .documents.sources import opening_status
+        from ..documents.sources import opening_status
         if not self.document_available(('library', key)):
             return False
         manager = self.reader_manager()

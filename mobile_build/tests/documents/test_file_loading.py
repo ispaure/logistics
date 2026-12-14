@@ -213,7 +213,7 @@ class FileLoadingTests(TestCase):
 
     def test_book_keeps_loading_panel_until_first_page_is_ready(self):
         from commonUtils.runtime.resources.documents import LocalDocuments
-        from mobile.reader_sessions import ReaderController
+        from mobile.reading.reader_sessions import ReaderController
         from mobile_build.native_tests.tests.logisticsmobile.fixtures import make_books
 
         async def exercise():

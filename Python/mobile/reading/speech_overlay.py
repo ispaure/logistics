@@ -95,7 +95,7 @@ class SpeechOverlay:
         native.accessibilityLabel = self.label or ('Chapters' if self.leading else 'Read aloud controls')
         if self.dim:
             self.backdrop = ObjCClass('UIView').alloc().initWithFrame(window.bounds)
-            from .privacy.screen_privacy import native_value
+            from ..privacy.screen_privacy import native_value
             self.backdrop.backgroundColor = native_value(ObjCClass('UIColor'), 'blackColor').colorWithAlphaComponent(.35)
             self.backdrop.autoresizingMask = 2 | 16
             window.addSubview(self.backdrop)
@@ -125,7 +125,7 @@ class SpeechOverlay:
                     right = min(right, float(frame.origin.x + frame.size.width - safe.right))
                     top = max(top, float(frame.origin.y + safe.top))
                     bottom = min(bottom, float(frame.origin.y + frame.size.height - safe.bottom))
-                from .ios_reader_chrome import occlusion_geometry
+                from ..ios_reader_chrome import occlusion_geometry
                 # UIKit observes this read during layout, including live-activity
                 # growth that leaves the window's rectangular safe area unchanged.
                 for x, y, width, height in occlusion_geometry(window):
@@ -152,7 +152,7 @@ class SpeechOverlay:
             if self.last_size != size:
                 self.last_size = size
                 if self.edge_panel:
-                    from .ui.scroll_edges import sync_bottom
+                    from ..ui.scroll_edges import sync_bottom
                     sync_bottom(self.panel, overlap=float(insets.bottom))
                 self.panel.refresh()
 
@@ -186,7 +186,7 @@ class SpeechOverlay:
         from android.widget import FrameLayout, PopupWindow
         from toga_android.container import Container
         from java import dynamic_proxy
-        from .ui.palette import argb, eink_enabled
+        from ..ui.palette import argb, eink_enabled
         context = owner._impl.native.getContext()
         def edge_bounds():
             from android.graphics import Rect
@@ -259,7 +259,7 @@ class SpeechOverlay:
             params.dimAmount = .35
             context.getSystemService('window').updateViewLayout(decor, params)
         if self.edge_panel:
-            from .ui.scroll_edges import sync_bottom
+            from ..ui.scroll_edges import sync_bottom
             sync_bottom(self.panel)
         self.panel.refresh()
 
@@ -305,5 +305,5 @@ class SpeechOverlay:
                 self.container.native.removeFromSuperview()
             self.container = None
         if self.edge_panel:
-            from .ui.scroll_edges import sync_bottom
+            from ..ui.scroll_edges import sync_bottom
             sync_bottom(self.panel)

@@ -138,7 +138,7 @@ class ComicSplitTests(unittest.TestCase):
                             def capture_outgoing(content, direction, preferences):
                                 self.assertIs(pixels(owner, provider), first,
                                               'The new crop was published before the outgoing page was captured')
-                            with patch('mobile.page_animation.begin_page_slide', side_effect=capture_outgoing) as capture:
+                            with patch('mobile.reading.page_animation.begin_page_slide', side_effect=capture_outgoing) as capture:
                                 if provider:
                                     owner.swipe_crypt_page(-1 if rtl else 1)
                                 else:

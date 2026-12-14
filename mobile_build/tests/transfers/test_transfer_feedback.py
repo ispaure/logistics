@@ -418,7 +418,7 @@ class TransferFeedbackTests(TestCase):
         app.loop.run_until_complete(exercise())
 
     def test_readers_never_show_sync_status(self):
-        from mobile.reader_chrome import reader_buttons, transfer_control
+        from mobile.reading.reader_chrome import reader_buttons, transfer_control
         app = self.app
         app.show_documents(destination='documents')
         view = app.editor_view.document_view

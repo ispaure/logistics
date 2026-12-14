@@ -25,7 +25,7 @@ def show_archive_unlock(app, copies, key, error, *, destination, privacy_gate, e
     from toga.style.pack import COLUMN
     from commonUtils.ui.native.password_input import PasswordInput
     from services.documents.storage import FileItem
-    from .routes import contains, dismiss_scoped_form
+    from ..routes import contains, dismiss_scoped_form
 
     field = PasswordInput(placeholder='Inner archive password', style=Pack(height=BUTTON_HEIGHT))
     status = toga.Label(str(error), style=Pack(margin_bottom=8))

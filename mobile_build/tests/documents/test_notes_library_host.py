@@ -290,7 +290,7 @@ class ObsidianTests(unittest.TestCase):
         self.assertEqual(vault_root(LocalFiles(self.vault), '', LocalFiles(self.vault).list('')), '')
 
     def test_library_owns_screen_and_nested_editor_returns_to_library(self):
-        from mobile.reader_lifecycle import document_route, session_route
+        from mobile.reading.reader_lifecycle import document_route, session_route
         owner = self.run_async(open_vault(self.app, self.provider, 'Vault', 'files'))
         route = 'notes-library:' + owner.session.id
         self.assertTrue(document_route(route))

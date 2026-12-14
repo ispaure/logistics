@@ -110,7 +110,7 @@ class SettingsCategories:
     def books(self):
         app = self.app
         box = self.category(display_title(app, 'Books & Comics'))
-        from ..magnifier import setting
+        from ..reading.magnifier import setting
         comics, pdf = (enabled(app.preferences, feature) for feature in ('comics', 'pdf'))
         if comics or pdf:
             reader = 'Comic & PDF' if comics and pdf else 'Comic' if comics else 'PDF'

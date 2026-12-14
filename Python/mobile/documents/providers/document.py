@@ -314,7 +314,7 @@ class ProviderDocumentSession:
         for retained, _ in tuple(self._reader_cleanup):
             if retained is not reader and not self.release_reader(retained):
                 failed.append('retained-reader')
-        from ...page_animation import cancel_page_slide
+        from ...reading.page_animation import cancel_page_slide
         clean('page-slide', lambda: cancel_page_slide(getattr(owner, 'crypt_content', None)))
         from ...ios_content_background import clear
         clean('background', lambda: clear(getattr(owner, 'app', owner)))

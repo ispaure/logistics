@@ -20,14 +20,14 @@ from mobile.ui.metrics import BUTTON_HEIGHT
 from toga.style import Pack
 from toga.style.pack import COLUMN, ROW
 
-from .libraries.imported_books import LibraryStore
+from ..libraries.imported_books import LibraryStore
 from features.books.locations import contents
 from features.books.mobile.presentation import chapter_view
 from commonUtils.archives.zip_access import ArchivePasswordError
 from .reader_chrome import ReaderChrome
 from features.books.mobile.library.catalog import LibraryCatalog
 from .reader_controls import page_buttons
-from .documents.providers.progress import ProgressWrites
+from ..documents.providers.progress import ProgressWrites
 
 
 class ReaderUI(LibraryCatalog, ReaderChrome):
@@ -83,7 +83,7 @@ class ReaderUI(LibraryCatalog, ReaderChrome):
     def set_book_busy(self, busy):
         self.book_busy = busy
         if not busy:
-            from .ui.layout_events import notify_layout
+            from ..ui.layout_events import notify_layout
             notify_layout(self.app)
         if not hasattr(self, '_book_idle'):
             self._book_idle = asyncio.Event()
@@ -124,7 +124,7 @@ class ReaderUI(LibraryCatalog, ReaderChrome):
             self.loop.create_task(self.open_book(self.book_labels[widget.value]))
 
     async def import_book(self, widget=None, **kwargs):
-        from .documents.pickers.system_pickers import pick_document
+        from ..documents.pickers.system_pickers import pick_document
         if self.book_busy:
             return
         self.set_book_busy(True)
@@ -196,7 +196,7 @@ class ReaderUI(LibraryCatalog, ReaderChrome):
             self._epub_retirement_requested = True
         self.chapter_selector.items = []
         self.bookmark_selector.items = []
-        from .system.external_display import sync as sync_external
+        from ..system.external_display import sync as sync_external
         sync_external(getattr(self, 'app', self))
 
     def hide_book_unlock(self):
@@ -346,7 +346,7 @@ class ReaderUI(LibraryCatalog, ReaderChrome):
             sidebar.show_detail()
         if self.book_reader is None:
             return
-        from .reading.publication import ReadingPublication
+        from .publication import ReadingPublication
         publication = ReadingPublication.library(self)
         reader, record = self.book_reader, self.book_record
         epoch = self.book_epoch
@@ -423,7 +423,7 @@ class ReaderUI(LibraryCatalog, ReaderChrome):
 
     def _prepare_library_epub_view(self, reader, epoch, index, prepared_epub, *, initial):
         """Accept callbacks only from the exact chapter currently mounted."""
-        from .reading.epub_resume import appearance
+        from .epub_resume import appearance
         self._epub_appearance = appearance(self.preferences.values)
         self.epub_text, self.epub_offset, content = prepared_epub
         restored_offset = self.epub_offset
@@ -441,7 +441,7 @@ class ReaderUI(LibraryCatalog, ReaderChrome):
             on_event=event, on_link=lambda href: self.epub_link(reader, epoch, index, href),
             motion_enabled=self.preferences.values.get('android_eink') != 'true')
         bridge = self.epub_view._chapter_bridge
-        from .ui.fold_layout import bind_epub_geometry
+        from ..ui.fold_layout import bind_epub_geometry
         bind_epub_geometry(self.epub_view)
         from .font_scaling import bind
         bind(self, self.epub_view, 'epub', web=True)

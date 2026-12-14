@@ -222,7 +222,7 @@ class WorkspaceColumns:
         height = float(bounds.size.height)
         if width <= 0 or height <= 0:
             return
-        from .reader_lifecycle import document_stack
+        from .reading.reader_lifecycle import document_stack
         # Readers share the folder navigation stack, but not its browser column.
         # Include loading and reader child routes so opening tools never brings
         # the workspace sidebar back over an active document.

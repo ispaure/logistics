@@ -13,7 +13,7 @@ import unittest
 from types import SimpleNamespace as NS
 from unittest.mock import Mock, PropertyMock, patch
 from commonUtils.testing.stages import TestStage
-from mobile import reader_top_band as band
+from mobile.reading import reader_top_band as band
 from mobile.documents.location import mount_apple_title as refresh_native_title, place_title_in_header as refresh_title_in_header
 
 TEST_STAGE = TestStage.REGRESSION

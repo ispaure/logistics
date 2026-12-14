@@ -21,7 +21,7 @@ def notes_drawer_host(app):
     from ..documents.pickers.destination_controls import drawer_prompt_content
     from ..ui.fold_layout import division
     from ..ui.scroll_edges import sync_bottom
-    from ..speech_overlay import SpeechOverlay
+    from ..reading.speech_overlay import SpeechOverlay
 
     def opening_blocked():
         privacy = getattr(app, 'screen_privacy', None)

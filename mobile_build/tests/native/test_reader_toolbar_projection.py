@@ -32,7 +32,7 @@ class ReaderToolbarProjectionTests(unittest.TestCase):
         view = NS(_native_reader_buttons=lambda: [button], _native_reader_toolbar=object(),
                   _native_reader_title='Reader', _reader_close_button=button)
         with patch('mobile.documents.workspace_navigation.detach'), \
-                patch('mobile.reader_chrome.reader_buttons', return_value=[button]), \
+                patch('mobile.reading.reader_chrome.reader_buttons', return_value=[button]), \
                 patch('mobile.ios_toolbar.vertical_edge', return_value=0), \
                 patch('mobile.ios_toolbar.system_occlusions', return_value=()) as occlusions, \
                 patch('mobile.ios_toolbar.mount_leading') as leading, \

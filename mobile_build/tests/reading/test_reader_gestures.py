@@ -17,9 +17,9 @@ from types import SimpleNamespace as NS
 import unittest
 from unittest.mock import AsyncMock
 
-from mobile.reader_chrome import ReaderChrome
+from mobile.reading.reader_chrome import ReaderChrome
 from mobile.documents.providers.ui import ProviderUI
-from mobile.reader_controls import schedule_swipe
+from mobile.reading.reader_controls import schedule_swipe
 
 
 class ReaderGestureTests(unittest.IsolatedAsyncioTestCase):

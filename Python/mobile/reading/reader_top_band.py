@@ -39,7 +39,7 @@ def free_top_band(regions, width, safe_top, required_width, *, row_height=60, ce
     if not choices:
         return None
     left, right = max(choices, key=lambda pair: pair[1] - pair[0])
-    from .ios_system_occlusions import control_top_clearance
+    from ..ios_system_occlusions import control_top_clearance
     reserve = max(row_bottom, control_top_clearance(regions, 0, width, 0, target=row_height, gap=content_gap))
     return dict(left=left, right=right, width=width, row_height=row_height,
                 row_top=row_top, reserve=reserve)
@@ -138,7 +138,7 @@ def project(app, view, destination, controller):
     if getattr(view, '_canvas_document_title', False):
         restore(view)
         return False
-    from .ios_toolbar import vertical_edge, system_occlusions
+    from ..ios_toolbar import vertical_edge, system_occlusions
     from commonUtils.ui.native.keyboard import native_value
     native = getattr(controller, 'view', None)
     if native is None or not hasattr(native, 'convertRect'):
@@ -183,7 +183,7 @@ def project(app, view, destination, controller):
     # Related actions share one glass capsule, as UIKit groups them in its bar
     # (previous/next comic); a deliberate gap still splits a group, and
     # neighbouring trailing bubbles keep a gap between them.
-    from .ios_toolbar import action_groups
+    from ..ios_toolbar import action_groups
     leading_count = 2 if notes_controls or menu is not None else 1
     groups = [[button] for button in buttons[:leading_count]]
     for group in action_groups(buttons[leading_count:]):
@@ -229,10 +229,10 @@ def project(app, view, destination, controller):
     for widget in (toolbar, *getattr(view, '_native_reader_hidden', ())):
         if widget.parent is not None:
             widget.parent.remove(widget)
-    from .ios_toolbar import clear_actions, mount_leading
+    from ..ios_toolbar import clear_actions, mount_leading
     clear_actions(controller.navigationItem)
     mount_leading(controller, [], replaces_back=False)
-    from .documents.location import mount_apple_title, place_title_in_header, release_bar_title
+    from ..documents.location import mount_apple_title, place_title_in_header, release_bar_title
     mount_apple_title(view, controller, title)
     # The band shows its own copy: UIKit removes the view its bar held a frame later.
     release_bar_title(view, controller.navigationItem)
@@ -250,8 +250,8 @@ def project(app, view, destination, controller):
     # Native/window safe-area insets are never made negative or rewritten.
     header = toga.Box(children=[row], style=Pack(direction=COLUMN, height=geometry['reserve'],
         margin_top=-margins[0], margin_right=-margins[1], margin_left=-margins[2]))
-    from .ios_reader_chrome import content_control
-    from .ios_toolbar import inline_action_group
+    from ..ios_reader_chrome import content_control
+    from ..ios_toolbar import inline_action_group
     for button in buttons:
         if button.parent is not None:
             button.parent.remove(button)

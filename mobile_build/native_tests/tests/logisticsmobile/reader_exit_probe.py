@@ -94,7 +94,7 @@ class ReaderExitProbe(LogisticsMobile):
             assert owner.session.id not in self.workspace.sessions
             assert self.body is origin
             result['back_closes_clean_reader'] = True
-            from mobile.reader_lifecycle import scroll_position, restore_scroll
+            from mobile.reading.reader_lifecycle import scroll_position, restore_scroll
             path.write_text('\n'.join(f'Synthetic paragraph {i}' for i in range(200)))
             assert await self.open_crypt(copies=copies, key=path.name)
             await asyncio.sleep(.6)

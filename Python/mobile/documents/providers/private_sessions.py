@@ -18,7 +18,7 @@ from features.comics.mobile.provider_controller import ProviderComicController
 from ..window_owners import DocumentAlreadyOpen, provider_identity, hold_document
 from pathlib import Path
 from mobile.documents.providers.ui import ProviderUI, private_label
-from ...reader_host import ReaderHost
+from ...reading.reader_host import ReaderHost
 from services.documents import status_text
 from services.documents.mobile_reading import reading_capabilities
 
@@ -465,7 +465,7 @@ class PrivateSessions:
                 if task is not None:
                     task.cancel()
                     setattr(owner, name, None)
-            from ...page_animation import cancel_page_slide
+            from ...reading.page_animation import cancel_page_slide
             cancel_page_slide(getattr(owner, 'crypt_content', None))
             owner.clear_private_preview()
             for name in ('provider_spread', 'provider_epub_view'):

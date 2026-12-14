@@ -16,7 +16,7 @@ from types import SimpleNamespace
 from unittest import TestCase
 from unittest.mock import MagicMock, NonCallableMagicMock, patch
 
-from mobile.speech_overlay import SpeechOverlay
+from mobile.reading.speech_overlay import SpeechOverlay
 
 
 class NativeSpeechOverlayTests(TestCase):
@@ -102,7 +102,7 @@ class NativeSpeechOverlayTests(TestCase):
                 SEL=lambda name: name, CGRect=lambda origin, size: (origin, size), UIEdgeInsets=insets),
             'toga_iOS.container': SimpleNamespace(Container=lambda **kwargs: container),
         }
-        with patch.dict('sys.modules', modules), patch('mobile.speech_overlay._apple_dismissal', None), \
+        with patch.dict('sys.modules', modules), patch('mobile.reading.speech_overlay._apple_dismissal', None), \
                 patch('mobile.ios_reader_chrome.occlusion_geometry', return_value=[]):
             overlay.apple(app)
             self.assertEqual(native.layer.cornerRadius, 16)

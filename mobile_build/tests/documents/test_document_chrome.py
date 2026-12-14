@@ -18,7 +18,7 @@ from unittest.mock import Mock, patch
 
 import toga
 
-from mobile.reader_chrome import sync_document_tabs
+from mobile.reading.reader_chrome import sync_document_tabs
 
 
 class DocumentChromeTests(TestCase):

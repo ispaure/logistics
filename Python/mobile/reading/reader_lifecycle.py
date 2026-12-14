@@ -140,7 +140,7 @@ class ReaderLifecycle:
             returns[key] = 'files', None, False
         view._reader_session_id = key
         if not hasattr(view, '_reader_close_button'):
-            from .ui.control_icons import icon_button
+            from ..ui.control_icons import icon_button
             button = icon_button('close', 'Close document',
                 on_press=lambda widget=None, **kw: self.reader_exit(view, key))
             view._reader_close_button = button
@@ -150,7 +150,7 @@ class ReaderLifecycle:
 
     def reader_tool_back(self, view):
         """Return the innermost tool's dismiss action, without closing its owner."""
-        from .routes import contains
+        from ..routes import contains
         for owner in self.text_views.values():
             if contains(view, owner.search.box):
                 return owner.toggle_search
@@ -178,7 +178,7 @@ class ReaderLifecycle:
 
     def reader_back_action(self, view):
         """Choose a system-Back tool action for the active reader."""
-        from .routes import contains
+        from ..routes import contains
         readers = getattr(self, 'readers', None)
         reader = readers.active if readers is not None else None
         if reader is not None and contains(view, getattr(reader, 'library_view', None)):
@@ -233,7 +233,7 @@ class ReaderLifecycle:
     def refresh_reader_exit(self, view):
         button = getattr(view, '_reader_close_button', None)
         if button is not None:
-            from .ui.control_icons import apply_icon
+            from ..ui.control_icons import apply_icon
             tool = self.reader_tool_back(view)
             icon, label = ('back', 'Back to document') if tool else ('close', 'Close document')
             if button.control_icon != icon:
@@ -259,11 +259,11 @@ class ReaderLifecycle:
         return self.workspace.active if self.workspace.active in visible else next(iter(visible), None)
 
     def request_reader_close(self, key):
-        from .documents.session_workflows.transitions import transitions_for
+        from ..documents.session_workflows.transitions import transitions_for
         return transitions_for(self).request_reader_close(key)
 
     def keep_reader_editing(self, key):
-        from .documents.session_workflows.transitions import transitions_for
+        from ..documents.session_workflows.transitions import transitions_for
         return transitions_for(self).keep_reader_editing(key)
 
     @staticmethod
@@ -272,15 +272,15 @@ class ReaderLifecycle:
                    for name, field in getattr(owner, 'book_metadata_fields', {}).items())
 
     def request_book_close(self, owner):
-        from .documents.session_workflows.transitions import transitions_for
+        from ..documents.session_workflows.transitions import transitions_for
         return transitions_for(self).request_book_close(owner)
 
     def document_close_dialog(self, key, title, save, discard):
-        from .documents.session_workflows.transitions import transitions_for
+        from ..documents.session_workflows.transitions import transitions_for
         return transitions_for(self).document_close_dialog(key, title, save, discard)
 
     def reader_closed(self, key, *, refresh_roots=False):
-        from .documents.session_workflows.transitions import transitions_for
+        from ..documents.session_workflows.transitions import transitions_for
         return transitions_for(self).reader_closed(key, refresh_roots=refresh_roots)
 
 

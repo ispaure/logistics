@@ -214,7 +214,7 @@ class DocumentDialogTests(IsolatedAsyncioTestCase):
 
 class DocumentCloseLifetimeTests(TestCase):
     def test_cancelled_dialog_releases_close_guard_so_document_can_retry(self):
-        from mobile.reader_lifecycle import ReaderLifecycle
+        from mobile.reading.reader_lifecycle import ReaderLifecycle
         from unittest.mock import AsyncMock
         async def exercise():
             app = NS(active_host=True, workspace=NS(sessions={'doc': object()}, token=lambda key: (key, 0),

@@ -1,4 +1,4 @@
-"""Mobile reader publication lifecycle; source adapters retain storage ownership."""
+"""Mobile readers: chrome and controls, sessions, lifecycle, publication, progress and page effects."""
 
 # AUTHORSHIP INFORMATION
 

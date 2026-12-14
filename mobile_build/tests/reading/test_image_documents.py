@@ -53,8 +53,8 @@ class ImageDocumentTests(unittest.TestCase):
                     animation = Mock()
                     animation.capture.return_value = sentinel.slide
                     with (
-                        patch('mobile.page_animation.capture_replacement_slide', animation.capture),
-                        patch('mobile.page_animation.finish_replacement_slide', animation.finish),
+                        patch('mobile.reading.page_animation.capture_replacement_slide', animation.capture),
+                        patch('mobile.reading.page_animation.finish_replacement_slide', animation.finish),
                     ):
                         self.assertTrue(app.loop.run_until_complete(open_provider_document(app, provider, 'pic2.png')))
                         outgoing = app.private_sessions.active

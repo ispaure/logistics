@@ -144,7 +144,7 @@ class FileDetailsPanel(toga.Box):
 
     def __init__(self, browser, owner):
         from commonUtils.ui.native.forms import FittedLabel, fit_section
-        from ..speech_overlay import SpeechOverlay
+        from ..reading.speech_overlay import SpeechOverlay
 
         super().__init__(style=Pack(direction=COLUMN, margin=16, flex=1, gap=ROW_GAP))
         self.browser = ref(browser)

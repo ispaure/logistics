@@ -100,7 +100,7 @@ class ProviderOpeningTests(unittest.IsolatedAsyncioTestCase):
         owner.private_root = Path(root.name)
         owner.loop = asyncio.get_running_loop()
         owner.app = owner
-        from mobile.reader_host import ReaderHost
+        from mobile.reading.reader_host import ReaderHost
         owner.document_open_failed = lambda error, **options: ReaderHost.document_open_failed(owner, error, **options)
         owner.document_open_cancelled = lambda **options: ReaderHost.document_open_cancelled(owner, **options)
         operation = ProviderDocumentSession(owner).opening

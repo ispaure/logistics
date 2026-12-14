@@ -17,7 +17,7 @@ import unittest
 from unittest.mock import AsyncMock, Mock, patch
 
 import toga
-from mobile.reader_controls import PageFooter, page_buttons
+from mobile.reading.reader_controls import PageFooter, page_buttons
 
 
 class ReaderProgressTests(unittest.TestCase):
@@ -48,7 +48,7 @@ class ReaderProgressTests(unittest.TestCase):
 
     def test_epub_can_use_the_clear_space_above_the_visible_track(self):
         from toga.style import Pack
-        from mobile.reader_controls import ReadingFrame
+        from mobile.reading.reader_controls import ReadingFrame
         from mobile.reading.reader_progress import IOS_TRACK_OFFSET
 
         footer, _ = self.footer(unit='chapter')

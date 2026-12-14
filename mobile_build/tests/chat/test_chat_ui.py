@@ -78,7 +78,7 @@ class ChatUITests(unittest.TestCase):
         self.assertEqual(list(owner.chat_model_choices.children), [owner.chat_model_hint])
 
     def test_markdown_size_updates_chat_without_replacing_the_draft_or_transcript(self):
-        from mobile.font_scaling import refresh
+        from mobile.reading.font_scaling import refresh
         from toga_dummy.utils import EventLog
         app = self.app
         app.chat_prompt.value = 'Keep my draft'

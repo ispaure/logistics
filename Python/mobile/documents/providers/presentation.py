@@ -18,7 +18,7 @@ from mobile.ui.metrics import BUTTON_HEIGHT
 from toga.style import Pack
 from toga.style.pack import COLUMN, ROW
 from ...ui.control_icons import icon_button
-from ...reader_controls import ReadingFrame, PageFooter, page_buttons
+from ...reading.reader_controls import ReadingFrame, PageFooter, page_buttons
 
 
 def bind_provider_title(owner):
@@ -100,7 +100,7 @@ def compact_private_view(self, view):
 
 def _private_actions(self, view, comic):
     """Choose document actions before mounting shared reader chrome."""
-    from ...reader_controls import comic_actions, comic_pages
+    from ...reading.reader_controls import comic_actions, comic_pages
     writable = not getattr(view.crypt_reader, 'read_only', False)
     if comic:
         neighbors = (getattr(view._crypt_reader_store, 'provider', None) is not None
@@ -191,7 +191,7 @@ def _pdf_tools(self, view):
 
 
 def _mount_reader(self, view, controls, comic, neighbors):
-    from ...reader_controls import ComicHeader
+    from ...reading.reader_controls import ComicHeader
     from ..workspace_navigation import menu_button
     host = getattr(self, 'app', self)
     reader_menu = None if comic else (menu_button(self.toggle_provider_epub_tools, label='Contents and bookmarks')
@@ -278,8 +278,8 @@ def _mount_reader(self, view, controls, comic, neighbors):
         view.fit_button = icon_button('fit', 'Fit image', on_press=self.fit_private_page)
         if image:
             from features.images.mobile.navigation import install
-            from ...page_animation import capture_replacement_slide, finish_replacement_slide
-            from ...reader_controls import file_navigation_button
+            from ...reading.page_animation import capture_replacement_slide, finish_replacement_slide
+            from ...reading.reader_controls import file_navigation_button
             view.image_file_buttons = install(self, view, icon_button=file_navigation_button,
                 capture_replacement_slide=capture_replacement_slide, finish_replacement_slide=finish_replacement_slide)
             for button in view.image_file_buttons:
@@ -352,7 +352,7 @@ def prepare_comic_spread(controller, view, content):
             crop=view.crypt_reader.comic_navigation.crop,
             seam_gap=controller.format_services.seam_gap(view.crypt_content),
             anchor_right=controller.private_comic_seam(view) is not None)
-    from ...magnifier import bind
+    from ...reading.magnifier import bind
     bind(controller, prepared_spread)
     return prepared_spread, publish_spread
 
@@ -367,7 +367,7 @@ def prepare_epub_page(host, controller, view, content):
     from ...reading.epub_resume import appearance
     view._epub_appearance = appearance(host.preferences.values)
     from features.books.mobile.provider_reader import provider_view
-    from ...page_animation import begin_page_slide, finish_page_slide
+    from ...reading.page_animation import begin_page_slide, finish_page_slide
     from features.books.mobile.typography import options as typography_options
     book = view.crypt_reader.book
     index = view.crypt_reader.labels.index(view.crypt_page.value)
@@ -410,7 +410,7 @@ def prepare_epub_page(host, controller, view, content):
         del old_panel.speech_panel
         view.provider_epub_view.speech_panel = speech
         speech.book_view = view.provider_epub_view
-    from ...font_scaling import bind
+    from ...reading.font_scaling import bind
     epub_surface = getattr(view.provider_epub_view, 'webview', None)
     if epub_surface is not None:
         from ...ui.fold_layout import bind_epub_geometry

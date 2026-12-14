@@ -86,7 +86,7 @@ def sync_reader_toolbar(app, view, destination=None):
     projections = getattr(app, '_reader_toolbar_projections', None)
     if projections is None:
         projections = app._reader_toolbar_projections = {}
-    from ..reader_top_band import project, release_other
+    from ..reading.reader_top_band import project, release_other
     release_other(app, view)
     if getattr(view, '_native_reader_buttons', None) is None:
         if key in owned:
@@ -146,7 +146,7 @@ def _clear_reader_toolbar(app, controller, key, owned, projections):
 
 def _reader_toolbar_notice(view, controller):
     """Choose between a navigation prompt and the notebook's inline label."""
-    from ..reader_chrome import reader_notice
+    from ..reading.reader_chrome import reader_notice
     notice = reader_notice(view)
     prompt = notice.prompt
     drawing_tools = getattr(view, '_native_drawing_tools', None)
@@ -168,7 +168,7 @@ def _mount_reader_trailing(app, view, controller, key, projections):
     detach(view._native_reader_toolbar)
     for control in getattr(view, '_native_reader_hidden', ()):
         detach(control)
-    from ..reader_chrome import reader_buttons
+    from ..reading.reader_chrome import reader_buttons
     buttons = [] if getattr(view, '_reader_fullscreen', False) else reader_buttons(app, view)
     geometry = layout_geometry(controller)
     state = (action_state(buttons), geometry)
@@ -366,7 +366,7 @@ class WorkspaceNavigation(AdaptiveWorkspace):
 
     def prepare(self, view, destination, route=None, root=False):
         if destination == 'files' and not root and self.app.routes.apple:
-            from ..reader_lifecycle import document_route, document_view
+            from ..reading.reader_lifecycle import document_route, document_view
             if document_route(route) or document_view(view):
                 from ..destination_actions import detach_workspace_heading
                 detach_workspace_heading(self.app)
@@ -589,7 +589,7 @@ class WorkspaceNavigation(AdaptiveWorkspace):
             menu = getattr(view, '_workspace_menu_button', None)
             if menu is not None and not hasattr(view, '_native_reader_buttons'):
                 mount_native_menu(self.app, menu, destination or self.app.native_host.state.destination)
-        from ..reader_chrome import sync_comic_chrome
+        from ..reading.reader_chrome import sync_comic_chrome
         sync_comic_chrome(self.app, body, destination=destination)
         if view is not None:
             # Fullscreen restoration can restore the old ActionBar visibility.

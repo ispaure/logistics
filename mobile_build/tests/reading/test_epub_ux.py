@@ -53,7 +53,7 @@ class EpubUXTests(unittest.TestCase):
     def test_host_high_contrast_controls_imported_and_private_epub_bridges(self):
         from types import SimpleNamespace as NS
         from features.books.mobile.presentation import ChapterBridge
-        from mobile.page_animation import sync_preferences
+        from mobile.reading.page_animation import sync_preferences
         imported_view, private_view = Mock(), Mock()
         imported = ChapterBridge(imported_view, root='https://logistics.invalid/a/', motion_enabled=False)
         private = ChapterBridge(private_view, root='https://logistics.invalid/b/')

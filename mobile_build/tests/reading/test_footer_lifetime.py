@@ -34,7 +34,7 @@ def definitions(path, name, method=None):
     return scope[method or name]
 
 
-Deferred = definitions('Python/mobile/reader_controls.py', 'DeferredFooterEdges')
+Deferred = definitions('Python/mobile/reading/reader_controls.py', 'DeferredFooterEdges')
 
 
 class Handle:
@@ -143,7 +143,7 @@ class FooterLifetimeTests(unittest.TestCase):
         self.assertEqual(self.footer.refresh_edges.call_args_list[-1].args, (200,))
 
     def test_real_footer_disposal_unsubscribes_and_drops_app(self):
-        dispose = definitions('Python/mobile/reader_controls.py', 'PageFooter', 'dispose')
+        dispose = definitions('Python/mobile/reading/reader_controls.py', 'PageFooter', 'dispose')
         subscription = Mock()
         self.footer._edge_refresh = self.deferred
         self.footer._edge_subscription = subscription
@@ -155,7 +155,7 @@ class FooterLifetimeTests(unittest.TestCase):
         self.assertTrue(self.loop.handles[0].cancelled)
 
     def test_real_close_guard_preserves_then_permanently_retires_footer(self):
-        close = definitions('Python/mobile/reader_sessions.py', 'Readers', 'close')
+        close = definitions('Python/mobile/reading/reader_sessions.py', 'Readers', 'close')
         events = []
         owner = NS(book_busy=True, book_status=NS(text=''), request_position_flush=Mock(return_value=None),
                    page_footer=NS(dispose=lambda: events.append('retire')),
@@ -179,7 +179,7 @@ class FooterLifetimeTests(unittest.TestCase):
         source = Mock()
         helpers = {
             'mobile.documents.providers.opening': NS(ProviderDocumentOpening=Mock()),
-            'mobile.page_animation': NS(cancel_page_slide=Mock()),
+            'mobile.reading.page_animation': NS(cancel_page_slide=Mock()),
             'mobile.ios_content_background': NS(clear=Mock()),
             'mobile.system.external_display': NS(sync=Mock()),
         }
@@ -193,7 +193,7 @@ class FooterLifetimeTests(unittest.TestCase):
         self.assertTrue(document.closed)
 
     def test_immersive_controls_reactivate_after_their_actual_reattachment(self):
-        immersive = definitions('Python/mobile/reader_controls.py', 'ReadingFrame', 'set_immersive')
+        immersive = definitions('Python/mobile/reading/reader_controls.py', 'ReadingFrame', 'set_immersive')
         class Box:
             def __init__(self, children=()):
                 self.children = list(children)
@@ -219,14 +219,14 @@ class FooterLifetimeTests(unittest.TestCase):
         footer.request_edge_refresh.assert_called_once_with()
 
     def test_actual_native_visibility_rejects_detached_or_inactive_without_bridging(self):
-        visible = definitions('Python/mobile/reader_controls.py', 'PageFooter', 'edge_refresh_visible')
+        visible = definitions('Python/mobile/reading/reader_controls.py', 'PageFooter', 'edge_refresh_visible')
         self.assertFalse(visible(NS(_layout_app=NS(active_host=False), widget=NS(parent=object()))))
         self.assertFalse(visible(NS(_layout_app=NS(active_host=True), widget=NS(parent=None))))
 
     def test_qa_diagnostics_are_bounded_metadata_and_observer_errors_are_contained(self):
         import json
         import tempfile
-        diagnostic = definitions('Python/mobile/reader_controls.py', 'PageFooter', 'edge_timer_diagnostic')
+        diagnostic = definitions('Python/mobile/reading/reader_controls.py', 'PageFooter', 'edge_timer_diagnostic')
         with tempfile.TemporaryDirectory() as directory:
             app = NS(_native_suite_timings=object(), paths=NS(cache=directory),
                      loop=NS(is_running=lambda: True, is_closed=lambda: False,
@@ -248,7 +248,7 @@ class FooterLifetimeTests(unittest.TestCase):
             diagnostic(owner, 'before-schedule', self.deferred)
 
     def test_diagnostics_disabled_without_owning_qa_marker(self):
-        diagnostic = definitions('Python/mobile/reader_controls.py', 'PageFooter', 'edge_timer_diagnostic')
+        diagnostic = definitions('Python/mobile/reading/reader_controls.py', 'PageFooter', 'edge_timer_diagnostic')
         # No paths, timer internals or loop API exist; disabled mode must not inspect them.
         diagnostic(NS(_layout_app=NS()), 'before-schedule', self.deferred)
 
@@ -259,7 +259,7 @@ if __name__ == '__main__':
 
 class FooterHostVisibilityTests(unittest.TestCase):
     def test_attached_non_native_backend_does_not_require_a_native_widget(self):
-        visible = definitions('Python/mobile/reader_controls.py', 'PageFooter', 'edge_refresh_visible')
+        visible = definitions('Python/mobile/reading/reader_controls.py', 'PageFooter', 'edge_refresh_visible')
         owner = NS(_layout_app=NS(active_host=True), widget=NS(parent=object(), _impl=NS()))
         with patch('commonUtils.ui.native.text_size.native_backend', return_value='toga_dummy.widgets.box'):
             self.assertTrue(visible(owner))

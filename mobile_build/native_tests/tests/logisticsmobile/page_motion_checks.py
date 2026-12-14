@@ -25,7 +25,7 @@ async def exercise(app, name):
         move, content = owner.move_private_page, owner.crypt_content
     else:
         return
-    from mobile import page_animation
+    from mobile.reading import page_animation
     original = page_animation.begin_page_slide
     preference = app.preferences.values['android_eink']
     rows = []
@@ -140,7 +140,7 @@ async def web_motion(app, name, view):
         await asyncio.sleep(.1)
     else:
         raise AssertionError('Native paginated EPUB did not become ready')
-    from mobile.page_animation import sync_preferences
+    from mobile.reading.page_animation import sync_preferences
     preference = app.preferences.values['android_eink']
     app.preferences.values['android_eink'] = 'false'
     sync_preferences(app)

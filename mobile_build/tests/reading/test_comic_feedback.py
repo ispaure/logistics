@@ -111,7 +111,7 @@ class ComicFeedbackTests(unittest.TestCase):
         self.assertEqual(rects[1][0] - rects[0][0] - rects[0][2], 24)
 
     def test_both_boundaries_match_the_real_gesture_mapping(self):
-        from mobile.reader_controls import schedule_swipe
+        from mobile.reading.reader_controls import schedule_swipe
         for rtl in (False, True):
             for direction in (-1, 1):
                 for available in (None, False, True):

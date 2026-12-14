@@ -90,7 +90,7 @@ class DocumentationReader(MarkdownWikiView):
         # The guide page is a document like any other: it reaches the display edge.
         from .documents.area import document_area
         document_area(self.article)
-        from .font_scaling import bind
+        from .reading.font_scaling import bind
         bind(app, self.web, 'markdown', web=True)
         self.speech = MarkdownSpeech(app, self.web, self.article,
             document_title=lambda: self.path,

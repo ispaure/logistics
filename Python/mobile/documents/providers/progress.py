@@ -419,7 +419,7 @@ class ProviderProgress(ProgressWrites):
 
     async def _watch_surface(self, key, *, initial):
         from commonUtils.ui.native.draw_ready import wait_for_draw
-        from ...reader_lifecycle import restore_reading_scroll
+        from ...reading.reader_lifecycle import restore_reading_scroll
         widget, mode, index = key
 
         def current():
@@ -488,7 +488,7 @@ class ProviderProgress(ProgressWrites):
             return
         if self.surface is None or not self.visible():
             return
-        from ...reader_lifecycle import normalized_scroll, source_scroll_anchor
+        from ...reading.reader_lifecycle import normalized_scroll, source_scroll_anchor
         widget, mode, index = self.surface
         if self.surface_value() != (widget, mode) or self.owner._provider_displayed_index != index:
             return

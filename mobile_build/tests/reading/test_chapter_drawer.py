@@ -17,7 +17,7 @@ from unittest import TestCase
 from unittest.mock import patch
 import toga
 from mobile.reading.chapter_drawer import ChapterDrawer
-from mobile.page_animation import sync_preferences
+from mobile.reading.page_animation import sync_preferences
 
 
 class ChapterDrawerTests(TestCase):

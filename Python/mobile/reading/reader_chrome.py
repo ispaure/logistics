@@ -15,10 +15,10 @@ from services.mobile_prompts import message as prompt_message
 
 import toga
 from mobile.ui.metrics import BUTTON_HEIGHT
-from .ui.control_icons import icon_button
+from ..ui.control_icons import icon_button
 from toga.style import Pack
 from toga.style.pack import COLUMN, ROW
-from .ui.action_menu import FeatureCommands
+from ..ui.action_menu import FeatureCommands
 from .reader_controls import ReadingFrame, PageFooter, ComicHeader, comic_actions, comic_pages
 
 
@@ -47,7 +47,7 @@ def reader_notice(view):
 
 def refresh_transfer_chrome(app):
     """Sync status belongs to main tabs, never individual document viewers."""
-    from .workspaces.transfer_status import refresh
+    from ..workspaces.transfer_status import refresh
     refresh(app)
 
 
@@ -62,7 +62,7 @@ def bar_room(app):
     through ``DocumentChrome`` show as many buttons as this room allows."""
     try:
         if app.routes.apple:
-            from .ios_toolbar import vertical_edge
+            from ..ios_toolbar import vertical_edge
             adapter = app.native_host.adapter
             controller = adapter.content_controller(app.native_host.state.destination)
             return float(controller.view.bounds.size.width), bool(vertical_edge(controller))
@@ -103,14 +103,14 @@ def sync_comic_chrome(app, view, *, destination=None):
     # presentation; it does not request fullscreen or remove document controls.
     app.native_host.chrome.set_hidden(hidden or projected_header(view), navigation=navigation)
     sync_document_tabs(app, view, fullscreen=hidden, destination=destination)
-    from .ios_reader_chrome import sync
+    from ..ios_reader_chrome import sync
     sync(app)
     def page_swipes(widget):
         return (getattr(widget, 'page_swipes_at_edges', False) or hasattr(widget, '_reader_session_id')
                 or getattr(widget, '_file_selection_mode', False)
                 or any(page_swipes(child) for child in widget.children))
     app.native_host.chrome.set_page_swipes(page_swipes(view), navigation=navigation)
-    from .system.external_display import sync as sync_external
+    from ..system.external_display import sync as sync_external
     sync_external(app, select=True)
 
 
@@ -196,12 +196,12 @@ class ReaderChrome:
                 ('Fullscreen', self.toggle_reading_mode), ('Read aloud…', self.show_read_aloud),
                 ('Find in chapter…', self.show_epub_search),
                 ('Open beside another document', self.app.adaptive.show_pair_picker)]
-        from .documents.sources import folder_action
+        from ..documents.sources import folder_action
         folder_actions = folder_action(self.app, self.session)
         self._folder_menu_available = bool(folder_actions)
         actions.extend(folder_actions)
         self.reader_actions = FeatureCommands(self.reader_actions_button, self, actions, self.show_reader_tools, document=True)
-        from .documents.workspace_navigation import menu_button
+        from ..documents.workspace_navigation import menu_button
         if comic:
             self.comic_header = ComicHeader(self.reader_actions_button,
                 previous=self.previous_comic_file, following=self.next_comic_file)
@@ -230,7 +230,7 @@ class ReaderChrome:
         self.reader_immersive = False
         content = self.book_content
         if not comic:
-            from .reading.chapter_drawer import ChapterDrawer
+            from .chapter_drawer import ChapterDrawer
             self.chapter_rows = toga.Box(style=Pack(direction=COLUMN))
             tree = toga.Box(children=[toga.Label('Chapters', style=Pack(font_size=20)),
                 self.chapter_rows, self.bookmark_button, self.bookmark_selector],
@@ -244,7 +244,7 @@ class ReaderChrome:
             [self.reader_header, self.reader_footer], margin=0, restore=self.reader_restore,
             text_overlap=0 if comic else self.page_footer.text_overlap())
         self.library_view = self.reading_frame.widget
-        from .documents.location import install_document_location
+        from ..documents.location import install_document_location
         install_document_location(self.library_view)
         self.library_view._document_path = self.library_document_location
         self.library_view._native_reader_title = lambda: self.session.title
@@ -266,7 +266,7 @@ class ReaderChrome:
             self.reader_tools_view = tree
 
     def library_document_location(self):
-        from .documents.sources import folder_location, workspace_display_path
+        from ..documents.sources import folder_location, workspace_display_path
         if self.book_record:
             name = self.book_record['name']
             location = folder_location(self.app, self.session, self)
@@ -295,7 +295,7 @@ class ReaderChrome:
             await self.open_reader_destination(entry.index)
         def activate(entry):
             return self.loop.create_task(choose(entry))
-        from .ui.appearance import hierarchy_row_style
+        from ..ui.appearance import hierarchy_row_style
         self.chapter_tree = ChapterList(entries, activate, row_style=hierarchy_row_style,
                                        current=self.book_record['position'])
         self.chapter_rows.clear()
@@ -338,7 +338,7 @@ class ReaderChrome:
 
     def show_reader_appearance(self, widget=None, **kwargs):
         if self.session.kind == 'epub':
-            from .settings.epub import show_from_reader
+            from ..settings.epub import show_from_reader
             return show_from_reader(self)
         from features.books.mobile.appearance import ReaderAppearance
         box = ReaderAppearance(self.preferences.values, self.apply_reader_appearance)
@@ -363,7 +363,7 @@ class ReaderChrome:
             view = self.book_content.children[0]
             if hasattr(view, 'fit_page'):
                 view.fit_page()
-        from .ui.layout_events import notify_layout
+        from ..ui.layout_events import notify_layout
         notify_layout(self.app)
 
     def swipe_book_page(self, direction):
@@ -384,7 +384,7 @@ class ReaderChrome:
         self.close_read_aloud()
         from features.books.mobile.epub_speech import EpubReadAloudPanel
         from features.books.mobile.presentation import speech_source, wait_chapter_ready
-        from .reading.sources import capture_library
+        from .sources import capture_library
         reader = self.book_reader
         valid = capture_library(self)
 

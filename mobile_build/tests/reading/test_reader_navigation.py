@@ -19,7 +19,7 @@ import unittest
 from unittest.mock import Mock, patch
 
 from mobile.app import LogisticsMobile
-from mobile.page_animation import page_direction, begin_page_slide, finish_page_slide
+from mobile.reading.page_animation import page_direction, begin_page_slide, finish_page_slide
 from mobile_build.native_tests.tests.logisticsmobile.fixtures import make_books
 
 
@@ -183,8 +183,8 @@ class ReaderNavigationTests(unittest.TestCase):
                             owner = app.private_sessions.active
                             self.assertTrue(policy.call_args.args[0])
                             if path == comic:
-                                with patch('mobile.page_animation.begin_page_slide') as begin, patch(
-                                        'mobile.page_animation.finish_page_slide') as finish:
+                                with patch('mobile.reading.page_animation.begin_page_slide') as begin, patch(
+                                        'mobile.reading.page_animation.finish_page_slide') as finish:
                                     for rtl in (False, True):
                                         owner.crypt_reader.right_to_left = rtl
                                         for index, expected in ((1, -1 if rtl else 1), (0, 1 if rtl else -1)):
@@ -192,7 +192,7 @@ class ReaderNavigationTests(unittest.TestCase):
                                             self.assertEqual(begin.call_args.args[1], expected)
                                             self.assertEqual(finish.call_args.args[1], expected)
                             if path == epub:
-                                with patch('mobile.page_animation.begin_page_slide') as begin:
+                                with patch('mobile.reading.page_animation.begin_page_slide') as begin:
                                     await owner.move_private_page(1)
                                     self.assertEqual(begin.call_args.args[1], 1)
                                     await owner.move_private_page(0)
@@ -244,7 +244,7 @@ class ReaderNavigationTests(unittest.TestCase):
 
     def test_cancelling_ios_snapshot_releases_pixels_and_removes_its_wrapper(self):
         from types import SimpleNamespace as NS
-        from mobile.page_animation import cancel_page_slide
+        from mobile.reading.page_animation import cancel_page_slide
         impl = type('Backend', (), {'__module__': 'toga_iOS.widgets.box'})()
         impl.native = NS(clipsToBounds=True, layer=Mock())
         snapshot = Mock()

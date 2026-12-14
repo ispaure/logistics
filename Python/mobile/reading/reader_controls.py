@@ -13,8 +13,8 @@ import toga
 from mobile.ui.metrics import BUTTON_HEIGHT
 from toga.style import Pack
 from toga.style.pack import COLUMN, ROW
-from .ui.control_icons import icon_button, apply_icon
-from .ui.appearance import accessible_name
+from ..ui.control_icons import icon_button, apply_icon
+from ..ui.appearance import accessible_name
 from commonUtils.ui.readers.layout import READER_LAYOUT
 
 PAGE_BUTTON_ICON_SIZE = 18
@@ -59,7 +59,7 @@ def comic_pages(selector, back):
 
 def file_navigation_button(name, label, *, on_press=None):
     """A full-size file target; previous and next share one glass capsule."""
-    from .ui.appearance import surface
+    from ..ui.appearance import surface
     button = icon_button(name, label, on_press=on_press, enabled=False)
     button._toolbar_group = 'file-navigation'
     return surface(button, radius=0, background='transparent', foreground='text',
@@ -237,10 +237,10 @@ class PageFooter:
         self._epub_caption = None
         self.screen_pages_unavailable = False
         if vertical:
-            from .reading.reader_progress import VerticalPageSlider
+            from .reader_progress import VerticalPageSlider
             self.slider = VerticalPageSlider(on_release=self.release, style=Pack(flex=1, width=44))
         else:
-            from .reading.reader_progress import PageSlider
+            from .reader_progress import PageSlider
             self.slider = PageSlider(min=0, max=1, value=0, on_release=self.release,
                                       style=Pack(flex=1, height=READER_LAYOUT.touch_extent))
         accessible_name(self.slider, 'Chapter position' if unit == 'chapter' else 'Page position')
@@ -254,7 +254,7 @@ class PageFooter:
         if not vertical and type(self.badge._impl).__module__.startswith('toga_iOS.'):
             self.badge.style.margin_top = -4
             self.badge._impl.native.userInteractionEnabled = False
-        from .ui.appearance import surface
+        from ..ui.appearance import surface
         surface(self.spacer, background='transparent', foreground='text' if vertical else 'muted',
                 eink_outlined=False)
         if vertical:
@@ -266,14 +266,14 @@ class PageFooter:
         self.widget._reader_page_footer = self
         if not vertical:
             self.widget.add(self.row, self.badge)
-            from .reading.reader_edges import style_progress_caption
+            from .reader_edges import style_progress_caption
             style_progress_caption(self.spacer)
         if app is not None:
-            from .ui.layout_participants import participants
+            from ..ui.layout_participants import participants
             self._edge_subscription = participants(app).register(('reader-progress', id(self)), self,
                 lambda owner, frame: owner.request_edge_refresh(
                     frame.content_width(destination, margin=0)), order=30)
-        from .reading.reader_progress import style_slider
+        from .reader_progress import style_slider
         style_slider(self.slider)
         self.sync(comic=False, count=0, index=0)
 
@@ -346,10 +346,10 @@ class PageFooter:
         self._layout_app = None
 
     def refresh_edges(self, available=None):
-        from .reading.reader_edges import refresh_progress_edges
+        from .reader_edges import refresh_progress_edges
         refresh_progress_edges(self)
         if not self.vertical:
-            from .reading.reader_edges import progress_width
+            from .reader_edges import progress_width
             width = progress_width(self.widget, available)
             if self.badge.style.width != width:
                 self.badge.style.width = width
@@ -369,16 +369,16 @@ class PageFooter:
         self.count, self.index, self.rtl = count, index, comic and right_to_left
         if getattr(self.slider, '_reading_reverse_fill', False) != self.rtl:
             self.slider._reading_reverse_fill = self.rtl
-            from .reading.reader_progress import style_slider
+            from .reader_progress import style_slider
             style_slider(self.slider)
-        from .ui.appearance import surface
+        from ..ui.appearance import surface
         for button, icon, label in ((self.previous, 'forward' if self.rtl else 'back', 'Previous page'),
                                     (self.following, 'back' if self.rtl else 'forward', 'Next page')):
             apply_icon(button, icon, label, size=PAGE_BUTTON_ICON_SIZE)
             surface(button, radius=24, background='transparent', foreground='text')
             if not self.vertical and type(button._impl).__module__.startswith('toga_iOS.'):
                 from rubicon.objc import UIEdgeInsets
-                from .reading.reader_progress import IOS_TRACK_OFFSET
+                from .reader_progress import IOS_TRACK_OFFSET
                 button._impl.native.imageEdgeInsets = UIEdgeInsets(IOS_TRACK_OFFSET, 0, -IOS_TRACK_OFFSET, 0)
         if self.vertical:
             apply_icon(self.previous, 'up', 'Previous page', size=18)
@@ -448,7 +448,7 @@ class PageFooter:
             return
         mobile, full = self._epub_caption
         width = self.spacer.style.width
-        from .reading.reader_edges import progress_caption_fits
+        from .reader_edges import progress_caption_fits
         text = full if progress_caption_fits(self.spacer, full, width) else mobile
         if self.spacer.text != text or getattr(self.spacer, 'accessible_name', None) != full:
             self.set_progress_text(text, full)

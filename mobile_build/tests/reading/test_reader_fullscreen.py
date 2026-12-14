@@ -16,8 +16,8 @@ from types import SimpleNamespace as NS
 import unittest
 from unittest.mock import PropertyMock, Mock, patch
 import toga
-from mobile.reader_controls import ReadingFrame
-from mobile.reader_chrome import sync_comic_chrome
+from mobile.reading.reader_controls import ReadingFrame
+from mobile.reading.reader_chrome import sync_comic_chrome
 
 
 class ReaderFullscreenTests(unittest.TestCase):

@@ -597,7 +597,7 @@ class MobileRoutes(Routes):
             if navigation.topViewController != root:
                 if bool(navigation.isNavigationBarHidden()) != bar_hidden:
                     navigation.setNavigationBarHidden(bar_hidden, animated=False)
-                from .reader_chrome import sync_document_tabs
+                from .reading.reader_chrome import sync_document_tabs
                 sync_document_tabs(self.app, self.body('files'), destination='files',
                                    fullscreen=getattr(self.app, '_reader_chrome_hidden', False))
         destination = self.host.adapter.destination_for_navigation(navigation)
@@ -659,7 +659,7 @@ class MobileRoutes(Routes):
         self.workspace_return = navigation, root, bool(navigation.isNavigationBarHidden())
         # UIKit exposes the root during an interactive pop, before didShow
         # updates the route stack. Lay out the retained controls in that frame.
-        from .reader_chrome import set_document_tabs_hidden
+        from .reading.reader_chrome import set_document_tabs_hidden
         from .destination_actions import sync_native_host
         from .ios_toolbar import sync_screen
         set_document_tabs_hidden(self.app, False)

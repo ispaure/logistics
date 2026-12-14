@@ -27,7 +27,7 @@ def rclone_host_ui(app):
     from mobile.files.file_manager import local_read_available
     from mobile.files.folder_navigation import record
     from mobile.documents.sources import opening_status
-    from mobile.reader_chrome import refresh_transfer_chrome
+    from mobile.reading.reader_chrome import refresh_transfer_chrome
     from mobile.system import transfer_notifications
     async def offer_notes(browser, provider, root, rows):
         return False  # Notes Libraries are launched explicitly from Documents.
@@ -93,12 +93,12 @@ def mobile_presentation(app):
     from mobile.ui.markdown_preview import markdown_preview
     from mobile.ui.palette import css_variables
     from mobile.files.recycled_list import summary_list
-    from mobile.font_scaling import bind, font_size
+    from mobile.reading.font_scaling import bind, font_size
     from mobile.documents.sources import folder_action
     from mobile.ui.fold_layout import reserved_divisions, division, is_iphone_duo
     from mobile.documents.location import bind_apple_hold
     from mobile.reading.reader_edges import clear_notebook_rail, compact_apple_reader
-    from mobile.reader_top_band import NOTEBOOK_TOOLBAR_CLEARANCE, reset_notebook_clearance
+    from mobile.reading.reader_top_band import NOTEBOOK_TOOLBAR_CLEARANCE, reset_notebook_clearance
     from mobile.ui.layout_participants import participants
     from mobile.hubs.favourites import favourite_resource
     from mobile.ui.filename_input import FilenameInput
@@ -196,7 +196,7 @@ def speech_presentation(app):
     from ..system.audio_output import for_app
     from ..ui.control_icons import icon_button, apply_icon
     from ..ui.appearance import surface, accessible_name
-    from ..speech_overlay import SpeechOverlay
+    from ..reading.speech_overlay import SpeechOverlay
 
     return SpeechPresentation(
         icon_button=icon_button,
@@ -215,7 +215,7 @@ def reading_presentation(owner):
     from services.documents.mobile_reading import ReadingPresentation
     from ..ui.fold_layout import reading_seam, seam_gap, page_region, comic_mode
     from ..ui.layout_events import layout_waiter, notify_layout
-    from ..reader_controls import provider_comic_path
+    from ..reading.reader_controls import provider_comic_path
     from ..ui.palette import themed_chapter
     from ..documents.providers.ui import private_label, speech_session_valid
 
@@ -254,7 +254,7 @@ def provider_markdown(owner, view, footer):
     )
     from ..ui import markdown_preview as preview
     from ..ui.control_icons import icon_button, apply_icon
-    from ..font_scaling import bind
+    from ..reading.font_scaling import bind
     from ..ui.palette import css_variables
     from features.books.mobile.markdown_speech import MarkdownSpeech
     from ..ui.action_menu import FeatureCommands

@@ -396,7 +396,7 @@ def mount_apple_title(view, controller, title):
         return
     band = getattr(view, '_reader_top_band_state', None)
     if band is not None and band['controller'] != controller:
-        from ..reader_top_band import restore
+        from ..reading.reader_top_band import restore
         restore(view)
         band = None
 

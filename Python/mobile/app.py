@@ -18,7 +18,7 @@ from toga.style import Pack
 from toga.style.pack import COLUMN
 from .documents.private_text import DocumentStore
 from .preferences import Preferences
-from .reader_sessions import ReaderWorkspace
+from .reading.reader_sessions import ReaderWorkspace
 from commonUtils.ui.native.navigation import NativeNavigationHost
 from .routes import MobileRoutes
 from .navigation import DESTINATION_ITEMS
@@ -29,7 +29,7 @@ from .documents.managed import ManagedDocumentWorkflows
 from services.workflow_host import OwnedAttribute
 from .composition.assembly import composed_workflow
 from .documents.providers.ui import ProviderUI
-from .reader_lifecycle import ReaderLifecycle
+from .reading.reader_lifecycle import ReaderLifecycle
 
 from features.comics.mobile.collection.workflows import ComicBatchController
 from features.lm.mobile.controller import ChatController
@@ -528,7 +528,7 @@ class LogisticsMobile(ManagedDocumentWorkflows, ReaderLifecycle, ReaderWorkspace
             # Tab selection callbacks run before the host commits destination.
             # Render the new root and its toolbar against the selected tab.
             adaptive.render(destination=destination)
-        from .reader_chrome import sync_comic_chrome
+        from .reading.reader_chrome import sync_comic_chrome
         sync_comic_chrome(self, self.body, destination=destination)
         # Material selection is reported before the shared destination commits.
         self.routes.sync_back(destination)
@@ -601,7 +601,7 @@ class LogisticsMobile(ManagedDocumentWorkflows, ReaderLifecycle, ReaderWorkspace
             # Native Back does not call show_view. Apply the same hidden private
             # preview/image cleanup while retaining drafts and their sessions.
             private.suspend()
-        from .reader_chrome import sync_comic_chrome
+        from .reading.reader_chrome import sync_comic_chrome
         sync_comic_chrome(self, body)
         if (hasattr(self, 'editor_view') and self.editor_view.session is not None
                 and self.document_view in body.children):
@@ -640,7 +640,7 @@ class LogisticsMobile(ManagedDocumentWorkflows, ReaderLifecycle, ReaderWorkspace
             self.settings_navigation.reflow()
         self.adaptive.render()
         if getattr(self, '_focus_navigation_active', False):
-            from .reader_chrome import sync_document_tabs
+            from .reading.reader_chrome import sync_document_tabs
             sync_document_tabs(self, self.body, fullscreen=self._reader_chrome_hidden)
         from .ui.fold_layout import sync_epub_geometry
         sync_epub_geometry(self)
@@ -710,7 +710,7 @@ class LogisticsMobile(ManagedDocumentWorkflows, ReaderLifecycle, ReaderWorkspace
             self.routes.retire_other_presentations(view, target, 'editor' if route == 'preview' else route)
             self.native_host.activate('documents')
             self.adaptive.present(view, route=route, title=title)
-            from .reader_chrome import sync_comic_chrome
+            from .reading.reader_chrome import sync_comic_chrome
             sync_comic_chrome(self, self.body)
             if privacy is not None:
                 privacy.refresh()
@@ -980,7 +980,7 @@ class LogisticsMobile(ManagedDocumentWorkflows, ReaderLifecycle, ReaderWorkspace
 
     def save_preferences(self, widget=None, **kwargs):
         try:
-            from .font_scaling import FONT_KEYS, refresh
+            from .reading.font_scaling import FONT_KEYS, refresh
             previous_fonts = tuple(self.preferences.values[key] for key in FONT_KEYS)
             alignment_keys = ('markdown_justify', 'epub_justify')
             previous_alignment = tuple(self.preferences.values[key] for key in alignment_keys)
@@ -1009,13 +1009,13 @@ class LogisticsMobile(ManagedDocumentWorkflows, ReaderLifecycle, ReaderWorkspace
             policy.publish()
         from .ui.palette import set_accent
         set_accent(self.preferences.values['accent_hue'], self.preferences.values['accent_saturation'])
-        from .magnifier import refresh
+        from .reading.magnifier import refresh
         refresh(self.preferences)
         from .ui.appearance import configure_android_eink
         configure_android_eink(self)
         self.refresh_native_theme()
         self.folder_controller().refresh_folder_visibility()
-        from .font_scaling import refresh
+        from .reading.font_scaling import refresh
         refresh(self)
         self.refresh_document_overview()
         self.show_settings(rebuild=True)
@@ -1193,7 +1193,7 @@ class LogisticsMobile(ManagedDocumentWorkflows, ReaderLifecycle, ReaderWorkspace
                                            privacy_gate=privacy_gate, edit=edit, **supplied_password)
         except ArchivePasswordError as error:
             if self.active_host and self.navigation_generation == generation:
-                from .reader_host import show_archive_unlock
+                from .reading.reader_host import show_archive_unlock
                 show_archive_unlock(self, copies, key, error, destination=origin_destination,
                                     privacy_gate=privacy_gate, edit=edit)
             return False

@@ -34,7 +34,7 @@ class ManagedDocumentWorkflows:
         if self.current is None or not self.checkpoint():
             return
         try:
-            from ..font_scaling import font_size
+            from ..reading.font_scaling import font_size
             content = markdown_preview(self.current.text, font_size(self, self.editor_view.session.kind))
         except ValueError as error:
             self.status.text = str(error)
@@ -44,7 +44,7 @@ class ManagedDocumentWorkflows:
             owner.preview = toga.WebView(on_navigation_starting=lambda widget, url, **kw: False,
                                          style=Pack(flex=1))
             owner.preview_digest = None
-        from ..font_scaling import bind
+        from ..reading.font_scaling import bind
         bind(self, owner.preview, lambda: owner.session.kind, web=True)
         self.preview = owner.preview
         owner.session.view['markdown_mode'] = 'preview'
@@ -86,7 +86,7 @@ class ManagedDocumentWorkflows:
             owner.preview_search.loading()
             saved = self.__dict__.get('_closed_text_positions', {}).get(owner.session.resource)
             if saved is not None:
-                from ..reader_lifecycle import restore_loaded_scroll
+                from ..reading.reader_lifecycle import restore_loaded_scroll
                 restore_loaded_scroll(owner.preview, saved[1], lambda: self.workspace.accepts(token))
             self.preview.set_content('https://logistics.invalid/' + uuid4().hex + '/', content)
             # Re-presenting an unchanged preview must preserve its in-flight

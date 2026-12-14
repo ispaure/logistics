@@ -207,7 +207,7 @@ class SettingsNavigation(toga.Box):
                 return
             target = min(offset, view.max_vertical_position)
             if native:
-                from ..reader_lifecycle import restore_scroll
+                from ..reading.reader_lifecycle import restore_scroll
                 restore_scroll(view, (0, target))
             else:
                 view.vertical_position = target

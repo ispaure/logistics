@@ -157,7 +157,7 @@ def update_unlock_hint(view, actions):
 def duo_heading_geometry(regions, safe_top, left, right, required, *, vertical, fold=None):
     """Find a complete touch row beside the Island, within the content column."""
     from .ios_system_occlusions import control_top_clearance
-    from .reader_top_band import NATIVE_TOOLBAR_CENTER_OFFSET, available_intervals
+    from .reading.reader_top_band import NATIVE_TOOLBAR_CENTER_OFFSET, available_intervals
     if not regions or (not vertical and safe_top < 56):
         return None
     top = max(8, (safe_top - 48) / 2 + NATIVE_TOOLBAR_CENTER_OFFSET)
@@ -274,7 +274,7 @@ def sync_native_host(app, view, destination, *, preparing_return=False):
     screens = app.routes.screens[destination]
     if not preparing_return and screens:
         if destination == 'files':
-            from .reader_lifecycle import document_stack
+            from .reading.reader_lifecycle import document_stack
             if document_stack(screens):
                 detach_workspace_heading(app)
             elif getattr(app.adaptive, 'file_columns', None) is not None:

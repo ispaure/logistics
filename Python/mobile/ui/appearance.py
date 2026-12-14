@@ -703,7 +703,7 @@ def refresh_appearance(app):
     picker = getattr(app, 'accent_controls', None)
     if picker is not None:
         picker.preview_color()
-    from ..page_animation import sync_preferences
+    from ..reading.page_animation import sync_preferences
     sync_preferences(app)
     from ..reading.reader_progress import refresh_progress
     refresh_progress()

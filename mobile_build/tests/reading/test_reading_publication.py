@@ -43,8 +43,8 @@ class ReadingPublicationTests(unittest.TestCase):
         publication = ReadingPublication(SimpleNamespace(preferences=SimpleNamespace(values={})), box, lambda: current[0])
         def fail():
             raise ValueError('Synthetic decoding failure')
-        with patch('mobile.page_animation.begin_page_slide'), patch('mobile.page_animation.finish_page_slide'), \
-                patch('mobile.page_animation.cancel_page_slide') as cancel:
+        with patch('mobile.reading.page_animation.begin_page_slide'), patch('mobile.reading.page_animation.finish_page_slide'), \
+                patch('mobile.reading.page_animation.cancel_page_slide') as cancel:
             with self.assertRaises(ValueError):
                 publication.mount(new, publish=fail)
             self.assertEqual(box.children, [old])
@@ -59,8 +59,8 @@ class ReadingPublicationTests(unittest.TestCase):
         old = Surface()
         box = Container(old)
         publication = ReadingPublication(SimpleNamespace(preferences=SimpleNamespace(values={})), box, lambda: True)
-        with patch('mobile.page_animation.begin_page_slide'), \
-                patch('mobile.page_animation.cancel_page_slide') as cancel:
+        with patch('mobile.reading.page_animation.begin_page_slide'), \
+                patch('mobile.reading.page_animation.cancel_page_slide') as cancel:
             with self.assertRaisesRegex(ValueError, 'native allocation'):
                 with publication.preparing(1) as current:
                     self.assertTrue(current)
@@ -74,7 +74,7 @@ class ReadingPublicationTests(unittest.TestCase):
         old, reserved, new = Surface(), Surface(), Surface()
         box = Container(old)
         publication = ReadingPublication(SimpleNamespace(preferences=SimpleNamespace(values={})), box, lambda: True)
-        with patch('mobile.page_animation.begin_page_slide'), patch('mobile.page_animation.finish_page_slide'):
+        with patch('mobile.reading.page_animation.begin_page_slide'), patch('mobile.reading.page_animation.finish_page_slide'):
             self.assertTrue(publication.mount(new, keep=(reserved,), retired=(old, reserved)))
         self.assertTrue(old.disposed)
         self.assertFalse(reserved.disposed)
@@ -87,9 +87,9 @@ class ReadingPublicationTests(unittest.TestCase):
         published = []
         with patch.object(box, 'remove', side_effect=RuntimeError('In-flight native load detached')), \
                 patch.object(box, 'add') as add, \
-                patch('mobile.page_animation.begin_page_slide'), \
-                patch('mobile.page_animation.finish_page_slide') as finish, \
-                patch('mobile.page_animation.cancel_page_slide'):
+                patch('mobile.reading.page_animation.begin_page_slide'), \
+                patch('mobile.reading.page_animation.finish_page_slide') as finish, \
+                patch('mobile.reading.page_animation.cancel_page_slide'):
             self.assertTrue(publication.mount(surface, direction=1, publish=lambda: published.append('updated')))
         self.assertEqual(published, ['updated'])
         add.assert_not_called()
@@ -135,7 +135,7 @@ class ProviderPresentationTests(unittest.TestCase):
         controller, view, old = self.comic()
         old.prepare_replacement.side_effect = ValueError('Synthetic decoding failure')
         with patch('features.comics.mobile.presentation.SpreadView', Surface), \
-                patch('mobile.magnifier.bind'), patch('mobile.page_animation.begin_page_slide') as begin:
+                patch('mobile.reading.magnifier.bind'), patch('mobile.reading.page_animation.begin_page_slide') as begin:
             with self.assertRaisesRegex(ValueError, 'Synthetic decoding failure'):
                 ProviderUI._show_crypt_content(controller, 'spread', ((0, 1), b'new'), view=view)
         self.assertEqual(view.crypt_content.children, [old])
@@ -152,8 +152,8 @@ class ProviderPresentationTests(unittest.TestCase):
         def retire(*args):
             controller.active_host = False
         with patch('features.comics.mobile.presentation.SpreadView', Surface), \
-                patch('mobile.magnifier.bind'), patch('mobile.page_animation.begin_page_slide'), \
-                patch('mobile.page_animation.cancel_page_slide') as cancel, \
+                patch('mobile.reading.magnifier.bind'), patch('mobile.reading.page_animation.begin_page_slide'), \
+                patch('mobile.reading.page_animation.cancel_page_slide') as cancel, \
                 patch('features.comics.mobile.presentation.place_page', side_effect=retire), \
                 patch.object(ReadingPublication, 'chrome') as chrome:
             ProviderUI._show_crypt_content(controller, 'spread', ((0, 1), b'new'), view=view)
@@ -184,9 +184,9 @@ class ProviderPresentationTests(unittest.TestCase):
             crypt_bookmark_button=toga.Button('Bookmark'), crypt_bookmark_selector=toga.Selection(items=[]),
             page_footer=SimpleNamespace(chapter_progress=Mock()))
         with patch('features.books.mobile.provider_reader.provider_view', return_value=panel) as factory, \
-                patch('mobile.font_scaling.bind') as bind, \
-                patch('mobile.page_animation.begin_page_slide') as begin, \
-                patch('mobile.page_animation.finish_page_slide') as finish:
+                patch('mobile.reading.font_scaling.bind') as bind, \
+                patch('mobile.reading.page_animation.begin_page_slide') as begin, \
+                patch('mobile.reading.page_animation.finish_page_slide') as finish:
             self.assertIs(prepare_epub_page(host, controller, view, ('<p>Text</p>', chapter)), panel)
             self.assertEqual(factory.call_args.kwargs['offset'], 21)
             self.assertIs(factory.call_args.kwargs['on_chapter'], controller.open_provider_epub_chapter)

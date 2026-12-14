@@ -29,7 +29,7 @@ def text_size(app, title, key, *, register=True, status=None):
         setattr(app, key + '_choice', choice)
     box.font_choice = choice
     def save_size(widget, **kwargs):
-        from ..font_scaling import refresh
+        from ..reading.font_scaling import refresh
         if choice.value == app.preferences.values[key]:
             return
         try:
@@ -70,7 +70,7 @@ def text_size(app, title, key, *, register=True, status=None):
         from .forms import save_boolean_switch
 
         def save_justify(widget, **kwargs):
-            from ..font_scaling import refresh
+            from ..reading.font_scaling import refresh
             if save_boolean_switch(app.preferences, widget, justify_key, save_justify, status):
                 refresh(app)
                 status.text = ''

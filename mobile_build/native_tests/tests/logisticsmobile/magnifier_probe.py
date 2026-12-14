@@ -26,7 +26,7 @@ from commonUtils.runtime.platform import get_os, OS
 from commonUtils.ui.native.image_canvas import ImageCanvas
 from features.pdf.mobile.canvas import PDFCanvas
 from mobile.app import LogisticsMobile
-from mobile.magnifier import LEVELS, bind
+from mobile.reading.magnifier import LEVELS, bind
 from mobile.preferences import Preferences
 
 

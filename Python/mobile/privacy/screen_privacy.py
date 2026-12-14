@@ -284,7 +284,7 @@ class ScreenPrivacy:
             video.conceal()
         from features.comics.mobile.boundary_feedback import clear as clear_comic_feedback
         clear_comic_feedback(self.app)
-        from ..page_animation import cancel_visible_slides
+        from ..reading.page_animation import cancel_visible_slides
         cancel_visible_slides(self.app)
         from ..ios_content_background import clear
         clear(self.app)

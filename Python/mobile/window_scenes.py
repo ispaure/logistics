@@ -176,7 +176,7 @@ class SceneManager:
                 and (not settings or settings[-1][0] == 'settings-category')):
             host.show_settings(present=False, preserve_category=True)
             host.routes.render('settings')
-        from .font_scaling import FONT_KEYS, refresh
+        from .reading.font_scaling import FONT_KEYS, refresh
         if keys.intersection((*FONT_KEYS, 'markdown_justify', 'epub_justify')):
             refresh(host)
         if keys & {'accent_hue', 'accent_saturation', 'notebook_paper_appearance', 'pdf_paper_appearance'}:

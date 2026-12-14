@@ -295,7 +295,7 @@ class DocumentNavigationTests(TestCase):
         owner = app.editor_view
         app.show_documents_hub()
         with (patch.object(app.adaptive, 'split', object()),
-              patch('mobile.reader_chrome.sync_comic_chrome'),
+              patch('mobile.reading.reader_chrome.sync_comic_chrome'),
               patch.object(app.adaptive, 'present') as present):
             app.session_opener(owner.session.id)()
         present.assert_called_once()

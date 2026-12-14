@@ -630,8 +630,8 @@ class WorkspaceNavigationTests(unittest.TestCase):
             layout_content=calls.layout_content)
         root.view.layoutIfNeeded = calls.layout
         with (patch.object(app.native_host, 'adapter', adapter),
-              patch('mobile.reader_chrome.set_document_tabs_hidden', calls.show_tabs),
-              patch('mobile.reader_chrome.sync_document_tabs', calls.restore_tabs),
+              patch('mobile.reading.reader_chrome.set_document_tabs_hidden', calls.show_tabs),
+              patch('mobile.reading.reader_chrome.sync_document_tabs', calls.restore_tabs),
               patch('mobile.destination_actions.sync_native_host', calls.prepare_chrome),
               patch('mobile.ios_toolbar.sync_screen', calls.prepare_actions)):
             routes.prepare_workspace_return(navigation, folder, True)

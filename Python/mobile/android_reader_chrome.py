@@ -172,7 +172,7 @@ def sync(app, view, destination):
         leading.append(adapter._reader_back)
     if menu is not None:
         leading.append(menu)
-    from .reader_chrome import reader_buttons, reader_notice
+    from .reading.reader_chrome import reader_buttons, reader_notice
     buttons = reader_buttons(app, view)
     title = getattr(view, '_native_reader_title', '')
     title = str(title() if callable(title) else title).replace('\n', ' ')

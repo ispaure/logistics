@@ -17,7 +17,7 @@ import unittest
 from unittest.mock import Mock, patch
 import toga
 from mobile.documents.location import install_document_location, mount_apple_title
-from mobile.reader_controls import ReadingFrame
+from mobile.reading.reader_controls import ReadingFrame
 
 
 class DocumentLocationTests(unittest.TestCase):

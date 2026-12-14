@@ -25,7 +25,7 @@ from toga_dummy.utils import EventLog
 
 from mobile.app import LogisticsMobile
 from mobile.preferences import Preferences
-from mobile.font_scaling import FONT_KEYS, refresh
+from mobile.reading.font_scaling import FONT_KEYS, refresh
 
 
 class FontScalingTests(unittest.TestCase):
@@ -276,7 +276,7 @@ class FontScalingTests(unittest.TestCase):
     def test_save_failure_restores_size_and_does_not_change_preferences(self):
         self.app.create_chosen_document('txt')
         binding = self.app.editor._font_binding
-        with patch.object(self.app.preferences, 'save', side_effect=OSError('Read only')), self.assertLogs('mobile.font_scaling'):
+        with patch.object(self.app.preferences, 'save', side_effect=OSError('Read only')), self.assertLogs('mobile.reading.font_scaling'):
             binding.gesture('begin')
             binding.gesture('change', 2)
             binding.gesture('end')
@@ -299,7 +299,7 @@ class FontScalingTests(unittest.TestCase):
 
     def test_web_load_preserves_previous_handler_and_reapplies_current_size(self):
         import toga
-        from mobile.font_scaling import bind
+        from mobile.reading.font_scaling import bind
         loaded = AsyncMock()
         web = toga.WebView(on_webview_load=loaded)
         web.evaluate_javascript = AsyncMock()
@@ -313,7 +313,7 @@ class FontScalingTests(unittest.TestCase):
     def test_ios_webkit_zoom_recognizer_may_be_absent_until_page_load(self):
         import toga
         from types import SimpleNamespace
-        from mobile.font_scaling import bind
+        from mobile.reading.font_scaling import bind
         web = toga.WebView()
         binding = bind(self.app, web, 'markdown', web=True)
         web._impl.native = SimpleNamespace(scrollView=SimpleNamespace(pinchGestureRecognizer=None))

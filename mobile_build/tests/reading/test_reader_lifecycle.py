@@ -363,7 +363,7 @@ class ReaderLifecycleTests(TestCase):
         path.write_text('Content must not enter reading progress')
 
         async def exercise():
-            with patch('mobile.reader_lifecycle.normalized_scroll', return_value=[0, 0]) as position:
+            with patch('mobile.reading.reader_lifecycle.normalized_scroll', return_value=[0, 0]) as position:
                 self.assertTrue(await self.app.open_crypt(copies=self.copies, key=path.name))
                 owner = self.app.private_sessions.active
                 await self.wait_surface(owner._provider_progress)
@@ -371,7 +371,7 @@ class ReaderLifecycleTests(TestCase):
                 owner.crypt_view._reader_close_button.on_press()
                 await self.wait_closed(owner)
             self.assert_closed(owner)
-            with patch('mobile.reader_lifecycle.restore_normalized_scroll') as restore:
+            with patch('mobile.reading.reader_lifecycle.restore_normalized_scroll') as restore:
                 self.assertTrue(await self.app.open_crypt(copies=self.copies, key=path.name))
                 resumed = self.app.private_sessions.active
                 await self.wait_surface(resumed._provider_progress)
@@ -387,7 +387,7 @@ class ReaderLifecycleTests(TestCase):
         path.write_text('# Remember this passage')
 
         async def exercise():
-            with patch('mobile.reader_lifecycle.normalized_scroll', return_value=[0, 0]) as position:
+            with patch('mobile.reading.reader_lifecycle.normalized_scroll', return_value=[0, 0]) as position:
                 self.assertTrue(await self.app.open_crypt(copies=self.copies, key=path.name))
                 owner = self.app.private_sessions.active
                 await owner.crypt_preview.on_webview_load()
@@ -395,7 +395,7 @@ class ReaderLifecycleTests(TestCase):
                 position.return_value = [0, .345]
                 owner.crypt_view._reader_close_button.on_press()
                 await self.wait_closed(owner)
-            with patch('mobile.reader_lifecycle.restore_normalized_scroll') as restore:
+            with patch('mobile.reading.reader_lifecycle.restore_normalized_scroll') as restore:
                 self.assertTrue(await self.app.open_crypt(copies=self.copies, key=path.name))
                 resumed = self.app.private_sessions.active
                 restore.assert_not_called()

@@ -180,7 +180,7 @@ class ReaderFormatTests(unittest.TestCase):
                     if kind == 'comic':
                         comic_menu = [title for title, _ in owner.reader_actions.actions]
                         with patch.object(app.main_window, 'dialog', new=AsyncMock()) as dialog, \
-                                patch('mobile.reader_chrome.toga.InfoDialog') as info:
+                                patch('mobile.reading.reader_chrome.toga.InfoDialog') as info:
                             await owner.show_comic_info()
                             info.assert_called_once_with('Comic path', str(owner.library_store.path(record['id'], '.cbz')))
                             dialog.assert_awaited_once_with(info.return_value)
@@ -254,7 +254,7 @@ class ReaderFormatTests(unittest.TestCase):
 
     def test_info_paths_describe_storage_without_serializing_credentials(self):
         from types import SimpleNamespace
-        from mobile.reader_controls import provider_comic_path
+        from mobile.reading.reader_controls import provider_comic_path
         reader = SimpleNamespace(key='Comics/Issue 1.cbz', source=SimpleNamespace(path='/private/ciphertext'))
         remote = SimpleNamespace(remote_storage=True, remote='Cloud', password='must-not-appear')
         self.assertEqual(provider_comic_path(remote, reader), 'Cloud:Comics/Issue 1.cbz')

@@ -32,14 +32,14 @@ class ReadingPublication:
         if direction:
             from features.comics.mobile.boundary_feedback import clear
             clear(getattr(self.owner, 'app', self.owner), owner=self.owner)
-        from mobile.page_animation import begin_page_slide
+        from mobile.reading.page_animation import begin_page_slide
         begin_page_slide(self.container, direction, self.owner.preferences.values)
         self.begun = True
         return True
 
     def abort(self):
         if self.begun:
-            from mobile.page_animation import cancel_page_slide
+            from mobile.reading.page_animation import cancel_page_slide
             cancel_page_slide(self.container)
             self.begun = False
 
@@ -58,7 +58,7 @@ class ReadingPublication:
                 surface.dispose()
             return False
         try:
-            from mobile.page_animation import finish_page_slide
+            from mobile.reading.page_animation import finish_page_slide
             if not self.begun:
                 self.begin(direction)
             if publish is not None:
@@ -102,7 +102,7 @@ class ReadingPublication:
     def chrome(self):
         if not self.current():
             return False
-        from mobile.reader_chrome import sync_comic_chrome
+        from mobile.reading.reader_chrome import sync_comic_chrome
         app = getattr(self.owner, 'app', self.owner)
         sync_comic_chrome(app, app.body)
         from mobile.system.external_display import sync

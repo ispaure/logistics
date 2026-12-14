@@ -107,7 +107,7 @@ class ControlIconTests(unittest.TestCase):
     def test_repeated_file_skip_taps_do_not_skip_multiple_comics(self):
         import asyncio
         import toga
-        from mobile.reader_controls import ComicHeader
+        from mobile.reading.reader_controls import ComicHeader
         async def exercise():
             started, release = asyncio.Event(), asyncio.Event()
             calls = []

@@ -17,7 +17,7 @@ from tempfile import TemporaryDirectory
 import unittest
 from commonUtils.ui.native.image_canvas import ImageCanvas
 from features.pdf.mobile.canvas import PDFCanvas
-from mobile import magnifier
+from mobile.reading import magnifier
 from mobile.preferences import Preferences
 
 

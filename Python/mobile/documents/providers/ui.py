@@ -40,12 +40,12 @@ def private_label(value):
 
 
 from ...files.file_manager import FilesUI
-from ...reader_controls import schedule_swipe
+from ...reading.reader_controls import schedule_swipe
 
 
 def _provider_page_direction(view, kind, index):
     """Preserve spread-half and reading-direction semantics across page changes."""
-    from ...page_animation import page_direction
+    from ...reading.page_animation import page_direction
     if (kind in {'spread', 'image'} and view.crypt_reader.kind in {'.cbz', '.zip'}
             and view.crypt_content.children):
         previous_index = getattr(view, '_provider_displayed_index', None)

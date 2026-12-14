@@ -24,7 +24,7 @@ owns preparation, deployment and native validation. Paths below are relative to
 | Home and Documents | `hubs/home.py`, `hubs/documents_hub.py`, `hubs/controls.py`; summaries and reopen in `hubs/screens.py` |
 | Destination routes, panes and retained drawers | `routes.py`, `documents/workspace_navigation.py`, `documents/layout/adaptive_workspace.py`, `files/drawer.py` |
 | Managed text and checkpoints | `documents/private_text.py`, `documents/managed.py`; controls under `Python/features/text_editor/mobile/` |
-| Library and provider sessions | `reader_sessions.py`, `documents/providers/private_sessions.py`; capability facade in `reader_host.py` |
+| Library and provider sessions | `reading/reader_sessions.py`, `documents/providers/private_sessions.py`; capability facade in `reading/reader_host.py` |
 | Chapter drawers, edge layout, memory and progress | `reading/{chapter_drawer,reader_edges,reader_memory,reader_progress}.py` |
 | Screen lock and reader privacy | `privacy/screen_privacy.py`; source data rules in [document storage](document-storage.md#privacy-and-lifetime) |
 | Chat, catalogue and Notes | [LM](../../features/lm/development/development.md#mobile-ownership), [Books & Comics](../../features/books/development/development.md#find-the-mobile-books-and-comics-panel), [Notes Library](../../features/notes_library/development/development.md#mobile-browsing-and-document-lifecycle) |

@@ -272,7 +272,7 @@ class PDFMobileTests(unittest.TestCase):
                 self.assertEqual(owner.crypt_reader.pdf.count, 3)
                 self.assertIs(owner.crypt_image.scroll.document, owner.crypt_reader.pdf)
                 self.assertIsNotNone(owner.crypt_image.image)
-                with patch('mobile.page_animation.begin_page_slide') as begin:
+                with patch('mobile.reading.page_animation.begin_page_slide') as begin:
                     await owner.move_private_page(1)
                     self.assertEqual(begin.call_args.args[1], 1)
                     await owner.move_private_page(0)
