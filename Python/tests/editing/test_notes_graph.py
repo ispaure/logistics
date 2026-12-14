@@ -14,7 +14,7 @@ from unittest.mock import patch
 from commonUtils.runtime.resources.local import LocalFiles
 from commonUtils.testing.stages import TestStage
 from features.notes_library.links.catalog import Catalog, markdown_scopes
-from features.notes_library.graph import GraphFeed
+from features.notes_library.neural_view.feed import GraphFeed
 from features.notes_library.obsidian_compat.vault_config import excluded_patterns
 from features.notes_library.core.library import NotesLibrary
 
@@ -132,7 +132,7 @@ class GraphTests(unittest.TestCase):
         self.assertEqual(catalog.file("Library/Orphan.md")["backlinks"], ())
 
     def test_saved_graph_cache_reopens_without_rereading_unchanged_notes(self):
-        from features.notes_library.graph_cache import GraphCache
+        from features.notes_library.neural_view.cache import GraphCache
 
         initial = Catalog(self.library, self.visible).scan(lambda: False)
         cache = GraphCache(self.library)
@@ -339,7 +339,7 @@ class GraphTests(unittest.TestCase):
         library = NotesLibrary(
             PrivateFiles(self.root.parent), "Library", index_database=database
         )
-        with patch("features.notes_library.graph.CHUNK", 16):
+        with patch("features.notes_library.neural_view.feed.CHUNK", 16):
             feed = GraphFeed(library, self.visible)
             try:
                 deadline = monotonic() + 3

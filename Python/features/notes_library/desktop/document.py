@@ -596,7 +596,7 @@ class DocumentPresentation:
         if not self.can_leave_document():
             self.defer_after_save(lambda: self.show_graph(remember=remember, index=index))
             return
-        from .library_graph import GraphPage
+        from ..neural_view.desktop.page import GraphPage
         self.viewer.speech.stop()
         self.remember_position()
         self.clear_document()

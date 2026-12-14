@@ -286,7 +286,7 @@ class TabbedNotesLibrary(NotesLibraryWindow):
         old.hide()
         old.setParent(self)
         self.document_tabs = tabs
-        from .library_graph import install_graph_button
+        from ..neural_view.desktop.page import install_graph_button
         install_graph_button(self)
         self.viewer.status.clear()
         self.navigation.hide()
@@ -300,7 +300,7 @@ class TabbedNotesLibrary(NotesLibraryWindow):
     @property
     def graph(self):
         """Graph page of the focused tab, while it shows the library graph."""
-        from .library_graph import current_graph
+        from ..neural_view.desktop.page import current_graph
         return current_graph(self) if self.document_tabs is not None else None
 
     def open_note(self, path, *, remember=True, fragment='', index=None, resolve_link=False, new_tab=False):

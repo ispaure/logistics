@@ -54,7 +54,7 @@ class CurveTests(unittest.TestCase):
 
     def test_every_web_editor_page_carries_the_shared_curve(self):
         from features.notes_library.canvas.surface import _canvas_template
-        from features.notes_library.graph import template
+        from features.notes_library.neural_view.feed import template
 
         script = smooth_zoom_script()
         self.assertIn(json.dumps(smooth_zoom.web_constants()), script)

@@ -12,9 +12,9 @@ from time import monotonic
 from shiboken6 import isValid
 from commonUtils.ui import pyside as qt
 from commonUtils.ui.appearance.icons import set_painted_icon
-from .library_icons import ActionArtwork
-from ..graph import GraphFeed, graph_html
-from ..core.documents import GRAPH_ENTRY, GRAPH_TITLE
+from ...desktop.library_icons import ActionArtwork
+from ..feed import GraphFeed, graph_html
+from ...core.documents import GRAPH_ENTRY, GRAPH_TITLE
 
 
 def install_graph_button(owner):

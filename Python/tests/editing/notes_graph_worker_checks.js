@@ -3,7 +3,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const vm = require("node:vm");
 const assert = require("node:assert/strict");
-const root = path.resolve(__dirname, "../../features/notes_library/graph_view");
+const root = path.resolve(__dirname, "../../features/notes_library/neural_view/assets");
 const received = [];
 const runtime = vm.createContext({postMessage: m => received.push(m), setInterval, clearInterval});
 for (const file of ["query.js", "worker.js"])

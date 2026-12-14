@@ -217,7 +217,7 @@ class LocationDataTests(unittest.TestCase):
 
 class GraphCacheLocationTests(unittest.TestCase):
     def test_protected_library_saves_sealed_and_reloads(self):
-        from features.notes_library.graph_cache import GraphCache
+        from features.notes_library.neural_view.cache import GraphCache
         base = Path(self.enterContext(TemporaryDirectory()))
         cipher = FakeCipher()
         exported = [('Notes/A.md', ('rev', 1), {'links': ('Notes/B.md',)})]

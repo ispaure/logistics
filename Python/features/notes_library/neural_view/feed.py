@@ -13,9 +13,9 @@ from time import monotonic
 
 from commonUtils.runtime.operations import OperationCancelled, check_cancelled
 from services.documents.storage import DocumentResource
-from .obsidian_compat.vault_config import excluded_patterns
+from ..obsidian_compat.vault_config import excluded_patterns
 
-from .links.catalog import Catalog, allowed, canvas_content, markdown_scopes
+from ..links.catalog import Catalog, allowed, canvas_content, markdown_scopes
 from services.documents.storage import document_operation
 
 CHUNK = 32 * 1024
@@ -25,9 +25,9 @@ log = logging.getLogger(__name__)
 @lru_cache(maxsize=1)
 def template():
     def asset(name):
-        data = get_data(__package__, "graph_view/" + name)
+        data = get_data(__package__, "assets/" + name)
         if data is None:
-            raise ValueError("The packaged graph viewer could not be loaded.")
+            raise ValueError("The packaged Neural view could not be loaded.")
         return data.decode("utf-8")
 
     from services.web_assets import editor_chrome_css, smooth_zoom_script
@@ -240,7 +240,7 @@ class GraphFeed:
         self._send("progress", dict(phase=phase, **counts))
 
     def _run(self):
-        from .graph_cache import GraphCache
+        from .cache import GraphCache
 
         catalog, generation, text_ready, scopes_ready = None, None, False, False
         cache = GraphCache(self.library, root=self.cache_root, app=self.app)

@@ -101,7 +101,7 @@ class LibraryPanels:
             getattr(state['rows'], 'native_list', state['scroll']) for state in self._row_panels.values()
         ))
         self._mount_panel_layout(tabs)
-        from .library_graph import install_graph_button
+        from ..neural_view.mobile.page import install_graph_button
         install_graph_button(self)
         self.search_mode.items = [_DOCUMENTS_SCOPE, _FILE_NAMES_SCOPE]
         self.search_mode.value = _FILE_NAMES_SCOPE
