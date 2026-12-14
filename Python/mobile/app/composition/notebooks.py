@@ -3,8 +3,8 @@
 
 def style_template_row(row, *, selected=None):
     """A notebook template row: a wrapped list button, outlined while selected."""
-    from ..ui.appearance import accessible_name, list_button, surface
-    from ..files.browser import wrapped_filename
+    from ...ui.appearance import accessible_name, list_button, surface
+    from ...files.browser import wrapped_filename
     if selected is None:
         wrapped_filename(list_button(row))
         return
@@ -17,26 +17,26 @@ def notebook_host(app):
     # Each service imports its owner when called, so the shell modules stay
     # lazy and replaceable through their own module attributes.
     from features.notebooks.mobile.host import NotebookHost
-    from ..documents.window_owners import DocumentAlreadyOpen
+    from ...documents.window_owners import DocumentAlreadyOpen
 
     def refresh_thumbnails():
-        from ..files.browser_preview import refresh_notebook_thumbnails
+        from ...files.browser_preview import refresh_notebook_thumbnails
         refresh_notebook_thumbnails(app)
 
     def hold_document(provider, path, *, private):
-        from ..documents import window_owners
+        from ...documents import window_owners
         return window_owners.hold_document(app, provider, path, private=private)
 
     def max_sessions():
-        from ..documents import workspace
+        from ...documents import workspace
         return workspace.MAX_SESSIONS
 
     def resource_imports(private_root, **options):
-        from ..documents.resource_imports import ResourceImports
+        from ...documents.resource_imports import ResourceImports
         return ResourceImports(private_root, **options)
 
     def protection_changed():
-        from ..privacy.protection import for_app
+        from ...privacy.protection import for_app
         for_app(app).changed()
 
     def local_folder(path):
@@ -44,31 +44,31 @@ def notebook_host(app):
         return LocalFiles(path)
 
     def install_document_location(view, *, copies):
-        from ..documents import location as document_location
+        from ...documents import location as document_location
         document_location.install_document_location(view, copies=copies)
 
     def storage_identity(resource):
-        from ..documents import location as document_location
+        from ...documents import location as document_location
         return document_location.storage_identity(resource)
 
     def icon_image(name):
-        from ..ui.control_icons import ICONS
+        from ...ui.control_icons import ICONS
         return ICONS[name][2]
 
     def workspace_display_path(path):
-        from ..documents import sources as document_sources
+        from ...documents import sources as document_sources
         return document_sources.workspace_display_path(app, path)
 
     def show_in_folder(session, owner):
-        from ..documents import sources as document_sources
+        from ...documents import sources as document_sources
         return document_sources.show_in_folder(app, session, owner)
 
     def document_chrome(view, controls, **options):
-        from ..documents.chrome import DocumentChrome
+        from ...documents.chrome import DocumentChrome
         return DocumentChrome(view, app, controls, **options)
 
     def sync_reader_toolbar(view):
-        from ..documents import workspace_navigation
+        from ...documents import workspace_navigation
         workspace_navigation.sync_reader_toolbar(app, view)
 
     return NotebookHost(
@@ -98,15 +98,15 @@ def download_outcome():
 
 def tablet_panel_host(app):
     from features.notebooks.mobile.remarkable_panel import TabletPanelHost
-    from ..ui.appearance import list_button
-    from ..ui.control_icons import icon_button
-    from ..files.item_commands import native_menu
-    from ..files.operations import retiring_work
-    from ..workspaces.style import compact_icon, folder_name, folder_row, ROW_HEIGHT
+    from ...ui.appearance import list_button
+    from ...ui.control_icons import icon_button
+    from ...files.item_commands import native_menu
+    from ...files.operations import retiring_work
+    from ...workspaces.style import compact_icon, folder_name, folder_row, ROW_HEIGHT
     from commonUtils.runtime.resources.mutations import delete_resource
 
     def open_settings():
-        from ..settings.remarkable import show_tablets
+        from ...settings.remarkable import show_tablets
         show_tablets(app)
 
     return TabletPanelHost(
@@ -126,7 +126,7 @@ def tablet_panel_host(app):
 
 
 def _credential_store(app):
-    from ..settings.remarkable_credentials import TabletCredentialStore
+    from ...settings.remarkable_credentials import TabletCredentialStore
     return TabletCredentialStore.for_app(app)
 
 

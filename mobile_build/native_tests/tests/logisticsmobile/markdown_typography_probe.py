@@ -18,7 +18,7 @@ from uuid import uuid4
 
 from commonUtils.testing.stages import TestStage
 from commonUtils.runtime.resources.local import LocalFiles
-from mobile.app import LogisticsMobile
+from mobile.app.application import LogisticsMobile
 from mobile.reading.font_scaling import refresh
 from . import start_native_check
 from .web_checks import wait_for_text

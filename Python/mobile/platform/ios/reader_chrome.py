@@ -212,7 +212,7 @@ def install():
                         container.left_inset, container.right_inset = horizontal
                 from .system_occlusions import compact_content_top
                 changed = compact_content_top(container) or changed
-                from ...destination_actions import compact_content_top as compact_heading
+                from ...app.destination_header import compact_content_top as compact_heading
                 changed = compact_heading(container) or changed
                 from .content_background import expand_preview
                 changed = expand_preview(container) or changed

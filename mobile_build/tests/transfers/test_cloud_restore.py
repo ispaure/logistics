@@ -25,10 +25,10 @@ from unittest.mock import AsyncMock, Mock, patch
 
 from features.rclone.mobile.cloud_ui import CloudUI
 from features.rclone.mobile.document_lists import CredentialDocumentLists
-from mobile.app import LogisticsMobile
+from mobile.app.application import LogisticsMobile
 from mobile.documents.sources import _reopen_file, source_icons
 from mobile.documents.workspace import Session
-from mobile.startup import finish_startup, restore_cloud_in_background
+from mobile.app.startup import finish_startup, restore_cloud_in_background
 
 
 class CloudRestoreTests(IsolatedAsyncioTestCase):
@@ -99,7 +99,7 @@ class CloudRestoreTests(IsolatedAsyncioTestCase):
 
     async def test_background_connection_failure_does_not_fail_home(self):
         app = SimpleNamespace(active_host=True, start_cloud_restore=Mock(side_effect=OSError('private details')))
-        with self.assertLogs('mobile.startup', level='ERROR') as logs:
+        with self.assertLogs('mobile.app.startup', level='ERROR') as logs:
             await restore_cloud_in_background(app)
         self.assertNotIn('private details', '\n'.join(logs.output))
 

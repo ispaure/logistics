@@ -22,10 +22,10 @@ from unittest.mock import AsyncMock, Mock, patch
 
 import toga
 from commonUtils.ui.native.navigation import NativeNavigationHost
-from mobile.app import LogisticsMobile
+from mobile.app.application import LogisticsMobile
 from mobile.files.folder_navigation import record
-from mobile.navigation import DESTINATION_ITEMS
-from mobile.routes import MobileRoutes
+from mobile.app.navigation import DESTINATION_ITEMS
+from mobile.app.routes import MobileRoutes
 from mobile_build.tests.native.test_native_reader_return import Navigation
 
 

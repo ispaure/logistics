@@ -17,7 +17,7 @@ import json
 from pathlib import Path
 from types import SimpleNamespace
 import traceback
-from mobile.app import LogisticsMobile
+from mobile.app.application import LogisticsMobile
 
 
 class Probe(LogisticsMobile):

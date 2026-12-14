@@ -19,7 +19,7 @@ import traceback
 from uuid import uuid4
 
 import toga
-from mobile.app import LogisticsMobile
+from mobile.app.application import LogisticsMobile
 from . import start_native_check
 from .settings import PROBE_ROTATION_SETTLE
 from .rotation_checks import rotate

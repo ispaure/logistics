@@ -21,7 +21,7 @@ from commonUtils.runtime.resources.documents import LocalDocuments
 from commonUtils.testing.stages import TestStage
 from features.rclone.mobile.download_recovery import available_jobs
 from features.rclone.transfers.mobile.native_fallback import transfer_size
-from mobile.app import LogisticsMobile
+from mobile.app.application import LogisticsMobile
 from . import start_native_check
 
 TEST_STAGE = TestStage.REGRESSION

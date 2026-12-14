@@ -69,7 +69,7 @@ class HostLifecycle:
             self._retire(task, 'cancel')
 
     def stop_local_searches(self):
-        from .libraries.notes_discovery import cancel
+        from ..libraries.notes_discovery import cancel
         cancel(self.host)
         for value in tuple(vars(self.host).values()):
             stop = getattr(type(value), 'stop_local_search', None)
@@ -153,7 +153,7 @@ class HostLifecycle:
 
     def prepare_replacement(self, receipt=None):
         """Preservation is a preflight; the predecessor stays active until claim."""
-        from .documents.session_workflows.transitions import transitions_for
+        from ..documents.session_workflows.transitions import transitions_for
         transitions_for(self.host).preserve_for_replacement(receipt)
 
     def retire_for_replacement(self, receipt=None, *, incoming=None, identity=None, attempt=None):
@@ -174,7 +174,7 @@ class HostLifecycle:
                 private.require_replacement_safe(receipt)
             # Provider access checks can reenter notebook commands too. Read the
             # retention state after the last such callback, before admission.
-            from .documents.session_workflows.transitions import transitions_for
+            from ..documents.session_workflows.transitions import transitions_for
             transitions_for(host).require_notebook_replacement_safe()
             if incoming is not None:
                 own = lifecycle(incoming)
@@ -251,7 +251,7 @@ class HostLifecycle:
 
     def _cancel_scene_picker(self):
         from commonUtils.ui.native.documents import cancel_document_picker
-        from .documents.pickers.system_pickers import cancel_media_picker
+        from ..documents.pickers.system_pickers import cancel_media_picker
         cancel_document_picker(self.host.main_window)
         cancel_media_picker(self.host.main_window)
 
@@ -277,7 +277,7 @@ class HostLifecycle:
         except (AttributeError, ValueError):
             window = None
         set_window_available(window, False)
-        from .system.outbound_share import cancel as cancel_outbound_share
+        from ..system.outbound_share import cancel as cancel_outbound_share
         cancel_outbound_share(host)
         for name in ('startup_task', 'startup_document_task', 'cloud_startup_task', 'incoming_task'):
             self._cancel_task(name)
@@ -385,7 +385,7 @@ class HostLifecycle:
             host.cloud_client.cancel()
         if getattr(host, 'chat_client', None):
             host.chat_client.cancel()
-        from .documents.session_workflows.transitions import transitions_for
+        from ..documents.session_workflows.transitions import transitions_for
         saved = transitions_for(host).checkpoint_for_exit()
         if saved:
             self.exited = True
@@ -400,7 +400,7 @@ class HostLifecycle:
         if not host.active_host:
             return
         # Do not retain external bitmap references after the source is trimmed.
-        from .system.external_display import sync as sync_external
+        from ..system.external_display import sync as sync_external
         from features.books.mobile.markdown_speech import stop_markdown_speech
         from features.books.mobile.media_controls import current_panel
         playing = current_panel(host)

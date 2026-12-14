@@ -19,8 +19,8 @@ import traceback
 from unittest.mock import patch
 
 import mobile
-from mobile.app import LogisticsMobile
-from mobile.app_reset import RESET_MARKER
+from mobile.app.application import LogisticsMobile
+from mobile.app.reset import RESET_MARKER
 from commonUtils.runtime.platform import get_os, OS
 from commonUtils.runtime.protected_keys import IOSKeys, AndroidKeys, KeyStoreUnavailable
 from .fixtures import capture_window

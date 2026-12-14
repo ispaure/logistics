@@ -18,11 +18,11 @@ owns preparation, deployment and native validation. Paths below are relative to
 
 | State or UI | Owner |
 | --- | --- |
-| Startup, lazy services, feature presentation ports | `app.py`, `composition/{assembly,notes,presentation}.py` |
+| Startup, lazy services, feature presentation ports | `app/application.py`, `app/composition/{assembly,notes,presentation}.py` |
 | Session identity, generation, windows and scenes | `documents/workspace.py`, `documents/window_owners.py`, `platform/ios/window_scenes.py` |
 | Mobile alert lifetime and native action roles | [Prompts](#window-scoped-prompts) |
 | Home and Documents | `hubs/home.py`, `hubs/documents_hub.py`, `hubs/controls.py`; summaries and reopen in `hubs/screens.py` |
-| Destination routes, panes and retained drawers | `routes.py`, `documents/workspace_navigation.py`, `documents/layout/adaptive_workspace.py`, `files/drawer.py` |
+| Destination routes, panes and retained drawers | `app/routes.py`, `documents/workspace_navigation.py`, `documents/layout/adaptive_workspace.py`, `files/drawer.py` |
 | Managed text and checkpoints | `documents/private_text.py`, `documents/managed.py`; controls under `Python/features/text_editor/mobile/` |
 | Library and provider sessions | `reading/reader_sessions.py`, `documents/providers/private_sessions.py`; capability facade in `reading/reader_host.py` |
 | Chapter drawers, edge layout, memory and progress | `reading/{chapter_drawer,reader_edges,reader_memory,reader_progress}.py` |
@@ -315,7 +315,7 @@ summaries; a hidden session can be removed without navigating to it.
 checkpoints through session transitions. A veto keeps the host usable for retry.
 Replacement flushes mounted native input, checkpoints reader progress and
 revalidates private receipts and notebook state before marking sessions terminal
-and claiming the successor. The registry lives in `mobile.application_lifecycle`.
+and claiming the successor. The registry lives in `mobile.app.lifecycle`.
 `HostLifecycle.prepare_startup_models` holds the claim across worker loading and
 checks it before returning models to `LogisticsMobile`. Scene disconnect releases
 its claim through the same lifecycle owner. Cleanup after the claim can be
@@ -438,7 +438,7 @@ the captured connection. `test_cloud_import_ui.py` covers these paths.
 `Python/services/mobile_features.py` maps shipped groups and document kinds.
 `Mobile.disabled_features` defaults to `[]`. Books & Comics preserve both
 portable IDs and toggle atomically. Secondary scenes share the primary feature
-owner through `feature_settings.py`. Refuse disabling a group with open
+owner through `app/feature_settings.py`. Refuse disabling a group with open
 documents or active chat/storage work. Admission, creation and Settings use the
 same catalogue, with provider names rechecked after decoding. Local document
 storage and Help's wiki remain available independently. Tests can enable a
@@ -447,7 +447,7 @@ construction. Run `test_mobile_features.py` or the native `--probe features`.
 
 ## App reset boundary
 
-`app_reset.py` owns reset. Android targets its own application data. iOS records
+`app/reset.py` owns reset. Android targets its own application data. iOS records
 a durable schema-only request and handles it before migration. Require ERASE and
 an idle single window. Delete the two Logistics Keychain service namespaces
 before app files/defaults. Keep the retry marker until all steps finish; refuse

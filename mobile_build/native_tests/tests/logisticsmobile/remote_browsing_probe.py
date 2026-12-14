@@ -28,7 +28,7 @@ from zipfile import ZipFile
 from commonUtils.runtime.resources.documents import LocalDocuments
 from features.rclone.mobile.cloud import CloudClient
 from features.rclone.mobile.remote_readers import RemoteReaders
-from mobile.app import LogisticsMobile
+from mobile.app.application import LogisticsMobile
 from .reader_parity_probe import image_bytes, book_bytes
 
 BUNDLE = 'io.github.ispaure.logisticsremoteprobe'

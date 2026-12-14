@@ -18,7 +18,7 @@ from tempfile import TemporaryDirectory
 import unittest
 import asyncio
 from unittest.mock import AsyncMock, Mock, patch
-from mobile.app import LogisticsMobile
+from mobile.app.application import LogisticsMobile
 
 
 def widgets(root):
@@ -990,7 +990,7 @@ class HubDocumentTests(unittest.TestCase):
         self.assertEqual(app.recent_items()[0][0].resource, first.resource)
 
     def test_documents_stay_compact_with_legacy_card_preference(self):
-        from mobile.preferences import Preferences
+        from mobile.app.preferences import Preferences
         app = self.app
         app.name.value = 'Draft.md'
         app.editor.value = '# Current draft\nStill unsaved'

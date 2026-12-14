@@ -19,7 +19,7 @@ from commonUtils.runtime.resources.local import LocalFiles
 from features.notebooks.mobile.tablet import TabletSession, TabletSetupError, connect_saved
 from features.notebooks.mobile.tablet_credentials import SavedTablet, TabletSettings, open_sealed, seal, decode, encode
 from features.notebooks.mobile.remarkable_panel import RetrieveNotebook
-from mobile.composition.notebooks import download_outcome, new_tablet_panel
+from mobile.app.composition.notebooks import download_outcome, new_tablet_panel
 from features.rclone.localcrypt.mobile.resources import CryptFiles
 from mobile_build.tests.support.app import mobile_app
 from mobile_build.tests.support.localcrypt import CreationClient

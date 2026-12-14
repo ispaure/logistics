@@ -16,7 +16,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import AsyncMock, patch
-from mobile.app import LogisticsMobile
+from mobile.app.application import LogisticsMobile
 
 TEST_STAGE = TestStage.REGRESSION
 

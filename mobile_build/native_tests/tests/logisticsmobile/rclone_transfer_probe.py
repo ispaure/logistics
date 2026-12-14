@@ -23,7 +23,7 @@ import sys
 from commonUtils.testing.stages import TestStage
 from features.rclone.transfers.review import ReviewRequest, ReviewSession
 from features.rclone.transfers.mobile.review_ui import MobileReviewPresentation, TransferReviewDialog
-from mobile.app import LogisticsMobile
+from mobile.app.application import LogisticsMobile
 from . import start_native_check
 from .fixtures import capture_window
 from .rotation_checks import rotate

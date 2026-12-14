@@ -14,7 +14,7 @@ from types import SimpleNamespace
 import unittest
 
 from commonUtils.testing.stages import TestStage
-from mobile.preferences import Preferences
+from mobile.app.preferences import Preferences
 from mobile.system.reader_cover_display import BOOK_COVER, COMIC_COVER, ReaderCoverDisplay
 
 TEST_STAGE = TestStage.REGRESSION

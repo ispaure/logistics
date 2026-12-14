@@ -17,7 +17,7 @@ from toga.style import Pack
 from toga.style.pack import COLUMN
 
 from .forms import SettingsLabel, fit_section
-from ..app_reset import schedule_reset, reset_android
+from ..app.reset import schedule_reset, reset_android
 
 
 def is_ios(app):

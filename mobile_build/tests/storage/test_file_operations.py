@@ -22,7 +22,7 @@ from unittest.mock import AsyncMock, patch
 
 from commonUtils.runtime.resources.local import LocalFiles
 from commonUtils.runtime.operations import check_cancelled, MutationIncomplete, MutationResult
-from mobile.app import LogisticsMobile
+from mobile.app.application import LogisticsMobile
 from mobile.files.operations import FileDestination, FileOperationRequest, FileOperations, FileOperationsHost
 from mobile.files import operations as file_operations
 

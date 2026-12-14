@@ -24,7 +24,7 @@ from commonUtils.runtime.resources.documents import LocalDocuments
 from features.books.epub import EPUBBook
 from features.books.mobile.provider_reader import RichBookView
 from features.books.mobile.text_reader import TextBookView
-from mobile.app import LogisticsMobile
+from mobile.app.application import LogisticsMobile
 from mobile_build.tests.support.app import mobile_app
 from mobile_build.tests.support.localcrypt import seed_offline_copy
 from services.documents.readers import PrivateReader

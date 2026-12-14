@@ -19,7 +19,7 @@ from tempfile import TemporaryDirectory
 from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
-from mobile.app import LogisticsMobile
+from mobile.app.application import LogisticsMobile
 from mobile.files.browser import FileBrowser
 import toga
 from commonUtils.ui.native_browser import NativeBrowser

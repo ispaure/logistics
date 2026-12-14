@@ -22,7 +22,7 @@ from types import SimpleNamespace
 import unittest
 from unittest.mock import AsyncMock, patch
 
-from mobile.app import LogisticsMobile
+from mobile.app.application import LogisticsMobile
 from mobile.documents.workspace import Session
 from features.rclone.mobile.document_lists import forget_cache
 from features.rclone.mobile.credential_packages import CredentialPackages
@@ -66,7 +66,7 @@ class ListBridge:
 class CredentialDocumentListTests(unittest.TestCase):
     def test_note_visits_retain_encrypted_context_without_restoring_an_open_tab(self):
         from commonUtils.runtime.resources.local import LocalFiles
-        from mobile.composition.notes import remember_note
+        from mobile.app.composition.notes import remember_note
         class CryptFiles(LocalFiles):
             private = True
             remote = 'Drive'
@@ -104,7 +104,7 @@ class CredentialDocumentListTests(unittest.TestCase):
 
     def test_passwordless_session_note_recent_is_memory_only(self):
         from commonUtils.runtime.resources.local import LocalFiles
-        from mobile.composition.notes import remember_note
+        from mobile.app.composition.notes import remember_note
         class CryptFiles(LocalFiles):
             private = True
             remote = 'Drive'

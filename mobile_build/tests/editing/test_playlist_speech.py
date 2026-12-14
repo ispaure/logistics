@@ -28,7 +28,7 @@ from features.books.mobile.media_controls import SpeechPlayback, enforce_privacy
 from features.books.mobile.speech_host import SpeechPresentation
 from features.books.mobile.speech_view import ReadAloudPanel
 from features.books.mobile.markdown_speech import clear_view, highlight_view, prepare_view, stop_markdown_speech
-from mobile.preferences import Preferences
+from mobile.app.preferences import Preferences
 from mobile_build.tests.editing.test_markdown_speech import Engine
 from mobile_build.tests.editing.test_speech_media import Media
 

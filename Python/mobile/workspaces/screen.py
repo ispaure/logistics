@@ -347,7 +347,7 @@ class WorkspacesScreen:
                      if self.app.feature_enabled(feature))
 
     def _mount_tablet_source(self, panel):
-        from ..composition.notebooks import new_tablet_panel
+        from ..app.composition.notebooks import new_tablet_panel
         if self.app.cloud_client is None:
             # The tablet SSH client lives in the native engine; rclone need not be on.
             self.app.prepare_cloud()

@@ -58,7 +58,7 @@ class DestinationCancelProbe(DestinationProbe):
             await task
             await self.wait(lambda: picker.creation is None, timeout=10)
             await asyncio.sleep(.4)
-            from mobile.routes import contains
+            from mobile.app.routes import contains
             assert contains(self.body, form), 'Cancel did not restore the opening screen'
             assert not (root / 'Cancelled folder').exists()
             assert not (root / 'Cancelled.md').exists()

@@ -23,8 +23,8 @@ import toga
 from toga.style import Pack, TogaApplicator
 from toga_dummy.utils import EventLog
 
-from mobile.app import LogisticsMobile
-from mobile.preferences import Preferences
+from mobile.app.application import LogisticsMobile
+from mobile.app.preferences import Preferences
 from mobile.reading.font_scaling import FONT_KEYS, refresh
 
 

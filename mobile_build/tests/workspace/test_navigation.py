@@ -16,7 +16,7 @@ import unittest
 from types import SimpleNamespace
 from unittest.mock import Mock, patch
 import toga
-from mobile.navigation import NavigationState, DESTINATION_ITEMS
+from mobile.app.navigation import NavigationState, DESTINATION_ITEMS
 from commonUtils.ui.native.navigation import NativeNavigationHost
 from commonUtils.ui.native.routes import Routes
 
@@ -25,7 +25,7 @@ class NavigationTests(unittest.TestCase):
     def test_uninstall_cancels_back_once_and_preserves_async_cleanup(self):
         import asyncio
         from commonUtils.testing.event_loop import close_loop
-        from mobile.routes import MobileRoutes
+        from mobile.app.routes import MobileRoutes
         loop = asyncio.new_event_loop()
         self.addCleanup(close_loop, loop)
         host = NativeNavigationHost(DESTINATION_ITEMS)
@@ -72,7 +72,7 @@ class NavigationTests(unittest.TestCase):
         import asyncio
         import inspect
         from commonUtils.testing.event_loop import close_loop
-        from mobile.routes import MobileRoutes
+        from mobile.app.routes import MobileRoutes
         loop = asyncio.new_event_loop()
         self.addCleanup(close_loop, loop)
         host = NativeNavigationHost(DESTINATION_ITEMS)
@@ -95,7 +95,7 @@ class NavigationTests(unittest.TestCase):
 
     def test_apple_destination_items_follow_late_bar_traits_without_navigation(self):
         import asyncio
-        from mobile.navigation import install_apple_destination_layout
+        from mobile.app.navigation import install_apple_destination_layout
         loop = asyncio.new_event_loop()
         self.addCleanup(loop.close)
         errors = []
@@ -111,8 +111,8 @@ class NavigationTests(unittest.TestCase):
         async def exercise():
             with patch('mobile.platform.ios.toolbar.vertical_edge', side_effect=lambda controller: edge[0]), \
                     patch('mobile.platform.ios.destination_rail.DestinationRail'), \
-                    patch('mobile.navigation.refresh_apple_tab_items') as refresh, \
-                    patch('mobile.navigation.restore_apple_selection'):
+                    patch('mobile.app.navigation.refresh_apple_tab_items') as refresh, \
+                    patch('mobile.app.navigation.restore_apple_selection'):
                 install_apple_destination_layout(host)
                 await asyncio.sleep(0)
                 refresh.assert_not_called()
@@ -188,7 +188,7 @@ class NavigationTests(unittest.TestCase):
         self.assertEqual(host.state.routes['files'], ['private:note'])
 
     def test_apple_tab_rebuild_preserves_titles_glyphs_and_selection(self):
-        from mobile.navigation import refresh_apple_tab_items
+        from mobile.app.navigation import refresh_apple_tab_items
         selected = Mock()
         host = NativeNavigationHost(DESTINATION_ITEMS, on_select=selected)
         images = [object() for _ in host.destinations]
@@ -211,7 +211,7 @@ class NavigationTests(unittest.TestCase):
         refresh.assert_called_once_with()
 
     def test_apple_selection_resolves_wrapped_destination_controllers(self):
-        from mobile.navigation import apple_destination
+        from mobile.app.navigation import apple_destination
         home = SimpleNamespace(ptr=SimpleNamespace(value=1))
         inner = SimpleNamespace(ptr=SimpleNamespace(value=2))
         wrapper = SimpleNamespace(ptr=SimpleNamespace(value=3))

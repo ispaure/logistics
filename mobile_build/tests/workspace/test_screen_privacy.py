@@ -386,7 +386,7 @@ class ResumeLockTests(unittest.TestCase):
     def setUp(self):
         from pathlib import Path
         from tempfile import TemporaryDirectory
-        from mobile.app import LogisticsMobile
+        from mobile.app.application import LogisticsMobile
         from features.rclone.mobile.cloud import CloudClient
         directory = TemporaryDirectory()
         self.addCleanup(directory.cleanup)
@@ -676,7 +676,7 @@ class ResumeLockTests(unittest.TestCase):
     def test_notes_drawers_are_detached_before_password_resume(self):
         import toga
         from features.notes_library.mobile.drawers import NotesDrawers
-        from mobile.composition.presentation import notes_drawer_host
+        from mobile.app.composition.presentation import notes_drawer_host
         for side in ('files', 'links'):
             with self.subTest(side=side):
                 drawer = NotesDrawers(toga.Box(), toga.Box(), toga.Box(), host=notes_drawer_host(self.app))
@@ -707,7 +707,7 @@ class ResumeLockTests(unittest.TestCase):
     def test_lock_removes_a_panel_already_animating_closed(self):
         import toga
         from features.notes_library.mobile.drawers import NotesDrawers
-        from mobile.composition.presentation import notes_drawer_host
+        from mobile.app.composition.presentation import notes_drawer_host
         drawer = NotesDrawers(toga.Box(), toga.Box(), toga.Box(), host=notes_drawer_host(self.app))
         drawer.show_links()
         overlay = drawer.overlay

@@ -18,14 +18,14 @@ from types import SimpleNamespace
 import unittest
 from unittest.mock import AsyncMock, Mock, patch
 
-from mobile.startup import STEPS, AndroidStartupCover, begin_startup, finish_startup
-from mobile.app import LogisticsMobile
+from mobile.app.startup import STEPS, AndroidStartupCover, begin_startup, finish_startup
+from mobile.app.application import LogisticsMobile
 
 
 class StartupProgressTests(unittest.IsolatedAsyncioTestCase):
     async def test_migration_keeps_progress_and_warning_visible_until_worker_finishes(self):
         from threading import Event
-        from mobile.startup import StartupScreen, prepare_storage_on_worker
+        from mobile.app.startup import StartupScreen, prepare_storage_on_worker
 
         screen = StartupScreen()
         release = Event()
@@ -64,8 +64,8 @@ class StartupProgressTests(unittest.IsolatedAsyncioTestCase):
         app = SimpleNamespace(backend_name='toga_dummy.app', loop=asyncio.get_running_loop(), on_running=running,
             _startup_steps=lambda: iter(STEPS), _startup_in_progress=True, resize_workspace=Mock())
         window = Mock()
-        with patch('mobile.startup.StartupScreen', return_value=screen), \
-                patch('mobile.startup.toga.MainWindow', return_value=window) as constructor:
+        with patch('mobile.app.startup.StartupScreen', return_value=screen), \
+                patch('mobile.app.startup.toga.MainWindow', return_value=window) as constructor:
             begin_startup(app)
         constructor.assert_called_once_with(title='Logisticks', content=screen.view)
         window.show.assert_called_once_with()
@@ -89,7 +89,7 @@ class StartupProgressTests(unittest.IsolatedAsyncioTestCase):
         async def draw(delay):
             events.append(('draw', events[-1][1]))
             await sleep(0)
-        with patch('mobile.startup.asyncio.sleep', side_effect=draw):
+        with patch('mobile.app.startup.asyncio.sleep', side_effect=draw):
             self.assertTrue(await finish_startup(app))
         self.assertEqual(events, [(kind, index) for index in range(len(STEPS))
                                   for kind in ('stage', 'draw', 'work')])
@@ -101,8 +101,8 @@ class StartupProgressTests(unittest.IsolatedAsyncioTestCase):
         screen = SimpleNamespace(view=object(), hide_chrome=Mock())
         app = SimpleNamespace(backend_name='toga_dummy.app', loop=asyncio.get_running_loop(),
             on_running=Mock(), _startup_in_progress=True, checkpoint=Mock())
-        with patch('mobile.startup.StartupScreen', return_value=screen), \
-                patch('mobile.startup.toga.MainWindow', return_value=Mock()):
+        with patch('mobile.app.startup.StartupScreen', return_value=screen), \
+                patch('mobile.app.startup.toga.MainWindow', return_value=Mock()):
             begin_startup(app)
         self.assertTrue(app.on_exit(app))
         with self.assertRaises(asyncio.CancelledError):
@@ -120,7 +120,7 @@ class StartupProgressTests(unittest.IsolatedAsyncioTestCase):
             _startup_in_progress=True, resize_workspace=Mock(),
             main_window=SimpleNamespace(content=object(), on_resize=Mock(), on_lose_focus=Mock()))
         app.memory_pressure, app.native_host = Mock(), Mock()
-        with self.assertLogs('mobile.startup', level='ERROR') as logs:
+        with self.assertLogs('mobile.app.startup', level='ERROR') as logs:
             self.assertFalse(await finish_startup(app))
         self.assertNotIn('private/path/account-name', '\n'.join(logs.output))
         screen.failed.assert_called_once_with()
@@ -270,7 +270,7 @@ class StartupCoverTests(unittest.IsolatedAsyncioTestCase):
         root.isLayoutRequested.assert_not_called()
 
     async def test_android_pending_content_stays_covered_and_cancellation_restores_accessibility(self):
-        from mobile.startup import StartupScreen
+        from mobile.app.startup import StartupScreen
         root, content, parent = Mock(), Mock(), Mock()
         root.getWidth.return_value, root.getHeight.return_value = 1079, 2218
         content.getWidth.return_value, content.getHeight.return_value = 1079, 2071
@@ -321,7 +321,7 @@ class StartupCoverTests(unittest.IsolatedAsyncioTestCase):
         screen.cover.dispose.assert_called_once_with()
 
     async def test_reveal_removes_cover_when_native_measurement_fails(self):
-        from mobile.startup import StartupScreen
+        from mobile.app.startup import StartupScreen
         screen = object.__new__(StartupScreen)
         cover = screen.cover = SimpleNamespace(ready=AsyncMock(side_effect=ValueError('layout')),
                                                 dispose=Mock())

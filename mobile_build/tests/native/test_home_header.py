@@ -18,7 +18,7 @@ from toga.style import Pack
 from toga.style.pack import NONE
 from commonUtils.testing.stages import TestStage
 
-from mobile.destination_actions import align_title, compact_content_top, duo_heading_geometry, prepare
+from mobile.app.destination_header import align_title, compact_content_top, duo_heading_geometry, prepare
 from mobile.ui.fold_layout import Division
 from mobile.platform.ios.destination_rail import clear_landscape_gutters, uses_leading_rail
 

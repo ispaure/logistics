@@ -11,7 +11,7 @@ __status__ = "Production"
 
 
 def target(app):
-    from ...routes import contains
+    from ...app.routes import contains
     privacy = getattr(app, 'screen_privacy', None)
     if (not app.active_host or getattr(app, '_reset_scheduled', False)
             or (privacy is not None and (privacy.inactive or privacy.resume_locked))):

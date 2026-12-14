@@ -38,7 +38,7 @@ from mobile_build.native_tests.tests.logisticsmobile.notebook_chrome_checks impo
 from mobile_build.native_tests.tests.logisticsmobile.notebook_input_checks import INPUT_CHECKS
 from features.notebooks.previews import page_previews
 from mobile.ui.palette import EINK_CSS
-from mobile.preferences import Preferences
+from mobile.app.preferences import Preferences
 
 
 def check_pointer_input(js):

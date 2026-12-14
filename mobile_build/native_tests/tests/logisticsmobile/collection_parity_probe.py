@@ -26,7 +26,7 @@ from zipfile import ZipFile
 from commonUtils.runtime.resources.documents import LocalDocuments
 from features.books.library.index import CollectionIndex
 from features.rclone.localcrypt.mobile.resources import CryptFiles, encrypted_document
-from mobile.app import LogisticsMobile
+from mobile.app.application import LogisticsMobile
 from .fixtures import capture_window
 
 BUNDLE = 'io.github.ispaure.logisticscollectionprobe'

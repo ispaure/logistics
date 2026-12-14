@@ -17,7 +17,7 @@ import json
 from pathlib import Path
 import traceback
 
-from mobile.app import LogisticsMobile
+from mobile.app.application import LogisticsMobile
 from mobile.privacy.screen_privacy import native_value
 from .rotation_checks import rotate, pose_snapshot
 from .video_probe import until, fullscreen_controls

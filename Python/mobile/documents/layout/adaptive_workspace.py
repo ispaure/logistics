@@ -12,7 +12,7 @@ __status__ = "Production"
 import toga
 from toga.style import Pack
 from toga.style.pack import COLUMN, ROW
-from ...navigation import DESTINATIONS
+from ...app.navigation import DESTINATIONS
 
 _delegate_class = None
 
@@ -196,7 +196,7 @@ class AdaptiveWorkspace:
             side = None
             if returning:
                 self.app.mark_navigation()
-                from ...routes import contains
+                from ...app.routes import contains
                 library = getattr(self.app, 'vault_browser', None)
                 if library is not None and contains(self.detail_routes[-1][1],
                                                    getattr(library, 'file_action_view', None)):

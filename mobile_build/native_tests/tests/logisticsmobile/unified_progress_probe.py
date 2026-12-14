@@ -28,7 +28,7 @@ import traceback
 from zipfile import ZipFile
 import zlib
 
-from mobile.app import LogisticsMobile
+from mobile.app.application import LogisticsMobile
 from mobile.documents.sources import reopen_file
 from services.documents.locations import collection_path
 from services.documents.mobile_storage import open_provider_document

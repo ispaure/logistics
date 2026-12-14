@@ -156,7 +156,7 @@ class HubUI(HomeScreen, DocumentsHub):
                 from ..documents.sources import reopen_file
                 try:
                     if session.kind == 'archive':
-                        from ..composition.archives import reopen_archive
+                        from ..app.composition.archives import reopen_archive
                         await reopen_archive(self.app, source)
                     elif session.kind == 'video':
                         await reopen_file(self.app, source, kind='video')

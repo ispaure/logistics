@@ -119,7 +119,7 @@ def sync_browser_population(app, body=None):
     ready = (body is not None and privacy is not None and not privacy.disposed
              and not getattr(privacy, '_folder_work_paused', False)
              and getattr(app, 'scene_active', True) is not False and app.active_host)
-    from ..routes import contains
+    from ..app.routes import contains
     visible = set()
     if ready:
         # The native split controller can publish its outer layout as app.body.

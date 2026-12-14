@@ -17,7 +17,7 @@ import asyncio
 import shutil
 from unittest.mock import patch
 
-from mobile.app import LogisticsMobile
+from mobile.app.application import LogisticsMobile
 from mobile_build.tests.support.app import mobile_app
 
 

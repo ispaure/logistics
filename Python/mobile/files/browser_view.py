@@ -256,7 +256,7 @@ class LocalFileBrowser(FileBrowser):
     def preview_selected_image(self, panel=None):
         """Show the explicit Details preview without starting row decoders."""
         from .browser_preview import DIRECT_IMAGE_SUFFIXES
-        from ..routes import contains
+        from ..app.routes import contains
 
         source = self.thumbnails
         entry = self.tree.entries.get(self.selected) if self.tree is not None else None

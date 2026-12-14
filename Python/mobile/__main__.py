@@ -7,6 +7,6 @@ __maintainer__ = "Marc-André Voyer"
 __email__ = "marcandre.voyer@gmail.com"
 __status__ = "Production"
 
-from .app import main
+from .app.application import main
 
 main().main_loop()

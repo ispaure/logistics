@@ -21,7 +21,7 @@ from threading import Event
 import traceback
 from uuid import uuid4
 
-from mobile.app import LogisticsMobile
+from mobile.app.application import LogisticsMobile
 
 BUNDLE = 'io.github.ispaure.logisticsstorageqa'
 

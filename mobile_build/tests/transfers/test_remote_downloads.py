@@ -221,7 +221,7 @@ class RemoteDownloadPickerTests(unittest.TestCase):
         self.assertNotIn('text-destination', [screen[0] for screen in app.routes.screens['files']])
 
     def test_native_picker_retirement_preserves_newer_folder_controllers(self):
-        from mobile.routes import MobileRoutes
+        from mobile.app.routes import MobileRoutes
         owner = MobileRoutes.__new__(MobileRoutes)
         base, old, source = object(), object(), object()
         panes = [NS(controller=object()) for _ in range(3)]

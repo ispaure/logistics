@@ -20,8 +20,8 @@ import asyncio
 import unittest
 from unittest.mock import Mock, patch
 import toga
-from mobile.app import LogisticsMobile
-from mobile.preferences import Preferences
+from mobile.app.application import LogisticsMobile
+from mobile.app.preferences import Preferences
 from mobile.ui.fold_layout import Division
 
 

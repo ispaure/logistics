@@ -23,7 +23,7 @@ TEST_STAGE = TestStage.REGRESSION
 
 
 async def exercise_archives(app):
-    from mobile.composition.archives import reopen_archive
+    from mobile.app.composition.archives import reopen_archive
     from mobile.hubs.favourites import catalog, reopen
     from features.archives.mobile.operations import ArchiveItem
     from mobile.hubs.recent_documents import RecentDocuments

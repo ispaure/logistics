@@ -22,7 +22,7 @@ import sys
 import traceback
 from zipfile import ZipFile
 
-from mobile.app import LogisticsMobile
+from mobile.app.application import LogisticsMobile
 from .fixtures import capture_window, make_books
 from .reader_flow_probe import pdf_bytes
 from .reader_space_probe import portrait_png

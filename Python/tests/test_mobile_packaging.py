@@ -157,7 +157,8 @@ if typing.TYPE_CHECKING:
                 manifest.write_text(json.dumps(dict(schema=1, modules=[])))
             for name in mobile_tools.BASE_DOCUMENT_MODULES:
                 (repo / 'Python' / name).touch()
-            (repo / 'Python/mobile/app.py').write_text('def main(): pass\n')
+            (repo / 'Python/mobile/app').mkdir()
+            (repo / 'Python/mobile/app/application.py').write_text('def main(): pass\n')
             subprocess.run(['git', 'init', str(repo)], check=True, capture_output=True)
             payload = repo / 'payload'
             with self.assertRaisesRegex(ValueError, r'imports unstaged mobile\.app'):
@@ -249,7 +250,7 @@ if typing.TYPE_CHECKING:
                 self.assertEqual((payload / 'features/notebooks/assets' / asset.name).read_bytes(),
                                  asset.read_bytes())
             self.assertFalse((payload / 'features/notebooks/workspace.py').exists())
-            self.assertTrue((payload / 'mobile/app.py').is_file())
+            self.assertTrue((payload / 'mobile/app/application.py').is_file())
             self.assertTrue((payload / 'services/licenses/LGPL-2.1.txt').is_file())
             self.assertEqual((payload / 'services/licenses/Dataview-MIT.txt').read_bytes(),
                              (REPO / 'Python/services/licenses/Dataview-MIT.txt').read_bytes())

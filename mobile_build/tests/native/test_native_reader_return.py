@@ -19,8 +19,8 @@ from unittest.mock import Mock
 import toga
 
 from commonUtils.ui.native.navigation import NativeNavigationHost
-from mobile.navigation import DESTINATION_ITEMS
-from mobile.routes import MobileRoutes
+from mobile.app.navigation import DESTINATION_ITEMS
+from mobile.app.routes import MobileRoutes
 
 
 class Navigation:

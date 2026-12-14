@@ -329,7 +329,7 @@ class IncomingAcceptanceToolsTests(unittest.TestCase):
                                                           'MainModule': 'logisticsmobile'}))
             launcher = app / 'app/logisticsmobile/__main__.py'
             launcher.parent.mkdir(parents=True)
-            launcher.write_text('from mobile.app import main\n\nmain().main_loop()\n')
+            launcher.write_text('from mobile.app.application import main\n\nmain().main_loop()\n')
             with self.assertRaisesRegex(ValueError, 'Share extension'):
                 verify_ios(app)
             info = app / 'PlugIns/LogisticsInbox.appex/Info.plist'

@@ -20,7 +20,7 @@ from pathlib import Path
 import time
 import traceback
 
-from mobile.app import LogisticsMobile
+from mobile.app.application import LogisticsMobile
 from mobile.privacy.screen_privacy import native_value
 
 PASSWORD = "Video-QA-2026"

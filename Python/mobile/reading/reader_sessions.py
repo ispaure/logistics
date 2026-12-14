@@ -9,7 +9,7 @@ __maintainer__ = "Marc-André Voyer"
 __email__ = "marcandre.voyer@gmail.com"
 __status__ = "Production"
 
-from ..composition.assembly import composed_workflow
+from ..app.composition.assembly import composed_workflow
 from features.books.mobile.reader_controller import EpubController
 from features.comics.mobile.reader_controller import ComicController
 
@@ -22,9 +22,9 @@ from .reader_host import ReaderHost
 class ReaderController(ReaderHost, ReaderUI):
     def __init__(self, manager, session=None):
         self.manager, self.app, self.session = manager, manager.app, session
-        from ..composition.presentation import reading_presentation
+        from ..app.composition.presentation import reading_presentation
         self.format_services = reading_presentation(self)
-        from ..composition.presentation import library_host
+        from ..app.composition.presentation import library_host
         self.library_host = library_host(self.app)
         self.presentation_destination = self.app.native_host.state.destination
 

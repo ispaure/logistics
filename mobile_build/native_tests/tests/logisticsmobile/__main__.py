@@ -22,7 +22,7 @@ import traceback
 from uuid import uuid4
 
 from commonUtils.runtime.platform import get_os, OS
-from mobile.app import LogisticsMobile
+from mobile.app.application import LogisticsMobile
 from . import CASES
 from .startup_trace import start_traced_check
 from .fixtures import make_books

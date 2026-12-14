@@ -80,7 +80,7 @@ def verify_ios(app):
                for item in extensions):
         raise ValueError('Acceptance receiver is missing its actual Share extension.')
     launcher = app / 'app/logisticsmobile/__main__.py'
-    if launcher.read_text() != 'from mobile.app import main\n\nmain().main_loop()\n':
+    if launcher.read_text() != 'from mobile.app.application import main\n\nmain().main_loop()\n':
         raise ValueError('Acceptance receiver launcher differs from the ordinary application.')
     return dict(bundle=QA_BUNDLE, main_module=metadata['MainModule'],
                 extensions=[item['CFBundleIdentifier'] for item in extensions])
@@ -112,7 +112,7 @@ def verify_android(project, apk, environment):
     from xml.etree import ElementTree as ET
     project, apk = Path(project), Path(apk)
     launcher = project / 'app/src/main/python/logisticsmobile/__main__.py'
-    if launcher.read_text() != 'from mobile.app import main\n\nmain().main_loop()\n':
+    if launcher.read_text() != 'from mobile.app.application import main\n\nmain().main_loop()\n':
         raise ValueError('Android acceptance requires the ordinary launcher.')
     strings = ET.parse(project / 'app/src/main/res/values/briefcase.xml').getroot()
     if next((item.text for item in strings if item.get('name') == 'main_module'), None) != 'logisticsmobile':

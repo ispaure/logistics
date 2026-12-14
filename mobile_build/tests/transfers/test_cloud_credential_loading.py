@@ -136,7 +136,7 @@ class CloudRestoreRetirementTests(unittest.IsolatedAsyncioTestCase):
 
         from features.rclone.mobile.cloud_ui import CloudUI
         from features.rclone.mobile.credentials_ui import CredentialWorkflow
-        from mobile.application_lifecycle import HostLifecycle
+        from mobile.app.lifecycle import HostLifecycle
 
         for failed in (False, True):
             with self.subTest(failed=failed):

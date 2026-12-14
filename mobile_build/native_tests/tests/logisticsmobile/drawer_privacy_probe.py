@@ -19,7 +19,7 @@ import traceback
 
 from commonUtils.runtime.resources.local import LocalFiles
 from commonUtils.testing.waiting import wait_until
-from mobile.app import LogisticsMobile
+from mobile.app.application import LogisticsMobile
 from features.notes_library.mobile.library_sessions import open_vault
 from mobile.privacy.screen_privacy import native_value
 from .fixtures import capture_window

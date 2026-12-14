@@ -36,7 +36,7 @@ def clear_landscape_gutters(width, left, right, sensor_x, regions):
 class DestinationRail:
     @property
     def app(self):
-        from ...navigation import navigation_owner
+        from ...app.navigation import navigation_owner
         return navigation_owner(self.host)
 
     def __init__(self, host):

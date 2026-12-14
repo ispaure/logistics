@@ -589,7 +589,7 @@ class SceneManager:
         return not windows.is_symlink() and not folder.is_symlink() and not state.is_symlink() and state.is_file()
 
     def make_host(self, identifier):
-        from ...app import LogisticsMobile
+        from ...app.application import LogisticsMobile
         host = object.__new__(workspace_class())
         # Startup binds a shared settings and history store. Routes, native
         # containers, drafts and credential state belong to this host.
@@ -651,7 +651,7 @@ class SceneManager:
             if len(self.scenes) == 1:
                 self.app.loop.call_soon(self.recover_foreground_workspace)
             return
-        from ...application_lifecycle import lifecycle
+        from ...app.lifecycle import lifecycle
         owner = lifecycle(host)
         if owner.secondary_retiring or (not host.active_host and not owner.secondary_retired):
             return
@@ -683,7 +683,7 @@ def install_scenes(app):
 
 
 def workspace_class():
-    from ...app import LogisticsMobile
+    from ...app.application import LogisticsMobile
     from ...workspaces.scene_browser import OrdinarySceneBrowser
     class OrdinaryWindowWorkspace(LogisticsMobile):
         def ordinary_scene_browser(self):

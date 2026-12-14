@@ -23,7 +23,7 @@ from unittest.mock import Mock, patch, AsyncMock
 
 from services.session_auth import ResumePassword
 from mobile.privacy.trusted_wifi import WifiResume, network_names, trusted, current_ssid
-from mobile.preferences import Preferences
+from mobile.app.preferences import Preferences
 
 
 class WifiResumeTests(unittest.TestCase):
@@ -133,7 +133,7 @@ class WifiResumeTests(unittest.TestCase):
 
 class WifiSettingsTests(unittest.TestCase):
     def test_setting_and_network_list_persist_without_passwords(self):
-        from mobile.app import LogisticsMobile
+        from mobile.app.application import LogisticsMobile
         from mobile.settings.categories import SettingsCategories
         from mobile.settings.trusted_wifi import controls, show
         import toga
@@ -195,7 +195,7 @@ class WifiSettingsTests(unittest.TestCase):
     def test_denial_keeps_manual_entry_and_reopening_asks_again(self):
         import asyncio
         import toga
-        from mobile.app import LogisticsMobile
+        from mobile.app.application import LogisticsMobile
         from mobile.settings.trusted_wifi import show
         with TemporaryDirectory() as directory, ExitStack() as fixture_cleanup:
             with patch.object(LogisticsMobile, 'storage_root', Path(directory)):
@@ -246,7 +246,7 @@ class WifiSettingsTests(unittest.TestCase):
     def test_grant_waits_for_os_then_add_reads_fresh_and_revocation_disables(self):
         import asyncio
         import toga
-        from mobile.app import LogisticsMobile
+        from mobile.app.application import LogisticsMobile
         from mobile.settings.trusted_wifi import show
         with TemporaryDirectory() as directory, ExitStack() as fixture_cleanup:
             with patch.object(LogisticsMobile, 'storage_root', Path(directory)):
@@ -284,7 +284,7 @@ class WifiSettingsTests(unittest.TestCase):
 
     def test_permanent_denial_explains_system_settings_each_visit(self):
         import asyncio
-        from mobile.app import LogisticsMobile
+        from mobile.app.application import LogisticsMobile
         from mobile.settings.trusted_wifi import show
         with TemporaryDirectory() as directory, ExitStack() as fixture_cleanup:
             with patch.object(LogisticsMobile, 'storage_root', Path(directory)):

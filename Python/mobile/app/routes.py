@@ -82,7 +82,7 @@ class MobileRoutes(Routes):
         self._selection_returns = {}
         self.settings_return_navigation = None
         self.workspace_return = None
-        from .files.folder_navigation import FolderNavigation
+        from ..files.folder_navigation import FolderNavigation
         self.folders = FolderNavigation(self)
         super().__init__(*args, **kwargs)
         for panel in self.roots.values():
@@ -446,7 +446,7 @@ class MobileRoutes(Routes):
 
             self.listener = Listener(self)
             self.back_callback = NavigationBack.install(self.host.adapter.impl._native_activity, self.listener)
-            from .platform.android.volume_pages import VolumePages
+            from ..platform.android.volume_pages import VolumePages
             self.volume_pages = VolumePages(self.app)
         self.selection_changed()
         if self.on_render is not None:
@@ -538,7 +538,7 @@ class MobileRoutes(Routes):
         if destination is None or destination in ('home', 'files'):
             return
         from commonUtils.ui.native.keyboard import native_value
-        from .ui.appearance import apple_color
+        from ..ui.appearance import apple_color
         color = apple_color('window')
         adapter.outer_navigation.view.backgroundColor = color
         adapter.controller.view.backgroundColor = color
@@ -597,7 +597,7 @@ class MobileRoutes(Routes):
             if navigation.topViewController != root:
                 if bool(navigation.isNavigationBarHidden()) != bar_hidden:
                     navigation.setNavigationBarHidden(bar_hidden, animated=False)
-                from .reading.reader_chrome import sync_document_tabs
+                from ..reading.reader_chrome import sync_document_tabs
                 sync_document_tabs(self.app, self.body('files'), destination='files',
                                    fullscreen=getattr(self.app, '_reader_chrome_hidden', False))
         destination = self.host.adapter.destination_for_navigation(navigation)
@@ -659,9 +659,9 @@ class MobileRoutes(Routes):
         self.workspace_return = navigation, root, bool(navigation.isNavigationBarHidden())
         # UIKit exposes the root during an interactive pop, before didShow
         # updates the route stack. Lay out the retained controls in that frame.
-        from .reading.reader_chrome import set_document_tabs_hidden
-        from .destination_actions import sync_native_host
-        from .platform.ios.toolbar import sync_screen
+        from ..reading.reader_chrome import set_document_tabs_hidden
+        from .destination_header import sync_native_host
+        from ..platform.ios.toolbar import sync_screen
         set_document_tabs_hidden(self.app, False)
         sync_native_host(self.app, view, 'files', preparing_return=True)
         sync_screen(self.app, view, 'files', returning_to=root)

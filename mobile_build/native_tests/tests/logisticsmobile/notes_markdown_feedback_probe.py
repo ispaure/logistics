@@ -42,7 +42,7 @@ class NotesMarkdownFeedbackProbe(DocumentWorkspaceProbe):
         self.record_stage('startup')
         import logging
         self.startup_log = logging.FileHandler(Path(self.paths.cache) / 'notes-markdown-startup.log')
-        self.startup_logger = logging.getLogger('mobile.startup')
+        self.startup_logger = logging.getLogger('mobile.app.startup')
         self.startup_logger.addHandler(self.startup_log)
         self.startup_logger.setLevel(logging.DEBUG)
         super().startup()

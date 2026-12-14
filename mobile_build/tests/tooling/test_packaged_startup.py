@@ -77,14 +77,14 @@ assert not issubclass(PrivateController, LocalCryptUI)
 assert not (payload / 'mobile/cloud.py').exists()
 assert not (payload / 'mobile/localcrypt_ui.py').exists()
 print('PACKAGED_PHASE: imports', flush=True)
-from mobile.app import LogisticsMobile
+from mobile.app.application import LogisticsMobile
 from mobile.documents.private_text import DocumentStore
 # Briefcase still starts the installed logisticsmobile entry point. Exercise
 # that generated launcher against the packaged application, without a UI loop.
 import runpy
 from unittest.mock import Mock, patch
 launcher_app = Mock()
-with patch('mobile.app.main', return_value=launcher_app) as start:
+with patch('mobile.app.application.main', return_value=launcher_app) as start:
     runpy.run_module('logisticsmobile', run_name='__main__')
 start.assert_called_once_with()
 launcher_app.main_loop.assert_called_once_with()
@@ -157,7 +157,7 @@ import asyncio
 from unittest.mock import AsyncMock, patch
 from urllib.parse import quote
 import mobile
-from mobile.app import LogisticsMobile
+from mobile.app.application import LogisticsMobile
 LogisticsMobile.storage_root = Path('private').resolve()
 app = LogisticsMobile('Packaged help', 'io.github.ispaure.logisticsmobile')
 print('PACKAGED_PHASE: documentation', flush=True)

@@ -50,7 +50,7 @@ class NativeResizeTests(unittest.TestCase):
         self.assertTrue(native_resize_changed(app, None))
 
     def test_unchanged_native_callback_stops_before_reflowing_children(self):
-        from mobile.app import LogisticsMobile
+        from mobile.app.application import LogisticsMobile
         app = self.app
         native_resize_changed(app, app.main_window)
         with patch('mobile.ui.keyboard.fit_editors') as fit:

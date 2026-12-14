@@ -334,7 +334,7 @@ class DocumentSearch:
 
     def sync_visibility(self, roots):
         if self.active:
-            from ..routes import contains
+            from ..app.routes import contains
             self.view.set_visible(bool(self._ready() and any(contains(root, self.route.view) for root in roots)))
 
     def _invalidate(self):

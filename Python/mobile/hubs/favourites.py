@@ -218,7 +218,7 @@ async def reopen(app, row, *, error_title='Open favourite'):
             session = Session('', source['provider'], source['resource'], opener['kind'], title=row['title'])
             return await app.recent_opener(session)()
         if opener.get('kind') == 'archive':
-            from ..composition.archives import reopen_archive
+            from ..app.composition.archives import reopen_archive
             return await reopen_archive(app, source)
         if opener.get('kind') != 'notes':
             from ..documents.sources import reopen_file

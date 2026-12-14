@@ -19,7 +19,7 @@ from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import patch
 from commonUtils.runtime.resources.documents import LocalDocuments
-from mobile.app import LogisticsMobile
+from mobile.app.application import LogisticsMobile
 from mobile_build.native_tests.tests.logisticsmobile.fixtures import make_books
 
 
@@ -395,7 +395,7 @@ class ReaderSessionTests(unittest.TestCase):
                 page = app.routes.body(origin).children[-1].content
                 self.assertEqual(set(page.epub_controls), {'epub_font_size', 'epub_justify', 'reading_font',
                     'line_spacing', 'reading_width', 'reading_margin', 'reading_theme'})
-                from mobile.routes import contains
+                from mobile.app.routes import contains
                 self.assertTrue(all(contains(page, control) for control in page.epub_controls.values()))
                 self.assertEqual(set(page.epub_controls), set(settings.epub_controls))
                 page.font_choice.value = '30'

@@ -20,7 +20,7 @@ import traceback
 from zipfile import ZipFile
 import zlib
 
-from mobile.app import LogisticsMobile
+from mobile.app.application import LogisticsMobile
 
 BUNDLE = 'io.github.ispaure.logisticsreaderspaceqa'
 

@@ -26,7 +26,7 @@ async def _check_wrong_archive_password(app, name):
     from unittest.mock import patch
     from commonUtils.archives.zip_access import ArchivePasswordError
     from commonUtils.ui.native.password_input import PasswordInput
-    from mobile.routes import contains
+    from mobile.app.routes import contains
     from .timings import section
 
     original_open = app.crypt_copies.open

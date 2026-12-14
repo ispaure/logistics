@@ -23,7 +23,7 @@ from unittest.mock import AsyncMock, Mock, patch
 
 from services.audio_output import OutputPolicy, approvals, output
 from mobile.system.audio_output import AudioOutput
-from mobile.preferences import Preferences
+from mobile.app.preferences import Preferences
 
 SPEAKER = output('test', 'speaker', 'Built-in speaker')
 CAR = output('test', 'car-address', 'Car', bluetooth=True)

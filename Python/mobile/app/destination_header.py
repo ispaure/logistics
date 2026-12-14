@@ -13,8 +13,8 @@ import toga
 from toga.style import Pack
 from toga.style.pack import COLUMN, ROW, CENTER, LEFT, NONE
 
-from .ui.appearance import action_button, surface
-from .ui.control_icons import icon_button
+from ..ui.appearance import action_button, surface
+from ..ui.control_icons import icon_button
 from .navigation import DESTINATION_ITEMS
 
 
@@ -117,7 +117,7 @@ def mount_actions(view, buttons, *, apple):
             if button.parent is not None:
                 button.parent.remove(button)
         if apple:
-            from .platform.ios.toolbar import action_groups, inline_action_group
+            from ..platform.ios.toolbar import action_groups, inline_action_group
             controls = [inline_action_group(group) for group in action_groups(buttons)]
             header.add(toga.Box(children=controls, style=Pack(direction=ROW, align_items=CENTER, gap=GROUP_GAP)))
         else:
@@ -156,8 +156,8 @@ def update_unlock_hint(view, actions):
 
 def duo_heading_geometry(regions, safe_top, left, right, required, *, vertical, fold=None):
     """Find a complete touch row beside the Island, within the content column."""
-    from .platform.ios.system_occlusions import control_top_clearance
-    from .reading.reader_top_band import NATIVE_TOOLBAR_CENTER_OFFSET, available_intervals
+    from ..platform.ios.system_occlusions import control_top_clearance
+    from ..reading.reader_top_band import NATIVE_TOOLBAR_CENTER_OFFSET, available_intervals
     if not regions or (not vertical and safe_top < 56):
         return None
     top = max(8, (safe_top - 48) / 2 + NATIVE_TOOLBAR_CENTER_OFFSET)
@@ -174,10 +174,10 @@ def duo_heading_geometry(regions, safe_top, left, right, required, *, vertical, 
 
 
 def project_apple_heading(app, view, destination, controller, *, folder_sidebar=False):
-    from .ui.fold_layout import division, is_iphone_duo
-    from .platform.ios.reader_chrome import occlusion_geometry
-    from .platform.ios.system_occlusions import control_top_clearance
-    from .platform.ios.toolbar import action_groups, vertical_edge
+    from ..ui.fold_layout import division, is_iphone_duo
+    from ..platform.ios.reader_chrome import occlusion_geometry
+    from ..platform.ios.system_occlusions import control_top_clearance
+    from ..platform.ios.toolbar import action_groups, vertical_edge
 
     window = app.main_window._impl.native
     bounds = window.bounds.size
@@ -258,7 +258,7 @@ def detach_workspace_heading(app):
     root = next(iter(app.routes.roots['files'].children), None)
     actions = getattr(root, '_destination_actions', None)
     if actions is not None:
-        from .files.drawer import detach
+        from ..files.drawer import detach
         detach(actions[0])
 
 
@@ -266,7 +266,7 @@ def sync_native_host(app, view, destination, *, preparing_return=False):
     if not app.routes.apple or app.native_host.adapter is None:
         return
     adapter = app.native_host.adapter
-    from .platform.ios.system_occlusions import reserve_bar_clearance
+    from ..platform.ios.system_occlusions import reserve_bar_clearance
     outer = adapter.outer_navigation
     if not outer.isNavigationBarHidden():
         outer.setNavigationBarHidden(True, animated=False)
@@ -274,7 +274,7 @@ def sync_native_host(app, view, destination, *, preparing_return=False):
     screens = app.routes.screens[destination]
     if not preparing_return and screens:
         if destination == 'files':
-            from .reading.reader_lifecycle import document_stack
+            from ..reading.reader_lifecycle import document_stack
             if document_stack(screens):
                 detach_workspace_heading(app)
             elif getattr(app.adaptive, 'file_columns', None) is not None:

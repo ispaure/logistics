@@ -17,11 +17,11 @@ from pathlib import Path
 
 def notes_drawer_host(app):
     from features.notes_library.mobile.drawers import DrawerHost
-    from ..ui.appearance import surface
-    from ..documents.pickers.destination_controls import drawer_prompt_content
-    from ..ui.fold_layout import division
-    from ..ui.scroll_edges import sync_bottom
-    from ..reading.speech_overlay import SpeechOverlay
+    from ...ui.appearance import surface
+    from ...documents.pickers.destination_controls import drawer_prompt_content
+    from ...ui.fold_layout import division
+    from ...ui.scroll_edges import sync_bottom
+    from ...reading.speech_overlay import SpeechOverlay
 
     def opening_blocked():
         privacy = getattr(app, 'screen_privacy', None)
@@ -47,20 +47,20 @@ def notes_drawer_host(app):
 def notes_host(app):
     from commonUtils.ui.native.markdown_preview import MarkdownPreviewLimits
     from features.notes_library.mobile.notes_library import NotesHost
-    from ..settings.documentation import open_external_source
+    from ...settings.documentation import open_external_source
     from features.notes_library.notes import MAX_NOTE, MAX_RENDERED_HTML, MAX_IMAGE_HTML
     from features.notes_library.mobile.notebook_editor import notes_editor
     from services.documents.mobile_storage import NotesDocumentAccess
-    from ..ui import markdown_preview as markdown
-    from ..ui.action_menu import FeatureCommands, file_command_groups
-    from ..ui.appearance import accessible_name, batch_surfaces, list_button
-    from ..system.audio_output import for_app
-    from ..files.browser import (
+    from ...ui import markdown_preview as markdown
+    from ...ui.action_menu import FeatureCommands, file_command_groups
+    from ...ui.appearance import accessible_name, batch_surfaces, list_button
+    from ...system.audio_output import for_app
+    from ...files.browser import (
         FileBrowser, breadcrumb_separator, entry_icon, highlight_entry, middle_filename,
     )
-    from ..documents.pickers.destination_controls import FolderDestinationPanel
-    from ..hubs.favourites import relocate
-    from ..workspaces.style import source_tab
+    from ...documents.pickers.destination_controls import FolderDestinationPanel
+    from ...hubs.favourites import relocate
+    from ...workspaces.style import source_tab
     from features.books.mobile.markdown_speech import MarkdownSpeech
     from ..routes import contains
 
@@ -116,19 +116,19 @@ def notes_host(app):
         )
 
     def file_actions(owner, row):
-        from ..files.item_commands import row_actions
+        from ...files.item_commands import row_actions
         provider = owner.provider
         root = owner.root if provider.private else str((provider.root / owner.root).resolve())
         return row_actions(app, provider, row, anchor=owner.reader_actions_button,
                            opener=dict(kind='notes', root=root), favourite=True)
 
     def reserve_document(provider, path, **options):
-        from ..documents.window_owners import hold_document
+        from ...documents.window_owners import hold_document
         return hold_document(app, provider, path, private=provider.private, **options)
 
     async def add_attachment(library):
         import asyncio
-        from ..documents.pickers.system_pickers import add_markdown_media, attachment_edit_prompt
+        from ...documents.pickers.system_pickers import add_markdown_media, attachment_edit_prompt
         from services.documents.authoring.media_attachments import LABEL, writable_destination
         from services.mobile_prompts import message
         from features.notes_library.mobile.library_document import LibraryMarkdown
@@ -239,8 +239,8 @@ def hosted_vault_browser(app, provider, root, destination, *, host=None):
 
         class HostedVaultBrowser(VaultBrowser):
             def __init__(self, app, provider, root, destination, *, host):
-                from ..files.device_name_cache import device_name_listing, supports_device_name_cache
-                from ..ui.layout_participants import participants
+                from ...files.device_name_cache import device_name_listing, supports_device_name_cache
+                from ...ui.layout_participants import participants
                 listing = None
                 if supports_device_name_cache(provider):
                     listing = partial(device_name_listing, provider, app.private_root / 'Cache')
@@ -265,9 +265,9 @@ def remember_note(app, owner):
     from pathlib import Path
     from time import time_ns
     from services.documents.provider_documents import ProviderDocuments
-    from ..documents.sources import file_source
-    from ..documents.workspace import Session
-    from ..hubs.recent_documents import MAX_RECENT
+    from ...documents.sources import file_source
+    from ...documents.workspace import Session
+    from ...hubs.recent_documents import MAX_RECENT
     history = app.recent_documents
     try:
         # Providers without a stable reopening identity cannot enter history.
@@ -302,7 +302,7 @@ def remember_note(app, owner):
 def _sync_document_bar(app, view):
     # Redraw the shown document's system bar buttons (UIKit or Android ActionBar).
     if view in app.routes.body().children:
-        from ..documents.workspace_navigation import sync_reader_toolbar
+        from ...documents.workspace_navigation import sync_reader_toolbar
         sync_reader_toolbar(app, view)
 
 
@@ -360,8 +360,8 @@ async def _open_resource(app, /, provider, path, **options):
 
         return await open_provider_document(app, provider, path, **options)
 
-    from ..documents.sources import reopen_file
-    from ..hubs.favourites import resource_reference
+    from ...documents.sources import reopen_file
+    from ...hubs.favourites import resource_reference
 
     source, _ = resource_reference(app, provider, path)
     return await reopen_file(app, source)
@@ -375,8 +375,8 @@ def _tree_row_factory(app):
             return None
 
         from features.notes_library.mobile.tree_rows import NativeTreeRows
-        from ..ui.bundled_icons import icon
-        from ..files.recycled_list import RecycledFileList
+        from ...ui.bundled_icons import icon
+        from ...files.recycled_list import RecycledFileList
 
         def row_list(**kwargs):
             result = RecycledFileList(

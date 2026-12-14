@@ -20,7 +20,7 @@ import traceback
 from uuid import uuid4
 import toga
 from toga.style import Pack
-from mobile.app import LogisticsMobile
+from mobile.app.application import LogisticsMobile
 from features.books.mobile.speech_view import ReadAloudPanel
 from .fixtures import capture_window
 

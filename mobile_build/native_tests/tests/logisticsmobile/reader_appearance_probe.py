@@ -18,7 +18,7 @@ from zipfile import ZipFile
 from commonUtils.runtime.resources.local import LocalFiles
 from commonUtils.testing.stages import TestStage
 from commonUtils.ui.native.keyboard import native_value
-from mobile.app import LogisticsMobile
+from mobile.app.application import LogisticsMobile
 from services.documents.mobile_storage import open_provider_document
 
 from . import start_native_check

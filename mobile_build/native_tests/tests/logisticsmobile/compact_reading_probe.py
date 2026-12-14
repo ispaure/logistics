@@ -25,7 +25,7 @@ from zipfile import ZipFile
 from commonUtils.runtime.resources.documents import LocalDocuments
 from commonUtils.runtime.resources.local import LocalFiles
 from features.text_editor.resources import LocalTextCopies
-from mobile.app import LogisticsMobile
+from mobile.app.application import LogisticsMobile
 from . import start_native_check
 from .settings import PROBE_ROTATION_SETTLE
 

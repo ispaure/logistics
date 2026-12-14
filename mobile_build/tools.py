@@ -363,8 +363,8 @@ def stage(repo, destination, *, testbed=False, allow_dirty=False):
     dirty = bool(subprocess.check_output(['git', '-C', str(repo), 'status', '--porcelain', '--', *paths]))
     if dirty and not allow_dirty:
         raise ValueError('Commit mobile sources before creating a release/testbed payload.')
-    if 'app.py' not in app_modules and 'app/__init__.py' not in app_modules:
-        raise ValueError('Generated launcher imports unstaged mobile.app; '
+    if 'app/application.py' not in app_modules:
+        raise ValueError('Generated launcher imports unstaged mobile.app.application; '
                          'add its module to the owning mobile source manifest before building.')
     validate_app_modules(repo / 'Python/mobile', app_modules, document_modules=document_modules)
     destination.mkdir(parents=True)
@@ -393,7 +393,7 @@ def stage(repo, destination, *, testbed=False, allow_dirty=False):
     launcher.mkdir()
     (launcher / '__init__.py').write_text('# Stable native application entry point.\n')
     (launcher / '__main__.py').write_text(
-        'from mobile.app import main\n\nmain().main_loop()\n')
+        'from mobile.app.application import main\n\nmain().main_loop()\n')
     for owner in SOURCE_OWNERS:
         copy(repo / 'Python' / owner / 'mobile_sources.json', Path(owner) / 'mobile_sources.json')
     help_root = destination / 'mobile/help'

@@ -19,7 +19,7 @@ from uuid import uuid4
 from unittest.mock import AsyncMock, patch
 from threading import Event
 from commonUtils.runtime.resources.local import LocalFiles
-from mobile.app import LogisticsMobile
+from mobile.app.application import LogisticsMobile
 from features.notes_library.mobile.library_sessions import open_vault
 from . import start_native_check
 from .rotation_checks import rotate, pose_snapshot

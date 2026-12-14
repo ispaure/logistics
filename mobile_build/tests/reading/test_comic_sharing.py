@@ -24,9 +24,9 @@ from zipfile import ZipFile
 
 from PIL import Image
 from commonUtils.runtime.resources.documents import LocalDocuments
-from mobile.app import LogisticsMobile
+from mobile.app.application import LogisticsMobile
 from mobile.ui.layout_events import notify_layout
-from mobile.preferences import Preferences
+from mobile.app.preferences import Preferences
 from services.documents.readers import PrivateReader
 
 

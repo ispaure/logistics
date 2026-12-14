@@ -87,7 +87,7 @@ class ColdWorkspaceTransferTests(TestCase):
         from pathlib import Path
         from tempfile import TemporaryDirectory
         from unittest.mock import AsyncMock
-        from mobile.app import LogisticsMobile
+        from mobile.app.application import LogisticsMobile
         from mobile_build.tests.support.mirror import MirrorClient
         for push in (False, True):
             with self.subTest(push=push), TemporaryDirectory() as directory:

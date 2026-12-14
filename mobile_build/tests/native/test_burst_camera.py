@@ -45,7 +45,7 @@ class CameraHomeTests(unittest.TestCase):
 
 class CameraPreferencesTests(unittest.TestCase):
     def test_preferences_validate_and_survive_restart(self):
-        from mobile.preferences import Preferences
+        from mobile.app.preferences import Preferences
         with TemporaryDirectory() as directory:
             preferences = Preferences(directory)
             self.assertEqual(preferences.values['burst_camera'], 'rear_wide')
@@ -64,7 +64,7 @@ class CameraPreferencesTests(unittest.TestCase):
 
     def test_controls_autosave_and_restore_saved_choices(self):
         from types import SimpleNamespace
-        from mobile.preferences import Preferences
+        from mobile.app.preferences import Preferences
         from features.images.mobile.burst_camera import settings_controls
         import toga
         with TemporaryDirectory() as directory, patch('features.images.mobile.burst_camera.available_cameras',

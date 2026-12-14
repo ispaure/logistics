@@ -18,7 +18,7 @@ from pathlib import Path
 from types import SimpleNamespace
 import traceback
 from uuid import uuid4
-from mobile.app import LogisticsMobile
+from mobile.app.application import LogisticsMobile
 from . import start_native_check
 from .rotation_checks import rotate, pose_snapshot
 

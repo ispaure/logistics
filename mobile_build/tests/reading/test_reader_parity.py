@@ -19,7 +19,7 @@ from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import patch
 from zipfile import ZipFile
-from mobile.app import LogisticsMobile
+from mobile.app.application import LogisticsMobile
 from services.documents.readers import PrivateReader
 from commonUtils.runtime.resources.documents import LocalDocuments
 from mobile_build.native_tests.tests.logisticsmobile.fixtures import make_books

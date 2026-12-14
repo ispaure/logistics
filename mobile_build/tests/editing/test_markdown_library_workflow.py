@@ -537,7 +537,7 @@ class MarkdownLibraryWorkflowTests(unittest.TestCase):
             self.assertTrue(await library.open_editor())  # Toggle to reading in place.
             self.assertIsNone(library.embedded)
             self.assertEqual((self.vault / 'Home.md').read_text(), '# Saved from library\n')
-            from mobile.routes import contains
+            from mobile.app.routes import contains
             self.assertTrue(contains(self.app.body, library.view))
         self.run_async(exercise())
 

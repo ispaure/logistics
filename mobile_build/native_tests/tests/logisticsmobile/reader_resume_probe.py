@@ -23,7 +23,7 @@ from commonUtils.runtime.resources.local import LocalFiles
 from features.pdf.mobile.copies import PDFCopies
 from features.text_editor.resources import LocalTextCopies
 from services.session_auth import ResumePassword
-from mobile.app import LogisticsMobile
+from mobile.app.application import LogisticsMobile
 from .fixtures import make_books, capture_window, png_page
 
 BUNDLE = 'io.github.ispaure.logisticsreaderresumeqa'

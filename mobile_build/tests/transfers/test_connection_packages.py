@@ -21,7 +21,7 @@ import unittest
 import toga
 from unittest.mock import AsyncMock, Mock, patch
 
-from mobile.app import LogisticsMobile
+from mobile.app.application import LogisticsMobile
 from features.rclone.mobile.credential_dialog import CredentialStorageDialog
 from mobile_build.tests.transfers.test_credential_packages import CacheClient, PACKAGE
 
@@ -171,7 +171,7 @@ class ConnectionPackageTests(unittest.TestCase):
 
     def test_other_scene_forgetting_saved_package_removes_cached_settings_row(self):
         import json
-        from mobile.preferences import Preferences
+        from mobile.app.preferences import Preferences
         self.app.preferences.save(remote_packages=json.dumps([
             dict(zip='Forgotten.zip', remotes=['Gone'], session_only=False)]))
         self.assertIn('Forgotten.zip', {row[0] for row in self.workflow.package_rows()})

@@ -49,7 +49,7 @@ class SettingsCategories:
         return appearance(self.app)
 
     def features(self):
-        from ..feature_settings import feature_controls
+        from ..app.feature_settings import feature_controls
         box = self.category('Features')
         feature_controls(self.app, box)
         if not enabled(self.app.preferences, 'notebooks'):

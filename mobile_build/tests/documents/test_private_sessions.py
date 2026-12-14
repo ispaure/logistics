@@ -18,7 +18,7 @@ import unittest
 from unittest.mock import AsyncMock, patch
 from toga_dummy.utils import EventLog
 from commonUtils.runtime.resources.local import LocalFiles
-from mobile.app import LogisticsMobile
+from mobile.app.application import LogisticsMobile
 from features.text_editor.resources import LocalTextCopies
 from mobile_build.tests.support.app import create_app
 
@@ -585,8 +585,8 @@ class PrivateSessionTests(unittest.TestCase):
         self.run_async(exercise())
 
     def test_replacement_veto_retains_dirty_text_metadata_and_source(self):
-        from mobile.application_lifecycle import lifecycle
-        from mobile.application_lifecycle import _active_hosts
+        from mobile.app.lifecycle import lifecycle
+        from mobile.app.lifecycle import _active_hosts
         from types import SimpleNamespace as NS
         owner = self.open('draft.txt')
         manager, reader = self.app.private_sessions, owner.crypt_reader
@@ -833,8 +833,8 @@ class PrivateSessionTests(unittest.TestCase):
         self.assertGreater(second_editor._revision, 0)
 
     def test_provider_receipt_rechecked_after_preservation_callbacks_and_veto_keeps_host(self):
-        from mobile.application_lifecycle import lifecycle
-        from mobile.application_lifecycle import _active_hosts
+        from mobile.app.lifecycle import lifecycle
+        from mobile.app.lifecycle import _active_hosts
         owner = self.open('preserved.txt')
         manager = self.app.private_sessions
         _, _ = self.native_editor(owner, AsyncMock())
@@ -852,9 +852,9 @@ class PrivateSessionTests(unittest.TestCase):
         self.assertFalse(manager.terminal)
 
     def test_startup_veto_and_shell_abort_preserve_exact_private_owner(self):
-        from mobile.application_lifecycle import lifecycle
-        from mobile.application_lifecycle import _active_hosts
-        from mobile.startup import StartupPhase
+        from mobile.app.lifecycle import lifecycle
+        from mobile.app.lifecycle import _active_hosts
+        from mobile.app.startup import StartupPhase
         owner = self.open('startup-draft.txt')
         owner.crypt_text.value = 'RAM only synthetic draft'
         reader, token = owner.crypt_reader, self.app.workspace.token(owner.session.id)
@@ -863,7 +863,7 @@ class PrivateSessionTests(unittest.TestCase):
         shell = Shell()
         shell.private_root, shell._async_startup = self.root, True
         shell.active_host = False
-        with patch('mobile.startup.load_startup_models') as load:
+        with patch('mobile.app.startup.load_startup_models') as load:
             with self.assertRaises(OSError):
                 self.run_async(LogisticsMobile._prepare_startup_phase(shell, StartupPhase.PREFERENCES))
             load.assert_not_called()
@@ -925,7 +925,7 @@ class PrivateSessionTests(unittest.TestCase):
             editor.flush.assert_not_awaited()
 
     def test_progress_borrow_vetoes_clear_before_any_owner_closes(self):
-        from mobile.application_lifecycle import lifecycle
+        from mobile.app.lifecycle import lifecycle
         first, second = self.open('clear-first.txt'), self.open('clear-second.txt')
         manager = self.app.private_sessions
         readers = [owner.crypt_reader for owner in (first, second)]

@@ -24,7 +24,7 @@ from ..ui.appearance import list_button
 from .layout.adaptive_workspace import AdaptiveWorkspace
 from ..files.drawer import FileDrawer, detach
 from ..ui.fold_layout import Division
-from ..navigation import DESTINATION_ITEMS
+from ..app.navigation import DESTINATION_ITEMS
 from ..ui.metrics import TOUCH_TARGET
 from .workspace_policy import WorkspaceSelection, session_view
 
@@ -368,7 +368,7 @@ class WorkspaceNavigation(AdaptiveWorkspace):
         if destination == 'files' and not root and self.app.routes.apple:
             from ..reading.reader_lifecycle import document_route, document_view
             if document_route(route) or document_view(view):
-                from ..destination_actions import detach_workspace_heading
+                from ..app.destination_header import detach_workspace_heading
                 detach_workspace_heading(self.app)
         # A retained session can be opened from another tab. Unwrap its old
         # workspace chrome before applying the new destination's presentation.
@@ -396,7 +396,7 @@ class WorkspaceNavigation(AdaptiveWorkspace):
             view._workspace_menu = False
         if destination not in ('files', 'documents'):
             if root:
-                from ..destination_actions import prepare
+                from ..app.destination_header import prepare
                 view = prepare(self.app, view, destination)
             return view
         if root and (isinstance(view, toga.ScrollContainer) or getattr(view, '_hub_sections', False)):
@@ -424,7 +424,7 @@ class WorkspaceNavigation(AdaptiveWorkspace):
                 and menu not in getattr(view, '_document_title_controls', ())):
             detach(menu)
         if root:
-            from ..destination_actions import prepare
+            from ..app.destination_header import prepare
             view = prepare(self.app, view, destination)
         return view
 
@@ -595,9 +595,9 @@ class WorkspaceNavigation(AdaptiveWorkspace):
             # Fullscreen restoration can restore the old ActionBar visibility.
             # The incoming route owns the final document-bar state.
             sync_reader_toolbar(self.app, view, destination or self.app.native_host.state.destination)
-            from ..destination_actions import refresh as refresh_root_actions
+            from ..app.destination_header import refresh as refresh_root_actions
             refresh_root_actions(self.app, view)
-            from ..destination_actions import sync_native_host
+            from ..app.destination_header import sync_native_host
             sync_native_host(self.app, view, destination or self.app.native_host.state.destination)
             from ..platform.ios.toolbar import sync_screen
             sync_screen(self.app, view, destination or self.app.native_host.state.destination)

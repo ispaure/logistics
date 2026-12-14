@@ -877,7 +877,7 @@ class ProviderUI(FilesUI):
                        title='Reading appearance', retain_private=self)
 
     async def apply_provider_layout(self, widget=None, **kwargs):
-        from ...routes import contains
+        from ...app.routes import contains
         view = self.provider_appearance
         privacy = self.app.screen_privacy
         current = self.provider_document().capture()

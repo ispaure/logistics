@@ -22,7 +22,7 @@ from tempfile import TemporaryDirectory
 from types import SimpleNamespace
 import unittest
 from unittest.mock import patch, Mock, AsyncMock
-from mobile.app import LogisticsMobile
+from mobile.app.application import LogisticsMobile
 from features.rclone.mobile.credential_packages import CredentialPackages
 from features.rclone.mobile.credentials_ui import SelectedCredentialZIP
 from commonUtils.runtime.resources.documents import LocalDocuments

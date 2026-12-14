@@ -150,7 +150,7 @@ class ReaderLifecycle:
 
     def reader_tool_back(self, view):
         """Return the innermost tool's dismiss action, without closing its owner."""
-        from ..routes import contains
+        from ..app.routes import contains
         for owner in self.text_views.values():
             if contains(view, owner.search.box):
                 return owner.toggle_search
@@ -178,7 +178,7 @@ class ReaderLifecycle:
 
     def reader_back_action(self, view):
         """Choose a system-Back tool action for the active reader."""
-        from ..routes import contains
+        from ..app.routes import contains
         readers = getattr(self, 'readers', None)
         reader = readers.active if readers is not None else None
         if reader is not None and contains(view, getattr(reader, 'library_view', None)):

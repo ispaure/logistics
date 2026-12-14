@@ -21,7 +21,7 @@ from threading import Event
 from types import SimpleNamespace
 import unittest
 from unittest.mock import AsyncMock, Mock, patch
-from mobile.app import LogisticsMobile
+from mobile.app.application import LogisticsMobile
 from mobile_build.tests.support.mirror import MirrorClient
 
 

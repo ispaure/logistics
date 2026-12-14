@@ -21,7 +21,7 @@ from mobile.ui.control_icons import ICONS, icon_button, refresh_icons
 from mobile.ui.appearance import install_appearance
 from tests.logisticsmobile.fixtures import capture_window
 
-from mobile.app import LogisticsMobile
+from mobile.app.application import LogisticsMobile
 
 class Probe(LogisticsMobile):
     def startup(self):

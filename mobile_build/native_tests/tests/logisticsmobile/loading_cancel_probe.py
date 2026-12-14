@@ -20,7 +20,7 @@ import traceback
 
 import toga
 
-from mobile.app import LogisticsMobile
+from mobile.app.application import LogisticsMobile
 
 BUNDLE = 'io.github.ispaure.logisticsloadingcancelqa'
 

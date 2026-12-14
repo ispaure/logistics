@@ -39,7 +39,7 @@ class PackageTests(unittest.TestCase):
                    'tmp/runs/receipt.json', 'tmp/cache/tool.json', 'tmp/build/generated.py']
         for folder in ('Mobile', 'mobile_build'):
             private.extend(folder + '/' + name for name in (
-                'payload/mobile/app.py', 'build/generated.py', 'logs/deploy.log',
+                'payload/mobile/app/application.py', 'build/generated.py', 'logs/deploy.log',
                 '.venv/bin/python', '.device.json', '.testflight-auth.json',
                 '.testflight-keys/upload.p8', '.tools/test-devices.json',
                 '.android-beta/signing.json', '.deploy-workspaces/ios/pyproject.toml'))

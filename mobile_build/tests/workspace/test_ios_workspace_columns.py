@@ -115,7 +115,7 @@ class WorkspaceColumnsTests(TestCase):
         columns.master = NS()
         columns.app, columns.sidebar_box = Mock(), Mock()
         with patch('mobile.ui.appearance.reserve_navigation') as reserve, \
-                patch('mobile.destination_actions.compact_content_top') as project_header, \
+                patch('mobile.app.destination_header.compact_content_top') as project_header, \
                 patch('mobile.workspaces.folder_actions.reflow_folder_notice') as notice:
             columns.layout_sidebar(container)
         project_header.assert_called_once_with(container)

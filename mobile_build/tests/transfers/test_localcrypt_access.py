@@ -963,7 +963,7 @@ class LocalCryptAccessTests(unittest.TestCase):
         return native_service(client).localcrypt.open(LocalCryptLocation(Path(root), 'Secret'))
 
     def test_mobile_browser_stop_releases_only_its_own_access(self):
-        from mobile.app import LogisticsMobile
+        from mobile.app.application import LogisticsMobile
         from mobile.files.browser import FileBrowser
         with TemporaryDirectory() as root:
             LogisticsMobile.storage_root = Path(root)

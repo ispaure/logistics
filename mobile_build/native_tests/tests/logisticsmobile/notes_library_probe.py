@@ -19,7 +19,7 @@ from uuid import uuid4
 from unittest.mock import AsyncMock, patch
 from commonUtils.testing.stages import TestStage
 from commonUtils.runtime.resources.local import LocalFiles
-from mobile.app import LogisticsMobile
+from mobile.app.application import LogisticsMobile
 from features.notes_library.mobile.library_sessions import open_vault
 from features.notes_library.notes import NotesLibrary
 from . import start_native_check
@@ -50,7 +50,7 @@ class NotesLibraryProbe(LogisticsMobile):
     async def check_library_tools(self, owner, root, evidence):
         editor = owner.embedded
         with patch.object(editor, 'flush', new=AsyncMock(side_effect=ValueError('Input not ready'))), \
-                patch('mobile.composition.notes.prompt_message', new_callable=AsyncMock) as message:
+                patch('mobile.app.composition.notes.prompt_message', new_callable=AsyncMock) as message:
             assert not await editor.show_find()
             assert not getattr(editor, 'finder', None)
             message.assert_awaited_once_with(self.main_window, 'Formatted editing unavailable',

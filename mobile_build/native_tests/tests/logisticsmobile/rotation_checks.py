@@ -883,7 +883,7 @@ async def exercise_rotation(app, *, record=None, cycles=2, panels=None):
 
     from .rotation_screens import coverage_inventory, visit_screens
     await visit_screens(app, check, panels=panels)
-    from mobile.navigation import DESTINATION_ITEMS
+    from mobile.app.navigation import DESTINATION_ITEMS
     from mobile.settings.categories import CATEGORIES
     return {'rotation_preserves_panels': True, 'rotation_samples': samples,
             'rotation_inventory': coverage_inventory(DESTINATION_ITEMS, CATEGORIES, panels=panels)}

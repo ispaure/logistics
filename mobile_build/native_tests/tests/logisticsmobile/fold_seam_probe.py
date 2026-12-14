@@ -17,7 +17,7 @@ import json
 from pathlib import Path
 import traceback
 from uuid import uuid4
-from mobile.app import LogisticsMobile
+from mobile.app.application import LogisticsMobile
 from .comic_reader_fixture import fixture_reader
 
 

@@ -16,7 +16,7 @@ TEST_STAGE = TestStage.REGRESSION
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
-from mobile.app import LogisticsMobile
+from mobile.app.application import LogisticsMobile
 from mobile.ui.control_icons import apply_icon
 
 

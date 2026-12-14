@@ -18,7 +18,7 @@ from pathlib import Path
 import traceback
 
 from commonUtils.testing.waiting import wait_until
-from mobile.app import LogisticsMobile
+from mobile.app.application import LogisticsMobile
 from services.session_auth import ResumePassword
 from .fixtures import capture_window
 from .rotation_checks import rotate

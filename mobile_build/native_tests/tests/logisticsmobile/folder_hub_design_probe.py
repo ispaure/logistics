@@ -19,7 +19,7 @@ import traceback
 import toga
 from uuid import uuid4
 
-from mobile.app import LogisticsMobile
+from mobile.app.application import LogisticsMobile
 from .fixtures import capture_window
 
 

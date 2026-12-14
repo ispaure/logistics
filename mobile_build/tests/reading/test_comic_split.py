@@ -22,7 +22,7 @@ from zipfile import ZipFile
 
 from PIL import Image
 from commonUtils.runtime.resources.documents import LocalDocuments
-from mobile.app import LogisticsMobile
+from mobile.app.application import LogisticsMobile
 from services.documents.readers import PrivateReader
 
 
@@ -325,7 +325,7 @@ class ComicSplitTests(unittest.TestCase):
             self.assertIsNone(nav.next(0))
 
     def test_preference_validation_and_missing_key_default(self):
-        from mobile.preferences import Preferences
+        from mobile.app.preferences import Preferences
         from features.books.mobile.appearance import ReaderAppearance
         with TemporaryDirectory() as directory:
             (Path(directory) / 'preferences.ini').write_text('[Mobile]\ncomic_layout=single\n')

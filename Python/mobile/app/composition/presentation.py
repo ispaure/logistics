@@ -148,8 +148,8 @@ def mobile_presentation(app):
 
 def library_host(app):
     from features.books.mobile.library.catalog import LibraryHost
-    from ..libraries import book_discovery as library_ui
-    from ..files.file_manager import local_read_available
+    from ...libraries import book_discovery as library_ui
+    from ...files.file_manager import local_read_available
 
     async def open_folder(library, *, destination='files'):
         provider = library["provider"]
@@ -193,10 +193,10 @@ def library_host(app):
 def speech_presentation(app):
     from features.books.mobile.speech_host import SpeechPresentation
     from features.books.mobile.media_controls import SpeechPlayback
-    from ..system.audio_output import for_app
-    from ..ui.control_icons import icon_button, apply_icon
-    from ..ui.appearance import surface, accessible_name
-    from ..reading.speech_overlay import SpeechOverlay
+    from ...system.audio_output import for_app
+    from ...ui.control_icons import icon_button, apply_icon
+    from ...ui.appearance import surface, accessible_name
+    from ...reading.speech_overlay import SpeechOverlay
 
     return SpeechPresentation(
         icon_button=icon_button,
@@ -213,15 +213,15 @@ def speech_presentation(app):
 
 def reading_presentation(owner):
     from services.documents.mobile_reading import ReadingPresentation
-    from ..ui.fold_layout import reading_seam, seam_gap, page_region, comic_mode
-    from ..ui.layout_events import layout_waiter, notify_layout
-    from ..reading.reader_controls import provider_comic_path
-    from ..ui.palette import themed_chapter
-    from ..documents.providers.ui import private_label, speech_session_valid
+    from ...ui.fold_layout import reading_seam, seam_gap, page_region, comic_mode
+    from ...ui.layout_events import layout_waiter, notify_layout
+    from ...reading.reader_controls import provider_comic_path
+    from ...ui.palette import themed_chapter
+    from ...documents.providers.ui import private_label, speech_session_valid
 
     app = getattr(owner, "app", owner)
     from features.comics.mobile.boundary_feedback import boundary, clear
-    from ..system.external_display import sharing
+    from ...system.external_display import sharing
 
     return ReadingPresentation(
         seam=lambda view: reading_seam(owner, view),
@@ -252,14 +252,14 @@ def provider_markdown(owner, view, footer):
         ProviderMarkdown,
         ProviderMarkdownHost,
     )
-    from ..ui import markdown_preview as preview
-    from ..ui.control_icons import icon_button, apply_icon
-    from ..reading.font_scaling import bind
-    from ..ui.palette import css_variables
+    from ...ui import markdown_preview as preview
+    from ...ui.control_icons import icon_button, apply_icon
+    from ...reading.font_scaling import bind
+    from ...ui.palette import css_variables
     from features.books.mobile.markdown_speech import MarkdownSpeech
-    from ..ui.action_menu import FeatureCommands
-    from ..documents.providers.ui import private_label, speech_session_valid
-    from ..documents.workspace_navigation import sync_reader_toolbar
+    from ...ui.action_menu import FeatureCommands
+    from ...documents.providers.ui import private_label, speech_session_valid
+    from ...documents.workspace_navigation import sync_reader_toolbar
 
     from services.documents.mobile_reading import reading_capabilities
 
@@ -286,7 +286,7 @@ def provider_markdown(owner, view, footer):
         ):
             sync_reader_toolbar(app, owner.crypt_view)
 
-    from ..documents.pickers.system_pickers import add_markdown_media, attachment_edit_prompt
+    from ...documents.pickers.system_pickers import add_markdown_media, attachment_edit_prompt
     from ..routes import contains
     from services.documents.authoring.media_attachments import writable_destination, relative_video
 
@@ -464,7 +464,7 @@ def provider_markdown(owner, view, footer):
 def file_operations(owner, *, drawer=None):
     """Bind captured controls and existing global busy policy to the file worker."""
     from dataclasses import dataclass
-    from ..files.operations import FileOperations, FileOperationsHost
+    from ...files.operations import FileOperations, FileOperationsHost
     browser_owner = owner if drawer is None else drawer
 
     @dataclass(frozen=True)
@@ -494,9 +494,9 @@ def file_operations(owner, *, drawer=None):
         )
 
     async def prepare(request, mutation):
-        from ..files.operations import FileOperationRequest
+        from ...files.operations import FileOperationRequest
         if isinstance(request, FileOperationRequest) and request.kind in {'rename', 'move'}:
-            from ..documents.mutations import prepare_document_mutation
+            from ...documents.mutations import prepare_document_mutation
             return await prepare_document_mutation(owner, request)
         if isinstance(request, FileOperationRequest) and request.kind in {'new', 'copy'}:
             return None
@@ -504,8 +504,8 @@ def file_operations(owner, *, drawer=None):
             raise ValueError('Save or close open file edits before changing files.')
 
     def reserve(request):
-        from ..files.operations import FileOperationRequest
-        from ..documents.window_owners import hold_document
+        from ...files.operations import FileOperationRequest
+        from ...documents.window_owners import hold_document
         if isinstance(request, FileOperationRequest) and request.kind == 'delete' and request.path and not request.provider.private:
             return hold_document(owner, request.provider, request.path, subtree=True)
 

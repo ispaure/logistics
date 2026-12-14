@@ -19,15 +19,15 @@ from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import AsyncMock, Mock, patch
 
-from mobile.app_reset import RESET_MARKER, schedule_reset, finish_pending_reset
-from mobile.app import LogisticsMobile
+from mobile.app.reset import RESET_MARKER, schedule_reset, finish_pending_reset
+from mobile.app.application import LogisticsMobile
 
 
 class AppResetTests(unittest.TestCase):
     def test_ios_reset_erases_only_this_groups_incoming_directory(self):
         from types import SimpleNamespace
         import sys
-        from mobile.app_reset import finish_ios_reset
+        from mobile.app.reset import finish_ios_reset
         group = self.root / 'AppGroup'
         incoming = group / 'Incoming'
         incoming.mkdir(parents=True)
@@ -43,7 +43,7 @@ class AppResetTests(unittest.TestCase):
         app = SimpleNamespace(paths=SimpleNamespace(data=self.public,
             config=self.root / 'Library/Application Support/Config', cache=self.root / 'Library/Caches'))
         schedule_reset(self.private)
-        with patch.dict(sys.modules, {'rubicon.objc':objc}), patch('mobile.app_reset.erase_ios_keys'):
+        with patch.dict(sys.modules, {'rubicon.objc':objc}), patch('mobile.app.reset.erase_ios_keys'):
             self.assertTrue(finish_ios_reset(app, self.private))
         self.assertEqual(list(incoming.iterdir()), [])
         self.assertTrue((group / 'other').exists())
@@ -87,8 +87,8 @@ class AppResetTests(unittest.TestCase):
 
     def test_interrupted_erasure_keeps_request_and_finishes_on_retry(self):
         schedule_reset(self.private)
-        from mobile.app_reset import erase_contents
-        with patch('mobile.app_reset.erase_contents', side_effect=[None, OSError('interrupted')]):
+        from mobile.app.reset import erase_contents
+        with patch('mobile.app.reset.erase_contents', side_effect=[None, OSError('interrupted')]):
             with self.assertRaises(OSError):
                 finish_pending_reset(self.private, [self.public], erase_keys=Mock())
         self.assertTrue((self.private / RESET_MARKER).is_file())

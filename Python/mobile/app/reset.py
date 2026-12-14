@@ -79,7 +79,7 @@ def erase_ios_keys():
 
 def finish_ios_reset(app, private_root):
     from rubicon.objc import ObjCClass
-    from .privacy.screen_privacy import native_value
+    from ..privacy.screen_privacy import native_value
     library = Path(app.paths.config).parent.parent
 
     def erase_keys():

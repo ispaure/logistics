@@ -19,7 +19,7 @@ from toga.style import Pack
 from toga.style.pack import COLUMN
 from commonUtils.runtime.platform import get_os, OS
 from commonUtils.ui.native.navigation import NativeNavigationHost
-from mobile.navigation import DESTINATION_ITEMS
+from mobile.app.navigation import DESTINATION_ITEMS
 from .fixtures import capture_window
 
 

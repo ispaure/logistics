@@ -18,8 +18,8 @@ from pathlib import Path
 import traceback
 from uuid import uuid4
 
-from mobile.app import LogisticsMobile
-from mobile.startup import StartupScreen, STEPS
+from mobile.app.application import LogisticsMobile
+from mobile.app.startup import StartupScreen, STEPS
 from tests.logisticsmobile.fixtures import capture_window
 
 

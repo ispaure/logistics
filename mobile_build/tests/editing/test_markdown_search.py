@@ -19,7 +19,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import AsyncMock, patch
-from mobile.app import LogisticsMobile
+from mobile.app.application import LogisticsMobile
 from commonUtils.ui.native.markdown import MarkdownWikiView
 from commonUtils.ui.native.markdown_search import search_script
 

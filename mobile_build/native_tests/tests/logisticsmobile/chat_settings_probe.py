@@ -18,7 +18,7 @@ from unittest.mock import patch
 from commonUtils.testing.stages import TestStage
 from commonUtils.testing.waiting import wait_for_assertion
 from commonUtils.runtime.platform import get_os, OS
-from mobile.app import LogisticsMobile
+from mobile.app.application import LogisticsMobile
 from features.lm.mobile.on_device import MODELS, platform_provider
 from . import start_native_check
 from .fixtures import capture_window

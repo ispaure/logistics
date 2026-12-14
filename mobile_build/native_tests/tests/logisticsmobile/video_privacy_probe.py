@@ -26,7 +26,7 @@ import traceback
 from unittest.mock import patch
 from zipfile import ZipFile
 
-from mobile.app import LogisticsMobile
+from mobile.app.application import LogisticsMobile
 from .video_probe import until, android_player
 from .video_webdav import VideoWebDAV
 from mobile.privacy.screen_privacy import native_value

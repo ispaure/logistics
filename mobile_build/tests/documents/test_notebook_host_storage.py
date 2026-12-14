@@ -26,7 +26,7 @@ class NotebookHostStorageTests(unittest.TestCase):
 
     def test_paper_appearance_persists_without_editing_the_notebook(self):
         from mobile.files.browser_preview import dark_notebook_thumbnails
-        from mobile.preferences import Preferences
+        from mobile.app.preferences import Preferences
         panel = create_notebook(self, private=False)
         before = panel.document.resource.read()
         self.assertEqual(panel.state()['paper_appearance'], 'system')
@@ -200,7 +200,7 @@ class NotebookHostStorageTests(unittest.TestCase):
         native = type('Native', (), {'__module__': 'toga_iOS.fixture'})()
         class Panel(SimpleNamespace):
             pass  # Match real notebook owners, which support native-tool weakrefs.
-        from mobile.composition.notebooks import notebook_host
+        from mobile.app.composition.notebooks import notebook_host
         app = SimpleNamespace(active_host=True)
         app.notebook_host = notebook_host(app)
         panel = Panel(view=SimpleNamespace(_impl=native), closed=False,

@@ -16,7 +16,7 @@ from types import SimpleNamespace as NS
 import unittest
 from unittest.mock import Mock, patch
 
-from mobile.application_lifecycle import lifecycle
+from mobile.app.lifecycle import lifecycle
 
 
 class HostLifecycleTests(unittest.TestCase):
@@ -70,7 +70,7 @@ class HostLifecycleTests(unittest.TestCase):
                 host.checkpoint = Mock(return_value=result) if result is False else Mock(side_effect=result)
                 owner = lifecycle(host)
                 with patch('commonUtils.ui.native.documents.cancel_document_picker'), \
-                        self.assertLogs('mobile.application_lifecycle', level='ERROR') as logs:
+                        self.assertLogs('mobile.app.lifecycle', level='ERROR') as logs:
                     self.assertFalse(owner.retire_secondary_scene())
                     self.assertFalse(owner.retire_secondary_scene())
                 self.assertNotIn('private-provider-detail', '\n'.join(logs.output))
@@ -86,7 +86,7 @@ class HostLifecycleTests(unittest.TestCase):
         owner = lifecycle(host)
         with patch('commonUtils.ui.native.documents.cancel_document_picker',
                    side_effect=[RuntimeError('private-picker-detail'), None]) as picker:
-            with self.assertLogs('mobile.application_lifecycle', level='ERROR') as logs:
+            with self.assertLogs('mobile.app.lifecycle', level='ERROR') as logs:
                 self.assertTrue(owner.retire_secondary_scene())
             host.screen_privacy.dispose.assert_called_once_with()
             self.assertTrue(owner.retire_secondary_scene())
@@ -143,7 +143,7 @@ class HostLifecycleTests(unittest.TestCase):
         host._startup_claim = 'exit-veto:primary'
         registered = {host._startup_claim: host}
         owner = lifecycle(host)
-        with patch('mobile.application_lifecycle._active_hosts', registered), \
+        with patch('mobile.app.lifecycle._active_hosts', registered), \
                 patch('features.books.mobile.markdown_speech.stop_markdown_speech'), \
                 patch('features.books.mobile.media_controls.stop_media'):
             self.assertFalse(owner.request_exit())
@@ -180,7 +180,7 @@ class HostLifecycleTests(unittest.TestCase):
         self.assertFalse(host.active_host)
 
     def test_replaced_host_ignores_late_native_window_resize(self):
-        from mobile.app import LogisticsMobile
+        from mobile.app.application import LogisticsMobile
         LogisticsMobile.resize_workspace(NS(active_host=False), object())
 
     def test_successful_exit_retires_the_same_host_resources_as_replacement(self):
@@ -207,7 +207,7 @@ class HostLifecycleTests(unittest.TestCase):
             self.assertNotIn(host._startup_claim, registered)
             registered[host._startup_claim] = successor
         host.native_host.dispose.side_effect = restart
-        with patch('mobile.application_lifecycle._active_hosts', registered):
+        with patch('mobile.app.lifecycle._active_hosts', registered):
             self.assertTrue(owner.request_exit())
             self.assertTrue(owner.request_exit())
             self.assertIs(registered[host._startup_claim], successor)
@@ -230,7 +230,7 @@ class HostLifecycleTests(unittest.TestCase):
         host.native_host, host.incoming_task = Mock(), Mock()
         host._startup_claim = 'checkpoint-veto:primary'
         registered = {host._startup_claim: host}
-        with patch('mobile.application_lifecycle._active_hosts', registered):
+        with patch('mobile.app.lifecycle._active_hosts', registered):
             self.assertFalse(lifecycle(host).request_exit())
             self.assertIs(registered[host._startup_claim], host)
         self.assertTrue(host.active_host)
@@ -264,7 +264,7 @@ class HostLifecycleTests(unittest.TestCase):
         host = NS(active_host=True, memory_pressure=broken, screen_privacy=healthy,
                   native_host=Mock())
         owner = lifecycle(host)
-        with self.assertLogs('mobile.application_lifecycle', level='ERROR') as logs:
+        with self.assertLogs('mobile.app.lifecycle', level='ERROR') as logs:
             owner.abort_startup()
         self.assertNotIn('private-provider-detail', '\n'.join(logs.output))
         self.assertFalse(host.active_host)
@@ -306,7 +306,7 @@ class HostLifecycleTests(unittest.TestCase):
         self.assertIsNone(window.on_lose_focus)
 
     def test_scheduled_reset_notice_can_still_reflow_its_live_window(self):
-        from mobile.app import LogisticsMobile
+        from mobile.app.application import LogisticsMobile
         content = object()
         host = NS(active_host=False, _reset_scheduled=True,
                   main_window=NS(content=content, size=NS(width=640)))

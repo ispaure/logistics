@@ -150,7 +150,7 @@ class FileDrawer(ScopedFileActions):
             route = 'document-library-folder'
             page._documents_browser = True
             page._document_library_drawer = self
-            from ..destination_actions import HEADINGS, HEADER_HEIGHT
+            from ..app.destination_header import HEADINGS, HEADER_HEIGHT
             heading = toga.Label(HEADINGS['documents'], style=Pack(height=HEADER_HEIGHT,
                 text_align=CENTER, font_size=24, font_weight='bold'))
             self.library_sidebar = toga.Box(children=[heading], style=Pack(direction=COLUMN))
@@ -218,7 +218,7 @@ class FileDrawer(ScopedFileActions):
         return None
 
     def main_browser_visible(self):
-        from ..routes import contains
+        from ..app.routes import contains
         owner = getattr(self, 'page', None)
         return self.destination != 'files' and owner is not None and contains(owner, self.browser_widget)
 
@@ -269,13 +269,13 @@ class FileDrawer(ScopedFileActions):
         return self.status
 
     def file_operations(self):
-        from ..composition.presentation import file_operations
+        from ..app.composition.presentation import file_operations
         if not hasattr(self, '_file_operations'):
             self._file_operations = file_operations(self.app, drawer=self)
         return self._file_operations
 
     async def selection_destination_finished(self, message):
-        from ..routes import contains
+        from ..app.routes import contains
         if contains(self.app.body, self.page) and await self.refresh():
             self.status.value = message
 

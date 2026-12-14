@@ -21,7 +21,7 @@ from uuid import uuid4
 
 from commonUtils.runtime.resources.documents import LocalDocuments
 from features.rclone.mobile.cloud_ui import SelectedCredentialZIP
-from mobile.app import LogisticsMobile
+from mobile.app.application import LogisticsMobile
 
 # Existing encrypted test fixture: one synthetic in-memory remote, no server.
 PACKAGE = base64.b64decode('UEsDBBQAAQBjACcuTV3J2bwINgAAABgAAAALAAsAZml4dHVyZS50eHQBmQcAAQBBRQMIAJ7Y0pSWyQhai4Ta0J12uXz0ODn7tWsc5tNblcWra+jflD6LxE8HzcWxhN7eUoRY9Fl3gDAmjVBLAQIUAxQAAQBjACcuTV3J2bwINgAAABgAAAALAAsAAAAAAAAAAACAAQAAAABmaXh0dXJlLnR4dAGZBwABAEFFAwgAUEsFBgAAAAABAAEARAAAAGoAAAAAAA==')

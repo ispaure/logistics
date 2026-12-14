@@ -17,7 +17,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import Mock
-from mobile.app import LogisticsMobile
+from mobile.app.application import LogisticsMobile
 
 
 class MobileWorkflowTests(unittest.TestCase):

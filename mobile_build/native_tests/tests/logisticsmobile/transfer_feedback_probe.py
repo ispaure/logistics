@@ -21,8 +21,8 @@ from uuid import uuid4
 
 import toga
 
-from mobile.app import LogisticsMobile
-from mobile.routes import contains
+from mobile.app.application import LogisticsMobile
+from mobile.app.routes import contains
 from .fixtures import make_books
 
 BUNDLE = 'io.github.ispaure.logisticstransferfeedbackqa'

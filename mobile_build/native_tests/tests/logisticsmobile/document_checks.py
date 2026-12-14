@@ -15,7 +15,7 @@ TEST_STAGE = TestStage.REGRESSION
 import asyncio
 import gc
 from commonUtils.runtime.platform import get_os, OS
-from mobile.preferences import Preferences
+from mobile.app.preferences import Preferences
 from .web_checks import wait_for_text
 
 

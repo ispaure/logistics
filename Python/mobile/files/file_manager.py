@@ -167,7 +167,7 @@ class FileSelectionUI:
             self.file_status.value = '\n'.join((summary, *failures))
 
     async def create_file_archive(self, widget=None, **kwargs):
-        from ..composition.archives import archive_workspace
+        from ..app.composition.archives import archive_workspace
         from features.archives.mobile.operations import ArchiveItem, ordinary
         provider = self.file_provider
         if ordinary(provider) and self.app.feature_enabled('archives'):
@@ -227,7 +227,7 @@ class ScopedFileActions(FileSelectionUI):
 
     def name_form(self, kind, row=None):
         from ..ui.filename_input import FilenameInput
-        from ..routes import dismiss_scoped_form
+        from ..app.routes import dismiss_scoped_form
         app, provider = self.app, self.file_provider
         title = 'New folder' if kind == 'new' else 'Rename'
         field = FilenameInput(placeholder='Folder name' if kind == 'new' else 'New name', style=Pack(height=48))
@@ -270,7 +270,7 @@ class FilesUI(FileSelectionUI):
 
     def file_operations(self):
         if not hasattr(self, '_file_operations'):
-            from ..composition.presentation import file_operations
+            from ..app.composition.presentation import file_operations
             self._file_operations = file_operations(self)
         return self._file_operations
 
@@ -1038,7 +1038,7 @@ class FilesUI(FileSelectionUI):
             from features.archives.mobile.operations import ArchiveItem, ordinary
             if (self.feature_enabled('archives') and ordinary(provider)
                     and path.lower().endswith(archives.TAR_SUFFIXES)):
-                from ..composition.archives import archive_workspace
+                from ..app.composition.archives import archive_workspace
                 return await archive_workspace(self.app).open(ArchiveItem(provider, path))
             from services.documents.mobile_storage import open_provider_document
             if self.file_browser.search_open and self.file_browser.search.value.strip():

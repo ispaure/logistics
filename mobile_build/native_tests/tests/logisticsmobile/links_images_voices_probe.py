@@ -26,7 +26,7 @@ from commonUtils.runtime.resources.local import LocalFiles
 from commonUtils.testing.stages import TestStage
 from commonUtils.ui.native.speech import NativeSpeech
 from features.notes_library.notes_links import connections
-from mobile.app import LogisticsMobile
+from mobile.app.application import LogisticsMobile
 from features.notes_library.mobile.library_sessions import open_vault
 from . import start_native_check
 from .fixtures import capture_window

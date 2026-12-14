@@ -97,7 +97,7 @@ with TemporaryDirectory() as folder:
                 stage.write_bytes(base64.b64encode(data))
                 os.replace(stage, self._locate(path))
 
-        from mobile.app import LogisticsMobile
+        from mobile.app.application import LogisticsMobile
         with TemporaryDirectory() as folder, ExitStack() as fixture_cleanup:
             root = Path(folder)
             LogisticsMobile.storage_root = root

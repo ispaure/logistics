@@ -66,7 +66,7 @@ class LibraryCatalogTests(unittest.TestCase):
             self.assertEqual(discover_libraries(root, [job], client, ['Remote']), ([], 0))
 
     def test_catalog_shows_folder_and_opens_its_browser(self):
-        from mobile.app import LogisticsMobile
+        from mobile.app.application import LogisticsMobile
         with TemporaryDirectory() as directory, ExitStack() as fixture_cleanup:
             LogisticsMobile.storage_root = Path(directory)
             fixture_cleanup.callback(setattr, LogisticsMobile, 'storage_root', None)

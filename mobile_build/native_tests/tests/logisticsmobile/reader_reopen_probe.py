@@ -19,7 +19,7 @@ import traceback
 from uuid import uuid4
 
 from commonUtils.runtime.resources.documents import LocalDocuments
-from mobile.app import LogisticsMobile
+from mobile.app.application import LogisticsMobile
 from tests.logisticsmobile.fixtures import make_books, capture_window
 
 

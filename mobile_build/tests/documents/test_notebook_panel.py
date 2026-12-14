@@ -14,7 +14,7 @@ from commonUtils.testing.stages import TestStage
 TEST_STAGE = TestStage.REGRESSION
 import asyncio
 import unittest
-from mobile.navigation import DESTINATIONS
+from mobile.app.navigation import DESTINATIONS
 from features.notebooks.notebook import Notebook
 from features.notebooks.mobile.documents import open_notebook
 from mobile_build.tests.support.notebooks import create_template_notebook_app

@@ -74,7 +74,7 @@ class LibraryInventoryTests(TestCase):
         self.assertEqual(self.store.items(), ([], []))
 
     def test_discovery_requests_coalesce_and_credentials_or_refresh_invalidate(self):
-        from mobile.app import LogisticsMobile
+        from mobile.app.application import LogisticsMobile
         LogisticsMobile.storage_root = self.store.root / 'App'
         self.addCleanup(setattr, LogisticsMobile, 'storage_root', None)
         app = LogisticsMobile('Logistics', 'io.github.ispaure.logisticsmobile')
@@ -97,7 +97,7 @@ class LibraryInventoryTests(TestCase):
             app.loop.run_until_complete(exercise(discover))
 
     def test_folder_rows_are_recycled_and_lock_retires_private_callbacks(self):
-        from mobile.app import LogisticsMobile
+        from mobile.app.application import LogisticsMobile
         LogisticsMobile.storage_root = self.store.root / 'App'
         self.addCleanup(setattr, LogisticsMobile, 'storage_root', None)
         app = LogisticsMobile('Logistics', 'io.github.ispaure.logisticsmobile')

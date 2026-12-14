@@ -40,7 +40,7 @@ class WorkspaceSurfacesTests(TestCase):
 
 
     def test_startup_labels_do_not_gain_tight_high_contrast_borders(self):
-        from mobile.startup import StartupScreen
+        from mobile.app.startup import StartupScreen
         screen = StartupScreen()
         labels = [screen.status, screen.detail, screen.view.children[0].children[0]]
         self.assertTrue(all(not label._impl._surface_eink_outlined for label in labels))

@@ -20,7 +20,7 @@ from pathlib import Path
 import traceback
 from zipfile import ZipFile
 
-from mobile.app import LogisticsMobile
+from mobile.app.application import LogisticsMobile
 from .video_probe import until, android_frame, android_player, start_playback
 from .video_webdav import VideoWebDAV
 

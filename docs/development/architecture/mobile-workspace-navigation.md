@@ -14,7 +14,7 @@ for provider lifetime.
 
 ## Frame and drawer ownership
 
-`navigation.py` defines Home, Workspaces (route `files`), Documents,
+`app/navigation.py` defines Home, Workspaces (route `files`), Documents,
 feature-gated Chat and Settings. UIKit reports native pops through a retained
 delegate. `WorkspaceNavigation` owns destination routes, drawer state and retained pane
 references. `WorkspaceFrame` borrows existing widgets for compact, split or
@@ -130,7 +130,7 @@ registered root. Check `test_local_search.py` for restart reuse and exclusions.
 
 `HomeScreen` uses `HubSections` to lay out recents, Favourites and library
 shortcuts. `DocumentsHub` mounts one collection at a time and defaults to
-Libraries. `destination_actions.py` owns shared root headers. Match title
+Libraries. `app/destination_header.py` owns shared root headers. Match title
 and action placement to the available pane and the native reservations.
 [System occlusion clearance](#system-occlusion-clearance)
 

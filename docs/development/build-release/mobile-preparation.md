@@ -1,10 +1,10 @@
 # Mobile payload preparation and validation
 
-The Toga entry point is `Python/mobile/app.py:main`. `mobile_build/pyproject.toml` declares the Briefcase app, platform dependencies and separate native test entry. For controller and adapter ownership, use the [mobile runtime map](../architecture/mobile-runtime.md), [workspace navigation](../architecture/mobile-workspace-navigation.md) and [feature catalog](../../features/features.md).
+The Toga entry point is `Python/mobile/app/application.py:main`. `mobile_build/pyproject.toml` declares the Briefcase app, platform dependencies and separate native test entry. For controller and adapter ownership, use the [mobile runtime map](../architecture/mobile-runtime.md), [workspace navigation](../architecture/mobile-workspace-navigation.md) and [feature catalog](../../features/features.md).
 
 ## Owner-declared source selection
 
-Add a new dependency to the host, service or feature's schema 1 `mobile_sources.json`. `SOURCE_OWNERS` in `mobile_build/tools.py` selects the manifests. Preflight verifies the generated `mobile.app` entry and selected module imports, including existing child packages referenced by `from` imports. Type-only imports and uncalled registration factories stay outside the runtime closure. The digest includes selected HTML, CSS and JavaScript paths and bytes.
+Add a new dependency to the host, service or feature's schema 1 `mobile_sources.json`. `SOURCE_OWNERS` in `mobile_build/tools.py` selects the manifests. Preflight verifies the generated `mobile.app.application` entry and selected module imports, including existing child packages referenced by `from` imports. Type-only imports and uncalled registration factories stay outside the runtime closure. The digest includes selected HTML, CSS and JavaScript paths and bytes.
 
 Staging adds portable commonUtils and declared package data. It rejects linked source paths and excludes private files, Git data and the external feature checkout. Clean staging requires tracked shared sources. Local builds may use `--allow-dirty`; their evidence must bind the exact staged fingerprint. Edit sources and manifests to change generated payloads. See [mobile feature selection](../architecture/mobile-runtime.md#mobile-feature-selection) for runtime boundaries.
 

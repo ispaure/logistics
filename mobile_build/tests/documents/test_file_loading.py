@@ -24,7 +24,7 @@ from toga_dummy.utils import EventLog
 import toga
 from commonUtils.runtime.resources.local import LocalFiles
 from features.text_editor.resources import LocalTextCopies
-from mobile.app import LogisticsMobile
+from mobile.app.application import LogisticsMobile
 from mobile.documents.sources import reopen_file
 
 

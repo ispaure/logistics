@@ -223,7 +223,7 @@ class DestinationForm:
             from features.notebooks.mobile.setup import NotebookTemplateChoices
             self.notebook_template_button = toga.Button('First page template', on_press=self.show_notebook_template_panel,
                 style=Pack(height=BUTTON_HEIGHT, margin_top=8))
-            from ...composition.notebooks import style_template_row
+            from ...app.composition.notebooks import style_template_row
             self.notebook_templates = NotebookTemplateChoices(partial(self.select_notebook_template, operation),
                                                               style_row=style_template_row)
             self.sync_notebook_templates()

@@ -20,7 +20,7 @@ from types import SimpleNamespace
 from unittest.mock import Mock, patch
 
 import toga
-from mobile.app import LogisticsMobile
+from mobile.app.application import LogisticsMobile
 
 
 class ConnectionSettingsTests(unittest.TestCase):

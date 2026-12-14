@@ -18,7 +18,7 @@ import traceback
 from pathlib import Path
 
 import toga
-from mobile.app import LogisticsMobile
+from mobile.app.application import LogisticsMobile
 from mobile.ui.appearance import refresh_appearance
 from mobile.ui.palette import set_eink_enabled
 from tests.logisticsmobile.fixtures import capture_window

@@ -19,7 +19,7 @@ from unittest.mock import AsyncMock, Mock, patch
 
 import toga
 
-from mobile.app import LogisticsMobile
+from mobile.app.application import LogisticsMobile
 from mobile_build.native_tests.tests.logisticsmobile.fixtures import make_books
 from mobile_build.tests.support.readers import RemoteClient
 
@@ -578,7 +578,7 @@ class TransferFeedbackTests(TestCase):
         command = next(callback for title, callback in menu.actions if title == 'Comic pages…')
         menu.invoke(command)
         self.assertTrue(app.transfer_busy)
-        from mobile.routes import contains
+        from mobile.app.routes import contains
         self.assertTrue(contains(app.body, reader.reader_tools_view))
 
     def test_recent_remote_reference_explains_block_before_credentials_or_loading(self):

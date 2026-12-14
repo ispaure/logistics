@@ -22,7 +22,7 @@ import sys
 import unittest
 from unittest.mock import Mock, patch
 
-from mobile.preferences import Preferences
+from mobile.app.preferences import Preferences
 from mobile.ui.snow import SeasonalSnow
 
 
@@ -230,7 +230,7 @@ class SeasonalSnowTests(unittest.TestCase):
             self.assertEqual(window.addSubview.call_count, 2)
 
     def test_appearance_switch_saves_and_failed_save_restores_choice(self):
-        from mobile.app import LogisticsMobile
+        from mobile.app.application import LogisticsMobile
         with TemporaryDirectory() as directory, ExitStack() as fixture_cleanup:
             with patch.object(LogisticsMobile, 'storage_root', Path(directory)):
                 app = LogisticsMobile('Snow settings test', 'io.github.ispaure.snowtest')

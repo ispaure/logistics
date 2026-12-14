@@ -631,7 +631,7 @@ class MirrorProgressDisplayTests(unittest.TestCase):
         self.assertIsNone(bar.max)
 
     def test_reopening_details_and_banner_keep_known_percentage(self):
-        from mobile.app import LogisticsMobile
+        from mobile.app.application import LogisticsMobile
         with TemporaryDirectory() as directory:
             LogisticsMobile.storage_root = Path(directory)
             app = LogisticsMobile('Logistics', 'io.github.ispaure.logisticsmobile')

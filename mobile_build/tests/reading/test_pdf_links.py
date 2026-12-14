@@ -17,7 +17,7 @@ from unittest.mock import patch
 import unittest
 from commonUtils.testing.event_loop import close_loop
 from commonUtils.testing.stages import TestStage
-from mobile.app import LogisticsMobile
+from mobile.app.application import LogisticsMobile
 from mobile_build.tests.support.pdf import PDF, native_pdf
 
 TEST_STAGE = TestStage.REGRESSION

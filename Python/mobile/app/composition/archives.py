@@ -12,11 +12,11 @@ __status__ = "Production"
 
 def archive_host(app):
     from features.archives.mobile.workspace import ArchiveHost
-    from ..files.browser import BrowserStatusLabel
-    from ..ui.control_icons import icon_button
-    from ..hubs.favourites import favourite_resource, resource_reference
-    from ..files.item_commands import native_menu, row_actions
-    from ..files.operations import retiring_work
+    from ...files.browser import BrowserStatusLabel
+    from ...ui.control_icons import icon_button
+    from ...hubs.favourites import favourite_resource, resource_reference
+    from ...files.item_commands import native_menu, row_actions
+    from ...files.operations import retiring_work
     from ..routes import contains
 
     return ArchiveHost(
@@ -49,7 +49,7 @@ async def reopen_archive(app, source):
     """Reopen a saved on-device archive in the archive workspace."""
     from commonUtils.filesystem.local_access import check_local_path
     from features.archives.mobile.operations import ArchiveItem
-    from ..documents.sources import local_document_path, ordinary_browser_location
+    from ...documents.sources import local_document_path, ordinary_browser_location
     if source['type'] != 'local':
         raise ValueError('Choose an on-device archive.')
     path = local_document_path(app, source['path'])

@@ -189,7 +189,7 @@ class StartupTraceTests(unittest.IsolatedAsyncioTestCase):
         failure.assert_called_once()
 
     async def test_cover_hooks_sample_but_do_not_override_readiness_or_draw(self):
-        from mobile.startup import AndroidStartupCover
+        from mobile.app.startup import AndroidStartupCover
         current = trace.install(self.app, timer_factory=Timer, failure=Mock())
         cover = SimpleNamespace(app=self.app, future=asyncio.get_running_loop().create_future())
         native = Mock()

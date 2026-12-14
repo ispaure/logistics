@@ -800,7 +800,7 @@ def refresh_android_navigation(host):
     if host is None or host.adapter is None:
         return
     from android import R
-    from ..navigation import eink_selection_indicator
+    from ..app.navigation import eink_selection_indicator
     from android.content.res import ColorStateList
     from com.google.android.material import R as MaterialR
     impl = host.root._impl

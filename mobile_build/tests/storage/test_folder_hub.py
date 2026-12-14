@@ -21,14 +21,14 @@ import unittest
 from mobile_build.tests.support.app import mobile_app
 from unittest.mock import patch, AsyncMock
 from mobile.workspaces.folder_choices import hub_entries, visible_remotes
-from mobile.preferences import Preferences
+from mobile.app.preferences import Preferences
 from features.rclone.transfers.mobile.jobs import MirrorJobs
 from mobile_build.tests.support.mirror import MirrorClient
 
 
 class FolderHubTests(unittest.TestCase):
     def test_local_tab_survives_picker_rebuild_and_cold_app_start(self):
-        from mobile.app import LogisticsMobile
+        from mobile.app.application import LogisticsMobile
         with TemporaryDirectory() as directory, ExitStack() as fixture_cleanup:
             LogisticsMobile.storage_root = Path(directory)
             fixture_cleanup.callback(setattr, LogisticsMobile, 'storage_root', None)
@@ -49,7 +49,7 @@ class FolderHubTests(unittest.TestCase):
             self.assertEqual(launch().folder_local_group, 'Others')
 
     def test_failed_local_tab_save_keeps_navigation_available_and_reports_failure(self):
-        from mobile.app import LogisticsMobile
+        from mobile.app.application import LogisticsMobile
         with mobile_app() as app:
             directory = app.storage_root
             app.build_folder_picker(choices={})
@@ -61,7 +61,7 @@ class FolderHubTests(unittest.TestCase):
             self.assertEqual(Preferences(Path(directory)).values['workspace_local_group'], 'Others')
 
     def test_remote_only_crypt_icon_uses_loaded_credential_snapshot(self):
-        from mobile.app import LogisticsMobile
+        from mobile.app.application import LogisticsMobile
         from types import SimpleNamespace
         with mobile_app() as app:
             directory = app.storage_root
@@ -77,7 +77,7 @@ class FolderHubTests(unittest.TestCase):
             self.assertEqual([copy['source'] for copy in app.folder_picker_choices['Secret']['copies']], ['Remote'])
 
     def test_local_workspace_entry_and_browsing_do_not_construct_cloud_controls(self):
-        from mobile.app import LogisticsMobile
+        from mobile.app.application import LogisticsMobile
         with mobile_app() as app:
             directory = app.storage_root
             with patch.object(app, 'show_cloud') as cloud:
@@ -93,7 +93,7 @@ class FolderHubTests(unittest.TestCase):
             self.assertFalse(app.folder_loading_box.children)
 
     def test_cold_workspace_unlock_retries_and_resumes_localcrypt_browser(self):
-        from mobile.app import LogisticsMobile
+        from mobile.app.application import LogisticsMobile
         from features.rclone.mobile.credential_packages import CredentialPackages
         from mobile_build.tests.transfers.test_credential_packages import CacheClient, PACKAGE
         from types import SimpleNamespace
@@ -127,7 +127,7 @@ class FolderHubTests(unittest.TestCase):
                 self.assertFalse(app.cloud_busy)
 
     def test_startup_rclone_tab_restores_saved_remotes_and_shows_cloud_and_lock(self):
-        from mobile.app import LogisticsMobile
+        from mobile.app.application import LogisticsMobile
         from types import SimpleNamespace
         with mobile_app() as app:
             directory = app.storage_root
@@ -158,7 +158,7 @@ class FolderHubTests(unittest.TestCase):
                                   if hasattr(child, 'control_icon')], ['folder', 'more'])
 
     def test_crypt_icons_follow_session_lock_and_local_location(self):
-        from mobile.app import LogisticsMobile
+        from mobile.app.application import LogisticsMobile
         from types import SimpleNamespace
         with mobile_app() as app:
             directory = app.storage_root
@@ -184,7 +184,7 @@ class FolderHubTests(unittest.TestCase):
             self.assertEqual(icons(), ['folder_locked', 'more'])
 
     def test_loaded_package_populates_hub_without_selector_or_bridge_access(self):
-        from mobile.app import LogisticsMobile
+        from mobile.app.application import LogisticsMobile
         from types import SimpleNamespace
         with mobile_app() as app:
             directory = app.storage_root
@@ -235,7 +235,7 @@ class FolderHubTests(unittest.TestCase):
     def test_mapped_remote_identity_and_path_wait_off_ui_thread_and_obey_new_navigation(self):
         import asyncio
         from threading import Event, get_ident
-        from mobile.app import LogisticsMobile
+        from mobile.app.application import LogisticsMobile
         class Client(MirrorClient):
             def crypt_remotes(self): return []
             def cancel(self): pass
@@ -287,7 +287,7 @@ class FolderHubTests(unittest.TestCase):
             app.loop.run_until_complete(app.loop.shutdown_default_executor())
 
     def test_return_to_hub_and_options_never_enter_native_discovery(self):
-        from mobile.app import LogisticsMobile
+        from mobile.app.application import LogisticsMobile
         with mobile_app() as app:
             directory = app.storage_root
             app.show_cloud(present=False)
@@ -303,7 +303,7 @@ class FolderHubTests(unittest.TestCase):
     def test_blocked_discovery_keeps_hub_menu_responsive_and_does_not_steal_navigation(self):
         import asyncio
         from threading import Event, get_ident
-        from mobile.app import LogisticsMobile
+        from mobile.app.application import LogisticsMobile
         started, release = Event(), Event()
         ui_thread = get_ident()
         with mobile_app() as app:
@@ -339,7 +339,7 @@ class FolderHubTests(unittest.TestCase):
             app.loop.run_until_complete(app.loop.shutdown_default_executor())
 
     def test_refresh_uses_loaded_sources_during_transfer_and_updates_only_changed_rows(self):
-        from mobile.app import LogisticsMobile
+        from mobile.app.application import LogisticsMobile
         with mobile_app() as app:
             directory = app.storage_root
             app.show_cloud(present=False)
@@ -370,7 +370,7 @@ class FolderHubTests(unittest.TestCase):
             self.assertIn('Server-Books', app.folder_picker_choices)
 
     def test_refresh_checks_cached_crypt_identity_locally_without_native_requests(self):
-        from mobile.app import LogisticsMobile
+        from mobile.app.application import LogisticsMobile
         with mobile_app() as app:
             directory = app.storage_root
             app.show_cloud(present=False)
@@ -391,7 +391,7 @@ class FolderHubTests(unittest.TestCase):
             self.assertEqual(app.hub_crypt_roots, {})
 
     def test_busy_online_tap_has_feedback_without_credential_lookup_and_local_stays_available(self):
-        from mobile.app import LogisticsMobile
+        from mobile.app.application import LogisticsMobile
         with mobile_app() as app:
             directory = app.storage_root
             (Path(directory) / 'LocalFiles' / 'Notes').mkdir(parents=True)
@@ -417,7 +417,7 @@ class FolderHubTests(unittest.TestCase):
 
     def test_transfer_status_restores_workspaces_after_progress_is_closed(self):
         import asyncio
-        from mobile.routes import contains
+        from mobile.app.routes import contains
         with mobile_app() as app:
             app.show_cloud(present=False)
             app.cloud_remote.items = ['Online']
@@ -446,7 +446,7 @@ class FolderHubTests(unittest.TestCase):
 
     def test_pending_online_folder_does_not_block_a_different_local_folder(self):
         import asyncio
-        from mobile.app import LogisticsMobile
+        from mobile.app.application import LogisticsMobile
         with mobile_app() as app:
             directory = app.storage_root
             (Path(directory) / 'LocalFiles' / 'Notes').mkdir(parents=True)
@@ -481,7 +481,7 @@ class FolderHubTests(unittest.TestCase):
             app.loop.run_until_complete(check())
 
     def test_folder_options_use_displayed_snapshot_without_discovery(self):
-        from mobile.app import LogisticsMobile
+        from mobile.app.application import LogisticsMobile
         with mobile_app() as app:
             directory = app.storage_root
             app.show_locations()
@@ -493,7 +493,7 @@ class FolderHubTests(unittest.TestCase):
     def test_folder_tap_shows_loading_rejects_repeat_and_preserves_unlock_page(self):
         import asyncio
         import toga
-        from mobile.app import LogisticsMobile
+        from mobile.app.application import LogisticsMobile
         with TemporaryDirectory() as directory, ExitStack() as lifetime:
             LogisticsMobile.storage_root = Path(directory)
             self.addCleanup(setattr, LogisticsMobile, 'storage_root', None)
@@ -527,7 +527,7 @@ class FolderHubTests(unittest.TestCase):
             app.loop.run_until_complete(check())
 
     def test_remote_browsing_does_not_add_contents_to_hub_groups(self):
-        from mobile.app import LogisticsMobile
+        from mobile.app.application import LogisticsMobile
         with TemporaryDirectory() as directory:
             LogisticsMobile.storage_root = Path(directory)
             self.addCleanup(setattr, LogisticsMobile, 'storage_root', None)
@@ -578,7 +578,7 @@ class FolderHubTests(unittest.TestCase):
                 close_loop(app.loop)
 
     def test_discovery_failure_on_tab_entry_keeps_recovery_page_and_retry_works(self):
-        from mobile.app import LogisticsMobile
+        from mobile.app.application import LogisticsMobile
         with mobile_app() as app:
             directory = app.storage_root
             app.show_locations()
@@ -597,7 +597,7 @@ class FolderHubTests(unittest.TestCase):
             self.assertIn('All files', app.folder_buttons)
 
     def test_transient_native_credential_index_does_not_clear_folder_rows(self):
-        from mobile.app import LogisticsMobile
+        from mobile.app.application import LogisticsMobile
         from unittest.mock import PropertyMock
         with mobile_app() as app:
             directory = app.storage_root
@@ -622,7 +622,7 @@ class FolderHubTests(unittest.TestCase):
 
     def test_list_uses_loaded_remote_values_and_opens_tapped_local_folder(self):
         import toga
-        from mobile.app import LogisticsMobile
+        from mobile.app.application import LogisticsMobile
         with TemporaryDirectory() as directory:
             LogisticsMobile.storage_root = Path(directory)
             self.addCleanup(setattr, LogisticsMobile, 'storage_root', None)
@@ -732,7 +732,7 @@ class FolderHubTests(unittest.TestCase):
                 store.execute_push(job['id'], client)
 
     def test_grouped_copies_stay_visible_while_busy_and_actions_recover(self):
-        from mobile.app import LogisticsMobile
+        from mobile.app.application import LogisticsMobile
         class Client(MirrorClient):
             def crypt_remotes(self): return []
             def cancel(self): pass
@@ -796,7 +796,7 @@ class FolderHubTests(unittest.TestCase):
                 close_loop(app.loop)
 
     def test_explicit_browse_actions_follow_existing_copies_and_mapped_scope(self):
-        from mobile.app import LogisticsMobile
+        from mobile.app.application import LogisticsMobile
         class Client(MirrorClient):
             def crypt_remotes(self): return []
             def cancel(self): pass
@@ -836,7 +836,7 @@ class FolderHubTests(unittest.TestCase):
                 close_loop(app.loop)
 
     def test_locked_localcrypt_mapping_stays_local_without_inferred_cloud(self):
-        from mobile.app import LogisticsMobile
+        from mobile.app.application import LogisticsMobile
         from mobile.workspaces.folder_choices import source_choices
         class Client(MirrorClient):
             def crypt_remotes(self): return []
@@ -858,7 +858,7 @@ class FolderHubTests(unittest.TestCase):
             self.assertIn(job['target'], source_choices(app.folder_choices(), 'rclone'))
 
     def test_all_three_storage_buttons_and_missing_crypt_copy(self):
-        from mobile.app import LogisticsMobile
+        from mobile.app.application import LogisticsMobile
         class Client(MirrorClient):
             def crypt_remotes(self): return []
             def cancel(self): pass
@@ -886,7 +886,7 @@ class FolderHubTests(unittest.TestCase):
                 close_loop(app.loop)
 
     def test_ambiguous_transfer_chooser_routes_to_selected_copy(self):
-        from mobile.app import LogisticsMobile
+        from mobile.app.application import LogisticsMobile
         with TemporaryDirectory() as directory:
             LogisticsMobile.storage_root = Path(directory)
             self.addCleanup(setattr, LogisticsMobile, 'storage_root', None)
@@ -907,7 +907,7 @@ class FolderHubTests(unittest.TestCase):
                 close_loop(app.loop)
 
     def test_unmapped_local_delete_requires_confirmation_and_keeps_siblings(self):
-        from mobile.app import LogisticsMobile
+        from mobile.app.application import LogisticsMobile
         with TemporaryDirectory() as directory:
             LogisticsMobile.storage_root = Path(directory)
             self.addCleanup(setattr, LogisticsMobile, 'storage_root', None)
@@ -940,7 +940,7 @@ class FolderHubTests(unittest.TestCase):
                 close_loop(app.loop)
 
     def test_mapped_local_and_localcrypt_confirm_before_scanning_and_wipe_new_contents(self):
-        from mobile.app import LogisticsMobile
+        from mobile.app.application import LogisticsMobile
         class Client(MirrorClient):
             def crypt_remotes(self): return []
             def cancel(self): pass
@@ -1024,7 +1024,7 @@ class FolderHubTests(unittest.TestCase):
                 store.create(client, 'Remote', 'folder', storage='LocalCrypt')
 
     def test_initial_pull_choice_scoped_to_session_crypt_and_rechecks_generation(self):
-        from mobile.app import LogisticsMobile
+        from mobile.app.application import LogisticsMobile
         class Client(MirrorClient):
             package_records = ()
             def crypt_remotes(self): return ['Secret']
@@ -1073,7 +1073,7 @@ class FolderHubTests(unittest.TestCase):
             app.loop.run_until_complete(exercise())
 
     def test_destination_chooser_existing_default_and_confirmed_local_deletion(self):
-        from mobile.app import LogisticsMobile
+        from mobile.app.application import LogisticsMobile
         class Client(MirrorClient):
             def crypt_remotes(self): return []
             def cancel(self): pass

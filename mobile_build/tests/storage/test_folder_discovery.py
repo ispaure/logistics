@@ -21,7 +21,7 @@ from types import SimpleNamespace
 from unittest import TestCase
 from unittest.mock import patch
 
-from mobile.app import LogisticsMobile
+from mobile.app.application import LogisticsMobile
 from mobile.workspaces.folder_choices import discover_folder_choices, FolderDiscoveryResult, FolderDiscoverySnapshot
 
 

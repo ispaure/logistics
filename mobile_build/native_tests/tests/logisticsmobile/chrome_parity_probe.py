@@ -17,7 +17,7 @@ import json
 from pathlib import Path
 import traceback
 
-from mobile.app import LogisticsMobile
+from mobile.app.application import LogisticsMobile
 
 BUNDLE = 'io.github.ispaure.logisticschromeparityqa'
 

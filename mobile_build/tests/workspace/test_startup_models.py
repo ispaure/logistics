@@ -20,17 +20,17 @@ from threading import get_ident
 from unittest import TestCase
 from unittest.mock import patch
 
-from mobile.app import LogisticsMobile
+from mobile.app.application import LogisticsMobile
 from mobile.documents.private_text import DocumentStore
-from mobile.preferences import Preferences
+from mobile.app.preferences import Preferences
 from mobile.documents.workspace import Workspace
-from mobile.startup import load_startup_models
+from mobile.app.startup import load_startup_models
 
 
 class AsyncStartupApp(LogisticsMobile):
     def startup(self):
         from mobile.ui.appearance import install_appearance
-        from mobile.startup import begin_startup
+        from mobile.app.startup import begin_startup
         install_appearance(self)
         self._startup_in_progress = self._async_startup = True
         begin_startup(self)
@@ -38,8 +38,8 @@ class AsyncStartupApp(LogisticsMobile):
 
 class StartupModelTests(TestCase):
     def test_confirmed_exit_with_private_manager_allows_sync_and_async_restart(self):
-        from mobile.application_lifecycle import _active_hosts
-        from mobile.application_lifecycle import lifecycle
+        from mobile.app.lifecycle import _active_hosts
+        from mobile.app.lifecycle import lifecycle
         for app_type in (LogisticsMobile, AsyncStartupApp):
             with self.subTest(startup=app_type.__name__), TemporaryDirectory() as directory:
                 LogisticsMobile.storage_root = Path(directory)
@@ -153,7 +153,7 @@ class StartupModelTests(TestCase):
                 return original(*args)
             app = None
             try:
-                with patch('mobile.startup.load_startup_models', side_effect=load):
+                with patch('mobile.app.startup.load_startup_models', side_effect=load):
                     app = AsyncStartupApp('Logistics', 'io.github.ispaure.logisticsmobile')
                     self.assertTrue(app.loop.run_until_complete(app.startup_task))
                 self.assertNotEqual(threads, [get_ident()])
@@ -177,9 +177,9 @@ class StartupModelTests(TestCase):
 
 class ReplacementAdmissionTests(TestCase):
     def test_overlapping_model_loads_keep_newest_pending_claim_in_both_orders(self):
-        from mobile.application_lifecycle import _active_hosts
-        from mobile.application_lifecycle import lifecycle
-        from mobile.startup import StartupPhase
+        from mobile.app.lifecycle import _active_hosts
+        from mobile.app.lifecycle import lifecycle
+        from mobile.app.startup import StartupPhase
         from types import SimpleNamespace as NS
         class Host:
             pass
@@ -203,7 +203,7 @@ class ReplacementAdmissionTests(TestCase):
                     await gates[index].wait()
                 return {'preferences': NS(values={'accent_hue': 1, 'accent_saturation': 1})}
             key = str(root.resolve()) + ':primary'
-            with patch('mobile.application_lifecycle.asyncio.to_thread', side_effect=load):
+            with patch('mobile.app.lifecycle.asyncio.to_thread', side_effect=load):
                 tasks = []
                 try:
                     for index, host in enumerate(hosts):
@@ -272,9 +272,9 @@ class ReplacementAdmissionTests(TestCase):
         return host
 
     def test_overlapping_flushes_newest_attempt_wins_including_newer_failure(self):
-        from mobile.application_lifecycle import _active_hosts
-        from mobile.application_lifecycle import lifecycle
-        from mobile.startup import StartupPhase
+        from mobile.app.lifecycle import _active_hosts
+        from mobile.app.lifecycle import lifecycle
+        from mobile.app.startup import StartupPhase
         from unittest.mock import AsyncMock
         async def exercise(root, order, failure):
             old = self.host(root, provider=True)
@@ -299,7 +299,7 @@ class ReplacementAdmissionTests(TestCase):
             editor.flush = flush
             tasks = []
             with patch('commonUtils.ui.native.text_size.native_backend', return_value='toga_iOS.test'), \
-                    patch('mobile.application_lifecycle.asyncio.to_thread', new=AsyncMock(return_value={})) as load:
+                    patch('mobile.app.lifecycle.asyncio.to_thread', new=AsyncMock(return_value={})) as load:
                 try:
                     for index, host in enumerate(incoming):
                         host.startup_task = asyncio.create_task(LogisticsMobile._prepare_startup_phase(host, StartupPhase.PREFERENCES))
@@ -336,8 +336,8 @@ class ReplacementAdmissionTests(TestCase):
                         asyncio.run(exercise(Path(directory), order, failure))
 
     def test_preservation_and_disposal_reentrancy_do_not_overwrite_successor(self):
-        from mobile.application_lifecycle import _active_hosts
-        from mobile.application_lifecycle import lifecycle
+        from mobile.app.lifecycle import _active_hosts
+        from mobile.app.lifecycle import lifecycle
         from unittest.mock import Mock
         from types import SimpleNamespace as NS
         with TemporaryDirectory() as directory:
@@ -355,7 +355,7 @@ class ReplacementAdmissionTests(TestCase):
                         LogisticsMobile._prepare_startup_preferences(winner, root)
                     callback = old.store.flush_checkpoints if during == 'preserve' else old.screen_privacy.dispose
                     callback.side_effect = enter
-                    with patch('mobile.app.Preferences', return_value=prefs), \
+                    with patch('mobile.app.application.Preferences', return_value=prefs), \
                             patch('mobile.ui.appearance.configure_android_eink'), patch('mobile.ui.palette.set_accent'):
                         with self.assertRaises(asyncio.CancelledError):
                             LogisticsMobile._prepare_startup_preferences(middle, root)
@@ -366,9 +366,9 @@ class ReplacementAdmissionTests(TestCase):
                     _active_hosts.pop(key, None)
 
     def test_failed_model_load_releases_only_own_claim_and_other_windows_survive(self):
-        from mobile.application_lifecycle import _active_hosts
-        from mobile.application_lifecycle import lifecycle
-        from mobile.startup import StartupPhase
+        from mobile.app.lifecycle import _active_hosts
+        from mobile.app.lifecycle import lifecycle
+        from mobile.app.startup import StartupPhase
         from unittest.mock import AsyncMock
         async def exercise(root):
             old, incoming = self.host(root), self.host(root)
@@ -377,7 +377,7 @@ class ReplacementAdmissionTests(TestCase):
             other_key = str(root.resolve()) + ':secondary'
             _active_hosts[key], _active_hosts[other_key] = old, unrelated
             try:
-                with patch('mobile.application_lifecycle.asyncio.to_thread', new=AsyncMock(side_effect=OSError('Synthetic load failure'))):
+                with patch('mobile.app.lifecycle.asyncio.to_thread', new=AsyncMock(side_effect=OSError('Synthetic load failure'))):
                     with self.assertRaises(OSError):
                         await LogisticsMobile._prepare_startup_phase(incoming, StartupPhase.PREFERENCES)
                 self.assertNotIn(key, _active_hosts)
@@ -393,9 +393,9 @@ class ReplacementAdmissionTests(TestCase):
             asyncio.run(exercise(Path(directory)))
 
     def test_preservation_callback_aborting_incoming_keeps_old_host_in_both_startup_routes(self):
-        from mobile.application_lifecycle import _active_hosts
-        from mobile.application_lifecycle import lifecycle
-        from mobile.startup import StartupPhase
+        from mobile.app.lifecycle import _active_hosts
+        from mobile.app.lifecycle import lifecycle
+        from mobile.app.startup import StartupPhase
         from unittest.mock import AsyncMock
         async def exercise(root, asynchronous):
             old, incoming = self.host(root, provider=True), self.host(root)
@@ -416,7 +416,7 @@ class ReplacementAdmissionTests(TestCase):
             old.store.flush_checkpoints.side_effect = lambda: lifecycle(incoming).abort_startup()
             try:
                 with patch('commonUtils.ui.native.text_size.native_backend', return_value='toga_iOS.test'), \
-                        patch('mobile.application_lifecycle.asyncio.to_thread', new=AsyncMock()) as load:
+                        patch('mobile.app.lifecycle.asyncio.to_thread', new=AsyncMock()) as load:
                     with self.assertRaises(asyncio.CancelledError):
                         if asynchronous:
                             await LogisticsMobile._prepare_startup_phase(incoming, StartupPhase.PREFERENCES)
@@ -472,14 +472,14 @@ class NotebookReplacementTests(TestCase):
         self.assertTrue(self.panel.editor.checkpoint_unconfirmed)
 
     def assert_replacement_veto(self, *, synchronous=False):
-        from mobile.application_lifecycle import _active_hosts
-        from mobile.application_lifecycle import lifecycle
-        from mobile.startup import StartupPhase
+        from mobile.app.lifecycle import _active_hosts
+        from mobile.app.lifecycle import lifecycle
+        from mobile.app.startup import StartupPhase
         panel, editor, document = self.panel, self.panel.editor, self.panel.document
         undo = editor.undo
         token = self.app.workspace.token(panel.session.id)
         identity = str(self.app.private_root.resolve()) + ':primary'
-        with patch('mobile.startup.load_startup_models', side_effect=AssertionError('Model load entered')) as load, \
+        with patch('mobile.app.startup.load_startup_models', side_effect=AssertionError('Model load entered')) as load, \
                 patch.object(panel, 'dispose', wraps=panel.dispose) as dispose:
             with self.assertRaisesRegex(OSError, 'unconfirmed'):
                 if synchronous:
@@ -533,15 +533,15 @@ class NotebookReplacementTests(TestCase):
         private.retire.assert_not_called()
 
     def test_successful_notebook_save_allows_replacement_despite_stale_editor_flag(self):
-        from mobile.application_lifecycle import _active_hosts
-        from mobile.application_lifecycle import lifecycle
-        from mobile.startup import StartupPhase
+        from mobile.app.lifecycle import _active_hosts
+        from mobile.app.lifecycle import lifecycle
+        from mobile.app.startup import StartupPhase
         self.unconfirm_checkpoint()
         document, editor = self.panel.document, self.panel.editor
         document.save()  # Existing owner clears dirty; the flag may remain until a command.
         self.assertFalse(document.dirty)
         self.assertTrue(editor.checkpoint_unconfirmed)
-        with patch('mobile.startup.load_startup_models', return_value={'synthetic': True}) as load:
+        with patch('mobile.app.startup.load_startup_models', return_value={'synthetic': True}) as load:
             self.app.loop.run_until_complete(LogisticsMobile._prepare_startup_phase(self.incoming, StartupPhase.PREFERENCES))
             load.assert_called_once()
         self.assertTrue(lifecycle(self.app).replaced)

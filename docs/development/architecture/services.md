@@ -13,7 +13,7 @@ without Qt, Toga or the mobile application.
 
 `MobilePresentation` injects icons, font binding, previews, favourites and fold
 geometry through portable callable protocols. `workflow_host` supplies explicit
-host/state aliases. `mobile.composition.assembly.composed_workflow` creates one
+host/state aliases. `mobile.app.composition.assembly.composed_workflow` creates one
 lazy controller per app, installs declared compatibility names and rejects
 competing aliases. Keep mutable state on the controller.
 Check `test_workflow_ownership.py`.

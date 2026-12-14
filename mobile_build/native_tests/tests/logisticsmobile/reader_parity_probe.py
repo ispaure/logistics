@@ -29,7 +29,7 @@ from zipfile import ZipFile
 import zlib
 
 from commonUtils.runtime.resources.documents import LocalDocuments
-from mobile.app import LogisticsMobile
+from mobile.app.application import LogisticsMobile
 from . import start_native_check
 from .settings import PROBE_ROTATION_SETTLE
 

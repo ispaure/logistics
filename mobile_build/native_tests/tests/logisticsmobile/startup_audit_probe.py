@@ -19,7 +19,7 @@ from pathlib import Path
 import traceback
 import mobile
 
-from mobile.app import LogisticsMobile
+from mobile.app.application import LogisticsMobile
 from .fixtures import capture_window, make_books
 
 

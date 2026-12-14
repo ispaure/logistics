@@ -455,7 +455,7 @@ class SpeechOverlayTests(unittest.TestCase):
         self.assertTrue(box.children[2].enabled)
 
     def test_settings_load_and_persist_voice_then_release_engine(self):
-        from mobile.preferences import Preferences
+        from mobile.app.preferences import Preferences
         from mobile.settings.speech import speech_voice_setting
         class Voices(Engine):
             voices = {'Offline': None, 'Another voice': None}

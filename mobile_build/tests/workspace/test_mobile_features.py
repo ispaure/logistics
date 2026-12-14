@@ -20,8 +20,8 @@ from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import AsyncMock, patch
 
-from mobile.app import LogisticsMobile
-from mobile.preferences import Preferences
+from mobile.app.application import LogisticsMobile
+from mobile.app.preferences import Preferences
 from mobile.documents.choices import available_choices
 from services.mobile_features import FEATURES, enabled
 from features.notebooks.mobile.documents import open_notebook
@@ -345,8 +345,8 @@ class MobileFeatureTests(unittest.TestCase):
 
     def test_scene_windows_share_feature_choices_and_device_preferences(self):
         from types import SimpleNamespace
-        from mobile.feature_settings import set_enabled
-        from mobile.preferences import WindowPreferences
+        from mobile.app.feature_settings import set_enabled
+        from mobile.app.preferences import WindowPreferences
         from mobile.documents.workspace import Workspace, Session
         app = self.app
         directory = self.root / 'Windows/secondary'

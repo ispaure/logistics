@@ -18,12 +18,12 @@ from unittest.mock import patch
 import toga
 from commonUtils.testing.event_loop import close_loop
 from commonUtils.testing.settings import WAIT_TIMEOUT
-from mobile.app import LogisticsMobile
+from mobile.app.application import LogisticsMobile
 
 
 def _retire_document_app(app):
     """Release disposable resources even when normal app exit would be vetoed."""
-    from mobile.application_lifecycle import lifecycle
+    from mobile.app.lifecycle import lifecycle
 
     with ExitStack() as cleanup:
         windows = tuple(app.windows)

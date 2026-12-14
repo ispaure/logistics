@@ -25,7 +25,7 @@ from types import SimpleNamespace
 import toga
 from toga.style import Pack
 from features.books.mobile.speech_view import ReadAloudPanel
-from mobile.app import LogisticsMobile
+from mobile.app.application import LogisticsMobile
 
 
 async def phase(app, label='ordinary'):

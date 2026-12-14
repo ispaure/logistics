@@ -1345,7 +1345,7 @@ class CloudVideoDispatchTests(unittest.IsolatedAsyncioTestCase):
             content.check.assert_not_called()
 
     async def test_video_feature_cannot_be_disabled_while_player_is_open(self):
-        from mobile.feature_settings import set_enabled
+        from mobile.app.feature_settings import set_enabled
         app = SimpleNamespace(video_player=SimpleNamespace(closed=False, content=Mock()))
         with self.assertRaisesRegex(ValueError, 'Close the video'):
             set_enabled(app, 'video', False)

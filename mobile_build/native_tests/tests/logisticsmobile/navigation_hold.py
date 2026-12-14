@@ -18,7 +18,7 @@ import os
 import toga
 from toga.style import Pack
 from commonUtils.ui.native.navigation import NativeNavigationHost
-from mobile.navigation import DESTINATION_ITEMS
+from mobile.app.navigation import DESTINATION_ITEMS
 from commonUtils.persistence import atomic_write_json
 from commonUtils.runtime.platform import get_os, OS
 

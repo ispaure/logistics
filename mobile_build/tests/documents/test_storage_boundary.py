@@ -23,7 +23,7 @@ import toga
 from toga_dummy.utils import EventLog
 
 from features.notebooks.notebook import Notebook, MAX_ARCHIVE
-from mobile.app import LogisticsMobile
+from mobile.app.application import LogisticsMobile
 from features.notes_library.mobile.library_sessions import open_vault
 from mobile_build.tests.support.app import create_app
 from mobile_build.tests.support.notebooks import create_notebook, create_storage_notebook_app
@@ -162,7 +162,7 @@ class NotesFixtureCleanupTests(unittest.TestCase):
 
         dispose = owner.dispose
         with patch.object(owner, 'dispose', side_effect=fail_after_disposal):
-            with self.assertLogs('mobile.application_lifecycle', level='ERROR'):
+            with self.assertLogs('mobile.app.lifecycle', level='ERROR'):
                 result = case.doCleanups()
         self.assertFalse(result)
         self.assertIn(str(case.root), ' '.join(error.__notes__))

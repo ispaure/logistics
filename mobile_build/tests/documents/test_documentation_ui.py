@@ -20,7 +20,7 @@ from types import SimpleNamespace
 import unittest
 from unittest.mock import Mock, patch
 
-from mobile.app import LogisticsMobile
+from mobile.app.application import LogisticsMobile
 from commonUtils.ui.native.markdown import MarkdownWikiView
 from mobile.ui.markdown_preview import markdown_preview
 

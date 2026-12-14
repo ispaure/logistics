@@ -20,7 +20,7 @@ from mobile.documents.window_owners import DocumentAlreadyOpen, WindowOwners, ho
 from mobile.documents.workspace import Workspace
 from pathlib import Path
 import toga
-from mobile.app import LogisticsMobile
+from mobile.app.application import LogisticsMobile
 from unittest.mock import AsyncMock, Mock, patch
 from mobile.platform.ios.window_scenes import SceneManager
 import sys
@@ -29,7 +29,7 @@ import sys
 class SceneRetirementTests(unittest.TestCase):
     def setUp(self):
         self.registrations = {}
-        self.enterContext(patch('mobile.application_lifecycle._active_hosts', self.registrations))
+        self.enterContext(patch('mobile.app.lifecycle._active_hosts', self.registrations))
         self.picker = self.enterContext(patch('commonUtils.ui.native.documents.cancel_document_picker'))
         self.manager = object.__new__(SceneManager)
         self.manager.app = SimpleNamespace(windows=[], factory=SimpleNamespace(), active_host=True)
@@ -127,7 +127,7 @@ class SceneRetirementTests(unittest.TestCase):
     def test_failed_resource_retries_without_detaching_a_new_host_with_the_same_key(self):
         old = self.host
         old.memory_pressure.dispose.side_effect = RuntimeError('private-native-detail')
-        with self.assertLogs('mobile.application_lifecycle', level='ERROR') as logs:
+        with self.assertLogs('mobile.app.lifecycle', level='ERROR') as logs:
             self.manager.disconnect(old)
         self.assertNotIn('private-native-detail', '\n'.join(logs.output))
         old.audio_output.dispose.assert_called_once_with()
@@ -183,7 +183,7 @@ class SceneRetirementTests(unittest.TestCase):
         self.assertNotIn(self.host.window_id, self.manager.owners.hosts)
 
     def test_unexpected_retirement_error_still_releases_scene_registrations(self):
-        from mobile.application_lifecycle import lifecycle
+        from mobile.app.lifecycle import lifecycle
         with patch.object(lifecycle(self.host), 'retire_secondary_scene', side_effect=RuntimeError('synthetic')):
             with self.assertRaisesRegex(RuntimeError, 'synthetic'):
                 self.manager.disconnect(self.host)
@@ -611,7 +611,7 @@ class WindowOwnerTests(unittest.TestCase):
 
     def test_failed_secondary_startup_releases_its_identity_and_leaves_primary_live(self):
         from unittest.mock import patch
-        from mobile.application_lifecycle import _active_hosts
+        from mobile.app.lifecycle import _active_hosts
         from mobile_build.tests.support.app import mobile_app
         with mobile_app() as app:
             manager = app.scene_manager

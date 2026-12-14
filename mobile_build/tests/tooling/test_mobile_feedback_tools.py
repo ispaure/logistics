@@ -30,14 +30,14 @@ class MobileFeedbackToolsTests(unittest.TestCase):
         import toga
         from commonUtils.testing.event_loop import close_loop
         from features.rclone.mobile.cloud_ui import CloudUI
-        from mobile.app import LogisticsMobile
+        from mobile.app.application import LogisticsMobile
         from mobile_build.native_tests.tests.logisticsmobile import comic_guidance_probe as probe
 
         def asynchronous_startup(app):
             # Exercise the native phased startup on the dummy backend. Reader
             # admission and the probe's own on_running/task contract stay real.
             from mobile.ui.appearance import install_appearance
-            from mobile.startup import begin_startup
+            from mobile.app.startup import begin_startup
             install_appearance(app)
             app._startup_in_progress = app._async_startup = True
             begin_startup(app)
@@ -160,7 +160,7 @@ class MobileFeedbackToolsTests(unittest.TestCase):
                     close_loop(app.loop)
 
     def test_comic_probe_only_overrides_intended_host_hooks(self):
-        from mobile.app import LogisticsMobile
+        from mobile.app.application import LogisticsMobile
         from mobile_build.native_tests.tests.logisticsmobile.comic_guidance_probe import ComicGuidanceProbe
         inherited = {name for base in LogisticsMobile.__mro__ for name in vars(base)}
         defined = {name for name in vars(ComicGuidanceProbe) if not name.startswith('__')}

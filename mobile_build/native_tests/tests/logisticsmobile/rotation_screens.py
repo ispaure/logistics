@@ -161,7 +161,7 @@ async def _chat(app, fixtures, selected, check):
 
 
 async def _settings(app, fixtures, selected, check):
-    from mobile.routes import contains
+    from mobile.app.routes import contains
     app.show_settings()
     assert app.native_host.state.destination == 'settings', 'Settings navigation was refused'
     # Reselecting the active tab is the ordinary app action that clears retained

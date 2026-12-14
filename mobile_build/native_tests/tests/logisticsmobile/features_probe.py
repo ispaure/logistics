@@ -19,8 +19,8 @@ import traceback
 from uuid import uuid4
 
 import toga
-from mobile.app import LogisticsMobile
-from mobile.preferences import Preferences
+from mobile.app.application import LogisticsMobile
+from mobile.app.preferences import Preferences
 from mobile.documents.choices import available_choices
 from services.mobile_features import FEATURES, BY_NAME, enabled
 from features.notebooks.mobile.documents import open_notebook

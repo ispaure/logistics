@@ -18,7 +18,7 @@ from tempfile import TemporaryDirectory
 from types import SimpleNamespace
 import unittest
 
-from mobile.app import LogisticsMobile
+from mobile.app.application import LogisticsMobile
 from features.comics.comicinfo import ComicInfoXML
 from features.comics.mobile.metadata import batch_form
 from features.comics.mobile.private_batch import PrivateCollectionBatch

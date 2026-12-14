@@ -319,7 +319,7 @@ class LocalDocumentSearchTests(TestCase):
         from mobile.files.browser import FileBrowser
         from mobile.files.document_search import _scan_locations
         from mobile.files.local_sources import PhoneFiles
-        from mobile.composition.notes import hosted_vault_browser
+        from mobile.app.composition.notes import hosted_vault_browser
 
         app = self.app
         phone = PhoneFiles(app.private_root)
@@ -571,7 +571,7 @@ class LocalDocumentSearchTests(TestCase):
             app.loop.run_until_complete(run(scan))
 
     def test_queued_private_progress_is_fenced_by_query_edit_and_retirement(self):
-        from mobile.application_lifecycle import lifecycle
+        from mobile.app.lifecycle import lifecycle
 
         app = self.app
         owner = app.hub_controller().search

@@ -24,8 +24,8 @@ from pathlib import Path
 import traceback
 from uuid import uuid4
 
-from mobile.app import LogisticsMobile
-from mobile import application_lifecycle
+from mobile.app.application import LogisticsMobile
+from mobile.app import lifecycle as application_lifecycle
 from commonUtils.persistence import atomic_write_json
 from commonUtils.ui.native import navigation
 from .native_lifecycle_probe import fingerprint

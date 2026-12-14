@@ -6,7 +6,7 @@ from pathlib import Path
 import traceback
 
 from commonUtils.testing.stages import TestStage
-from mobile.app import LogisticsMobile
+from mobile.app.application import LogisticsMobile
 from .unified_progress_video_probe import Playback, java_field
 from .video_probe import android_frame, until
 

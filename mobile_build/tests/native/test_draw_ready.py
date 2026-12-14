@@ -25,7 +25,7 @@ class LoadingPanelLifecycleTests(IsolatedAsyncioTestCase):
         from tempfile import TemporaryDirectory
         from unittest.mock import AsyncMock
         import toga
-        from mobile.app import LogisticsMobile
+        from mobile.app.application import LogisticsMobile
         from mobile.documents.sources import reopen_file
         with TemporaryDirectory() as directory:
             LogisticsMobile.storage_root = Path(directory)

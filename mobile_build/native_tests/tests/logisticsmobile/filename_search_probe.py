@@ -26,7 +26,7 @@ from services.directory_index import acquire
 TEST_STAGE = TestStage.REGRESSION
 from features.rclone.localcrypt.mobile.resources import CryptFiles
 from features.rclone.localcrypt.path_batches import native_path_entries
-from mobile.app import LogisticsMobile
+from mobile.app.application import LogisticsMobile
 from mobile.files.browser import FileBrowser
 
 BUNDLE = 'io.github.ispaure.logisticsstorageqa'

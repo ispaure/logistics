@@ -18,7 +18,7 @@ import json
 import traceback
 from pathlib import Path
 
-from mobile.app import LogisticsMobile
+from mobile.app.application import LogisticsMobile
 from features.rclone.transfers.mobile import surface as renderer
 from . import start_native_check
 

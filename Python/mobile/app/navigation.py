@@ -100,7 +100,7 @@ def install_destination_icons(host):
     if adapter is None or not hasattr(adapter, 'bottom'):
         return
     install_android_navigation_appearance(host)
-    from .ui.bundled_icons import ICONS
+    from ..ui.bundled_icons import ICONS
     from android.util import Base64
     from android.graphics import BitmapFactory
     from android.graphics.drawable import BitmapDrawable
@@ -162,7 +162,7 @@ def install_android_navigation_appearance(host):
         if adapter.mode != previous:
             sync_android_destination_visibility(host)
             compact_chrome()
-            from .ui.appearance import refresh_android_navigation
+            from ..ui.appearance import refresh_android_navigation
             refresh_android_navigation(host)
 
     adapter.set_mode = set_mode
@@ -201,7 +201,7 @@ def install_apple_destination_icons(host):
     from rubicon.objc import ObjCClass, Block, objc_id
     from toga_iOS.libs import UIGraphicsImageRenderer, CGSize, CGRect
     from toga_iOS.images import nsdata_to_bytes
-    from .ui.bundled_icons import ICONS
+    from ..ui.bundled_icons import ICONS
 
     cache = Path(navigation_owner(host).paths.cache) / 'navigation-icons-v2'
     cache.mkdir(parents=True, exist_ok=True)
@@ -235,8 +235,8 @@ def install_apple_destination_layout(host):
     and has inherited the inner display's vertical-bar trait. Rebuilding items
     only then leaves that presentation with stale geometry until a rotation.
     """
-    from .platform.ios.toolbar import vertical_edge
-    from .platform.ios.destination_rail import DestinationRail
+    from ..platform.ios.toolbar import vertical_edge
+    from ..platform.ios.destination_rail import DestinationRail
     adapter = host.adapter
     adapter.destination_rail = rail = DestinationRail(host)
     container = host.window._impl.container

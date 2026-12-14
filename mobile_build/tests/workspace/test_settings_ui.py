@@ -21,7 +21,7 @@ import asyncio
 from types import SimpleNamespace
 from unittest.mock import Mock, patch
 
-from mobile.app import LogisticsMobile
+from mobile.app.application import LogisticsMobile
 from mobile.settings.information import build_information
 
 
@@ -46,7 +46,7 @@ class SettingsUITests(unittest.TestCase):
             self.assertNotIn('Camera', settings_sections(app))
 
     def test_native_airplay_switch_is_ios_only_off_by_default_and_persisted(self):
-        from mobile.preferences import Preferences
+        from mobile.app.preferences import Preferences
         from mobile.settings.categories import settings_sections
 
         app = self.make_app()
@@ -64,7 +64,7 @@ class SettingsUITests(unittest.TestCase):
         self.assertNotIn('Video', settings_sections(host))
 
     def test_parallel_folder_downloads_defaults_on_and_can_be_disabled(self):
-        from mobile.preferences import Preferences
+        from mobile.app.preferences import Preferences
         from mobile.settings.categories import settings_sections
 
         app = self.make_app()
@@ -141,7 +141,7 @@ class SettingsUITests(unittest.TestCase):
 
     def test_accent_drag_previews_release_persists_and_reset_restores_blue(self):
         from mobile.ui.palette import LIGHT, set_accent, accent_colors
-        from mobile.preferences import Preferences
+        from mobile.app.preferences import Preferences
         self.addCleanup(set_accent)
         app = self.make_app()
         app.show_settings()
@@ -504,7 +504,7 @@ class SettingsUITests(unittest.TestCase):
                 self.assertGreater(fit.call_count, 0)
 
     def test_phone_menu_defers_categories_and_about_and_reuses_existing_pages(self):
-        from mobile.preferences import Preferences
+        from mobile.app.preferences import Preferences
         app = self.make_app()
         with patch.object(app.adaptive, 'content_width', return_value=390), \
                 patch('mobile.settings.help.build_information', return_value='Fixture build') as about:
@@ -563,7 +563,7 @@ class SettingsUITests(unittest.TestCase):
             self.assertLess(len(label.text.splitlines()), len(first.splitlines()))
 
     def test_each_font_reset_saves_only_its_size_and_restores_on_error(self):
-        from mobile.preferences import DEFAULTS, Preferences
+        from mobile.app.preferences import DEFAULTS, Preferences
         app = self.make_app()
         keys = ('markdown_font_size', 'text_font_size', 'epub_font_size')
         app.preferences.save(**dict.fromkeys(keys, '23'))
@@ -630,7 +630,7 @@ class SettingsUITests(unittest.TestCase):
             self.assertIs(box.children[1], app.build_version_label)
             self.assertIn('0.1.5', app.build_version_label.text)
             self.assertIsNotNone(app.build_version_label.style.color)
-            from mobile.preferences import Preferences
+            from mobile.app.preferences import Preferences
             for control, key, value, saved in (
                     (choice, 'document_restart', 'Start at Home', 'home'),
                     (choice, 'document_restart', 'Keep open documents', 'keep_open'),

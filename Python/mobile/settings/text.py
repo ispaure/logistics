@@ -13,7 +13,7 @@ import toga
 from mobile.ui.metrics import BUTTON_HEIGHT
 from toga.style import Pack
 from toga.style.pack import ROW, CENTER
-from ..preferences import DEFAULTS
+from ..app.preferences import DEFAULTS
 from .forms import page, SettingsLabel, switch_row, group_rows, OPTION_FONT_SIZE
 
 

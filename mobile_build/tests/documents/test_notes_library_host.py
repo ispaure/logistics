@@ -25,7 +25,7 @@ from mobile_build.tests.support import notes as fixtures
 from mobile.files.browser import FileBrowser
 from features.notes_library.notes import vault_root
 from features.notes_library.mobile.library_sessions import open_vault
-from mobile.composition.notes import hosted_vault_browser
+from mobile.app.composition.notes import hosted_vault_browser
 
 
 class ObsidianTests(unittest.TestCase):

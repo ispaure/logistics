@@ -248,7 +248,7 @@ def install_hooks():
     global _hooks_installed
     if _hooks_installed:
         return
-    from mobile.startup import AndroidStartupCover
+    from mobile.app.startup import AndroidStartupCover
     original_ready, original_draw = AndroidStartupCover.ready, AndroidStartupCover.before_draw
 
     async def ready(cover):

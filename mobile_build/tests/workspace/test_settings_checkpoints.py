@@ -19,7 +19,7 @@ from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import patch
 
-from mobile.app import LogisticsMobile
+from mobile.app.application import LogisticsMobile
 
 
 class SettingsCheckpointTests(unittest.TestCase):

@@ -24,7 +24,7 @@ from commonUtils.testing.stages import TestStage
 from features.books.locations import ChapterText
 from features.books.mobile.epub_speech import EpubReadAloudPanel
 from features.books.mobile.speech_view import ReadAloudPanel
-from mobile.app import LogisticsMobile
+from mobile.app.application import LogisticsMobile
 from services.documents.readers import PrivateReader
 from services.session_auth import ResumePassword
 from mobile_build.native_tests.tests.logisticsmobile.fixtures import make_books

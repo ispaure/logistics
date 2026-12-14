@@ -23,7 +23,7 @@ import toga
 from toga.style import Pack
 from features.books.mobile.presentation import chapter_view
 from features.books.mobile.typography import css
-from mobile.app import LogisticsMobile
+from mobile.app.application import LogisticsMobile
 from . import start_native_check
 from .rotation_checks import rotate
 

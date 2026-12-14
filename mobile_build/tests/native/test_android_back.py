@@ -21,7 +21,7 @@ import unittest
 from unittest.mock import AsyncMock, Mock, patch
 
 import toga
-from mobile.app import LogisticsMobile
+from mobile.app.application import LogisticsMobile
 
 
 class AndroidBackTests(unittest.TestCase):
@@ -326,7 +326,7 @@ class AndroidBackTests(unittest.TestCase):
         from zipfile import ZipFile
         from commonUtils.runtime.resources.local import LocalFiles
         from features.archives.mobile.operations import ArchiveItem
-        from mobile.composition.archives import archive_workspace
+        from mobile.app.composition.archives import archive_workspace
 
         app = self.app
         with ZipFile(app.private_root / 'Nested.zip', 'w') as archive:
@@ -606,7 +606,7 @@ class AndroidBackTests(unittest.TestCase):
         self.assertEqual(owner.path, 'Vault/First.md')
 
     def test_android_listener_dispatches_policy_and_restores_callback_after_tab_change(self):
-        from mobile.routes import MobileRoutes
+        from mobile.app.routes import MobileRoutes
         host = self.app.native_host
         callback = Mock()
         bridge = SimpleNamespace(install=Mock(return_value=callback), Listener=object)

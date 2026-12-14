@@ -18,7 +18,7 @@ from time import monotonic
 import traceback
 
 from commonUtils.testing.stages import TestStage
-from mobile.app import LogisticsMobile
+from mobile.app.application import LogisticsMobile
 from . import start_native_check
 from .fixtures import capture_window, choose_creation_type
 from .rotation_checks import rotate

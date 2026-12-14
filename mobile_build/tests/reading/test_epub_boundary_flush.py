@@ -20,7 +20,7 @@ from threading import Event
 import unittest
 from unittest.mock import patch
 from commonUtils.runtime.resources.documents import LocalDocuments
-from mobile.app import LogisticsMobile
+from mobile.app.application import LogisticsMobile
 from mobile_build.native_tests.tests.logisticsmobile.fixtures import make_books
 
 

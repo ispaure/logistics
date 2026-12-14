@@ -18,7 +18,7 @@ import unittest
 from unittest.mock import Mock, patch
 
 from mobile.ui.bundled_icons import ICONS
-from mobile.navigation import DESTINATIONS, DESTINATION_ICON_NAMES, install_destination_icons
+from mobile.app.navigation import DESTINATIONS, DESTINATION_ICON_NAMES, install_destination_icons
 
 
 class NavigationArtworkTests(unittest.TestCase):
@@ -34,7 +34,7 @@ class NavigationArtworkTests(unittest.TestCase):
         return NS(getMenu=lambda: NS(getItem=lambda index: items[index])), items
 
     def test_unchanged_visibility_does_not_invalidate_native_layout(self):
-        from mobile.navigation import sync_android_destination_visibility
+        from mobile.app.navigation import sync_android_destination_visibility
         bottom, items = self.navigation_bar()
         host = NS(destinations=DESTINATIONS, adapter=NS(bottom=bottom, rail=None),
                   root=NS(content=[NS(enabled=True) for key in DESTINATIONS]))
@@ -45,7 +45,7 @@ class NavigationArtworkTests(unittest.TestCase):
             item.setVisible.assert_not_called()
 
     def test_feature_visibility_applies_to_both_android_bars_without_removing_items(self):
-        from mobile.navigation import sync_android_destination_visibility
+        from mobile.app.navigation import sync_android_destination_visibility
         bottom, bottom_items = self.navigation_bar()
         rail, rail_items = self.navigation_bar()
         host = NS(destinations=DESTINATIONS, adapter=NS(bottom=bottom, rail=rail),
@@ -67,7 +67,7 @@ class NavigationArtworkTests(unittest.TestCase):
             self.assertTrue(items[3].isVisible())
 
     def test_new_rail_keeps_disabled_chat_even_if_its_menu_starts_enabled(self):
-        from mobile.navigation import sync_android_destination_visibility
+        from mobile.app.navigation import sync_android_destination_visibility
         bottom, bottom_items = self.navigation_bar()
         rail, rail_items = self.navigation_bar()
         host = NS(destinations=DESTINATIONS, adapter=NS(bottom=bottom, rail=rail),
@@ -91,7 +91,7 @@ class NavigationArtworkTests(unittest.TestCase):
         host = NS(destinations=DESTINATIONS, adapter=NS(bottom=bottom, rail=rail,
                   impl=NS(native=NS(getResources=lambda: resources))))
         with patch.dict('sys.modules', modules), \
-                patch('mobile.navigation.install_android_navigation_appearance'):
+                patch('mobile.app.navigation.install_android_navigation_appearance'):
             install_destination_icons(host)
         for index, key in enumerate(DESTINATIONS):
             data = b64decode(ICONS[DESTINATION_ICON_NAMES[key]])

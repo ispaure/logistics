@@ -34,7 +34,7 @@ class RotationInventoryTests(unittest.TestCase):
                 rotation_screens.select_screens(panels)
 
     def test_source_navigation_and_settings_catalogs_expose_coverage_gaps(self):
-        from mobile.navigation import DESTINATION_ITEMS
+        from mobile.app.navigation import DESTINATION_ITEMS
         from mobile.settings.categories import CATEGORIES
         inventory = rotation_screens.coverage_inventory(DESTINATION_ITEMS, CATEGORIES, panels={'settings-text'})
         self.assertEqual([r['panel'] for r in inventory['screens'] if r['selected']], ['settings-text'])

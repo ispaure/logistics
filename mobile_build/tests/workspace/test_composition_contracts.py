@@ -15,7 +15,7 @@ TEST_STAGE = TestStage.REGRESSION
 from types import SimpleNamespace
 import unittest
 from services.workflow_host import HostService, HostAttribute, StateAttribute
-from mobile.composition.assembly import composed_workflow
+from mobile.app.composition.assembly import composed_workflow
 
 
 class CompositionContractTests(unittest.TestCase):

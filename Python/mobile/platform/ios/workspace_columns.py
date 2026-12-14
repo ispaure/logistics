@@ -149,7 +149,7 @@ class WorkspaceColumns:
         container.left_inset, container.right_inset = safe.left, safe.right
         from .system_occlusions import compact_content_top
         compact_content_top(container)
-        from ...destination_actions import compact_content_top as compact_header
+        from ...app.destination_header import compact_content_top as compact_header
         compact_header(container)
         if heading_bottom := getattr(self, '_heading_bottom', 0):
             container.top_inset = max(container.top_inset, heading_bottom - self.sidebar_box.style.margin_top)

@@ -39,7 +39,7 @@ create, extract and add actions to the app's destination picker.
 `archive_commands` offers **Manage archive…** and **Create archive…** for
 ordinary rows. The workspace reaches the app only through `ArchiveHost`:
 status labels, icon buttons, the file menu and row commands, Favourites,
-visibility and the retiring worker. `Python/mobile/composition/archives.py`
+visibility and the retiring worker. `Python/mobile/app/composition/archives.py`
 composes that host. It also keeps the single `app._archives` workspace and
 reopens saved archives. `mobile/operations.py` checks provider paths, captured
 revisions and write capability before invoking the shared archive engine.

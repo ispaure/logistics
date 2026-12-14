@@ -18,9 +18,9 @@ requires a migration and legacy fixtures.
 
 ## Mobile preference ownership
 
-`mobile/preference_schema.py` owns defaults and validation. `mobile/preferences.py`
+`mobile/app/preference_schema.py` owns defaults and validation. `mobile/app/preferences.py`
 owns private `preferences.ini`, `[Mobile]`, bounded reads, migrations and atomic
-publication. Keep `mobile.preferences.DEFAULTS` and `Preferences.validate()`
+publication. Keep `mobile.app.preferences.DEFAULTS` and `Preferences.validate()`
 compatible. Invalid or oversized input blocks saving until repaired. Widgets
 use the API. Run `python3 dev.py test mobile test_mobile_preferences.py`.
 

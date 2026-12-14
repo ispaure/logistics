@@ -27,7 +27,7 @@ from toga.style import Pack
 from features.books.locations import ChapterText
 from features.books.mobile.presentation import chapter_view, speech_source
 from features.books.mobile.speech_view import ReadAloudPanel
-from mobile.app import LogisticsMobile
+from mobile.app.application import LogisticsMobile
 
 BUNDLE = 'io.github.ispaure.logisticsspeechprobe'
 HIGHLIGHT = """window.CSS && CSS.highlights && CSS.highlights.get('logistics-speech')

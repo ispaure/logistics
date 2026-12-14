@@ -225,7 +225,7 @@ class EditorPicker(DestinationForm):
                             self.app.native_host.state.destination, managed)
 
     def visible(self, body=None):
-        from ...routes import contains
+        from ...app.routes import contains
         templates = getattr(self.creation_layout, 'template_panel', None)
         panel = templates if templates is not None else self.panel
         return panel is not None and contains(body or self.app.body, panel)
@@ -759,7 +759,7 @@ class EditorPicker(DestinationForm):
             return await self.complete_move()
 
     async def complete_tablet_move(self, folders):
-        from ...composition.notebooks import tablet_panel
+        from ...app.composition.notebooks import tablet_panel
         action = self.operation.destination_action
         item = self.tablet_move_item(action)
         work = self._begin_work()
@@ -1171,7 +1171,7 @@ class EditorPicker(DestinationForm):
             return await self.unlock_picker_storage(label)
         tablet = None
         if label == TABLET_LOCATION and self.tablet_move_item(self.operation.destination_action) is not None:
-            from ...composition.notebooks import tablet_panel
+            from ...app.composition.notebooks import tablet_panel
             tablet = tablet_panel(self.app)
         work = self._begin_work()
         previous_destination = self.picker_destination.text

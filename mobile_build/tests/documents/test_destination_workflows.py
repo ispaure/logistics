@@ -22,7 +22,7 @@ import unittest
 from unittest.mock import AsyncMock, patch
 
 from commonUtils.runtime.resources.local import LocalFiles
-from mobile.app import LogisticsMobile
+from mobile.app.application import LogisticsMobile
 from mobile.documents.pickers.destination_controls import save_filename
 from mobile.files.operations import FileOperationRequest
 
@@ -139,7 +139,7 @@ class DestinationWorkflowTests(unittest.TestCase):
         (destination / 'conflict.txt').write_text('Keep destination')
         self.run_async(self.app.show_files(location=('Local files', '')))
         browser = self.app.file_browser
-        from mobile.routes import contains
+        from mobile.app.routes import contains
         parent = self.app.file_select_bar.parent
         self.assertTrue(contains(self.app.files_view, self.app.file_select_bar))
         self.assertEqual(self.app.file_select_bar.style.display, 'none')
@@ -224,7 +224,7 @@ class DestinationWorkflowTests(unittest.TestCase):
         self.run_async(dict(self.app.file_item_commands())['Move…']())
         picker = self.picker
         browser = picker.editor_browser
-        from mobile.routes import contains
+        from mobile.app.routes import contains
         self.assertFalse(contains(picker.panel, picker.save_as_name))
         self.assertIs(picker.picker_new_folder.parent, picker.save_as_storage.parent)
         self.assertLess(picker.picker_form.style.height, 100)
@@ -344,7 +344,7 @@ class DestinationWorkflowTests(unittest.TestCase):
                 release.set()
                 await task
                 await asyncio.sleep(.05)
-            from mobile.routes import contains
+            from mobile.app.routes import contains
             self.assertTrue(contains(self.app.body, form))
             self.assertIsNone(self.picker.creation)
             self.assertFalse((self.root / 'Cancelled').exists())

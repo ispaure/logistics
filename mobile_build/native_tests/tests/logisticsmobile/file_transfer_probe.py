@@ -18,7 +18,7 @@ import time
 import traceback
 from uuid import uuid4
 from commonUtils.runtime.resources.local import LocalFiles
-from mobile.app import LogisticsMobile
+from mobile.app.application import LogisticsMobile
 from mobile.files.operations import FileOperationRequest
 from mobile.system.keep_awake import AwakeLease
 from . import start_native_check

@@ -23,7 +23,7 @@ from commonUtils.runtime.resources.local import LocalFiles
 from commonUtils.search.indexed import IndexedLocalSearch
 from commonUtils.search.providers import search_resources
 from commonUtils.ui.native_browser.recycled import hidden_entry
-from mobile.app import LogisticsMobile
+from mobile.app.application import LogisticsMobile
 from mobile.files.browser import FileBrowser
 
 

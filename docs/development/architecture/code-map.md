@@ -76,7 +76,7 @@ The former `Python/ui_new/`, `Python/logisticsmobile/` and root `Mobile/`
 paths became `Python/desktop/`, `Python/mobile/` and `mobile_build/`. Update
 external host imports to those owners. Briefcase still uses app key
 `logisticsmobile` and installed ID `io.github.ispaure.logisticsmobile`.
-Staging generates a tiny launcher delegating to `mobile.app.main`. Preserve
+Staging generates a tiny launcher delegating to `mobile.app.application.main`. Preserve
 the generated native project and `tests.logisticsmobile` acceptance names.
 
 Trace a desktop registry change from `features.application.registry` to

@@ -19,7 +19,7 @@ from types import SimpleNamespace
 import unittest
 from unittest.mock import patch, Mock
 import toga
-from mobile.app import LogisticsMobile
+from mobile.app.application import LogisticsMobile
 from features.rclone.mobile.credential_packages import CredentialPackages
 from mobile_build.tests.transfers.test_credential_packages import CacheClient, PACKAGE
 

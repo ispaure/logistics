@@ -21,10 +21,10 @@ import unittest
 from unittest.mock import patch, Mock
 
 from mobile.ui import palette
-from mobile.preferences import Preferences
+from mobile.app.preferences import Preferences
 from mobile.ui.appearance import configure_android_eink
 from commonUtils.ui.appearance.colors import contrast_ratio
-from mobile.app import LogisticsMobile
+from mobile.app.application import LogisticsMobile
 
 
 class AndroidEInkTests(unittest.TestCase):

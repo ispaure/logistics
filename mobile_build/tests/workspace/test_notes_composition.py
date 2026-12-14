@@ -14,7 +14,7 @@ from unittest import TestCase
 from unittest.mock import PropertyMock, patch
 
 from commonUtils.testing.stages import TestStage
-from mobile.composition.presentation import notes_host
+from mobile.app.composition.presentation import notes_host
 from mobile_build.tests.support.app import create_document_app
 
 TEST_STAGE = TestStage.REGRESSION

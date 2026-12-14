@@ -23,7 +23,7 @@ from commonUtils.runtime.resources.documents import LocalDocuments
 from commonUtils.runtime.resources.local import LocalFiles
 from features.pdf.mobile.copies import PDFCopies
 from features.text_editor.resources import LocalTextCopies
-from mobile.app import LogisticsMobile
+from mobile.app.application import LogisticsMobile
 from mobile_build.native_tests.tests.logisticsmobile.fixtures import make_books
 
 

@@ -47,7 +47,7 @@ async def check_json_canvas(probe, owner, root, evidence):
     assert not await editor.save()
     await editor.flush()
     assert editor.dirty and json.loads(path.read_bytes()) == {'outside': True}
-    with patch('mobile.composition.notes.prompt_choose', new=AsyncMock(return_value='discard')):
+    with patch('mobile.app.composition.notes.prompt_choose', new=AsyncMock(return_value='discard')):
         assert await owner.open_note('Home.md')
     assert editor.closed and editor.source is None and editor.resource.closed
 

@@ -188,7 +188,7 @@ class SearchFolder(ScopedFileActions):
             self.file_status.value = message
 
     def file_operations(self):
-        from ..composition.presentation import file_operations
+        from ..app.composition.presentation import file_operations
         if not hasattr(self, '_operations'):
             self._operations = file_operations(self.app, drawer=self)
         return self._operations

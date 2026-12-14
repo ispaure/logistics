@@ -18,7 +18,7 @@ from pathlib import Path
 import traceback
 from uuid import uuid4
 
-from mobile.app import LogisticsMobile
+from mobile.app.application import LogisticsMobile
 
 
 class BurstCameraProbe(LogisticsMobile):
@@ -54,7 +54,7 @@ class BurstCameraProbe(LogisticsMobile):
             await asyncio.sleep(.5)
             await capture_window(self, Path(self.paths.cache) / 'burst-settings.png')
             self.preferences.save(burst_camera='front', burst_photos_per_second='3')
-            from mobile.preferences import Preferences
+            from mobile.app.preferences import Preferences
             reopened = Preferences(self.preferences.path.parent)
             assert reopened.values['burst_camera'] == 'front'
             assert reopened.values['burst_photos_per_second'] == '3'

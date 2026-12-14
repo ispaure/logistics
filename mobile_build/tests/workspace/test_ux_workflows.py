@@ -18,7 +18,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
 import toga
-from mobile.app import LogisticsMobile
+from mobile.app.application import LogisticsMobile
 
 
 def widgets(root):

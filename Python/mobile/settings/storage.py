@@ -406,7 +406,7 @@ class StorageUI:
             for name in ('collection_copy', 'collection_existing', 'collection_empty'):
                 getattr(self, name).enabled = not getattr(self, '_storage_changing', False)
             self.collection_erase.enabled = False
-        from ..routes import contains
+        from ..app.routes import contains
         if (getattr(self, '_collection_target_box', None) is not None
                 and (self.collection_storage_page is self._collection_target_box
                      or contains(self.app.body, self._collection_target_box))

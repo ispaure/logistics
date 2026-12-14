@@ -17,7 +17,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
 
-from mobile.app import LogisticsMobile
+from mobile.app.application import LogisticsMobile
 from services.documents.locations import use_shared_local, _shared_local_roots
 
 
@@ -233,7 +233,7 @@ class FolderSourceTabTests(unittest.TestCase):
 
     def test_folder_view_preserves_full_names_and_is_shared_and_saved(self):
         from unittest.mock import patch
-        from mobile.preferences import Preferences
+        from mobile.app.preferences import Preferences
 
         app = self.app
         choices = {

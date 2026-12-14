@@ -23,7 +23,7 @@ from uuid import uuid4
 import toga
 from toga.style import Pack
 from toga.style.pack import COLUMN, ROW
-from mobile.app import LogisticsMobile
+from mobile.app.application import LogisticsMobile
 from tests.logisticsmobile.fixtures import capture_window
 
 

@@ -131,7 +131,7 @@ async def exercise_ui_review(app):
 
     # Earlier preference regressions deliberately use very large fonts.
     # Review representative screens at the shipped default instead.
-    from mobile.preferences import DEFAULTS
+    from mobile.app.preferences import DEFAULTS
     app.preferences.save(font_size=DEFAULTS['font_size'])
     await app.open_book(record['id'])
     def current_canvas():

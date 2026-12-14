@@ -294,7 +294,7 @@ class WorkspaceNavigationTests(unittest.TestCase):
         app.loop.run_until_complete(browser.close())
 
     def test_legacy_session_toggle_save_reload_and_platform_scope(self):
-        from mobile.preferences import Preferences
+        from mobile.app.preferences import Preferences
         app = self.app
         backend = type(app._impl)
         with patch.object(backend, '__module__', 'toga_iOS.app'), patch('mobile.system.external_display.sync'), \
@@ -632,7 +632,7 @@ class WorkspaceNavigationTests(unittest.TestCase):
         with (patch.object(app.native_host, 'adapter', adapter),
               patch('mobile.reading.reader_chrome.set_document_tabs_hidden', calls.show_tabs),
               patch('mobile.reading.reader_chrome.sync_document_tabs', calls.restore_tabs),
-              patch('mobile.destination_actions.sync_native_host', calls.prepare_chrome),
+              patch('mobile.app.destination_header.sync_native_host', calls.prepare_chrome),
               patch('mobile.platform.ios.toolbar.sync_screen', calls.prepare_actions)):
             routes.prepare_workspace_return(navigation, folder, True)
             routes.prepare_workspace_return(navigation, root, False)
@@ -660,7 +660,7 @@ class WorkspaceNavigationTests(unittest.TestCase):
         import asyncio
         from types import SimpleNamespace
         from unittest.mock import Mock
-        from mobile.navigation import install_apple_selection
+        from mobile.app.navigation import install_apple_selection
         app = self.app
         original = app.native_host.adapter
         for sidebar in (False, True):
@@ -675,7 +675,7 @@ class WorkspaceNavigationTests(unittest.TestCase):
                     app.native_host.adapter = SimpleNamespace(
                         navigation=[], controller=controller, sidebar_used=sidebar)
                     try:
-                        with patch('mobile.navigation.apple_selection_delegate', return_value=factory):
+                        with patch('mobile.app.navigation.apple_selection_delegate', return_value=factory):
                             install_apple_selection(app)
                         # Only the bridge is native in this portable fixture;
                         # queued application layout still uses the dummy host.
@@ -708,7 +708,7 @@ class WorkspaceNavigationTests(unittest.TestCase):
         # left the released page's empty view over Settings' list.
         from types import SimpleNamespace
         from unittest.mock import Mock
-        from mobile.navigation import apple_reselect_handled
+        from mobile.app.navigation import apple_reselect_handled
         destinations = self.app.native_host.destinations
         controller = lambda value: SimpleNamespace(ptr=SimpleNamespace(value=value))
         controllers = [controller(index + 1) for index in range(len(destinations))]
@@ -735,12 +735,12 @@ class WorkspaceNavigationTests(unittest.TestCase):
         import asyncio
         from types import SimpleNamespace
         from unittest.mock import Mock
-        from mobile.navigation import install_apple_selection
+        from mobile.app.navigation import install_apple_selection
         app = self.app
         app.show_home()
         original = app.native_host.adapter
         app.native_host.adapter = SimpleNamespace(navigation=[], controller=SimpleNamespace(view=Mock()))
-        with patch('mobile.navigation.apple_selection_delegate'):
+        with patch('mobile.app.navigation.apple_selection_delegate'):
             install_apple_selection(app)
         app.native_host.adapter = original
         index = app.native_host.destinations.index('files')
@@ -757,12 +757,12 @@ class WorkspaceNavigationTests(unittest.TestCase):
         import asyncio
         from types import SimpleNamespace
         from unittest.mock import Mock
-        from mobile.navigation import install_apple_selection
+        from mobile.app.navigation import install_apple_selection
         app = self.app
         app.show_home()
         original = app.native_host.adapter
         app.native_host.adapter = SimpleNamespace(navigation=[], controller=SimpleNamespace(view=Mock()))
-        with patch('mobile.navigation.apple_selection_delegate'):
+        with patch('mobile.app.navigation.apple_selection_delegate'):
             install_apple_selection(app)
         app.native_host.adapter = original
         app.native_host.root._impl._set_value('current_tab_index', 1)
@@ -777,13 +777,13 @@ class WorkspaceNavigationTests(unittest.TestCase):
         import asyncio
         from types import SimpleNamespace
         from unittest.mock import Mock
-        from mobile.navigation import install_apple_selection
+        from mobile.app.navigation import install_apple_selection
         app = self.app
         app.show_home()
         original = app.native_host.adapter
         app.native_host.adapter = SimpleNamespace(navigation=[], controller=SimpleNamespace(view=Mock()))
         try:
-            with patch('mobile.navigation.apple_selection_delegate'):
+            with patch('mobile.app.navigation.apple_selection_delegate'):
                 install_apple_selection(app)
             app.native_host.adapter = original
             def render(destination):
@@ -807,7 +807,7 @@ class WorkspaceNavigationTests(unittest.TestCase):
     def test_ipad_tab_delegate_keeps_native_and_route_destinations_in_sync(self):
         from types import SimpleNamespace
         from unittest.mock import Mock
-        from mobile.navigation import install_apple_selection
+        from mobile.app.navigation import install_apple_selection
         app = self.app
         app.native_host.activate('files')
         original = app.native_host.adapter
@@ -817,7 +817,7 @@ class WorkspaceNavigationTests(unittest.TestCase):
         factory.alloc.return_value.init.return_value = delegate
         app.native_host.adapter = SimpleNamespace(navigation=[], controller=controller, sidebar_used=True)
         try:
-            with patch('mobile.navigation.apple_selection_delegate', return_value=factory):
+            with patch('mobile.app.navigation.apple_selection_delegate', return_value=factory):
                 install_apple_selection(app)
             self.assertIs(controller.delegate, delegate)
             self.assertIs(delegate.owner, app)
@@ -836,12 +836,12 @@ class WorkspaceNavigationTests(unittest.TestCase):
         import asyncio
         from types import SimpleNamespace
         from unittest.mock import Mock
-        from mobile.navigation import install_apple_selection
+        from mobile.app.navigation import install_apple_selection
         app = self.app
         app.show_home()
         original = app.native_host.adapter
         app.native_host.adapter = SimpleNamespace(navigation=[], controller=SimpleNamespace(view=Mock()))
-        with patch('mobile.navigation.apple_selection_delegate'):
+        with patch('mobile.app.navigation.apple_selection_delegate'):
             install_apple_selection(app)
         app.native_host.adapter = original
         self.assertFalse(hasattr(app, 'chat_view'))

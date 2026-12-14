@@ -34,7 +34,7 @@ class SpeechPlaybackToolsTests(unittest.TestCase):
         from tempfile import TemporaryDirectory
         from types import SimpleNamespace
         from commonUtils.testing.event_loop import close_loop
-        from mobile.app import LogisticsMobile
+        from mobile.app.application import LogisticsMobile
         from mobile_build.native_tests.tests.logisticsmobile.speech_playback_probe import SpeechPlaybackProbe
         class HostProbe(SpeechPlaybackProbe):
             def startup(self):

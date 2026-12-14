@@ -15,7 +15,7 @@ from pathlib import Path
 
 from commonUtils.formats.iniType import INIFile
 from commonUtils.persistence import atomic_write_bytes
-from .reading.magnifier import normalize_saved_zoom
+from ..reading.magnifier import normalize_saved_zoom
 from .preference_schema import DEFAULTS, validate as validate_preferences
 
 

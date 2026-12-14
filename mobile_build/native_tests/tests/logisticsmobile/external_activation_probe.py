@@ -21,7 +21,7 @@ from uuid import uuid4
 from zipfile import ZipFile
 import zlib
 
-from mobile.app import LogisticsMobile
+from mobile.app.application import LogisticsMobile
 
 
 class TVProbe(LogisticsMobile):

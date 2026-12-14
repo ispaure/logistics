@@ -68,7 +68,7 @@ def _shown_page(app):
     if page is None or not _on_page(app):
         return None
     try:
-        from ..routes import contains
+        from ..app.routes import contains
         return page if contains(app.routes.body('settings'), page) else None
     except Exception:
         return None

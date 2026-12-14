@@ -18,7 +18,7 @@ from pathlib import Path
 import traceback
 from uuid import uuid4
 
-from mobile.app import LogisticsMobile
+from mobile.app.application import LogisticsMobile
 from .web_checks import wait_for_text
 
 

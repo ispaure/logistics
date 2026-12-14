@@ -19,9 +19,9 @@ from pathlib import Path
 import traceback
 import toga
 from toga.style import Pack
-from mobile.app import LogisticsMobile
+from mobile.app.application import LogisticsMobile
 from mobile.ui import palette
-from mobile.preferences import Preferences
+from mobile.app.preferences import Preferences
 from .fixtures import capture_window
 
 BUNDLE = 'io.github.ispaure.logisticsremoteprobe'

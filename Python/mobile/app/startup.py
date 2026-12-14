@@ -37,7 +37,7 @@ STEPS = ('Preparing private storage…', 'Loading preferences…', 'Restoring do
 
 class StartupScreen:
     def __init__(self):
-        from .ui.appearance import surface
+        from ..ui.appearance import surface
         self.status = surface(toga.Label(STEPS[0], style=Pack(text_align=CENTER, margin_bottom=16)),
                               radius=0, background='transparent', foreground='text', outlined=False, eink_outlined=False)
         self.progress = busy_bar(max=len(STEPS))
@@ -114,9 +114,9 @@ class StartupScreen:
 def load_startup_models(root, workspace_root):
     """Prepare durable models and display metadata without constructing controls."""
     from .preferences import Preferences
-    from .documents.private_text import DocumentStore
-    from .hubs.recent_documents import RecentDocuments
-    from .documents.workspace import Workspace
+    from ..documents.private_text import DocumentStore
+    from ..hubs.recent_documents import RecentDocuments
+    from ..documents.workspace import Workspace
     from services.documents.migrations.references import upgrade_local_references
     upgrade_local_references(root)
     preferences = Preferences(workspace_root)
@@ -185,21 +185,21 @@ async def finish_startup(app):
         app.resize_workspace()
         await app.startup_screen.reveal_workspace(app)
         app._startup_in_progress = False
-        from .system.outbound_share import prune_for_app
+        from ..system.outbound_share import prune_for_app
         prune_for_app(app)
         start_cloud = getattr(app, '_start_background_cloud', None)
         if start_cloud is not None:
             start_cloud()
         return True
     except asyncio.CancelledError:
-        from .application_lifecycle import lifecycle
+        from .lifecycle import lifecycle
         lifecycle(app).abort_startup()
         raise
     except Exception as error:
         # Storage/provider errors may contain private paths or account details.
         logging.getLogger(__name__).error('Application startup failed at phase %s (%s)',
                                          phase, type(error).__name__)
-        from .application_lifecycle import lifecycle
+        from .lifecycle import lifecycle
         lifecycle(app).abort_startup()
         app._startup_in_progress = True
         app.startup_screen.failed()
@@ -238,7 +238,7 @@ async def restore_cloud_in_background(app):
 def begin_startup(app):
     app.active_host = False
     from functools import partial
-    from .application_lifecycle import exit_app
+    from .lifecycle import exit_app
     app.on_exit = partial(exit_app, app)
     app.startup_screen = StartupScreen()
     from features.notebooks.mobile.ios_input_window import main_window_class

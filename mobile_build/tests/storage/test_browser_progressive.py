@@ -23,7 +23,7 @@ import unittest
 from unittest.mock import patch, AsyncMock
 
 import toga
-from mobile.app import LogisticsMobile
+from mobile.app.application import LogisticsMobile
 from mobile.files.browser import FileBrowser
 
 

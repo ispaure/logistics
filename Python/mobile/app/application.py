@@ -16,20 +16,20 @@ from pathlib import Path
 import toga
 from toga.style import Pack
 from toga.style.pack import COLUMN
-from .documents.private_text import DocumentStore
+from ..documents.private_text import DocumentStore
 from .preferences import Preferences
-from .reading.reader_sessions import ReaderWorkspace
+from ..reading.reader_sessions import ReaderWorkspace
 from commonUtils.ui.native.navigation import NativeNavigationHost
 from .routes import MobileRoutes
 from .navigation import DESTINATION_ITEMS
-from .documents.workspace import Workspace
+from ..documents.workspace import Workspace
 from features.text_editor.mobile.ui import TextEditorView
-from .documents.workspace_navigation import WorkspaceNavigation as AdaptiveWorkspace
-from .documents.managed import ManagedDocumentWorkflows
+from ..documents.workspace_navigation import WorkspaceNavigation as AdaptiveWorkspace
+from ..documents.managed import ManagedDocumentWorkflows
 from services.workflow_host import OwnedAttribute
 from .composition.assembly import composed_workflow
-from .documents.providers.ui import ProviderUI
-from .reading.reader_lifecycle import ReaderLifecycle
+from ..documents.providers.ui import ProviderUI
+from ..reading.reader_lifecycle import ReaderLifecycle
 
 from features.comics.mobile.collection.workflows import ComicBatchController
 from features.lm.mobile.controller import ChatController
@@ -51,14 +51,14 @@ class LogisticsMobile(ManagedDocumentWorkflows, ReaderLifecycle, ReaderWorkspace
     storage_root = None  # Host tests may supply a private fixture directory.
 
     def __init__(self, *args, **kwargs):
-        from .ui.metrics import install_font_units
+        from ..ui.metrics import install_font_units
         install_font_units()
         # Before any document or reader WebView exists, including startup restore.
-        from .ui.keyboard import install_editor_accessory_policy
+        from ..ui.keyboard import install_editor_accessory_policy
         install_editor_accessory_policy()
         super().__init__(*args, **kwargs)
         if type(self._impl).__module__.startswith('toga_iOS.'):
-            from .platform.ios.window_scenes import SceneManager
+            from ..platform.ios.window_scenes import SceneManager
             self.window_id = 'primary'
             self.scene_manager = SceneManager(self, prepare_only=True)
         # Install before Android starts cooperative dispatch or registers Java
@@ -79,12 +79,12 @@ class LogisticsMobile(ManagedDocumentWorkflows, ReaderLifecycle, ReaderWorkspace
         return self._chat_controller
 
     def chat_keyboard_visible(self):
-        from .ui.keyboard import picker_keyboard_visible
+        from ..ui.keyboard import picker_keyboard_visible
         return picker_keyboard_visible(self, self.native_host.adapter)
 
     def file_item_actions(self, provider, row):
-        from .files.item_commands import row_actions
-        from .documents.completion import file_commands
+        from ..files.item_commands import row_actions
+        from ..documents.completion import file_commands
         return [*row_actions(self, provider, row), *file_commands(self, provider, row)]
 
     def cloud_controller(self) -> CloudController:
@@ -169,12 +169,12 @@ class LogisticsMobile(ManagedDocumentWorkflows, ReaderLifecycle, ReaderWorkspace
 
     def startup(self):
         if type(self._impl).__module__.startswith('toga_iOS.'):
-            from .platform.ios.cycle_collection import bind_ios_timer_ownership, bind_ui_cycle_collection
+            from ..platform.ios.cycle_collection import bind_ios_timer_ownership, bind_ui_cycle_collection
             bind_ios_timer_ownership()
             bind_ui_cycle_collection(self.loop)
         if toga.Command.ABOUT in self.commands:
             del self.commands[toga.Command.ABOUT]
-        from .ui.appearance import install_appearance
+        from ..ui.appearance import install_appearance
         install_appearance(self)
         self._startup_in_progress = True
         native = type(self._impl).__module__.startswith(('toga_iOS.', 'toga_android.'))
@@ -190,7 +190,7 @@ class LogisticsMobile(ManagedDocumentWorkflows, ReaderLifecycle, ReaderWorkspace
                     pass
                 self._startup_in_progress = False
         except BaseException:
-            from .application_lifecycle import lifecycle
+            from .lifecycle import lifecycle
             lifecycle(self).abort_startup()
             raise
 
@@ -203,7 +203,7 @@ class LogisticsMobile(ManagedDocumentWorkflows, ReaderLifecycle, ReaderWorkspace
         if index != StartupPhase.PREFERENCES:
             return
         from .startup import load_startup_models
-        from .application_lifecycle import lifecycle
+        from .lifecycle import lifecycle
         self._startup_models = await lifecycle(self).prepare_startup_models(load_startup_models)
 
     def _start_background_cloud(self):
@@ -240,12 +240,12 @@ class LogisticsMobile(ManagedDocumentWorkflows, ReaderLifecycle, ReaderWorkspace
         """Capture native paths on the UI thread before handing off file I/O."""
         root = Path(self.storage_root or self.paths.data)
         backend = type(self._impl).__module__
-        from .files.device_name_cache import retire_legacy_mobile_index
+        from ..files.device_name_cache import retire_legacy_mobile_index
 
         def migrate_location_data(private):
             from services.location_cache.manager import LocationCache
             from services.location_data import mobile_root
-            from .files import location_stores  # noqa: F401  (registers the mobile stores)
+            from ..files import location_stores  # noqa: F401  (registers the mobile stores)
             copies = None
             try:
                 from services.documents.locations import collection_path
@@ -256,7 +256,7 @@ class LogisticsMobile(ManagedDocumentWorkflows, ReaderLifecycle, ReaderWorkspace
             LocationCache(mobile_root(private), private, mobile=True).migrate(
                 cache_directory=private / 'Cache', copies_root=copies)
         if backend.startswith('toga_iOS.') and self.storage_root is None:
-            from .app_reset import finish_ios_reset
+            from .reset import finish_ios_reset
             from services.documents.migrations.ios_storage import prepare_ios
             private = Path(self.paths.config).parent / 'Logistics'
             finish_ios_reset(self, private)
@@ -279,7 +279,7 @@ class LogisticsMobile(ManagedDocumentWorkflows, ReaderLifecycle, ReaderWorkspace
         return lambda report: root
 
     def _prepare_startup_preferences(self, root):
-        from .application_lifecycle import lifecycle
+        from .lifecycle import lifecycle
         owner = lifecycle(self)
         identity = owner.startup_identity()
         if not getattr(self, '_async_startup', False):
@@ -297,16 +297,16 @@ class LogisticsMobile(ManagedDocumentWorkflows, ReaderLifecycle, ReaderWorkspace
             preferences = models['preferences'] if models is not None else Preferences(root)
         owner.require_startup_claim(identity)
         self.preferences = preferences
-        from .privacy.clipboard import install as install_clipboard
+        from ..privacy.clipboard import install as install_clipboard
         install_clipboard(self)
-        from .ui.palette import set_accent
+        from ..ui.palette import set_accent
         set_accent(self.preferences.values['accent_hue'], self.preferences.values['accent_saturation'])
-        from .ui.appearance import configure_android_eink
+        from ..ui.appearance import configure_android_eink
         configure_android_eink(self)
         return models, workspace_root
 
     def _prepare_startup_documents(self, root, models, workspace_root):
-        from .files.browser import BrowserStatusLabel
+        from ..files.browser import BrowserStatusLabel
         from commonUtils.ui.native.password_input import PasswordInput
         self.document_status = BrowserStatusLabel(value='')
         self.document_password = PasswordInput()
@@ -314,7 +314,7 @@ class LogisticsMobile(ManagedDocumentWorkflows, ReaderLifecycle, ReaderWorkspace
         if models is None:
             from services.documents.migrations.references import upgrade_local_references
             upgrade_local_references(root)
-        from .hubs.recent_documents import RecentDocuments, MAX_RECENT
+        from ..hubs.recent_documents import RecentDocuments, MAX_RECENT
         primary = LogisticsMobile.original_window(self)
         self.recent_documents = models['recent'] if models is not None else RecentDocuments(
             workspace_root, private_root=root, shared=primary.recent_documents if primary is not self else None)
@@ -325,13 +325,13 @@ class LogisticsMobile(ManagedDocumentWorkflows, ReaderLifecycle, ReaderWorkspace
         # Saved data deletes a credential's sealed lists through the owner of their memory copies.
         location_data.forget_credential_lists = forget_cache
         async def reopen_reference(source):
-            from .documents.sources import reopen_file
+            from ..documents.sources import reopen_file
             return await reopen_file(self, source)
         self.credential_document_lists = CredentialDocumentLists(self,
             references=self.recent_documents, max_recent=MAX_RECENT, reopen=reopen_reference)
         if primary is self and models is None:
             # Unlocking a connection sorts its older saved data to it.
-            from .settings.saved_data import watch_unlocks
+            from ..settings.saved_data import watch_unlocks
             watch_unlocks(self)
         restart =self.preferences.values['document_restart']
         if models is None and restart != 'keep_open':
@@ -350,8 +350,8 @@ class LogisticsMobile(ManagedDocumentWorkflows, ReaderLifecycle, ReaderWorkspace
 
     def _prepare_startup_editor(self):
         self.text_views = {}
-        from .ui.layout_participants import participants
-        from .documents.managed import reflow_text_views
+        from ..ui.layout_participants import participants
+        from ..documents.managed import reflow_text_views
         participants(self).register('text-readers', self, reflow_text_views, order=60)
         self.current = None
         self.loading = True
@@ -377,7 +377,7 @@ class LogisticsMobile(ManagedDocumentWorkflows, ReaderLifecycle, ReaderWorkspace
         self.main_window.on_lose_focus = self.checkpoint
         self.main_window.on_resize = self.resize_workspace
         if not hasattr(self, 'scene_manager'):
-            from .platform.ios.window_scenes import install_scenes
+            from ..platform.ios.window_scenes import install_scenes
             install_scenes(self)
         self.scene_manager.activate()
         self.on_exit = self.exit_app
@@ -402,11 +402,11 @@ class LogisticsMobile(ManagedDocumentWorkflows, ReaderLifecycle, ReaderWorkspace
             self.startup_screen.restore_chrome(self)
         self.main_window.content = self.navigation
         self.main_window.show()
-        from .ui.keyboard import install as install_keyboard
+        from ..ui.keyboard import install as install_keyboard
         install_keyboard(self)
-        from .privacy.screen_privacy import ScreenPrivacy
+        from ..privacy.screen_privacy import ScreenPrivacy
         self.screen_privacy = ScreenPrivacy(self)
-        from .system.audio_output import for_app
+        from ..system.audio_output import for_app
         for_app(self)
         self.native_host.install(self.main_window)
         from .navigation import install_destination_icons, install_apple_selection
@@ -417,10 +417,10 @@ class LogisticsMobile(ManagedDocumentWorkflows, ReaderLifecycle, ReaderWorkspace
         self.routes.install()
         self.refresh_native_theme()
         self.adaptive.install()
-        from .ui.snow import SeasonalSnow
+        from ..ui.snow import SeasonalSnow
         self.seasonal_snow = SeasonalSnow(self)
         self.seasonal_snow.clock_changed()
-        from .ui.fold_layout import install as install_fold_layout
+        from ..ui.fold_layout import install as install_fold_layout
         install_fold_layout(self)
         from commonUtils.ui.native.memory import MemoryPressure
         self.memory_pressure = MemoryPressure(self, on_pressure=self.release_disposable_resources,
@@ -440,7 +440,7 @@ class LogisticsMobile(ManagedDocumentWorkflows, ReaderLifecycle, ReaderWorkspace
                     self.show_documents(resume=True, destination='documents')
         self.save_workspace()
 
-        from .system.incoming_files import start_receiving
+        from ..system.incoming_files import start_receiving
         start_receiving(self)
 
     def feature_enabled(self, name):
@@ -453,7 +453,7 @@ class LogisticsMobile(ManagedDocumentWorkflows, ReaderLifecycle, ReaderWorkspace
 
     def acquire_awake_lease(self):
         """Provide foreground idle-sleep ownership to feature workflows."""
-        from .system.keep_awake import AwakeLease
+        from ..system.keep_awake import AwakeLease
         return AwakeLease(self)
 
     def set_feature_enabled(self, name, value, *, refresh=True):
@@ -528,12 +528,12 @@ class LogisticsMobile(ManagedDocumentWorkflows, ReaderLifecycle, ReaderWorkspace
             # Tab selection callbacks run before the host commits destination.
             # Render the new root and its toolbar against the selected tab.
             adaptive.render(destination=destination)
-        from .reading.reader_chrome import sync_comic_chrome
+        from ..reading.reader_chrome import sync_comic_chrome
         sync_comic_chrome(self, self.body, destination=destination)
         # Material selection is reported before the shared destination commits.
         self.routes.sync_back(destination)
         if destination != origin:
-            from .files.browser import schedule_visible_file_browser_refresh
+            from ..files.browser import schedule_visible_file_browser_refresh
             schedule_visible_file_browser_refresh(self)
         key = self.pending_reader_restore
         if destination == 'documents' and key is not None:
@@ -545,7 +545,7 @@ class LogisticsMobile(ManagedDocumentWorkflows, ReaderLifecycle, ReaderWorkspace
         return True
 
     def schedule_reader_resume(self):
-        from .reading.epub_resume import resume_visible_reader
+        from ..reading.epub_resume import resume_visible_reader
         self.loop.call_soon(resume_visible_reader, self)
 
     def _flush_reader_progress(self):
@@ -585,7 +585,7 @@ class LogisticsMobile(ManagedDocumentWorkflows, ReaderLifecycle, ReaderWorkspace
             owner = getattr(overlay, 'chapter_owner', None)
             if owner is not None and not contains(body, owner):
                 overlay.panel.hide()
-        from .files.browser import sync_browser_population
+        from ..files.browser import sync_browser_population
         sync_browser_population(self, body)
         self._cancel_abandoned_cloud_listing(body)
         if self.native_host.state.destination == 'settings' and hasattr(self, 'settings_navigation'):
@@ -601,7 +601,7 @@ class LogisticsMobile(ManagedDocumentWorkflows, ReaderLifecycle, ReaderWorkspace
             # Native Back does not call show_view. Apply the same hidden private
             # preview/image cleanup while retaining drafts and their sessions.
             private.suspend()
-        from .reading.reader_chrome import sync_comic_chrome
+        from ..reading.reader_chrome import sync_comic_chrome
         sync_comic_chrome(self, body)
         if (hasattr(self, 'editor_view') and self.editor_view.session is not None
                 and self.document_view in body.children):
@@ -609,7 +609,7 @@ class LogisticsMobile(ManagedDocumentWorkflows, ReaderLifecycle, ReaderWorkspace
         self.schedule_reader_resume()
 
     def resize_workspace(self, widget=None, *args, **kwargs):
-        from .ui.layout_events import defer_host_resize
+        from ..ui.layout_events import defer_host_resize
         if defer_host_resize(self, widget, lambda current: LogisticsMobile._resize_workspace_now(self, current)):
             return
         LogisticsMobile._resize_workspace_now(self, widget)
@@ -620,15 +620,15 @@ class LogisticsMobile(ManagedDocumentWorkflows, ReaderLifecycle, ReaderWorkspace
         if (getattr(self, '_startup_in_progress', False)
                 and not getattr(self, '_startup_layout_ready', False)):
             return
-        from .ui.layout_events import native_resize_changed
+        from ..ui.layout_events import native_resize_changed
         if not native_resize_changed(self, widget):
             return
         snow = getattr(self, 'seasonal_snow', None)
         if snow is not None:
             snow.resize()
-        from .ui.keyboard import fit_editors
+        from ..ui.keyboard import fit_editors
         fit_editors(self)
-        from .settings.forms import fit_section
+        from ..settings.forms import fit_section
         if getattr(self, '_reset_scheduled', False):
             content = self.main_window.content
             fit_section(content.content if isinstance(content, toga.ScrollContainer) else content,
@@ -640,18 +640,18 @@ class LogisticsMobile(ManagedDocumentWorkflows, ReaderLifecycle, ReaderWorkspace
             self.settings_navigation.reflow()
         self.adaptive.render()
         if getattr(self, '_focus_navigation_active', False):
-            from .reading.reader_chrome import sync_document_tabs
+            from ..reading.reader_chrome import sync_document_tabs
             sync_document_tabs(self, self.body, fullscreen=self._reader_chrome_hidden)
-        from .ui.fold_layout import sync_epub_geometry
+        from ..ui.fold_layout import sync_epub_geometry
         sync_epub_geometry(self)
-        from .ui.layout_participants import LayoutFrame, participants
+        from ..ui.layout_participants import LayoutFrame, participants
         participants(self).reflow(LayoutFrame(self.main_window.size.width, self.adaptive.content_width))
-        from .ui.layout_events import notify_layout
+        from ..ui.layout_events import notify_layout
         self.loop.call_soon(notify_layout, self)
 
     def refresh_native_theme(self):
-        from .ui.appearance import refresh_appearance, native_theme_configuration
-        from .files.browser_preview import refresh_notebook_thumbnails
+        from ..ui.appearance import refresh_appearance, native_theme_configuration
+        from ..files.browser_preview import refresh_notebook_thumbnails
         refresh_appearance(self)
         refresh_notebook_thumbnails(self)
         enabled = self.preferences.values.get('android_eink') != 'true'
@@ -666,7 +666,7 @@ class LogisticsMobile(ManagedDocumentWorkflows, ReaderLifecycle, ReaderWorkspace
         self._native_theme_configuration = native_theme_configuration(self)
 
     def schedule_notebook_thumbnail_refresh(self):
-        from .files.browser_preview import refresh_notebook_thumbnails
+        from ..files.browser_preview import refresh_notebook_thumbnails
         self.loop.call_soon(refresh_notebook_thumbnails, self)
 
     def show_view(self, view, *, checkpoint=True, destination=None, route=None, title='', root=False,
@@ -684,7 +684,7 @@ class LogisticsMobile(ManagedDocumentWorkflows, ReaderLifecycle, ReaderWorkspace
         target = destination or self.native_host.state.destination
         self.bind_reader_exit(view, route, target)
         if self.routes.apple:
-            from .platform.ios.toolbar import prepare_form
+            from ..platform.ios.toolbar import prepare_form
             form_actions = {
                 'chat-settings': dict(primary='Save & return to chat', back='Back to conversation'),
                 'transfer-settings': dict(primary='Save settings', cancel='Cancel'),
@@ -710,7 +710,7 @@ class LogisticsMobile(ManagedDocumentWorkflows, ReaderLifecycle, ReaderWorkspace
             self.routes.retire_other_presentations(view, target, 'editor' if route == 'preview' else route)
             self.native_host.activate('documents')
             self.adaptive.present(view, route=route, title=title)
-            from .reading.reader_chrome import sync_comic_chrome
+            from ..reading.reader_chrome import sync_comic_chrome
             sync_comic_chrome(self, self.body)
             if privacy is not None:
                 privacy.refresh()
@@ -807,11 +807,11 @@ class LogisticsMobile(ManagedDocumentWorkflows, ReaderLifecycle, ReaderWorkspace
         return close
 
     def request_close_session(self, key):
-        from .documents.session_workflows.transitions import transitions_for
+        from ..documents.session_workflows.transitions import transitions_for
         return transitions_for(self).request_close_session(key)
 
     def cancel_close_session(self, key):
-        from .documents.session_workflows.transitions import transitions_for
+        from ..documents.session_workflows.transitions import transitions_for
         return transitions_for(self).cancel_close_session(key)
 
     async def request_delete_document(self, key):
@@ -845,10 +845,10 @@ class LogisticsMobile(ManagedDocumentWorkflows, ReaderLifecycle, ReaderWorkspace
             return False
 
     def close_session(self, key, *, choice='keep'):
-        from .documents.session_workflows.transitions import transitions_for
+        from ..documents.session_workflows.transitions import transitions_for
         closed = transitions_for(self).close(key, choice=choice).committed
         if closed:
-            from .documents.completion import refresh_browsers
+            from ..documents.completion import refresh_browsers
             refresh_browsers(self)
         return closed
 
@@ -891,7 +891,7 @@ class LogisticsMobile(ManagedDocumentWorkflows, ReaderLifecycle, ReaderWorkspace
     def show_editor_actions(self, owner, *, menu=None):
         menu = menu or owner.actions
         box = toga.Box(style=Pack(direction=COLUMN, margin=12))
-        from .ui.action_menu import command_groups
+        from ..ui.action_menu import command_groups
         for index, group in enumerate(command_groups(menu.actions)):
             if index:
                 box.add(toga.Divider(style=Pack(margin_top=8, margin_bottom=8)))
@@ -902,9 +902,9 @@ class LogisticsMobile(ManagedDocumentWorkflows, ReaderLifecycle, ReaderWorkspace
         self.show_view(toga.ScrollContainer(horizontal=False, content=box, style=Pack(flex=1)), route='actions', title='Document actions')
 
     def show_settings(self, widget=None, *, present=True, rebuild=False, preserve_category=False, **kwargs):
-        from .settings.navigation import SettingsNavigation
-        from .settings.categories import settings_sections
-        from .ui.appearance import batch_surfaces
+        from ..settings.navigation import SettingsNavigation
+        from ..settings.categories import settings_sections
+        from ..ui.appearance import batch_surfaces
         revision = self.original_window().preferences.values
         rebuild = rebuild or getattr(self, '_settings_preferences', None) is not revision
         # Native controls receive several default/intermediate styles while
@@ -946,23 +946,23 @@ class LogisticsMobile(ManagedDocumentWorkflows, ReaderLifecycle, ReaderWorkspace
         root.add(view)
 
     def change_seasonal_snow(self, widget, **kwargs):
-        from .settings.forms import save_boolean_switch
+        from ..settings.forms import save_boolean_switch
         if not save_boolean_switch(self.preferences, widget, 'seasonal_snow', self.change_seasonal_snow, self.settings_status):
             return
         self.seasonal_snow.refresh()
         self.settings_status.text = ''
 
     def change_android_eink(self, widget, **kwargs):
-        from .settings.forms import save_boolean_switch
+        from ..settings.forms import save_boolean_switch
         if not save_boolean_switch(self.preferences, widget, 'android_eink', self.change_android_eink, self.settings_status):
             return
-        from .ui.appearance import configure_android_eink
+        from ..ui.appearance import configure_android_eink
         configure_android_eink(self)
         self.refresh_native_theme()
         self.settings_status.text = ''
 
     def change_session_speech(self, widget, **kwargs):
-        from .settings.forms import save_boolean_switch
+        from ..settings.forms import save_boolean_switch
         if not save_boolean_switch(self.preferences, widget, 'session_speech_when_locked', self.change_session_speech, self.settings_status):
             return
         from features.books.mobile.media_controls import settings_changed
@@ -970,7 +970,7 @@ class LogisticsMobile(ManagedDocumentWorkflows, ReaderLifecycle, ReaderWorkspace
         self.settings_status.text = ''
 
     def change_playlist_speech(self, widget, **kwargs):
-        from .settings.forms import save_boolean_switch
+        from ..settings.forms import save_boolean_switch
         if not save_boolean_switch(self.preferences, widget, 'playlist_speech_when_locked',
                                    self.change_playlist_speech, self.settings_status):
             return
@@ -980,7 +980,7 @@ class LogisticsMobile(ManagedDocumentWorkflows, ReaderLifecycle, ReaderWorkspace
 
     def save_preferences(self, widget=None, **kwargs):
         try:
-            from .reading.font_scaling import FONT_KEYS, refresh
+            from ..reading.font_scaling import FONT_KEYS, refresh
             previous_fonts = tuple(self.preferences.values[key] for key in FONT_KEYS)
             alignment_keys = ('markdown_justify', 'epub_justify')
             previous_alignment = tuple(self.preferences.values[key] for key in alignment_keys)
@@ -1003,19 +1003,19 @@ class LogisticsMobile(ManagedDocumentWorkflows, ReaderLifecycle, ReaderWorkspace
 
     def reload_preferences(self, widget=None, **kwargs):
         self.preferences.reload()
-        from .privacy.clipboard import controller
+        from ..privacy.clipboard import controller
         policy = controller(self)
         if policy is not None:
             policy.publish()
-        from .ui.palette import set_accent
+        from ..ui.palette import set_accent
         set_accent(self.preferences.values['accent_hue'], self.preferences.values['accent_saturation'])
-        from .reading.magnifier import refresh
+        from ..reading.magnifier import refresh
         refresh(self.preferences)
-        from .ui.appearance import configure_android_eink
+        from ..ui.appearance import configure_android_eink
         configure_android_eink(self)
         self.refresh_native_theme()
         self.folder_controller().refresh_folder_visibility()
-        from .reading.font_scaling import refresh
+        from ..reading.font_scaling import refresh
         refresh(self)
         self.refresh_document_overview()
         self.show_settings(rebuild=True)
@@ -1055,12 +1055,12 @@ class LogisticsMobile(ManagedDocumentWorkflows, ReaderLifecycle, ReaderWorkspace
             return False
 
     def exit_app(self, app, **kwargs):
-        from .application_lifecycle import exit_app
+        from .lifecycle import exit_app
         return exit_app(self, app, **kwargs)
 
     def native_configuration_changed(self):
         if self.active_host:
-            from .ui.appearance import native_theme_configuration
+            from ..ui.appearance import native_theme_configuration
             configuration = native_theme_configuration(self)
             # Android sends this callback for rotation as well as theme changes.
             # Layout has its own native notifications; avoid repainting every
@@ -1071,7 +1071,7 @@ class LogisticsMobile(ManagedDocumentWorkflows, ReaderLifecycle, ReaderWorkspace
             self.refresh_native_theme()
 
     def release_disposable_resources(self):
-        from .application_lifecycle import release_disposable_resources
+        from .lifecycle import release_disposable_resources
         return release_disposable_resources(self)
 
     def cancel_cloud(self, widget=None, **kwargs):
@@ -1093,7 +1093,7 @@ class LogisticsMobile(ManagedDocumentWorkflows, ReaderLifecycle, ReaderWorkspace
     saved_files_summary = OwnedAttribute('saved_files', 'saved_files_summary')
 
     def saved_files(self):
-        from .settings.saved_files import SavedFilesController
+        from ..settings.saved_files import SavedFilesController
         if not hasattr(self, '_saved_files'):
             self._saved_files = SavedFilesController(self)
         return self._saved_files
@@ -1108,7 +1108,7 @@ class LogisticsMobile(ManagedDocumentWorkflows, ReaderLifecycle, ReaderWorkspace
         return await self.saved_files().delete_all_saved_files(widget, **kwargs)
 
     def editor_picker(self):
-        from .documents.pickers.editor_picker import EditorPicker
+        from ..documents.pickers.editor_picker import EditorPicker
         if not hasattr(self, '_editor_picker'):
             self._editor_picker = EditorPicker(self)
         return self._editor_picker
@@ -1124,7 +1124,7 @@ class LogisticsMobile(ManagedDocumentWorkflows, ReaderLifecycle, ReaderWorkspace
         self.store.checkpoint(source_document)
 
     async def open_local_document(self, path, *, destination=None):
-        from .documents.sources import open_local_document
+        from ..documents.sources import open_local_document
         return await open_local_document(self, path, destination=destination)
 
     async def open_download(self, widget=None, *, path=None, destination=None, **kwargs):
@@ -1132,17 +1132,17 @@ class LogisticsMobile(ManagedDocumentWorkflows, ReaderLifecycle, ReaderWorkspace
             return await self.cloud_controller().open_download(widget, destination=destination, **kwargs)
         if not self.require_document_feature(str(path)):
             return False
-        from .documents.window_owners import local_open_available
+        from ..documents.window_owners import local_open_available
         if not await local_open_available(self, path):
             return False
-        from .documents.sources import opening_status
-        from .documents.sources import open_local_document
+        from ..documents.sources import opening_status
+        from ..documents.sources import open_local_document
         with opening_status(self, dict(path=str(path)), destination=destination):
             await asyncio.sleep(0)
             return await open_local_document(self, path, destination=destination)
 
     def provider_sessions(self):
-        from .documents.providers.private_sessions import PrivateSessions
+        from ..documents.providers.private_sessions import PrivateSessions
         if not hasattr(self, 'private_sessions'):
             self.private_sessions = PrivateSessions(self)
         return self.private_sessions
@@ -1150,18 +1150,18 @@ class LogisticsMobile(ManagedDocumentWorkflows, ReaderLifecycle, ReaderWorkspace
     def hold_document(self, provider, path):
         from services.access_policy import session_only
         from services.documents.storage import DocumentPolicy
-        from .documents.window_owners import hold_document
+        from ..documents.window_owners import hold_document
         private = not DocumentPolicy.for_provider(provider).persistent or session_only(provider)
         return hold_document(self, provider, path, private=private)
 
     @property
     def protection(self):
-        from .privacy.protection import for_app
+        from ..privacy.protection import for_app
         return for_app(self)
 
     @property
     def clipboard(self):
-        from .privacy.clipboard import controller
+        from ..privacy.clipboard import controller
         return controller(self)
 
     async def open_crypt(self, widget=None, *, copies=None, key=None, prepared=None, destination=None,
@@ -1173,8 +1173,8 @@ class LogisticsMobile(ManagedDocumentWorkflows, ReaderLifecycle, ReaderWorkspace
         if key is None:
             return False
         from commonUtils.archives.zip_access import ArchivePasswordError
-        from .documents.sources import opening_status, opening_ready
-        from .documents.window_owners import hold_document
+        from ..documents.sources import opening_status, opening_ready
+        from ..documents.window_owners import hold_document
         origin_destination = destination or self.native_host.state.destination
         generation = self.navigation_generation
         release = None
@@ -1193,7 +1193,7 @@ class LogisticsMobile(ManagedDocumentWorkflows, ReaderLifecycle, ReaderWorkspace
                                            privacy_gate=privacy_gate, edit=edit, **supplied_password)
         except ArchivePasswordError as error:
             if self.active_host and self.navigation_generation == generation:
-                from .reading.reader_host import show_archive_unlock
+                from ..reading.reader_host import show_archive_unlock
                 show_archive_unlock(self, copies, key, error, destination=origin_destination,
                                     privacy_gate=privacy_gate, edit=edit)
             return False

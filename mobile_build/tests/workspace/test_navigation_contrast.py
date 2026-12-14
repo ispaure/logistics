@@ -16,13 +16,13 @@ import unittest
 from types import SimpleNamespace as NS
 from unittest.mock import Mock, patch
 
-from mobile.navigation import eink_selection_indicator, install_android_navigation_appearance
+from mobile.app.navigation import eink_selection_indicator, install_android_navigation_appearance
 
 
 class NavigationContrastTests(unittest.TestCase):
     def setUp(self):
         self.window = NS(app=NS())
-        self.rail_factory = patch('mobile.navigation.create_android_destination_rail')
+        self.rail_factory = patch('mobile.app.navigation.create_android_destination_rail')
         self.create_rail = self.rail_factory.start()
         self.addCleanup(self.rail_factory.stop)
 
@@ -155,7 +155,7 @@ class NavigationContrastTests(unittest.TestCase):
 
     def test_rail_factory_preserves_menu_ids_names_and_independent_icons(self):
         self.rail_factory.stop()
-        from mobile.navigation import DESTINATION_ITEMS, create_android_destination_rail
+        from mobile.app.navigation import DESTINATION_ITEMS, create_android_destination_rail
         rail, bottom, constructor = Mock(), Mock(), Mock()
         constructor.return_value = rail
         items = [Mock() for _ in DESTINATION_ITEMS]

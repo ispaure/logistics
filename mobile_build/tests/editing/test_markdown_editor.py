@@ -17,7 +17,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from urllib.parse import quote
 import unittest
-from mobile.app import LogisticsMobile
+from mobile.app.application import LogisticsMobile
 from mobile.documents.workspace import view_state
 from services.documents.authoring.markdown_editor import editor_blocks, editor_html
 

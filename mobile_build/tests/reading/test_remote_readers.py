@@ -23,7 +23,7 @@ from commonUtils.ui.native.password_input import PasswordInput
 from unittest.mock import AsyncMock, patch
 from zipfile import ZipFile
 
-from mobile.app import LogisticsMobile
+from mobile.app.application import LogisticsMobile
 from features.rclone.mobile.remote_readers import RemoteSource
 from mobile_build.tests.support.app import mobile_app
 from mobile_build.tests.support.readers import RemoteClient, assert_preview_only_ui

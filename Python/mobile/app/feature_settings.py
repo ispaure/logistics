@@ -12,7 +12,7 @@ __status__ = "Production"
 import json
 
 from services.mobile_features import FEATURES, BY_NAME, enabled, group_enabled, disabled_features, document_feature, selection_preferences
-from .ui.metrics import TOUCH_TARGET
+from ..ui.metrics import TOUCH_TARGET
 
 
 def hosts(app):
@@ -39,7 +39,7 @@ def set_enabled(app, name, value, *, refresh=True):
                     raise ValueError('Close the video player before turning this feature off.')
             for session in host.workspace.sessions.values():
                 feature = 'notes_library' if getattr(session, 'provider', None) == 'notes-library' else document_feature(session.title, session.kind)
-                from .documents.sources import session_source
+                from ..documents.sources import session_source
                 source = session_source(host, session) if name == 'rclone' else None
                 if feature in members or (source is not None and source.get('type') != 'local'):
                     raise ValueError(f'Close the open {BY_NAME[name].label} documents before turning this feature off. Your files and settings will be kept.')
@@ -127,7 +127,7 @@ def disabled_view(app, name, *, destination=None):
     from toga.style import Pack
     from toga.style.pack import COLUMN
     feature = BY_NAME[name]
-    from .settings.forms import SettingsLabel, fit_section
+    from ..settings.forms import SettingsLabel, fit_section
     status = SettingsLabel('', style=Pack(margin_top=12))
     def enable(widget=None, **kwargs):
         try:
@@ -167,7 +167,7 @@ def require(app, name, *, destination=None, present=True):
 def feature_controls(app, box):
     import toga
     from toga.style import Pack
-    from .settings.forms import switch_row, SettingsLabel
+    from ..settings.forms import switch_row, SettingsLabel
     box.add(SettingsLabel('Choose which features appear on this device. Turning one off keeps its files and settings.'))
     switches = box.feature_switches = {}
     def change(widget, name):

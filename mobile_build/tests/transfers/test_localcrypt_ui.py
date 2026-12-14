@@ -20,7 +20,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
 
-from mobile.app import LogisticsMobile
+from mobile.app.application import LogisticsMobile
 from mobile_build.tests.support.localcrypt import seed_offline_copy
 
 

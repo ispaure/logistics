@@ -23,7 +23,7 @@ from zipfile import ZipFile
 
 from commonUtils.runtime.resources.documents import LocalDocuments
 from services.documents.locations import CollectionFiles, collection_path, switch_location
-from mobile.app import LogisticsMobile
+from mobile.app.application import LogisticsMobile
 from mobile.settings.storage import android_drives
 
 

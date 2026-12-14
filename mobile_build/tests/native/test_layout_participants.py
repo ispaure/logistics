@@ -59,7 +59,7 @@ class LayoutParticipantTests(unittest.TestCase):
         # no native screen/device is needed to verify callback ownership.
         from pathlib import Path
         from tempfile import TemporaryDirectory
-        from mobile.app import LogisticsMobile
+        from mobile.app.application import LogisticsMobile
         with TemporaryDirectory() as folder:
             LogisticsMobile.storage_root = Path(folder)
             app = LogisticsMobile('Logistics', 'io.github.ispaure.logisticsmobile')
@@ -70,7 +70,7 @@ class LayoutParticipantTests(unittest.TestCase):
                     lambda owner, frame: calls.append(frame.width))
                 app.resize_workspace()
                 self.assertEqual(calls[-1], app.main_window.size.width)
-                from mobile.application_lifecycle import lifecycle
+                from mobile.app.lifecycle import lifecycle
                 lifecycle(app).retire_for_replacement()
                 before = list(calls)
                 app._layout_participants.reflow(LayoutFrame(800, None))

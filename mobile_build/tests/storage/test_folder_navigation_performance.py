@@ -25,7 +25,7 @@ from services.documents.locations import CollectionFiles
 from features.rclone.localcrypt.mobile.resources import CryptFiles
 from commonUtils.runtime.operations import OperationCancelled
 from commonUtils.runtime.resources.local import LocalFiles
-from mobile.app import LogisticsMobile
+from mobile.app.application import LogisticsMobile
 
 
 class FolderNavigationTests(unittest.TestCase):

@@ -81,7 +81,7 @@ async def reopen_renamed_notebook(app, resource):
 
 async def exercise_notebooks(app, *, return_to_home=True):
     from features.notebooks.mobile.documents import open_notebook
-    from mobile.navigation import DESTINATIONS
+    from mobile.app.navigation import DESTINATIONS
     assert 'notebooks' not in DESTINATIONS
     app.set_feature_enabled('notebooks', True, refresh=False)
     app.show_home()

@@ -82,7 +82,7 @@ class MobileTransferPlaybackTests(unittest.TestCase):
     def mobile_player(self, member):
         from commonUtils.testing.event_loop import close_loop
         from features.video.mobile.player import MobileVideo
-        from mobile.app import LogisticsMobile
+        from mobile.app.application import LogisticsMobile
         LogisticsMobile.storage_root = self.root/'player'
         self.addCleanup(setattr, LogisticsMobile, 'storage_root', None)
         app = LogisticsMobile('Logistics', 'io.github.ispaure.logisticsmobile')

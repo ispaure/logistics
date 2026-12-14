@@ -18,7 +18,7 @@ from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import Mock, call, patch, sentinel
 from commonUtils.runtime.resources.local import LocalFiles
-from mobile.app import LogisticsMobile
+from mobile.app.application import LogisticsMobile
 from services.documents.mobile_storage import open_provider_document
 from features.rclone.localcrypt.mobile.resources import CryptFiles
 from mobile_build.tests.support.localcrypt import ReaderClient

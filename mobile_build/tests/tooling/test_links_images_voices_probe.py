@@ -20,7 +20,7 @@ import unittest
 
 from commonUtils.testing.event_loop import close_loop
 from commonUtils.testing.stages import TestStage
-from mobile.app import LogisticsMobile
+from mobile.app.application import LogisticsMobile
 from mobile_build.native_tests.tests.logisticsmobile import links_images_voices_probe as fixture
 
 TEST_STAGE = TestStage.REGRESSION

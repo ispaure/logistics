@@ -26,7 +26,7 @@ TEST_STAGE = TestStage.REGRESSION
 class NotesLibraryPanelTests(unittest.TestCase):
     def test_new_document_location_recycles_rows_and_back_restores_the_naming_step(self):
         from dataclasses import replace
-        from mobile.routes import contains
+        from mobile.app.routes import contains
 
         async def exercise():
             for index in range(180):

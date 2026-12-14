@@ -124,7 +124,7 @@ class AppearanceTests(unittest.TestCase):
 
     def test_accent_preferences_persist_and_reject_invalid_values(self):
         from tempfile import TemporaryDirectory
-        from mobile.preferences import Preferences
+        from mobile.app.preferences import Preferences
         with TemporaryDirectory() as root:
             preferences = Preferences(root)
             self.assertEqual(preferences.values['accent_hue'], '221')

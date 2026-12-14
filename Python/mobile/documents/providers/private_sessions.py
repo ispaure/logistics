@@ -11,7 +11,7 @@ __status__ = "Production"
 
 from services.mobile_prompts import message as prompt_message
 
-from ...composition.assembly import composed_workflow
+from ...app.composition.assembly import composed_workflow
 from features.books.mobile.provider_controller import ProviderBookController
 from features.comics.mobile.provider_controller import ProviderComicController
 
@@ -37,7 +37,7 @@ class PrivateController(ReaderHost, ProviderUI):
 
     def __init__(self, manager, session):
         self.manager, self.app, self.session = manager, manager.app, session
-        from ...composition.presentation import reading_presentation
+        from ...app.composition.presentation import reading_presentation
         self.format_services = reading_presentation(self)
         self.provider_document()
         self._crypt_cancel = None

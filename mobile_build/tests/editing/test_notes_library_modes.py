@@ -126,7 +126,7 @@ class NotesLibraryModeTests(unittest.TestCase):
     def test_workspaces_browse_notes_folders_without_prompt_on_every_visit(self):
         import shutil
         from services.documents.locations import collection_path
-        from mobile.routes import contains
+        from mobile.app.routes import contains
         shutil.copytree(self.vault, collection_path(self.app.private_root) / 'Notes')
         async def exercise():
             for cold in (True, False, False):
@@ -312,7 +312,7 @@ class NotesLibraryModeTests(unittest.TestCase):
 
     def test_cloud_folder_does_not_offer_library_or_scan_children(self):
         from mobile_build.tests.documents.test_notes_library import Client
-        from mobile.routes import contains
+        from mobile.app.routes import contains
         self.app.show_cloud(present=False)
         async def exercise():
             restore = getattr(self.app, 'cloud_restore_task', None)
@@ -430,7 +430,7 @@ class NotesLibraryModeTests(unittest.TestCase):
             self.assertFalse(owner.search_rows)
             owner.manage_entry(folder=True)
             form = self.app.body
-            from mobile.routes import contains
+            from mobile.app.routes import contains
             # The form is nested in the route's scroll container.
             def find(widget, kind):
                 if isinstance(widget, kind):

@@ -20,7 +20,7 @@ from types import SimpleNamespace
 import unittest
 from unittest.mock import Mock, patch
 from features.rclone.mobile.credential_state import NativeCredentialState
-from mobile.app import LogisticsMobile
+from mobile.app.application import LogisticsMobile
 
 
 class MultiCredentialUITests(unittest.TestCase):

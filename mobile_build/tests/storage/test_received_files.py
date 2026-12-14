@@ -147,7 +147,7 @@ class ReceivedFilesTests(TestCase):
         self.assertEqual((received / 'hello.txt').read_bytes(), b'keep me')
 
     def test_android_browse_all_and_workspace_use_same_received_files(self):
-        from mobile.app import LogisticsMobile
+        from mobile.app.application import LogisticsMobile
         from mobile.workspaces.folder_choices import FolderDiscoverySnapshot, discover_folder_choices
         LogisticsMobile.storage_root = self.private
         self.addCleanup(setattr, LogisticsMobile, 'storage_root', None)

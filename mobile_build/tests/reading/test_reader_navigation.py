@@ -18,7 +18,7 @@ from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import Mock, patch
 
-from mobile.app import LogisticsMobile
+from mobile.app.application import LogisticsMobile
 from mobile.reading.page_animation import page_direction, begin_page_slide, finish_page_slide
 from mobile_build.native_tests.tests.logisticsmobile.fixtures import make_books
 
@@ -376,7 +376,7 @@ class VolumePageTests(unittest.IsolatedAsyncioTestCase):
         owner.previous_book_page.assert_not_awaited()
 
     async def test_android_options_persist_separately_and_ios_hides_them(self):
-        from mobile.preferences import Preferences
+        from mobile.app.preferences import Preferences
         from features.books.mobile.appearance import ReaderAppearance
         with TemporaryDirectory() as folder:
             prefs = Preferences(Path(folder).resolve())

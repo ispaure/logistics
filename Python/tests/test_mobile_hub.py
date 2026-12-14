@@ -18,7 +18,7 @@ from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import patch
 
-from mobile.preferences import Preferences
+from mobile.app.preferences import Preferences
 from mobile.ui.markdown_preview import markdown_preview
 
 

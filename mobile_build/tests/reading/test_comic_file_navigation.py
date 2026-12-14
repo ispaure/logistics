@@ -18,7 +18,7 @@ from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import AsyncMock, patch
 
-from mobile.app import LogisticsMobile
+from mobile.app.application import LogisticsMobile
 from features.rclone.localcrypt.mobile.resources import CryptFiles, ManagedCopies
 from features.rclone.mobile.remote_resources import NativeRemoteResources
 from features.rclone.remote_access import NativeRemoteLocation

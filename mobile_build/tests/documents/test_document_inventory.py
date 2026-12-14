@@ -66,7 +66,7 @@ class DocumentInventoryTests(TestCase):
         self.assertNotIn('SESSION-ONLY-SENTINEL', repr(self.store._summaries))
 
     def test_live_refresh_runs_scan_on_worker_and_coalesces_requests(self):
-        from mobile.app import LogisticsMobile
+        from mobile.app.application import LogisticsMobile
         LogisticsMobile.storage_root = self.store.root / 'App'
         self.addCleanup(setattr, LogisticsMobile, 'storage_root', None)
         app = LogisticsMobile('Logistics', 'io.github.ispaure.logisticsmobile')
@@ -89,7 +89,7 @@ class DocumentInventoryTests(TestCase):
         self.assertNotEqual(threads[0], get_ident())
 
     def test_older_inventory_does_not_select_or_replace_a_new_draft(self):
-        from mobile.app import LogisticsMobile
+        from mobile.app.application import LogisticsMobile
         LogisticsMobile.storage_root = self.store.root / 'App'
         self.addCleanup(setattr, LogisticsMobile, 'storage_root', None)
         app = LogisticsMobile('Logistics', 'io.github.ispaure.logisticsmobile')

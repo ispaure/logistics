@@ -21,7 +21,7 @@ from uuid import uuid4
 
 from commonUtils.runtime.resources.local import LocalFiles
 from features.text_editor.resources import LocalTextCopies
-from mobile.app import LogisticsMobile
+from mobile.app.application import LogisticsMobile
 from .fixtures import capture_window
 from .web_checks import wait_for_text
 

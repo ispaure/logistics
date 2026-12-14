@@ -238,7 +238,7 @@ class IncomingTests(unittest.TestCase):
         self.assertTrue(recent.exists())
 
     def test_inbox_is_browsable_through_normal_android_file_roots(self):
-        from mobile.app import LogisticsMobile
+        from mobile.app.application import LogisticsMobile
         LogisticsMobile.storage_root = self.root
         self.addCleanup(setattr, LogisticsMobile, 'storage_root', None)
         app = LogisticsMobile('Logistics', 'io.github.ispaure.logisticsmobile')

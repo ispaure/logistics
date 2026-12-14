@@ -16,7 +16,7 @@ import asyncio
 import json
 from pathlib import Path
 import traceback
-from mobile.app import LogisticsMobile
+from mobile.app.application import LogisticsMobile
 from commonUtils.runtime.resources.local import LocalFiles
 from features.text_editor.resources import LocalTextCopies
 
