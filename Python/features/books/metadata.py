@@ -16,10 +16,11 @@ import os
 import shutil
 import stat
 from tempfile import NamedTemporaryFile
-import time
 from xml.etree import ElementTree as ET
 from zipfile import ZipFile
 from threading import RLock
+
+from commonUtils.persistence.atomic import retry_sharing_violations
 
 from .epub import OPF, DC, BookError, EPUBBook, parse_xml
 
@@ -94,25 +95,6 @@ def save_metadata(book, changes, *, cancelled=lambda: False):
             return _save_metadata(book, changes, cancelled)
     except OperationCancelled:
         raise BookError('Metadata save cancelled; the original EPUB was kept.') from None
-
-
-def _retry_sharing(publish, check, *, windows=os.name == 'nt', timeout=2):
-    """Run ``publish``, briefly retrying Windows sharing errors.
-
-    Antivirus, indexing or sync tools can hold a file just written for a
-    moment. Only those errors are retried, and ``check`` runs before each retry
-    so a cancelled save or a book changed meanwhile is never overwritten.
-    """
-    deadline = time.monotonic() + timeout
-    while True:
-        try:
-            publish()
-            return
-        except OSError as error:
-            if not windows or getattr(error, 'winerror', None) not in (5, 32, 33) or time.monotonic() >= deadline:
-                raise
-            time.sleep(.05)
-            check()
 
 
 def _save_metadata(book, changes, cancelled):
@@ -191,7 +173,7 @@ def _save_metadata(book, changes, cancelled):
             if owns_backup():
                 backup.unlink(missing_ok=True)
             raise
-        _retry_sharing(lambda: os.replace(staged, book.path), check)
+        retry_sharing_violations(lambda: os.replace(staged, book.path), timeout=2, before_retry=check)
     def cleanup():
         if staged is not None:
             staged.unlink(missing_ok=True)
