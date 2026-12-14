@@ -1,6 +1,6 @@
 """Saved reMarkable connection settings and root passwords, and their sealing.
 
-The host's ``mobile.tablet_store`` keeps the sealed file and obtains the
+The host's ``mobile.remarkable_credentials`` keeps the sealed file and obtains the
 256-bit key from the device key store (iOS Keychain or Android Keystore).
 The file uses encrypt-then-MAC with HMAC-SHA256 as both the keystream PRF and
 the authenticator, so no third-party cryptography package is required.

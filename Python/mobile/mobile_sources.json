@@ -5,7 +5,7 @@
     "__main__.py",
     "action_menu.py",
     "remarkable_panel.py",
-    "tablet_store.py",
+    "remarkable_credentials.py",
     "adaptive_workspace.py",
     "android/io/github/ispaure/logistics/audio/AudioOutputs.java",
     "android/io/github/ispaure/logisticsmobile/BooxWindow.java",

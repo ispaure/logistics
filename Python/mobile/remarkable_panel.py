@@ -71,7 +71,7 @@ class TabletPanel:
         session = None
         self.needs_settings = False
         try:
-            from mobile.tablet_store import TabletCredentialStore
+            from mobile.remarkable_credentials import TabletCredentialStore
             previous = self.session
             if previous is not None:
                 previous.close()
