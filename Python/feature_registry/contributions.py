@@ -104,19 +104,6 @@ class FolderFeatureContribution:
 
 
 @dataclass(frozen=True)
-class ServerProviderContribution:
-    """A provider of server-like entities for the generic Servers UI."""
-
-    name: str
-    get_servers: Callable[[], list[Any]]
-    get_display_name: Callable[[Any], str]
-    get_actions: Callable[[Any], list[UIAction]]
-    get_group_name: Callable[[Any], str] | None = None
-    get_details: Callable[[Any], list[tuple[str, str]]] | None = None
-    order: int = 0
-
-
-@dataclass(frozen=True)
 class DebugActionContribution:
     """An action contributed to the generic Debug page."""
 
@@ -223,7 +210,6 @@ class FeatureContributions:
     local_folder_sources: list[LocalFolderSourceContribution] = field(default_factory=list)
     remote_folder_sources: list[RemoteFolderSourceContribution] = field(default_factory=list)
     folder_features: list[FolderFeatureContribution] = field(default_factory=list)
-    server_providers: list[ServerProviderContribution] = field(default_factory=list)
     debug_actions: list[DebugActionContribution] = field(default_factory=list)
     workflows: list[WorkflowContribution] = field(default_factory=list)
     document_launchers: list[DocumentLauncherContribution] = field(default_factory=list)

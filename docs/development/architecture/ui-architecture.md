@@ -25,7 +25,7 @@ The desktop shell groups its code by what you see:
 | `desktop/browser/` | File Browser window and its drags, drops, moves, copies, exports, header commands and location rows |
 | `desktop/documents/` | Documents hosted in the main window (`workspace.py`), and favourites and recent (`catalog.py`) |
 | `desktop/notifications/` | Application notices (`routing.py`) and transfer outcome delivery |
-| `desktop/pages/` | Core pages: Workspaces (`workspaces/`), Workspace actions (`workspace_actions.py`, the operation tabs) and Debug. `servers.py` is not mounted |
+| `desktop/pages/` | Core pages: Workspaces (`workspaces/`), Workspace actions (`workspace_actions.py`, the operation tabs) and Debug |
 | `desktop/settings/` | The Settings page (`page.py`), its standalone window (`window.py`) and one module per sidebar section, including Feature overrides (`feature_overrides.py`) |
 
 `desktop/shell/main_window.py:CORE_TABS` mounts the core pages.

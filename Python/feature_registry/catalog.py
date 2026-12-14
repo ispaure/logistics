@@ -21,7 +21,6 @@ from .contributions import (
     PageContribution,
     RegisteredContribution,
     RemoteFolderSourceContribution,
-    ServerProviderContribution,
     SettingsContribution,
     WorkflowContribution,
 )
@@ -36,7 +35,6 @@ class ContributionCatalog:
             'local_folder_sources': LocalFolderSourceContribution,
             'remote_folder_sources': RemoteFolderSourceContribution,
             'folder_features': FolderFeatureContribution,
-            'server_providers': ServerProviderContribution,
             'debug_actions': DebugActionContribution,
             'workflows': WorkflowContribution,
             'pages': PageContribution,

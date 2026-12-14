@@ -28,7 +28,6 @@ from feature_registry.contributions import (
     PageContribution,
     RegisteredContribution,
     RemoteFolderSourceContribution,
-    ServerProviderContribution,
     SettingsContribution,
     WorkflowContribution,
 )
@@ -502,11 +501,6 @@ class FeatureRegistry:
         """Return all folder-feature contributions."""
 
         return self._collect_contributions('folder_features')
-
-    def get_server_providers(self) -> list[RegisteredContribution[ServerProviderContribution]]:
-        """Return all server-provider contributions."""
-
-        return self._collect_contributions('server_providers')
 
     def get_debug_actions(self) -> list[RegisteredContribution[DebugActionContribution]]:
         """Return all debug-action contributions."""
