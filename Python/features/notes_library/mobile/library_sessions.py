@@ -1,4 +1,4 @@
-"""Open Notes Libraries as mobile app sessions: search routing, library opening and the folder offer.
+"""Open Notes Libraries as mobile app sessions: search routing, and library opening.
 
 Host services come from ``app.notes_host()``, composed by the mobile application."""
 
@@ -138,63 +138,3 @@ async def _open_vault(app, provider, root, destination, identifier, private, row
     owner.sidebar.show_detail()
     await owner.load_folder(owner.root, rows=None if rows is None else owner.library.visible_rows(rows))
     return owner
-
-
-async def offer_vault(app, browser, provider, root, rows):
-    """Return True for Notes, False for files/no offer, or None for dismissal."""
-    # Providers may be recreated on refresh; storage identity is stable.
-    location = (str(provider.root), getattr(provider, 'remote', ''), root)
-    pending = getattr(browser, '_notes_choice', None)
-    if pending is not None and pending[0] == location:
-        # Refresh/repeated taps must wait for the existing choice, rather than
-        # treating a pending question as an already completed visit.
-        return await asyncio.shield(pending[1])
-    previous = getattr(browser, '_notes_location', None)
-    browser._notes_location = location
-    if previous == location or vault_root(provider, root, rows) is None:
-        return False
-    if not app.feature_enabled('notes_library') or app.routes.folders.restoring:
-        return False
-    origin = app.navigation_generation
-    client = getattr(app, 'cloud_client', None)
-    generation = getattr(client, 'generation', None)
-    result = asyncio.get_running_loop().create_future()
-    pending = browser._notes_choice = location, result
-    try:
-        opened = await _choose_vault(app, browser, provider, root, rows, location, origin, client, generation)
-    except BaseException:
-        if browser._notes_location == location:
-            browser._notes_location = None
-        result.cancel()
-        raise
-    else:
-        result.set_result(opened)
-        return opened
-    finally:
-        if getattr(browser, '_notes_choice', None) is pending:
-            browser._notes_choice = None
-
-
-async def _choose_vault(app, browser, provider, root, rows, location, origin, client, generation):
-    from services.documents.authoring.document_dialogs import LibraryOpenDialog
-    choice = await prompt_choose(app.main_window, LibraryOpenDialog())
-    if (not app.active_host or not app.feature_enabled('notes_library') or app.navigation_generation != origin
-            or browser._notes_location != location
-            or getattr(browser, '_notes_requested_location', location) != location):
-        if browser._notes_location == location:
-            browser._notes_location = None
-        return False
-    if getattr(provider, 'private', False) and (client is not app.cloud_client
-            or generation != getattr(client, 'generation', None)):
-        browser._notes_location = None
-        return False
-    if choice == 'files':
-        return False
-    if choice != 'notes':
-        browser._notes_location = None
-        return None
-    opened = await open_vault(app, provider, root, destination='files', rows=rows) is not None
-    if opened:
-        # The file browser never entered this folder; a later entry is a new visit.
-        browser._notes_location = None
-    return opened

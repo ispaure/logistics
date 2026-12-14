@@ -239,7 +239,7 @@ left alone and the save fails; a provider that reports no sizes is asked for the
 marker's bytes first. Deleting a playlist that another device changed since it was
 read fails instead. While reading aloud, the checkpoint is saved every
 `CHECKPOINT_SECONDS` (30) and at once on pause, stop or close, so a synced or
-encrypted library is not rewritten on every word. Library detection (`vault_root`, `notes_offer`,
+encrypted library is not rewritten on every word. Library detection (`vault_root`,
 `mobile_layout`) accepts the marker as a file or a folder. A library whose provider
 lacks create, rename, delete or replace keeps **This session** playlists in memory
 until its access ends. Damaged files are skipped and kept. Remove/repair stops an

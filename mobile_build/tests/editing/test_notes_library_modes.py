@@ -13,11 +13,10 @@ from commonUtils.testing.stages import TestStage
 
 TEST_STAGE = TestStage.REGRESSION
 import asyncio
-from types import SimpleNamespace
 from unittest.mock import AsyncMock, patch
 import unittest
 from mobile_build.tests.support import notes as fixtures
-from features.notes_library.mobile.library_sessions import offer_vault, open_vault
+from features.notes_library.mobile.library_sessions import open_vault
 
 
 class NotesLibraryModeTests(unittest.TestCase):
@@ -78,18 +77,15 @@ class NotesLibraryModeTests(unittest.TestCase):
 
         self.run_async(exercise())
 
-    def test_root_vault_choice_and_bare_wiki_link_to_unloaded_subfolder(self):
+    def test_root_library_and_bare_wiki_link_to_unloaded_subfolder(self):
         from commonUtils.runtime.resources.local import LocalFiles
         from mobile.ui.markdown_preview import markdown_preview
         (self.vault / 'Home.md').write_text('# **[[Tech]]**')
         (self.vault / 'Projects/Tech.md').write_text('# Tech')
         async def exercise():
             provider = LocalFiles(self.vault)
-            browser = SimpleNamespace()
-            with patch.object(self.app.main_window, 'dialog', new=AsyncMock(return_value='notes')) as dialog:
-                self.assertTrue(await offer_vault(self.app, browser, provider, '', provider.list('')))
-                self.assertEqual(dialog.await_count, 1)
-            owner = self.app.vault_browser
+            owner = await open_vault(self.app, provider, '', 'files')
+            self.assertIs(owner, self.app.vault_browser)
             self.assertTrue(await owner.open_note('Home.md'))
             self.assertIn('href="Tech"', markdown_preview('# **[[Tech]]**', local_links=True))
             owner.follow_link(owner.web, owner.base + '?target=Tech')
@@ -99,29 +95,6 @@ class NotesLibraryModeTests(unittest.TestCase):
                 await asyncio.sleep(.01)
             self.assertEqual(owner.path, 'Projects/Tech.md', owner.notice.text)
         self.run_async(exercise())
-
-    def test_folder_choice_regular_notes_refresh_and_navigation_away(self):
-        async def exercise():
-            browser = SimpleNamespace()
-            rows = self.provider.list('Vault')
-            with patch.object(self.app.main_window, 'dialog', new=AsyncMock(return_value='files')) as dialog:
-                self.assertFalse(await offer_vault(self.app, browser, self.provider, 'Vault', rows))
-                self.assertEqual(dialog.await_count, 1)
-                self.assertFalse(await offer_vault(self.app, browser, self.provider, 'Vault', rows))
-                self.assertEqual(dialog.await_count, 1)
-                await offer_vault(self.app, browser, self.provider, '', self.provider.list(''))
-                self.assertEqual(dialog.await_count, 1)
-            with patch.object(self.app.main_window, 'dialog', new=AsyncMock(return_value='notes')):
-                self.assertTrue(await offer_vault(self.app, browser, self.provider, 'Vault', rows))
-                self.assertEqual(self.app.vault_browser.root, 'Vault')
-            browser._notes_location = None
-            async def leave(dialog):
-                self.app.show_documents_hub()
-                return 'notes'
-            with patch.object(self.app.main_window, 'dialog', new=AsyncMock(side_effect=leave)):
-                self.assertFalse(await offer_vault(self.app, browser, self.provider, 'Vault', rows))
-        self.run_async(exercise())
-
 
     def test_workspaces_browse_notes_folders_without_prompt_on_every_visit(self):
         import shutil
@@ -166,57 +139,6 @@ class NotesLibraryModeTests(unittest.TestCase):
                 self.assertTrue(await self.app.browser_file_location(('Local files', 'Notes')))
             self.assertEqual(self.app.file_path, 'Notes')
             self.assertIsNot(browser.tree, parent_tree)
-
-        self.run_async(exercise())
-
-
-    def test_repeated_notes_choice_opens_one_library(self):
-        async def exercise():
-            entered, release = asyncio.Event(), asyncio.Event()
-            browser = SimpleNamespace()
-            rows = self.provider.list('Vault')
-            async def choose(dialog):
-                entered.set()
-                await release.wait()
-                return 'notes'
-            with patch.object(self.app.main_window, 'dialog', new=AsyncMock(side_effect=choose)) as dialog, \
-                    patch('features.notes_library.mobile.library_sessions.open_vault', new=AsyncMock(return_value=object())) as opened:
-                first = asyncio.create_task(offer_vault(self.app, browser, self.provider, 'Vault', rows))
-                second = None
-                try:
-                    await asyncio.wait_for(entered.wait(), 5)
-                    second = asyncio.create_task(offer_vault(self.app, browser, self.provider, 'Vault', rows))
-                    await asyncio.sleep(0)
-                    self.assertFalse(second.done())
-                    release.set()
-                    self.assertEqual(await asyncio.gather(first, second), [True, True])
-                    self.assertEqual(dialog.await_count, 1)
-                    opened.assert_awaited_once()
-                finally:
-                    release.set()
-                    await first
-                    if second is not None:
-                        await second
-
-        self.run_async(exercise())
-
-    def test_cancelled_pending_choice_is_not_treated_as_a_completed_visit(self):
-        async def exercise():
-            entered = asyncio.Event()
-            browser = SimpleNamespace()
-            rows = self.provider.list('Vault')
-            async def choose(dialog):
-                entered.set()
-                await asyncio.Event().wait()
-            with patch.object(self.app.main_window, 'dialog', new=AsyncMock(side_effect=choose)):
-                task = asyncio.create_task(offer_vault(self.app, browser, self.provider, 'Vault', rows))
-                await asyncio.wait_for(entered.wait(), 5)
-                task.cancel()
-                with self.assertRaises(asyncio.CancelledError):
-                    await task
-            with patch.object(self.app.main_window, 'dialog', new=AsyncMock(return_value='files')) as dialog:
-                self.assertFalse(await offer_vault(self.app, browser, self.provider, 'Vault', rows))
-                dialog.assert_awaited_once()
 
         self.run_async(exercise())
 
