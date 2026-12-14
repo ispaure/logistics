@@ -28,7 +28,7 @@ def declare() -> Feature:
     return Feature(
         id='smart_home', label='Smart Home',
         settings=[SettingsContribution('Configuration', 'smart_home_config',
-                    config_files=(Path(__file__).with_name('config.ini'),))],
+                    config_files=(Path(__file__).with_name('config') / 'config.ini',))],
         pages=[
             PageContribution(
                 name='Smart Home',

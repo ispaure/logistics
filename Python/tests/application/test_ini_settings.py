@@ -40,8 +40,8 @@ class SettingsIntegrationTests(QtTestCase):
         self.assertIsInstance(editor.fields['S', 'on_bool'], qt.QCheckBox)
 
     def test_feature_readers_support_typed_and_legacy_keys(self):
-        from features.links import configuration as links
-        from features.smart_home import configuration as smart
+        from features.links.config import settings as links
+        from features.smart_home.config import settings as smart
         for suffix in ('', '_str'):
             self.path.write_text(f'[URLs]\ngoogle{suffix}=https://example.com\n[ResolveIP]\nhost{suffix}=127.0.0.1\n[PhilipsHue]\nbridge_address{suffix}=127.0.0.2\n')
             with patch.object(links, 'get_config_file_path', return_value=self.path), patch.object(smart, 'get_config_file_path', return_value=self.path):

@@ -28,7 +28,7 @@ def declare() -> Feature:
     return Feature(
         id='links', label='Personal Links',
         settings=[SettingsContribution('Configuration', 'links_config',
-                    config_files=(Path(__file__).with_name('config.ini'),))],
+                    config_files=(Path(__file__).with_name('config') / 'config.ini',))],
         pages=[
             PageContribution(
                 name='Links',

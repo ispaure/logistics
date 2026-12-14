@@ -19,7 +19,7 @@ def declare() -> Feature:
 
     return Feature(
         id='flight_sim', label='X-Plane Presets',
-        settings=[SettingsContribution('Installation', 'installation', config_files=(Path(__file__).with_name('config.ini'),))],
+        settings=[SettingsContribution('Installation', 'installation', config_files=(Path(__file__).with_name('config') / 'config.ini',))],
         debug_actions=[
             DebugActionContribution(
                 name='X-Plane 12: M3 Max Standalone',

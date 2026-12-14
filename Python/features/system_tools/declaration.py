@@ -22,7 +22,7 @@ def declare() -> Feature:
 
     return Feature(
         id='system_tools', label='System Tools',
-        settings=[SettingsContribution('Configuration', 'system_tools_config', config_files=(Path(__file__).with_name('config.ini'),))],
+        settings=[SettingsContribution('Configuration', 'system_tools_config', config_files=(Path(__file__).with_name('config') / 'config.ini',))],
         debug_actions=[
             DebugActionContribution(
                 name='Windows System Files Repair',

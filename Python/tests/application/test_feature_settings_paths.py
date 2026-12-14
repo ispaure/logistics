@@ -21,14 +21,14 @@ DEFAULTS = (
     ('blender/config-5.2.2.ini', 'features/blender/config-5.2.2.ini'),
     ('blender/config-5.3.0.ini', 'features/blender/config-5.3.0.ini'),
     ('books/config.ini', 'features/books/config.ini'),
-    ('flight_sim/config.ini', 'features/flight_sim/config.ini'),
+    ('flight_sim/config/config.ini', 'features/flight_sim/config.ini'),
     ('git/config.ini', 'features/git/config.ini'),
-    ('links/config.ini', 'features/links/config.ini'),
+    ('links/config/config.ini', 'features/links/config.ini'),
     ('lm/config.ini', 'features/lm/config.ini'),
     ('notebooks/config.ini', 'features/notebooks/config.ini'),
     ('rclone/config.ini', 'features/rclone/config.ini'),
-    ('smart_home/config.ini', 'features/smart_home/config.ini'),
-    ('system_tools/config.ini', 'features/system_tools/config.ini'),
+    ('smart_home/config/config.ini', 'features/smart_home/config.ini'),
+    ('system_tools/config/config.ini', 'features/system_tools/config.ini'),
     ('text_editor/config.ini', 'features/text_editor/config.ini'),
 )
 

@@ -15,6 +15,6 @@ without running CHKDSK or other maintenance commands:
 python3 dev.py test desktop --exact-file Python/tests/application/test_system_tools.py
 ```
 
-The Debug host confirms destructive actions and callbacks recheck the OS. `[Windows] ntfs_drive` defaults to `D:`. Repairs launch elevated PowerShell. **Repair system files** runs DISM ScanHealth, DISM RestoreHealth, SFC and AppX re-registration in order.
+The Debug host confirms destructive actions and callbacks recheck the OS. `[Windows] ntfs_drive` in `config/config.ini` defaults to `D:`; `config/settings.py:ntfs_drive` normalizes it and rejects anything but a drive letter. Repairs launch elevated PowerShell. **Repair system files** runs DISM ScanHealth, DISM RestoreHealth, SFC and AppX re-registration in order.
 
 On macOS, atomically save battery sleep and system `SleepDisabled` to `battery-power.json` before invoking `sudo pmset`. Keep the first backup. Restore requires both original values as nonnegative integers and retains the backup. Without it, use macOS System Settings. Check terminal output for operation results. See [operator workflows](../user/user.md) and [mobile availability](../user_mobile/user_mobile.md).

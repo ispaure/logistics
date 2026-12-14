@@ -15,6 +15,6 @@ brightness and color into one call without controlling real lights:
 python3 dev.py test desktop --exact-file Python/tests/integrations/test_smart_home.py
 ```
 
-`configuration.py` prefers `[PhilipsHue] bridge_address_str` and falls back to `bridge_address` when absent. The API validates before connecting, requires one exact group name with a positive ID, and submits combined properties once. `desktop/page.py` serializes commands off-thread and defers close until idle. In-flight bridge calls finish.
+`config/settings.py` prefers `[PhilipsHue] bridge_address_str` and falls back to `bridge_address` when absent. The API validates before connecting, requires one exact group name with a positive ID, and submits combined properties once. `desktop/page.py` serializes commands off-thread and defers close until idle. In-flight bridge calls finish.
 
 The three Tautulli scripts send separate power, brightness and color calls. Earlier changes can survive a later error. See [pairing and automation](../user/user.md) and [mobile availability](../user_mobile/user_mobile.md).

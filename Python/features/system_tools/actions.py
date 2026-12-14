@@ -14,18 +14,15 @@ __status__ = "Production"
 # ----------------------------------------------------------------------------------------------------------------------
 # IMPORTS
 
-from pathlib import Path
-
 import base64
 import json
-import re
-from commonUtils.configuration.layered import effective_settings
 from commonUtils.persistence import atomic_write_json
 from services.personal_preferences import preferences_path
 
 from commonUtils.runtime.diagnostics import Severity, log
 from commonUtils.runtime.platform import OS, get_os
 from commonUtils.integrations.wrappers import cmdShellWrapper, powerShellWrapper
+from .config.settings import ntfs_drive
 
 
 # ----------------------------------------------------------------------------------------------------------------------
@@ -70,9 +67,7 @@ def run_repair_ntfs_on_d() -> bool:
         log(Severity.WARNING, tool_name, 'This command is only supported on Windows.')
         return False
 
-    drive = effective_settings(Path(__file__).with_name('config.ini')).get('Windows', 'ntfs_drive', fallback='D:').strip().upper()
-    if re.fullmatch(r'[A-Z]:', drive) is None:
-        raise ValueError('NTFS drive must be a drive letter such as D:.')
+    drive = ntfs_drive()
     return _launch_windows_repair(
         f"$Host.UI.RawUI.WindowTitle = 'Logistics - Repair {drive}'; "
         f"Write-Host 'Repairing {drive}'; "

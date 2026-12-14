@@ -19,9 +19,8 @@ from commonUtils.filesystem import files
 def get_xp12_dir() -> Path:
     """Return the expected X-Plane 12 Steam installation directory."""
 
-    from commonUtils.configuration.layered import effective_settings
-    ini = effective_settings(Path(__file__).with_name('config.ini'))
-    configured = ini.get('XPlane', 'installation_path', fallback='')
+    from .config.settings import configured_installation_path
+    configured = configured_installation_path()
     if configured:
         return Path(configured).expanduser()
     return Path(files.get_user_application_support(), 'Steam', 'steamapps', 'common', 'X-Plane 12')

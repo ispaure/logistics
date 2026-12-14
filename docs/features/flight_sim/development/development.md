@@ -19,6 +19,6 @@ python3 dev.py test desktop --exact-file Python/tests/integrations/test_flight_s
 
 ## Preference publication
 
-`detection.py` resolves `[XPlane] installation_path` or the Steam default. The three macOS M3 Max presets need both preference files and the [private window presets](../user/user.md#prepare). `actions.py` holds the fixed graphics values.
+`detection.py` resolves `[XPlane] installation_path` (read by `config/settings.py` from `config/config.ini`) or the Steam default. The three macOS M3 Max presets need both preference files and the [private window presets](../user/user.md#prepare). `actions.py` holds the fixed graphics values.
 
 Close X-Plane before applying. Validate both inputs and unique keys before writing. Preserve BOM, line endings and unrelated settings. Publish graphics then window positions with checked atomic writes and unique `.previous-…` copies. If the second write fails, restore graphics only if its bytes still match the update. Report both failures and the recovery path when rollback fails. See [manual recovery](../user/user.md#apply-and-recover) and [mobile availability](../user_mobile/user_mobile.md).

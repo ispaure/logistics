@@ -10,7 +10,7 @@ __email__ = "marcandre.voyer@gmail.com"
 __status__ = "Production"
 
 import phue
-from features.smart_home import configuration
+from features.smart_home.config import settings
 
 COLOR_PRESETS = {
     'Red': (0, 254), 'Orange': (5281, 254), 'Yellow': (10000, 254),
@@ -20,7 +20,7 @@ COLOR_PRESETS = {
 
 
 def get_bridge_address():
-    address = configuration.get_philips_hue_bridge_address()
+    address = settings.get_philips_hue_bridge_address()
     if not address or not address.strip():
         raise ValueError('Set the Hue bridge address in Smart Home settings.')
     return address.strip()

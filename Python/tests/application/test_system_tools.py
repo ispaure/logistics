@@ -47,7 +47,7 @@ class SystemToolsTests(unittest.TestCase):
             shell.assert_not_called()
 
     def test_ntfs_repair_uses_normalized_configured_drive(self):
-        with patch.object(actions, 'get_os', return_value=OS.WIN), patch.object(actions, 'effective_settings') as ini, patch.object(actions.powerShellWrapper, 'exec_powershell', return_value=[]) as execute:
+        with patch.object(actions, 'get_os', return_value=OS.WIN), patch('features.system_tools.config.settings.effective_settings') as ini, patch.object(actions.powerShellWrapper, 'exec_powershell', return_value=[]) as execute:
             ini.return_value.get.return_value = ' e: '
             self.assertTrue(actions.run_repair_ntfs_on_d())
             payload = self.repair_payload(execute)
@@ -56,7 +56,7 @@ class SystemToolsTests(unittest.TestCase):
             self.assertNotIn('.bat', payload)
 
     def test_invalid_drive_never_launches_repair(self):
-        with patch.object(actions, 'get_os', return_value=OS.WIN), patch.object(actions, 'effective_settings') as ini, patch.object(actions.powerShellWrapper, 'exec_powershell') as execute:
+        with patch.object(actions, 'get_os', return_value=OS.WIN), patch('features.system_tools.config.settings.effective_settings') as ini, patch.object(actions.powerShellWrapper, 'exec_powershell') as execute:
             for value in ('D: & echo unsafe', 'D:; echo unsafe', '$env:SystemDrive', 'D:\\', ''):
                 ini.return_value.get.return_value = value
                 with self.subTest(value=value), self.assertRaises(ValueError):

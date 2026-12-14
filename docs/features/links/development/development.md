@@ -7,7 +7,7 @@ and the action boundary validates a URL before handing it to the browser.
 ## Follow a configured shortcut
 
 **Links → Quick Links → Google** reads its URL through `get_url` in
-`Python/features/links/configuration.py`. When a shortcut includes a
+`Python/features/links/config/settings.py`. When a shortcut includes a
 computer placeholder, the action also reads host substitutions through
 `get_resolve_ip`. Typed INI keys take precedence and older untyped keys
 remain a fallback. Temporary INI fixtures check that compatibility without
