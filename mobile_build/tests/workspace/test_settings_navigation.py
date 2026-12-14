@@ -28,7 +28,7 @@ from mobile.ui.fold_layout import Division
 class SettingsNavigationTests(unittest.TestCase):
     def test_cold_chat_settings_stays_in_settings_and_back_restores_category(self):
         app, nav = self.app, self.nav
-        with patch('features.lm.mobile.ui.ChatClient') as client:
+        with patch('features.lm.mobile.chat_screen.ChatClient') as client:
             nav.choose('LM Chat')
             button = nav.sections['LM Chat'].children[1].children[0]
             button.on_press()
@@ -56,7 +56,7 @@ class SettingsNavigationTests(unittest.TestCase):
                 self.assertEqual(list(app.body.children), expected)
                 app.chat_url.value = 'http://127.0.0.1:1234'
                 app.chat_model.value = 'example-model'
-                with patch('features.lm.mobile.ui.ChatClient') as client:
+                with patch('features.lm.mobile.chat_screen.ChatClient') as client:
                     app.save_chat_configuration()
                     client.assert_not_called()
                 self.assertEqual(app.native_host.state.destination, 'settings')

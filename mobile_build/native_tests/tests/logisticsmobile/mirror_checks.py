@@ -93,7 +93,7 @@ async def exercise_mirrors(app, comic_key):
 
     original = app.editor.value
     elapsed = 0
-    with patch('features.rclone.transfers.mobile.ui.start_transfer_notice',
+    with patch('features.rclone.transfers.mobile.transfers_screen.start_transfer_notice',
                side_effect=lambda: Completion(30, clock=lambda: elapsed)), \
             patch('mobile.system.transfer_notice_delivery_native.banner', wraps=banner) as banners, \
             patch.object(client, 'request', side_effect=gated):

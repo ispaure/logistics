@@ -3,7 +3,7 @@
   "modules": [
     "__init__.py",
     "mobile/__init__.py",
-    "mobile/ui.py",
+    "mobile/editor_view.py",
     "resources.py"
   ]
 }

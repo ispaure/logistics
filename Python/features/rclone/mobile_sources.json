@@ -62,7 +62,7 @@
     "transfers/mobile/review_ui.py",
     "transfers/mobile/plan.py",
     "transfers/mobile/playback.py",
-    "transfers/mobile/ui.py",
+    "transfers/mobile/transfers_screen.py",
     "transfers/review.py",
     "transfers/scope.py",
     "transfers/service.py",

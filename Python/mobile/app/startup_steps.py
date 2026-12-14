@@ -6,7 +6,7 @@ from pathlib import Path
 import toga
 
 from commonUtils.ui.native.navigation import NativeNavigationHost
-from features.text_editor.mobile.ui import TextEditorView
+from features.text_editor.mobile.editor_view import TextEditorView
 
 from ..documents.private_text import DocumentStore
 from ..documents.workspace import Workspace

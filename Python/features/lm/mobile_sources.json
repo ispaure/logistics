@@ -16,7 +16,7 @@
     "mobile/storage.py",
     "mobile/transport.py",
     "mobile/chat_fixture.py",
-    "mobile/ui.py",
+    "mobile/chat_screen.py",
     "screenshots.py",
     "session.py",
     "streaming.py"

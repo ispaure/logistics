@@ -230,7 +230,7 @@ class TransferFeedbackTests(TestCase):
             self.assertTrue(allow())
             done(False)  # Denied, disabled channel, or failed to schedule.
 
-        with patch('features.rclone.transfers.mobile.ui.start_transfer_notice',
+        with patch('features.rclone.transfers.mobile.transfers_screen.start_transfer_notice',
                    side_effect=lambda: Completion(30, clock=lambda: now)), \
                 patch('mobile.system.transfer_notice_delivery_native.banner', side_effect=banner), \
                 patch('mobile.system.transfer_notice_delivery_native.post', side_effect=post) as system:

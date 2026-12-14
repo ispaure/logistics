@@ -71,7 +71,7 @@ class ChatUITests(unittest.TestCase):
         app = self.app
         self.configure('http://127.0.0.1:1234')
         owner = app.chat_controller()
-        with patch('features.lm.mobile.ui.ChatClient') as client:
+        with patch('features.lm.mobile.chat_screen.ChatClient') as client:
             client.return_value.models.return_value = []
             app.loop.run_until_complete(app.refresh_chat_models())
         self.assertIn(app.chat_model, owner.chat_manual_box.children)
@@ -112,7 +112,7 @@ class ChatUITests(unittest.TestCase):
         record = app.chat_current
         before = deepcopy(record)
         app.chat_key.value = 'synthetic invalid key'
-        with patch('features.lm.mobile.ui.ChatClient.stream',
+        with patch('features.lm.mobile.chat_screen.ChatClient.stream',
                    side_effect=lambda payload, fragment: fragment('Accepted') or 'stop') as stream:
             for _ in range(2):
                 app.loop.run_until_complete(app.send_chat())
@@ -149,7 +149,7 @@ class ChatUITests(unittest.TestCase):
             return save(data)
 
         with patch.object(app.chat_store, 'save', side_effect=reject_pending_turn), \
-                patch('features.lm.mobile.ui.ChatClient.stream') as stream:
+                patch('features.lm.mobile.chat_screen.ChatClient.stream') as stream:
             app.loop.run_until_complete(app.send_chat())
             stream.assert_not_called()
 
@@ -178,7 +178,7 @@ class ChatUITests(unittest.TestCase):
                     raise ValueError('Delayed model failure')
                 return ['Late model']
 
-            with patch('features.lm.mobile.ui.ChatClient') as factory:
+            with patch('features.lm.mobile.chat_screen.ChatClient') as factory:
                 factory.return_value.models.side_effect = models
                 task = asyncio.create_task(app.refresh_chat_models())
                 try:
@@ -231,7 +231,7 @@ class ChatUITests(unittest.TestCase):
                 return 'stop'
 
             app.chat_prompt.value = 'Question'
-            with patch('features.lm.mobile.ui.ChatClient') as factory:
+            with patch('features.lm.mobile.chat_screen.ChatClient') as factory:
                 factory.return_value.stream.side_effect = stream
                 factory.return_value.cancel.side_effect = retiring.set
                 task = asyncio.create_task(app.send_chat())
@@ -461,7 +461,7 @@ class ChatUITests(unittest.TestCase):
         records = [dict(id=f'{index:032x}', title=f'Conversation {index}', updated='2026-11-02T00:00:00+00:00')
                    for index in range(1000)]
         controller = app.chat_controller()
-        with patch('features.lm.mobile.ui.toga.Button', side_effect=AssertionError('No per-conversation controls')):
+        with patch('features.lm.mobile.chat_screen.toga.Button', side_effect=AssertionError('No per-conversation controls')):
             controller._publish_chat_inventory(records, [])
         listing = app.chat_conversation_list
         self.assertEqual(len(listing.data), 1001)
@@ -593,7 +593,7 @@ class ChatUITests(unittest.TestCase):
                     raise RuntimeError('Model test gate timed out')
                 return ['Discard this late model']
 
-            with patch('features.lm.mobile.ui.ChatClient') as factory:
+            with patch('features.lm.mobile.chat_screen.ChatClient') as factory:
                 client = factory.return_value
                 client.models.side_effect = models
                 client.cancel.side_effect = cancelled.set
@@ -631,7 +631,7 @@ class ChatUITests(unittest.TestCase):
     def test_connect_discovers_and_saves_model_without_manual_id(self):
         app = self.app
         app.chat_url.value = 'http://192.168.1.10:1234'
-        with patch('features.lm.mobile.ui.ChatClient') as client:
+        with patch('features.lm.mobile.chat_screen.ChatClient') as client:
             client.return_value.models.return_value = ['first-model', 'second-model']
             app.loop.run_until_complete(app.refresh_chat_models())
             self.assertEqual(app.chat_model.value, 'first-model')
@@ -648,7 +648,7 @@ class ChatUITests(unittest.TestCase):
     def test_save_without_model_keeps_setup_open_and_makes_no_request(self):
         app = self.app
         app.show_chat_configuration()
-        with patch('features.lm.mobile.ui.ChatClient') as client, patch.object(app, 'show_chat') as show_chat:
+        with patch('features.lm.mobile.chat_screen.ChatClient') as client, patch.object(app, 'show_chat') as show_chat:
             app.save_chat_configuration()
             client.assert_not_called()
             show_chat.assert_not_called()
@@ -722,7 +722,7 @@ class ChatUITests(unittest.TestCase):
             finally:
                 release.set()
                 await self.app.chat_render_task
-        with patch('features.lm.mobile.ui.transcript_entries', side_effect=parse), \
+        with patch('features.lm.mobile.chat_screen.transcript_entries', side_effect=parse), \
                 patch.object(self.app.chat_transcript, 'evaluate_javascript',
                              new=AsyncMock(side_effect=lambda script: scripts.append(script) or True)):
             self.app.loop.run_until_complete(exercise())

@@ -147,7 +147,7 @@ class MirrorCopyAdmissionTests(unittest.IsolatedAsyncioTestCase):
     async def test_stale_open_releases_unpublished_provider(self):
         from pathlib import Path
         from unittest.mock import patch
-        from features.rclone.transfers.mobile.ui import MirrorUI
+        from features.rclone.transfers.mobile.transfers_screen import MirrorUI
         client = SimpleNamespace(generation=1)
         provider = Mock()
         def open_provider(location):

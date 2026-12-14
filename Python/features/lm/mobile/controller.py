@@ -20,7 +20,7 @@ from features.lm.execution.mobile import MobileGenerationTransport
 from features.lm.generation import GenerationCoordinator, GenerationInputs
 from features.lm.mobile.on_device import MODELS, PROVIDERS
 from features.lm.mobile.transport import ChatCancelled
-from features.lm.mobile.ui import ChatUI
+from features.lm.mobile.chat_screen import ChatUI
 from features.lm.session import ConversationSession
 
 if TYPE_CHECKING:

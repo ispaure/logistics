@@ -181,6 +181,7 @@ Stop binds confirmation to the active epoch.
 | Mapping and plan admission | `planning.py`, `plan.py` |
 | Writer locks, preflight and save/verify order | `jobs.py:MirrorJobs` |
 | Bridge polling and presentation lifecycle | `transport.py`, `execution.py`, `review_ui.py` |
+| Transfers screen (Open transfers, Choose local copy) | `transfers_screen.py:MirrorUI` |
 
 Read schema 3 and atomically save schema 4. Validate the record key, mapping, connection identity and distinct cipher identity; retain the old catalogue on invalid state. Keep dictionary and tuple compatibility for programmatic clients. Validate legacy outcomes before converting to `TransferOutcome`; conflicts stay incomplete.
 

@@ -114,7 +114,7 @@ class ChatSettingsProbe(LogisticsMobile):
                 await capture_window(self, output / f'chat-settings-{orientation}-device.png')
                 self.chat_provider.value = 'OpenAI-compatible server'
                 assert self.chat_model.value == 'example-model'
-            with patch('features.lm.mobile.ui.ChatClient') as client:
+            with patch('features.lm.mobile.chat_screen.ChatClient') as client:
                 self.save_chat_configuration()
                 client.assert_not_called()
             assert self.native_host.state.destination == 'settings'

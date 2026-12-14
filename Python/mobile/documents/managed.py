@@ -21,7 +21,7 @@ from uuid import uuid4
 import toga
 from toga.style import Pack
 
-from features.text_editor.mobile.ui import TextEditorView
+from features.text_editor.mobile.editor_view import TextEditorView
 from .private_text import document_name
 from ..hubs.screens import text_document_kind
 from ..ui.markdown_preview import markdown_preview

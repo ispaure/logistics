@@ -23,7 +23,7 @@ from unittest import TestCase, IsolatedAsyncioTestCase
 from unittest.mock import Mock, patch
 
 from features.rclone.mobile.cloud_ui import CloudUI
-from features.rclone.transfers.mobile.ui import MirrorUI
+from features.rclone.transfers.mobile.transfers_screen import MirrorUI
 from mobile.app.application import LogisticsMobile
 from mobile.documents.workspace import Session
 
@@ -93,7 +93,7 @@ class CredentialMetadataPreparationTests(TestCase):
                 cloud_client=client, cloud_crypt_remotes={'Secret'}, private_root=base,
                 rclone_ui=SimpleNamespace(visible_remotes=lambda names: names))
             roots = {}
-            with patch('features.rclone.transfers.mobile.ui.collection_path', return_value=base):
+            with patch('features.rclone.transfers.mobile.transfers_screen.collection_path', return_value=base):
                 locations = MirrorUI.existing_crypt_locations(app, roots=roots)
             self.assertEqual(locations, {'Secret - Encrypted Copy': 'Secret'})
             self.assertEqual(roots, {'Secret - Encrypted Copy': ('Secret', identity)})

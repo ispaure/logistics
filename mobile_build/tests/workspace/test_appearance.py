@@ -508,7 +508,7 @@ class AppearanceTests(unittest.TestCase):
     def test_chat_releases_modern_hidden_tab_clearance(self):
         from types import SimpleNamespace as NS
         from toga.style import Pack
-        from features.lm.mobile.ui import ChatUI
+        from features.lm.mobile.chat_screen import ChatUI
         def rect(y, height, width=400):
             return NS(origin=NS(y=y), size=NS(height=height, width=width))
         native = NS(bounds=rect(0, 800), convertRect=lambda *a, **kw: rect(0, 800))

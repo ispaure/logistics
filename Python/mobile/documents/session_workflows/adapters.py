@@ -9,7 +9,7 @@ __maintainer__ = "Marc-André Voyer"
 __email__ = "marcandre.voyer@gmail.com"
 __status__ = "Production"
 
-from features.text_editor.mobile.ui import TextEditorView
+from features.text_editor.mobile.editor_view import TextEditorView
 
 
 def close_notes_library(host, key, choice, *, leaving_reader=False):

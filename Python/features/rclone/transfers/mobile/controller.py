@@ -10,7 +10,7 @@ __email__ = "marcandre.voyer@gmail.com"
 __status__ = "Production"
 
 from services.workflow_host import HostAttribute, StateAttribute
-from features.rclone.transfers.mobile.ui import MirrorUI, TransferExecutionPresentation
+from features.rclone.transfers.mobile.transfers_screen import MirrorUI, TransferExecutionPresentation
 from .execution import TransferExecution, TransferState
 
 

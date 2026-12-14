@@ -22,7 +22,7 @@ import unittest
 from unittest.mock import AsyncMock, Mock, call, patch
 
 from mobile.app.application import LogisticsMobile
-from features.lm.mobile.ui import ChatUI
+from features.lm.mobile.chat_screen import ChatUI
 from features.rclone.mobile.cloud_ui import CloudUI
 
 

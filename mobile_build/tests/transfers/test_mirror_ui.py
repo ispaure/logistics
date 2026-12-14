@@ -127,7 +127,7 @@ class ProgressDeliveryTests(unittest.TestCase):
     def test_old_queued_progress_cannot_overwrite_terminal_or_new_transfer(self):
         from types import SimpleNamespace
         from unittest.mock import Mock
-        from features.rclone.transfers.mobile.ui import MirrorUI
+        from features.rclone.transfers.mobile.transfers_screen import MirrorUI
         from features.rclone.transfers.mobile.execution import coalesced_progress
         queued = []
         loop = ProgressLoop(queued)
@@ -181,7 +181,7 @@ class PullStoragePromptTests(unittest.IsolatedAsyncioTestCase):
             begin_transfer_review=Mock(), main_window=SimpleNamespace(dialog=AsyncMock()))
 
     async def test_only_explicit_storage_actions_can_open_review(self):
-        from features.rclone.transfers.mobile.ui import MirrorUI
+        from features.rclone.transfers.mobile.transfers_screen import MirrorUI
         for answer in ('LocalCrypt', 'Local', 'cancel', None, False, True):
             with self.subTest(answer=answer):
                 host = self.host()
@@ -197,7 +197,7 @@ class PullStoragePromptTests(unittest.IsolatedAsyncioTestCase):
                     host.begin_transfer_review.assert_not_called()
 
     async def test_stale_route_folder_or_credentials_cannot_open_review(self):
-        from features.rclone.transfers.mobile.ui import MirrorUI
+        from features.rclone.transfers.mobile.transfers_screen import MirrorUI
         for change in (lambda host: setattr(host, 'navigation_generation', 1),
                        lambda host: setattr(host.cloud_entries, 'value', 'different'),
                        lambda host: setattr(host.cloud_client, 'generation', 2)):
@@ -214,7 +214,7 @@ class MirrorUITests(unittest.TestCase):
     def test_localcrypt_copy_names_do_not_collapse_distinct_namespaces(self):
         from types import SimpleNamespace as NS
         from unittest.mock import Mock
-        from features.rclone.transfers.mobile.ui import MirrorUI
+        from features.rclone.transfers.mobile.transfers_screen import MirrorUI
         with TemporaryDirectory() as directory:
             jobs = [dict(crypt=True, remote='Secret', identity=letter * 64,
                          cipher_identity='c' * 64, target=name)
@@ -589,7 +589,7 @@ class MirrorUITests(unittest.TestCase):
     def test_unchanged_progress_does_not_repeat_native_layout_updates(self):
         from types import SimpleNamespace
         from unittest.mock import Mock
-        from features.rclone.transfers.mobile.ui import MirrorUI
+        from features.rclone.transfers.mobile.transfers_screen import MirrorUI
         bar = SimpleNamespace(max=100, value=0, start=Mock(), stop=Mock())
         app = SimpleNamespace(active_host=True, transfer_epoch=1, transfer_busy=True,
             transfer_message='', transfer_status_label=SimpleNamespace(text=''),
