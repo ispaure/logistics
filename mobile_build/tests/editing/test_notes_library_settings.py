@@ -14,7 +14,7 @@ import json
 import unittest
 
 from mobile_build.tests.support import notes as fixtures
-from mobile.notes_library_host import open_vault
+from features.notes_library.mobile.library_sessions import open_vault
 
 TEST_STAGE = TestStage.REGRESSION
 

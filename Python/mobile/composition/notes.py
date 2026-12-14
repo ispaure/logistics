@@ -51,7 +51,7 @@ def notes_host(app):
     from features.notes_library.notes import MAX_NOTE, MAX_RENDERED_HTML, MAX_IMAGE_HTML
     from services.documents.mobile_notebooks import notes_editor
     from services.documents.mobile_storage import NotesDocumentAccess
-    from .. import notes_library_host
+    from .. import preview as markdown
     from ..action_menu import FeatureCommands, file_command_groups
     from ..appearance import accessible_name, batch_surfaces, list_button
     from ..audio_output import for_app
@@ -74,7 +74,7 @@ def notes_host(app):
     )
 
     def preview(text, **kwargs):
-        return notes_library_host.markdown_preview(
+        return markdown.markdown_preview(
             text,
             int(app.preferences.values['markdown_font_size']),
             local_links=True,
@@ -170,6 +170,8 @@ def notes_host(app):
                 folder=folder, **inputs)
 
     return NotesHost(
+        library_browser=lambda host, provider, root, destination: hosted_vault_browser(
+            app, provider, root, destination, host=host),
         hold_document=reserve_document,
         playlists=partial(_playlists, app),
         playlist_speech=partial(_playlist_speech, app),
@@ -181,7 +183,7 @@ def notes_host(app):
         destination_panel=FolderDestinationPanel,
         view_current=lambda view: contains(app.body, view),
         show_error=partial(_show_error, app),
-        remember_document=lambda owner: notes_library_host.remember_note(app, owner),
+        remember_document=lambda owner: remember_note(app, owner),
         open_resource=partial(_open_resource, app),
         open_external=partial(open_external_source, app),
         relocate_references=lambda provider, source, destination: relocate(
@@ -224,6 +226,77 @@ def notes_host(app):
         highlight_entry=highlight_entry,
         preview=preview,
     )
+
+
+_HOSTED_BROWSER = None
+
+
+def hosted_vault_browser(app, provider, root, destination, *, host=None):
+    """Open the feature's library browser wired to the filename cache and layout reflow."""
+    global _HOSTED_BROWSER
+    if _HOSTED_BROWSER is None:
+        from features.notes_library.mobile.notes_library import VaultBrowser
+
+        class HostedVaultBrowser(VaultBrowser):
+            def __init__(self, app, provider, root, destination, *, host):
+                from ..device_name_cache import device_name_listing, supports_device_name_cache
+                from ..layout_participants import participants
+                listing = None
+                if supports_device_name_cache(provider):
+                    listing = partial(device_name_listing, provider, app.private_root / 'Cache')
+                super().__init__(host, provider, root, destination, filename_listing=listing)
+                self._layout_subscription = participants(app).register('notes-library', self,
+                    lambda owner, frame: owner.reflow(frame.content_width(owner.destination, margin=0)), order=50)
+
+            def dispose(self):
+                subscription = getattr(self, '_layout_subscription', None)
+                if subscription is not None:
+                    subscription.dispose()
+                return super().dispose()
+
+        _HOSTED_BROWSER = HostedVaultBrowser
+    return _HOSTED_BROWSER(app, provider, root, destination, host=host or notes_host(app))
+
+
+def remember_note(app, owner):
+    """Use existing history/privacy owners, retaining Session-Only visits in RAM."""
+    if not owner.valid() or owner.path is None:
+        return
+    from pathlib import Path
+    from time import time_ns
+    from services.documents.provider_documents import ProviderDocuments
+    from ..document_sources import file_source
+    from ..workspace import Session
+    from ..recent_documents import MAX_RECENT
+    history = app.recent_documents
+    try:
+        # Providers without a stable reopening identity cannot enter history.
+        if getattr(owner.provider, 'private', False) and not hasattr(owner.provider, 'remote'):
+            return
+        copies = ProviderDocuments(owner.provider)
+        source = file_source(app, copies, owner.path, session_only=True)
+        if source is None:
+            return
+        title = Path(owner.path).name
+        suffix = Path(title).suffix.lower()
+        kind = {'.md': 'markdown', '.markdown': 'markdown', '.pdf': 'pdf', '.epub': 'epub',
+                '.cbz': 'comic', '.cbr': 'comic', '.rmdoc': 'notebook'}.get(suffix, 'text')
+        session = Session('', 'file-reference', history.reference_id(source), kind, title=title)
+        session.source, session.opened_at = source, time_ns()
+        session.history_opener = dict(kind='notes', root=str(owner.provider.root / owner.root)
+                                     if source['type'] == 'local' else owner.root)
+        history.validate_reference(dict(provider='file-reference', resource=session.resource,
+                                        kind=session.kind, title=title, source=source,
+                                        opener=session.history_opener))
+        owner.recent_notes = [session, *(old for old in owner.recent_notes
+                                        if old.identity != session.identity)][:MAX_RECENT]
+        app.credential_document_lists.remember(session, source, opened=False)
+        history.remember_file(session, file_source(app, copies, owner.path), opener=session.history_opener)
+        for destination in ('home', 'documents'):
+            app.refresh_hub(destination)
+    except (OSError, ValueError, PermissionError):
+        # An unreadable saved history must not prevent opening the document.
+        app.credential_document_lists.notice()
 
 
 def _sync_document_bar(app, view):

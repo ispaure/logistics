@@ -17,7 +17,7 @@ from unittest.mock import AsyncMock, Mock, patch
 
 from commonUtils.testing.stages import TestStage
 from mobile.composition import notes
-from mobile.notes_library_host import open_vault
+from features.notes_library.mobile.library_sessions import open_vault
 from mobile.recycled_file_list import RecycledFileList
 from features.notes_library.mobile.tree_rows import NativeTreeRows
 from mobile_build.tests.support import notes as fixtures

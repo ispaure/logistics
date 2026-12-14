@@ -23,7 +23,9 @@ from commonUtils.runtime.resources.local import LocalFiles
 from commonUtils.runtime.resources.selection import ResourceSelection
 from mobile_build.tests.support import notes as fixtures
 from mobile.browser_ui import FileBrowser
-from mobile.notes_library_host import VaultBrowser, vault_root, open_vault
+from features.notes_library.notes import vault_root
+from features.notes_library.mobile.library_sessions import open_vault
+from mobile.composition.notes import hosted_vault_browser
 
 
 class ObsidianTests(unittest.TestCase):
@@ -511,7 +513,7 @@ class ObsidianTests(unittest.TestCase):
                     raise ValueError('Source access revoked')
             return check
         provider.capture_access = capture
-        owner = VaultBrowser(self.app, provider, 'Vault', 'files')
+        owner = hosted_vault_browser(self.app, provider, 'Vault', 'files')
         self.app.vault_browser = owner
         entered, released = Event(), Event()
         original = provider.open

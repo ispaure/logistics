@@ -150,6 +150,29 @@ def vault_root(provider, directory, rows):
     return None
 
 
+def find_libraries(provider, *, cancelled=lambda: False):
+    """Inspect root and two folder levels; never traverse a library's contents."""
+    from collections import deque
+    from commonUtils.runtime.operations import check_cancelled
+    pending, found, seen = deque([('', 0)]), [], set()
+    with operation(provider, cancelled):
+        while pending:
+            check_cancelled(cancelled)
+            folder, depth = pending.popleft()
+            if folder in seen:
+                continue
+            seen.add(folder)
+            rows = provider.list(folder, cancelled=cancelled)
+            if vault_root(provider, folder, rows) is not None:
+                found.append(folder)
+                # A library owns its subtree; nested notebooks aren't libraries.
+                continue
+            if depth < 2:
+                pending.extend((row['path'], depth + 1) for row in rows
+                               if row['directory'] and not row['name'].startswith('.'))
+    return found
+
+
 def new_document_data(extension):
     """Initial bytes of a new library document of the given type."""
     if extension == 'canvas':

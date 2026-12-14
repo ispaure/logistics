@@ -1,4 +1,6 @@
-"""Mobile host routing for feature-owned Notes Libraries: discovery, opening and the host-wired browser."""
+"""Open Notes Libraries as mobile app sessions: search routing, library opening and the folder offer.
+
+Host services come from ``app.notes_host()``, composed by the mobile application."""
 
 # AUTHORSHIP INFORMATION
 
@@ -12,12 +14,9 @@ __status__ = "Production"
 from services.mobile_prompts import choose as prompt_choose
 
 import asyncio
-from functools import partial
 from pathlib import PurePosixPath
 from uuid import uuid4
-from .preview import markdown_preview
 from features.notes_library.notes import vault_root, local_library
-from features.notes_library.mobile.notes_library import VaultBrowser as _VaultBrowser
 
 
 def find_note_library(provider, path):
@@ -78,10 +77,9 @@ async def open_search_note(app, provider, path, *, regular):
 
 
 async def open_vault_note(app, provider, root, path, destination=None):
-    from .window_owners import hold_document
     from services.mobile_prompts import message
     try:
-        release = hold_document(app, provider, path, private=provider.private)
+        release = app.notes_host().hold_document(provider, path)
     except (OSError, ValueError) as error:
         await message(app.main_window, 'Could not open document', str(error))
         return False
@@ -90,26 +88,6 @@ async def open_vault_note(app, provider, root, path, destination=None):
         return owner is not None and await owner.open_note(path)
     finally:
         release()
-
-
-class VaultBrowser(_VaultBrowser):
-    def __init__(self, app, provider, root, destination):
-        from .composition.notes import notes_host
-        from .device_name_cache import device_name_listing, supports_device_name_cache
-        listing = None
-        if supports_device_name_cache(provider):
-            listing = partial(device_name_listing, provider, app.private_root / 'Cache')
-        super().__init__(notes_host(app), provider, root, destination,
-                         filename_listing=listing)
-        from .layout_participants import participants
-        self._layout_subscription = participants(app).register('notes-library', self,
-            lambda owner, frame: owner.reflow(frame.content_width(owner.destination, margin=0)), order=50)
-
-    def dispose(self):
-        subscription = getattr(self, '_layout_subscription', None)
-        if subscription is not None:
-            subscription.dispose()
-        return super().dispose()
 
 
 async def open_vault(app, provider, root, destination=None, *, title='', rows=None):
@@ -144,7 +122,8 @@ async def _open_vault(app, provider, root, destination, identifier, private, row
     if previous is not None:
         previous.dispose()
     try:
-        owner = VaultBrowser(app, provider, root, destination)
+        host = app.notes_host()
+        owner = host.library_browser(host, provider, root, destination)
     except BaseException:
         if owned is not None:
             owned.close()
@@ -159,47 +138,6 @@ async def _open_vault(app, provider, root, destination, identifier, private, row
     owner.sidebar.show_detail()
     await owner.load_folder(owner.root, rows=None if rows is None else owner.library.visible_rows(rows))
     return owner
-
-
-def remember_note(app, owner):
-    """Use existing history/privacy owners, retaining Session-Only visits in RAM."""
-    if not owner.valid() or owner.path is None:
-        return
-    from pathlib import Path
-    from time import time_ns
-    from services.documents.provider_documents import ProviderDocuments
-    from .document_sources import file_source
-    from .workspace import Session
-    from .recent_documents import MAX_RECENT
-    history = app.recent_documents
-    try:
-        # Providers without a stable reopening identity cannot enter history.
-        if getattr(owner.provider, 'private', False) and not hasattr(owner.provider, 'remote'):
-            return
-        copies = ProviderDocuments(owner.provider)
-        source = file_source(app, copies, owner.path, session_only=True)
-        if source is None:
-            return
-        title = Path(owner.path).name
-        suffix = Path(title).suffix.lower()
-        kind = {'.md': 'markdown', '.markdown': 'markdown', '.pdf': 'pdf', '.epub': 'epub',
-                '.cbz': 'comic', '.cbr': 'comic', '.rmdoc': 'notebook'}.get(suffix, 'text')
-        session = Session('', 'file-reference', history.reference_id(source), kind, title=title)
-        session.source, session.opened_at = source, time_ns()
-        session.history_opener = dict(kind='notes', root=str(owner.provider.root / owner.root)
-                                     if source['type'] == 'local' else owner.root)
-        history.validate_reference(dict(provider='file-reference', resource=session.resource,
-                                        kind=session.kind, title=title, source=source,
-                                        opener=session.history_opener))
-        owner.recent_notes = [session, *(old for old in owner.recent_notes
-                                        if old.identity != session.identity)][:MAX_RECENT]
-        app.credential_document_lists.remember(session, source, opened=False)
-        history.remember_file(session, file_source(app, copies, owner.path), opener=session.history_opener)
-        for destination in ('home', 'documents'):
-            app.refresh_hub(destination)
-    except (OSError, ValueError, PermissionError):
-        # An unreadable saved history must not prevent opening the document.
-        app.credential_document_lists.notice()
 
 
 async def offer_vault(app, browser, provider, root, rows):

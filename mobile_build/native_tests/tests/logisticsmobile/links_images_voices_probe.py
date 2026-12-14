@@ -27,7 +27,7 @@ from commonUtils.testing.stages import TestStage
 from commonUtils.ui.native.speech import NativeSpeech
 from features.notes_library.notes_links import connections
 from mobile.app import LogisticsMobile
-from mobile.notes_library_host import open_vault
+from features.notes_library.mobile.library_sessions import open_vault
 from . import start_native_check
 from .fixtures import capture_window
 from .rotation_checks import rotate

@@ -10,14 +10,13 @@ __email__ = "marcandre.voyer@gmail.com"
 __status__ = "Production"
 
 import asyncio
-from collections import deque
 from dataclasses import dataclass
 from pathlib import PurePosixPath
 from typing import Callable
 
 import toga
 from toga.style import Pack
-from features.notes_library.notes import vault_root, operation
+from features.notes_library.notes import find_libraries
 from commonUtils.runtime.operations import check_cancelled, OperationCancelled
 from commonUtils.ui.native.forms import FittedLabel, fit_text
 from commonUtils.ui.native.adaptive import allocated_width
@@ -40,27 +39,6 @@ def _cancel_scan_task(app):
     task = getattr(app, '_notes_discovery_task', None)
     if task is not None and not task.done():
         task.cancel()
-
-
-def find_libraries(provider, *, cancelled=lambda: False):
-    """Inspect root and two folder levels; never traverse a library's contents."""
-    pending, found, seen = deque([('', 0)]), [], set()
-    with operation(provider, cancelled):
-        while pending:
-            check_cancelled(cancelled)
-            folder, depth = pending.popleft()
-            if folder in seen:
-                continue
-            seen.add(folder)
-            rows = provider.list(folder, cancelled=cancelled)
-            if vault_root(provider, folder, rows) is not None:
-                found.append(folder)
-                # A library owns its subtree; nested notebooks aren't libraries.
-                continue
-            if depth < 2:
-                pending.extend((row['path'], depth + 1) for row in rows
-                               if row['directory'] and not row['name'].startswith('.'))
-    return found
 
 
 @dataclass(frozen=True)
@@ -156,7 +134,7 @@ async def _open_library(request, library, status):
         provider = await _acquire_provider(library.open_provider)
         if not request.is_current():
             return
-        from .notes_library_host import open_vault
+        from features.notes_library.mobile.library_sessions import open_vault
         await open_vault(request.app, provider, library.root, 'documents')
     except (OSError, ValueError) as error:
         status.text = str(error)[:160]

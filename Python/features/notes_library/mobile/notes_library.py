@@ -102,6 +102,8 @@ class NotesHost:
     graph_cache: Callable = lambda: (False, None)
     # Redraws the system bar buttons of a shown view after they change.
     sync_document_bar: Callable = lambda view: None
+    # (host, provider, root, destination) -> the app-wired VaultBrowser for this host
+    library_browser: Callable = None
 
 
 from .library_file_forms import LibraryFileForms

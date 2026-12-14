@@ -66,7 +66,7 @@ class ListBridge:
 class CredentialDocumentListTests(unittest.TestCase):
     def test_note_visits_retain_encrypted_context_without_restoring_an_open_tab(self):
         from commonUtils.runtime.resources.local import LocalFiles
-        from mobile.notes_library_host import remember_note
+        from mobile.composition.notes import remember_note
         class CryptFiles(LocalFiles):
             private = True
             remote = 'Drive'
@@ -104,7 +104,7 @@ class CredentialDocumentListTests(unittest.TestCase):
 
     def test_passwordless_session_note_recent_is_memory_only(self):
         from commonUtils.runtime.resources.local import LocalFiles
-        from mobile.notes_library_host import remember_note
+        from mobile.composition.notes import remember_note
         class CryptFiles(LocalFiles):
             private = True
             remote = 'Drive'

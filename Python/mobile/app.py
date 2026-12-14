@@ -148,6 +148,11 @@ class LogisticsMobile(ManagedDocumentWorkflows, ReaderLifecycle, ReaderWorkspace
             self._presentation = mobile_presentation(self)
         return self._presentation
 
+    def notes_host(self):
+        """Compose fresh host services for one Notes Library owner."""
+        from .composition.notes import notes_host
+        return notes_host(self)
+
     @property
     def rclone_ui(self):
         if not hasattr(self, '_rclone_ui'):

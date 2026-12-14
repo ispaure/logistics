@@ -237,7 +237,7 @@ async def reveal_search_hit(app, hit):
 
 async def open_search_file(app, hit):
     from .document_sources import local_document_path, reopen_file
-    from .notes_library_host import open_search_note
+    from features.notes_library.mobile.library_sessions import open_search_note
     source = hit['source']
 
     async def regular():

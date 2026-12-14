@@ -150,7 +150,7 @@ async def _scroll_to_end(app):
 
 async def _open_notes(app, state):
     from commonUtils.runtime.resources.local import LocalFiles
-    from mobile.notes_library_host import open_vault
+    from features.notes_library.mobile.library_sessions import open_vault
     root = Path(app.paths.cache) / 'document-edge-probe' / 'Library'
     if not (root / 'Long.md').exists():
         (root / '.obsidian').mkdir(parents=True, exist_ok=True)

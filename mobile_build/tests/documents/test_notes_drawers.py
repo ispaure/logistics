@@ -24,7 +24,7 @@ from commonUtils.testing.stages import TestStage
 from commonUtils.runtime.operations import OperationCancelled
 from features.notes_library.notes import NotesLibrary, vault_root
 from features.notes_library.notes_links import connections
-from mobile.notes_library_host import open_vault
+from features.notes_library.mobile.library_sessions import open_vault
 from mobile_build.tests.support import notes as fixtures
 
 TEST_STAGE = TestStage.REGRESSION

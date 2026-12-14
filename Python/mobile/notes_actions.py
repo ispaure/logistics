@@ -133,7 +133,7 @@ async def offer_notes(app, entry, box, button, status):
                     return
                 if vault_root(provider, root, rows) is None:
                     raise ValueError('This folder no longer has a Notes Library marker.')
-                from .notes_library_host import open_vault
+                from features.notes_library.mobile.library_sessions import open_vault
                 await open_vault(app, provider, root, title=entry['name'], rows=rows)
             except (OSError, ValueError) as error:
                 status.text = str(error)[:180]

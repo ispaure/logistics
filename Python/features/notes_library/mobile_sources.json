@@ -72,6 +72,7 @@
     "mobile/library_document.py",
     "mobile/library_drag.py",
     "mobile/library_drops.py",
+    "mobile/library_sessions.py",
     "mobile/library_settings_form.py",
     "mobile/library_editing.py",
     "mobile/library_file_forms.py",

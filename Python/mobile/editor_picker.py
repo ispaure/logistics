@@ -1372,7 +1372,7 @@ class EditorPicker(DestinationForm):
 
     async def create_notes_library(self):
         from features.notes_library.notes import create_library
-        from .notes_library_host import open_vault
+        from features.notes_library.mobile.library_sessions import open_vault
 
         app = self.app
         if self.cloud_busy or not self.picker_primary.enabled or not app.feature_enabled('notes_library'):

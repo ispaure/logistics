@@ -22,7 +22,7 @@ import toga
 from commonUtils.runtime.resources.local import LocalFiles
 from commonUtils.testing.stages import TestStage
 from mobile.app import LogisticsMobile
-from mobile.notes_library_host import open_vault
+from features.notes_library.mobile.library_sessions import open_vault
 from . import enable_native_fault_log
 from .fixtures import capture_window
 from .rotation_checks import rotate

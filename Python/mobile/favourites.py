@@ -261,7 +261,7 @@ async def reopen(app, row, *, error_title='Open favourite'):
         else:
             raise ValueError('Notes Library requires Local or LocalCrypt storage.')
         try:
-            from .notes_library_host import open_vault_note
+            from features.notes_library.mobile.library_sessions import open_vault_note
             root = '' if source['type'] == 'local' else opener['root']
             return await open_vault_note(app, provider, root, path)
         finally:
