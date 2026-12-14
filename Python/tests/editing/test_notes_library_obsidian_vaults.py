@@ -20,8 +20,8 @@ import unittest
 from unittest.mock import patch
 
 from commonUtils.persistence.publication import rename_exclusive
-from features.obsidian import actions
-from features.obsidian.registry import _write_registry
+from features.notes_library.obsidian_compat.vaults import launch
+from features.notes_library.obsidian_compat.vaults.registry import _write_registry
 
 
 class RegistryWrites(unittest.TestCase):
@@ -54,12 +54,12 @@ class VaultRegistration(unittest.TestCase):
         self.registry_path = root / 'config' / 'obsidian.json'
         vault_path = root / 'vault'
         (vault_path / '.obsidian').mkdir(parents=True)
-        self.vault = actions.Directory(vault_path)
-        self.enterContext(patch.object(actions, 'get_registry_path', return_value=self.registry_path))
-        self.enterContext(patch.object(actions, 'is_obsidian_installed', return_value=True))
-        self.running = self.enterContext(patch.object(actions, 'is_obsidian_running', return_value=False))
-        self.launch = self.enterContext(patch.object(actions, 'open_uri'))
-        self.show_error = self.enterContext(patch.object(actions, '_show_error'))
+        self.vault = launch.Directory(vault_path)
+        self.enterContext(patch.object(launch, 'get_registry_path', return_value=self.registry_path))
+        self.enterContext(patch.object(launch, 'is_obsidian_installed', return_value=True))
+        self.running = self.enterContext(patch.object(launch, 'is_obsidian_running', return_value=False))
+        self.launch = self.enterContext(patch.object(launch, 'open_uri'))
+        self.show_error = self.enterContext(patch.object(launch, '_show_error'))
 
     def test_external_write_during_registration_staging_survives(self):
         external = b'{"vaults":{"other":{"path":"/another/vault"}},"unknown":true}\n'
@@ -78,7 +78,7 @@ class VaultRegistration(unittest.TestCase):
                 self.launch.reset_mock()
                 self.show_error.reset_mock()
                 with patch('commonUtils.persistence.atomic.os.fsync', side_effect=external_write):
-                    opened = actions.open_vault(self.vault)
+                    opened = launch.open_vault(self.vault)
                 self.assertEqual(self.registry_path.read_bytes(), external)
                 self.assertFalse(opened)
                 self.launch.assert_not_called()
@@ -93,7 +93,7 @@ class VaultRegistration(unittest.TestCase):
             rename_exclusive(source, destination)
 
         with patch('commonUtils.persistence.publication.rename_exclusive', side_effect=create_before_publish):
-            self.assertFalse(actions.open_vault(self.vault))
+            self.assertFalse(launch.open_vault(self.vault))
 
         self.assertEqual(self.registry_path.read_bytes(), external)
         self.assertEqual(list(self.registry_path.parent.iterdir()), [self.registry_path])
@@ -102,8 +102,8 @@ class VaultRegistration(unittest.TestCase):
 
     def test_running_app_can_open_canonical_match_but_cannot_register_new_vault(self):
         self.running.return_value = True
-        with patch.object(actions.ui, 'display_msg_box_ok') as dialog:
-            self.assertFalse(actions.open_vault(self.vault))
+        with patch.object(launch.ui, 'display_msg_box_ok') as dialog:
+            self.assertFalse(launch.open_vault(self.vault))
         self.assertFalse(self.registry_path.exists())
         self.launch.assert_not_called()
         self.assertEqual(dialog.call_args.args[0], 'Obsidian - Close Application')
@@ -116,7 +116,7 @@ class VaultRegistration(unittest.TestCase):
         self.registry_path.write_bytes(existing)
 
         self.running.reset_mock()
-        self.assertTrue(actions.open_vault(self.vault))
+        self.assertTrue(launch.open_vault(self.vault))
         self.running.assert_not_called()
         self.launch.assert_called_once_with('obsidian://open?vault=existing%20id')
         self.assertEqual(self.registry_path.read_bytes(), existing)
@@ -128,7 +128,7 @@ class VaultRegistration(unittest.TestCase):
         self.registry_path.write_text(json.dumps(existing), encoding='utf-8')
         self.registry_path.chmod(0o640)
         self.launch.side_effect = OSError('launch failed')
-        self.assertFalse(actions.open_vault(self.vault))
+        self.assertFalse(launch.open_vault(self.vault))
         saved = self.registry_path.read_bytes()
         registry = json.loads(saved)
         self.assertEqual(registry['unknown'], existing['unknown'])
@@ -139,13 +139,13 @@ class VaultRegistration(unittest.TestCase):
             self.assertEqual(self.registry_path.stat().st_mode & 0o777, 0o640)
         self.launch.side_effect = None
         self.running.reset_mock()
-        self.assertTrue(actions.open_vault(self.vault))
+        self.assertTrue(launch.open_vault(self.vault))
         self.running.assert_not_called()
         self.launch.assert_called_with(f'obsidian://open?vault={new_id}')
         self.assertEqual(self.registry_path.read_bytes(), saved)
 
     def test_first_registration_creates_missing_registry(self):
-        self.assertTrue(actions.open_vault(self.vault))
+        self.assertTrue(launch.open_vault(self.vault))
         registry = json.loads(self.registry_path.read_bytes())
         vault_id, = registry['vaults']
         self.assertEqual(registry['vaults'][vault_id]['path'], str(self.vault.path.resolve()))

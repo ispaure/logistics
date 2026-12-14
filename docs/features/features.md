@@ -43,7 +43,6 @@ browsing, search and open document tabs. These features add specific operations:
 | [Git](git/git.md) | Repository history, changes, branches and remotes | — |
 | [IDE](ide/ide.md) | Project browsing, code navigation and editing | — |
 | [Calibre](calibre/calibre.md) | Opening book libraries and exporting books | [Browse a local library](calibre/user_mobile/user_mobile.md) |
-| [Obsidian](obsidian/obsidian.md) | Finding and opening vaults | [Use vaults in Notes Library](obsidian/user_mobile/user_mobile.md) |
 | [Media](media/media.md) | Renaming audio chapters from a CSV | — |
 | [Plex](plex/plex.md) | Backing up and restoring server data | — |
 | [YouTube Downloader](youtube_downloader/youtube_downloader.md) | Downloading configured channels and playlists | — |

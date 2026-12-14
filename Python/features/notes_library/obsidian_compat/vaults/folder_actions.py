@@ -1,4 +1,4 @@
-"""What the Obsidian feature declares to the app, with the callbacks it binds."""
+"""Folder actions that open the Obsidian vaults found in a workspace folder in Obsidian."""
 
 # AUTHORSHIP INFORMATION
 
@@ -9,10 +9,14 @@ __maintainer__ = "Marc-André Voyer"
 __email__ = "marcandre.voyer@gmail.com"
 __status__ = "Production"
 
-from features.obsidian import detection
-from feature_registry.contributions import Feature, FolderFeatureContribution, UIAction, WorkflowContribution
+from feature_registry.contributions import FolderFeatureContribution, UIAction, WorkflowContribution
 from services.folders.managed_folders import FolderEntry
 from commonUtils.filesystem.directories import Directory
+
+from . import detection
+
+# Saved with folder actions; keep the identifier unchanged.
+OPEN_VAULT_WORKFLOW = 'obsidian_open_vault'
 
 
 def _is_available(entry: FolderEntry) -> bool:
@@ -33,7 +37,7 @@ def _get_actions(entry: FolderEntry) -> list[UIAction]:
         UIAction(
             name=f'Open "{vault.name}" Vault',
             description=f'Open Obsidian vault "{vault.name}".',
-            workflow_id='obsidian_open_vault',
+            workflow_id=OPEN_VAULT_WORKFLOW,
             workflow_data=vault
         )
         for vault in vaults
@@ -47,27 +51,17 @@ def _open_vault_workflow(data=None, parent=None):
         return False
 
     # Import locally to keep UI contribution discovery lightweight.
-    from features.obsidian import actions
-    return actions.open_vault(data)
+    from . import launch
+    return launch.open_vault(data)
 
 
-def declare() -> Feature:
-    """Declare what Obsidian contributes to the app."""
+def folder_feature() -> FolderFeatureContribution:
+    """The Obsidian row a workspace folder shows when it holds vaults."""
 
-    return Feature(
-        id='obsidian', label='Obsidian',
-        folder_features=[
-            FolderFeatureContribution(
-                name='Obsidian',
-                is_available=_is_available,
-                get_actions=_get_actions,
-                order=20
-            )
-        ],
-        workflows=[
-            WorkflowContribution(
-                workflow_id='obsidian_open_vault',
-                handler=_open_vault_workflow
-            )
-        ]
-    )
+    return FolderFeatureContribution(name='Obsidian', is_available=_is_available, get_actions=_get_actions, order=20)
+
+
+def workflow() -> WorkflowContribution:
+    """The workflow the vault actions run."""
+
+    return WorkflowContribution(workflow_id=OPEN_VAULT_WORKFLOW, handler=_open_vault_workflow)

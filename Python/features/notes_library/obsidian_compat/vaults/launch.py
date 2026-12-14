@@ -1,6 +1,4 @@
-"""
-Actions for the Logistics Obsidian feature.
-"""
+"""Opening a vault in the Obsidian app: finding the app, registering the vault and launching it."""
 
 # AUTHORSHIP INFORMATION
 
@@ -26,7 +24,7 @@ from commonUtils.integrations.applications import is_process_running, open_uri
 from commonUtils.runtime.diagnostics import Severity, log
 from commonUtils.runtime.platform import OS, get_os
 
-from features.obsidian.registry import RegistrySnapshot
+from features.notes_library.obsidian_compat.vaults.registry import RegistrySnapshot
 
 
 # ----------------------------------------------------------------------------------------------------------------------

@@ -1,6 +1,4 @@
-"""
-Detection helpers for the Logistics Obsidian feature.
-"""
+"""Finding Obsidian vaults (folders holding ``.obsidian``) inside a workspace folder."""
 
 # AUTHORSHIP INFORMATION
 

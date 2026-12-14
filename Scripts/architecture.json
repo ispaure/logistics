@@ -813,6 +813,18 @@
       "scope": "FilePens.save",
       "operation": "raw-call:commonUtils.persistence.atomic_write_json",
       "reason": "Saves the board pens. App preference file outside any library; never document content or private storage."
+    },
+    {
+      "module": "features.notes_library.obsidian_compat.vaults.registry",
+      "scope": "_read_registry_bytes",
+      "operation": "raw-method:read_bytes",
+      "reason": "Reads the Obsidian app's own vault registry (obsidian.json in its config folder) to register a local vault; never document content or private storage."
+    },
+    {
+      "module": "features.notes_library.obsidian_compat.vaults.registry",
+      "scope": "_write_registry",
+      "operation": "raw-call:commonUtils.persistence.atomic_write_bytes",
+      "reason": "Publishes a vault registration into the Obsidian app's own registry file; never document content or private storage."
     }
   ]
 }

@@ -64,7 +64,7 @@ QT_GROUPS = {
         'test_notes_library_navigation.py',
         'test_notes_link_cache_policy.py',
         'test_notes_playlists.py',
-        'test_obsidian_registry.py',
+        'test_notes_library_obsidian_vaults.py',
         'test_text_editor.py',
         'test_text_editor_extensions.py',
         'test_text_editor_recovery.py',

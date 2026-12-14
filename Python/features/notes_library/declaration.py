@@ -37,9 +37,11 @@ def _document_launchers():
 def declare():
     from feature_registry.contributions import Feature, PageContribution, FolderFeatureContribution
     from .desktop.folder_actions import available, actions
+    from .obsidian_compat.vaults import folder_actions as vault_actions
     return Feature(id='notes_library', label='Notes Library', optional_requires=('notebooks', 'rclone', 'images', 'pdf'),
         pages=[PageContribution('Notes Library', 'notes_library.workspace', create_page,
             order=17, navigation_icon='notes_library', launch_description=FEATURE_DESCRIPTION)],
         document_launchers=_document_launchers(),
         folder_features=[FolderFeatureContribution('Notes Library', available, actions,
-            order=5, supports_private_folders=True)])
+            order=5, supports_private_folders=True), vault_actions.folder_feature()],
+        workflows=[vault_actions.workflow()])

@@ -165,7 +165,7 @@ library](../features/notes_library/user/user.md#markdown-files-outside-a-library
 Save when you are ready to write the file. If the file changed
 outside Logistics, use **Save As** to keep both versions. See [Text
 Editor](../features/text_editor/user/user.md) for plain-text editing or
-[Obsidian](../features/obsidian/user/user.md) for opening an external vault.
+[Obsidian compatibility](../features/notes_library/obsidian_compat.md) for opening a vault in Obsidian.
 
 ## Find a configured integration
 

@@ -245,17 +245,6 @@
         ]
       }
     },
-    "obsidian": {
-      "sources": [
-        "Python/features/obsidian"
-      ],
-      "guide": "docs/features/obsidian/development/development.md",
-      "tests": {
-        "desktop": [
-          "test_obsidian*.py"
-        ]
-      }
-    },
     "pdf": {
       "sources": [
         "Python/features/pdf"

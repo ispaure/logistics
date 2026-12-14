@@ -31,8 +31,6 @@ ICONS = {
         ((7, 8), (7, 20), (15, 20)), ((7, 12), (15, 12)),
         ((15, 9), (21, 9), (21, 15), (15, 15), (15, 9)),
         ((15, 17), (21, 17), (21, 23), (15, 23), (15, 17)))),
-    'obsidian': ('diamond', '◈', (((13, 2), (20, 7), (18, 18), (10, 23), (4, 17), (5, 8), (13, 2)),
-                               ((13, 2), (10, 10), (4, 17)), ((20, 7), (10, 10), (18, 18)), ((10, 10), (10, 23)))),
     'storage_remote': ('cloud', '☁', (((6, 18), (3, 17), (2, 14), (3, 11), (6, 10), (7, 6), (11, 4), (15, 5), (17, 9), (20, 10), (22, 13), (21, 17), (18, 18), (6, 18)),)),
     'storage_local': ('internaldrive', '▣', (((5, 5), (19, 5), (22, 15), (22, 20), (2, 20), (2, 15), (5, 5)), ((2, 15), (22, 15)), ((16, 18), (19, 18)))),
     'storage_crypt': ('lock', '⚿', (((5, 10), (19, 10), (19, 21), (5, 21), (5, 10)), ((8, 10), (8, 6), (9, 3), (15, 3), (16, 6), (16, 10)), ((12, 14), (12, 17)))),
@@ -145,7 +143,7 @@ def _spec(name, artwork):
         stroke_width=FOLDER_STROKE_WIDTH if name in FOLDER_PATHS else 1.7 if skip else 1.8,
         filled=name in {'stop', 'play'}, text='15' if skip else None,
         # SF Symbols has no converging chevron pair; draw both folder toggles.
-        apple_vector=name in {'group', 'obsidian', 'folder_document', 'collapse', 'expand'}
+        apple_vector=name in {'group', 'folder_document', 'collapse', 'expand'}
         or skip or name in FOLDER_PATHS)
 
 

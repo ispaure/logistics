@@ -1426,14 +1426,15 @@ class FolderSourceTests(QtTestCase):
         from features.rclone.declaration import declare as rclone_declaration
         from services.folders.managed_folders import FolderEntry
         from features.calibre import declaration as calibre
-        from features.obsidian import declaration as obsidian
+        from features.notes_library.obsidian_compat.vaults import folder_actions as vault_actions
         from features.minecraft import declaration as minecraft
         local_detector = Mock(side_effect=AssertionError('Private copy reached local-only detector'))
         local_only = FolderFeatureContribution('Local only', local_detector, lambda entry: [])
         tools = [RegisteredContribution('local', 'Local', local_only)]
-        for module in (calibre, obsidian, minecraft):
+        for module in (calibre, minecraft):
             feature = module.declare()
             tools.extend(RegisteredContribution(feature.id, feature.label, tool) for tool in feature.folder_features)
+        tools.append(RegisteredContribution('notes_library', 'Notes Library', vault_actions.folder_feature()))
         rclone_tool = rclone_declaration().folder_features[0]
         tools.append(RegisteredContribution('rclone', 'rclone', rclone_tool))
         from features.rclone import session

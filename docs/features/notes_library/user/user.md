@@ -125,7 +125,7 @@ The speaker at the top resumes the whole playlist from its saved place. Playback
 
 Each playlist is saved inside the library, in its hidden `.noteslibrary/playlists` folder, so it follows the library when you move, sync or copy it. A LocalCrypt library encrypts its playlists like its notes. A library that cannot be changed keeps **This session** playlists only. An Obsidian vault gains a `.noteslibrary` folder for this; its `.obsidian` folder is not changed.
 
-For external vault launching, see [Obsidian desktop integration](../../obsidian/user/user.md).
+For opening a vault in Obsidian, see [Obsidian compatibility](../obsidian_compat.md).
 
 ## Embedded source files in Notes Library
 

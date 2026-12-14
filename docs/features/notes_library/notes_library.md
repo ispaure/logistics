@@ -9,5 +9,4 @@ folder before opening it as a library.
 - [Explore the library graph](user/graph.md) or [work with tables and properties](user/bases.md)
 - [Plan work on Kanban boards](user/kanban.md)
 - [Notes Library owners and tests](development/development.md)
-
-To launch the external Obsidian app, use the [Obsidian integration](../obsidian/obsidian.md).
+- [Obsidian compatibility](obsidian_compat.md)
