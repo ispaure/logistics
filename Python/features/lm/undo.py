@@ -9,10 +9,9 @@ __maintainer__ = "Marc-André Voyer"
 __email__ = "marcandre.voyer@gmail.com"
 __status__ = "Production"
 
-import re
+from commonUtils.formats.unified_diff import parse_hunk_header
 
 
-_HEADER = re.compile(r'^@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@[^\n]*\n$')
 
 
 def reverse_patch(current, patch):
@@ -28,10 +27,10 @@ def reverse_patch(current, patch):
     hunks = []
     index = 2
     while index < len(lines):
-        match = _HEADER.fullmatch(lines[index])
-        if match is None:
+        header = parse_hunk_header(lines[index]) if lines[index].endswith('\n') else None
+        if header is None:
             raise ValueError('Invalid saved patch hunk.')
-        old_count, new_count = int(match[2] or 1), int(match[4] or 1)
+        old_count, new_count = header.old_count, header.new_count
         index += 1
         body = []
         while index < len(lines) and not lines[index].startswith('@@ '):

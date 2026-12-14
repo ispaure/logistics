@@ -10,6 +10,7 @@ __email__ = "marcandre.voyer@gmail.com"
 __status__ = "Production"
 
 from pathlib import Path
+from commonUtils.formats.unified_diff import iter_hunk_headers
 from commonUtils.persistence.text import decode_bytes
 from .runner import GitRunner, GitError
 
@@ -47,7 +48,6 @@ def index_baseline(path, encoding, *, cancel=None):
 
 def stage_preview(path, encoding, text, start, end):
     """Review a complete Git hunk only after the entire buffer has been saved."""
-    import re
     from commonUtils.persistence.text import read_text_file
     from .repository import Repository
     from .patches import single_hunk
@@ -62,9 +62,9 @@ def stage_preview(path, encoding, text, start, end):
     patch = repo.diff(relative)
     if read_text_file(path, encoding=encoding).text != text:
         raise ValueError('The file changed while loading its patch. Reopen the hunk.')
-    for index, match in enumerate(re.finditer(r'^@@ -\d+(?:,\d+)? \+(\d+)(?:,(\d+))? @@', patch, re.M)):
-        count = int(match[2]) if match[2] is not None else 1
-        first = int(match[1]) - (1 if count else 0)
+    for index, header in enumerate(iter_hunk_headers(patch)):
+        count = header.new_count
+        first = header.new_start - (1 if count else 0)
         if first <= start and end <= first + count:
             preview = single_hunk(patch.encode('utf-8'), index).decode('utf-8')
             return str(root), relative, patch, index, preview

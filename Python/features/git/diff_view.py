@@ -10,7 +10,8 @@ __email__ = "marcandre.voyer@gmail.com"
 __status__ = "Production"
 
 from dataclasses import dataclass, field
-import re
+
+from commonUtils.formats.unified_diff import parse_hunk_header
 
 
 @dataclass(frozen=True)
@@ -44,7 +45,6 @@ class DiffView:
         return ' · '.join([counts, *dict.fromkeys(self.notes)])
 
 
-_HUNK_HEADER = re.compile(r'^@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@')
 _NOTICE_PREFIXES = {
     'diff --cc ': 'combined',
     'diff --combined ': 'combined',
@@ -102,10 +102,9 @@ def _parse_patch(patch: str) -> _ParsedPatch:
     in_hunk = recognized = False
 
     for index, line in enumerate(raw_lines):
-        match = _HUNK_HEADER.match(line)
-        if match:
-            old, old_left = int(match[1]), int(match[2] or 1)
-            new, new_left = int(match[3]), int(match[4] or 1)
+        header = parse_hunk_header(line)
+        if header:
+            old, old_left, new, new_left = header.old_start, header.old_count, header.new_start, header.new_count
             hunk = _PatchHunk(index, patch_file.path, old, old_left, new, new_left)
             patch_file.hunks.append(hunk)
             recognized = in_hunk = True
