@@ -187,7 +187,7 @@ class ScreenIndexTests(unittest.TestCase):
         self.assertListed(route_ids(), 'Mobile', 'Routes', exact=True)
 
     def test_files_and_names_exist(self):
-        owners = set(json.loads((ROOT / 'Scripts/ownership.json').read_text())['owners'])
+        owners = set(json.loads((ROOT / 'logistics_build/dev/ownership.json').read_text())['owners'])
         for (platform, section), rows in self.tables.items():
             for row in rows:
                 with self.subTest(platform=platform, section=section, row=row[0]):
@@ -202,7 +202,7 @@ class ScreenIndexTests(unittest.TestCase):
                             pattern = rf'(?m)^\s*(class|def|async def)\s+{re.escape(symbol)}\b|^{re.escape(symbol)}\s*='
                             self.assertTrue(re.search(pattern, source.read_text(encoding='utf-8')),
                                             f'{path} defines no {symbol}')
-                    self.assertIn(row[2], owners, 'The third column is an owner from Scripts/ownership.json')
+                    self.assertIn(row[2], owners, 'The third column is an owner from logistics_build/dev/ownership.json')
 
 
 class ScannerTests(unittest.TestCase):

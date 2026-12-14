@@ -8,7 +8,7 @@ the host contract features fill in. See [feature organization](features.md).
 
 `python3 dev.py architecture` treats the registry as infrastructure: any
 feature may import it, and its own imports of a shell or a feature are
-reviewed edges in `Scripts/architecture.json` like a feature's.
+reviewed edges in `logistics_build/dev/architecture.json` like a feature's.
 
 ## Registry runtime ownership
 
@@ -21,7 +21,7 @@ process-owned. Check `test_feature_runtime.py`, `test_feature_registry.py` and
 `test_feature_preferences.py`.
 
 Run `python3 dev.py architecture` for static import and literal deferred factory
-checks. Review new edges in `Scripts/architecture.json`. Mobile features accept
+checks. Review new edges in `logistics_build/dev/architecture.json`. Mobile features accept
 injected host services. Desktop presentation exceptions apply to declared owners.
 
 `feature_registry.settings` registers configuration layers, validates them and resets

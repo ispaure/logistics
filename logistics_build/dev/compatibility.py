@@ -13,11 +13,11 @@ import json
 from pathlib import Path
 from .architecture import references
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 
 
 def inventory(root=ROOT):
-    entries = json.loads((root / 'Scripts/compatibility.json').read_text())['modules']
+    entries = json.loads((root / 'logistics_build/dev/compatibility.json').read_text())['modules']
     if not entries:
         return
     paths = []

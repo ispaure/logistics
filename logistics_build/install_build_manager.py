@@ -167,7 +167,7 @@ def main():
         # Direct script invocation puts logistics_build/, not its parent, on
         # sys.path. Bootstrap must also work in an interpreter without pip.
         sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-        from Scripts.development import find_uv
+        from logistics_build.dev.development import find_uv
         uv=find_uv()
         if not uv:
             parser.error('This environment has no pip. Install uv, then run this explicit setup again.')

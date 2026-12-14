@@ -49,7 +49,7 @@ milestones and preserve cancellation, dismissal and retirement assertions.
 | --- | --- |
 | Test in an existing root | Declare its stage and run it. Add a side-effect-free `__init__.py` for new recursive unittest packages. |
 | Classified root or pattern | `test-structure.json` and runner discovery. Run structure plus execution. |
-| Owner selection | `Scripts/ownership.json`. Preview with `dev.py test-owner OWNER --dry-run`. |
+| Owner selection | `logistics_build/dev/ownership.json`. Preview with `dev.py test-owner OWNER --dry-run`. |
 | Suite or prerequisite | `build-tests.json` and owning workflow plan. Inspect phase commands and gates. |
 | Manager-selectable suite | `build-project.json` → `test_suites` and `logistics_build/manager_suites.py`. Verify applicable routing. |
 | Environment policy | `test-environments.json`. Check the affected environment and acceptance. |

@@ -20,7 +20,7 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-from Scripts import development
+from logistics_build.dev import development
 from logistics_build.suite_structure import inventory as classified_sources
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -166,7 +166,7 @@ class DeveloperCommandTests(unittest.TestCase):
             run.assert_not_called()
 
     def test_owner_batches_overlapping_patterns_and_preserves_failure_policy(self):
-        from Scripts import ownership
+        from logistics_build.dev import ownership
         from types import SimpleNamespace
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
@@ -194,7 +194,7 @@ class DeveloperCommandTests(unittest.TestCase):
                         self.assertEqual(call.kwargs['cwd'], root)
 
     def test_owner_profile_omits_empty_environments_and_rejects_an_empty_owner(self):
-        from Scripts import ownership
+        from logistics_build.dev import ownership
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             paths = ('Python/tests/test_smoke.py', 'mobile_build/tests/test_regular.py')
@@ -241,14 +241,14 @@ class DeveloperCommandTests(unittest.TestCase):
 
 class SetupCommandTests(unittest.TestCase):
     def test_setup_dry_run_never_installs(self):
-        from Scripts import development
+        from logistics_build.dev import development
         with patch.object(development, 'find_uv', return_value='/tools/uv'), patch.object(development.subprocess, 'run') as run:
             for suite in ('desktop', 'mobile'):
                 self.assertEqual(dev.main(['setup', suite, '--dry-run']), 0)
             run.assert_not_called()
 
     def test_mobile_setup_stops_when_environment_creation_fails(self):
-        from Scripts import development
+        from logistics_build.dev import development
         from logistics_build import tooling_bootstrap as tooling
         with tempfile.TemporaryDirectory() as directory, \
                 patch.object(development, 'find_uv', return_value='/tools/uv'), \
@@ -269,7 +269,7 @@ class SetupCommandTests(unittest.TestCase):
                 pass
 
     def test_mobile_install_requires_hashes_and_preserves_other_packages(self):
-        from Scripts import development
+        from logistics_build.dev import development
         from logistics_build import tooling_bootstrap as tooling
         with tempfile.TemporaryDirectory() as directory, \
                 patch.object(development, 'find_uv', return_value='/tools/uv'), \
@@ -319,7 +319,7 @@ class DoctorCommandTests(unittest.TestCase):
         import io
         import subprocess
         from contextlib import redirect_stdout
-        from Scripts import development
+        from logistics_build.dev import development
         for error in (OSError('not executable'), subprocess.TimeoutExpired('python', 30)):
             with self.subTest(error=type(error).__name__), tempfile.TemporaryDirectory() as directory:
                 root = Path(directory)

@@ -11,10 +11,10 @@ with [your first contribution](../development.md#make-your-first-contribution).
 | --- | --- |
 | `Python/` | Desktop and mobile application source, feature modules, desktop tests and the pinned commonUtils submodule. |
 | `docs/` | User and developer wiki. Start at `docs/docs.md`. |
-| `Scripts/` | Existing development helpers called by the root launchers and `dev.py`. Keep their paths when updating callers. |
+| `Scripts/` | Machine-specific `.bat` scripts that other computers start by path. Keep their names and paths. |
 | `Credentials/` | Local, ignored credentials. Keep this directory out of shared and exported source. |
-| `logistics_build/` | The external Build Deployment Manager adapter, source capture, platform execution and retention policy. Start at `logistics_build/build_project.py` and `build-project.json`. |
-| `mobile_build/` | Mobile staging, Briefcase project and deployment recipes, mobile host tests and native fixtures. |
+| `logistics_build/` | The external Build Deployment Manager adapter, source capture, platform execution and retention policy. Start at `logistics_build/build_project.py` and `build-project.json`. `logistics_build/dev/` holds the contributor checks behind `dev.py`: architecture and ownership policies, compatibility, hygiene, toolchain and the test commands. |
+| `mobile_build/` | The Briefcase project and its native inputs, mobile payload staging (`tools.py`), device and store deployment recipes (`deployment/`), device validation tools (`validation/`), mobile host tests and native fixtures. |
 | `.github/` | Hosted validation, release workflows and packaging scripts. |
 | `dev.py` and `LaunchLogistics_*` | Checkout setup and test commands, and platform-specific desktop launchers. |
 | `tmp/` | Ignored temporary work, including new evidence under `tmp/evidence/<run-id>/`. Older evidence remains at its recorded path. See [validation artifacts](../testing/validation-artifacts.md). |

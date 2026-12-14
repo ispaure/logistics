@@ -512,7 +512,7 @@ class ToolingBootstrapTests(TestCase):
         self.assertEqual(result['reason'], 'install')
 
     def test_failed_enrolled_setup_does_not_restore_and_preserves_exit_code(self):
-        from Scripts import development
+        from logistics_build.dev import development
         self.target_environments()
         marker = tooling.enrollment(self.root)
         marker.parent.mkdir(parents=True)

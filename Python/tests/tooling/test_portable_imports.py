@@ -21,7 +21,7 @@ import sys
 from tempfile import TemporaryDirectory
 import unittest
 
-from Scripts.architecture import ROOT, portable_sources
+from logistics_build.dev.architecture import ROOT, portable_sources
 
 
 FEATURE_DECLARATIONS = ('commonUtils.ui', 'commonUtils.ui.features',
@@ -77,7 +77,7 @@ class PortableImportTests(unittest.TestCase):
                                   cwd=cwd, env=environment, text=True, capture_output=True, timeout=30)
 
     def test_reviewed_owners_import_without_presentation(self):
-        policy = json.loads((ROOT / 'Scripts/architecture.json').read_text())
+        policy = json.loads((ROOT / 'logistics_build/dev/architecture.json').read_text())
         owners = defaultdict(list)
         for module in portable_sources(ROOT, policy):
             owners['.'.join(module.split('.')[:2])].append(module)

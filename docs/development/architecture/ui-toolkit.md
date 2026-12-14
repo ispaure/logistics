@@ -38,7 +38,7 @@ stages this package as well.
   infrastructure (`feature_registry.settings`, `feature_registry.application`). It does not import a shell or a feature. The few
   existing lazy hand-offs, such as opening a PDF reader from the shared picker
   or asking Git for an editor baseline, are listed in `toolkit_adapters` in
-  `Scripts/architecture.json`; a new one needs review.
+  `logistics_build/dev/architecture.json`; a new one needs review.
 - Services never import the toolkit.
 - The toolkit counts as presentation: a reviewed portable module that refers to
   `ui_toolkit` fails the check, and `test_portable_imports.py` blocks it at

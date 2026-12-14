@@ -282,12 +282,12 @@ class NativeToolingTests(unittest.TestCase):
 
     def test_doctor_reports_native_selection_separately_from_python_imports(self):
         from contextlib import redirect_stdout
-        from Scripts.development import doctor
+        from logistics_build.dev.development import doctor
         output=io.StringIO()
         probe=NS(returncode=0,stdout='{"python":"3.12.2","missing":[]}')
         native=dict(applicable=True,ready=False,go=dict(ready=False,expected='1.26.9',executable='selected-go'),wheel=dict(ready=True))
-        with patch('Scripts.development.subprocess.run',return_value=probe), \
-                patch('Scripts.development.find_uv',return_value='uv'), \
+        with patch('logistics_build.dev.development.subprocess.run',return_value=probe), \
+                patch('logistics_build.dev.development.find_uv',return_value='uv'), \
                 patch.object(owner,'status',return_value=native) as inspected,redirect_stdout(output):
             self.assertEqual(doctor(self.root,lambda _: self.mobile),1)
         inspected.assert_called_once_with(self.root)

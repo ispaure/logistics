@@ -50,7 +50,7 @@ python3 dev.py test-owner images --dry-run
 ```
 
 Replace `images` with the owner ID. Remove `--dry-run` to run its selections
-across the applicable environments. `Scripts/ownership.json` defines the
+across the applicable environments. `logistics_build/dev/ownership.json` defines the
 mapping. Use [Add and diagnose a test](adding-tests.md) for fixtures and
 discovery.
 

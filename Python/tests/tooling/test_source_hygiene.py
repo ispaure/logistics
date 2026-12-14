@@ -13,7 +13,7 @@ from commonUtils.testing.stages import TestStage
 
 TEST_STAGE = TestStage.REGRESSION
 import unittest
-from Scripts.hygiene import categories
+from logistics_build.dev.hygiene import categories
 
 
 class HygieneTests(unittest.TestCase):

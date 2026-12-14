@@ -222,7 +222,7 @@ cleanup. Private notebooks have no ordinary recovery directory.
 ## Enforced architecture contract
 
 Run `python3 dev.py architecture`. Every editor package listed in
-`Scripts/architecture.json` inherits the guard recursively. The checker classifies
+`logistics_build/dev/architecture.json` inherits the guard recursively. The checker classifies
 new launchers and rejects concrete backends, aliases/deferred factories, raw file
 I/O and direct provider mutations. Persistence exceptions name the module,
 function, operation and reason. Archive callbacks retain their shared transaction

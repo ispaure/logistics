@@ -22,7 +22,7 @@ def environment_python(mobile=False):
 
 
 def main(argv=None):
-    from Scripts import development
+    from logistics_build.dev import development
 
     parser = development.build_parser(__doc__)
     args = parser.parse_args(argv)
@@ -35,15 +35,15 @@ def main(argv=None):
         print(json.dumps(inventory(ROOT), indent=2))
         return 0
     if args.command == 'hygiene':
-        from Scripts.hygiene import check
+        from logistics_build.dev.hygiene import check
         return check(ROOT)
     if args.command == 'compatibility':
-        from Scripts.compatibility import inventory
+        from logistics_build.dev.compatibility import inventory
         for name, canonical, consumers in inventory(ROOT):
             print(f'{name} -> {", ".join(canonical)} ({len(consumers)} production consumers)')
         return 0
     if args.command in ('owners', 'test-owner'):
-        from Scripts.ownership import owners, test_owner
+        from logistics_build.dev.ownership import owners, test_owner
         if args.command == 'owners':
             for name, entry in sorted(owners(ROOT).items()):
                 print(f"{name}: {entry['guide']}")
@@ -51,10 +51,10 @@ def main(argv=None):
         return test_owner(ROOT, args.owner, sys.executable, dry_run=args.dry_run,
                           profile=args.profile, mode=args.mode, fail_fast=args.fail_fast)
     if args.command == 'toolchain':
-        from Scripts.toolchain import check
+        from logistics_build.dev.toolchain import check
         return check(ROOT)
     if args.command == 'architecture':
-        from Scripts.architecture import check
+        from logistics_build.dev.architecture import check
         return check(ROOT)
     if args.command == 'setup':
         return development.setup(ROOT, args.suite, environment_python, dry_run=args.dry_run)

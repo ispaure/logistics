@@ -14,11 +14,11 @@ from pathlib import Path
 import subprocess
 import sys
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 
 
 def owners(root=ROOT):
-    return json.loads((root / 'Scripts/ownership.json').read_text())['owners']
+    return json.loads((root / 'logistics_build/dev/ownership.json').read_text())['owners']
 
 
 def _selected_test_files(root, owner):

@@ -1,7 +1,7 @@
 # Screen index
 
 Every screen, page and panel a person can open, with the file that builds it,
-its owner in `Scripts/ownership.json` and how it is reached. Paths are relative
+its owner in `logistics_build/dev/ownership.json` and how it is reached. Paths are relative
 to `Python/`; `file.py:Name` names the class or function that builds the screen.
 For the controls inside a screen and its tests, continue with
 [screen and panel ownership](ui-architecture.md).

@@ -20,7 +20,7 @@ if __package__:
 else:
     from document_architecture import DEFAULT_TEST_PATHS, is_test_source
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 # The feature registry is application infrastructure: a valid dependency of any
 # feature, not another feature. Still scan it below as an owner so its outgoing
 # host and feature edges remain reviewed.
@@ -85,7 +85,7 @@ def host_module(source_root, parts):
 def test_paths(root):
     """Folders of tests that sit beside product code, relative to Python/."""
     try:
-        policy = json.loads((Path(root) / 'Scripts/architecture.json').read_text())
+        policy = json.loads((Path(root) / 'logistics_build/dev/architecture.json').read_text())
     except (OSError, ValueError):
         policy = {}
     return tuple(policy.get('test_paths', DEFAULT_TEST_PATHS))
@@ -228,7 +228,7 @@ def presentation_dependency(module):
 
 
 def check(root=ROOT):
-    policy = json.loads((root / 'Scripts/architecture.json').read_text())
+    policy = json.loads((root / 'logistics_build/dev/architecture.json').read_text())
     host, feature = feature_edges(root)
     toolkit, services_toolkit = layer_edges(root)
     errors = []

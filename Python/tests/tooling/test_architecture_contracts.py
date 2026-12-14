@@ -16,7 +16,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
 
-from Scripts.architecture import ROOT, check, feature_edges, portable_sources, references
+from logistics_build.dev.architecture import ROOT, check, feature_edges, portable_sources, references
 
 
 class ArchitectureTests(unittest.TestCase):
@@ -37,7 +37,7 @@ class ArchitectureTests(unittest.TestCase):
                 {('feature_registry', 'books')}))
 
     def test_credential_ciphers_are_chosen_only_by_the_sealing_owner(self):
-        from Scripts.architecture import cipher_errors
+        from logistics_build.dev.architecture import cipher_errors
         with TemporaryDirectory() as temporary:
             root = Path(temporary)
             owner = root / 'Python/services/location_cache/sealing.py'
@@ -107,10 +107,10 @@ class ArchitectureTests(unittest.TestCase):
             root = Path(temporary)
             (root / 'Python/features').mkdir(parents=True)
             (root / 'Python/services').mkdir()
-            (root / 'Scripts').mkdir()
+            (root / 'logistics_build/dev').mkdir(parents=True)
             policy = dict(host_adapters=[], feature_dependencies=[], toolkit_adapters=[],
                           backend_neutral_modules=['services.protection'])
-            (root / 'Scripts/architecture.json').write_text(json.dumps(policy))
+            (root / 'logistics_build/dev/architecture.json').write_text(json.dumps(policy))
             (root / 'Python/services/protection.py').write_text(
                 'def proof():\n    from features.rclone import session\n')
             output = StringIO()
@@ -127,10 +127,10 @@ class ArchitectureTests(unittest.TestCase):
             (root / 'Python/features').mkdir(parents=True)
             (root / 'Python/services').mkdir()
             (root / 'Python/ui_toolkit/qt').mkdir(parents=True)
-            (root / 'Scripts').mkdir()
+            (root / 'logistics_build/dev').mkdir(parents=True)
             policy = dict(host_adapters=[], feature_dependencies=[],
                           toolkit_adapters=[['Python/ui_toolkit/qt/reviewed.py', 'features.git']])
-            (root / 'Scripts/architecture.json').write_text(json.dumps(policy))
+            (root / 'logistics_build/dev/architecture.json').write_text(json.dumps(policy))
             (root / 'Python/ui_toolkit/qt/reviewed.py').write_text(
                 'def baseline():\n    from features.git.changes.editor_baseline import index_baseline\n')
             (root / 'Python/ui_toolkit/qt/allowed.py').write_text(
@@ -189,10 +189,10 @@ class ArchitectureTests(unittest.TestCase):
             root = Path(temporary)
             folder = root / 'Python/features/books'
             folder.mkdir(parents=True)
-            (root / 'Scripts').mkdir()
+            (root / 'logistics_build/dev').mkdir(parents=True)
             policy = {'host_adapters': [], 'feature_dependencies': [], 'toolkit_adapters': [],
                       'portable_modules': ['features.books.data']}
-            (root / 'Scripts/architecture.json').write_text(json.dumps(policy))
+            (root / 'logistics_build/dev/architecture.json').write_text(json.dumps(policy))
             for factory in ('commonUtils.ui.native.forms:FittedLabel', 'PySide6.QtWidgets:QWidget',
                             'toga', 'features.books.desktop.panel:Reader', 'services.documents.ui.dialogs:Picker',
                             'ui_toolkit.qt.prompts:show_error'):
@@ -216,9 +216,9 @@ class ArchitectureTests(unittest.TestCase):
                       'portable_packages': ['features.books.core']}
             self.assertEqual(list(portable_sources(root, policy)),
                              ['features.books.core', 'features.books.core.nested.data'])
-            (root / 'Scripts').mkdir()
+            (root / 'logistics_build/dev').mkdir(parents=True)
             import json
-            (root / 'Scripts/architecture.json').write_text(json.dumps(
+            (root / 'logistics_build/dev/architecture.json').write_text(json.dumps(
                 dict(policy, host_adapters=[], feature_dependencies=[], toolkit_adapters=[])))
             from contextlib import redirect_stdout
             from io import StringIO
@@ -252,7 +252,7 @@ class ArchitectureTests(unittest.TestCase):
 
 class OwnershipTests(unittest.TestCase):
     def test_declared_sources_guides_manifests_and_test_groups_exist(self):
-        from Scripts.ownership import owners, selected_tests
+        from logistics_build.dev.ownership import owners, selected_tests
         for name, entry in owners().items():
             with self.subTest(owner=name):
                 self.assertTrue((ROOT / entry['guide']).is_file())
@@ -263,12 +263,12 @@ class OwnershipTests(unittest.TestCase):
                 self.assertTrue(selected_tests(ROOT, name))
 
     def test_unknown_owner_is_a_failure(self):
-        from Scripts.ownership import selected_tests
+        from logistics_build.dev.ownership import selected_tests
         with self.assertRaisesRegex(ValueError, 'Unknown owner'):
             selected_tests(ROOT, 'not-a-real-owner')
 
     def test_workflow_owners_include_their_specialist_regressions(self):
-        from Scripts.ownership import selected_tests
+        from logistics_build.dev.ownership import selected_tests
         required = {
             'feature-infrastructure': [('desktop', 'test_optional_feature_discovery.py')],
             'desktop-shell': [('desktop', 'test_folder_entry_identity.py')],
@@ -313,8 +313,8 @@ class OwnershipTests(unittest.TestCase):
 
     def test_invalid_suite_is_rejected_instead_of_selecting_mobile_tests(self):
         from unittest.mock import patch
-        from Scripts.ownership import selected_tests
-        with patch('Scripts.ownership.owners', return_value={'owner': {'tests': {'typo': ['test_*.py']}}}):
+        from logistics_build.dev.ownership import selected_tests
+        with patch('logistics_build.dev.ownership.owners', return_value={'owner': {'tests': {'typo': ['test_*.py']}}}):
             with self.assertRaisesRegex(ValueError, 'unknown test suite'):
                 selected_tests(ROOT, 'owner')
 
@@ -322,5 +322,5 @@ class OwnershipTests(unittest.TestCase):
 class CompatibilityTests(unittest.TestCase):
     def test_policy_declares_no_compatibility_modules(self):
         import json
-        policy = json.loads((ROOT / 'Scripts/compatibility.json').read_text())
+        policy = json.loads((ROOT / 'logistics_build/dev/compatibility.json').read_text())
         self.assertEqual(policy['modules'], {})

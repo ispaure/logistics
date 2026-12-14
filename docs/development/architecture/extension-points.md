@@ -40,7 +40,7 @@ the shared host. A direct destination also needs a page contribution.
 
 ## Portable owner policy
 
-`Scripts/architecture.json` declares portable modules and recursive packages.
+`logistics_build/dev/architecture.json` declares portable modules and recursive packages.
 `python3 dev.py architecture` checks direct and literal deferred imports,
 including imports of feature and service `ui` packages.
 `test_portable_imports.py` imports selected owners in fresh interpreters with Qt,

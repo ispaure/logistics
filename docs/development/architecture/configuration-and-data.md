@@ -254,7 +254,7 @@ memory-only. `unlocked(app=None, contexts=)` lists one sealed keeping per unlock
 credential. Recent, favourites, download records and password migration ask these.
 `cipher_for(source, app=, client=)` hands a connection's key only to stores that seal
 everything they hold (encrypted reading state, LocalCrypt names, Saved data's sealed-list
-reader). `Scripts/architecture.py` (`cipher_errors`) refuses
+reader). `logistics_build/dev/architecture.py` (`cipher_errors`) refuses
 `DesktopCredentialCipher(...)` or `MobileCredentialCipher(...)` anywhere else in
 `Python/`, and `cipher_for(...)` outside those listed stores, tests excepted;
 `test_architecture_contracts.py` checks the rule and the tree.

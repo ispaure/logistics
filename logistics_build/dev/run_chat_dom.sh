@@ -6,7 +6,7 @@
 # Run the optional DOM check with explicit, disposable browser configuration.
 set -eu
 
-task_root=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
+task_root=$(CDPATH= cd -- "$(dirname -- "$0")/../.." && pwd)
 task_node_root="$HOME/.cache/codex-runtimes/codex-primary-runtime/dependencies/node"
 
 if [ -z "${LOGISTICS_NODE:-}" ]; then

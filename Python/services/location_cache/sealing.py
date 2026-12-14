@@ -6,7 +6,7 @@ browsing, network shares) is sealed with the connection's credential ZIP
 password when one is available; without a key it stays in memory for this
 session. A new cache asks ``keeping`` and never picks a cipher itself, so a
 session-only connection's data can never reach the disk unsealed.
-``Scripts/architecture.py`` refuses credential ciphers made anywhere else.
+``logistics_build/dev/architecture.py`` refuses credential ciphers made anywhere else.
 
 Sealed lists also get a plain count manifest beside them (``record_lists``):
 which locations they hold and how many rows, never paths or titles, so Saved

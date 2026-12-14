@@ -19,8 +19,8 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
 
-from Scripts.architecture import ROOT, check, portable_sources, references
-from Scripts.document_architecture import document_errors
+from logistics_build.dev.architecture import ROOT, check, portable_sources, references
+from logistics_build.dev.document_architecture import document_errors
 
 
 class DocumentArchitectureTests(unittest.TestCase):
@@ -29,7 +29,7 @@ class DocumentArchitectureTests(unittest.TestCase):
         self.addCleanup(temporary.cleanup)
         self.root = Path(temporary.name)
         (self.root / 'Python/features').mkdir(parents=True)
-        (self.root / 'Scripts').mkdir()
+        (self.root / 'logistics_build/dev').mkdir(parents=True)
         self.policy = dict(host_adapters=[], feature_dependencies=[], toolkit_adapters=[],
                            document_packages=['features.editor'], document_storage_exceptions=[])
         self.module = 'features.editor.nested.new_editor'
@@ -49,7 +49,7 @@ class DocumentArchitectureTests(unittest.TestCase):
         self.assertTrue(any(expected in error for error in self.errors()), self.errors())
 
     def test_notebook_host_actions_have_no_dependency_waivers(self):
-        policy = json.loads((ROOT / 'Scripts/architecture.json').read_text())
+        policy = json.loads((ROOT / 'logistics_build/dev/architecture.json').read_text())
         self.assertFalse(any(source.startswith('Python/features/notebooks/') and target.startswith('mobile.')
                              for source, target in policy['host_adapters']))
         self.assertNotIn(['notebooks', 'text_editor'], policy['feature_dependencies'])
@@ -170,7 +170,7 @@ def edit(provider, path, source, output):
         self.assertEqual(self.errors(), [])
 
     def test_new_descendants_in_every_current_editor_package_inherit_contract(self):
-        packages = json.loads((ROOT / 'Scripts/architecture.json').read_text())['document_packages']
+        packages = json.loads((ROOT / 'logistics_build/dev/architecture.json').read_text())['document_packages']
         self.assertTrue({'features.text_editor', 'features.notebooks', 'features.books',
                          'features.comics', 'features.pdf', 'features.notes_library'} <= set(packages))
         for package in packages:
@@ -248,7 +248,7 @@ def recovery():
 
     def test_ordinary_architecture_command_includes_document_failures(self):
         self.write("def export(path):\n path.write_bytes(b'unsafe')")
-        (self.root / 'Scripts/architecture.json').write_text(json.dumps(self.policy))
+        (self.root / 'logistics_build/dev/architecture.json').write_text(json.dumps(self.policy))
         with redirect_stdout(StringIO()) as output:
             self.assertEqual(check(self.root), 1)
         self.assertIn('Document storage boundary:', output.getvalue())
@@ -259,10 +259,10 @@ def recovery():
         import subprocess
         import sys
         for name in ('architecture.py', 'document_architecture.py'):
-            shutil.copyfile(ROOT / 'Scripts' / name, self.root / 'Scripts' / name)
+            shutil.copyfile(ROOT / 'logistics_build/dev' / name, self.root / 'logistics_build/dev' / name)
         self.write("def export(path):\n path.write_bytes(b'unsafe')")
-        (self.root / 'Scripts/architecture.json').write_text(json.dumps(self.policy))
-        result = subprocess.run([sys.executable, str(self.root / 'Scripts/architecture.py')],
+        (self.root / 'logistics_build/dev/architecture.json').write_text(json.dumps(self.policy))
+        result = subprocess.run([sys.executable, str(self.root / 'logistics_build/dev/architecture.py')],
                                 cwd=self.root, text=True, capture_output=True, timeout=30)
         self.assertEqual(result.returncode, 1, result.stderr)
         self.assertIn('Document storage boundary:', result.stdout)
