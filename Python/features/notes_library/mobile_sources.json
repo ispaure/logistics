@@ -20,6 +20,7 @@
     "canvas/assets/ink.js",
     "canvas/assets/inplace.js",
     "canvas/assets/kanban.js",
+    "canvas/assets/markdown_input.js",
     "canvas/assets/actions.js",
     "canvas/assets/media.js",
     "canvas/assets/model.js",

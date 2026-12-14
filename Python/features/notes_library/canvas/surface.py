@@ -20,10 +20,12 @@ def _canvas_template():
             raise ValueError("The packaged canvas editor could not be loaded.")
         return data.decode("utf-8")
 
-    scripts = ("model.js", "drawing.js", "cards.js", "editor.js", "media.js", "gestures.js", "ink.js", "inplace.js", "kanban.js", "actions.js")
-    from services.web_assets import editor_chrome_css, smooth_zoom_script
+    scripts = ("model.js", "drawing.js", "cards.js", "editor.js", "media.js", "gestures.js", "ink.js",
+               "markdown_input.js", "inplace.js", "kanban.js", "actions.js")
+    from services.web_assets import editor_chrome_css, live_markdown_script, smooth_zoom_script
 
-    code = smooth_zoom_script() + "\n" + "\n".join(asset(name) for name in scripts).replace(
+    # Markdown cards edit with the live Markdown grammar the other editors share.
+    code = smooth_zoom_script() + "\n" + live_markdown_script() + "\n" + "\n".join(asset(name) for name in scripts).replace(
         "/*INK_PROFILES*/null", _ink_profiles(), 1)
     return (asset("editor.html").replace("/*CANVAS_STYLE*/", "/*PALETTE*/" + editor_chrome_css() + asset("editor.css"))
             .replace("/*CANVAS_SCRIPT*/", code))

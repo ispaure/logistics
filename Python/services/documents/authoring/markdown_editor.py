@@ -20,9 +20,9 @@ from commonUtils.ui.native.inline_html import set_inline_html
 from toga.style import Pack
 from markdown_it import MarkdownIt
 from commonUtils.ui.appearance.formatting_glyphs import formatting_svg
-from commonUtils.formats.markdown.editing import web_patterns
 from .markdown_script import SCRIPT as _SCRIPT
 from .markdown_live_script import LIVE_SCRIPT
+from services.web_assets import live_markdown_script
 from .markdown_style import EDITOR_CSS
 from services.documents.mobile_views import retire_webview
 
@@ -138,7 +138,7 @@ def editor_html(text, bridge, font_size=16, *, image_source=None, stylesheet='',
     from commonUtils.ui.native.markdown_properties import PROPERTIES_CSS, PROPERTIES_SCRIPT, property_dialog_html
     nonce = uuid4().hex
     data = json.dumps(blocks if blocks is not None else editor_blocks(text, image_source=image_source), ensure_ascii=True).replace('<', '\\u003c')
-    script = (_SCRIPT + LIVE_SCRIPT).replace('LIVE_ACTIVE', web_patterns()['active']).replace('LIVE_PATTERNS', json.dumps(web_patterns())).replace('location.href = BRIDGE', 'location.href = ' + json.dumps(bridge)).replace('const blocks = DATA;', 'const blocks = ' + data + ';')
+    script = (_SCRIPT + LIVE_SCRIPT).replace('LIVE_MARKDOWN', live_markdown_script(), 1).replace('location.href = BRIDGE', 'location.href = ' + json.dumps(bridge)).replace('const blocks = DATA;', 'const blocks = ' + data + ';')
     script += '\ndocument.documentElement.dataset.editorBridge=' + json.dumps(bridge) + ';'
     # Property edits and link taps reach native code as discrete bridge requests.
     script += ('\nwindow.markdownPropertyEdits = edits => { location.href = ' + json.dumps(bridge)

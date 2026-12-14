@@ -46,3 +46,22 @@ def smooth_zoom_script():
     if count != 1:
         raise ValueError('The smooth zoom script has no constants marker.')
     return script
+
+
+@lru_cache(maxsize=None)
+def live_markdown_script():
+    """The shared live Markdown grammar for a web page, ready to inline.
+
+    Defines ``livePatterns`` (inline, heading, selection and fence patterns),
+    ``syntaxActive`` and ``liveSpans`` from ``commonUtils.formats.markdown.editing``,
+    then ``inlinePatterns``, ``headingPattern`` and ``liveSegments`` from
+    ``live_markdown.js``. The page owns its DOM, caret, source and undo.
+    """
+    from commonUtils.formats.markdown.editing import FENCE_OPEN, web_patterns
+    data = get_data(__package__, 'live_markdown.js')
+    if data is None:
+        raise ValueError('The packaged live Markdown script could not be loaded.')
+    patterns = web_patterns()
+    active = patterns.pop('active')
+    patterns['fence'] = FENCE_OPEN.pattern
+    return 'const livePatterns = ' + json.dumps(patterns) + ';\n' + active + '\n' + data.decode('utf-8')

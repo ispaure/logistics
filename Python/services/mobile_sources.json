@@ -96,6 +96,7 @@
     "smooth_zoom.py",
     "web_assets/__init__.py",
     "web_assets/editor_chrome.css",
+    "web_assets/live_markdown.js",
     "web_assets/smooth_zoom.js"
   ]
 }

@@ -23,7 +23,7 @@ import unittest
 from uuid import uuid4
 
 from markdown_it import MarkdownIt
-from commonUtils.formats.markdown.editing import web_patterns
+from services.web_assets import live_markdown_script
 from commonUtils.ui.appearance.formatting_glyphs import formatting_svg
 from commonUtils.tests.qt_test_case import QtTestCase
 from commonUtils.ui import pyside as qt
@@ -35,7 +35,7 @@ def editor_runtime():
     # Load the HTML builder without importing/initializing the Toga backend.
     owner = Path(__file__).parents[1] / 'services/documents/authoring'
     namespace = dict(escape=escape, json=json, re=re, uuid4=uuid4,
-                     MarkdownIt=MarkdownIt, web_patterns=web_patterns, formatting_svg=formatting_svg)
+                     MarkdownIt=MarkdownIt, live_markdown_script=live_markdown_script, formatting_svg=formatting_svg)
     for filename, name in [('markdown_script.py', 'SCRIPT'), ('markdown_live_script.py', 'LIVE_SCRIPT'),
                            ('markdown_style.py', 'EDITOR_CSS')]:
         tree = ast.parse((owner / filename).read_text())

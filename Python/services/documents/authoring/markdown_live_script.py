@@ -10,8 +10,9 @@ __email__ = "marcandre.voyer@gmail.com"
 __status__ = "Production"
 
 LIVE_SCRIPT = r'''
-const livePatterns = LIVE_PATTERNS;
-LIVE_ACTIVE
+// Replaced by services.web_assets.live_markdown_script(): the shared grammar
+// and the liveSegments() line splitter used by every live web editor.
+LIVE_MARKDOWN
 // Visibility uses a separate stylesheet: moving the caret must never change
 // editable HTML, source, dirty state, or undo snapshots.
 const markerStyle = document.createElement('style');
@@ -34,8 +35,6 @@ function refreshSyntaxVisibility() {
     markerStyle.textContent = visible.length ? '#document ' + visible.join(',#document ') + '{font-size:inherit}' : '';
 }
 document.addEventListener('selectionchange', refreshSyntaxVisibility);
-const inlinePatterns = livePatterns.inline.map(pattern => new RegExp(pattern, 'gu'));
-const headingPattern = new RegExp(livePatterns.heading);
 const originalText = new WeakMap();
 const originalRich = new WeakSet(root.querySelectorAll('strong,b,em,i,code'));
 for (const section of root.children) {
@@ -202,30 +201,13 @@ function renderTypedMarkup(target=null) {
             live.textContent = text; node.replaceWith(live); continue;
         }
         const live = document.createElement('span'); live.dataset.liveSource = '';
-        const boundaries = new Set([0, text.length]);
-        if (heading) boundaries.add(heading[0].length);
-        for (const span of spans) for (const offset of [span.start, span.start + span.marker.length,
-                span.end - span.marker.length, span.end]) boundaries.add(offset);
-        const offsets = [...boundaries].sort((a,b) => a-b);
-        for (let part = 0; part < offsets.length - 1; part++) {
-            const i = offsets[part], end = offsets[part + 1];
-            const char = document.createElement('span'); char.dataset.liveDecoration = ''; char.textContent = text.slice(i, end);
-            const active = spans.filter(span => span.start <= i && i < span.end);
-            let marker = Boolean(heading && i < heading[0].length);
-            for (const span of active) {
-                if (i < span.start + span.marker.length || i >= span.end - span.marker.length) marker = true;
-                else if (span.marker.startsWith('`')) char.classList.add('live-code');
-                else {
-                    if (span.marker.length >= 2) char.classList.add('live-bold');
-                    if ([1, 3].includes(span.marker.length)) char.classList.add('live-italic');
-                }
-            }
-            if (marker) {
-                char.classList.add('live-marker'); char.dataset.liveMarker = ++markerId;
-                const owners = active.filter(span => i < span.start + span.marker.length || i >= span.end - span.marker.length);
-                markerIntervals.set(char, {section,
-                    start:base + (heading && i < heading[0].length ? 0 : Math.min(...owners.map(span => span.start))),
-                    end:base + (heading && i < heading[0].length ? textOffset(section, block, block.childNodes.length) - base : Math.max(...owners.map(span => span.end)))});
+        for (const part of liveSegments(text, heading || null, spans)) {
+            const char = document.createElement('span'); char.dataset.liveDecoration = ''; char.textContent = part.text;
+            if (part.classes.length) char.classList.add(...part.classes);
+            if (part.marker) {
+                char.dataset.liveMarker = ++markerId;
+                markerIntervals.set(char, {section, start:base + part.marker.start,
+                    end:part.marker.heading ? textOffset(section, block, block.childNodes.length) : base + part.marker.end});
             }
             live.append(char);
         }

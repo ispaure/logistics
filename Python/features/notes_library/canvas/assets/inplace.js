@@ -2,6 +2,7 @@
 // In-place editing: a card's content is edited right on the board.
 //   text, heading, to-do and table cards edit their own text;
 //   notes stored in the board edit their Markdown (saved with the board);
+//   text cards and notes edit in the live Markdown view (markdown_input.js);
 //   notes from the library are read from and saved to their own file through
 //   the host ("noteRead" / "noteWrite"), checked against the version read;
 //   Kanban notes open as an editable board (kanban.js).
@@ -22,14 +23,14 @@ function editInPlace(n) {
             board.notes.set(n.file, text);
             board.changedNotes.set(n.file, text);
             board.changed();
-        }, {panel: true});
+        }, {panel: true, markdown: true});
     const field = IN_PLACE_FIELDS[n.type];
     if (field)
         openTextEditor(n, n[field] || '', text => {
             const current = board.model.nodes.get(n.id);
             if (current && text !== (current[field] || ''))
                 board.editRows([[n.id, {...current, [field]: text}]]);
-        }, {heading: n.type === 'heading'});
+        }, {heading: n.type === 'heading', markdown: n.type === 'text'});
 }
 board.receiveNote = (key, value) => {
     if (inPlace.waiting !== key)
@@ -46,7 +47,7 @@ board.receiveNote = (key, value) => {
     openTextEditor(n, value.text, text => {
         board.tell('Saving ' + fileTitle(n) + '…');
         board.send({op: 'noteWrite', name: n.file, text, stamp: value.stamp, key});
-    }, {panel: true});
+    }, {panel: true, markdown: true});
 };
 board.noteWritten = (key, value) => {
     const n = board.model?.nodes.get(key);
@@ -58,16 +59,16 @@ board.noteWritten = (key, value) => {
 // options.panel: an editor at least big enough to read a note, even when the
 // card is small or the board is zoomed out. Otherwise the editor matches the
 // card exactly, scaled with the board, so the text stays where it was.
+// options.markdown: the live Markdown view instead of a plain text box.
 function openTextEditor(n, value, save, options = {}) {
-    const box = document.createElement('div'), area = document.createElement('textarea');
+    const box = document.createElement('div'), label = 'Edit ' + (n.type === 'file' ? fileTitle(n) : 'card');
+    const input = options.markdown ? createMarkdownInput(value, label) : plainInput(value, label), area = input.element;
     box.className = 'inplace' + (options.panel ? ' panel' : '') + (options.heading ? ' heading' : '');
-    area.value = value;
-    area.setAttribute('aria-label', 'Edit ' + (n.type === 'file' ? fileTitle(n) : 'card'));
     box.append(area);
     document.getElementById('stage').append(box);
-    inPlace = {open: true, node: n.id, box, panel: !!options.panel, finish: () => {
-        if (area.value !== value)
-            save(area.value);
+    inPlace = {open: true, node: n.id, box, panel: !!options.panel, input, finish: () => {
+        if (input.value !== input.initial)
+            save(input.value);
     }};
     area.addEventListener('keydown', ev => {
         if (ev.key === 'Escape' || ((ev.ctrlKey || ev.metaKey) && ev.key === 'Enter')) {
@@ -81,8 +82,18 @@ function openTextEditor(n, value, save, options = {}) {
     }, 0));
     placeInPlace();
     board.controls();
-    area.focus();
-    area.setSelectionRange(area.value.length, area.value.length);
+    input.focusEnd();
+}
+function plainInput(value, label) {
+    const area = document.createElement('textarea');
+    area.value = value;
+    area.setAttribute('aria-label', label);
+    // A text box reads line breaks as '\n'; compare against that, so opening
+    // and closing a card with other line breaks changes nothing.
+    return {element: area, initial: area.value, get value() { return area.value; }, focusEnd() {
+        area.focus();
+        area.setSelectionRange(area.value.length, area.value.length);
+    }};
 }
 function closeInPlace() {
     const current = inPlace;

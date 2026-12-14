@@ -314,6 +314,9 @@ const board = window.board = {
     // Menu and shortcut commands from the host. Text fields keep their own editing keys.
     command(name, value) {
         const typing = ['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName);
+        const editing = inPlace.input?.command && inPlace.box.contains(document.activeElement);
+        if (editing && ['undo', 'redo', 'selectAll', 'delete'].includes(name))
+            return inPlace.input.command(name);
         if (typing && ['undo', 'redo', 'selectAll', 'delete'].includes(name))
             return document.execCommand(name === 'delete' ? 'delete' : name);
         if (!this.model)
