@@ -65,3 +65,7 @@ Fence pending canvas edits before save, page changes and close. Replacement canv
   [Transfer qualification](ssh-transfers.md#evidence-and-exact-device-work-needed)
 - Use [corpus validation](corpus-validation.md) for read-only format coverage,
   editor observations and width calibration.
+
+## Configuration
+
+`config/config.ini` holds the paper preview and reMarkable connection defaults. `config/settings.py` reads them (`paper_preview_enabled`, `remarkable_endpoint`) and keeps the USB defaults that the SSH transport and the desktop **reMarkable** settings panel start from. Personal overrides keep the file name `configuration/features/notebooks/config.ini`.

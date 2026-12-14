@@ -66,7 +66,7 @@ class Client(QObject):
         if timeout_ms is None:
             from commonUtils.configuration.settings import get_setting
             seconds = get_setting('Connection', 'timeout_seconds_int', 180,
-                                  path=Path(__file__).with_name('config.ini'), minimum=5, maximum=3600)
+                                  path=Path(__file__).with_name('config') / 'config.ini', minimum=5, maximum=3600)
             timeout_ms = seconds * 1000
         self.timeout_ms = timeout_ms
         self.timeout = QTimer(self)

@@ -9,7 +9,7 @@ __maintainer__ = "Marc-André Voyer"
 __email__ = "marcandre.voyer@gmail.com"
 __status__ = "Production"
 
-from .domain import validate_settings
+from ..domain import validate_settings
 
 
 def response_notifications_enabled():

@@ -16,7 +16,7 @@ class AccountsTests(unittest.TestCase):
 
     def test_remarkable_saves_valid_address_to_personal_layer(self):
         store = Mock()
-        with patch('features.notebooks.preferences.remarkable_endpoint', return_value=('10.11.99.1', 22)), \
+        with patch('features.notebooks.config.settings.remarkable_endpoint', return_value=('10.11.99.1', 22)), \
                 patch('desktop.settings.accounts.remarkable_endpoint', return_value=('10.11.99.1', 22)), \
                 patch('feature_registry.settings.settings_store', return_value=store):
             panel = RemarkablePanel(); self.addCleanup(panel.deleteLater)
@@ -35,7 +35,7 @@ class AccountsTests(unittest.TestCase):
                                           scope='personal')
 
     def test_endpoint_defaults_to_usb_address(self):
-        from features.notebooks.preferences import remarkable_endpoint
+        from features.notebooks.config.settings import remarkable_endpoint
         with patch('commonUtils.configuration.settings.get_setting', side_effect=lambda s, k, d, **kw: d):
             self.assertEqual(remarkable_endpoint(), ('10.11.99.1', 22))
 

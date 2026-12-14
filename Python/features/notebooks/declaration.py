@@ -44,7 +44,7 @@ def declare():
             workflow_id='retrieve_remarkable_rmdoc')],
         workflows=[WorkflowContribution(workflow_id='retrieve_remarkable_rmdoc', handler=retrieve_remarkable)],
         settings=[SettingsContribution('Notebook preview', 'notebooks.preview',
-            config_files=(Path(__file__).with_name('config.ini'),))],
+            config_files=(Path(__file__).with_name('config') / 'config.ini',))],
         file_types=[FileType('features.notebooks.file_type:RMDOCFile', extensions=('rmdoc',))],
         browser=BrowserExtension(activation=[FileActivation('features.notebooks.file_type:RMDOCFile', activate)]),
         document_launchers=[DocumentLauncherContribution('rmdoc', 'Notebook (.rmdoc)', launch,

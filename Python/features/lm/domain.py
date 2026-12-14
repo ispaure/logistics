@@ -69,7 +69,7 @@ def validate_settings(values):
 def defaults():
     from pathlib import Path
     from commonUtils.configuration.settings import get_setting
-    path = Path(__file__).with_name('config.ini')
+    path = Path(__file__).with_name('config') / 'config.ini'
     def read(key, fallback):
         return get_setting('Chat', key, fallback, path=path)
     values = dict(context_tokens=read('context_tokens_int', 8192), max_tokens=read('max_tokens_int', 1024),

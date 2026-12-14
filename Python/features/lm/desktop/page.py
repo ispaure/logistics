@@ -770,7 +770,7 @@ class LMPage(qt.QWidget):
             if metadata.get('finish_reason') == 'length':
                 self.status.setText('Response reached the output limit. Increase maximum response tokens and regenerate if needed.')
             if status == 'complete' and not error and not self.discard_approved:
-                from ..configuration import response_notifications_enabled
+                from ..config.settings import response_notifications_enabled
                 if response_notifications_enabled() and not self.response_is_visible():
                     from desktop.notifications.routing import notify
                     notify('lm', 'LM Chat · New AI reply',

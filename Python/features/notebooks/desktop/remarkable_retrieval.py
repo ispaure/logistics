@@ -63,7 +63,7 @@ class RetrievalDialog(qt.QDialog):
         layout.addWidget(hint)
 
         connection = qt.QHBoxLayout()
-        from ..preferences import remarkable_endpoint
+        from ..config.settings import remarkable_endpoint
         saved_host, saved_port = remarkable_endpoint()
         self.host = qt.QLineEdit(saved_host)
         address_label = qt.QLabel('&Address')

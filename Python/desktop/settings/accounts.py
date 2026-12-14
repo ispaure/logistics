@@ -165,7 +165,7 @@ class ServersPanel(qt.QWidget):
         self.refresh()
 
 
-from features.notebooks.preferences import CONFIG as REMARKABLE_CONFIG, remarkable_endpoint
+from features.notebooks.config.settings import CONFIG as REMARKABLE_CONFIG, remarkable_endpoint
 
 
 class RemarkablePanel(qt.QWidget):

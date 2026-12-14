@@ -267,7 +267,7 @@ class LMUITests(LMPageFixture):
         self.page.send()
 
     def test_completed_reply_notifies_once_and_setting_can_disable_it(self):
-        with patch('features.lm.configuration.response_notifications_enabled', return_value=True), \
+        with patch('features.lm.config.settings.response_notifications_enabled', return_value=True), \
                 patch('desktop.notifications.routing.notify') as notify:
             self.chat()
             self.until(lambda: not self.page.client.busy)
@@ -275,7 +275,7 @@ class LMUITests(LMPageFixture):
                                            'Your AI reply is ready.', native=True)
             self.page.completed('complete', '', {})
             notify.assert_called_once()
-        with patch('features.lm.configuration.response_notifications_enabled', return_value=False), \
+        with patch('features.lm.config.settings.response_notifications_enabled', return_value=False), \
                 patch('desktop.notifications.routing.notify') as notify:
             self.chat('Another question')
             self.until(lambda: not self.page.client.busy)
@@ -283,7 +283,7 @@ class LMUITests(LMPageFixture):
 
     def test_reply_notifications_follow_chat_visibility_and_window_focus(self):
         self.page.show()
-        with patch('features.lm.configuration.response_notifications_enabled', return_value=True), \
+        with patch('features.lm.config.settings.response_notifications_enabled', return_value=True), \
                 patch('desktop.notifications.routing.notify') as notify, \
                 patch.object(self.page, 'isActiveWindow', return_value=True) as active, \
                 patch.object(self.page, 'isMinimized', return_value=False) as minimized:
@@ -312,7 +312,7 @@ class LMUITests(LMPageFixture):
             notify.assert_called_once()
 
     def test_failed_and_cancelled_replies_do_not_notify(self):
-        with patch('features.lm.configuration.response_notifications_enabled', return_value=True), \
+        with patch('features.lm.config.settings.response_notifications_enabled', return_value=True), \
                 patch('desktop.notifications.routing.notify') as notify:
             self.server.mode = 'truncated'
             self.chat()
@@ -1180,7 +1180,7 @@ class LMWidgetTests(LMPageFixture):
         self.assertEqual(self.store.path(self.page.data['id']).read_bytes(), original)
 
     def test_invalid_default_context_is_rejected(self):
-        from features.lm.configuration import validate
+        from features.lm.config.settings import validate
         with self.assertRaises(ValueError):
             validate({('Chat', 'context_tokens_int'): '512', ('Chat', 'max_tokens_int'): '1024'})
 

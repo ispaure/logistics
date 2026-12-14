@@ -31,7 +31,7 @@ def _template_artwork_json():
 
 def editor_html(state, bridge, *, console_bridge=False, desktop=False, mobile=False, stylesheet='', paper_preview=None):
     if paper_preview is None:
-        from .preferences import paper_preview_enabled
+        from .config.settings import paper_preview_enabled
         paper_preview = paper_preview_enabled()
     if desktop and mobile:
         raise ValueError('Choose one notebook presentation.')

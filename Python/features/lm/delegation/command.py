@@ -217,7 +217,7 @@ def main(argv=None):
             if any(not 32 <= ord(c) <= 126 for c in token):
                 raise Denied('Invalid session token.')
         from feature_registry.settings import settings_store
-        settings_store(Path(__file__).resolve().parents[1] / 'config.ini')
+        settings_store(Path(__file__).resolve().parents[1] / 'config' / 'config.ini')
         app = QCoreApplication.instance() or QCoreApplication(['logistics'])
         store = Store()
         run = Run(store, args.run_id or result['run_id'])

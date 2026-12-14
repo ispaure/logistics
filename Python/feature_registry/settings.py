@@ -193,7 +193,7 @@ def validate_configuration(path, values):
         from features.git.configuration import validate
         validate(values)
     elif feature == 'lm':
-        from features.lm.configuration import validate
+        from features.lm.config.settings import validate
         validate(values)
     elif feature == 'books':
         from features.books.preferences import THEMES

@@ -19,7 +19,7 @@
     "bridge.py",
     "brushes.py",
     "canvas.py",
-    "preferences.py",
+    "config/settings.py",
     "icons.py",
     "ink.py",
     "images.py",
@@ -92,6 +92,7 @@
     "mobile/ios/NotebookInputWindow.m",
     "mobile/ios/NotebookPhotoPicker.m",
     "mobile/pencil_actions.py",
-    "mobile/source_bindings.py"
+    "mobile/source_bindings.py",
+    "config/__init__.py"
   ]
 }
