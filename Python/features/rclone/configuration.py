@@ -13,14 +13,14 @@ __status__ = "Production"
 
 from pathlib import Path
 
-from commonUtils.filesystem import files as fileUtils
+from commonUtils.filesystem import files
 from commonUtils.formats import txtType
 
 
 def get_rclone_config_dir() -> Path:
     """Return the current user's rclone configuration directory."""
 
-    return Path(fileUtils.get_user_home_dir(), '.config', 'rclone')
+    return Path(files.get_user_home_dir(), '.config', 'rclone')
 
 
 def ensure_rclone_config_dir() -> Path:

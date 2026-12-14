@@ -11,7 +11,8 @@ __status__ = "Production"
 
 from pathlib import Path
 from typing import List
-from commonUtils.filesystem import files as fileUtils, directories as dirUtils
+from commonUtils.filesystem.directories import Directory
+from commonUtils.filesystem.files import File, has_subdirectories
 from commonUtils.runtime.diagnostics import Severity, log
 from features.images import processing as imageUtils
 
@@ -37,7 +38,7 @@ class CBZSanitizationMixin:
         sanitize_tool_name = "cbzUtils.CBZFile.sanitize_extracted_cbz"
         expected_names = ["ComicInfo.xml", "CompressionLog.txt"]
         discard_names = [".DS_Store", "Thumbs.db", "Thumbs1.db"]
-        extracted_directory = dirUtils.Directory(extracted_dir)
+        extracted_directory = Directory(extracted_dir)
         if not self._remove_macos_folders(extracted_directory, sanitize_tool_name):
             return False
         if not self._clean_extracted_files(
@@ -51,7 +52,7 @@ class CBZSanitizationMixin:
         return self._repair_extracted_padding(extracted_directory, sanitize_tool_name)
 
     def _remove_macos_folders(self, extracted_directory, sanitize_tool_name) -> bool:
-        directories: List[dirUtils.Directory] = extracted_directory.list_directories()
+        directories: List[Directory] = extracted_directory.list_directories()
         for directory in directories:
             if directory.name == "__MACOSX":
                 result = directory.delete()
@@ -68,7 +69,7 @@ class CBZSanitizationMixin:
     def _clean_extracted_files(
         self, extracted_directory, sanitize_tool_name, expected_names, discard_names
     ) -> bool:
-        extracted_files: List[fileUtils.File] = extracted_directory.list_files(
+        extracted_files: List[File] = extracted_directory.list_files(
             recursive=True
         )
         for extracted_file in extracted_files:
@@ -159,14 +160,14 @@ class CBZSanitizationMixin:
     def _flatten_nested_wrapper(self, directories, sanitize_tool_name) -> bool:
         if len(directories) == 1:
             directory = directories[0]
-            subdirectories: List[dirUtils.Directory] = directory.list_directories()
-            directory_files: List[fileUtils.File] = directory.list_files(
+            subdirectories: List[Directory] = directory.list_directories()
+            directory_files: List[File] = directory.list_files(
                 recursive=False
             )
             if len(subdirectories) == 1 and len(directory_files) == 0:
                 subdirectory = subdirectories[0]
-                if not fileUtils.has_subdirectories(subdirectory.path):
-                    subdirectory_files: List[fileUtils.File] = subdirectory.list_files(
+                if not has_subdirectories(subdirectory.path):
+                    subdirectory_files: List[File] = subdirectory.list_files(
                         recursive=False
                     )
                     if len(subdirectory_files) > 0:
@@ -208,7 +209,7 @@ class CBZSanitizationMixin:
     ) -> bool:
         if len(directories) == 1:
             directory = directories[0]
-            subdirectory_files: List[fileUtils.File] = directory.list_files(
+            subdirectory_files: List[File] = directory.list_files(
                 recursive=False
             )
             for subdir_file in subdirectory_files:
@@ -231,7 +232,7 @@ class CBZSanitizationMixin:
                     return False
             # Delete empty dir after everything has been moved to the root
             if (
-                not fileUtils.has_subdirectories(directory.path)
+                not has_subdirectories(directory.path)
                 and len(directory.list_files(recursive=True)) == 0
             ):
                 result = directory.delete()
@@ -248,11 +249,11 @@ class CBZSanitizationMixin:
     def _normalize_extracted_layout(
         self, extracted_directory, sanitize_tool_name, expected_names
     ) -> bool:
-        if fileUtils.has_subdirectories(extracted_directory.path):
+        if has_subdirectories(extracted_directory.path):
             directories = extracted_directory.list_directories()
 
             # Abort if root has subdir + any unsuspected file (including any image)
-            root_files: List[fileUtils.File] = extracted_directory.list_files(
+            root_files: List[File] = extracted_directory.list_files(
                 recursive=False
             )
             for root_file in root_files:
@@ -278,7 +279,7 @@ class CBZSanitizationMixin:
 
             # Abort if any directory itself has a subdirectory
             for directory in directories:
-                if fileUtils.has_subdirectories(directory.path):
+                if has_subdirectories(directory.path):
                     msg = (
                         f'The subdirectory "{directory.name}" has at least one subdirectory itself, which is '
                         f"not supported. Manual cleanup in the original .CBZ file required!"
@@ -293,7 +294,7 @@ class CBZSanitizationMixin:
                 return False
         return True
 
-    def repair_padding(self, files: List[fileUtils.File]) -> bool:
+    def repair_padding(self, files: List[File]) -> bool:
         """
         Repair padding on a list of files
         """

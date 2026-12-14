@@ -20,7 +20,7 @@ from typing import List
 
 import config
 
-from commonUtils.filesystem import directories as dirUtils, files as fileUtils, links as linkUtils
+from commonUtils.filesystem import directories, files, links
 from commonUtils.archives import legacy as zipUtils
 from commonUtils.runtime.diagnostics import Severity, log
 from commonUtils.integrations.wrappers import cmdShellWrapper
@@ -45,8 +45,8 @@ def open_comic_rack(folder: LocalFolder) -> bool:
     cyo_appdata_local_dir_path = Path(os.environ['USERPROFILE'], 'AppData', 'Local', 'cYo')
     cyo_appdata_roaming_dir_path = Path(os.environ['USERPROFILE'], 'AppData', 'Roaming', 'cYo')
 
-    linkUtils.update_symbolic_link(comic_rack_local, cyo_appdata_local_dir_path)
-    linkUtils.update_symbolic_link(comic_rack_roaming, cyo_appdata_roaming_dir_path)
+    links.update_symbolic_link(comic_rack_local, cyo_appdata_local_dir_path)
+    links.update_symbolic_link(comic_rack_roaming, cyo_appdata_roaming_dir_path)
 
     exec_path = Path(config.LogisticsConfig().path_logistics_software_win, 'ComicRack', 'ComicRack.exe')
     cmdShellWrapper.exec_cmd(f'start "" "{exec_path}"', wait_for_output=False)
@@ -87,11 +87,11 @@ def open_yac_reader_library(folder: LocalFolder) -> bool:
         )
         return False
 
-    yac_prefs_dir = dirUtils.Directory(yac_prefs_dir_path)
+    yac_prefs_dir = directories.Directory(yac_prefs_dir_path)
     yac_prefs_dir.make_dir()
 
     try:
-        fileUtils.File(yac_reader_library_ini).copy_file(Path(yac_prefs_dir_path, 'YACReaderLibrary.ini'))
+        files.File(yac_reader_library_ini).copy_file(Path(yac_prefs_dir_path, 'YACReaderLibrary.ini'))
     except OSError as error:
         log(Severity.ERROR, 'open_yac_reader_library', f'Could not copy preferences: {error}')
         return False
@@ -120,16 +120,16 @@ def move_cbz_to_individual_folders(target_dir, *, progress=lambda done, total, m
         'Starting the batch creation of individual folders and moving each .CBZ file into its new folder.'
     )
 
-    batch_target_folder = dirUtils.Directory(Path(target_dir))
+    batch_target_folder = directories.Directory(Path(target_dir))
     log(Severity.INFO, tool_name, f'Target Folder: "{batch_target_folder.path}"')
 
-    file_lst: List[fileUtils.File] = batch_target_folder.list_files(
+    file_lst: List[files.File] = batch_target_folder.list_files(
         recursive=False,
         filter_extension='cbz'
     )
 
     def move(path):
-        file = fileUtils.File(path)
+        file = files.File(path)
         dir_path = file.path.parent / file.name_without_ext
         new_path = dir_path / file.file_name
         if new_path.exists() or new_path.is_symlink():

@@ -9,7 +9,7 @@ __status__ = "Production"
 
 from pathlib import Path
 from commonUtils.configuration import legacy as configUtils
-from commonUtils.filesystem import files as fileUtils
+from commonUtils.filesystem import files
 from commonUtils.runtime.platform import OS, get_os
 from commonUtils.filesystem.storage import temporary_directory
 
@@ -33,7 +33,7 @@ class LogisticsConfig:
 
     def __init__(self, *, create_resources: bool = True):
         config_file_path = get_config_file_path()
-        user_home_dir = fileUtils.get_user_home_dir()
+        user_home_dir = files.get_user_home_dir()
         current_os = get_os()
 
         # Logistics paths

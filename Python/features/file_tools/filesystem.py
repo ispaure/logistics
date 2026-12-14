@@ -16,7 +16,7 @@ __status__ = "Production"
 
 from pathlib import Path
 
-from commonUtils.filesystem import directories as dirUtils
+from commonUtils.filesystem import directories
 from commonUtils.runtime.diagnostics import Severity, log
 
 
@@ -43,7 +43,7 @@ WEIRD_CHARACTERS = [
 def find_files_with_weird_characters(target_dir: str | Path, recursive: bool = True) -> list[Path]:
     """Return files whose paths contain one or more configured problematic characters."""
 
-    directory = dirUtils.Directory(Path(target_dir))
+    directory = directories.Directory(Path(target_dir))
     file_lst = directory.list_files(recursive=recursive)
 
     matching_paths = []
@@ -81,7 +81,7 @@ def delete_pyc_files(target_dir: str | Path, recursive: bool = True) -> int:
     """Delete .pyc files from a directory and return the number successfully deleted."""
 
     tool_name = 'Bulk Delete PYC Files'
-    directory = dirUtils.Directory(Path(target_dir))
+    directory = directories.Directory(Path(target_dir))
     file_lst = directory.list_files(recursive=recursive, filter_extension='pyc')
 
     deleted_count = 0

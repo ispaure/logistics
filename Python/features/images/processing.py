@@ -19,8 +19,8 @@ from contextlib import ExitStack
 from pathlib import Path
 import os
 import stat
-import commonUtils.filesystem.files as fileUtils
-from commonUtils.filesystem import directories as dirUtils
+from commonUtils.filesystem import files
+from commonUtils.filesystem import directories
 from PIL import Image
 from commonUtils.formats.image_encoding import (
     encode_image,
@@ -47,7 +47,7 @@ image_file_cls_supported_ext_lst = [
     "gif",
 ]  # Supported Extensions by the ImageFile class
 
-default_path_to_convert_img = Path(fileUtils.get_user_home_dir(), "Images2Convert")
+default_path_to_convert_img = Path(files.get_user_home_dir(), "Images2Convert")
 
 # Decide to keep the compressed image if its size is smaller than this percentage of the original.
 img_min_allowed_compression_percentage = 75
@@ -79,7 +79,7 @@ def validate_compression_options(
     return True
 
 
-class ImageFile(fileUtils.File):
+class ImageFile(files.File):
     def __init__(self, path: Path):
         super().__init__(path)
         self._source_signature = _source_signature(self.path)
@@ -365,14 +365,14 @@ def batch_compress_image(
 
     # --------------------------------------------------------------------------------------------------------------
     # STEP ONE: GATHER LIST OF IMAGE FILES TO CONVERT
-    target_dir = dirUtils.Directory(
+    target_dir = directories.Directory(
         Path(target_dir) if isinstance(target_dir, str) else target_dir
     )
     original_img_file_cls_lst: List[ImageFile] = []
     from commonUtils.filesystem.traversal import scan_directory
 
     file_lst = [
-        fileUtils.File(target_dir.path / path.relative_to(target_dir.path.resolve()))
+        files.File(target_dir.path / path.relative_to(target_dir.path.resolve()))
         for path in scan_directory(target_dir.path, recursive=recursive)
         if not path.is_symlink()
     ]

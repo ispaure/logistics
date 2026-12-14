@@ -7,7 +7,7 @@ __maintainer__ = "Marc-André Voyer"
 __email__ = "marcandre.voyer@gmail.com"
 __status__ = "Production"
 
-from commonUtils.formats import tables as shUtils
+from commonUtils.formats import tables
 from commonUtils.formats.csvType import CSVFile
 
 
@@ -25,7 +25,7 @@ class AirspeedCalibrationChart:
         self.import_entries()
 
     def import_entries(self):
-        sh = shUtils.Spreadsheet('Cruise Performance Chart')
+        sh = tables.Spreadsheet('Cruise Performance Chart')
         sh.import_file(CSVFile(self.path))
         for row in sh.get_rows()[1:]:  # Skip first row which is just headers
             entry_cls = AirspeedCalibrationEntry(kias=float(row.get_cell(0).txt),

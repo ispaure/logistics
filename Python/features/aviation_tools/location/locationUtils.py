@@ -9,7 +9,7 @@ __status__ = "Production"
 
 from typing import *
 from pathlib import Path
-from commonUtils.formats import tables as shUtils
+from commonUtils.formats import tables
 from commonUtils.formats.csvType import CSVFile
 from features.aviation_tools.mathUtils.flightUtils import *
 from features.aviation_tools.resources import DATA_DIR
@@ -45,7 +45,7 @@ def get_airport_dict() -> Dict[str, Airport]:
     log(Severity.DEBUG, 'Aviation', 'Getting Airports Dictionary')
 
     airports_csv_path = Path(DATA_DIR, 'airports.csv')
-    airports_sh = shUtils.Spreadsheet('Airports Datasheet')
+    airports_sh = tables.Spreadsheet('Airports Datasheet')
     airports_sh.import_file(CSVFile(airports_csv_path))
     airport_rows = airports_sh.get_rows()
 

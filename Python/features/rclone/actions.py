@@ -15,7 +15,7 @@ from pathlib import Path
 
 import config
 
-from commonUtils.filesystem import directories as dirUtils
+from commonUtils.filesystem import directories
 from commonUtils.runtime.diagnostics import Severity, log
 
 from models.local_folder import LocalFolder
@@ -91,7 +91,7 @@ def push_specific_directory(
 ) -> bool:
     """Push a specific directory into a Logistics folder's rclone remote."""
 
-    directory = dirUtils.Directory(Path(directory_path))
+    directory = directories.Directory(Path(directory_path))
 
     if not directory.is_dir():
         log(

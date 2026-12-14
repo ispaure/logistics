@@ -14,11 +14,11 @@ import re
 import unicodedata
 import xml.etree.ElementTree as ET
 
-from commonUtils.filesystem import directories as dirUtils
+from commonUtils.filesystem import directories
 
 
 
-def get_clean_book_name(book_directory: dirUtils.Directory) -> str:
+def get_clean_book_name(book_directory: directories.Directory) -> str:
     """
     Returns the Calibre book folder name without its trailing internal Calibre ID.
 
@@ -112,7 +112,7 @@ def title_contains_series_index(title: str, series_index: str) -> bool:
     return False
 
 
-def get_metadata_book_name(book_directory: dirUtils.Directory) -> str | None:
+def get_metadata_book_name(book_directory: directories.Directory) -> str | None:
     """
     Builds a human-readable book name from Calibre's metadata.opf.
 

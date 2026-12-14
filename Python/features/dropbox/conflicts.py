@@ -17,14 +17,14 @@ __status__ = "Production"
 from pathlib import Path
 from typing import List
 
-from commonUtils.filesystem import directories as dirUtils, files as fileUtils
+from commonUtils.filesystem import directories, files
 from commonUtils.runtime.diagnostics import Severity, log
 
 
 # ----------------------------------------------------------------------------------------------------------------------
 # ANALYSIS
 
-def analyze_conflicting_copies(file_lst: List[fileUtils.File]):
+def analyze_conflicting_copies(file_lst: List[files.File]):
     """
     Analyze Dropbox conflicting copies and classify them.
 
@@ -32,7 +32,7 @@ def analyze_conflicting_copies(file_lst: List[fileUtils.File]):
         (with_original, without_original, unsure)
     """
 
-    conflicting_file_lst: List[fileUtils.File] = []
+    conflicting_file_lst: List[files.File] = []
 
     # Step 1: detect conflicts
     for file in file_lst:
@@ -42,9 +42,9 @@ def analyze_conflicting_copies(file_lst: List[fileUtils.File]):
             conflicting_file_lst.append(file)
 
     # Step 2: classify
-    conflict_file_no_original_lst: List[fileUtils.File] = []
-    conflict_file_with_original_lst: List[fileUtils.File] = []
-    conflict_file_unsure_process_lst: List[fileUtils.File] = []
+    conflict_file_no_original_lst: List[files.File] = []
+    conflict_file_with_original_lst: List[files.File] = []
+    conflict_file_unsure_process_lst: List[files.File] = []
 
     for file in conflicting_file_lst:
         # Ambiguous naming
@@ -75,7 +75,7 @@ def analyze_conflicting_copies(file_lst: List[fileUtils.File]):
 def analyze_directory(target_dir: str | Path, recursive: bool = True):
     """Analyze Dropbox conflicting copies within a directory."""
 
-    directory = dirUtils.Directory(Path(target_dir))
+    directory = directories.Directory(Path(target_dir))
     file_lst = directory.list_files(recursive=recursive)
 
     return analyze_conflicting_copies(file_lst)
@@ -142,7 +142,7 @@ def _signature(path):
 
 def review_conflicts(target, recursive=True, *, cancelled=lambda: False):
     from commonUtils.filesystem.traversal import scan_directory
-    paths = [fileUtils.File(path) for path in scan_directory(target, recursive=recursive, cancelled=cancelled)
+    paths = [files.File(path) for path in scan_directory(target, recursive=recursive, cancelled=cancelled)
              if not path.is_symlink()]
     with_original, missing, unsure = analyze_conflicting_copies(paths)
     reviewed = []

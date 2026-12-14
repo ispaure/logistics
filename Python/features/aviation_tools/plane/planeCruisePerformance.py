@@ -7,7 +7,7 @@ __maintainer__ = "Marc-André Voyer"
 __email__ = "marcandre.voyer@gmail.com"
 __status__ = "Production"
 
-from commonUtils.formats import tables as shUtils
+from commonUtils.formats import tables
 from commonUtils.formats.csvType import CSVFile
 from commonUtils.runtime.diagnostics import log, Severity
 from features.aviation_tools.mathUtils import weatherUtils
@@ -46,7 +46,7 @@ class CruisePerformanceChart:
         self.import_entries()
 
     def import_entries(self):
-        sh = shUtils.Spreadsheet('Cruise Performance Chart')
+        sh = tables.Spreadsheet('Cruise Performance Chart')
         sh.import_file(CSVFile(self.path))
         for row in sh.get_rows()[1:]:
 
@@ -66,7 +66,7 @@ class CruisePerformanceChart:
 
             self.entries_lst.append(entry_cls)
 
-    def __performance_chart_row_valid(self, row: shUtils.Row):
+    def __performance_chart_row_valid(self, row: tables.Row):
         # Values that will be fetched later
         percent_bhp = row.get_cell(3).txt
         true_air_speed = row.get_cell(4).txt

@@ -15,7 +15,7 @@ from xml.etree import ElementTree
 from xml.sax.saxutils import escape
 
 import config
-from commonUtils.filesystem import directories as dirUtils
+from commonUtils.filesystem import directories
 from commonUtils.archives import legacy as zipUtils
 from commonUtils.runtime.diagnostics import Severity, log
 from commonUtils.formats import txtType
@@ -74,7 +74,7 @@ def comic_info_xml_replace_series(file_path: Path, search: str, suffix: str) -> 
 
 def _batch_replace(target_dir, operation, *, progress=lambda done, total, message: None,
                    cancelled=lambda: False, report=False):
-    files = dirUtils.Directory(Path(target_dir)).list_files(recursive=True, filter_extension='cbz')
+    files = directories.Directory(Path(target_dir)).list_files(recursive=True, filter_extension='cbz')
     if not files:
         log(Severity.WARNING, 'ComicInfo batch edit', 'Did not find a .CBZ file')
     result = run_batch([file.path for file in files], operation, progress=progress, cancelled=cancelled)

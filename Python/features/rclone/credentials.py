@@ -15,7 +15,7 @@ from pathlib import Path
 
 import config
 
-from commonUtils.filesystem import files as fileUtils
+from commonUtils.filesystem import files
 from commonUtils import ui
 from commonUtils.runtime.diagnostics import print_debug_msg
 
@@ -36,7 +36,7 @@ def get_credential_package_directories() -> tuple[Path, ...]:
     return (local,)
 
 
-def get_logistics_remote_credentials_zip_lst(*, directories=None, cancelled=lambda: False) -> list[fileUtils.File]:
+def get_logistics_remote_credentials_zip_lst(*, directories=None, cancelled=lambda: False) -> list[files.File]:
     """Return packages from the selected credential folder."""
     from commonUtils.filesystem.traversal import scan_directory, natural_path_key
     paths = set()
@@ -45,7 +45,7 @@ def get_logistics_remote_credentials_zip_lst(*, directories=None, cancelled=lamb
             continue
         paths.update(path.resolve() for path in scan_directory(
             root, mask='*.zip', recursive=True, cancelled=cancelled))
-    return [fileUtils.File(path) for path in sorted(paths, key=natural_path_key)]
+    return [files.File(path) for path in sorted(paths, key=natural_path_key)]
 
 
 def get_loaded_credential_config_paths() -> list[Path]:

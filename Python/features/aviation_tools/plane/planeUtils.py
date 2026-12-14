@@ -9,7 +9,7 @@ __status__ = "Production"
 
 from typing import *
 from pathlib import Path
-from commonUtils.formats import tables as shUtils
+from commonUtils.formats import tables
 from commonUtils.formats.csvType import CSVFile
 from features.aviation_tools.resources import DATA_DIR
 from commonUtils.runtime.diagnostics import log, Severity
@@ -31,7 +31,7 @@ class Aircraft:
 
     def import_data(self):
         aircraft_dir = Path(DATA_DIR, 'aircraft')
-        aircraft_sh = shUtils.Spreadsheet('Aircraft Datasheet')
+        aircraft_sh = tables.Spreadsheet('Aircraft Datasheet')
         aircraft_sh.import_file(CSVFile(Path(aircraft_dir, self.registration + '.csv')))
         aircraft_sh_rows = aircraft_sh.get_rows()
         aircraft_data_dict = {}

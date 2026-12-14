@@ -13,7 +13,7 @@ __status__ = "Production"
 
 from pathlib import Path
 
-from commonUtils.filesystem import files as fileUtils
+from commonUtils.filesystem import files
 
 
 def get_xp12_dir() -> Path:
@@ -24,7 +24,7 @@ def get_xp12_dir() -> Path:
     configured = ini.get('XPlane', 'installation_path', fallback='')
     if configured:
         return Path(configured).expanduser()
-    return Path(fileUtils.get_user_application_support(), 'Steam', 'steamapps', 'common', 'X-Plane 12')
+    return Path(files.get_user_application_support(), 'Steam', 'steamapps', 'common', 'X-Plane 12')
 
 
 def get_xp12_preferences_path() -> Path:

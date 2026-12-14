@@ -26,7 +26,7 @@ import zipfile
 from xml.etree import ElementTree
 
 from PIL import Image
-from commonUtils.filesystem import files as fileUtils
+from commonUtils.filesystem.files import File
 from features.comics import actions, archive_io, cbz, conversion, metadata
 
 
@@ -307,7 +307,7 @@ class ComicsTests(unittest.TestCase):
     def test_copy_failure_preserves_original(self):
         path = self.archive()
         before = path.read_bytes()
-        with patch.object(cbz.fileUtils.File, 'copy_file', side_effect=OSError('copy failed')):
+        with patch.object(cbz.files.File, 'copy_file', side_effect=OSError('copy failed')):
             self.assertFalse(cbz.CBZFile(path).compress_to_webp(True))
         self.assertEqual(path.read_bytes(), before)
 
@@ -460,7 +460,7 @@ class ComicsTests(unittest.TestCase):
         directory.mkdir()
         for name in ('1.png', '02.png', '10.png'):
             (directory / name).write_bytes(name.encode())
-        files = [fileUtils.File(path) for path in directory.iterdir()]
+        files = [File(path) for path in directory.iterdir()]
         self.assertTrue(cbz.CBZFile(self.archive()).repair_padding(files))
         self.assertEqual({path.name: path.read_bytes() for path in directory.iterdir()},
                          {'01.png': b'1.png', '02.png': b'02.png', '10.png': b'10.png'})
@@ -476,7 +476,7 @@ class ComicsTests(unittest.TestCase):
                 page = folder / '01.png'
                 page.write_bytes(image_bytes())
                 comic = cbz.CBZFile(self.archive(name=f'flatten-{depth}.cbz'))
-                with patch.object(fileUtils.File, 'move_file', side_effect=PermissionError('locked')):
+                with patch.object(File, 'move_file', side_effect=PermissionError('locked')):
                     self.assertFalse(comic.sanitize_extracted_cbz(extracted))
                 self.assertTrue(page.is_file())
                 self.assertTrue(folder.is_dir())
@@ -519,7 +519,7 @@ class ComicsTests(unittest.TestCase):
         second = self.root / 'cover.png'
         first.write_bytes(b'page'); second.write_bytes(b'page')
         comic = cbz.CBZFile(self.archive())
-        self.assertFalse(comic.repair_padding([fileUtils.File(first), fileUtils.File(second)]))
+        self.assertFalse(comic.repair_padding([File(first), File(second)]))
         self.assertTrue(first.exists())
         self.assertFalse((self.root / '01.png').exists())
 
@@ -548,7 +548,7 @@ class ComicsTests(unittest.TestCase):
     def test_individual_folder_move_copy_failure_keeps_original(self):
         path = self.archive()
         before = path.read_bytes()
-        with patch.object(actions.fileUtils.File, 'copy_file', side_effect=OSError('copy failed')):
+        with patch.object(actions.files.File, 'copy_file', side_effect=OSError('copy failed')):
             self.assertFalse(actions.move_cbz_to_individual_folders(self.root))
         self.assertEqual(path.read_bytes(), before)
 
@@ -596,7 +596,7 @@ class ComicsTests(unittest.TestCase):
         self.assertEqual(path.read_bytes(), before)
 
     def test_conflicting_batch_flags_log_error_before_scanning(self):
-        with patch.object(cbz, 'log') as log, patch.object(cbz.dirUtils.Directory, 'list_files') as scan:
+        with patch.object(cbz, 'log') as log, patch.object(cbz.directories.Directory, 'list_files') as scan:
             self.assertIsNone(cbz.batch_compress_cbz(self.root, always_keep_compressed=True,
                                                   preserve_animated_and_multipage_originals=True))
             scan.assert_not_called()

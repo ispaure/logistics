@@ -17,7 +17,7 @@ __status__ = 'Production'
 
 from pathlib import Path
 from typing import Callable, List, Union
-from commonUtils.filesystem import files as fileUtils, directories as dirUtils
+from commonUtils.filesystem import files, directories
 from commonUtils.runtime.diagnostics import Severity, log
 from features.images import processing as imageUtils
 import os
@@ -36,7 +36,7 @@ from commonUtils.archives.zip_access import open_archive, authenticate
 # User Defined Settings
 
 # Default directory for conversion (What shows up as default in the UI)
-default_path_to_convert_cbz = Path(fileUtils.get_user_home_dir(), 'Server', 'Local', 'Server-Lib-ComicRack')
+default_path_to_convert_cbz = Path(files.get_user_home_dir(), 'Server', 'Local', 'Server-Lib-ComicRack')
 
 # Compression 'quality' ranges from 1 (lowest, smallest size) to 95 (highest, biggest size)
 # Should be higher for color than grayscale, else causes much-worse looking results
@@ -172,7 +172,7 @@ class CBZFile(ComicBrowserMixin, CBZSanitizationMixin, zipType.ZIPFile):
         """Validate sanitized members and capture pages that must retain every frame."""
         pages: list[CBZImageFile] = []
         preserved_paths: set[Path] = set()
-        directory = dirUtils.Directory(source_dir)
+        directory = directories.Directory(source_dir)
         for member in directory.list_files(recursive=True):
             if member.file_name == 'ComicInfo.xml' and member.path.parent != source_dir:
                 raise ValueError(f'Nested ComicInfo.xml would be omitted: {member.path}')
@@ -313,8 +313,8 @@ def batch_compress_cbz(target_dir: Union[str, Path], recursive: bool = True, alw
     log(Severity.INFO, tool_name, log_message)
 
     # Get list of .CBZ files
-    target_dir = dirUtils.Directory(Path(target_dir) if isinstance(target_dir, str) else target_dir)
-    cbz_file_lst: List[fileUtils.File] = target_dir.list_files(recursive=recursive, filter_extension='cbz')
+    target_dir = directories.Directory(Path(target_dir) if isinstance(target_dir, str) else target_dir)
+    cbz_file_lst: List[files.File] = target_dir.list_files(recursive=recursive, filter_extension='cbz')
 
     return _compress_cbz_paths([file.path for file in cbz_file_lst], always_keep_compressed,
                                preserve_animated_and_multipage_originals, progress=progress, cancelled=cancelled)

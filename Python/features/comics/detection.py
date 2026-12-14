@@ -14,7 +14,7 @@ __status__ = "Production"
 from pathlib import Path
 
 from commonUtils.configuration import legacy as configUtils
-from commonUtils.filesystem import files as fileUtils
+from commonUtils.filesystem import files
 from commonUtils.runtime.platform import OS, get_os
 
 from models.local_folder import LocalFolder
@@ -93,7 +93,7 @@ def has_yac_reader_library(folder: LocalFolder) -> bool:
 def get_yac_reader_library_prefs_path() -> Path | None:
     """Return the YACReaderLibrary preferences directory for the current platform."""
 
-    user_home_dir = fileUtils.get_user_home_dir()
+    user_home_dir = files.get_user_home_dir()
 
     match get_os():
         case OS.MAC:

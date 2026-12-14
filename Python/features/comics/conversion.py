@@ -20,7 +20,7 @@ from commonUtils.filesystem.storage import temporary_workspace
 
 import config
 
-from commonUtils.filesystem import directories as dirUtils, files as fileUtils
+from commonUtils.filesystem import directories, files
 from commonUtils.archives import legacy as zipUtils
 from commonUtils.runtime.diagnostics import Severity, log
 from .archive_io import replace_archive, archive_unchanged
@@ -63,7 +63,7 @@ def convert_cbr_to_cbz(target_file_path: Path) -> bool:
             replace_archive(extracted, destination, overwrite=False)
         if not archive_unchanged(source, original_stat):
             raise RuntimeError(f'CBR changed while creating CBZ: {source}')
-        if not fileUtils.File(source).delete_file():
+        if not files.File(source).delete_file():
             raise OSError(f'CBZ created, but original CBR could not be deleted: {source}')
         return True
     except Exception as error:
@@ -77,8 +77,8 @@ def dir_batch_convert_cbr_to_cbz(target_dir, recursive, *, progress=lambda done,
 
     print('Batch Convert .CBR to .CBZ in directory "{}" [Recursive]...'.format(target_dir))
 
-    target_directory = dirUtils.Directory(target_dir)
-    cbr_file_lst: List[fileUtils.File] = target_directory.list_files(
+    target_directory = directories.Directory(target_dir)
+    cbr_file_lst: List[files.File] = target_directory.list_files(
         recursive=recursive,
         filter_extension='cbr'
     )

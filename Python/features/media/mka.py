@@ -17,7 +17,7 @@ __status__ = "Production"
 from pathlib import Path
 from typing import List
 
-from commonUtils.filesystem import directories as dirUtils, files as fileUtils
+from commonUtils.filesystem import directories, files
 from commonUtils.formats import tables as spreadsheetUtils
 from commonUtils.runtime.diagnostics import Severity, log
 from commonUtils.formats import csvType
@@ -30,10 +30,10 @@ TOOL_NAME = 'Batch Rename MKA from CSV'
 # ----------------------------------------------------------------------------------------------------------------------
 # RENAME PLAN
 
-def _get_csv_file(target_dir: dirUtils.Directory) -> csvType.CSVFile | None:
+def _get_csv_file(target_dir: directories.Directory) -> csvType.CSVFile | None:
     """Return the single CSV file in a directory, or None if the directory is not valid for this operation."""
 
-    csv_file_lst: List[fileUtils.File] = target_dir.list_files(recursive=False, filter_extension='csv')
+    csv_file_lst: List[files.File] = target_dir.list_files(recursive=False, filter_extension='csv')
 
     if len(csv_file_lst) == 0:
         log(Severity.ERROR, TOOL_NAME, '.CSV file missing from root of directory')
@@ -60,14 +60,14 @@ def _get_chapter_rows(csv_file: csvType.CSVFile):
     return chapter_name_sheet.get_rows()
 
 
-def _build_rename_plan(target_dir: dirUtils.Directory, row_lst) -> RenamePlan | None:
+def _build_rename_plan(target_dir: directories.Directory, row_lst) -> RenamePlan | None:
     """
     Validate all MKA files and return their destination paths.
 
     No files are renamed while the plan is being built.
     """
 
-    mka_file_lst: List[fileUtils.File] = target_dir.list_files(recursive=False, filter_extension='mka')
+    mka_file_lst: List[files.File] = target_dir.list_files(recursive=False, filter_extension='mka')
 
     if not mka_file_lst:
         log(Severity.WARNING, TOOL_NAME, 'No .MKA files found in directory')
@@ -143,7 +143,7 @@ def plan_from_csv(target_dir_path: str | Path) -> RenamePlan | None:
     The full batch is validated before any rename is performed.
     """
 
-    target_dir = dirUtils.Directory(Path(target_dir_path))
+    target_dir = directories.Directory(Path(target_dir_path))
 
     if not target_dir.is_dir():
         log(Severity.ERROR, TOOL_NAME, 'Invalid Directory Path')

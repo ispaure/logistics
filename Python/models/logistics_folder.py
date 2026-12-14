@@ -13,10 +13,10 @@ __status__ = "Production"
 
 from pathlib import Path
 
-from commonUtils.filesystem import directories as dirUtils
+from commonUtils.filesystem import directories
 
 
-class LogisticsFolder(dirUtils.Directory):
+class LogisticsFolder(directories.Directory):
     """
     Base class for folders managed by Logistics.
     """

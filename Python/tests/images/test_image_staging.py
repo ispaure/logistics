@@ -52,7 +52,7 @@ class ImageStagingTests(unittest.TestCase):
             self.assertEqual(dest_path.parent, source.parent)
             staged_path.write_bytes(b'compressed output')
             image.size = 100
-            image.compressed_image = processing.fileUtils.File(staged_path)
+            image.compressed_image = processing.files.File(staged_path)
             image.compressed_image.size = compressed_size
             return True
         return encode

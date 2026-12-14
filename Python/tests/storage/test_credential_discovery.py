@@ -33,7 +33,7 @@ class CredentialDiscoveryTests(unittest.TestCase):
             with self.subTest(system=system), \
                     patch.object(personal_paths, 'get_os', return_value=system), \
                     patch.object(personal_paths.os.path, 'isdir', return_value=False), \
-                    patch.object(personal_paths.fileUtils, 'get_user_home_dir', return_value=Path('/fixture')):
+                    patch.object(personal_paths.files, 'get_user_home_dir', return_value=Path('/fixture')):
                 self.assertEqual(personal_paths.get_marc_dropbox_root(),
                                  Path('/fixture/Yagi Dropbox/Marc-Andre Voyer'))
 
