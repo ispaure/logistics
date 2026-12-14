@@ -20,6 +20,10 @@ MAX_STEPS = 4_000_000
 MAX_ROWS = 10_000
 
 
+class EvaluationLimit(DQLError):
+    """The query exceeded a bound; it ends the query rather than one row."""
+
+
 class FileOverlay:
     """`file.*` of a flattened row, where FLATTEN replaced some `file.` fields."""
 
@@ -83,7 +87,7 @@ class Evaluation:
         if self.steps % 2048 == 0:
             check_cancelled(self.cancelled)
         if self.steps > MAX_STEPS:
-            raise DQLError('Data view query exceeds its evaluation limit.')
+            raise EvaluationLimit('Data view query exceeds its evaluation limit.')
 
     # Expressions ---------------------------------------------------------------------
     def evaluate(self, node, row, scope=None):
@@ -265,8 +269,10 @@ class Evaluation:
             if not folder:
                 paths = everything
             else:
-                paths = {path for path in everything if path.startswith(folder + '/')
-                         or path == folder or path in (folder + '.md', folder + '.markdown')}
+                # A folder selects its tree; otherwise the path names one note.
+                paths = {path for path in everything if path.startswith(folder + '/')}
+                if not paths:
+                    paths = {path for path in (folder, folder + '.md', folder + '.markdown') if path in everything}
         elif isinstance(source, TagSource):
             wanted = source.tag.casefold()
             paths = set()
@@ -299,6 +305,8 @@ class Evaluation:
             try:
                 if truthy(self.evaluate(expression, row)):
                     kept.append(row)
+            except EvaluationLimit:
+                raise
             except DQLError as error:
                 failures.append(error)
         if failures and len(failures) == len(rows):
@@ -312,6 +320,8 @@ class Evaluation:
             for row in rows:
                 try:
                     values[id(row)] = sort_key(self.evaluate(expression, row))
+                except EvaluationLimit:
+                    raise
                 except DQLError:
                     values[id(row)] = sort_key(None)
             rows.sort(key=lambda row: values[id(row)], reverse=descending)
@@ -338,7 +348,7 @@ class Evaluation:
             for item in (value if isinstance(value, (list, tuple)) else [value]):
                 result.append(DerivedRow(row, {name: item}))
                 if len(result) > MAX_ROWS:
-                    raise DQLError('Data view results exceed 10,000 rows.')
+                    raise EvaluationLimit('Data view results exceed 10,000 rows.')
         return result
 
     def run(self, query):
@@ -370,7 +380,7 @@ class Evaluation:
             elif kind == 'flatten':
                 rows = self.flattened_rows(rows, command[1], command[2])
         if len(rows) > MAX_ROWS:
-            raise DQLError('Data view results exceed 10,000 rows.')
+            raise EvaluationLimit('Data view results exceed 10,000 rows.')
         return self.shape(query, rows, grouped, group_name)
 
     # Results -------------------------------------------------------------------------

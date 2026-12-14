@@ -93,7 +93,7 @@ SCRIPT = r'''
         }
         function compare(a, b) {
             const left = typeOf(a), right = typeOf(b);
-            if (left !== right) return TYPE_ORDER.indexOf(left) - TYPE_ORDER.indexOf(right);
+            if (left !== right) return Math.sign(TYPE_ORDER.indexOf(left) - TYPE_ORDER.indexOf(right));
             switch (left) {
                 case 'boolean': case 'number': return a === b ? 0 : a < b ? -1 : a > b ? 1 : 0;
                 case 'string': return a.localeCompare(b);
@@ -382,8 +382,11 @@ SCRIPT = r'''
                     const folder = token.folder.trim().replace(/\/+$/, '');
                     if (folder.startsWith('/') || folder.includes('\\') || folder.split('/').some(part => part.startsWith('.')))
                         throw Error('Data view page sources require library folder paths.');
-                    return new Set(library.pages.map(page => page.file.path).filter(path => !folder
-                        || path.startsWith(folder + '/') || path === folder || path === folder + '.md'));
+                    // A folder selects its tree; otherwise the path names one note.
+                    const paths = library.pages.map(page => page.file.path);
+                    const tree = paths.filter(path => !folder || path.startsWith(folder + '/'));
+                    return new Set(tree.length ? tree : paths.filter(path =>
+                        [folder, folder + '.md', folder + '.markdown'].includes(path)));
                 }
                 if (token.tag) {
                     if (!library.content) needContent();

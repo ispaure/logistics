@@ -144,4 +144,6 @@ Snap, then native.
 
 ```sh
 python3 dev.py test desktop --exact-file Python/tests/editing/test_notes_library_obsidian_vaults.py
+python3 dev.py test desktop --exact-file Python/tests/editing/test_notes_library_dataview_query.py \
+  --exact-file Python/tests/editing/test_notes_library_dataview_worker.py
 ```
