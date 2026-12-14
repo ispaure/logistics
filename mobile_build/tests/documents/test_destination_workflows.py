@@ -23,7 +23,7 @@ from unittest.mock import AsyncMock, patch
 
 from commonUtils.runtime.resources.local import LocalFiles
 from mobile.app import LogisticsMobile
-from mobile.destination_names import save_filename
+from mobile.destination_controls import save_filename
 from mobile.file_operations import FileOperationRequest
 
 

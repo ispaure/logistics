@@ -44,7 +44,6 @@
     "control_icons.py",
     "creation_layout.py",
     "cycle_collection.py",
-    "destination_names.py",
     "destination_actions.py",
     "document_choices.py",
     "destination_controls.py",

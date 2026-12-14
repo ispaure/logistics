@@ -443,7 +443,7 @@ class DestinationForm:
         if self.operation.creation is not None:
             from .document_choices import creation_filename
             return creation_filename(self.save_as_name.value, self._creation_extension())
-        from .destination_names import save_filename
+        from .destination_controls import save_filename
         return save_filename(self.save_as_name.value, self.operation.filename, extensions=self.picker_extensions())
 
     def _creation_extension(self):

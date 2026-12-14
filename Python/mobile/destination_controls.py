@@ -1,11 +1,17 @@
-"""Retained text and actions for the native destination forms."""
+"""Retained text, actions and Save As name policy for the native destination forms.
 
+Folder paths remain provider-owned.
+"""
+
+from pathlib import PurePosixPath
 from weakref import ref
 
 import toga
 from toga.style import Pack
 from toga.style.pack import COLUMN, END, NONE, ROW
 
+from commonUtils.formats.code_syntax import SOURCE_EXTENSIONS
+from commonUtils.runtime.resources.paths import resource_name
 from commonUtils.ui.native.adaptive import allocated_width
 from commonUtils.ui.native.forms import FittedLabel, fit_text, wrap_text
 
@@ -13,6 +19,22 @@ from .appearance import action_button, surface
 from .control_icons import icon_button
 from .ui_metrics import (BODY_TEXT, CAPTION_TEXT, CONTROL_TEXT, DESTINATION_GAP,
                          DESTINATION_PADDING, DESTINATION_TITLE_TEXT, TOUCH_TARGET)
+
+
+def save_filename(name, source_name, *, extensions=SOURCE_EXTENSIONS):
+    """Validate one Save As child name, inheriting or defaulting its suffix."""
+    name = resource_name(name)
+    if not name.strip() or name.endswith('.'):
+        raise ValueError('Choose a nonblank name without a trailing dot.')
+    suffix = PurePosixPath(name).suffix
+    if not suffix:
+        source_suffix = PurePosixPath(source_name).suffix
+        name += source_suffix if source_suffix.lower() in extensions else '.txt'
+    elif suffix.lower() not in extensions:
+        if extensions == ('.rmdoc',):
+            raise ValueError('Choose a notebook filename ending in .rmdoc.')
+        raise ValueError('Choose a supported text, source or configuration extension.')
+    return name
 
 
 def destination_label(text='', *, title=False, status=False):
