@@ -11,7 +11,7 @@ __status__ = "Production"
 
 from pathlib import Path
 from commonUtils.ui import pyside as qt
-from features.application import registry
+from feature_registry.application import registry
 
 
 class HeaderMenus(qt.QObject):

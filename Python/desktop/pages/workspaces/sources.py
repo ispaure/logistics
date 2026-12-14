@@ -11,7 +11,7 @@ __status__ = "Production"
 
 from dataclasses import dataclass
 
-from features.contributions import LocalFolderSource, RemoteFolderSource
+from feature_registry.contributions import LocalFolderSource, RemoteFolderSource
 from services.folders.managed_folders import LocalFolder
 from services.folders.entries import get_folder_entries
 from commonUtils.runtime.operations import check_cancelled
@@ -53,7 +53,7 @@ def discover_folder_sources(*, remote_providers=None, local_providers=None, canc
     """Read each provider once; keep backend-owned context attached to its source."""
 
     if remote_providers is None or local_providers is None:
-        from features.application import registry
+        from feature_registry.application import registry
 
         if remote_providers is None:
             remote_providers = registry.get_remote_folder_sources()

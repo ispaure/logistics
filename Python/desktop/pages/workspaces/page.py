@@ -18,8 +18,8 @@ from subprocess import SubprocessError
 from commonUtils.ui import desktop_actions, pyside
 from commonUtils.ui.tasks.operation_progress import OperationProgress
 
-from features.application import registry
-from features.contributions import UIAction
+from feature_registry.application import registry
+from feature_registry.contributions import UIAction
 from services.folders.labels import local_source_label, RCLONE_REMOTES
 from desktop.pages.workspaces.sources import discover_folder_sources
 from desktop.pages.workspaces.source_categories import SOURCE_NAMES, source_category, workspace_remote_sources

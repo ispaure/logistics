@@ -79,7 +79,7 @@ external host imports to those owners. Briefcase still uses app key
 Staging generates a tiny launcher delegating to `mobile.app.application.main`. Preserve
 the generated native project and `tests.logisticsmobile` acceptance names.
 
-Trace a desktop registry change from `features.application.registry` to
+Trace a desktop registry change from `feature_registry.application.registry` to
 `FeatureRegistry`, then to its preference, dependency, activation or catalog
 owner. Patch the application instance for integration tests and construct an
 independent registry for ownership tests. Move together the import, test

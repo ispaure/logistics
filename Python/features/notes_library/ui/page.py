@@ -41,7 +41,7 @@ class NotesLibraryPage(DocumentsPage):
 
     def _make_chooser(self, workspace, window=None):
         from .landing import NotesLibraryLanding
-        from features.application import registry
+        from feature_registry.application import registry
         panel = NotesLibraryLanding(lambda: self.choose_library(workspace),
                                     lambda row: self.open_recent_library(workspace, row),
                                     lambda path: self.open_folder(workspace, path),
@@ -51,14 +51,14 @@ class NotesLibraryPage(DocumentsPage):
         return panel
 
     def _refresh_choosers(self):
-        from features.application import registry
+        from feature_registry.application import registry
         for panel in tuple(self._choosers):
             if isValid(panel):
                 panel.set_enabled(registry.is_feature_enabled('notes_library'))
 
     def open_recent_library(self, workspace, row):
         """Reopen a recent library at the note last read in it."""
-        from features.application import registry
+        from feature_registry.application import registry
         if not registry.is_feature_enabled('notes_library') or self.closing:
             return None
         from desktop.documents.catalog import reopen
@@ -67,7 +67,7 @@ class NotesLibraryPage(DocumentsPage):
 
     def open_folder(self, workspace, path):
         """Open a local folder dropped on the start view."""
-        from features.application import registry
+        from feature_registry.application import registry
         if not registry.is_feature_enabled('notes_library') or self.closing:
             return None
         from services.documents.storage import local_document_provider
@@ -80,7 +80,7 @@ class NotesLibraryPage(DocumentsPage):
 
     def new_document_chooser(self, workspace):
         """The shared "+" layout: Open, New, then recent libraries."""
-        from features.application import registry
+        from feature_registry.application import registry
         if not registry.is_feature_enabled('notes_library') or self.closing:
             return None
         from commonUtils.ui.workspaces.launch_menu import popup_launch_menu
@@ -100,7 +100,7 @@ class NotesLibraryPage(DocumentsPage):
 
     def new_library(self, workspace):
         """Create a library folder marked with .noteslibrary, as the mobile app does, then open it."""
-        from features.application import registry
+        from feature_registry.application import registry
         if not registry.is_feature_enabled('notes_library') or self.closing:
             return None
         window = self.window()
@@ -120,7 +120,7 @@ class NotesLibraryPage(DocumentsPage):
         return self.open_folder(workspace, Path(location) / folder)
 
     def choose_library(self, workspace):
-        from features.application import registry
+        from feature_registry.application import registry
         if not registry.is_feature_enabled('notes_library') or self.closing:
             return None
         from ui_toolkit.qt.documents.opening.editors import choose_editor_resource
@@ -140,7 +140,7 @@ class NotesLibraryPage(DocumentsPage):
     def open_library(self, factory, label, *, root='', remote=False):
         from .library_workspace import TabbedNotesLibrary
         from features.notes_library.notes import local_library
-        from features.application import registry
+        from feature_registry.application import registry
         if self.closing or not registry.is_feature_enabled('notes_library'):
             raise ValueError('Enable Notes Library to open a library.')
         from commonUtils.ui.resources.picker import ResourceTaskDialog

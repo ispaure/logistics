@@ -15,6 +15,6 @@ def create_page(parent=None):
 
 
 def declare():
-    from features.contributions import Feature, PageContribution
+    from feature_registry.contributions import Feature, PageContribution
     return Feature(id='ide', label='IDE', pages=[
         PageContribution('IDE', 'ide.workspace', create_page, order=16, navigation_icon='text')])

@@ -19,7 +19,7 @@ from unittest.mock import Mock, patch
 
 from commonUtils.tests.qt_test_case import QtTestCase
 from commonUtils.ui import pyside as qt
-from features.contributions import DocumentLauncherContribution, PageContribution, RegisteredContribution
+from feature_registry.contributions import DocumentLauncherContribution, PageContribution, RegisteredContribution
 from desktop.shell import main_window
 
 
@@ -320,7 +320,7 @@ class LaunchModeTests(QtTestCase):
             self.assertNotIn(utility, self.window.landing.buttons)
 
     def test_tool_settings_menu_contains_only_enabled_features(self):
-        from features.feature_runtime import FeatureState
+        from feature_registry.registry import FeatureState
         states = [FeatureState('on', 'Enabled Tool', True, True, (), ()),
                   FeatureState('off', 'Disabled Tool', True, False, (), ())]
         with patch.object(main_window.registry, 'get_feature_states', return_value=states):

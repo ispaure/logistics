@@ -398,9 +398,7 @@
     },
     "feature-infrastructure": {
       "sources": [
-        "Python/features/application.py",
-        "Python/features/feature_runtime.py",
-        "Python/features/settings.py"
+        "Python/feature_registry"
       ],
       "guide": "docs/development/architecture/feature-infrastructure.md",
       "tests": {

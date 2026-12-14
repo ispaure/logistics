@@ -21,7 +21,7 @@ from commonUtils.ui import pyside as qt
 from commonUtils.ui.markdown import MarkdownViewer
 from commonUtils.ui.markdown.window import _windows
 from commonUtils.formats.markdown.wiki import MarkdownWiki
-from features.application import registry
+from feature_registry.application import registry
 from desktop.settings.page import FeatureSettingsPanel
 
 ROOT = Path(__file__).resolve().parents[3]

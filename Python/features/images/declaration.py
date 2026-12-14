@@ -9,7 +9,7 @@ __maintainer__ = "Marc-André Voyer"
 __email__ = "marcandre.voyer@gmail.com"
 __status__ = "Production"
 
-from features.contributions import DebugActionContribution, DocumentLauncherContribution, Feature, WorkflowContribution
+from feature_registry.contributions import DebugActionContribution, DocumentLauncherContribution, Feature, WorkflowContribution
 from commonUtils.ui.features import BrowserExtension, SelectionAction, FileType, FileActivation
 from commonUtils.filesystem.directories import Directory
 

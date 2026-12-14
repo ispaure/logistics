@@ -32,7 +32,7 @@ class SQLiteHostTests(QtTestCase):
             db.execute('CREATE TABLE records(id INTEGER PRIMARY KEY, name TEXT)')
             db.executemany('INSERT INTO records VALUES (?,?)', ((1, 'alpha'), (2, 'beta')))
         self.crypt = patch('desktop.browser.file_browser._crypt_location', return_value=(None, False)).start()
-        patch('features.application.registry.get_browser_extensions', return_value=[]).start()
+        patch('feature_registry.application.registry.get_browser_extensions', return_value=[]).start()
         self.addCleanup(patch.stopall)
         self.window = FileBrowserWindow(self.root)
         self.window.show()

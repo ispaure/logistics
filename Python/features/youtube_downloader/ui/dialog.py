@@ -19,7 +19,7 @@ from commonUtils.ui import pyside
 from commonUtils.ui.settings.forms import settings_form
 from commonUtils.ui.tasks.operation_progress import OperationProgress
 
-from features.application import registry
+from feature_registry.application import registry
 from features.youtube_downloader import detection, downloader
 from services.folders.managed_folders import FolderEntry
 

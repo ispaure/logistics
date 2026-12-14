@@ -20,7 +20,7 @@ def create_page(parent=None):
 def _document_launchers():
     """Canvas, Better Canvas and base documents in the app-wide New / Open chooser."""
     from functools import partial
-    from features.contributions import DocumentLauncherContribution
+    from feature_registry.contributions import DocumentLauncherContribution
 
     def launch(action, kind, parent):
         from .ui import standalone_document
@@ -35,7 +35,7 @@ def _document_launchers():
 
 
 def declare():
-    from features.contributions import Feature, PageContribution, FolderFeatureContribution
+    from feature_registry.contributions import Feature, PageContribution, FolderFeatureContribution
     from .notes_actions import available, actions
     return Feature(id='notes_library', label='Notes Library', optional_requires=('notebooks', 'rclone', 'images', 'pdf'),
         pages=[PageContribution('Notes Library', 'notes_library.workspace', create_page,

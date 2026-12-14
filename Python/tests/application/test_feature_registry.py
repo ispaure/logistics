@@ -18,8 +18,8 @@ from types import ModuleType, SimpleNamespace
 from unittest.mock import Mock, patch
 import unittest
 
-from features.application import registry
-from features.contributions import Feature, BrowserExtensionContribution, FeatureContributions, WorkflowContribution
+from feature_registry.application import registry
+from feature_registry.contributions import Feature, BrowserExtensionContribution, FeatureContributions, WorkflowContribution
 
 
 def feature(name, dependencies=(), optional_dependencies=(), contributions=None, **hooks):
@@ -42,7 +42,7 @@ def feature(name, dependencies=(), optional_dependencies=(), contributions=None,
 class FeatureRegistryTests(unittest.TestCase):
     def test_mobile_switches_match_desktop_labels_and_groups(self):
         from importlib import import_module
-        from features.feature_runtime import FeatureRegistry
+        from feature_registry.registry import FeatureRegistry
         from services.mobile_features import FEATURES, BY_NAME
         modules = [import_module('features.' + name) for name in BY_NAME]
         isolated = FeatureRegistry(feature_loader=lambda: modules)
@@ -61,7 +61,7 @@ class FeatureRegistryTests(unittest.TestCase):
         self.addCleanup(initialized.stop)
 
     def test_settings_cannot_be_registered_as_folder_sources(self):
-        from features.contributions import SettingsContribution
+        from feature_registry.contributions import SettingsContribution
         wrong = FeatureContributions(remote_folder_sources=[
             SettingsContribution('Downloads', 'downloads', lambda parent: None)])
         provider = feature('bad', contributions=lambda: wrong)
@@ -364,7 +364,7 @@ class FeatureRegistryTests(unittest.TestCase):
         initialize.assert_not_called()
 
     def test_feature_file_registration_precedes_all_initializers(self):
-        from features.application import registry
+        from feature_registry.application import registry
         events = []
         features = [SimpleNamespace(__name__='early', initialize=lambda: events.append('initialize early')),
                     SimpleNamespace(__name__='later', register_file_types=lambda: events.append('register later'),

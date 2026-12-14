@@ -11,7 +11,7 @@ __status__ = "Production"
 
 from types import ModuleType
 from typing import TypeVar
-from ..contributions import (
+from .contributions import (
     BrowserExtensionContribution,
     DebugActionContribution,
     DocumentLauncherContribution,

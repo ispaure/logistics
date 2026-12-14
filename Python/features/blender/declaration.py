@@ -20,7 +20,7 @@ def create_settings(parent, scope):
 
 
 def declare():
-    from features.contributions import Feature, PageContribution, SettingsContribution
+    from feature_registry.contributions import Feature, PageContribution, SettingsContribution
     return Feature(
         id='blender', label='Blender',
         pages=[PageContribution('Blender', 'blender', create_page, order=65,

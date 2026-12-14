@@ -21,7 +21,7 @@ from commonUtils.tests.qt_test_case import QtTestCase
 from commonUtils.ui import pyside as qt
 from commonUtils.ui.appearance.typography import point_size
 from commonUtils.ui.appearance.theme import SLATE_DARK, SLATE_LIGHT, theme_palette, theme_stylesheet
-from features.contributions import DocumentLauncherContribution
+from feature_registry.contributions import DocumentLauncherContribution
 from desktop.shell.landing import LandingPage
 
 

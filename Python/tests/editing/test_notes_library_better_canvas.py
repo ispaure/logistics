@@ -516,7 +516,7 @@ class StandaloneTests(QtTestCase):
         from desktop.documents import catalog as document_catalog
         with patch("features.notes_library.ui.standalone_document.open_standalone_document",
                    return_value="window") as opened, \
-                patch("features.application.registry.is_feature_enabled", return_value=True):
+                patch("feature_registry.application.registry.is_feature_enabled", return_value=True):
             with self.temporary_directory() as directory:
                 provider = LocalFiles(Path(directory))
                 self.assertEqual(document_catalog.open_resource(provider, "Map.canvas"), "window")

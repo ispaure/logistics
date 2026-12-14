@@ -14,7 +14,7 @@ from pathlib import Path
 UI contributions exposed by the Logistics Smart Home feature.
 """
 
-from features.contributions import Feature, PageContribution, SettingsContribution
+from feature_registry.contributions import Feature, PageContribution, SettingsContribution
 
 def create_page(parent=None):
     from features.smart_home.ui.page import SmartHomePage

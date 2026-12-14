@@ -556,7 +556,7 @@ class DocumentPresentation:
         self.pending = ('note', path, remember, fragment, index)
         self.viewer.setEnabled(False)
         self.set_navigation_enabled(False)
-        from features.application import registry
+        from feature_registry.application import registry
         open_notebook = None
         if registry.is_feature_enabled('notebooks'):
             from features.notebooks.desktop_storage import open_file_notebook

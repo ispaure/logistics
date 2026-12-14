@@ -14,7 +14,7 @@ from random import Random
 from time import monotonic
 
 from commonUtils.ui import pyside as qt
-from features.settings import settings_store
+from feature_registry.settings import settings_store
 from services.seasonal import snow_enabled
 
 CONFIG = Path(__file__).resolve().parents[2] / 'configFile.ini'

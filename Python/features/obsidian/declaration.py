@@ -10,7 +10,7 @@ __email__ = "marcandre.voyer@gmail.com"
 __status__ = "Production"
 
 from features.obsidian import detection
-from features.contributions import Feature, FolderFeatureContribution, UIAction, WorkflowContribution
+from feature_registry.contributions import Feature, FolderFeatureContribution, UIAction, WorkflowContribution
 from services.folders.managed_folders import FolderEntry
 from commonUtils.filesystem.directories import Directory
 

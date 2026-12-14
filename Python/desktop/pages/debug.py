@@ -14,8 +14,8 @@ __status__ = "Production"
 from commonUtils.ui.appearance.typography import point_size, setting_size
 from commonUtils.ui import pyside
 
-from features.application import registry
-from features.contributions import DebugActionContribution
+from feature_registry.application import registry
+from feature_registry.contributions import DebugActionContribution
 from desktop.shell.actions import execute_action
 
 

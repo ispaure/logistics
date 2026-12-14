@@ -11,7 +11,7 @@ __status__ = "Production"
 
 from commonUtils.ui.features import BrowserExtension, SelectionAction
 from commonUtils.filesystem.directories import Directory
-from features.contributions import Feature
+from feature_registry.contributions import Feature
 
 
 def _open_tool(context, dialog_class):

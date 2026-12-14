@@ -214,6 +214,22 @@
     [
       "notes_library",
       "video"
+    ],
+    [
+      "feature_registry",
+      "blender"
+    ],
+    [
+      "feature_registry",
+      "books"
+    ],
+    [
+      "feature_registry",
+      "git"
+    ],
+    [
+      "feature_registry",
+      "lm"
     ]
   ],
   "toolkit_adapter_policy": "Existing lazy hand-offs from the shared UI toolkit (Python/ui_toolkit) to a shell module or a feature; new dependencies require review. The toolkit otherwise imports only services, commonUtils and feature infrastructure, and services never import the toolkit.",

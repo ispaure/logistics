@@ -13,7 +13,7 @@ def declare():
     from commonUtils.ui.features import BrowserExtension, SelectionAction, FileActivation
     from commonUtils.filesystem.files import File
     from commonUtils.filesystem.directories import Directory
-    from features.contributions import Feature, DocumentLauncherContribution
+    from feature_registry.contributions import Feature, DocumentLauncherContribution
     return Feature(id='archives', label='Archives',
                    document_launchers=[DocumentLauncherContribution('archive', 'Archives', launch, 'archives', 50, description='Browse, create and extract archives.')],
                    browser=BrowserExtension(actions=[

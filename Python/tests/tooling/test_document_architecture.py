@@ -180,7 +180,7 @@ def edit(provider, path, source, output):
                 self.assertTrue(any('raw-method:write_bytes' in error for error in self.errors()))
 
     def test_new_launcher_or_editor_identity_requires_explicit_coverage(self):
-        for source in ("from features.contributions import DocumentLauncherContribution as Launcher\nLauncher('new', 'New', launch)",
+        for source in ("from feature_registry.contributions import DocumentLauncherContribution as Launcher\nLauncher('new', 'New', launch)",
                        "class NewEditor:\n document_editor_id = 'new'",
                        "class NewEditor:\n document_editor_id: str = 'new'"):
             with self.subTest(source=source):

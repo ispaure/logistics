@@ -28,7 +28,7 @@ class NotesFolderOffer(qt.QWidget):
         self.dialog = None
         self.progress = OperationProgress(self)
         self.progress.completed.connect(self.completed)
-        from features.application import registry
+        from feature_registry.application import registry
         self.enabled = registry.is_feature_enabled('notes_library')
         self._unsubscribe = registry.subscribe(self.features_changed)
         self.destroyed.connect(self._unsubscribe)
@@ -44,7 +44,7 @@ class NotesFolderOffer(qt.QWidget):
         self.accepted = Path(path) if path is not None else None
 
     def features_changed(self):
-        from features.application import registry
+        from feature_registry.application import registry
         self.enabled = registry.is_feature_enabled('notes_library')
         if not self.enabled and not self.closing:
             self.dismiss()

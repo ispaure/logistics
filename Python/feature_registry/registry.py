@@ -19,7 +19,7 @@ from types import ModuleType
 
 from commonUtils.runtime.diagnostics import Severity, log
 from commonUtils.ui.features import Feature as CommonFeature
-from features.contributions import (
+from feature_registry.contributions import (
     BrowserExtensionContribution,
     DebugActionContribution,
     DocumentLauncherContribution,
@@ -34,11 +34,11 @@ from features.contributions import (
 )
 
 
-from .discovery import get_feature_names as discover_feature_names, load_named_features
-from .runtime import dependencies
-from .runtime.activation import FeatureActivation
-from .runtime.catalog import ContributionCatalog
-from .runtime.preferences import PreferenceState
+from .discovery import FEATURES_PACKAGE, FEATURES_PATH, get_feature_names as discover_feature_names, load_named_features
+from . import dependencies
+from .activation import FeatureActivation
+from .catalog import ContributionCatalog
+from .preferences import PreferenceState
 
 
 @dataclass(frozen=True)
@@ -74,7 +74,7 @@ class FeatureRegistry:
     """
 
     def __init__(self, *, feature_loader=None, settings_provider=None, features_path=None):
-        self._features_path = features_path or (lambda: Path(__file__).parent)
+        self._features_path = features_path or (lambda: FEATURES_PATH)
         self._feature_loader = feature_loader
         self._settings_provider = settings_provider
         self.preferences = PreferenceState(lambda: self.feature_settings_store())
@@ -137,7 +137,7 @@ class FeatureRegistry:
     def load_features(self) -> list[ModuleType]:
         if self._feature_loader is not None:
             return list(self._feature_loader())
-        return load_named_features(self.get_feature_names(), __package__)
+        return load_named_features(self.get_feature_names(), FEATURES_PACKAGE)
 
     def get_feature_definition(self, feature):
         """Return the cached register() declaration, or None for a module without one."""

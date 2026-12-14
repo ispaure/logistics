@@ -11,7 +11,7 @@ __status__ = "Production"
 
 from commonUtils.ui import pyside as qt
 from commonUtils.configuration.settings import settings_path
-from features.settings import settings_store
+from feature_registry.settings import settings_store
 from .configuration import ConfigurationPanel
 
 

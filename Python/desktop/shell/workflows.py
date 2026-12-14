@@ -11,7 +11,7 @@ __maintainer__ = "Marc-André Voyer"
 __email__ = "marcandre.voyer@gmail.com"
 __status__ = "Production"
 
-from features.application import registry
+from feature_registry.application import registry
 
 
 def open_workflow(workflow_id: str, data=None, parent=None):

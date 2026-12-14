@@ -11,7 +11,7 @@ __status__ = "Production"
 
 from pathlib import Path
 from commonUtils.ui import pyside as qt
-from features.application import registry
+from feature_registry.application import registry
 from .feature_overrides import FeatureOverridesPanel
 from desktop.settings.appearance import AppearanceSettingsPanel
 from desktop.settings.configuration import ConfigurationPanel
@@ -19,8 +19,8 @@ from desktop.settings.feature_settings import FeatureSettingsPanel
 from desktop.settings.indexing import IndexSettingsPanel
 from desktop.settings.workspaces import WorkspaceSettingsPanel
 from commonUtils.ui.settings.layered_settings import LayeredSettingsEditor
-from features.settings import initialize_settings
-from features.settings import reset_personal_preferences
+from feature_registry.settings import initialize_settings
+from feature_registry.settings import reset_personal_preferences
 
 
 # Keep the historical import alongside the visible category name.

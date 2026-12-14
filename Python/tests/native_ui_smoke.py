@@ -44,8 +44,8 @@ def main():
             from commonUtils.ui import pyside as qt
             from commonUtils.ui.appearance.theme import apply_theme
             from commonUtils.ui.appearance.styling import apply_styling
-            from features.settings import initialize_settings
-            from features.application import registry
+            from feature_registry.settings import initialize_settings
+            from feature_registry.application import registry
             from desktop.shell import main_window
             phase('create QApplication')
             app = qt.initialize_q_app()

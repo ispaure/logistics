@@ -12,7 +12,7 @@ __status__ = "Production"
 from commonUtils.ui.features import BrowserExtension, FileActivation, SelectionAction
 from commonUtils.filesystem.files import File
 from commonUtils.persistence.text import is_text_path
-from features.contributions import Feature, SettingsContribution, DocumentLauncherContribution
+from feature_registry.contributions import Feature, SettingsContribution, DocumentLauncherContribution
 from pathlib import Path
 
 

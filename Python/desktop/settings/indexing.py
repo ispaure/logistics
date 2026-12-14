@@ -97,7 +97,7 @@ class IndexSettingsPanel(qt.QWidget):
 
     def set_scope(self, scope):
         from commonUtils.ui.settings.layered_settings import LayeredSettingsEditor
-        from features.settings import settings_store
+        from feature_registry.settings import settings_store
         if scope not in self._editors:
             class LayeredIndexEditor(LayeredSettingsEditor):
                 def _build(self):

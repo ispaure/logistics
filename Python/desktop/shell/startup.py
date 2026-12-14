@@ -21,8 +21,8 @@ from commonUtils.integrations.wrappers.cmdShellWrapper import minimize_console_w
 from commonUtils.ui import pyside
 from commonUtils.ui.appearance.theme import apply_theme
 from commonUtils.ui.appearance.styling import apply_styling
-from features.settings import initialize_settings
-from features.application import registry
+from feature_registry.settings import initialize_settings
+from feature_registry.application import registry
 from commonUtils.runtime.diagnostics import configure
 from commonUtils.ui.diagnostics import present_diagnostic
 

@@ -26,8 +26,8 @@ from unittest.mock import patch
 import zipfile
 from PIL import Image
 from commonUtils.ui import pyside as qt
-from features.application import registry
-from features.contributions import BrowserExtensionContribution, FeatureContributions, RegisteredContribution
+from feature_registry.application import registry
+from feature_registry.contributions import BrowserExtensionContribution, FeatureContributions, RegisteredContribution
 from desktop.browser.file_browser import FileBrowserWindow, open_file_browser
 from desktop.pages.debug import DebugPage
 

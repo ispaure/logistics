@@ -15,7 +15,7 @@ Every feature uses the same two-file layout. `<id>/__init__.py` holds only
 that imports `<id>/declaration.py` and returns its `declare()`, so importing
 any domain module of the feature stays cheap (rclone also keeps its lazy
 `desktop_session()` host helper there). `declaration.py` builds the
-`features.contributions.Feature` and holds the small callbacks it binds; keep
+`feature_registry.contributions.Feature` and holds the small callbacks it binds; keep
 heavier UI imports inside those callbacks. Declare hard `requires` and optional
 dependencies, deferred file types, browser bindings, pages, workflows and the
 `initialize` hook there.

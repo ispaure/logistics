@@ -15,8 +15,8 @@ from commonUtils.ui.appearance.typography import point_size, setting_size
 from commonUtils.ui import pyside
 from commonUtils.ui.settings.forms import settings_form
 
-from features.application import registry
-from features.contributions import UIAction
+from feature_registry.application import registry
+from feature_registry.contributions import UIAction
 from desktop.shell.actions import execute_action
 
 

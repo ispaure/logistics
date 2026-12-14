@@ -40,7 +40,7 @@ class Preferences:
             else cache_directory(create=False) / "TextEditor" / "preferences.ini"
         )
         if not self.custom:
-            from features.settings import settings_store, migration_ledger
+            from feature_registry.settings import settings_store, migration_ledger
             self.store = settings_store(Path(__file__).with_name('config.ini'))
             legacy = self.path
             self.path = self.store.personal

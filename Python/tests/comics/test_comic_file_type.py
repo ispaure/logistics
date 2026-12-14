@@ -22,7 +22,7 @@ import zipfile
 from commonUtils.filesystem.directories import Directory
 from commonUtils.filesystem.files import File
 from commonUtils.formats.registry import file_from_path
-from features.application import registry
+from feature_registry.application import registry
 from features.comics.cbz import CBZFile
 
 
@@ -55,7 +55,7 @@ class ComicFileTypeTests(unittest.TestCase):
             # a plain commonUtils browser can use CBZ panels without UI handlers.
             self.assertFalse(comic.browser_actions(None))
             self.assertFalse(comic.browser_activate(None))
-            from features.application import registry
+            from feature_registry.application import registry
             definition = registry.get_feature_definition('comics')
             self.assertEqual([action.id for action in definition.browser.actions], ['edit_metadata', 'compress', 'encrypt'])
             self.assertEqual(len(definition.browser.activation), 1)

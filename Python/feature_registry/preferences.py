@@ -47,7 +47,7 @@ class PreferenceState:
             store = self.feature_settings_store()
             legacy_disabled = None
             try:
-                from ..settings import migration_ledger
+                from .settings import migration_ledger
                 overrides = store.overrides()
                 def migrate():
                     nonlocal legacy_disabled
@@ -106,7 +106,7 @@ class PreferenceState:
 
 
     def _migrate_feature_overrides(self, store):
-        from ..settings import migration_ledger
+        from .settings import migration_ledger
         def migrate():
             overrides = store.overrides()
             identity = 'FeatureDefaults', 'disabled_list-str'
@@ -128,7 +128,7 @@ class PreferenceState:
 
 
     def _migrate_notes_library(self, store):
-        from ..settings import migration_ledger
+        from .settings import migration_ledger
         def migrate():
             key = 'FeatureOverrides', 'notes_library_bool'
             if key not in store.overrides():

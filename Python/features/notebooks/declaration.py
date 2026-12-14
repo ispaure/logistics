@@ -34,7 +34,7 @@ def retrieve_remarkable(data=None, parent=None):
 
 def declare():
     from commonUtils.ui.features import FileType, BrowserExtension, FileActivation
-    from features.contributions import (DebugActionContribution, DocumentLauncherContribution,
+    from feature_registry.contributions import (DebugActionContribution, DocumentLauncherContribution,
                                         Feature, SettingsContribution, WorkflowContribution)
     from pathlib import Path
     return Feature(id='notebooks', label='Notebooks',

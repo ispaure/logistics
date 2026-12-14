@@ -1,13 +1,18 @@
 # Feature and application infrastructure ownership
 
-Under `Python/features/`, `application.registry` owns the live
-`FeatureRegistry`. `discovery.py` enumerates public direct packages, excludes
-`INFRASTRUCTURE_PACKAGES` and reports failed imports. `contributions.py` declares
-the host contract. See [feature organization](features.md).
+`Python/feature_registry/` loads the optional packages in `Python/features/`
+and is never a feature itself. `application.registry` owns the live
+`FeatureRegistry` (`registry.py`). `discovery.py` enumerates the public direct
+packages of `features/` and reports failed imports. `contributions.py` declares
+the host contract features fill in. See [feature organization](features.md).
+
+`python3 dev.py architecture` treats the registry as infrastructure: any
+feature may import it, and its own imports of a shell or a feature are
+reviewed edges in `Scripts/architecture.json` like a feature's.
 
 ## Registry runtime ownership
 
-`runtime/{preferences,dependencies,activation,catalog}.py` own migrations,
+`{preferences,dependencies,activation,catalog}.py` own migrations,
 dependency order, once-per-owner initialization and category validation.
 The registry caches declarations by module and keeps weak observers. Startup,
 settings projections and feature toggles each use one discovered roster.
@@ -19,10 +24,10 @@ Run `python3 dev.py architecture` for static import and literal deferred factory
 checks. Review new edges in `Scripts/architecture.json`. Mobile features accept
 injected host services. Desktop presentation exceptions apply to declared owners.
 
-`features.settings` registers configuration layers, validates them and resets
-personal configuration. `runtime.preferences` loads feature selections, including
+`feature_registry.settings` registers configuration layers, validates them and resets
+personal configuration. `preferences` loads feature selections, including
 the legacy `preferences.ini` list; `services.personal_preferences` names that
-file and the personal folder around it. `runtime.dependencies` accepts
+file and the personal folder around it. `dependencies` accepts
 identity and dependency accessors and computes the graph independently of
 discovery or settings. The catalog wraps entries with their registered owner.
 Activation validates hooks before any startup side effects and tracks completed
@@ -30,7 +35,7 @@ initializers per registry. Rejected enablement restores the active type rules.
 
 ## Trace a feature toggle
 
-Start at `FeatureRegistry.set_feature_enabled` in `features/feature_runtime.py`.
+Start at `FeatureRegistry.set_feature_enabled` in `feature_registry/registry.py`.
 The registry resolves the selected feature group and checks hard dependencies.
 `FeatureActivation.activate` validates its startup hooks and registers formats
 before calling any initializer. `PreferenceState.save` writes the personal

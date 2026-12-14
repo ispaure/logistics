@@ -2,7 +2,7 @@
 
 | Data | Owner |
 | --- | --- |
-| Application and feature defaults | `configFile.ini` and feature `config.ini`, registered by `features.settings` |
+| Application and feature defaults | `configFile.ini` and feature `config.ini`, registered by `feature_registry.settings` |
 | Personal overrides | Logistics AppData `configuration/<Python-relative INI path>`, including `commonUtils/settings.ini` and `launch_config.ini` |
 | Feature enablement | `[FeatureDefaults] disabled_list-str`, sparse personal `[FeatureOverrides] <feature_id>_bool` |
 | Git identities/actions/bookmarks | `git.json`; scalar options use INI |
@@ -20,7 +20,7 @@ requires a migration and legacy fixtures.
 
 | Shell or layer | Definitions and storage | Applying changes |
 | --- | --- | --- |
-| Desktop | `features.settings`: registered INI layers (`configFile.ini`, feature `config.ini`, personal `configuration/`), validation and the whole-personal reset | `features.runtime.preferences`: feature selection precedence, migrations and the legacy `preferences.ini` list |
+| Desktop | `feature_registry.settings`: registered INI layers (`configFile.ini`, feature `config.ini`, personal `configuration/`), validation and the whole-personal reset | `feature_registry.preferences`: feature selection precedence, migrations and the legacy `preferences.ini` list |
 | Mobile | `mobile/app/preference_schema.py`: defaults and validation | `mobile/app/preferences.py` stores them; `mobile/app/preference_changes.py` applies Settings edits |
 | Shared | `services.personal_preferences.preferences_path()`: the personal `preferences.ini` and the folder every desktop personal file sits in | — |
 
@@ -53,7 +53,7 @@ Keep Blender's per-version catalog and preset add-on data with its owner.
 Installations and private presets sit outside configuration reset.
 [Blender contracts](../../features/blender/development/development.md)
 
-`features.settings` maps each registered INI to its own personal path. Sparse
+`feature_registry.settings` maps each registered INI to its own personal path. Sparse
 `[Folders]` lists replace the matching default list. The software resolver
 overlays present `*_str` values and still applies path and download validation.
 `test_folder_policy.py` and `test_software.py` exercise those consumers.

@@ -18,7 +18,7 @@ os.environ.setdefault('QT_QPA_PLATFORM', 'offscreen')
 from unittest.mock import Mock, patch
 from commonUtils.tests.qt_test_case import QtTestCase
 from commonUtils.ui import pyside as qt
-from features.contributions import RegisteredContribution
+from feature_registry.contributions import RegisteredContribution
 from desktop.shell import main_window
 from tests.application._main_window_fixture import MainWindowFixture
 
@@ -211,7 +211,7 @@ class DocumentHostingTests(MainWindowFixture, QtTestCase):
             self.assertTrue(window.actions.isHidden())
 
     def test_persistent_document_tree_groups_editors_and_keeps_utility_entry(self):
-        from features.contributions import DocumentLauncherContribution
+        from feature_registry.contributions import DocumentLauncherContribution
         from commonUtils.ui.document_host import show_document
         opener = Mock()
         launcher = RegisteredContribution('text_editor', 'Text Editor',
@@ -264,7 +264,7 @@ class DocumentHostingTests(MainWindowFixture, QtTestCase):
                 window.dlg.close()
 
     def test_document_overlay_new_open_and_cancel_keep_current_page(self):
-        from features.contributions import DocumentLauncherContribution
+        from feature_registry.contributions import DocumentLauncherContribution
         opener, creator = Mock(), Mock()
         launcher = RegisteredContribution('text_editor', 'Text Editor',
             DocumentLauncherContribution('text', 'Text Editor', opener, 'text', 10, creator))

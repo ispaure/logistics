@@ -9,7 +9,7 @@ __maintainer__ = "Marc-André Voyer"
 __email__ = "marcandre.voyer@gmail.com"
 __status__ = "Production"
 
-from features.contributions import DebugActionContribution, Feature, SettingsContribution
+from feature_registry.contributions import DebugActionContribution, Feature, SettingsContribution
 from pathlib import Path
 from features.flight_sim import actions
 

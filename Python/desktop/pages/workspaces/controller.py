@@ -15,7 +15,7 @@ from pathlib import Path
 from typing import Literal
 
 from commonUtils.runtime.operations import check_cancelled
-from features.contributions import FolderFeatureContribution, RegisteredContribution
+from feature_registry.contributions import FolderFeatureContribution, RegisteredContribution
 from services.folders.managed_folders import FolderEntry
 
 

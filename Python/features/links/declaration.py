@@ -14,7 +14,7 @@ from pathlib import Path
 UI contributions exposed by the Logistics Links feature.
 """
 
-from features.contributions import Feature, PageContribution, SettingsContribution
+from feature_registry.contributions import Feature, PageContribution, SettingsContribution
 
 def create_page(parent=None):
     from features.links.ui.page import LinksPage

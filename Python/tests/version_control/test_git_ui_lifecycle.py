@@ -99,7 +99,7 @@ class GitUILifecycleTests(GitUIFixture, QtTestCase):
         rail.deleteLater(); tabs.deleteLater(); documents.deleteLater()
 
     def test_main_window_retries_close_when_git_worker_becomes_idle(self):
-        from features.contributions import PageContribution, RegisteredContribution
+        from feature_registry.contributions import PageContribution, RegisteredContribution
         from desktop.shell import main_window
         # The page is separately owned by this fixture after the main window dies.
         contribution = RegisteredContribution('git', 'Git', PageContribution(

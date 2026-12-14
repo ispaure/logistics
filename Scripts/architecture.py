@@ -16,9 +16,10 @@ from pathlib import Path
 import re
 
 ROOT = Path(__file__).resolve().parents[1]
-# Application infrastructure is a valid feature dependency, not another feature.
-# Still scan its packages below so outgoing host/feature edges remain reviewed.
-INFRASTRUCTURE = {'application', 'feature_runtime', 'contributions', 'settings', 'discovery', 'runtime'}
+# The feature registry is application infrastructure: a valid dependency of any
+# feature, not another feature. Still scan it below as an owner so its outgoing
+# host and feature edges remain reviewed.
+INFRASTRUCTURE = 'feature_registry'
 
 
 def references(path, source_root):
@@ -53,7 +54,7 @@ def references(path, source_root):
             module, separator, attribute = node.value.partition(':')
             if separator and not re.fullmatch(r'[A-Za-z_]\w*(\.[A-Za-z_]\w*)*', attribute):
                 continue
-            application = re.fullmatch(r'(features|desktop|mobile|commonUtils|services|ui_toolkit)(\.[A-Za-z_]\w*)+', module)
+            application = re.fullmatch(r'(features|feature_registry|desktop|mobile|commonUtils|services|ui_toolkit)(\.[A-Za-z_]\w*)+', module)
             toolkit = re.fullmatch(r'(PySide6|toga)(\.[A-Za-z_]\w*)*', module)
             if application or toolkit:
                 result.add(module)
@@ -79,7 +80,9 @@ def host_module(source_root, parts):
 def feature_edges(root):
     host, feature = set(), set()
     feature_root = root / 'Python/features'
-    for owner in sorted(feature_root.iterdir()):
+    owners = sorted(feature_root.iterdir()) if feature_root.is_dir() else []
+    infrastructure = root / 'Python' / INFRASTRUCTURE
+    for owner in owners + ([infrastructure] if infrastructure.is_dir() else []):
         if not owner.is_dir() or owner.is_symlink() or owner.name.startswith('_') or owner.name == 'emulation':
             continue
         for path in owner.rglob('*.py'):
@@ -91,7 +94,7 @@ def feature_edges(root):
                 if parts[0] in {'desktop', 'mobile'}:
                     # Preserve module-level approval when an imported symbol is added.
                     host.add((source, host_module(root / 'Python', parts)))
-                if parts[0] == 'features' and len(parts) > 1 and parts[1] != owner.name and parts[1] not in INFRASTRUCTURE:
+                if parts[0] == 'features' and len(parts) > 1 and parts[1] != owner.name:
                     feature.add((owner.name, parts[1]))
     return host, feature
 
@@ -99,8 +102,8 @@ def feature_edges(root):
 def layer_edges(root):
     """Services sit below the shared UI toolkit, which sits below shells and features.
 
-    Return the toolkit's references to a shell module or a feature (feature
-    infrastructure is allowed), and every services reference back up to the
+    Return the toolkit's references to a shell module or a feature (the
+    feature registry is allowed), and every services reference back up to the
     toolkit.
     """
     source_root = root / 'Python'
@@ -117,7 +120,7 @@ def layer_edges(root):
                         services_toolkit.add((source, '.'.join(parts[:3])))
                 elif parts[0] in {'desktop', 'mobile'} and len(parts) > 1:
                     toolkit.add((source, host_module(source_root, parts)))
-                elif parts[0] == 'features' and len(parts) > 1 and parts[1] not in INFRASTRUCTURE:
+                elif parts[0] == 'features' and len(parts) > 1:
                     toolkit.add((source, 'features.' + parts[1]))
     return toolkit, services_toolkit
 

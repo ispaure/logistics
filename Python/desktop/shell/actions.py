@@ -12,7 +12,7 @@ __status__ = "Production"
 from collections.abc import Callable
 
 from commonUtils import ui
-from features.contributions import DebugActionContribution, UIAction
+from feature_registry.contributions import DebugActionContribution, UIAction
 from desktop.shell import workflows
 
 

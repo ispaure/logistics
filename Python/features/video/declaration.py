@@ -23,7 +23,7 @@ def launch(parent):
 
 
 def declare():
-    from features.contributions import Feature, DocumentLauncherContribution
+    from feature_registry.contributions import Feature, DocumentLauncherContribution
     from commonUtils.ui.features import FileType, BrowserExtension, FileActivation
     from .formats import VIDEO_EXTENSIONS
     return Feature(id='video', label='Video Player',

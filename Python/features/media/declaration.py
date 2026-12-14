@@ -9,7 +9,7 @@ __maintainer__ = "Marc-André Voyer"
 __email__ = "marcandre.voyer@gmail.com"
 __status__ = "Production"
 
-from features.contributions import DebugActionContribution, Feature, WorkflowContribution
+from feature_registry.contributions import DebugActionContribution, Feature, WorkflowContribution
 
 
 def _open_rename_mka(data=None, parent=None):

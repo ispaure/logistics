@@ -18,7 +18,7 @@ class AccountsTests(unittest.TestCase):
         store = Mock()
         with patch('features.notebooks.preferences.remarkable_endpoint', return_value=('10.11.99.1', 22)), \
                 patch('desktop.settings.accounts.remarkable_endpoint', return_value=('10.11.99.1', 22)), \
-                patch('features.settings.settings_store', return_value=store):
+                patch('feature_registry.settings.settings_store', return_value=store):
             panel = RemarkablePanel(); self.addCleanup(panel.deleteLater)
             self.assertFalse(panel.save_button.isEnabled())
             panel.address.setText('bad host!')

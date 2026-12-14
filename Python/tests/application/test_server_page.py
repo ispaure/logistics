@@ -20,7 +20,7 @@ import unittest
 from commonUtils.tests.qt_test_case import QtTestCase
 
 from commonUtils.ui import pyside as qt
-from features.contributions import RegisteredContribution, ServerProviderContribution
+from feature_registry.contributions import RegisteredContribution, ServerProviderContribution
 from desktop.pages.servers import ServersPage
 
 
@@ -29,7 +29,7 @@ class ServerPageTests(QtTestCase):
         self.app = qt.QApplication.instance() or qt.QApplication([])
         self.servers = []
         self.providers = []
-        patcher = patch('features.application.registry.get_server_providers',
+        patcher = patch('feature_registry.application.registry.get_server_providers',
                         side_effect=lambda: self.providers)
         patcher.start()
         self.addCleanup(patcher.stop)

@@ -11,7 +11,7 @@ __status__ = "Production"
 
 from pathlib import Path
 
-from features.contributions import (
+from feature_registry.contributions import (
     Feature,
     FolderFeatureContribution,
     SettingsContribution,

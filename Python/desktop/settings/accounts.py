@@ -217,7 +217,7 @@ class RemarkablePanel(qt.QWidget):
         self.status.clear()
 
     def _store(self, changes):
-        from features.settings import settings_store
+        from feature_registry.settings import settings_store
         try:
             settings_store(REMARKABLE_CONFIG).save(changes, scope='personal')
         except (OSError, ValueError) as error:

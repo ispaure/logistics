@@ -21,8 +21,8 @@ import unittest
 from commonUtils.tests.qt_test_case import QtTestCase
 from unittest.mock import Mock, patch
 from commonUtils.ui import pyside as qt
-from features.application import registry
-from features.contributions import SettingsContribution, RegisteredContribution
+from feature_registry.application import registry
+from feature_registry.contributions import SettingsContribution, RegisteredContribution
 from desktop.settings.page import SettingsPage, ConfigurationPanel
 from desktop.settings.feature_settings import FeatureSettingsPanel
 
@@ -125,7 +125,7 @@ class SettingsPageTests(QtTestCase):
             personal.parent.mkdir(parents=True)
             personal.write_text('[Styling]\ncode_font_size_int=23\n')
             with patch('pathlib.Path.home', return_value=root / 'marca'), \
-                    patch('features.settings.preferences_path', return_value=root / 'preferences.ini'), \
+                    patch('feature_registry.settings.preferences_path', return_value=root / 'preferences.ini'), \
                     patch.object(registry, 'get_feature_states', return_value=[]):
                 page = SettingsPage(); self.addCleanup(page.deleteLater)
                 page.show_category('commonutils')
@@ -327,7 +327,7 @@ class SettingsPageTests(QtTestCase):
         contributions = declare()
         self.assertEqual(contributions.pages, [])
         # Credential packages moved to Settings › Accounts & connections.
-        from features.contributions import RemoteFolderSourceContribution
+        from feature_registry.contributions import RemoteFolderSourceContribution
         self.assertEqual([entry.settings_id for entry in contributions.settings],
                          ['push_exclusions', 'software_downloads'])
         self.assertTrue(all(isinstance(entry, RemoteFolderSourceContribution)

@@ -10,7 +10,7 @@ __email__ = "marcandre.voyer@gmail.com"
 __status__ = "Production"
 
 from features.calibre import detection
-from features.contributions import Feature, FolderFeatureContribution
+from feature_registry.contributions import Feature, FolderFeatureContribution
 from services.folders.managed_folders import FolderEntry
 
 

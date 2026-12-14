@@ -11,8 +11,8 @@ __status__ = "Production"
 
 from dataclasses import dataclass
 
-from features.application import registry
-from features.contributions import DocumentLauncherContribution
+from feature_registry.application import registry
+from feature_registry.contributions import DocumentLauncherContribution
 
 
 def _open_markdown(parent):

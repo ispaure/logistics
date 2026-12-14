@@ -13,24 +13,24 @@ from pathlib import Path
 import importlib
 from types import ModuleType
 
-# This package implements the registry; it is never an optional user feature.
-INFRASTRUCTURE_PACKAGES = frozenset({'runtime'})
+FEATURES_PACKAGE = 'features'
+FEATURES_PATH = Path(__file__).parents[1] / FEATURES_PACKAGE
 
 
 def get_feature_names(features_path=None) -> list[str]:
     """
     Return the package names of features available in the features directory.
 
-    A valid feature is a public direct package, excluding registry infrastructure.
+    A valid feature is a public direct package of ``features/``.
     Discovery does not import packages, so packages that fail to import remain
     visible to the registry with their load error.
     """
 
-    features_path = Path(features_path) if features_path is not None else Path(__file__).parent
+    features_path = Path(features_path) if features_path is not None else FEATURES_PATH
     feature_names = []
 
     for path in features_path.iterdir():
-        if path.name.startswith('_') or path.name in INFRASTRUCTURE_PACKAGES:
+        if path.name.startswith('_'):
             continue
 
         if not path.is_dir():

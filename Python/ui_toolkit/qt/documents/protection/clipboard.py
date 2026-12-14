@@ -13,7 +13,7 @@ from pathlib import Path
 from weakref import ref
 
 from commonUtils.ui import pyside as qt
-from features.settings import settings_store
+from feature_registry.settings import settings_store
 from services.clipboard_policy import blocked
 from services.desktop_video_access import session_contexts
 from services.protection import ProtectionScope

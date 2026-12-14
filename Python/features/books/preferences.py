@@ -30,7 +30,7 @@ APPEARANCE_KEYS = {'font_family': ('Styling', 'reading_font_family_str'),
 
 
 def appearance_store(key):
-    from features.settings import settings_store
+    from feature_registry.settings import settings_store
     from commonUtils.configuration.layered import shared_settings
     return shared_settings() if key in ('font_family', 'font_size') else settings_store(Path(__file__).with_name('config.ini'))
 

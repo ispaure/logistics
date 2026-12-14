@@ -11,7 +11,7 @@ __status__ = "Production"
 
 from pathlib import Path
 from commonUtils.ui.features import BrowserExtension, FileActivation, FileType, SelectionAction
-from features.contributions import Feature, SettingsContribution, DocumentLauncherContribution
+from feature_registry.contributions import Feature, SettingsContribution, DocumentLauncherContribution
 
 
 def create_settings(parent=None):

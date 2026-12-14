@@ -149,7 +149,7 @@ def reset_personal_preferences(*, refresh_callbacks=()):
     Pending application edits and user documents remain owned by their views.
     """
     from commonUtils.configuration.monitor import settings_monitor
-    from features.application import registry
+    from feature_registry.application import registry
     with reset_personal_configuration():
         registry.reset_feature_defaults()
     settings_monitor().notify()

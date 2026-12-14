@@ -58,7 +58,7 @@ class Preferences:
         except (OSError, ValueError, TypeError) as exc:
             self.warning = f'Could not read Git settings: {exc}. Original file has been preserved.'
         if not self.custom:
-            from features.settings import settings_store, migration_ledger
+            from feature_registry.settings import settings_store, migration_ledger
             from .configuration import config_path, FIELDS, field_key
             self.settings = settings_store(config_path())
             def migrate():

@@ -21,7 +21,7 @@ def create_settings(parent=None):
 
 def declare():
     from pathlib import Path
-    from features.contributions import Feature, PageContribution, SettingsContribution
+    from feature_registry.contributions import Feature, PageContribution, SettingsContribution
     return Feature(id='git', label='Git', pages=[
         PageContribution('Git', 'git.workspace', create_page, order=15, navigation_icon='git'),
     ], settings=[SettingsContribution('Git preferences', 'git.preferences', create_settings, scope='personal',

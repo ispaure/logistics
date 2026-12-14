@@ -1,4 +1,4 @@
-"""Feature preference, activation and contribution owners; no toolkit imports."""
+"""The Logistics application owns one feature runtime; consumers use it directly."""
 
 # AUTHORSHIP INFORMATION
 
@@ -8,3 +8,7 @@ __license__ = "MIT License"
 __maintainer__ = "Marc-André Voyer"
 __email__ = "marcandre.voyer@gmail.com"
 __status__ = "Production"
+
+from .registry import FeatureRegistry
+
+registry = FeatureRegistry()

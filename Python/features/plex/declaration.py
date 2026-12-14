@@ -13,7 +13,7 @@ from pathlib import Path
 
 from commonUtils.runtime.platform import OS, get_os
 
-from features.contributions import (
+from feature_registry.contributions import (
     DebugActionContribution,
     Feature,
     FolderFeatureContribution,

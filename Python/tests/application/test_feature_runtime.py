@@ -19,10 +19,10 @@ from types import ModuleType
 import unittest
 from unittest.mock import Mock
 
-from features.application import registry
-from features.feature_runtime import FeatureRegistry
-from features.contributions import BrowserExtensionContribution, Feature
-from features.runtime.preferences import load_disabled
+from feature_registry.application import registry
+from feature_registry.registry import FeatureRegistry
+from feature_registry.contributions import BrowserExtensionContribution, Feature
+from feature_registry.preferences import load_disabled
 
 
 class FeatureRuntimeTests(unittest.TestCase):
@@ -150,6 +150,6 @@ class FeatureRuntimeTests(unittest.TestCase):
         right = FeatureRegistry(feature_loader=lambda: [], settings_provider=lambda: second)
         self.assertIs(left.feature_settings_store(), first)
         self.assertIs(right.feature_settings_store(), second)
-        from features import application
+        from feature_registry import application
         self.assertIs(application.registry, registry)
         self.assertIsInstance(registry, FeatureRegistry)

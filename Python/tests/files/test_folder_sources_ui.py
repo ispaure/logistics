@@ -23,7 +23,7 @@ import unittest
 from commonUtils.tests.qt_test_case import QtTestCase
 
 from commonUtils.ui import pyside as qt
-from features.contributions import (
+from feature_registry.contributions import (
     LocalFolderSource, LocalFolderSourceContribution, RemoteFolderSource,
     RemoteFolderSourceContribution, RegisteredContribution,
 )
@@ -76,7 +76,7 @@ class FolderSourceTests(QtTestCase):
 
     def test_feature_detection_runs_off_gui_thread_and_close_waits_for_it(self):
         from threading import Event
-        from features.contributions import FolderFeatureContribution
+        from feature_registry.contributions import FolderFeatureContribution
         entered, release = Event(), Event()
         threads = []
         def available(entry):
@@ -85,7 +85,7 @@ class FolderSourceTests(QtTestCase):
             return True
         self.local_folders = [self.folder('Local')]
         contribution = FolderFeatureContribution('Slow', available, get_actions=lambda entry: [])
-        with patch('features.application.registry.get_folder_features', return_value=[RegisteredContribution('slow', 'Slow', contribution)]):
+        with patch('feature_registry.application.registry.get_folder_features', return_value=[RegisteredContribution('slow', 'Slow', contribution)]):
             page = WorkspacesPage()
             self.addCleanup(self.close_page, page); self.addCleanup(release.set)
             self.until(lambda: not page.discovery.busy)
@@ -136,9 +136,9 @@ class FolderSourceTests(QtTestCase):
         for target, options in (
             ('services.folders.entries.get_local_folders', {'side_effect': lambda: self.local_folders}),
             ('services.folders.entries.read_exclusions', {'side_effect': read_fixture_exclusions}),
-            ('features.application.registry.get_local_folder_sources', {'side_effect': lambda: self.locals}),
-            ('features.application.registry.get_remote_folder_sources', {'side_effect': lambda: self.remotes}),
-            ('features.application.registry.get_folder_features', {'return_value': []}),
+            ('feature_registry.application.registry.get_local_folder_sources', {'side_effect': lambda: self.locals}),
+            ('feature_registry.application.registry.get_remote_folder_sources', {'side_effect': lambda: self.remotes}),
+            ('feature_registry.application.registry.get_folder_features', {'return_value': []}),
         ):
             patcher = patch(target, **options)
             patcher.start()
@@ -245,13 +245,13 @@ class FolderSourceTests(QtTestCase):
         warning.assert_called_once_with(page, 'Reveal folder', 'No file manager')
 
     def test_workspace_action_scope_keeps_both_transfer_endpoints(self):
-        from features.contributions import FolderFeatureContribution
+        from feature_registry.contributions import FolderFeatureContribution
         self.local_folders = [self.folder('Notes')]
         self.remote(['Notes'], 'keys.conf', feature='rclone')
         seen = []
         contribution = FolderFeatureContribution('Probe', lambda entry: True,
             get_actions=lambda entry: seen.append(entry) or [], supports_private_folders=True)
-        with patch('features.application.registry.get_folder_features', return_value=[
+        with patch('feature_registry.application.registry.get_folder_features', return_value=[
                 RegisteredContribution('probe', 'Probe', contribution)]):
             page = self.page()
             self.select_first(page)
@@ -369,7 +369,7 @@ class FolderSourceTests(QtTestCase):
                 import sys
                 from unittest.mock import patch
 
-                sys.modules['features.application'] = None
+                sys.modules['feature_registry.application'] = None
                 from desktop.pages.workspaces.sources import discover_folder_sources
 
                 with patch('desktop.pages.workspaces.sources.get_folder_entries', return_value=()):
@@ -776,11 +776,11 @@ class FolderSourceTests(QtTestCase):
             def prepare_close(self):
                 return True
         opened = OpenedBrowser()
-        from features.contributions import FolderFeatureContribution
+        from feature_registry.contributions import FolderFeatureContribution
         available = Mock(return_value=True)
         page._folder_features = [RegisteredContribution('test', 'Test', FolderFeatureContribution(
             'Test', available, get_actions=lambda entry: [], supports_private_folders=True))]
-        with patch('features.application.registry.get_folder_features', return_value=page._folder_features), patch(
+        with patch('feature_registry.application.registry.get_folder_features', return_value=page._folder_features), patch(
                 'desktop.browser.file_browser._browser_view', return_value=opened) as factory, patch(
                 'features.rclone.localcrypt.ui.views.ensure_session', side_effect=AssertionError('Popup requested')), patch(
                 'features.rclone.session.read_package', side_effect=[ValueError('bad password'), {'Private': {'type': 'crypt'}}]):
@@ -818,7 +818,7 @@ class FolderSourceTests(QtTestCase):
 
     def test_unlock_refreshes_icons_and_actions_even_if_browser_cannot_open(self):
         from types import SimpleNamespace
-        from features.contributions import FolderFeatureContribution, UIAction
+        from feature_registry.contributions import FolderFeatureContribution, UIAction
         from features.rclone import session
         from features.rclone.localcrypt.backend import LocalCryptFolder
         self.browser_patcher.stop()
@@ -836,7 +836,7 @@ class FolderSourceTests(QtTestCase):
         tool = FolderFeatureContribution('Fixture', lambda entry: True,
             get_actions=lambda entry: [UIAction('Fixture action', callback=lambda: None)],
             supports_private_folders=True)
-        with patch('features.application.registry.get_folder_features', return_value=[RegisteredContribution('test', 'Test', tool)]), patch(
+        with patch('feature_registry.application.registry.get_folder_features', return_value=[RegisteredContribution('test', 'Test', tool)]), patch(
                 'desktop.browser.file_browser._browser_view', side_effect=OSError('synthetic browser failure')), patch(
                 'features.rclone.session.read_package', return_value={name: {'type': 'crypt'} for name in ('One', 'Two')}):
             page = self.page()
@@ -857,7 +857,7 @@ class FolderSourceTests(QtTestCase):
     def test_credentials_locked_during_action_detection_do_not_publish_actions(self):
         from threading import Event
         from types import SimpleNamespace
-        from features.contributions import FolderFeatureContribution, UIAction
+        from feature_registry.contributions import FolderFeatureContribution, UIAction
         from features.rclone import session
         from features.rclone.declaration import CopyContext
         from services.folders.managed_folders import FolderEntry
@@ -889,7 +889,7 @@ class FolderSourceTests(QtTestCase):
 
     def test_replaced_credentials_redetect_actions_instead_of_publishing_stale_result(self):
         from threading import Event
-        from features.contributions import FolderFeatureContribution, UIAction
+        from feature_registry.contributions import FolderFeatureContribution, UIAction
         from features.rclone import session
         from services.folders.managed_folders import FolderEntry
         config = self.root / 'account.session'
@@ -919,7 +919,7 @@ class FolderSourceTests(QtTestCase):
 
     def test_detector_failure_after_lock_returns_actions_to_unlock(self):
         from threading import Event
-        from features.contributions import FolderFeatureContribution
+        from feature_registry.contributions import FolderFeatureContribution
         from features.rclone import session
         from services.folders.managed_folders import FolderEntry
         config = self.root / 'account.session'
@@ -947,7 +947,7 @@ class FolderSourceTests(QtTestCase):
 
     def test_latest_queued_selection_recaptures_replaced_credentials(self):
         from threading import Event
-        from features.contributions import FolderFeatureContribution, UIAction
+        from feature_registry.contributions import FolderFeatureContribution, UIAction
         from features.rclone import session
         from services.folders.managed_folders import FolderEntry
         config = self.root / 'account.session'
@@ -992,7 +992,7 @@ class FolderSourceTests(QtTestCase):
     def test_plain_local_actions_require_unlock_and_discard_late_password_results(self):
         from threading import Event
         from types import SimpleNamespace
-        from features.contributions import FolderFeatureContribution
+        from feature_registry.contributions import FolderFeatureContribution
         from features.rclone import session
         from features.rclone.declaration import CopyContext
         from services.folders.managed_folders import FolderEntry
@@ -1421,7 +1421,7 @@ class FolderSourceTests(QtTestCase):
 
     def test_private_folder_keeps_rclone_tools_without_local_detectors(self):
         from types import SimpleNamespace
-        from features.contributions import FolderFeatureContribution
+        from feature_registry.contributions import FolderFeatureContribution
         from features.rclone.localcrypt.backend import LocalCryptFolder
         from features.rclone.declaration import declare as rclone_declaration
         from services.folders.managed_folders import FolderEntry
@@ -1444,7 +1444,7 @@ class FolderSourceTests(QtTestCase):
         connection = SimpleNamespace(data=self.root / 'ciphertext', remote='Legacy', package=package, context=config)
         entry = FolderEntry('Legacy', local=LocalCryptFolder(connection), remote_name='Legacy',
                             remote_source='rclone', remote_context=self.root / 'keys.session')
-        with patch('features.application.registry.get_folder_features', return_value=tools):
+        with patch('feature_registry.application.registry.get_folder_features', return_value=tools):
             page = self.page()
             page._show_entry(entry)
             self.wait(page)
@@ -1519,8 +1519,8 @@ class FolderSourceTests(QtTestCase):
 
     def test_main_window_first_display_reads_sources_once_and_returning_refreshes(self):
         read_names = self.remote(['Remote'], 'profile')
-        with patch('features.application.registry.get_pages', return_value=[]), patch(
-                'features.application.registry.get_debug_actions', return_value=[]):
+        with patch('feature_registry.application.registry.get_pages', return_value=[]), patch(
+                'feature_registry.application.registry.get_debug_actions', return_value=[]):
             window = MainWindow()
             self.addCleanup(window.dlg.deleteLater)
             self.addCleanup(window.tabs.widget(0).file_browser.shutdown)
@@ -1553,9 +1553,9 @@ class FolderSourceTests(QtTestCase):
         feature = register()
         notes = RegisteredContribution(feature.id, feature.label, feature.pages[0])
         tool = RegisteredContribution(feature.id, feature.label, feature.folder_features[0])
-        with (patch('features.application.registry.get_pages', return_value=[notes]),
-              patch('features.application.registry.get_folder_features', return_value=[tool]),
-              patch('features.application.registry.is_feature_enabled', return_value=True)):
+        with (patch('feature_registry.application.registry.get_pages', return_value=[notes]),
+              patch('feature_registry.application.registry.get_folder_features', return_value=[tool]),
+              patch('feature_registry.application.registry.is_feature_enabled', return_value=True)):
             window = MainWindow()
             self.addCleanup(window.dlg.deleteLater)
             self.addCleanup(window.tabs.widget(0).file_browser.shutdown)
@@ -1730,7 +1730,7 @@ class FolderSourceTests(QtTestCase):
 
     def test_server_remarkable_tab_shows_the_tablet_browser(self):
         from unittest.mock import patch
-        from features.application import registry
+        from feature_registry.application import registry
         with patch.object(registry, 'is_feature_enabled', side_effect=lambda name: name == 'notebooks'):
             page = self.page()
         page.show()

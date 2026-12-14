@@ -16,7 +16,7 @@ TEST_STAGE = TestStage.REGRESSION
 from unittest.mock import Mock, patch
 import unittest
 
-from features.contributions import DebugActionContribution, UIAction
+from feature_registry.contributions import DebugActionContribution, UIAction
 from desktop.shell.actions import execute_action
 
 

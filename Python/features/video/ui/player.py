@@ -761,7 +761,7 @@ class VideoWindow(PlaybackPresentation, PlaybackTools, DockedChrome, PlaybackPan
 def open_video_choice(choice, parent=None):
     from ui_toolkit.qt.documents.opening.editors import retain
     try:
-        from features.application import registry
+        from feature_registry.application import registry
         if not registry.is_feature_enabled('video'):
             raise ValueError('Enable Video Player in Settings → Features before opening a video.')
         from .backend import desktop_playback

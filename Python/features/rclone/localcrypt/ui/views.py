@@ -122,7 +122,7 @@ class CryptBrowserView(qt.QMainWindow):
         self.file_browser.idle.connect(self.idle)
         from desktop.browser.location_context import install_browser_location
         install_browser_location(self.file_browser, self.provider)
-        from features.application import registry
+        from feature_registry.application import registry
         self.notes_offer = None
         self._private_view_guard.revoked.connect(self.file_browser.storage_location.refresh)
         self.workspace_controls = self.file_browser.workspace_controls

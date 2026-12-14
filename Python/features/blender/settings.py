@@ -11,7 +11,7 @@ __status__ = "Production"
 
 from commonUtils.ui import pyside as qt
 from commonUtils.ui.settings.layered_settings import LayeredSettingsEditor
-from features.settings import settings_store
+from feature_registry.settings import settings_store
 from features.blender.installation.releases import release_config_paths, version_from_path, releases_from_values
 
 

@@ -117,7 +117,7 @@ class LocalCryptBrowserTests(LocalCryptCase):
         from desktop.browser.file_browser import FileBrowserPage, _browser_view, _new_browser_tab, _crypt_location
         from features.rclone.localcrypt.ui.views import CryptBrowserView
         with TemporaryDirectory() as directory, crypt_fixture(directory, self.binary, pull=False) as f, \
-             patch('features.application.registry.get_browser_extensions', return_value=[]), \
+             patch('feature_registry.application.registry.get_browser_extensions', return_value=[]), \
              patch('features.rclone.localcrypt.ui.views.executable.get_rclone_path', return_value=self.binary):
             page = FileBrowserPage(root_path=f.root)
             original = page.workspace.active_view
@@ -197,7 +197,7 @@ class LocalCryptBrowserTests(LocalCryptCase):
         from desktop.browser.file_browser import FileBrowserPage, _PrivateBrowserLocation
         from features.rclone.localcrypt.ui.views import CryptBrowserView
         with TemporaryDirectory() as directory, crypt_fixture(directory, self.binary, pull=False) as f, \
-             patch('features.application.registry.get_browser_extensions', return_value=[]), \
+             patch('feature_registry.application.registry.get_browser_extensions', return_value=[]), \
              patch('features.rclone.localcrypt.ui.views.executable.get_rclone_path', return_value=self.binary):
             self.assertEqual(f.item.context.suffix, '.session')
             plain = f.root / 'Regular tab'

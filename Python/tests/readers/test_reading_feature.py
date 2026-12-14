@@ -23,7 +23,7 @@ from unittest.mock import Mock, patch
 from tests.books_fixture import make_book
 from commonUtils.ui import pyside as qt
 from commonUtils.ui.features import ActionContext
-from features.application import registry
+from feature_registry.application import registry
 from features import books, comics, images
 from features.books.file_type import EPUBFile
 from features.comics.cbz import CBZFile
@@ -64,7 +64,7 @@ class ReadingFeatureTests(QtTestCase):
             self.assertEqual(len(metadata), 1)
             from features.books.ui.metadata_actions import edit_metadata
             with patch.object(book_controller, 'open') as open_epub, \
-                 patch('features.application.registry.get_feature_definition', return_value=SimpleNamespace(
+                 patch('feature_registry.application.registry.get_feature_definition', return_value=SimpleNamespace(
                      install_browser=lambda *a, **k: SimpleNamespace(controller=comic_controller))):
                 edit_metadata(ActionContext(browser, browser, book_controller, (epub, cbz)))
             open_epub.assert_called_once_with(epub.path, edit=True)

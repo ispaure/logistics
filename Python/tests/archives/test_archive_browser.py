@@ -24,8 +24,8 @@ from commonUtils import archives
 from features.archives import register
 from features.archives.ui.page import ArchivePage
 from features.archives.ui.window import _windows
-from features.application import registry
-from features.contributions import BrowserExtensionContribution, RegisteredContribution
+from feature_registry.application import registry
+from feature_registry.contributions import BrowserExtensionContribution, RegisteredContribution
 from desktop.browser.file_browser import BrowserView
 
 

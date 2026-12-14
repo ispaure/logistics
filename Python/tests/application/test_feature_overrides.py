@@ -22,7 +22,7 @@ from types import ModuleType
 from unittest.mock import patch
 from commonUtils.ui import pyside as qt
 from commonUtils.formats.registry import file_types
-from features.application import registry
+from feature_registry.application import registry
 from desktop.settings.feature_overrides import FeatureOverridesPanel
 
 

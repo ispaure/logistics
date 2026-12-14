@@ -23,7 +23,7 @@ os.environ.setdefault('QT_QPA_PLATFORM', 'offscreen')
 
 from commonUtils.ui import pyside as qt
 from desktop.browser.file_browser import FileBrowserWindow
-from features.application import registry
+from feature_registry.application import registry
 
 from commonUtils.ui.file_browser import model as models
 from commonUtils.ui.file_browser.index_worker import _FolderScan

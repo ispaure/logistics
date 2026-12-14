@@ -29,7 +29,7 @@ from features.blender.installation.releases import (
 from features.blender.addons.library import AddonLibrary
 from features.blender.presets.manager import BlenderManager
 from features.blender.settings import BlenderReleaseSettings
-from features.settings import migration_ledger
+from feature_registry.settings import migration_ledger
 
 
 class _ReleaseStoreFixture:
@@ -46,7 +46,7 @@ class _ReleaseStoreFixture:
                 self.stores[path] = register_settings(path, self.root / 'configuration' / 'blender' / path.name)
             return self.stores[path]
         self.store = store
-        self.enterContext(patch('features.settings.settings_store', side_effect=store))
+        self.enterContext(patch('feature_registry.settings.settings_store', side_effect=store))
 
 
 class BlenderReleaseSettingsTests(_ReleaseStoreFixture, QtTestCase):
@@ -106,13 +106,13 @@ class BlenderReleaseSettingsTests(_ReleaseStoreFixture, QtTestCase):
         self.assertEqual(editor.indicators[identity].text(), 'Inherited')
 
     def test_both_settings_scopes_have_custom_panels_without_duplicate_raw_ini(self):
-        from features.contributions import RegisteredContribution
-        from features.feature_runtime import FeatureState
+        from feature_registry.contributions import RegisteredContribution
+        from feature_registry.registry import FeatureState
         from desktop.settings.page import FeatureSettingsPanel
         entries = [RegisteredContribution('blender', 'Blender', entry) for entry in register().settings]
         state = FeatureState('blender', 'Blender', True, True, (), ())
-        with patch('features.application.registry.get_settings', return_value=entries), \
-                patch('features.application.registry.get_feature_states', return_value=[state]):
+        with patch('feature_registry.application.registry.get_settings', return_value=entries), \
+                patch('feature_registry.application.registry.get_feature_states', return_value=[state]):
             panel = FeatureSettingsPanel(state, scope='personal')
             personal = panel.custom['blender_release_overrides']
             default = panel.custom['blender_release_defaults']

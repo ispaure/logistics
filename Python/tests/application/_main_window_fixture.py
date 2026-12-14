@@ -11,7 +11,7 @@ __status__ = "Production"
 
 from unittest.mock import Mock, patch
 from commonUtils.ui import pyside as qt
-from features.contributions import PageContribution, RegisteredContribution
+from feature_registry.contributions import PageContribution, RegisteredContribution
 from desktop.shell import main_window
 
 

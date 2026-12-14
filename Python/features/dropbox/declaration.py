@@ -9,7 +9,7 @@ __maintainer__ = "Marc-André Voyer"
 __email__ = "marcandre.voyer@gmail.com"
 __status__ = "Production"
 
-from features.contributions import (
+from feature_registry.contributions import (
     Feature,
     FolderFeatureContribution,
     LocalFolderSource,

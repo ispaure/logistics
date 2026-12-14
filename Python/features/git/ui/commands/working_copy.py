@@ -55,7 +55,7 @@ class WorkingCopyCommands(qt.QObject):
             return
         if view.working_file_opener and view.working_file_opener(path):
             return
-        from features.application import registry
+        from feature_registry.application import registry
         if not registry.is_feature_enabled('text_editor'):
             view._message('Enable the Text Editor feature in Settings to edit files outside registered IDE projects.', error=True)
             return

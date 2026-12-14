@@ -55,7 +55,7 @@ class BooksPage(Bookmarks, qt.QWidget):
         from commonUtils.ui.appearance.styling import styling
         styling().changed.connect(self._shared_settings_changed)
         from commonUtils.ui.settings.monitor import subscribe_settings
-        from features.settings import settings_store
+        from feature_registry.settings import settings_store
         store = settings_store(Path(__file__).parents[1] / 'config.ini')
         self._settings_subscription = subscribe_settings((store.defaults, store.personal), self._check_settings, self)
         if isinstance(initial_path, EPUBBook):

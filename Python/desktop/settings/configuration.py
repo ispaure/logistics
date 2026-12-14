@@ -15,7 +15,7 @@ from commonUtils.ui.text_editor import TextFileEditor
 from commonUtils.ui.settings.ini_editor import INISettingsEditor
 from commonUtils.ui.settings.settings_sections import ScopedSettings, SettingsSection
 from commonUtils.ui.settings.layered_settings import LayeredSettingsEditor
-from features.settings import settings_store, validate_configuration
+from feature_registry.settings import settings_store, validate_configuration
 
 
 class ConfigurationPanel(qt.QWidget):

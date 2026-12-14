@@ -53,7 +53,7 @@ def choose_editor_resource(parent, mode, provider=None, name='', *, markdown=Fal
             drive = Path(letter + ':/')
             if drive.exists() and str(drive) != local_root:
                 locations.append((str(drive), lambda drive=drive: (LocalFiles(drive), lambda: None)))
-    from features.application import registry
+    from feature_registry.application import registry
     from collections import Counter
     from services.folders.labels import encrypted_copy_label
     from ui_toolkit.qt.workspace_visibility import workspace_visibility

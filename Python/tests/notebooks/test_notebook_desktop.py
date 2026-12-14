@@ -18,7 +18,7 @@ from unittest.mock import Mock, patch
 
 from features import notebooks
 from features.notebooks import declaration
-from features.feature_runtime import FeatureRegistry
+from feature_registry.registry import FeatureRegistry
 
 
 class NotebookDesktopTests(unittest.TestCase):

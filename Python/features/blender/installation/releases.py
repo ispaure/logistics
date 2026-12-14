@@ -91,7 +91,7 @@ def load_releases(path=None, platform=None):
     releases = []
     for config in paths:
         if VERSION_FILE.fullmatch(config.name):
-            from features.settings import settings_store
+            from feature_registry.settings import settings_store
             settings = settings_store(config).values()
             releases.extend(build for build in releases_from_values(config, settings) if build.platform == platform)
         else:
@@ -110,7 +110,7 @@ def load_releases(path=None, platform=None):
 
 def initialize_release_settings(directory=None):
     """Register version files and migrate old personal fields without deleting the source."""
-    from features.settings import migration_ledger, settings_store
+    from feature_registry.settings import migration_ledger, settings_store
     directory = Path(directory) if directory is not None else CONFIG_DIR
     paths = release_config_paths(directory)
     for path in paths:

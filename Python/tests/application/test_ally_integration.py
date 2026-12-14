@@ -163,7 +163,7 @@ class AllyIntegrationTests(unittest.TestCase):
             activate(self.logistics, self.ally)
 
     def test_discovery_requires_active_matching_sibling(self):
-        from features.application import registry
+        from feature_registry.application import registry
         (self.logistics / 'Python/features/public').mkdir()
         (self.logistics / 'Python/features/public/__init__.py').write_text('')
         with patch.object(registry, '_features_path', lambda: self.logistics / 'Python/features'):

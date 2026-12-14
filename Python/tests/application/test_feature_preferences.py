@@ -17,8 +17,8 @@ from tempfile import TemporaryDirectory
 from types import ModuleType
 from unittest.mock import Mock, patch
 import unittest
-from features.application import registry
-from features.runtime.preferences import load_disabled, save_disabled
+from feature_registry.application import registry
+from feature_registry.preferences import load_disabled, save_disabled
 
 
 class FeaturePreferencesTests(unittest.TestCase):
@@ -163,7 +163,7 @@ class FeaturePreferencesTests(unittest.TestCase):
         defaults = self.path.with_name('defaults.ini')
         defaults.write_text('[FeatureDefaults]\ndisabled_list-str = []\n')
         store = register_settings(defaults, self.path.with_name('personal.ini'))
-        with patch('features.application.registry.feature_settings_store', return_value=store), \
+        with patch('feature_registry.application.registry.feature_settings_store', return_value=store), \
                 patch('services.personal_preferences.preferences_path', return_value=self.path):
             registry.set_feature_default('pref_child', False)
             self.assertEqual(registry.default_disabled_features(), {'pref_child'})
@@ -184,7 +184,7 @@ class FeaturePreferencesTests(unittest.TestCase):
         store = register_settings(defaults, self.path.with_name('personal.ini'))
         save_disabled(self.path, {'pref_child'})
         original = self.path.read_bytes()
-        with patch('features.application.registry.feature_settings_store', return_value=store), \
+        with patch('feature_registry.application.registry.feature_settings_store', return_value=store), \
                 patch('services.personal_preferences.preferences_path', return_value=self.path):
             registry.load_feature_preferences()
             self.assertFalse(registry.is_feature_enabled('pref_child'))
@@ -257,7 +257,7 @@ class FeaturePreferencesTests(unittest.TestCase):
         store.save({('FeatureDefaults', 'disabled_list-str'): '["pref_child", "not_installed"]',
                     ('Other', 'choice'): 'kept'})
         # Simulate a pre-v2 installation's migration ledger.
-        from features.settings import migration_ledger
+        from feature_registry.settings import migration_ledger
         ledger = migration_ledger(store)
         ledger.path.write_text('[Migrations]\nfeature-enable-v1=done\n')
         registry.load_feature_preferences()
@@ -299,7 +299,7 @@ class FeaturePreferencesTests(unittest.TestCase):
     def test_failed_snapshot_migration_preserves_selection_and_retries(self):
         store = self.layered_store()
         store.save({('FeatureDefaults', 'disabled_list-str'): '["pref_child"]'})
-        from features.settings import migration_ledger
+        from feature_registry.settings import migration_ledger
         ledger = migration_ledger(store)
         ledger.path.write_text('[Migrations]\nfeature-enable-v1=done\n')
         original = store.personal.read_bytes()
@@ -314,7 +314,7 @@ class FeaturePreferencesTests(unittest.TestCase):
 
     def test_failed_initial_import_defers_dependent_migrations_and_retries(self):
         from commonUtils.configuration.layered import register_settings
-        from features.settings import migration_ledger
+        from feature_registry.settings import migration_ledger
         defaults = self.path.with_name('defaults.ini')
         defaults.write_text('[FeatureDefaults]\ndisabled_list-str = []\n')
         store = register_settings(defaults, self.path.with_name('personal.ini'))
@@ -347,7 +347,7 @@ class FeaturePreferencesTests(unittest.TestCase):
 
     def test_unreadable_initial_import_is_pending_until_legacy_read_recovers(self):
         from commonUtils.configuration.layered import register_settings
-        from features.settings import migration_ledger
+        from feature_registry.settings import migration_ledger
         defaults = self.path.with_name('defaults.ini')
         defaults.write_text('[FeatureDefaults]\ndisabled_list-str = []\n')
         store = register_settings(defaults, self.path.with_name('personal.ini'))
@@ -377,7 +377,7 @@ class FeaturePreferencesTests(unittest.TestCase):
     def test_import_completion_failure_does_not_consume_snapshot_before_retry(self):
         from commonUtils.configuration.layered import register_settings
         from commonUtils.configuration.migrations import MigrationLedger
-        from features.settings import migration_ledger
+        from feature_registry.settings import migration_ledger
         defaults = self.path.with_name('defaults.ini')
         defaults.write_text('[FeatureDefaults]\ndisabled_list-str = []\n')
         store = register_settings(defaults, self.path.with_name('personal.ini'))
@@ -400,7 +400,7 @@ class FeaturePreferencesTests(unittest.TestCase):
 
     def test_malformed_legacy_import_is_preserved_and_retried_after_repair(self):
         from commonUtils.configuration.layered import register_settings
-        from features.settings import migration_ledger
+        from feature_registry.settings import migration_ledger
         defaults = self.path.with_name('defaults.ini')
         defaults.write_text('[FeatureDefaults]\ndisabled_list-str = []\n')
         store = register_settings(defaults, self.path.with_name('personal.ini'))

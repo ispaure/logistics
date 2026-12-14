@@ -19,7 +19,7 @@ import unittest
 from unittest.mock import patch
 
 from commonUtils.configuration.layered import read_values
-from features.settings import reset_personal_configuration
+from feature_registry.settings import reset_personal_configuration
 
 
 class PersonalSettingsResetTests(unittest.TestCase):
@@ -28,7 +28,7 @@ class PersonalSettingsResetTests(unittest.TestCase):
         self.addCleanup(self.temporary.cleanup)
         self.root = Path(self.temporary.name)
         self.config = self.root / 'configuration'
-        self.path_patch = patch('features.settings.preferences_path', return_value=self.root / 'preferences.ini')
+        self.path_patch = patch('feature_registry.settings.preferences_path', return_value=self.root / 'preferences.ini')
         self.path_patch.start()
         self.addCleanup(self.path_patch.stop)
 
@@ -39,7 +39,7 @@ class PersonalSettingsResetTests(unittest.TestCase):
         return path
 
     def test_reset_all_categories_keeps_user_data_and_separate_migration_metadata(self):
-        from features.settings import migration_ledger
+        from feature_registry.settings import migration_ledger
         ledger = migration_ledger()
         ledger.complete('another-tool-v1')
         self.write('configuration/configFile.ini', '[FeatureDefaults]\ndisabled_list-str=["blender"]\n[Migration]\nfeatures_bool=true\n')
@@ -91,7 +91,7 @@ class PersonalSettingsResetTests(unittest.TestCase):
             return rename_exclusive(source, target)
         # Exercise both the legacy rename boundary and the shared publication owner.
         with patch.object(Path, 'rename', publish), \
-                patch('features.settings.rename_exclusive', side_effect=publish, create=True):
+                patch('feature_registry.settings.rename_exclusive', side_effect=publish, create=True):
             with self.assertRaisesRegex(OSError, 'Previous settings are kept'), reset_personal_configuration():
                 self.fail('Reset must not enter runtime activation after publication fails')
         self.assertEqual(injected, [True])
@@ -142,7 +142,7 @@ class PersonalSettingsResetTests(unittest.TestCase):
             if path.name.startswith('configuration.reset-backup-'):
                 raise OSError('Recovery rename failed')
             return rename_exclusive(path, target)
-        with patch('features.settings.rename_exclusive', side_effect=rename):
+        with patch('feature_registry.settings.rename_exclusive', side_effect=rename):
             with self.assertRaisesRegex(OSError, 'Previous settings are kept'), reset_personal_configuration():
                 raise RuntimeError('Apply failed')
         backups = list(self.root.glob('configuration.reset-backup-*'))
@@ -152,11 +152,11 @@ class PersonalSettingsResetTests(unittest.TestCase):
     def test_reset_does_not_reimport_legacy_editor_preferences(self):
         legacy = self.write('legacy-editor.ini', '[Editor]\nindent_width_int=12\n')
         from features.text_editor.preferences import Preferences
-        from features.settings import settings_store
+        from feature_registry.settings import settings_store
         with reset_personal_configuration():
             pass
         with patch('features.text_editor.preferences.cache_directory', return_value=self.root), \
-                patch('features.settings.preferences_path', return_value=self.root / 'preferences.ini'):
+                patch('feature_registry.settings.preferences_path', return_value=self.root / 'preferences.ini'):
             self.write('TextEditor/preferences.ini', legacy.read_text())
             preferences = Preferences()
             self.assertNotEqual(preferences.load()['indent_width_int'], 12)
@@ -177,7 +177,7 @@ class PersonalSettingsResetTests(unittest.TestCase):
         self.assertEqual(legacy.read_bytes(), original)
 
     def test_ledger_restore_failure_reports_restored_configuration_and_metadata(self):
-        from features.settings import migration_ledger
+        from feature_registry.settings import migration_ledger
         original = self.write('configuration/configFile.ini', '[Other]\nvalue_str=old\n')
         ledger = migration_ledger()
         ledger.complete('another-tool-v1')
@@ -195,7 +195,7 @@ class PersonalSettingsResetTests(unittest.TestCase):
         self.assertEqual(str(raised.exception.__cause__), 'Metadata restore failed')
 
     def test_new_ledger_removal_failure_reports_restored_empty_configuration(self):
-        from features.settings import migration_ledger
+        from feature_registry.settings import migration_ledger
         ledger = migration_ledger()
         unlink = Path.unlink
         def deny_ledger(path, *args, **kwargs):

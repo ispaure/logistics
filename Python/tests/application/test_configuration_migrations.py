@@ -41,7 +41,7 @@ class ConfigurationMigrationTests(unittest.TestCase):
         editor = self.store('editor.ini', '[Editor]\nword_wrap_bool = false\n')
         style = self.store('style.ini', '[Styling]\ncode_font_size_int = 11\n')
         with patch('features.text_editor.preferences.cache_directory', return_value=self.root), \
-                patch('features.settings.settings_store', return_value=editor), \
+                patch('feature_registry.settings.settings_store', return_value=editor), \
                 patch('commonUtils.configuration.layered.shared_settings', return_value=style):
             preferences = Preferences()
             self.assertEqual(preferences.path, editor.personal)
@@ -61,7 +61,7 @@ class ConfigurationMigrationTests(unittest.TestCase):
         legacy.write_bytes(b'not an INI\n')
         editor = self.store('editor.ini', '[Editor]\nword_wrap_bool = false\n')
         with patch('features.text_editor.preferences.cache_directory', return_value=self.root), \
-                patch('features.settings.settings_store', return_value=editor), self.assertLogs(level='WARNING'):
+                patch('feature_registry.settings.settings_store', return_value=editor), self.assertLogs(level='WARNING'):
             Preferences()
         self.assertEqual(legacy.read_bytes(), b'not an INI\n')
         self.assertFalse(editor.personal.exists())
@@ -77,7 +77,7 @@ class ConfigurationMigrationTests(unittest.TestCase):
                                      'options': {'auto_refresh': False, 'accounts': [account],
                                                  'diff_colors': {'add': ['#112233', '#445566']}}}))
         with patch('services.personal_preferences.preferences_path', return_value=self.root / 'preferences.ini'), \
-                patch('features.settings.settings_store', return_value=store), \
+                patch('feature_registry.settings.settings_store', return_value=store), \
                 patch('features.git.configuration.config_path', return_value=store.defaults):
             preferences = Preferences()
             self.assertFalse(preferences.options['auto_refresh'])

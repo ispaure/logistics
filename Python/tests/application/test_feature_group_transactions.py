@@ -14,7 +14,7 @@ from unittest import TestCase
 from unittest.mock import Mock, patch
 from commonUtils.testing.stages import TestStage
 from commonUtils.ui.features import Feature
-from features.application import registry
+from feature_registry.application import registry
 
 TEST_STAGE = TestStage.REGRESSION
 

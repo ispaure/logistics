@@ -530,7 +530,7 @@ class NotesLibraryWindow(LibraryPanels, DocumentPresentation, qt.QMainWindow):
     def add_document_types(self, menu):
         """Add one action per creatable document type to a menu."""
         from commonUtils.ui.appearance.icons import painted_icon
-        from features.application import registry
+        from feature_registry.application import registry
         from ..notes import DOCUMENT_LABELS
         from .library_icons import ActionArtwork
 
@@ -555,7 +555,7 @@ class NotesLibraryWindow(LibraryPanels, DocumentPresentation, qt.QMainWindow):
         self.add_document_types(submenu)
 
     def new_entry(self, *, folder=False, extension='md'):
-        from features.application import registry
+        from feature_registry.application import registry
         if extension == 'rmdoc' and not registry.is_feature_enabled('notebooks'):
             self.viewer.status.setText('Enable Notebooks to create Remarkable Documents.')
             return
@@ -762,7 +762,7 @@ def open_notes(factory, label, *, remote=False, root=""):
     host = current_document_host(destination='notes_library')
     application_host = current_document_host()
     if host is not None or application_host is not None:
-        from features.application import registry
+        from feature_registry.application import registry
         if not registry.is_feature_enabled('notes_library'):
             raise ValueError('Enable Notes Library to open a library.')
         if ((host is not None and host.closing)

@@ -80,7 +80,7 @@ class TextEditorTests(QtTestCase):
         from services.documents.catalog import DocumentCatalog
         store = DocumentCatalog(self.root / 'rename-catalog')
         with patch('desktop.documents.catalog.catalog', return_value=store), \
-                patch('features.application.registry.get_browser_extensions', return_value=[]):
+                patch('feature_registry.application.registry.get_browser_extensions', return_value=[]):
             for folder in (False, True):
                 with self.subTest(folder=folder):
                     root = self.root / ('folder-case' if folder else 'file-case')
@@ -453,7 +453,7 @@ class TextEditorTests(QtTestCase):
         self.assertEqual(self.window.current.editor.toPlainText(), "a\0b")
 
     def test_feature_has_no_dependencies_and_preserves_markdown_activation(self):
-        from features.application import registry
+        from feature_registry.application import registry
         from features import text_editor
         from features.text_editor.declaration import activate_text
         from commonUtils.ui.features import ActionContext
@@ -605,7 +605,7 @@ class TextEditorTests(QtTestCase):
         from commonUtils.filesystem.files import File
         from commonUtils.formats.markdown.file import MarkdownFile
         from desktop.browser.file_browser import FileBrowserWindow
-        from features.application import registry
+        from feature_registry.application import registry
 
         service = self.window.service
         with patch.object(registry, "get_browser_extensions", return_value=[]):

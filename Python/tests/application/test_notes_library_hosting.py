@@ -18,7 +18,7 @@ os.environ.setdefault('QT_QPA_PLATFORM', 'offscreen')
 from unittest.mock import Mock, patch
 from commonUtils.tests.qt_test_case import QtTestCase
 from commonUtils.ui import pyside as qt
-from features.contributions import RegisteredContribution
+from feature_registry.contributions import RegisteredContribution
 from desktop.shell import main_window
 from tests.application._main_window_fixture import MainWindowFixture
 

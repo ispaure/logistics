@@ -179,7 +179,7 @@ def exercise(root, cleanup):
     from commonUtils.ui import pyside as qt
     from commonUtils.ui.tasks.process_progress import _windows
     from desktop.browser.file_browser import FileBrowserWindow
-    from features.application import registry
+    from feature_registry.application import registry
 
     desktop = Desktop()
     desktop.require_input()

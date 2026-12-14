@@ -16,7 +16,7 @@ from commonUtils.ui.appearance.typography import point_size, setting_size
 from desktop.shell.help_guides import open_guide as open_markdown
 from commonUtils.ui.settings.settings_sections import ScopedSettings, SettingsSection
 from .configuration import ConfigurationPanel
-from features.application import registry
+from feature_registry.application import registry
 
 
 @dataclass(frozen=True)

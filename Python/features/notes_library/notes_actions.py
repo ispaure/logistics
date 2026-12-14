@@ -9,7 +9,7 @@ __maintainer__ = "Marc-André Voyer"
 __email__ = "marcandre.voyer@gmail.com"
 __status__ = "Production"
 
-from features.contributions import UIAction
+from feature_registry.contributions import UIAction
 from features.notes_library.notes import vault_root, local_library
 
 

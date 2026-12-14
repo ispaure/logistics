@@ -43,7 +43,7 @@ class RenameCase(QtTestCase):
             store.remember(source, 'Private note.md', opener, favourite=not recent, cipher=cipher)
         factory = (lambda: CryptResources(fixture.item, binary=provider.binary)) if fixture else lambda: LocalFiles(root)
         with patch('desktop.documents.catalog.catalog', side_effect=lambda recent=False: stores[recent]), \
-                patch('features.application.registry.get_browser_extensions', return_value=[]), \
+                patch('feature_registry.application.registry.get_browser_extensions', return_value=[]), \
                 (patch('features.rclone.executable.get_rclone_path', return_value=provider.binary) if fixture else nullcontext()):
             view = (NotesLibraryWindow(factory, 'Rename test') if notes else
                     CryptBrowserView(fixture.item) if fixture else BrowserView(root_path=root))

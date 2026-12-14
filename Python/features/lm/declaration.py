@@ -16,7 +16,7 @@ def create_page(parent=None):
 
 def declare():
     from pathlib import Path
-    from features.contributions import Feature, PageContribution, SettingsContribution
+    from feature_registry.contributions import Feature, PageContribution, SettingsContribution
     return Feature(id='lm', label='LM Chat', pages=[
         PageContribution('LM Chat', 'lm.chat', create_page, order=20, navigation_icon='lm'),
     ], settings=[SettingsContribution('Chat defaults', 'lm.defaults',

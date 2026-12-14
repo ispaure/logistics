@@ -19,7 +19,7 @@ from unittest.mock import Mock, patch
 from shiboken6 import isValid
 from commonUtils.tests.qt_test_case import QtTestCase
 from commonUtils.ui import pyside as qt
-from features.contributions import PageContribution, RegisteredContribution
+from feature_registry.contributions import PageContribution, RegisteredContribution
 from desktop.shell import main_window
 from tests.application._main_window_fixture import MainWindowFixture
 
@@ -664,7 +664,7 @@ class MainWindowNavigationTests(MainWindowFixture, QtTestCase):
         window.dlg.close(); self.app.processEvents()
 
     def test_main_close_waits_for_embedded_extension_then_retries(self):
-        from features.contributions import BrowserExtensionContribution
+        from feature_registry.contributions import BrowserExtensionContribution
         class BusyExtension(qt.QObject):
             idle = qt.Signal()
             ready = False

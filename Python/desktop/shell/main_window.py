@@ -13,7 +13,7 @@ __status__ = "Production"
 
 from commonUtils.ui import pyside
 from commonUtils.configuration.settings import get_setting
-from features.application import registry
+from feature_registry.application import registry
 from desktop.pages.debug import DebugPage
 from desktop.pages.workspaces.page import WorkspacesPage
 from desktop.settings.page import SettingsPage

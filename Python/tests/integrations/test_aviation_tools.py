@@ -21,7 +21,7 @@ from commonUtils.tests.qt_test_case import QtTestCase
 from unittest.mock import patch
 
 from commonUtils.ui import pyside as qt
-from features.application import registry
+from feature_registry.application import registry
 from features import aviation_tools
 from features.aviation_tools.location import locationUtils
 from features.aviation_tools.plane import planeUtils

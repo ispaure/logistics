@@ -20,21 +20,21 @@ from Scripts.architecture import ROOT, check, feature_edges, portable_sources, r
 
 
 class ArchitectureTests(unittest.TestCase):
-    def test_runtime_is_infrastructure_but_its_outgoing_dependencies_remain_visible(self):
+    def test_registry_is_infrastructure_but_its_outgoing_dependencies_remain_visible(self):
         with TemporaryDirectory() as temporary:
             root = Path(temporary)
             feature = root / 'Python/features/books'
-            runtime = root / 'Python/features/runtime'
+            registry = root / 'Python/feature_registry'
             feature.mkdir(parents=True)
-            runtime.mkdir()
+            registry.mkdir()
             (feature / 'registration.py').write_text(
-                'from features.runtime import dependencies\n')
-            (runtime / 'example.py').write_text(
+                'from feature_registry import dependencies\n')
+            (registry / 'example.py').write_text(
                 'from desktop import dialogs\nfrom features.books import epub\n')
             self.assertEqual(feature_edges(root), (
-                {('Python/features/runtime/example.py', 'desktop.dialogs'),
-                 ('Python/features/runtime/example.py', 'desktop')},
-                {('runtime', 'books')}))
+                {('Python/feature_registry/example.py', 'desktop.dialogs'),
+                 ('Python/feature_registry/example.py', 'desktop')},
+                {('feature_registry', 'books')}))
 
     def test_credential_ciphers_are_chosen_only_by_the_sealing_owner(self):
         from Scripts.architecture import cipher_errors
