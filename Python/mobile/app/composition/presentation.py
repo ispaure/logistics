@@ -24,7 +24,7 @@ def rclone_host_ui(app):
     from mobile.documents.resource_imports import ResourceImports
     from mobile.ui.appearance import accessible_name
     from mobile.workspaces.style import source_actions
-    from mobile.files.file_manager import local_read_available
+    from mobile.files.manager.read_availability import local_read_available
     from mobile.files.folder_navigation import record
     from mobile.documents.sources import opening_status
     from mobile.reading.reader_chrome import refresh_transfer_chrome
@@ -149,7 +149,7 @@ def mobile_presentation(app):
 def library_host(app):
     from features.books.mobile.library.catalog import LibraryHost
     from ...libraries import book_discovery as library_ui
-    from ...files.file_manager import local_read_available
+    from ...files.manager.read_availability import local_read_available
 
     async def open_folder(library, *, destination='files'):
         provider = library["provider"]

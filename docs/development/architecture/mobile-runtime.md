@@ -25,7 +25,7 @@ Feature-specific code stays in `Python/features/<id>/mobile/`.
 | `app/` | `application.py` (the `LogisticsMobile` composition root and `main`) with its mixins `startup_steps.py`, `screen_switching.py`, `document_sessions.py`, `preference_changes.py` and `private_documents.py`, `startup.py`, `lifecycle.py` (shutdown and disposable resources), `reset.py`, `routes.py`, `navigation.py` (destinations), `destination_header.py` (destination root headings), preferences, feature switches and `composition/` (feature host ports) |
 | `hubs/` | Home and Documents screens: `home.py`, `documents_hub.py`, shared `controls.py`, `screens.py` (session rows and reopen), `controller.py`, `recent_documents.py`, `favourites.py` |
 | `workspaces/` | The Workspaces screen: `screen.py`, `folder_choices.py` (discovery model), `discovery.py` (tasks and cache), `folder_actions.py`, `tree_view.py`, `style.py`, `controller.py`, `transfer_status.py`, `scene_browser.py` |
-| `files/` | The file browser: `browser.py`, `browser_view.py`, `browser_location.py`, `browser_preview.py`, `drawer.py`, `file_manager.py`, `item_commands.py`, `operations.py`, `folder_listing.py`, `folder_navigation.py`, `local_sources.py`, search, `folder_pins.py` and filename caches |
+| `files/` | The file browser: `browser.py`, `browser_view.py`, `browser_location.py`, `browser_preview.py`, `drawer.py`, `manager/` (the `FilesUI` host commands: `browsing.py`, `item_actions.py`, `selection.py`, `scoped_actions.py`, `picker_delegation.py`, `read_availability.py`), `item_commands.py`, `operations.py`, `folder_listing.py`, `folder_navigation.py`, `local_sources.py`, search, `folder_pins.py` and filename caches |
 | `documents/` | Open documents: `sources.py`, `workspace.py`, `workspace_navigation.py`, `managed.py`, `private_text.py`, `window_owners.py`, `layout/` (adaptive panes, creation), `pickers/` (Open, Save As, New, Move), `providers/` (provider documents and private sessions), `session_workflows/` |
 | `reading/` | Reader chrome and controls, `library_reader_controls.py`, sessions, lifecycle, publication, progress, page animation, magnifier, font scaling, speech overlay |
 | `libraries/` | Host glue for libraries: `book_discovery.py`, `notes_discovery.py`, `imported_books.py`, `imported_book_edits.py` |
@@ -147,7 +147,7 @@ Each main browser and workspace drawer owns a separate `FolderListing` and
 cancellation event. Discard stale errors as well as results after a newer
 request, location change, host/browser retirement, or private lock or credential
 replacement. Preserve ordinary listings across unrelated credential refresh.
-`files/file_manager.py` resolves the provider and owns labels, sort, search and failed
+`files/manager/browsing.py` resolves the provider and owns labels, sort, search and failed
 navigation recovery. Drawers read through a captured `ResourceSelection`.
 Listing remains available during transfers. Picker and credential setup have
 separate owners.
@@ -173,7 +173,7 @@ browser performs no automatic content reads.
 
 `FileOperations` receives a captured `FileOperationRequest` containing the
 operation, source provider/path and target data. Forms and destructive prompts
-stay in `files/file_manager.py`. Resolve encrypted destinations on the worker with captured
+stay in `files/manager/item_actions.py`. Resolve encrypted destinations on the worker with captured
 credentials and generation checks. The composition adapter enforces the busy,
 dirty-reader and transfer guards. Keep the busy guard until the worker retires,
 including cancellation; the shared Cancel reaches each workflow's own event.

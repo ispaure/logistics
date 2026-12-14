@@ -26,7 +26,8 @@ from commonUtils.runtime.resources.selection import ResourceSelection
 from ..ui.metrics import TOUCH_TARGET
 from ..ui.appearance import list_button
 from .browser_location import browser_command
-from .file_manager import ScopedFileActions, local_read_available
+from .manager.scoped_actions import ScopedFileActions
+from .manager.read_availability import local_read_available
 
 
 def detach(widget):

@@ -255,7 +255,7 @@ async def refresh_download_directory(app, destination, target):
                         and (app.file_storage.value, app.file_location.value) == file_location)
 
             def publish(rows):
-                from .file_manager import FilesUI
+                from .manager.files_ui import FilesUI
                 app.file_rows = FilesUI.file_browser_rows(rows, provider)
                 app.set_file_items(list(app.file_rows))
                 files.refresh_entries(rows)

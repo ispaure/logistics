@@ -23,7 +23,7 @@ from commonUtils.runtime.operations import OperationCancelled, check_cancelled
 from commonUtils.search.policy import SEARCH_DEBOUNCE_SECONDS
 from commonUtils.search.providers import search_resources
 from .folder_listing import FolderListing
-from .file_manager import local_read_available
+from .manager.read_availability import local_read_available
 from .local_search import search_location_label
 from .local_sources import PhoneFiles, device_files_label
 

@@ -241,7 +241,7 @@ class FolderNavigationTests(unittest.TestCase):
             self.assertTrue(all(row['revision'] for row in rows))
 
     def test_private_listing_rejects_replaced_client_even_with_same_generation(self):
-        from mobile.files.file_manager import FilesUI
+        from mobile.files.manager.files_ui import FilesUI
         from contextlib import nullcontext
         host = SimpleNamespace(active_host=True, cloud_client=SimpleNamespace(generation=1),
             file_browser=SimpleNamespace(population_paused=nullcontext),

@@ -46,7 +46,7 @@ def cover_source(app):
     owner = getattr(getattr(app, 'private_sessions', None), 'controllers', {}).get(key)
     if owner is None or owner.privacy_gate is not None or not getattr(owner, '_open_presented', False):
         return None
-    from ..files.file_manager import ordinary_local_copies
+    from ..files.manager.read_availability import ordinary_local_copies
     copies = getattr(owner, '_crypt_reader_store', None)
     reader = owner.crypt_reader
     if (reader is None or not ordinary_local_copies(copies) or session_only(copies)

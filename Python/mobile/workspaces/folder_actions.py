@@ -331,7 +331,7 @@ class FolderHubUI(WorkspacesScreen):
     async def open_picker_folder(self, entry):
         if not self.active_host or (self.ordinary_window and entry['source'] != 'Local'):
             return False
-        from ..files.file_manager import local_read_available
+        from ..files.manager.read_availability import local_read_available
         offline = entry['source'] == 'Local' or (entry['source'] == 'LocalCrypt'
             and local_read_available(self, private=True))
         if entry == getattr(self, '_opening_workspace', None):

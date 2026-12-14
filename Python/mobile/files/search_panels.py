@@ -16,7 +16,7 @@ from toga.style import Pack
 from toga.style.pack import CENTER, COLUMN, ROW
 
 from ..ui.control_icons import icon_button
-from .file_manager import ScopedFileActions
+from .manager.scoped_actions import ScopedFileActions
 
 
 class SearchRoute:
