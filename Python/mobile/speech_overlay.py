@@ -95,7 +95,7 @@ class SpeechOverlay:
         native.accessibilityLabel = self.label or ('Chapters' if self.leading else 'Read aloud controls')
         if self.dim:
             self.backdrop = ObjCClass('UIView').alloc().initWithFrame(window.bounds)
-            from .screen_privacy import native_value
+            from .privacy.screen_privacy import native_value
             self.backdrop.backgroundColor = native_value(ObjCClass('UIColor'), 'blackColor').colorWithAlphaComponent(.35)
             self.backdrop.autoresizingMask = 2 | 16
             window.addSubview(self.backdrop)

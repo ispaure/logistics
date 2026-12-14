@@ -115,7 +115,7 @@ def clear_material_tint(blur):
 
 def layout_notebook_rail(web, container, left, right, *, material_weight=1):
     from rubicon.objc import ObjCClass, ObjCInstance, CGRect, CGPoint
-    from ..screen_privacy import native_value
+    from ..privacy.screen_privacy import native_value
     native = web._impl.native
     parent = native_value(native, 'superview')
     if parent is None:
@@ -223,7 +223,7 @@ def extend_graph_canvas(container):
     from math import ceil
     from ..ios_toolbar import vertical_edge
     from ..ios_content_background import reduce_transparency
-    from ..screen_privacy import native_value
+    from ..privacy.screen_privacy import native_value
     edge = vertical_edge(getattr(container, 'controller', None))
     left, right, top, bottom = (ceil(max(0, margin)) for margin in (
         container.left_inset, container.right_inset, container.top_inset, container.bottom_inset))
@@ -271,7 +271,7 @@ def compact_apple_reader(container, *, notebook=None):
                 or (getattr(view, '_notebook_canvas', None) is None and page_footer(view) is None
                     and bottom_area(view) is None)):
             return False
-    from ..screen_privacy import native_value
+    from ..privacy.screen_privacy import native_value
     window = native_value(container.native, 'window')
     if window is None:
         return False
@@ -403,7 +403,7 @@ def refresh_progress_edges(footer):
     base = READER_LAYOUT.progress_margin
     if type(widget._impl).__module__.startswith('toga_iOS.'):
         if not footer.vertical:
-            from ..screen_privacy import native_value
+            from ..privacy.screen_privacy import native_value
             window = native_value(widget._impl.native, 'window')
             home = float(window.safeAreaInsets.bottom) if window is not None else 0
             original, raised = _caption_margins(footer, home)

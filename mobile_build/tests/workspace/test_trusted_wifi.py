@@ -22,7 +22,7 @@ import unittest
 from unittest.mock import Mock, patch, AsyncMock
 
 from services.session_auth import ResumePassword
-from mobile.trusted_wifi import WifiResume, network_names, trusted, current_ssid
+from mobile.privacy.trusted_wifi import WifiResume, network_names, trusted, current_ssid
 from mobile.preferences import Preferences
 
 
@@ -309,7 +309,7 @@ class WifiSettingsTests(unittest.TestCase):
 class NativeWifiTests(unittest.TestCase):
     def test_ios_permission_states_include_denial_and_reduced_accuracy(self):
         import sys
-        from mobile.trusted_wifi import access_state
+        from mobile.privacy.trusted_wifi import access_state
         impl = type('Impl', (), {'__module__': 'toga_iOS.app'})()
         manager = NS(authorizationStatus=0, accuracyAuthorization=0)
         app = NS(_impl=impl, _wifi_location_manager=manager)
@@ -321,7 +321,7 @@ class NativeWifiTests(unittest.TestCase):
 
     def test_android_request_awaits_decision_and_detects_permanent_denial(self):
         import asyncio
-        from mobile.trusted_wifi import access_state, request_access
+        from mobile.privacy.trusted_wifi import access_state, request_access
         impl = type('Impl', (), {'__module__': 'toga_android.app'})()
         impl.native = Mock()
         impl.native.checkSelfPermission.return_value = -1
@@ -344,7 +344,7 @@ class NativeWifiTests(unittest.TestCase):
 
     def test_android_approximate_grant_can_be_upgraded_to_precise(self):
         import asyncio
-        from mobile.trusted_wifi import request_access
+        from mobile.privacy.trusted_wifi import request_access
         impl = type('Impl', (), {'__module__': 'toga_android.app'})()
         impl.native = Mock()
         impl.native.checkSelfPermission.return_value = -1
@@ -384,7 +384,7 @@ class NativeWifiTests(unittest.TestCase):
     def test_ios_async_result_and_missing_entitlement_fail_closed(self):
         import asyncio
         import sys
-        from mobile.trusted_wifi import read_ssid, _ios_callbacks
+        from mobile.privacy.trusted_wifi import read_ssid, _ios_callbacks
         impl = type('Impl', (), {'__module__': 'toga_iOS.app'})()
         app = NS(_impl=impl)
         network = NS(SSID='Home')

@@ -72,7 +72,7 @@ class ConsentTests(unittest.IsolatedAsyncioTestCase):
                           sensitive=lambda: self.protected)
         self.app = NS(preferences=Preferences(Path(self.temp.name)), active_host=True,
             screen_privacy=self.privacy, main_window=NS(dialog=self.dialog), loop=asyncio.get_running_loop())
-        from mobile.protection import for_app
+        from mobile.privacy.protection import for_app
         scope = for_app(self.app)
         scope.register(self, lambda: self.privacy.gates())
         self.addCleanup(scope.dispose)
@@ -475,7 +475,7 @@ class ConsentTests(unittest.IsolatedAsyncioTestCase):
         self.assertIsNone(self.owner.prompt)
 
     async def test_credential_metadata_refresh_preserves_current_play_in_either_mode(self):
-        from mobile.privacy_effects import retire_stale_content
+        from mobile.privacy.effects import retire_stale_content
         self.app.video_player = NS(retire_stale=Mock())
         self.app.credential_document_lists = NS(refresh=Mock())
         self.app.retire_private_comic_batch = Mock()
@@ -546,7 +546,7 @@ class ConsentTests(unittest.IsolatedAsyncioTestCase):
         retained = Mock(spec=['restricted'])
         retained.restricted = True
         self.owner.register(retained, Mock())
-        from mobile.protection import for_app
+        from mobile.privacy.protection import for_app
         release = for_app(self.app).register(retained, lambda: (), protected=lambda: retained.restricted)
         self.route = (CAR,)
         self.assertTrue(self.owner.protected())

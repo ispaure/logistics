@@ -41,7 +41,7 @@ class ExternalDisplayTests(unittest.TestCase):
         self.privacy = NS(inactive=False, saved_content=None, shield=None,
                           gates=lambda: (), disposed=False)
         self.host.screen_privacy = self.privacy
-        from mobile.protection import for_app
+        from mobile.privacy.protection import for_app
         scope = for_app(self.host)
         scope.register(self, lambda: self.privacy.gates())
         self.addCleanup(scope.dispose)
@@ -114,7 +114,7 @@ class ExternalDisplayTests(unittest.TestCase):
         sync(self.host, select=True)
         observer = Mock(disposed=False)
         observer.gates.return_value = (NS(locked=False),)
-        from mobile.protection import for_app
+        from mobile.privacy.protection import for_app
         scope = for_app(self.host).process.window()
         scope.register(observer, lambda: observer.gates())
         self.addCleanup(scope.dispose)
@@ -230,7 +230,7 @@ class ExternalDisplayTests(unittest.TestCase):
         self.assertIs(self.window.windowScene, self.scene)
 
     def test_video_denies_protected_entry_and_revokes_on_process_protection(self):
-        from mobile.protection import for_app
+        from mobile.privacy.protection import for_app
         process = for_app(self.host).process
         protected = process.window()
         self.addCleanup(protected.dispose)

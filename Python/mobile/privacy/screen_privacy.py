@@ -53,7 +53,7 @@ class ScreenPrivacy:
         self.trait_registration = self.trait_block = self.trait_window = None
         self.backend = type(app._impl).__module__
         try:
-            from .ui.layout_participants import participants
+            from ..ui.layout_participants import participants
             self.lock_layout_subscription = participants(app).register(
                 ('resume-lock', id(self)), self, lambda owner, frame: owner.fit_lock_view(frame.width))
             from .trusted_wifi import WifiResume
@@ -115,7 +115,7 @@ class ScreenPrivacy:
             container = app.body.children[0]._impl.container
             if container is not None:
                 app.native_host.adapter.layout_content(container)
-        from .ios_content_background import sync
+        from ..ios_content_background import sync
         sync(app)
 
     def install_android_lifecycle(self):
@@ -166,7 +166,7 @@ class ScreenPrivacy:
             return
         # Cover capture/native snapshots before feature retirement can reenter UI.
         self.refresh()
-        from .privacy_effects import retire_stale_content
+        from .effects import retire_stale_content
         retire_stale_content(self.app)
         self.refresh()
 
@@ -194,7 +194,7 @@ class ScreenPrivacy:
         if self.folder_work_paused:
             return
         self._folder_work_paused = True
-        from .hub_controls import refresh_private_card_artwork
+        from ..hub_controls import refresh_private_card_artwork
         refresh_private_card_artwork(self.app, visible=False)
         hub = getattr(self.app, '_hub_controller', None)
         if hub is not None:
@@ -202,7 +202,7 @@ class ScreenPrivacy:
         tablet = getattr(getattr(self.app, '_folder_controller', None), 'tablet_panel', None)
         if tablet is not None:
             tablet.disconnect()
-        from .browser_ui import pause_file_browser_searches
+        from ..browser_ui import pause_file_browser_searches
         if not hasattr(self, '_paused_file_browsers'):
             self._paused_file_browsers = WeakSet()
         self._paused_file_browsers.update(pause_file_browser_searches(self.app))
@@ -221,7 +221,7 @@ class ScreenPrivacy:
         if picker is not None:
             picker.cancel(interrupted=True)
         if self.sensitive():
-            from .privacy_effects import dismiss_floating_panels
+            from .effects import dismiss_floating_panels
             dismiss_floating_panels(self.app)
             video = getattr(self.app, 'video_player', None)
             if video is not None:
@@ -234,7 +234,7 @@ class ScreenPrivacy:
             return
         self.interrupted = True
         self.sync_snow()
-        from .transfer_notifications import sync as sync_transfer_notices
+        from ..transfer_notifications import sync as sync_transfer_notices
         sync_transfer_notices(self.app)
         self._pause_folder_work()
         self.wifi_revision = getattr(self, 'wifi_revision', 0) + 1
@@ -252,7 +252,7 @@ class ScreenPrivacy:
             return
         self.inactive = True  # Deny reentrant playback before native/UI effects.
         self.sync_snow()
-        from .transfer_notifications import sync as sync_transfer_notices
+        from ..transfer_notifications import sync as sync_transfer_notices
         sync_transfer_notices(self.app)
         self._pause_folder_work()
         self.browser_refresh_pending = True
@@ -267,7 +267,7 @@ class ScreenPrivacy:
         if readers is not None:
             readers.flush_progress()
         if self.sensitive():
-            from .privacy_effects import dismiss_floating_panels
+            from .effects import dismiss_floating_panels
             dismiss_floating_panels(self.app)
         output = getattr(self.app, 'audio_output', None)
         if output is not None:
@@ -284,9 +284,9 @@ class ScreenPrivacy:
             video.conceal()
         from features.comics.mobile.boundary_feedback import clear as clear_comic_feedback
         clear_comic_feedback(self.app)
-        from .page_animation import cancel_visible_slides
+        from ..page_animation import cancel_visible_slides
         cancel_visible_slides(self.app)
-        from .ios_content_background import clear
+        from ..ios_content_background import clear
         clear(self.app)
         from features.books.mobile.media_controls import enforce_privacy
         enforce_privacy(self.app)
@@ -358,7 +358,7 @@ class ScreenPrivacy:
         self.interrupted = False
         self.refresh()
         self.resume_reader()
-        from .ios_content_background import sync
+        from ..ios_content_background import sync
         sync(self.app)
 
     def resume_reader(self):
@@ -375,7 +375,7 @@ class ScreenPrivacy:
             if session is not None and self.app.visible_reader() == session.id:
                 owner.resume_suspended_page()
                 if session.kind == 'epub':
-                    from .reading.epub_resume import resume_visible_reader
+                    from ..reading.epub_resume import resume_visible_reader
                     resume_visible_reader(self.app, wake=True)
 
     def prepare_native_protection(self, *, transitioning=False):
@@ -473,9 +473,9 @@ class ScreenPrivacy:
             elif not hidden:
                 video.reveal()  # Restore controls, never playback.
         if hidden:
-            from .ios_content_background import clear
+            from ..ios_content_background import clear
             clear(self.app)
-        from .external_display import sync as sync_external
+        from ..external_display import sync as sync_external
         sync_external(self.app)
         # Reveal only after all required protection effects completed.
         if self.backend.startswith('toga_iOS.'):
@@ -486,19 +486,19 @@ class ScreenPrivacy:
                  and getattr(self.app, 'scene_active', True) is not False)
         if ready and self.folder_work_paused:
             self._folder_work_paused = False
-            from .hub_controls import refresh_private_card_artwork
+            from ..hub_controls import refresh_private_card_artwork
             refresh_private_card_artwork(self.app, visible=True)
             hub = getattr(self.app, '_hub_controller', None)
             if hub is not None:
                 hub.search.resume()
-            from .browser_ui import sync_browser_population
+            from ..browser_ui import sync_browser_population
             sync_browser_population(self.app)
         if ready and getattr(self, 'browser_refresh_pending', False):
             self.browser_refresh_pending = False
-            from .browser_ui import schedule_visible_file_browser_refresh
+            from ..browser_ui import schedule_visible_file_browser_refresh
             schedule_visible_file_browser_refresh(self.app)
 
-        from .transfer_notifications import sync as sync_transfer_notices
+        from ..transfer_notifications import sync as sync_transfer_notices
         sync_transfer_notices(self.app)
 
     def sync_snow(self):
@@ -513,7 +513,7 @@ class ScreenPrivacy:
         """Replace the entire navigation root; routes may update safely behind it."""
         locked = any(gate.locked for gate in gates)
         if locked:
-            from .privacy_effects import dismiss_floating_panels
+            from .effects import dismiss_floating_panels
             dismiss_floating_panels(self.app)
             from features.comics.mobile.boundary_feedback import clear as clear_comic_feedback
             clear_comic_feedback(self.app)
@@ -525,9 +525,9 @@ class ScreenPrivacy:
                 import toga
                 from toga.style import Pack
                 from toga.style.pack import COLUMN, CENTER
-                from .ui.appearance import action_button, surface
+                from ..ui.appearance import action_button, surface
                 self.lock_icon = toga.Label('🔒', style=Pack(font_size=40, text_align=CENTER, margin_bottom=12))
-                from .settings.forms import SettingsLabel
+                from ..settings.forms import SettingsLabel
                 self.lock_title = SettingsLabel('Welcome back', style=Pack(font_size=24, font_weight='bold', margin_bottom=8))
                 self.lock_credential = SettingsLabel('', style=Pack(font_size=16, font_weight='bold', margin_top=SECTION_GAP, margin_bottom=12))
                 self.lock_hint = SettingsLabel('Enter the session password to resume.')
@@ -535,7 +535,7 @@ class ScreenPrivacy:
                     on_confirm=self.unlock, style=Pack(height=BUTTON_HEIGHT))
                 self.lock_confirmation = PasswordInput(placeholder='Confirm new lock password',
                     style=Pack(height=BUTTON_HEIGHT))
-                from .ui.keyboard import prepare_picker_input
+                from ..ui.keyboard import prepare_picker_input
                 prepare_picker_input(self.lock_password.field)
                 prepare_picker_input(self.lock_confirmation.field)
                 self.lock_status = SettingsLabel('', style=Pack(margin_top=12))
@@ -593,7 +593,7 @@ class ScreenPrivacy:
                     self.install_android_lock_layout()
                     host = getattr(self.app, 'native_host', None)
                     if host is not None and getattr(host.adapter, '_reader_action_bar_active', False):
-                        from .android_reader_chrome import sync
+                        from ..android_reader_chrome import sync
                         sync(self.app, object(), host.state.destination)
                 if self.backend.startswith('toga_iOS.'):
                     self.layout_lock_view(container)
@@ -613,7 +613,7 @@ class ScreenPrivacy:
             return
         if self.lock_view is None:
             return
-        from .settings.forms import fit_section
+        from ..settings.forms import fit_section
         if height is None and self.backend.startswith('toga_android.'):
             viewport = self.android_lock_viewport()
             if viewport is not None:

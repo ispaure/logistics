@@ -102,7 +102,7 @@ class TVProbe(LogisticsMobile):
             assert self._comic_chrome_hidden
             assert output.ios_status is not None
             badge = output.ios_status[1]
-            from mobile.screen_privacy import native_value
+            from mobile.privacy.screen_privacy import native_value
             result['badge_native'] = dict(hidden=bool(badge.isHidden()),
                 superview=str(native_value(badge, 'superview')), window=str(native_value(badge, 'window')),
                 expected_window=str(self.main_window._impl.native))

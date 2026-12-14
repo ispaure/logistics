@@ -86,7 +86,7 @@ async def exercise(app):
                 await until(lambda: owner.native.position()[0] > (seek + 200 if seek is not None else 500), timeout=30)
             except AssertionError:
                 if not android:
-                    from mobile.screen_privacy import native_value
+                    from mobile.privacy.screen_privacy import native_value
                     controller = owner.native.native
                     report['ios_playback_state'] = dict(playing=bool(native_value(player, 'isPlaying')),
                         state=str(native_value(player, 'state')), can_play=bool(controller.canPlay(False)),
@@ -97,7 +97,7 @@ async def exercise(app):
                 assert player.getAudioTracksCount() >= 1
                 colors = await android_frame(owner)
             else:
-                from mobile.screen_privacy import native_value
+                from mobile.privacy.screen_privacy import native_value
                 assert len(player.audioTracks) >= 1
                 assert native_value(player, 'hasVideoOut')
                 frames = Path(app.paths.cache) / 'video-cloud-frames'
@@ -107,7 +107,7 @@ async def exercise(app):
                 await until(lambda: frame.is_file() and frame.stat().st_size > 0)
                 colors = None
             player.pause()
-            from mobile.screen_privacy import native_value
+            from mobile.privacy.screen_privacy import native_value
             await until(lambda: not (player.isPlaying() if android else native_value(player, 'isPlaying')))
             return player, colors
 
@@ -152,7 +152,7 @@ async def exercise(app):
             if android:
                 assert not player.isPlaying()
             else:
-                from mobile.screen_privacy import native_value
+                from mobile.privacy.screen_privacy import native_value
                 assert not native_value(player, 'isPlaying')
             await owner.close()
             rows.append(dict(remote=remote, name='long.mp4', seek_8_seconds=True,

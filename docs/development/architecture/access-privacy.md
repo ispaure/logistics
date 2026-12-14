@@ -17,7 +17,7 @@ also inherits protection. Retained private drafts keep it after credential remov
 
 ## Explicit retained protection sources
 
-`mobile.protection` owns the process scope for a credential runtime. Register
+`mobile.privacy.protection` owns the process scope for a credential runtime. Register
 window owners with `app.protection.register(owner, owner.privacy_gates)` and keep
 the release handle. Use synchronous gate snapshots without I/O. Publish before
 mounting sensitive content and call `app.protection.changed()`. Use the optional

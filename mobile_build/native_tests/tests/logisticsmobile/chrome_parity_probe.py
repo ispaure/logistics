@@ -105,7 +105,7 @@ class ChromeParityProbe(LogisticsMobile):
                 native = browser.native_list._impl.native
                 cell = native.visibleCells[0]
                 button = cell.accessoryView
-                from mobile.screen_privacy import native_value
+                from mobile.privacy.screen_privacy import native_value
                 assert button is not None and native_value(button, 'isEnabled')
                 button.sendActionsForControlEvents(1 << 6)
             await asyncio.sleep(.3)

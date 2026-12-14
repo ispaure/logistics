@@ -18,7 +18,7 @@ import json
 from pathlib import Path
 import traceback
 
-from mobile.screen_privacy import native_value
+from mobile.privacy.screen_privacy import native_value
 from .video_buffer_probe import VideoBufferProbe
 from .video_probe import until
 from .video_ui_probe import frame, player_clock, dismiss_menu, presented_menu

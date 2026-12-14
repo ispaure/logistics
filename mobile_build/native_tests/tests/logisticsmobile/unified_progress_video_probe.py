@@ -77,7 +77,7 @@ class Playback:
 
     @staticmethod
     def value(obj, name):
-        from mobile.screen_privacy import native_value
+        from mobile.privacy.screen_privacy import native_value
         return native_value(obj, name)
 
     def clock(self):

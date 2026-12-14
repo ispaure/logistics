@@ -18,7 +18,7 @@ from types import SimpleNamespace
 import unittest
 from unittest.mock import AsyncMock, Mock, call, patch
 
-from mobile.screen_privacy import ScreenPrivacy
+from mobile.privacy.screen_privacy import ScreenPrivacy
 from services.session_auth import ResumePassword
 
 
@@ -35,7 +35,7 @@ class ScreenPrivacyTests(unittest.TestCase):
         privacy.lock_view = privacy.saved_content = None
         privacy.lock_gates = ()
         privacy.sync_lock_view = Mock()
-        from mobile.protection import for_app
+        from mobile.privacy.protection import for_app
         scope = for_app(app)
         self.addCleanup(scope.dispose)
         scope.register(app, lambda: tuple(getattr(owner, 'privacy_gate', None)
@@ -52,7 +52,7 @@ class ScreenPrivacyTests(unittest.TestCase):
 
     def assert_constructor_rollback(self, app, native, failure, refresh_error=None):
         from features.rclone.mobile.cloud import CloudClient
-        from mobile.protection import for_credentials
+        from mobile.privacy.protection import for_credentials
 
         credentials = CloudClient.credential_state
         process = for_credentials(credentials)
@@ -402,7 +402,7 @@ class ResumeLockTests(unittest.TestCase):
         self.app.on_exit = lambda app, **kw: True
         self.gate = ResumePassword('session-password')
         self.app.cloud_client = SimpleNamespace(session_privacy=self.gate)
-        from mobile.protection import for_app
+        from mobile.privacy.protection import for_app
         scope = for_app(self.app)
         self.addCleanup(scope.process.register_credentials(self, lambda: tuple(gate for gate in
             (getattr(self.app.cloud_client, 'session_privacy', None),) if gate is not None)))
@@ -851,23 +851,23 @@ class ResumeLockTests(unittest.TestCase):
 
     def test_trusted_wifi_skips_only_credential_resume_and_preserves_manual_lock(self):
         self.app.preferences.save(session_trusted_wifi='true', trusted_wifi_networks='["Home", "Cottage"]')
-        with patch('mobile.trusted_wifi.current_ssid', return_value='Home'):
+        with patch('mobile.privacy.trusted_wifi.current_ssid', return_value='Home'):
             self.privacy.conceal()
             self.assertTrue(self.gate.locked)
             self.assertIs(self.app.main_window.content, self.privacy.lock_view)
             self.privacy.reveal()
             self.assertFalse(self.gate.locked)
             self.assertIs(self.app.main_window.content, self.original)
-        with patch('mobile.trusted_wifi.current_ssid', return_value='Cottage'):
+        with patch('mobile.privacy.trusted_wifi.current_ssid', return_value='Cottage'):
             self.privacy.conceal()
             self.privacy.reveal()
             self.assertFalse(self.gate.locked)
-        with patch('mobile.trusted_wifi.current_ssid', return_value='Public'):
+        with patch('mobile.privacy.trusted_wifi.current_ssid', return_value='Public'):
             self.privacy.conceal()
             self.privacy.reveal()
             self.assertTrue(self.gate.locked)
         # Returning to a trusted network cannot bypass the outstanding challenge.
-        with patch('mobile.trusted_wifi.current_ssid', return_value='Home'):
+        with patch('mobile.privacy.trusted_wifi.current_ssid', return_value='Home'):
             self.privacy.conceal()
             self.privacy.reveal()
             self.assertTrue(self.gate.locked)
@@ -881,7 +881,7 @@ class ResumeLockTests(unittest.TestCase):
             self.assertTrue(self.gate.locked)
 
     def test_wifi_is_not_read_when_setting_is_off(self):
-        with patch('mobile.trusted_wifi.current_ssid') as read:
+        with patch('mobile.privacy.trusted_wifi.current_ssid') as read:
             self.privacy.conceal()
             self.privacy.reveal()
             read.assert_not_called()
@@ -895,7 +895,7 @@ class ResumeLockTests(unittest.TestCase):
         ready = self.app.loop.create_future()
         async def read(app):
             return await ready
-        with patch('mobile.trusted_wifi.read_ssid', side_effect=read):
+        with patch('mobile.privacy.trusted_wifi.read_ssid', side_effect=read):
             task = self.app.loop.create_task(self.privacy.resume_on_wifi(revision))
             self.app.loop.run_until_complete(asyncio.sleep(0))
             self.privacy.conceal()
@@ -907,7 +907,7 @@ class ResumeLockTests(unittest.TestCase):
 
     def test_duplicate_background_notifications_preserve_wifi_resume(self):
         self.app.preferences.save(session_trusted_wifi='true', trusted_wifi_networks='["Home"]')
-        with patch('mobile.trusted_wifi.current_ssid', return_value='Home'):
+        with patch('mobile.privacy.trusted_wifi.current_ssid', return_value='Home'):
             self.privacy.conceal()  # app notification
             self.privacy.conceal()  # scene notification for the same backgrounding
             self.assertTrue(self.gate.locked)
@@ -923,7 +923,7 @@ class ResumeLockTests(unittest.TestCase):
         ready = self.app.loop.create_future()
         async def read(app):
             return await ready
-        with patch('mobile.trusted_wifi.read_ssid', side_effect=read):
+        with patch('mobile.privacy.trusted_wifi.read_ssid', side_effect=read):
             task = self.app.loop.create_task(self.privacy.resume_on_wifi(revision))
             self.app.loop.run_until_complete(asyncio.sleep(0))
             with patch.object(self.privacy, 'prepare_native_protection', side_effect=RuntimeError('native failure')):
@@ -958,7 +958,7 @@ class ResumeLockTests(unittest.TestCase):
                 ready = self.app.loop.create_future()
                 async def read(app):
                     return await ready
-                with patch('mobile.trusted_wifi.read_ssid', side_effect=read), \
+                with patch('mobile.privacy.trusted_wifi.read_ssid', side_effect=read), \
                         patch.object(self.privacy, 'refresh', side_effect=refresh_without_uikit), \
                         patch.object(self.privacy, 'resume_reader') as resume_reader:
                     self.privacy.reveal()
@@ -987,7 +987,7 @@ class ResumeLockTests(unittest.TestCase):
         ready = self.app.loop.create_future()
         async def read(app):
             return await ready
-        with patch('mobile.trusted_wifi.read_ssid', side_effect=read), \
+        with patch('mobile.privacy.trusted_wifi.read_ssid', side_effect=read), \
                 patch.object(self.privacy, 'finish_reveal') as finish:
             task = self.app.loop.create_task(self.privacy.resume_on_wifi(10))
             self.app.loop.run_until_complete(asyncio.sleep(0))

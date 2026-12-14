@@ -504,7 +504,7 @@ class VideoMobileLifetimeTests(unittest.IsolatedAsyncioTestCase):
         from features.video.mobile.player import MobileVideo
         app = SimpleNamespace(audio_output=Mock(), active_host=True, private_root=Path('/unused'), loop=asyncio.get_running_loop())
         app.scene_manager = SimpleNamespace(cast_admission=admission or CastAdmission())
-        from mobile.protection import for_app
+        from mobile.privacy.protection import for_app
         app.protection = for_app(app)
         content = SimpleNamespace(provider=SimpleNamespace(storage_id='test', private=False),
             source=SimpleNamespace(expected=(1,), check_access=Mock()), path='movie.mkv',

@@ -21,7 +21,7 @@ import time
 import traceback
 
 from mobile.app import LogisticsMobile
-from mobile.screen_privacy import native_value
+from mobile.privacy.screen_privacy import native_value
 
 PASSWORD = "Video-QA-2026"
 
@@ -192,7 +192,7 @@ async def exercise(app):
         await audio_phase(app, 'session-only loaded')
         report["phase"] = "requesting Wi-Fi permission"
         save()
-        from mobile.trusted_wifi import request_access, read_ssid
+        from mobile.privacy.trusted_wifi import request_access, read_ssid
 
         allowed = await request_access(app)
         ssid = await read_ssid(app) if allowed else None

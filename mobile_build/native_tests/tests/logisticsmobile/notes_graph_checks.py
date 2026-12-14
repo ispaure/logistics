@@ -215,7 +215,7 @@ async def check_notes_graph(probe, owner, root, evidence):
                 nodes.height === options.height, offset: Math.abs(center(query) - center(options))};
             })()""", lambda row: row and row['gap'] >= 0 and row['matched'] and row['offset'] < 2)
             if probe._is_apple():
-                from mobile.screen_privacy import native_value
+                from mobile.privacy.screen_privacy import native_value
                 native = graph.web._impl.native
                 window = native_value(native, 'window')
                 frame = native.convertRect(native.bounds, toView=window)

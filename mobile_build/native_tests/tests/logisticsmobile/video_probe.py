@@ -45,7 +45,7 @@ def screen_awake(owner, android):
         root = field.get(native)
         return lambda: bool(root.getKeepScreenOn())
     from rubicon.objc import ObjCClass
-    from mobile.screen_privacy import native_value
+    from mobile.privacy.screen_privacy import native_value
     application = ObjCClass('UIApplication').sharedApplication
     return lambda: bool(native_value(application, 'isIdleTimerDisabled'))
 
@@ -58,7 +58,7 @@ def start_playback(owner):
 async def playback_speed(owner, android):
     """Measure the real control path, including acknowledged Pause and resume."""
     from dataclasses import asdict, replace
-    from mobile.screen_privacy import native_value
+    from mobile.privacy.screen_privacy import native_value
     player = android_player(owner) if android else owner.native.native.player
     def clock():
         if android:
@@ -222,7 +222,7 @@ async def fullscreen_controls(owner, android):
     native = owner.native.native
     awake = screen_awake(owner, android)
     await until(awake)
-    from mobile.screen_privacy import native_value
+    from mobile.privacy.screen_privacy import native_value
     if android:
         from java import jclass
 
@@ -379,7 +379,7 @@ async def exercise(app):
                 start_playback(owner)
                 await until(lambda: owner.native.position()[0] > 500)
                 assert len(player.audioTracks) >= 1
-                from mobile.screen_privacy import native_value
+                from mobile.privacy.screen_privacy import native_value
                 assert native_value(player, 'hasVideoOut')
                 colors = None
                 player.pause()
@@ -441,7 +441,7 @@ async def exercise(app):
         if android:
             assert not player.isPlaying()
         else:
-            from mobile.screen_privacy import native_value
+            from mobile.privacy.screen_privacy import native_value
             assert not native_value(player, 'isPlaying')
         player = None
         await owner.close()

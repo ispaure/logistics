@@ -131,7 +131,7 @@ class ProtectionScopeTests(unittest.TestCase):
         self.assertFalse(scope.protected())
 
     def test_application_composes_shared_scope_and_credentials_publish_before_ui_observers(self):
-        from mobile.protection import for_credentials
+        from mobile.privacy.protection import for_credentials
         from features.rclone.mobile.credential_state import NativeCredentialState
         state = NativeCredentialState()
         scope = for_credentials(state)
@@ -158,7 +158,7 @@ class ProtectionScopeTests(unittest.TestCase):
     def test_application_scope_accepts_a_non_rclone_source(self):
         from threading import RLock
         from weakref import WeakSet
-        from mobile.protection import for_credentials
+        from mobile.privacy.protection import for_credentials
         class Source:
             lock = RLock()
             def __init__(self):
@@ -175,7 +175,7 @@ class ProtectionScopeTests(unittest.TestCase):
         self.assertFalse(scope.active)
 
     def test_failed_protection_effect_does_not_skip_document_publication_observers(self):
-        from mobile.protection import for_credentials
+        from mobile.privacy.protection import for_credentials
         from features.rclone.mobile.credential_state import NativeCredentialState
         state = NativeCredentialState()
         scope = for_credentials(state)

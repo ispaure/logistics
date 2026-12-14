@@ -297,7 +297,7 @@ class LogisticsMobile(ManagedDocumentWorkflows, ReaderLifecycle, ReaderWorkspace
             preferences = models['preferences'] if models is not None else Preferences(root)
         owner.require_startup_claim(identity)
         self.preferences = preferences
-        from .clipboard import install as install_clipboard
+        from .privacy.clipboard import install as install_clipboard
         install_clipboard(self)
         from .ui.palette import set_accent
         set_accent(self.preferences.values['accent_hue'], self.preferences.values['accent_saturation'])
@@ -404,7 +404,7 @@ class LogisticsMobile(ManagedDocumentWorkflows, ReaderLifecycle, ReaderWorkspace
         self.main_window.show()
         from .ui.keyboard import install as install_keyboard
         install_keyboard(self)
-        from .screen_privacy import ScreenPrivacy
+        from .privacy.screen_privacy import ScreenPrivacy
         self.screen_privacy = ScreenPrivacy(self)
         from .audio_output import for_app
         for_app(self)
@@ -1003,7 +1003,7 @@ class LogisticsMobile(ManagedDocumentWorkflows, ReaderLifecycle, ReaderWorkspace
 
     def reload_preferences(self, widget=None, **kwargs):
         self.preferences.reload()
-        from .clipboard import controller
+        from .privacy.clipboard import controller
         policy = controller(self)
         if policy is not None:
             policy.publish()
@@ -1156,12 +1156,12 @@ class LogisticsMobile(ManagedDocumentWorkflows, ReaderLifecycle, ReaderWorkspace
 
     @property
     def protection(self):
-        from .protection import for_app
+        from .privacy.protection import for_app
         return for_app(self)
 
     @property
     def clipboard(self):
-        from .clipboard import controller
+        from .privacy.clipboard import controller
         return controller(self)
 
     async def open_crypt(self, widget=None, *, copies=None, key=None, prepared=None, destination=None,

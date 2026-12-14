@@ -352,7 +352,7 @@ class UnifiedProgressProbe(LogisticsMobile):
         return {'page_id': target, 'index': index}
 
     async def video_case(self, name, previous, *, provider=None):
-        from mobile.screen_privacy import native_value
+        from mobile.privacy.screen_privacy import native_value
         from .video_probe import start_playback
 
         if provider is None:

@@ -450,7 +450,7 @@ class LocalCryptAccessTests(unittest.TestCase):
     def test_localcrypt_index_receives_credential_changes_without_refreshing_as_a_window(self):
         from features.rclone.mobile.cloud import CloudClient
         from features.rclone.mobile.credential_state import NativeCredentialState
-        from mobile.screen_privacy import ScreenPrivacy
+        from mobile.privacy.screen_privacy import ScreenPrivacy
 
         with TemporaryDirectory() as root:
             client = Client()

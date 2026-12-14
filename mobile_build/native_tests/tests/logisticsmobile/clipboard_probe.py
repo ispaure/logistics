@@ -21,7 +21,7 @@ from toga.style import Pack
 from commonUtils.testing.waiting import wait_until
 from commonUtils.ui.native.inline_html import set_inline_html
 from mobile.app import LogisticsMobile
-from mobile.clipboard import KEY, controller
+from mobile.privacy.clipboard import KEY, controller
 from services.session_auth import ResumePassword
 
 TEST_STAGE = TestStage.REGRESSION

@@ -25,7 +25,7 @@ def privacy(app):
     box.add(SettingsLabel(
         'When the screen sleeps or you leave the app, Logistics hides protected content. '
         'Enter the credential or session password when you return.'))
-    from mobile.clipboard import controller, KEY
+    from mobile.privacy.clipboard import controller, KEY
     from services.clipboard_policy import DESCRIPTION, LABEL
     policy = controller(app)
     if policy is not None:

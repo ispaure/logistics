@@ -69,7 +69,7 @@ class CredentialLoadingTests(unittest.TestCase):
     def test_real_request_notifies_after_releasing_the_credential_publication_lock(self):
         from concurrent.futures import ThreadPoolExecutor
         from features.rclone.mobile.credential_state import NativeCredentialState
-        from mobile.protection import for_credentials
+        from mobile.privacy.protection import for_credentials
         client = CloudClient.__new__(CloudClient)
         state = client.credential_state = NativeCredentialState()
         scope = for_credentials(state)

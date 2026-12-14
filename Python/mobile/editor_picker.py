@@ -131,7 +131,7 @@ class EditorPicker(DestinationForm):
         self._restore_when_idle = None
         self._listed_provider = None
         self._listed_credentials = None
-        from .protection import for_app
+        from .privacy.protection import for_app
         for_app(app).register(self, self.privacy_gates)
 
     def privacy_gates(self):
@@ -169,7 +169,7 @@ class EditorPicker(DestinationForm):
         self.editor_linked_roots = {}
         self.clear_destination_fields()
         self.operation = PickerOperation()
-        from .protection import for_app
+        from .privacy.protection import for_app
         for_app(self.app).changed()
 
     def _begin_work(self):
@@ -352,7 +352,7 @@ class EditorPicker(DestinationForm):
         self.editor_picker_location = self._listed_provider = self._listed_credentials = None
         self.operation = operation
         self.discard_notebook_templates()
-        from .protection import for_app
+        from .privacy.protection import for_app
         for_app(self.app).changed()
         action = getattr(destination_action, 'kind', '')
         if action in ACTION_KINDS:

@@ -24,7 +24,7 @@ from mobile.app_reset import RESET_MARKER
 from commonUtils.runtime.platform import get_os, OS
 from commonUtils.runtime.protected_keys import IOSKeys, AndroidKeys, KeyStoreUnavailable
 from .fixtures import capture_window
-from mobile.screen_privacy import native_value
+from mobile.privacy.screen_privacy import native_value
 
 BUNDLE = 'io.github.ispaure.logisticsresetqa'
 IDENTITY = 'd6d11e31c8ce45e7b5f5679a4d39d15b'

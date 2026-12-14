@@ -29,7 +29,7 @@
     "browser_preview.py",
     "browser_ui.py",
     "cached_documents.py",
-    "clipboard.py",
+    "privacy/clipboard.py",
     "composition/__init__.py",
     "composition/archives.py",
     "composition/assembly.py",
@@ -155,9 +155,9 @@
     "preferences.py",
     "preference_schema.py",
     "ui/markdown_preview.py",
-    "privacy_effects.py",
+    "privacy/effects.py",
     "private_sessions.py",
-    "protection.py",
+    "privacy/protection.py",
     "provider_document.py",
     "provider_opening.py",
     "provider_presentation.py",
@@ -190,7 +190,7 @@
     "routes.py",
     "saved_files_ui.py",
     "scene_browser.py",
-    "screen_privacy.py",
+    "privacy/screen_privacy.py",
     "session_workflows/__init__.py",
     "session_workflows/adapters.py",
     "session_workflows/transitions.py",
@@ -227,7 +227,7 @@
     "transfer_notification_native.py",
     "transfer_notifications.py",
     "transfer_status.py",
-    "trusted_wifi.py",
+    "privacy/trusted_wifi.py",
     "ui/metrics.py",
     "window_owners.py",
     "window_scenes.py",
@@ -235,6 +235,7 @@
     "workspace_navigation.py",
     "workspace_policy.py",
     "workspaces_screen.py",
-    "ui/__init__.py"
+    "ui/__init__.py",
+    "privacy/__init__.py"
   ]
 }

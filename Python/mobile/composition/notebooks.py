@@ -36,7 +36,7 @@ def notebook_host(app):
         return ResourceImports(private_root, **options)
 
     def protection_changed():
-        from ..protection import for_app
+        from ..privacy.protection import for_app
         for_app(app).changed()
 
     def local_folder(path):

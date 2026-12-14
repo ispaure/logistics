@@ -16,7 +16,7 @@ __status__ = "Production"
 import json
 
 from services.appearance_palette import DEFAULT_ACCENT
-from .clipboard import KEY as CLIPBOARD_KEY
+from .privacy.clipboard import KEY as CLIPBOARD_KEY
 
 from .magnifier import DEFAULT_ZOOM, LEVELS, RANGE_ERROR
 from features.books.mobile.typography import DEFAULTS as READING_DEFAULTS, FONT_SIZES, validate as validate_reading
@@ -90,7 +90,7 @@ def validate(values):
     approvals(values['approved_bluetooth_devices'])
     if not isinstance(values['speech_voice'], str) or len(values['speech_voice']) > 1024 or any(c in values['speech_voice'] for c in '\r\n\x00'):
         raise ValueError('Invalid read-aloud voice.')
-    from .trusted_wifi import network_names
+    from .privacy.trusted_wifi import network_names
     network_names(values['trusted_wifi_networks'])
     for key, (_, allowed, message) in _SIMPLE_PREFERENCES.items():
         if values[key] not in allowed:

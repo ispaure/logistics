@@ -29,7 +29,7 @@ from zipfile import ZipFile
 from mobile.app import LogisticsMobile
 from .video_probe import until, android_player
 from .video_webdav import VideoWebDAV
-from mobile.screen_privacy import native_value
+from mobile.privacy.screen_privacy import native_value
 
 PASSWORD = "synthetic-session-password"
 
@@ -334,7 +334,7 @@ async def exercise(app):
 
             owner.conceal = counted
             await start(owner)
-            with patch("mobile.trusted_wifi.read_ssid", side_effect=read):
+            with patch("mobile.privacy.trusted_wifi.read_ssid", side_effect=read):
                 if not android and action == "sleep":
                     from rubicon.objc import ObjCClass
 

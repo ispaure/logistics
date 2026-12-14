@@ -24,7 +24,7 @@ import time
 import traceback
 from urllib.request import urlopen
 
-from mobile.screen_privacy import native_value
+from mobile.privacy.screen_privacy import native_value
 from .video_buffer_probe import VideoBufferProbe
 from .video_probe import until
 from .video_ui_probe import player_clock

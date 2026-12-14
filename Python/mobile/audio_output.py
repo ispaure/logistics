@@ -44,7 +44,7 @@ class AudioOutput:
         self.native = native
         self.interrupted = False
         self.captured = False
-        from .protection import for_app
+        from .privacy.protection import for_app
         self.scope = for_app(app).process
         try:
             self.scope.listeners.add(self)

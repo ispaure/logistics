@@ -96,7 +96,7 @@ class ContentBackgroundTests(unittest.TestCase):
             self.assertEqual((container.left_inset, container.right_inset), (0, 84))
 
     def test_accessibility_change_forces_layout_without_a_geometry_change(self):
-        from mobile.screen_privacy import ScreenPrivacy
+        from mobile.privacy.screen_privacy import ScreenPrivacy
         container = object()
         adapter = NS(layout_content=Mock())
         app = NS(body=NS(children=[NS(_impl=NS(container=container))]),

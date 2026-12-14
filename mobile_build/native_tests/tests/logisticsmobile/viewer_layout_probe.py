@@ -170,7 +170,7 @@ class ViewerLayoutProbe(LogisticsMobile):
                     row['errors'].append('Progress caption does not span the footer for centered text')
                 label = footer.spacer._impl.native
                 if sys.platform == 'ios':
-                    from mobile.screen_privacy import native_value
+                    from mobile.privacy.screen_privacy import native_value
                     from rubicon.objc import CGPoint
                     slider = footer.slider._impl.native
                     sx, sy, sw, sh = row['slider']
@@ -267,7 +267,7 @@ class ViewerLayoutProbe(LogisticsMobile):
         value['native_frame'] = geometry(self, web)
         if sys.platform == 'ios':
             from rubicon.objc import SEL
-            from mobile.screen_privacy import native_value
+            from mobile.privacy.screen_privacy import native_value
             inset = web._impl.native.scrollView.adjustedContentInset
             value['native_adjusted_inset'] = [float(inset.top), float(inset.right), float(inset.bottom), float(inset.left)]
             scroll = web._impl.native.scrollView
@@ -399,7 +399,7 @@ class ViewerLayoutProbe(LogisticsMobile):
                 native = owner.native.native
                 if sys.platform == 'ios':
                     from .video_ui_probe import frame
-                    from mobile.screen_privacy import native_value
+                    from mobile.privacy.screen_privacy import native_value
                     native.setControlsShown(True)
                     view = native_value(native, 'view')
                     view.layoutIfNeeded()

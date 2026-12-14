@@ -181,7 +181,7 @@ class PrivateSessions:
         self.controllers = {}
         self.active = None
         self.terminal = False
-        from .protection import for_app
+        from .privacy.protection import for_app
         for_app(app).register(self, self.privacy_gates)
 
     def _replacement_observations(self):
@@ -647,7 +647,7 @@ class PrivateSessions:
             if password:
                 from services.session_auth import ResumePassword
                 owner.privacy_gate = ResumePassword(password)
-                from .protection import for_app
+                from .privacy.protection import for_app
                 for_app(self.app).changed()
             gate = owner.privacy_gate
             revision = getattr(gate, 'revision', None)
@@ -702,7 +702,7 @@ class PrivateSessions:
         owner.presentation_destination = destination
         owner._independent_operation = independent
         self.controllers[session.id] = owner
-        from .protection import for_app
+        from .privacy.protection import for_app
         for_app(self.app).changed()
         return owner
 

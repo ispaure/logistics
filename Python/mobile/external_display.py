@@ -107,7 +107,7 @@ class ExternalComicDisplay:
         # Gates cover the process and retained protected views, even when the
         # displayed comic itself is an ordinary local file. Unlocking a gate
         # does not grant permission to transmit its content to another screen.
-        from .protection import for_app
+        from .privacy.protection import for_app
         from services.access_policy import external_allowed
         if not external_allowed(protected=for_app(app).process.protected()):
             return False
@@ -224,7 +224,7 @@ class ExternalComicDisplay:
         if not type(app._impl).__module__.startswith('toga_iOS.'):
             return
         from rubicon.objc import ObjCClass
-        from .screen_privacy import native_value
+        from .privacy.screen_privacy import native_value
         window = app.main_window._impl.native
         if self.ios_status is not None and self.ios_status[0] != window:
             self.clear_ios_status()
@@ -316,7 +316,7 @@ class ExternalComicDisplay:
 
     def connect_ios(self, scene):
         from rubicon.objc import ObjCClass
-        from .screen_privacy import native_value
+        from .privacy.screen_privacy import native_value
         window = ObjCClass('UIWindow').alloc().initWithFrame(scene.coordinateSpace.bounds)
         controller = ObjCClass('UIViewController').alloc().init()
         picture = ObjCClass('UIImageView').alloc().init()
