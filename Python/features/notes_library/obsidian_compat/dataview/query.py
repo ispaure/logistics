@@ -26,6 +26,7 @@ from commonUtils.runtime.operations import check_cancelled
 from services.documents.storage import DocumentResource, DocumentSizeExceeded
 from ...core.documents import MARKDOWN
 from services.documents.storage import document_operation
+from .dql.evaluate import run_query
 from .pages import Pages
 
 MAX_FILE = 2 * 1024 * 1024
@@ -44,7 +45,8 @@ def source_lines(text):
 class ViewPlan:
     """A note's source, each executable fence's line span and its block.
 
-    Every entry in `scripts` is a ``{"language", "source"}`` block.
+    Every entry in `scripts` is a ``{"language", "source"}`` block: ``dataviewjs``
+    JavaScript or a ``dataview`` query.
     """
     source: str
     spans: list
@@ -59,7 +61,7 @@ class ViewPlan:
         return ''.join(lines)
 
 
-LANGUAGES = ('dataviewjs',)
+LANGUAGES = ('dataview', 'dataviewjs')
 
 
 def view_plan(text):
@@ -246,6 +248,11 @@ class ViewFiles:
                 return dict(id=identity, value=self.page_index(cancelled, metadata=bool(message.get('metadata'))))
             if kind == 'pages':
                 return dict(id=identity, value=self.counted(self.pages(cancelled).wire_index()))
+            if kind == 'query':
+                query = message.get('query')
+                if not isinstance(query, str):
+                    raise ValueError('Data view queries must be text.')
+                return dict(id=identity, value=self.counted(run_query(query, self.pages(cancelled), cancelled=cancelled)))
             path = self.resolve(message.get('path'), message.get('origin'), view=kind == 'view')
             if kind == 'load':
                 candidates = [path]

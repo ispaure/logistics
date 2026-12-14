@@ -141,7 +141,7 @@ Source types include JSON/JSONC, JS/MJS/CJS, CSS, TXT, CSV, YAML/YML, TOML, INI,
 
 For standalone `.base` documents, see [Tables and properties in a base](bases.md). The data views below are embedded in Markdown.
 
-Supported `dataviewjs` blocks run automatically in reading mode and leave the authored block intact. Reopen the note to reload changed data. For `data/items.json` use
+Supported `dataview` query blocks and `dataviewjs` script blocks run automatically in reading mode and leave the authored block intact. A query such as `LIST FROM "Projects" WHERE status = "active" SORT file.name` lists matching notes as links; `TABLE` shows columns. Reopen the note to reload changed data. For `data/items.json` use
 
 ```dataviewjs
 const rows = JSON.parse(await dv.io.load("data/items.json"));

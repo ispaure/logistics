@@ -29,8 +29,8 @@ available on mobile.
 
 - `.canvas` files (JSON Canvas) open in the canvas editor; see [the user guide](user/user.md).
 - `.base` files open as tables; see [tables and properties](user/bases.md).
-- `dataviewjs` blocks in notes render their results; see [Data views](#data-views)
-  and [the user guide](user/user.md#json-data-views-in-notes-library).
+- `dataview` (query language) and `dataviewjs` blocks in notes render their results;
+  see [Data views](#data-views) and [the user guide](user/user.md#json-data-views-in-notes-library).
 - From `.obsidian/app.json` the library honours `attachmentFolderPath` (until the library
   chooses its own attachment folder) and `userIgnoreFilters` (left out of the library graph
   and search). Property types come from `.obsidian/types.json` when it exists, and choosing
@@ -39,10 +39,56 @@ available on mobile.
 
 ## Data views
 
-Notes Library runs the Dataview plugin's `dataviewjs` blocks in reading mode with
-an independent implementation of its read-only API. Scripts run in a disposable
-browser worker with no network, DOM or write access; the host answers its read
-requests (page index, note metadata, `dv.io.load`, `dv.view`).
+Notes Library runs the Dataview plugin's `dataview` and `dataviewjs` blocks in reading
+mode with an independent implementation. Blocks run in a disposable browser worker
+with no network, DOM or write access; the host answers its read requests (page
+index, note metadata, queries, `dv.io.load`, `dv.view`). Both kinds of block render
+through the same list, table and note-link output, and errors show inline as
+`Data view error: …`.
+
+### Query language (`dataview` blocks)
+
+The host parses and evaluates each query over the library's notes:
+
+- Query types: `LIST`, `LIST expr` (shown as `link: value`), `LIST WITHOUT ID expr`,
+  `TABLE expr [AS "Name"], …` and `TABLE WITHOUT ID …`. The first column is `File`, or
+  the group name after `GROUP BY` (`Group` without `AS`).
+- Commands, applied in written order: `FROM`, `WHERE`, `SORT expr [ASC|DESC], …`,
+  `LIMIT n`, `GROUP BY expr [AS name]` (rows get `key` and `rows`, groups sorted by key;
+  a grouped `LIST` nests each group's notes) and `FLATTEN expr [AS name]`. Lines that
+  start with `//` are comments.
+- Sources: `""` (every note), `"folder"` (folder tree or one file), `#tag` (with nested
+  tags), `[[note]]` (notes linking to it), `[[]]` (this note) and `outgoing([[note]])`,
+  combined with `and`, `or`, `-`/`!` and parentheses.
+- Expressions: numbers, `"text"`, `true`/`false`/`null`, `[lists]`, `{objects}`,
+  `[[links]]`, fields (property names, case- and space-insensitive), `file.*`,
+  `this.*` (the note holding the block), `row`, member access and `[index]` (on lists
+  it collects the field from every item; on links it reads the linked note), `+ - * / %`
+  (`+` joins text, adds durations to dates), `= != < > <= >=`, `and`/`&&`,
+  `or`/`||`, `!`, unary `-` and lambdas `(x) => expr`. `date(today)` and `dur(1 day)`
+  accept unquoted words.
+- Functions: `startswith`, `endswith`, `contains`, `icontains`, `econtains`,
+  `containsword`, `regexreplace`, `regexmatch`, `regextest`, `lower`, `upper`,
+  `replace`, `split`, `join`, `substring`, `truncate`, `padleft`, `padright`,
+  `length`, `default`, `ldefault`, `choice`, `round`, `floor`, `ceil`, `trunc`,
+  `min`, `max`, `sum`, `product`, `average`, `date`, `dur`, `dateformat`,
+  `striptime`, `link`, `embed`, `elink`, `meta`, `number`, `string`, `list`/`array`,
+  `object`, `filter`, `map`, `reduce`, `sort`, `reverse`, `flat`, `unique`, `all`,
+  `any`, `none`, `nonnull`, `firstvalue` and `typeof`.
+- Results: text, numbers and booleans as written, links as note links, lists
+  comma-separated, dates as `MMMM dd, yyyy`, durations as `1 day, 2 hours`, missing
+  values as `-`, and `No results to show.` for an empty result.
+
+Query gaps: `TASK` and `CALENDAR` queries, `csv()` sources, inline `key:: value`
+fields, `file.tasks`/`file.lists`, Luxon date formats other than the common
+`dateformat` tokens, month/year durations (counted as 30/365 days) and per-row
+errors other than in `WHERE` (a `WHERE` row that fails is dropped; the block fails
+only when every row does). Regular expressions use Python's engine with JavaScript
+group names and `$1`/`$&` replacements; patterns are limited to 512 characters and
+searched text to 64 KiB. Queries are limited to 16 KiB, 64 nesting levels, a fixed
+evaluation step budget and 10,000 result rows.
+
+### Scripts (`dataviewjs` blocks)
 
 `dv.pages(source?)` returns a data array. Supported members: `where`/`filter`, `map`,
 `flatMap`, `mutate`, `sort(key, direction, comparator)`, `sortInPlace`,
@@ -62,7 +108,8 @@ and folders arrive first; the first read of a property, tag or link fetches ever
 note's metadata from the library's link catalog and runs the block again, so blocks
 that only use names and folders never read note contents.
 
-Other `dv` members: `current()`, `page(path)`, `pagePaths`, `fileLink(path, embed,
+Other `dv` members: `current()`, `page(path)`, `pagePaths`, `execute(query)` (renders a
+query), `query(query)` and `tryQuery(query)` (return its result), `fileLink(path, embed,
 display)`, `sectionLink`, `blockLink`, `array`, `isArray`, `compare`, `equal`, `date`
 (ISO text, `today`, `now`, `tomorrow`, `yesterday`, a link's day), `list`, `table`,
 `header`, `paragraph`, `span`, `el` (`p`, `div`, `span`, `h1`–`h6`, `strong`/`b`,
@@ -82,7 +129,7 @@ show a block error.
 | Area | Path under `obsidian_compat/` |
 | --- | --- |
 | Finding vaults, registering them and opening Obsidian | `vaults/detection.py`, `vaults/registry.py`, `vaults/launch.py`; Workspaces actions in `vaults/folder_actions.py` |
-| Dataview blocks | `dataview/query.py` (block plans and the `ViewFiles` read broker), `dataview/script.py` (the worker, its data arrays and `dv` object), `dataview/pages.py` (page fields and metadata from the link catalog), `dataview/values.py` (links, dates, ordering and the worker value format), `dataview/desktop/views.py`, `dataview/mobile/views.py` |
+| Dataview blocks | `dataview/query.py` (block plans and the `ViewFiles` read broker), `dataview/script.py` (the worker, its data arrays and `dv` object), `dataview/dql/` (`parser.py`, `evaluate.py`, `functions.py` for `dataview` queries), `dataview/pages.py` (page fields and metadata from the link catalog), `dataview/values.py` (links, dates, ordering and the worker value format), `dataview/desktop/views.py`, `dataview/mobile/views.py` |
 | Bases tables | `bases/` (`config.py`, `expression.py`, `query.py`, `surface.py`, `assets/`), editors in `bases/desktop/editor.py` and `bases/mobile/editor.py` |
 | `.obsidian` settings | `vault_config.py` (`VAULT_FOLDER`, attachment folder, exclusions), `property_types.py` |
 
