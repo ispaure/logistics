@@ -384,7 +384,7 @@ class NotesLibraryProbe(LogisticsMobile):
                 await capture_window(self, evidence / 'notes-remarkable-landscape.png')
                 report['notebook_canvas_header_and_actions'] = True
                 await rotate(self, 'portrait')
-            from features.notebooks.notebook import Notebook
+            from features.notebooks.documents.notebook import Notebook
             sketch = root / 'Sketch.rmdoc'
             await canvas.panel.perform({'op': 'add-page'})
             assert canvas.dirty

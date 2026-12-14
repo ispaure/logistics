@@ -120,7 +120,7 @@ class RecentDocuments:
     def notebook_binding(self, resource):
         """Read the filename and draft state through the ordinary notebook binding."""
         from types import SimpleNamespace
-        from features.notebooks.mobile.source_bindings import notebook_source_binding
+        from features.notebooks.documents.mobile.source_bindings import notebook_source_binding
         try:
             root, binding = notebook_source_binding(
                 SimpleNamespace(root=self.private_root / 'notebooks'), resource)

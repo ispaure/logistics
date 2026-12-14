@@ -29,14 +29,14 @@ class NotebookSamplingPackageTests(unittest.TestCase):
         return json.loads((REPO / 'Python/features/notebooks/mobile_sources.json').read_text())['modules']
 
     def test_sampler_is_explicitly_declared_for_mobile_staging(self):
-        self.assertIn('sampling.py', self.declared())
+        self.assertIn('ink/sampling.py', self.declared())
 
     def test_existing_native_viewport_and_palm_dependencies_are_declared(self):
-        self.assertTrue({'assets/palm.js', 'mobile/viewport.py', 'mobile/ios_input.py'}.issubset(self.declared()))
+        self.assertTrue({'ink/assets/palm.js', 'ink/mobile/viewport.py', 'ink/mobile/pencil/hover.py'}.issubset(self.declared()))
 
     def test_staged_payload_imports_and_compacts_without_checkout_fallback(self):
         # Fail at the precise packaging boundary before creating staging work.
-        self.assertIn('sampling.py', self.declared())
+        self.assertIn('ink/sampling.py', self.declared())
         with scratch(REPO) as workspace:
             payload = workspace / 'payload'
             stage(REPO, payload, allow_dirty=True)
@@ -50,9 +50,11 @@ sys.path.insert(0, str(payload))
 home = Path('home').resolve()
 home.mkdir()
 patch.object(Path, 'home', return_value=home).start()
-from features.notebooks import ink, sampling, editor, notebook
-from features.notebooks.mobile.surface import mobile_editor_html
-from features.notebooks.mobile import viewport, ios_input
+from features.notebooks.ink import native_ink as ink, sampling, commands as editor
+from features.notebooks.documents import notebook
+from features.notebooks.ink.mobile.surface import mobile_editor_html
+from features.notebooks.ink.mobile import viewport
+from features.notebooks.ink.mobile.pencil import hover as ios_input
 for module in (ink, sampling, editor, notebook, viewport, ios_input):
     assert Path(module.__file__).resolve().is_relative_to(payload), module.__file__
 book = notebook.Notebook.new('Synthetic staged sampler')

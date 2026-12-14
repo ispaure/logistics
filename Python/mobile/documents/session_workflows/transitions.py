@@ -224,7 +224,7 @@ class SessionTransitions:
         return True
 
     def _prompt_notebook_close(self, key, notebook):
-        from features.notebooks.mobile.documents import notebook_title
+        from features.notebooks.documents.mobile.workspace import notebook_title
         host = self.host
 
         async def save_notebook():
@@ -237,7 +237,7 @@ class SessionTransitions:
                 if not notebook.document.dirty and not getattr(notebook, 'native_input_pending', False):
                     host.close_session(key)
             except (OSError, ValueError, TimeoutError) as error:
-                from features.notebooks.mobile.documents import show_notebook_close_error
+                from features.notebooks.documents.mobile.workspace import show_notebook_close_error
                 show_notebook_close_error(host, notebook, error)
 
         return host.document_close_dialog(key, notebook_title(notebook),

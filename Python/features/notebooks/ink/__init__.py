@@ -1,0 +1,1 @@
+"""The notebook canvas: reversible commands (commands), the native v6 ink and image adapters with the vendored rmscene codec (_vendor), brushes, erasing, sampling, the canvas protocol and bridge, templates, previews, paper appearance, page and brush preferences, the offline web canvas (web_canvas, assets/) and its shortcuts (keymaps.ini)."""

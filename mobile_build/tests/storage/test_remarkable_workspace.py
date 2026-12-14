@@ -16,9 +16,9 @@ from zipfile import ZipFile
 from commonUtils.testing.stages import TestStage
 from commonUtils.runtime.operations import OperationCancelled
 from commonUtils.runtime.resources.local import LocalFiles
-from features.notebooks.mobile.tablet import TabletSession, TabletSetupError, connect_saved
-from features.notebooks.mobile.tablet_credentials import SavedTablet, TabletSettings, open_sealed, seal, decode, encode
-from features.notebooks.mobile.remarkable_panel import RetrieveNotebook
+from features.notebooks.remarkable.mobile.tablet import TabletSession, TabletSetupError, connect_saved
+from features.notebooks.remarkable.mobile.tablet_credentials import SavedTablet, TabletSettings, open_sealed, seal, decode, encode
+from features.notebooks.remarkable.mobile.panel import RetrieveNotebook
 from mobile.app.composition.notebooks import download_outcome, new_tablet_panel
 from features.rclone.localcrypt.mobile.resources import CryptFiles
 from mobile_build.tests.support.app import mobile_app
@@ -379,7 +379,7 @@ class PickedDocument:
 
 class TabletSendTests(unittest.TestCase):
     def connected(self, app, client):
-        from features.notebooks.mobile.remarkable_panel import _pending_sends
+        from features.notebooks.remarkable.mobile.panel import _pending_sends
         _pending_sends.clear()
         self.addCleanup(_pending_sends.clear)
         app.cloud_client = client
@@ -563,7 +563,7 @@ class TabletSendTests(unittest.TestCase):
             self.assertEqual(large, book.members[book.id + '/opaque/large.bin'])
 
     def test_refusal_is_settled_and_interruption_requires_status_check(self):
-        from features.notebooks.mobile.remarkable_panel import _pending_sends
+        from features.notebooks.remarkable.mobile.panel import _pending_sends
         from Python.tests.notebooks.test_remarkable_transfer import fixture as upload_fixture
         source = upload_fixture().to_bytes()
         with mobile_app() as app:
@@ -590,10 +590,10 @@ class TabletSendTests(unittest.TestCase):
             self.assertIn('Send notebook here…', self.buttons(panel))
 
     def test_send_payload_rejects_reused_id_and_oversize(self):
-        from features.notebooks.mobile import tablet
-        from features.notebooks.remarkable_send import SendDestination, SendTarget
-        from features.notebooks.remarkable_store import TabletSnapshot
-        from features.notebooks.remarkable_transfer import prepare_upload
+        from features.notebooks.remarkable.mobile import tablet
+        from features.notebooks.remarkable.send import SendDestination, SendTarget
+        from features.notebooks.remarkable.store import TabletSnapshot
+        from features.notebooks.remarkable.transfer import prepare_upload
         from Python.tests.notebooks.test_remarkable_transfer import fixture as upload_fixture
         candidate = prepare_upload(upload_fixture().to_bytes())
         destination = SendDestination.from_snapshot(TabletSnapshot.from_metadata({}), '')

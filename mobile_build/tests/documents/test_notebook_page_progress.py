@@ -18,8 +18,8 @@ from unittest.mock import AsyncMock
 
 from commonUtils.testing.stages import TestStage
 from commonUtils.runtime.resources.local import LocalFiles
-from features.notebooks.notebook import Notebook
-from features.notebooks.mobile.brush_presets import PREFERENCE, change_preset, read_presets
+from features.notebooks.documents.notebook import Notebook
+from features.notebooks.ink.mobile.brush_presets import PREFERENCE, change_preset, read_presets
 from mobile_build.tests.support.app import mobile_app
 from Python.tests.notebooks.image_fixtures import paste_action
 from mobile_build.tests.support.notebooks import create_storage_notebook_app

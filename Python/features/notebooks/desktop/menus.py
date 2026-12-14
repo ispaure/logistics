@@ -90,7 +90,7 @@ class NotebookMenus:
             action = menu.addAction(label)
         action.setCheckable(checkable)
         action.setData(document)
-        sequences = key_sequences(qt_keys('features.notebooks', key))
+        sequences = key_sequences(qt_keys('features.notebooks.ink', key))
         if sequences:
             action.setShortcuts(sequences)
             action.setShortcutContext(qt.Qt.ShortcutContext.WidgetWithChildrenShortcut)
@@ -117,7 +117,7 @@ class NotebookMenus:
                 self.actions[key].setEnabled(ready and enabled)
 
     def sync_paper(self):
-        from ..paper_appearance import load_appearance
+        from ..ink.paper_appearance import load_appearance
         self.paper_actions[load_appearance()].setChecked(True)
 
     def paper(self, value):

@@ -14,7 +14,7 @@ from io import BytesIO
 import struct
 import zlib
 from pypdf import PdfWriter
-from features.notebooks.notebook import Notebook
+from features.notebooks.documents.notebook import Notebook
 
 
 def png_source():
@@ -31,7 +31,7 @@ def paste_action():
 
 
 def locked_book(password='secret', algorithm='AES-256'):
-    from features.notebooks.pdf_crypto import enable_aes
+    from features.notebooks.documents.pdf_crypto import enable_aes
     enable_aes()
     book = Notebook.new('Locked notebook')
     writer = PdfWriter()
@@ -45,7 +45,7 @@ def locked_book(password='secret', algorithm='AES-256'):
 
 
 def fixture_bytes():
-    from features.notebooks.editor import Editor
+    from features.notebooks.ink.commands import Editor
     """Public synthetic background, stroke and native PNG, encrypted with AES-256."""
     from pypdf.generic import DecodedStreamObject, NameObject
     from pypdf import PdfReader, PdfWriter

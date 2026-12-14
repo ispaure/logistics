@@ -485,7 +485,7 @@ class ConsentTests(unittest.IsolatedAsyncioTestCase):
             self.assertTrue(self.owner.request_play())
             revision = self.owner.policy.revision
             self.pause_video.reset_mock()
-            with patch('features.notebooks.mobile.documents.retire_stale_notebooks'), patch(
+            with patch('features.notebooks.documents.mobile.workspace.retire_stale_notebooks'), patch(
                     'features.books.mobile.media_controls.enforce_privacy'):
                 retire_stale_content(self.app)
             self.assertGreater(self.owner.policy.revision, revision)

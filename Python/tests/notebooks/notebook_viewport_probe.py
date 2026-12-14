@@ -22,14 +22,14 @@ from commonUtils.ui import pyside as qt
 from PySide6.QtTest import QTest
 from PySide6.QtWebEngineCore import QWebEnginePage
 from PySide6.QtWebEngineWidgets import QWebEngineView
-from features.notebooks.bridge import Bridge
-from features.notebooks.brushes import EXPANDED_BRUSHES
-from features.notebooks.editor import Editor
-from features.notebooks.mobile.surface import mobile_editor_html
-from features.notebooks.notebook import Notebook, read_archive
-from features.notebooks.protocol import update_script
-from features.notebooks.remarkable_export import export_rmdoc
-from features.notebooks.templates import settings
+from features.notebooks.ink.bridge import Bridge
+from features.notebooks.ink.brushes import EXPANDED_BRUSHES
+from features.notebooks.ink.commands import Editor
+from features.notebooks.ink.mobile.surface import mobile_editor_html
+from features.notebooks.documents.notebook import Notebook, read_archive
+from features.notebooks.ink.protocol import update_script
+from features.notebooks.remarkable.export import export_rmdoc
+from features.notebooks.ink.templates import settings
 from logistics_build.build_retention import scratch
 from tests.notebooks.webengine_driver import javascript, wait_until
 

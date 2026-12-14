@@ -31,6 +31,6 @@ async def choose_paper_appearance(owner):
         await message(app.main_window, TITLE, str(error), severity='error')
         return False
     # PDF thumbnails in Files, Favourites and Recent use the same paper.
-    from features.notebooks.mobile.documents import refresh_notebook_previews
+    from features.notebooks.documents.mobile.workspace import refresh_notebook_previews
     refresh_notebook_previews(app)
     return True

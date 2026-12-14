@@ -14,8 +14,8 @@ from tempfile import TemporaryDirectory
 import unittest
 
 from commonUtils.testing.stages import TestStage
-from features.notebooks.notebook import Notebook
-from features.notebooks.remarkable_store import TabletSnapshot
+from features.notebooks.documents.notebook import Notebook
+from features.notebooks.remarkable.store import TabletSnapshot
 from tests.notebooks.corpus_receipts import run_batch
 
 TEST_STAGE = TestStage.REGRESSION

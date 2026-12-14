@@ -64,7 +64,7 @@ class PDFLinkTests(unittest.TestCase):
         from contextlib import nullcontext
         from types import SimpleNamespace
         from unittest.mock import Mock, patch
-        from features.notebooks.editor import Editor
+        from features.notebooks.ink.commands import Editor
         from services.documents.pdf.document import PAGE_EDGE, PDFDocument
 
         render = Mock(return_value=b'synthetic raster')
@@ -105,7 +105,7 @@ class PDFLinkTests(unittest.TestCase):
 
     def test_notebook_redirects_after_insertion_move_and_deletion(self):
         from features.pdf.annotation.notebook_copies import notebook_from_pdf
-        from features.notebooks.editor import Editor
+        from features.notebooks.ink.commands import Editor
         book = notebook_from_pdf(linked_pdf(), 'Linked')
         editor = Editor(book)
         original = book.to_bytes()
@@ -124,7 +124,7 @@ class PDFLinkTests(unittest.TestCase):
         from unittest.mock import patch
         from pypdf import PdfReader
         from features.pdf.annotation.notebook_copies import notebook_from_pdf
-        from features.notebooks.editor import Editor
+        from features.notebooks.ink.commands import Editor
 
         book = notebook_from_pdf(linked_pdf(), 'Linked')
         editor = Editor(book)

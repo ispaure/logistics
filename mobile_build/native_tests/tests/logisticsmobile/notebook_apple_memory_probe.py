@@ -26,8 +26,8 @@ from .web_checks import wait_for_text
 
 class AppleMemoryProbe(NotebookProbe):
     async def check(self, app):
-        from features.notebooks.notebook import Notebook
-        from features.notebooks.mobile.documents import open_notebook
+        from features.notebooks.documents.notebook import Notebook
+        from features.notebooks.documents.mobile.workspace import open_notebook
         from .fixtures import capture_window
         output = Path(self.paths.cache)
         result = dict(success=False, surfaces=[], samples=[], raster=[], synthetic=True,

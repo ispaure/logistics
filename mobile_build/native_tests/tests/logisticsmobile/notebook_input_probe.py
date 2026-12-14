@@ -57,7 +57,7 @@ class NotebookInputProbe(NotebookProbe):
             background = getattr(self, 'cloud_startup_task', None)
             if background is not None:
                 await background
-            from features.notebooks.mobile.documents import open_notebook
+            from features.notebooks.documents.mobile.workspace import open_notebook
             assert await open_notebook(app, name='Input and pages QA')
             panel = app.notebook_panel
             await wait_for_text(panel.web, 'Input and pages QA')
@@ -81,7 +81,7 @@ class NotebookInputProbe(NotebookProbe):
                     await asyncio.sleep(.15)
                     status = json.loads(panel.pen_input.nativeStatus())
                     assert status['input'] == (tool in (15, 17)), (tool, status)
-                from features.notebooks.brushes import PALETTE, PEN_COLORS
+                from features.notebooks.ink.brushes import PALETTE, PEN_COLORS
                 from java import jclass
                 styles = jclass('com.onyx.android.sdk.pen.TouchHelper')
                 # Compare the vendor's documented Fountain companion renderer
@@ -93,7 +93,7 @@ class NotebookInputProbe(NotebookProbe):
                 point_type = jclass('com.onyx.android.sdk.data.note.TouchPoint')
                 jclass('com.onyx.android.sdk.base.utils.ResManager').INSTANCE.init(app._impl.native.getApplicationContext())
                 curve = []
-                from features.notebooks.brushes import BRUSHES
+                from features.notebooks.ink.brushes import BRUSHES
                 ballpoint = BRUSHES[15]
                 for pressure in (.1, .25, .5, .75, 1.):
                     bitmap = bitmap_type.createBitmap(512, 128, bitmap_config.ARGB_8888)
@@ -222,11 +222,11 @@ class NotebookInputProbe(NotebookProbe):
                     assert len(ink) == count + 1, (len(ink), count)
                     stroke = ink[-1]
                     assert stroke.tool == tool and stroke.color == color and len(stroke.points) == 25
-                    from features.notebooks.notebook import Notebook
+                    from features.notebooks.documents.notebook import Notebook
                     reopened = Notebook.read(panel.editor.notebook.to_bytes())
                     after = reopened.page(0).strokes[-1]
                     assert [p[3] for p in stroke.points] == [p[3] for p in after.points]
-                    from features.notebooks.brushes import BRUSHES
+                    from features.notebooks.ink.brushes import BRUSHES
                     base = BRUSHES[15]['widths'][1]
                     expected = [float(jclass('io.github.ispaure.logistics.notebooks.NotebookInputChecks').ballpointWidth(p[2], base)) for p in stroke.points]
                     assert [p[3] for p in stroke.points] == expected, (stroke.points, expected)

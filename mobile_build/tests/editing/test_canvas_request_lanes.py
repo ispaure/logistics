@@ -111,7 +111,7 @@ class PencilOnlyTests(unittest.TestCase):
 
 class PencilActionTests(unittest.TestCase):
     def test_double_tap_and_squeeze_run_the_system_choice_once(self):
-        from features.notebooks.mobile import pencil_actions
+        from features.notebooks.ink.mobile.pencil import actions as pencil_actions
         # Off iOS nothing is attached.
         self.assertIsNone(pencil_actions.attach(SimpleNamespace(_impl=None), 'window.board?.pencilAction'))
         scripts, removed = [], []

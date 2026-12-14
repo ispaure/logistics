@@ -24,7 +24,7 @@ class NotebookInputLifecycleTests(unittest.TestCase):
 
     def test_remount_and_dispose_close_each_owned_hover_observer_once(self):
         first, second = Mock(), Mock()
-        with patch('features.notebooks.mobile.ios_input.attach', side_effect=[first, second]) as attach:
+        with patch('features.notebooks.ink.mobile.pencil.hover.attach', side_effect=[first, second]) as attach:
             panel = create_notebook(self, private=False)
             original = panel.web
             self.assertIs(panel.pencil_hover, first)
@@ -40,7 +40,7 @@ class NotebookInputLifecycleTests(unittest.TestCase):
 
     def test_pencil_double_tap_and_squeeze_follow_the_canvas_web_view(self):
         first, second = Mock(), Mock()
-        with patch('features.notebooks.mobile.pencil_actions.attach', side_effect=[first, second]) as attach:
+        with patch('features.notebooks.ink.mobile.pencil.actions.attach', side_effect=[first, second]) as attach:
             panel = create_notebook(self, private=False)
             self.assertIs(panel.pencil_actions, first)
             self.assertEqual(attach.call_args.args[1], 'window.notebookPencilAction')
@@ -55,7 +55,7 @@ class NotebookInputLifecycleTests(unittest.TestCase):
     def test_private_ipad_native_subclass_keeps_hover_eligibility(self):
         import sys
         from types import SimpleNamespace
-        from features.notebooks.mobile.ios_input import attach
+        from features.notebooks.ink.mobile.pencil.hover import attach
         base = type('WebView', (), {'__module__': 'toga_iOS.widgets.webview'})
         secured = type('PrivateBackend', (base,),
                        {'__module__': 'commonUtils.ui.native.private_webview'})()
@@ -65,7 +65,7 @@ class NotebookInputLifecycleTests(unittest.TestCase):
             device = SimpleNamespace(currentDevice=SimpleNamespace(userInterfaceIdiom=idiom))
             objc = SimpleNamespace(ObjCClass=lambda name: device if name == 'UIDevice' else recognizer)
             with self.subTest(idiom=idiom), patch.dict(sys.modules, {'rubicon.objc': objc}), patch(
-                    'features.notebooks.mobile.ios_input.PencilHover', return_value=hover) as observer:
+                    'features.notebooks.ink.mobile.pencil.hover.PencilHover', return_value=hover) as observer:
                 self.assertIs(attach(web), hover if idiom else None)
                 if idiom:
                     observer.assert_called_once_with(web, recognizer)
@@ -107,7 +107,7 @@ import sys
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from types import ModuleType, SimpleNamespace
-from features.notebooks.mobile import ios_input as module
+from features.notebooks.ink.mobile.pencil import hover as module
 
 class PencilInputTraceTests(unittest.IsolatedAsyncioTestCase):
     def make(self,folder):

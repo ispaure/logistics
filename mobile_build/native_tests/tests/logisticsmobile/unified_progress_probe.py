@@ -68,7 +68,7 @@ def solid_page(red, green, blue):
 def make_fixtures(shelf):
     from pypdf import PdfWriter
     from pypdf.generic import DecodedStreamObject, NameObject
-    from features.notebooks.notebook import Notebook
+    from features.notebooks.documents.notebook import Notebook
 
     shelf.mkdir(parents=True, exist_ok=True)
     passages = [f'Progress marker {i:03}. Three 😀 sentences mark this unique passage.' for i in range(240)]
@@ -321,7 +321,7 @@ class UnifiedProgressProbe(LogisticsMobile):
         return {'offset': offset}
 
     async def notebook_case(self, previous):
-        from features.notebooks.notebook import Notebook
+        from features.notebooks.documents.notebook import Notebook
         path = self.shelf / 'Sketch.rmdoc'
         source = path.read_bytes()
         await self.open_local(path.name, 'local' if previous is None else 'home')

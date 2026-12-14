@@ -80,7 +80,7 @@ async def reopen_renamed_notebook(app, resource):
 
 
 async def exercise_notebooks(app, *, return_to_home=True):
-    from features.notebooks.mobile.documents import open_notebook
+    from features.notebooks.documents.mobile.workspace import open_notebook
     from mobile.app.navigation import DESTINATIONS
     assert 'notebooks' not in DESTINATIONS
     app.set_feature_enabled('notebooks', True, refresh=False)
@@ -281,7 +281,7 @@ async def exercise_notebooks(app, *, return_to_home=True):
     recovered = panel.repository.open(panel.key)
     assert len(recovered.pages) == 2 and len(recovered.page(0).strokes) == 1
     exported = recovered.to_bytes()
-    from features.notebooks.notebook import Notebook
+    from features.notebooks.documents.notebook import Notebook
     imported = Notebook.read(exported)
     assert not imported.page(0).warning and imported.page(0).strokes[0].tool == 12
     key, session_id = panel.key, panel.session.id

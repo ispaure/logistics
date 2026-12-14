@@ -83,9 +83,9 @@ class FormatProgressTests(QtTestCase):
         self.assertNotIn(b'Paragraph 100.', state)
 
     def test_notebook_fresh_process_restores_brush_colors_and_stable_page_id_after_reordering(self):
-        from features.notebooks.editor import Editor
-        from features.notebooks.notebook import Notebook
-        from features.notebooks.progress import notebook_progress_state, open_notebook_progress, restore_notebook_progress
+        from features.notebooks.ink.commands import Editor
+        from features.notebooks.documents.notebook import Notebook
+        from features.notebooks.ink.progress import notebook_progress_state, open_notebook_progress, restore_notebook_progress
         from commonUtils.runtime.resources.local import LocalFiles
         from services.documents.storage import DocumentResource
 
@@ -109,9 +109,9 @@ class FormatProgressTests(QtTestCase):
         output = subprocess.check_output([sys.executable, '-c', """
 from pathlib import Path
 import json, sys
-from features.notebooks.editor import Editor
-from features.notebooks.notebook import Notebook
-from features.notebooks.progress import open_notebook_progress, restore_notebook_progress
+from features.notebooks.ink.commands import Editor
+from features.notebooks.documents.notebook import Notebook
+from features.notebooks.ink.progress import open_notebook_progress, restore_notebook_progress
 from commonUtils.runtime.resources.local import LocalFiles
 from services.documents.storage import DocumentResource
 path, root = map(Path, sys.argv[1:])
@@ -127,9 +127,9 @@ with DocumentResource(LocalFiles(path.parent), path.name, max_bytes=2**20) as re
     @stage(TestStage.EXTENDED)
     def test_localcrypt_notebook_reopens_brush_colors_from_encrypted_progress(self):
         from io import BytesIO
-        from features.notebooks.editor import Editor
-        from features.notebooks.notebook import Notebook
-        from features.notebooks.progress import notebook_progress_state, open_notebook_progress, restore_notebook_progress
+        from features.notebooks.ink.commands import Editor
+        from features.notebooks.documents.notebook import Notebook
+        from features.notebooks.ink.progress import notebook_progress_state, open_notebook_progress, restore_notebook_progress
         from services.documents.progress import ProgressMode, ProgressStatus
         from services.documents.storage import DocumentResource
         from tests.local_crypt_fixture import crypt_fixture, require_pinned_rclone

@@ -3,7 +3,7 @@
 
 const fs=require('fs'),vm=require('vm'),assert=require('assert');
 const path=require('path');
-const src=fs.readFileSync(process.argv[2] || path.resolve(__dirname,'../../features/notebooks/assets/mobile.js'),'utf8');
+const src=fs.readFileSync(process.argv[2] || path.resolve(__dirname,'../../features/notebooks/ink/assets/mobile.js'),'utf8');
 const block=src.slice(src.indexOf('  let nativeToolsLease = null,'),src.indexOf('  function closeSheet(restoreFocus'));
 const classes=new Set(), clicks=[], timers=new Map();let serial=0;
 function button(name){return {disabled:false,pressed:name==='pen',getAttribute(){return String(this.pressed)},click(){clicks.push(name);this.pressed=true}}}

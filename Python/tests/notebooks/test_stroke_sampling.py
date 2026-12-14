@@ -22,8 +22,8 @@ import struct
 import unittest
 
 from commonUtils.testing.stages import TestStage
-from features.notebooks.brushes import BRUSHES, stroke_points
-from features.notebooks.sampling import retained_indices as sampled_indices, simplify_stroke
+from features.notebooks.ink.brushes import BRUSHES, stroke_points
+from features.notebooks.ink.sampling import retained_indices as sampled_indices, simplify_stroke
 
 TEST_STAGE = TestStage.REGRESSION
 POSITION_ERROR = .125

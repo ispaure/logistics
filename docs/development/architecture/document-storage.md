@@ -206,7 +206,7 @@ credential identities remain current.
 
 ## Notebook host actions and deletion
 
-`features/notebooks/mobile/documents.py` composes Create, Show in Folder and
+`features/notebooks/documents/mobile/workspace.py` composes Create, Show in Folder and
 Delete. Keep the final name and provider choice in the shared picker. `Export
 Copy` leaves the source binding intact. `DocumentResource.delete()` checks write
 capability, grant, cancellation and expected revision. Capture and recheck the

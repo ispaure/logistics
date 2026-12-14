@@ -137,7 +137,7 @@ class LocalThumbnails:
                 # ``dark_notebooks`` is a PaperThumbnails, or a bool for notebooks only.
                 paper = self.dark_notebooks
                 if suffix == '.rmdoc':
-                    from features.notebooks.thumbnail import notebook_thumbnail
+                    from features.notebooks.documents.thumbnail import notebook_thumbnail
                     data = notebook_thumbnail(data, max(size), cancelled=cancelled,
                                               dark=getattr(paper, 'notebook', bool(paper)))
                 else:

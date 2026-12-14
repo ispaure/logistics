@@ -366,7 +366,7 @@ class DocumentSearchView:
                 if source['type'] == 'managed':
                     return self.app.stored_document_opener(source['resource'])()
                 if source['type'] == 'notebook':
-                    from features.notebooks.mobile.documents import open_notebook
+                    from features.notebooks.documents.mobile.workspace import open_notebook
                     return await open_notebook(self.app, key=source['resource'])
                 from .document_search import open_search_file
                 try:

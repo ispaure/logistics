@@ -57,7 +57,7 @@ class NotebookDesktopTests(unittest.TestCase):
         owner.perform.assert_not_called()
 
     def test_save_completion_from_retired_canvas_closes_result_without_retargeting(self):
-        from features.notebooks.bridge import Bridge
+        from features.notebooks.ink.bridge import Bridge
         from features.notebooks.desktop.workspace import NotebookWorkspace
         old = Bridge()
         old.retire()
@@ -74,12 +74,12 @@ class NotebookDesktopTests(unittest.TestCase):
         self.assertFalse(owner.busy)
 
     def test_new_opens_editable_draft_without_choosing_storage(self):
-        from features.notebooks.editor import Editor
-        from features.notebooks.notebook import Notebook
+        from features.notebooks.ink.commands import Editor
+        from features.notebooks.documents.notebook import Notebook
         window = Mock()
         with patch('features.notebooks.desktop.workspace.open_workspace', return_value=window) as open_workspace, \
                 patch('ui_toolkit.qt.documents.opening.editors.choose_editor_resource') as choose, \
-                patch('features.notebooks.desktop.setup.choose_new_notebook', return_value=Notebook.new()):
+                patch('features.notebooks.creation.desktop.setup.choose_new_notebook', return_value=Notebook.new()):
             self.assertIs(declaration.new_document(), window)
         choose.assert_not_called()
         document = open_workspace.call_args.kwargs['document']
@@ -92,15 +92,15 @@ class NotebookDesktopTests(unittest.TestCase):
         self.assertTrue(document.dirty)
 
     def test_first_save_cancel_keeps_draft_and_close_protects_edits(self):
-        from features.notebooks.notebook import Notebook
-        from features.notebooks.storage import NotebookDocument
-        from features.notebooks.editor import Editor
+        from features.notebooks.documents.notebook import Notebook
+        from features.notebooks.documents.storage import NotebookDocument
+        from features.notebooks.ink.commands import Editor
         from features.notebooks.desktop.workspace import NotebookWorkspace, NotebookWindow
         from commonUtils.ui import pyside as qt
         document = NotebookDocument(Notebook.new())
         editor = Editor(document.book, document.checkpoint)
         editor.apply(dict(op='rename', name='Draft'))
-        from features.notebooks.bridge import Bridge
+        from features.notebooks.ink.bridge import Bridge
         panel = NS(document=document, editor=editor, bridge=Bridge(), busy=False, web=Mock(), state=editor.state,
                    dispose=Mock())
         with patch('ui_toolkit.qt.documents.opening.editors.choose_editor_resource', return_value=None) as choose:
@@ -120,10 +120,10 @@ class NotebookDesktopTests(unittest.TestCase):
         from pathlib import Path
         from tempfile import TemporaryDirectory
         from commonUtils.ui import pyside as qt
-        from features.notebooks.editor import Editor
-        from features.notebooks.notebook import Notebook, MAX_ARCHIVE
-        from features.notebooks.recovery import Repository
-        from features.notebooks.storage import NotebookDocument
+        from features.notebooks.ink.commands import Editor
+        from features.notebooks.documents.notebook import Notebook, MAX_ARCHIVE
+        from features.notebooks.documents.recovery import Repository
+        from features.notebooks.documents.storage import NotebookDocument
         from features.notebooks.desktop.workspace import NotebookWindow
         from services.documents.storage import local_document_resource
 
@@ -168,8 +168,8 @@ class NotebookDesktopTests(unittest.TestCase):
                         self.assertEqual(repository.open(document.key).name, 'Saved')
 
     def test_untouched_new_draft_closes_without_save_prompt(self):
-        from features.notebooks.notebook import Notebook
-        from features.notebooks.storage import NotebookDocument
+        from features.notebooks.documents.notebook import Notebook
+        from features.notebooks.documents.storage import NotebookDocument
         from features.notebooks.desktop.workspace import NotebookWindow
         from commonUtils.ui import pyside as qt
         panel = NS(document=NotebookDocument(Notebook.new()), busy=False, dispose=Mock())
@@ -224,9 +224,9 @@ class NotebookMenuTests(unittest.TestCase):
         from tempfile import TemporaryDirectory
         import zlib
         from commonUtils.ui import pyside as qt
-        from features.notebooks.images import add_picture
-        from features.notebooks.notebook import Notebook
-        from features.notebooks.storage import NotebookDocument
+        from features.notebooks.ink.native_images import add_picture
+        from features.notebooks.documents.notebook import Notebook
+        from features.notebooks.documents.storage import NotebookDocument
         from features.notebooks.desktop.workspace import NotebookWorkspace
         from Python.tests.notebooks.image_fixtures import png_source
         from Python.tests.notebooks.webengine_driver import javascript, wait_until
@@ -262,8 +262,8 @@ class NotebookMenuTests(unittest.TestCase):
     def test_page_starts_in_the_theme_colour(self):
         # A web page is white until its first frame; in dark mode that flashed.
         from commonUtils.ui import pyside as qt
-        from features.notebooks.notebook import Notebook
-        from features.notebooks.storage import NotebookDocument
+        from features.notebooks.documents.notebook import Notebook
+        from features.notebooks.documents.storage import NotebookDocument
         from features.notebooks.desktop.workspace import NotebookWorkspace
         from tempfile import TemporaryDirectory
         app = qt.QApplication.instance()
@@ -345,15 +345,15 @@ class NotebookAcknowledgementTests(unittest.TestCase):
         from pathlib import Path
         from tempfile import TemporaryDirectory
         from urllib.parse import quote
-        from features.notebooks.bridge import Bridge
-        from features.notebooks.editor import Editor
-        from features.notebooks.notebook import Notebook, read_archive
-        from features.notebooks.protocol import document_state
-        from features.notebooks.recovery import Repository
-        from features.notebooks.storage import NotebookDocument
+        from features.notebooks.ink.bridge import Bridge
+        from features.notebooks.ink.commands import Editor
+        from features.notebooks.documents.notebook import Notebook, read_archive
+        from features.notebooks.ink.protocol import document_state
+        from features.notebooks.documents.recovery import Repository
+        from features.notebooks.documents.storage import NotebookDocument
         from features.notebooks.desktop.workspace import NotebookWorkspace
 
-        with TemporaryDirectory() as directory, patch('features.notebooks.notebook.time.time', return_value=1234567890):
+        with TemporaryDirectory() as directory, patch('features.notebooks.documents.notebook.time.time', return_value=1234567890):
             original = Notebook.new('Imported notebook')
             original.metadata['opaque'] = {'source': 'synthetic', 'version': 17}
             original.members['unknown/sidecar.bin'] = b'synthetic opaque bytes'
@@ -431,9 +431,9 @@ class NotebookAcknowledgementTests(unittest.TestCase):
         # Library autosave starts saves outside the page's queue. The page's
         # in-flight stroke must be applied and answered once the save ends,
         # and the save's own reply must not consume another queued command.
-        from features.notebooks.bridge import Bridge
-        from features.notebooks.notebook import Notebook
-        from features.notebooks.editor import Editor
+        from features.notebooks.ink.bridge import Bridge
+        from features.notebooks.documents.notebook import Notebook
+        from features.notebooks.ink.commands import Editor
         from features.notebooks.desktop.workspace import NotebookWorkspace
         editor = Editor(Notebook.new())
         bridge = Bridge()
@@ -455,8 +455,8 @@ class NotebookAcknowledgementTests(unittest.TestCase):
         self.assertIsNone(owner._deferred_action)
 
     def test_stroke_delta_avoids_full_state_but_failure_resynchronizes(self):
-        from features.notebooks.notebook import Notebook
-        from features.notebooks.editor import Editor
+        from features.notebooks.documents.notebook import Notebook
+        from features.notebooks.ink.commands import Editor
         from features.notebooks.desktop.workspace import NotebookWorkspace
         editor = Editor(Notebook.new())
         owner = NS(busy=False, editor=editor, document_window=None, web=Mock(), progress=None,

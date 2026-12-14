@@ -37,8 +37,8 @@ RAW_METHODS = {'remove_empty', 'write_bytes', 'write_text', 'read_bytes', 'read_
 # Exact parameter types for the in-memory native notebook codec. These are not
 # filesystem handles: TaggedBlockReader/Writer.data is the codec's DataStream.
 MEMORY_CODEC_METHODS = {
-    'features.notebooks._vendor.rmscene.tagged_block_reader.TaggedBlockReader': 'read_bytes',
-    'features.notebooks._vendor.rmscene.tagged_block_writer.TaggedBlockWriter': 'write_bytes',
+    'features.notebooks.ink._vendor.rmscene.tagged_block_reader.TaggedBlockReader': 'read_bytes',
+    'features.notebooks.ink._vendor.rmscene.tagged_block_writer.TaggedBlockWriter': 'write_bytes',
 }
 MEMORY_CODEC_MARKER = '@typed-memory-codec:'
 

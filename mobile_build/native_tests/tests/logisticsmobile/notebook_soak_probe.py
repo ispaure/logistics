@@ -26,9 +26,9 @@ from .fixtures import capture_window
 class NotebookSoakProbe(NotebookProbe):
     async def check(self, app):
         from java import jclass
-        from features.notebooks.mobile.documents import open_notebook
-        from features.notebooks.notebook import Notebook
-        from features.notebooks.editor import Editor
+        from features.notebooks.documents.mobile.workspace import open_notebook
+        from features.notebooks.documents.notebook import Notebook
+        from features.notebooks.ink.commands import Editor
         output = Path(self.paths.cache)
         progress = output / 'notebook-memory-progress.json'
         result = dict(success=False, synthetic=True, optical_latency_measured=False, samples=[], screenshots=[])

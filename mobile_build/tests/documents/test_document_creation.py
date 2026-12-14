@@ -87,7 +87,7 @@ class DocumentCreationTests(unittest.TestCase):
         return form, picker
 
     def test_editing_name_keeps_chosen_folder_without_publishing(self):
-        from features.notebooks.notebook import Notebook
+        from features.notebooks.documents.notebook import Notebook
         app = self.app
         origin = app.body
         compact = patch.object(app.adaptive, 'content_width', return_value=390)
@@ -230,7 +230,7 @@ class DocumentCreationTests(unittest.TestCase):
     def test_received_files_notebook_creation_on_android_without_exclusive_rename(self):
         import errno
         from commonUtils.runtime.platform import OS
-        from features.notebooks.notebook import Notebook
+        from features.notebooks.documents.notebook import Notebook
         from mobile.system.incoming_files import inbox_path
         _, picker = self.choose('Received sketch', 'Remarkable Document (.rmdoc)', local=False)
         row = next(row for row in picker.editor_picker_rows.values() if row['name'] == 'Received Files')
@@ -248,7 +248,7 @@ class DocumentCreationTests(unittest.TestCase):
 
     def test_sd_received_notebook_creation_and_workspace_reopen(self):
         import json
-        from features.notebooks.mobile.documents import panels
+        from features.notebooks.documents.mobile.workspace import panels
         external = TemporaryDirectory()
         self.addCleanup(external.cleanup)
         volume = Path(external.name).resolve()
@@ -760,7 +760,7 @@ class DocumentCreationTests(unittest.TestCase):
         self.assertEqual(list((self.root / 'Journal').iterdir()), [])
 
     def test_notebook_name_preview_listing_validation_and_retry_use_notebook_format(self):
-        from features.notebooks.notebook import Notebook
+        from features.notebooks.documents.notebook import Notebook
         local = self.root / 'LocalFiles'
         local.mkdir(exist_ok=True)
         (local / 'Existing.rmdoc').write_bytes(Notebook.new('Existing').to_bytes())
@@ -870,8 +870,8 @@ class DocumentCreationTests(unittest.TestCase):
         self.assertFalse((self.root / 'LocalFiles/No capacity.txt').exists())
 
     def test_notebook_creation_opens_in_shared_documents_and_recovers_ink(self):
-        from features.notebooks.notebook import Notebook
-        from features.notebooks.mobile.documents import open_notebook
+        from features.notebooks.documents.notebook import Notebook
+        from features.notebooks.documents.mobile.workspace import open_notebook
         app = self.app
         _, picker = self.choose('Sketches', 'Remarkable Document (.rmdoc)')
         app.loop.run_until_complete(picker.confirm_editor_file())
@@ -892,7 +892,7 @@ class DocumentCreationTests(unittest.TestCase):
         self.assertNotIn('text-destination', [row[0] for row in app.routes.screens['home']])
 
     def test_multiple_notebooks_keep_independent_editors_and_reopen_from_documents(self):
-        from features.notebooks.mobile.documents import open_notebook
+        from features.notebooks.documents.mobile.workspace import open_notebook
         app = self.app
         app.loop.run_until_complete(open_notebook(app, name='First'))
         first = app.notebook_panel

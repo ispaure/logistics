@@ -16,10 +16,10 @@ from types import SimpleNamespace as NS
 from unittest.mock import patch
 
 from commonUtils.testing.stages import TestStage
-from features.notebooks.editor import Editor
-from features.notebooks.notebook import Notebook
+from features.notebooks.ink.commands import Editor
+from features.notebooks.documents.notebook import Notebook
 from features.notebooks.mobile.panel import NotebookPanel
-from features.notebooks.mobile.documents import open_notebook
+from features.notebooks.documents.mobile.workspace import open_notebook
 from features.notes_library.editors.mobile.notebook import notes_editor
 from mobile_build.tests.support.notebooks import create_template_notebook_app
 
@@ -77,7 +77,7 @@ class PdfPrewarmTests(unittest.TestCase):
             self.assertIs(self.app.notebook_panel, self.opening_panel)
             self.assertIs(self.app.notebook_panel.editor, editors[0])
             self.assertIsNotNone(self.app.notebook_panel.web)
-        with patch('features.notebooks.notebook.Notebook.new', return_value=book), patch.object(Editor, 'pdf_data', classify):
+        with patch('features.notebooks.documents.notebook.Notebook.new', return_value=book), patch.object(Editor, 'pdf_data', classify):
             self.app.loop.run_until_complete(scenario())
 
     def test_navigation_during_standalone_classification_retires_owner_without_presenting(self):
@@ -94,12 +94,12 @@ class PdfPrewarmTests(unittest.TestCase):
             self.assertTrue(self.opening_panel.closed)
             self.assertIsNone(self.opening_panel.editor)
             self.assertIsNone(getattr(self.app, 'notebook_panel', None))
-        with patch('features.notebooks.notebook.Notebook.new', return_value=book), patch.object(Editor, 'pdf_data', classify):
+        with patch('features.notebooks.documents.notebook.Notebook.new', return_value=book), patch.object(Editor, 'pdf_data', classify):
             self.app.loop.run_until_complete(scenario())
 
     def test_classification_error_uses_existing_error_route_and_retires_document(self):
         book = protected_book()
-        with patch('features.notebooks.notebook.Notebook.new', return_value=book), \
+        with patch('features.notebooks.documents.notebook.Notebook.new', return_value=book), \
                 patch.object(Editor, 'pdf_data', side_effect=ValueError('Invalid PDF classification')):
             self.assertFalse(self.app.loop.run_until_complete(open_notebook(self.app)))
         panel = self.app.notebook_panel
@@ -122,7 +122,7 @@ class PdfPrewarmTests(unittest.TestCase):
                 self.assertIsNone(getattr(self.app, 'notebook_panel', None))
             finally:
                 released.set()
-        with patch('features.notebooks.notebook.Notebook.new', return_value=book), patch.object(Editor, 'pdf_data', classify):
+        with patch('features.notebooks.documents.notebook.Notebook.new', return_value=book), patch.object(Editor, 'pdf_data', classify):
             self.app.loop.run_until_complete(scenario())
 
     def test_private_credentials_expiring_during_classification_close_resource_without_reread(self):

@@ -469,7 +469,7 @@ class DocumentsHubProbe(DocumentWorkspaceProbe):
                     gap=float(listing['y'] - caption_box.origin.y - caption_box.size.height))
 
     async def check_workspace_document_chrome(self, report, root):
-        from features.notebooks.notebook import Notebook
+        from features.notebooks.documents.notebook import Notebook
 
         self.set_feature_enabled('notebooks', True, refresh=False)
         path = 'Calibre collection/Author/Series'

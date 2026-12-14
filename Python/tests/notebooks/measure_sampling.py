@@ -22,8 +22,8 @@ import math
 from pathlib import Path
 from statistics import median
 
-from features.notebooks._vendor.rmscene import scene_stream as ss
-from features.notebooks.notebook import Notebook
+from features.notebooks.ink._vendor.rmscene import scene_stream as ss
+from features.notebooks.documents.notebook import Notebook
 
 
 def quantile(values, fraction):
@@ -107,7 +107,7 @@ def summarize(lines):
 
 def candidate_audit(groups):
     """Exercise the new-stroke reducer on copies; never propose editing imports."""
-    from features.notebooks import sampling
+    from features.notebooks.ink import sampling
     source = Path(sampling.__file__).read_bytes()
     rows = {}
     for tool, lines in sorted(groups.items()):

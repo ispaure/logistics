@@ -16,8 +16,8 @@ import logging
 import unittest
 from unittest.mock import patch
 
-from features.notebooks import _vendor
-from features.notebooks._vendor import ink_log
+from features.notebooks.ink import _vendor
+from features.notebooks.ink._vendor import ink_log
 
 
 class InkLogTests(unittest.TestCase):

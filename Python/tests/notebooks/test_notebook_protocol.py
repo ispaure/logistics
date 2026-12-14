@@ -20,12 +20,12 @@ import unittest
 from unittest.mock import patch
 from urllib.parse import quote
 
-from features.notebooks.bridge import Bridge, RetiredCanvas
-from features.notebooks.editor import Editor
-from features.notebooks.notebook import Notebook
-from features.notebooks.protocol import document_state, stroke_script, ink_patch_script, update_script
-from features.notebooks.recovery import Repository
-from features.notebooks.storage import NotebookDocument
+from features.notebooks.ink.bridge import Bridge, RetiredCanvas
+from features.notebooks.ink.commands import Editor
+from features.notebooks.documents.notebook import Notebook
+from features.notebooks.ink.protocol import document_state, stroke_script, ink_patch_script, update_script
+from features.notebooks.documents.recovery import Repository
+from features.notebooks.documents.storage import NotebookDocument
 
 
 class NotebookProtocolTests(unittest.TestCase):

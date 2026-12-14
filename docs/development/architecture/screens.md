@@ -127,8 +127,8 @@ open lives in `ui_toolkit/qt/`.
 | LM profiles | `features/lm/generation/desktop/profiles.py:ProfilesDialog` | lm | LM Chat page |
 | Notes Library settings | `features/notes_library/desktop/settings_dialog.py:LibrarySettingsDialog` | notes_library | Notes Library → File → Library Settings… |
 | Neural view | `features/notes_library/neural_view/desktop/page.py:NeuralViewPage` | notes_library | Notes Library → Files → Open Neural view (a page in the document tab) |
-| Retrieve from reMarkable | `features/notebooks/desktop/remarkable_retrieval.py:RetrievalDialog` | notebooks | Debug page |
-| Notebook setup | `features/notebooks/desktop/setup.py:NotebookSetup` | notebooks | New / Open Document → new Notebook |
+| Retrieve from reMarkable | `features/notebooks/remarkable/desktop/retrieval.py:RetrievalDialog` | notebooks | Debug page |
+| Notebook setup | `features/notebooks/creation/desktop/setup.py:NotebookSetup` | notebooks | New / Open Document → new Notebook |
 | Repository settings | `features/git/repository/desktop/settings.py:RepositorySettingsDialog` | git | Git page |
 | IDE project settings | `features/ide/projects/desktop/settings.py:ProjectSettings` | ide | IDE page |
 | Video source folder | `features/video/playback/desktop/source_folder.py:VideoSourceFolder` | video | Video Player |
@@ -216,7 +216,7 @@ session, folder or feature id added at run time.
 | `metadata-batch` | `features/comics/mobile/collection/imported.py:edit_imported_comics` | comics | Imported comics → Edit comic metadata |
 | `comic-folder-batch`, `private-comic-batch` | `features/comics/mobile/collection/workflows.py:ComicBatchController` | comics | Folder → Edit folder comics (local or encrypted) |
 | `archive-workspace` | `features/archives/mobile/workspace.py:ArchiveWorkspace` | archives | Opening an archive |
-| `notebook:…`, `notebook-error` | `features/notebooks/mobile/documents.py:open_notebook` | notebooks | Opening a notebook, or its error page |
+| `notebook:…`, `notebook-error` | `features/notebooks/documents/mobile/workspace.py:open_notebook` | notebooks | Opening a notebook, or its error page |
 | `notes-library:…` | `features/notes_library/mobile/sessions.py:open_library_session`, `features/notes_library/browser/mobile/browser.py:NotesLibraryBrowser` | notes_library | Documents → Libraries → Notes |
 | `notes-new`, `notes-new-location`, `notes-manage` | `features/notes_library/file_commands/mobile/forms.py:LibraryFileForms` | notes_library | Notes → New Document → Choose location; Files drawer → manage |
 | `notes-move`, `notes-copy` | `features/notes_library/file_commands/mobile/actions.py:FileActions` | notes_library | Notes → Files drawer → Move… / Copy… |
@@ -252,8 +252,8 @@ session, folder or feature id added at run time.
 | Notes playlist | `features/notes_library/playlists/mobile/panel.py:PlaylistPanel` | notes_library | Notes → Play |
 | Neural view | `features/notes_library/neural_view/mobile/page.py:MobileNeuralView` | notes_library | Notes → Files → Open Neural view (a page in the note history) |
 | Read aloud panels | `features/books/mobile/speech_view.py:ReadAloudPanel`, `features/books/mobile/epub_speech.py:EpubReadAloudPanel` | books | EPUB and Markdown → Read aloud |
-| Notebook panel and Layers sheet | `features/notebooks/mobile/panel.py:NotebookPanel` | notebooks | Open notebook; Layers (`features/notebooks/assets/mobile.js`) |
-| reMarkable tablet panel | `features/notebooks/mobile/remarkable_panel.py:TabletPanel` | notebooks | Notebook → reMarkable |
+| Notebook panel and Layers sheet | `features/notebooks/mobile/panel.py:NotebookPanel` | notebooks | Open notebook; Layers (`features/notebooks/ink/assets/mobile.js`) |
+| reMarkable tablet panel | `features/notebooks/remarkable/mobile/panel.py:TabletPanel` | notebooks | Notebook → reMarkable |
 | PDF page bar | `features/pdf/reader/mobile/page_bar.py:PDFPageBar` | pdf | PDF reader |
 | Books library catalogue | `features/books/mobile/library/catalog_panel.py:LibraryCatalogPanel` | books | Documents → Libraries → Books & Comics |
 | Transfer review dialog | `features/rclone/transfers/mobile/review_ui.py:TransferReviewDialog` | rclone | Review changes |

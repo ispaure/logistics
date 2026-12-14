@@ -16,11 +16,11 @@ from pathlib import Path
 
 from commonUtils.ui import pyside as qt
 from commonUtils.runtime.diagnostics import Severity, log
-from features.notebooks.brushes import BRUSHES, stroke_points
-from features.notebooks.canvas import editor_html
-from features.notebooks.notebook import Notebook
-from features.notebooks.editor import Editor
-from features.notebooks.mobile.surface import mobile_editor_html
+from features.notebooks.ink.brushes import BRUSHES, stroke_points
+from features.notebooks.ink.web_canvas import editor_html
+from features.notebooks.documents.notebook import Notebook
+from features.notebooks.ink.commands import Editor
+from features.notebooks.ink.mobile.surface import mobile_editor_html
 from features.notebooks.desktop.workspace import QWebEngineView
 
 

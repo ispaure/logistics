@@ -21,7 +21,7 @@ from Cryptodome.Cipher import AES
 from commonUtils.testing.stages import TestStage
 
 TEST_STAGE = TestStage.REGRESSION
-SOURCE = Path(__file__).resolve().parents[2] / 'features/notebooks/pdf_crypto.py'
+SOURCE = Path(__file__).resolve().parents[2] / 'features/notebooks/documents/pdf_crypto.py'
 
 
 def load_crypto(source=SOURCE):
@@ -110,9 +110,9 @@ class AndroidCryptoBridgeTests(unittest.TestCase):
         from io import BytesIO
         from pypdf import PdfReader
         from pypdf import _encryption as encryption
-        from features.notebooks.editor import Editor
-        from features.notebooks.notebook import Notebook
-        from features.notebooks.pdf_crypto import enable_aes
+        from features.notebooks.ink.commands import Editor
+        from features.notebooks.documents.notebook import Notebook
+        from features.notebooks.documents.pdf_crypto import enable_aes
         enable_aes()  # Initialize the pinned fallback before scoped bridge hooks.
         fixture = Path(__file__).resolve().parents[3] / 'mobile_build/native_tests/tests/logisticsmobile/notebook-image-fixture.rmdoc'
         book = Notebook.read(fixture.read_bytes())

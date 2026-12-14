@@ -241,7 +241,7 @@ def begin_startup(app):
     from .lifecycle import exit_app
     app.on_exit = partial(exit_app, app)
     app.startup_screen = StartupScreen()
-    from features.notebooks.mobile.ios_input_window import main_window_class
+    from features.notebooks.ink.mobile.pencil.input_window import main_window_class
     app._startup_window = app.main_window = main_window_class(app)(title='Logisticks', content=app.startup_screen.view)
     app.main_window.show()
     app.startup_screen.hide_chrome(app)

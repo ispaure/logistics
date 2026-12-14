@@ -17,7 +17,7 @@ import base64
 from pathlib import Path
 
 from commonUtils.persistence.atomic import atomic_write_bytes
-from features.notebooks.mobile.tablet_credentials import MAX_FILE, TabletSettings, decode, encode, open_sealed, seal
+from features.notebooks.remarkable.mobile.tablet_credentials import MAX_FILE, TabletSettings, decode, encode, open_sealed, seal
 
 
 class TabletCredentialStore:

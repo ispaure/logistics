@@ -366,7 +366,7 @@ class HostLifecycle:
             return False
         for panel in getattr(host, '_notebook_views', {}).values():
             if panel.document is not None and panel.document.dirty and panel.document.recovery is None:
-                from features.notebooks.mobile.documents import present
+                from features.notebooks.documents.mobile.workspace import present
                 present(host, panel)
                 return False
         host.retire_private_comic_batch()

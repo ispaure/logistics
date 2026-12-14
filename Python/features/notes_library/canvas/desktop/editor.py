@@ -417,7 +417,7 @@ class LibraryCanvasEditor(qt.QWidget):
             return
         resource = AttachmentResource(self.owner.library.provider, self.resource.path, name, writable=self.writable)
         try:
-            from features.notebooks.notebook import DESKTOP_MAX_ARCHIVE
+            from features.notebooks.documents.notebook import DESKTOP_MAX_ARCHIVE
             from features.notebooks.desktop.workspace import open_workspace
             document = open_embedded_notebook(resource, max_bytes=DESKTOP_MAX_ARCHIVE)
             window = open_workspace(self.window(), document=document)

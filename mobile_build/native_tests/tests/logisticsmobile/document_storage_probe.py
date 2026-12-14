@@ -217,7 +217,7 @@ class DocumentStorageProbe(LogisticsMobile):
 
     async def verify_notebook_deletion(self, location, report):
         """Real canvas/provider deletion with controlled confirmation responses."""
-        from features.notebooks.notebook import Notebook, MAX_ARCHIVE
+        from features.notebooks.documents.notebook import Notebook, MAX_ARCHIVE
         from services.documents.storage import DocumentResource
         panel = await self.create_notebook(location, 'Storage deletion acceptance')
         await self.command(panel, dict(op='stroke', points=[[20,30,.5],[40,50,.5]], tool=12, width=2))
@@ -293,7 +293,7 @@ class DocumentStorageProbe(LogisticsMobile):
     async def verify_storage(self):
         report = dict(success=False, backend=type(self._impl).__module__, cases=[], dialogs=[])
         try:
-            from features.notebooks.notebook import Notebook
+            from features.notebooks.documents.notebook import Notebook
             from commonUtils.runtime.resources.local import LocalFiles
             from mobile.documents.mutations import prepare_document_mutation
             from mobile.files.operations import FileOperationRequest, retiring_work
@@ -314,7 +314,7 @@ class DocumentStorageProbe(LogisticsMobile):
                 panel = await self.create_notebook(location, 'Storage acceptance')
                 if location.startswith('LocalCrypt'):
                     assert panel.web.private_configured
-                    from features.notebooks.canvas import editor_html
+                    from features.notebooks.ink.web_canvas import editor_html
                     html = editor_html(panel.state(), panel.bridge.url).replace('<head>', '<head><script>window.storageAcceptanceLarge=true;</script>') + '<!--private-large-html-sentinel' + 'x' * (3*1024*1024) + '-->'
                     panel.web.set_content('https://logistics.invalid/notebooks/', html)
                     for _ in range(150):
@@ -355,7 +355,7 @@ class DocumentStorageProbe(LogisticsMobile):
                 await self.command(panel, dict(op='stroke', points=[[80,90,.5],[100,110,.7]], tool=12, width=3))
                 editor = panel.editor
                 panel.retire_canvas()
-                from features.notebooks.mobile.documents import open_notebook
+                from features.notebooks.documents.mobile.workspace import open_notebook
                 assert await open_notebook(self, key=panel.key)
                 assert panel.editor is editor and panel.document.dirty and editor.undo
                 for _ in range(150):
@@ -407,8 +407,8 @@ class DocumentStorageProbe(LogisticsMobile):
                 assert self.close_session(panel.session.id)
                 # Reopen the retained encrypted copy, then revoke its actual grant.
                 from services.documents.storage import DocumentResource
-                from features.notebooks.notebook import MAX_ARCHIVE
-                from features.notebooks.mobile.documents import open_notebook
+                from features.notebooks.documents.notebook import MAX_ARCHIVE
+                from features.notebooks.documents.mobile.workspace import open_notebook
                 provider = resource.provider.reopen()
                 reopened = DocumentResource(provider, 'Private copy.rmdoc', max_bytes=MAX_ARCHIVE)
                 assert await open_notebook(self, resource=reopened)

@@ -150,7 +150,7 @@ class HubUI(HomeScreen, DocumentsHub):
             source = (getattr(session, 'source', None) or getattr(session, 'history_source', None)
                       or getattr(session, 'cache_source', None))
             if session.provider == 'notebook' and (session.dirty or source is None):
-                from features.notebooks.mobile.documents import open_notebook
+                from features.notebooks.documents.mobile.workspace import open_notebook
                 return await open_notebook(self.app, key=session.resource)
             if source is not None:
                 from ..documents.sources import reopen_file
@@ -340,7 +340,7 @@ class HubUI(HomeScreen, DocumentsHub):
                 dirty = panel.document.dirty
             details = [status_text.UNSAVED] if dirty else []
             if not (getattr(session, 'history_source', None) or getattr(session, 'source', None)):
-                from features.notebooks.mobile.documents import repository
+                from features.notebooks.documents.mobile.workspace import repository
                 names = dict(repository(self.app).list())
                 title = names.get(session.resource, title)
                 if session.resource not in names:

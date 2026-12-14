@@ -897,7 +897,7 @@ class NotesLibraryTests(unittest.TestCase):
 
     def test_system_back_restores_browsing_after_each_document_kind(self):
         from features.notes_library.mobile.sessions import open_library_session
-        from features.notebooks.notebook import Notebook
+        from features.notebooks.documents.notebook import Notebook
         (self.vault / 'Code.json').write_text('{}')
         (self.vault / 'Drawing.rmdoc').write_bytes(Notebook.new('Drawing').to_bytes())
         async def exercise():
@@ -951,7 +951,7 @@ class NotesLibraryTests(unittest.TestCase):
     def test_notebook_saves_before_navigation_and_keeps_failed_draft(self):
         from unittest.mock import AsyncMock, patch
         from features.notes_library.mobile.sessions import open_library_session
-        from features.notebooks.notebook import Notebook
+        from features.notebooks.documents.notebook import Notebook
 
         path = self.vault / 'Drawing.rmdoc'
         path.write_bytes(Notebook.new('Drawing').to_bytes())
@@ -999,7 +999,7 @@ class NotesLibraryTests(unittest.TestCase):
         from dataclasses import replace
         from unittest.mock import AsyncMock, patch
         from features.notes_library.mobile.sessions import open_library_session
-        from features.notebooks.notebook import Notebook
+        from features.notebooks.documents.notebook import Notebook
         path = self.vault / 'Drawing.rmdoc'
         path.write_bytes(Notebook.new('Drawing').to_bytes())
 
@@ -1061,7 +1061,7 @@ class NotesLibraryTests(unittest.TestCase):
     def test_notebook_save_copy_keeps_library_binding_and_unsaved_draft(self):
         from unittest.mock import AsyncMock, patch
         from features.notes_library.mobile.sessions import open_library_session
-        from features.notebooks.notebook import Notebook
+        from features.notebooks.documents.notebook import Notebook
         path = self.vault / 'Drawing.rmdoc'
         original = Notebook.new('Drawing').to_bytes()
         path.write_bytes(original)

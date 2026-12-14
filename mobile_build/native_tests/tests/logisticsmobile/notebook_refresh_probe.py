@@ -27,7 +27,7 @@ class NotebookRefreshProbe(NotebookProbe):
         result = dict(success=False, physical_boox_latency_measured=False)
         checks = None
         try:
-            from features.notebooks.mobile.documents import open_notebook
+            from features.notebooks.documents.mobile.workspace import open_notebook
             await open_notebook(app)
             panel = app.notebook_panel
             await panel.new()

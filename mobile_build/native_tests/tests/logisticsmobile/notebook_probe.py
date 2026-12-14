@@ -50,12 +50,12 @@ class NotebookProbe(LogisticsMobile):
             if restoring is not None:
                 await restoring
             from .notebook_acceptance_checks import exercise_storage, exercise_mobile, signature, write_report
-            from features.notebooks.recovery import Repository
+            from features.notebooks.documents.recovery import Repository
             if checkpoint.exists():
                 result = json.loads(checkpoint.read_text())
                 recovered = Repository(acceptance / 'recovery').open(result['storage']['key'])
                 assert signature(recovered) == result['storage']['signature']
-                from features.notebooks.mobile.documents import open_notebook
+                from features.notebooks.documents.mobile.workspace import open_notebook
                 assert await open_notebook(app)
                 assert await app.notebook_panel.load(lambda: recovered)
                 from .web_checks import wait_for_text
@@ -149,7 +149,7 @@ class NotebookProbe(LogisticsMobile):
             assert len(heartbeat) > 3, 'Native event loop did not run during long export'
             result['storage']['ui_heartbeat_ticks'] = len(heartbeat)
             result['storage']['max_heartbeat_gap_seconds'] = max(b-a for a,b in zip(heartbeat, heartbeat[1:]))
-            from features.notebooks.mobile.documents import open_notebook
+            from features.notebooks.documents.mobile.workspace import open_notebook
             assert await open_notebook(app)
             recovered = Repository(acceptance / 'recovery').open(result['storage']['key'])
             assert await app.notebook_panel.load(lambda: recovered)

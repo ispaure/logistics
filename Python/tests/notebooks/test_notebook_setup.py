@@ -14,16 +14,16 @@ from copy import deepcopy
 from unittest.mock import Mock, patch
 from commonUtils.tests.qt_test_case import QtTestCase
 from commonUtils.testing.stages import TestStage
-from features.notebooks.notebook import Notebook
-from features.notebooks.editor import Editor
-from features.notebooks.templates import settings
+from features.notebooks.documents.notebook import Notebook
+from features.notebooks.ink.commands import Editor
+from features.notebooks.ink.templates import settings
 
 TEST_STAGE = TestStage.REGRESSION
 
 
 class NotebookSetupTests(QtTestCase):
     def test_desktop_creation_dialog_builds_selected_first_page(self):
-        from features.notebooks.desktop.setup import NotebookSetup
+        from features.notebooks.creation.desktop.setup import NotebookSetup
         dialog = NotebookSetup(name='Field notes')
         self.addCleanup(dialog.deleteLater)
         dialog.template.setCurrentIndex(dialog.template.findData('Logistics Cornell notes'))
@@ -44,7 +44,7 @@ class NotebookSetupTests(QtTestCase):
 
     def test_cancel_draft_creation_does_not_open_workspace(self):
         from ui_toolkit.qt.documents.opening.notebooks import new_notebook_document, open_notebook_choice
-        with patch('features.notebooks.desktop.setup.choose_new_notebook', return_value=None), \
+        with patch('features.notebooks.creation.desktop.setup.choose_new_notebook', return_value=None), \
                 patch('features.notebooks.desktop.workspace.open_workspace') as opening:
             self.assertIsNone(new_notebook_document())
             choice = Mock(path='Notes.rmdoc')
@@ -152,7 +152,7 @@ class NotebookSetupTests(QtTestCase):
         self.assertFalse(reopened.page(1).strokes)
 
     def test_pdf_pages_explain_template_limit_and_insert_without_copying_pdf_background(self):
-        from features.notebooks.remarkable_export import export_rmdoc
+        from features.notebooks.remarkable.export import export_rmdoc
         book = Notebook.read(export_rmdoc(Notebook.new(template='Logistics Checklist', paper_format='move')))
         editor = Editor(book)
         state = editor.state()

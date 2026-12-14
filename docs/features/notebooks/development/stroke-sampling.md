@@ -1,6 +1,6 @@
 # Saved stroke sampling
 
-`Python/features/notebooks/sampling.py` reduces new strokes after calibrated width calculation and pen-up. It retains original rows and protects endpoints, dots, turns, tiny loops, extrema and meaningful stationary changes, including after float32 or pressure-byte rounding. Calligraphy retains all points. Unencodable input or lost arc-length precision retains the full sequence.
+`Python/features/notebooks/ink/sampling.py` reduces new strokes after calibrated width calculation and pen-up. It retains original rows and protects endpoints, dots, turns, tiny loops, extrema and meaningful stationary changes, including after float32 or pressure-byte rounding. Calligraphy retains all points. Unencodable input or lost arc-length precision retains the full sequence.
 
 Position error caps at 0.125 page units, raw and byte-rounded pressure at 1/255, and diameter at 0.0625. Check pressure and diameter at both ordered arc length and nearest retained-segment projection. Existing ink and movement bypass reduction. Partial erasure can introduce new endpoints.
 

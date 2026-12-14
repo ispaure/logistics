@@ -14,8 +14,8 @@ from io import BytesIO
 from zipfile import ZipFile
 from unittest.mock import patch
 
-from features.notebooks.notebook import Notebook
-from features.notebooks.templates import select
+from features.notebooks.documents.notebook import Notebook
+from features.notebooks.ink.templates import select
 
 
 def graphite_notebook():
@@ -35,6 +35,6 @@ def archive_members(data):
 
 def snapshot_export(book, when=1_700_000_000):
     """Compare export bytes with identical clock input, without changing fields."""
-    from features.notebooks.remarkable_export import export_rmdoc
-    with patch('features.notebooks.notebook.time.time', return_value=when):
+    from features.notebooks.remarkable.export import export_rmdoc
+    with patch('features.notebooks.documents.notebook.time.time', return_value=when):
         return export_rmdoc(book)

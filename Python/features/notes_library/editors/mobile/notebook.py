@@ -1,6 +1,6 @@
 """Notebooks embedded in a Notes Library document pane, saved through the library's resource."""
 
-from features.notebooks.mobile.documents import notebook_title
+from features.notebooks.documents.mobile.workspace import notebook_title
 from features.notebooks.mobile.panel import NotebookPanel
 
 
@@ -9,8 +9,8 @@ async def notes_editor(app, library, path):
     import asyncio
     if not app.require_feature('notebooks'):
         raise ValueError('Enable Notebooks to edit Remarkable Documents.')
-    from features.notebooks.notebook import Notebook, MAX_ARCHIVE
-    from features.notebooks.storage import NotebookDocument
+    from features.notebooks.documents.notebook import Notebook, MAX_ARCHIVE
+    from features.notebooks.documents.storage import NotebookDocument
     from services.documents.storage import DocumentPolicy, DocumentResource
 
     class LibraryPanel(NotebookPanel):
@@ -37,8 +37,8 @@ async def notes_editor(app, library, path):
                 if (self.closed or self.web is None or not library.valid()
                         or not current()):
                     return
-                from features.notebooks.protocol import update_script
-                from features.notebooks.bridge import RetiredCanvas
+                from features.notebooks.ink.protocol import update_script
+                from features.notebooks.ink.bridge import RetiredCanvas
                 from features.notebooks.mobile.panel import NotebookResponseTimeout
                 # Release the canvas queue before library navigation/save guards.
                 try:
@@ -60,7 +60,7 @@ async def notes_editor(app, library, path):
             return await super().perform(action, **options)
 
         async def prepare_save_as(self):
-            from features.notebooks.remarkable_export import save_rmdoc
+            from features.notebooks.remarkable.export import save_rmdoc
             return notebook_title(self), await asyncio.to_thread(save_rmdoc, self.editor.notebook)
 
         async def save_as(self, prepared):

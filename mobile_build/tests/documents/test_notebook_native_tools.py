@@ -17,7 +17,7 @@ import unittest
 from types import SimpleNamespace as NS
 from dataclasses import replace
 from unittest.mock import AsyncMock, patch
-from features.notebooks.mobile.native_tools import NativeDrawingTools, TOOLS
+from features.notebooks.ink.mobile.native_tools import NativeDrawingTools, TOOLS
 from commonUtils.testing.stages import TestStage
 
 TEST_STAGE = TestStage.REGRESSION
@@ -293,7 +293,7 @@ class NativeToolsMountTests(unittest.TestCase):
         self.assertEqual(len(manager.buttons), 6)  # pen, eraser, lasso, Images, undo, redo
         self.assertEqual([button.style.width for button in manager.buttons.values()], [44] * 6)
         self.assertEqual(header._title_content.style.height, 48)
-        from features.notebooks.mobile.native_tools import LANDSCAPE_INSET
+        from features.notebooks.ink.mobile.native_tools import LANDSCAPE_INSET
         leading, title, gap, strip = header.children
         available = 867 - 2 * LANDSCAPE_INSET
         self.assertEqual(header.style.margin_left, LANDSCAPE_INSET)
@@ -348,9 +348,9 @@ class NativeToolsMountTests(unittest.TestCase):
 
 class NotebookPresentationBoundaryTests(unittest.TestCase):
     def test_host_reports_duo_identity_before_webview_rendering(self):
-        from features.notebooks.editor import Editor
+        from features.notebooks.ink.commands import Editor
         from features.notebooks.mobile.panel import NotebookPanel
-        from features.notebooks.notebook import Notebook
+        from features.notebooks.documents.notebook import Notebook
         from mobile_build.tests.support.app import create_app
 
         app = create_app(self)

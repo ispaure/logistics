@@ -125,7 +125,7 @@ def bundled_notices(root, platform, native_inventory=None):
         text = next((value for path in paths if (value := _read(path))), '')
         if text:
             notices.append(Notice(name, '', '', '', text))
-    codec = _read(root / 'features/notebooks/_vendor/rmscene/LICENSE.py')
+    codec = _read(root / 'features/notebooks/ink/_vendor/rmscene/LICENSE.py')
     if codec:
         notices.append(Notice('rmscene', '0.8.0', 'MIT', 'https://github.com/ricklupton/rmscene',
                               ast.literal_eval(ast.parse(codec).body[0].value)))

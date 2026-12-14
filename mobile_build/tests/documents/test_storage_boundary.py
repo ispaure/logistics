@@ -22,7 +22,7 @@ from unittest.mock import Mock, patch
 import toga
 from toga_dummy.utils import EventLog
 
-from features.notebooks.notebook import Notebook, MAX_ARCHIVE
+from features.notebooks.documents.notebook import Notebook, MAX_ARCHIVE
 from mobile.app.application import LogisticsMobile
 from features.notes_library.mobile.sessions import open_library_session
 from mobile_build.tests.support.app import create_app

@@ -428,7 +428,7 @@ class WorkspacesPage(pyside.QWidget):
     def _show_tablet(self, visible):
         """Server › reMarkable: connect to and browse the tablet in the files area."""
         if visible and self.tablet_panel is None:
-            from features.notebooks.desktop.remarkable_retrieval import RetrievalDialog
+            from features.notebooks.remarkable.desktop.retrieval import RetrievalDialog
             self.tablet_panel = RetrievalDialog(self.browser_stack).embed()
             self.browser_stack.addWidget(self.tablet_panel)
         if visible:

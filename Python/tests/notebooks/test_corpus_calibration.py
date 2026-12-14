@@ -14,7 +14,7 @@ import unittest
 from unittest.mock import patch
 
 from commonUtils.testing.stages import TestStage
-from features.notebooks.editor import Editor
+from features.notebooks.ink.commands import Editor
 from tests.notebooks.corpus_calibration import calibrate
 
 TEST_STAGE = TestStage.REGRESSION

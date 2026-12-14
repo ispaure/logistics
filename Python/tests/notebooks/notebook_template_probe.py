@@ -20,12 +20,12 @@ from pathlib import Path
 from commonUtils.ui import pyside as qt
 from PySide6.QtTest import QTest
 from PySide6.QtWebEngineWidgets import QWebEngineView
-from features.notebooks.canvas import editor_html
-from features.notebooks.editor import Editor
-from features.notebooks.notebook import Notebook
-from features.notebooks.remarkable_export import export_rmdoc
-from features.notebooks.protocol import update_script, stroke_script
-from features.notebooks.templates import CATALOG, view_bounds
+from features.notebooks.ink.web_canvas import editor_html
+from features.notebooks.ink.commands import Editor
+from features.notebooks.documents.notebook import Notebook
+from features.notebooks.remarkable.export import export_rmdoc
+from features.notebooks.ink.protocol import update_script, stroke_script
+from features.notebooks.ink.templates import CATALOG, view_bounds
 from logistics_build.build_retention import scratch
 from tests.notebooks.webengine_driver import javascript, wait_until
 

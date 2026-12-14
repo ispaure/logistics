@@ -20,11 +20,11 @@ import time
 import tracemalloc
 from unittest.mock import patch
 
-from features.notebooks.notebook import Notebook, MAX_ARCHIVE, json_bytes, page_order_key
-from features.notebooks.ink import TOOLS
-from features.notebooks.editor import Editor
-from features.notebooks.recovery import Repository
-from features.notebooks.storage import NotebookDocument
+from features.notebooks.documents.notebook import Notebook, MAX_ARCHIVE, json_bytes, page_order_key
+from features.notebooks.ink.native_ink import TOOLS
+from features.notebooks.ink.commands import Editor
+from features.notebooks.documents.recovery import Repository
+from features.notebooks.documents.storage import NotebookDocument
 from services.documents.storage import DocumentResource, local_document_resource
 from commonUtils.runtime.resources.local import LocalFiles
 
@@ -102,7 +102,7 @@ def exercise_storage(root):
         assert signature(Repository(repository.root).open(document.key)) == edited
         # A failed checkpoint must leave both the in-memory edit and durable
         # manifest at the last successfully acknowledged stroke.
-        with patch('features.notebooks.recovery.atomic_write_json', side_effect=OSError(errno.ENOSPC, 'Synthetic manifest failure')):
+        with patch('features.notebooks.documents.recovery.atomic_write_json', side_effect=OSError(errno.ENOSPC, 'Synthetic manifest failure')):
             try:
                 editor.apply(dict(op='erase', ids=[book.page(0).strokes[0].id]))
             except OSError:

@@ -20,8 +20,8 @@ from commonUtils.ui import pyside as qt
 from commonUtils.runtime.resources.local import LocalFiles
 from logistics_build.build_retention import scratch
 from services.documents.storage import DocumentResource
-from features.notebooks.notebook import Notebook, MAX_ARCHIVE
-from features.notebooks.storage import NotebookDocument
+from features.notebooks.documents.notebook import Notebook, MAX_ARCHIVE
+from features.notebooks.documents.storage import NotebookDocument
 from Python.tests.notebooks.notebook_desktop_stress_probe import Probe
 from mobile_build.native_tests.tests.logisticsmobile.notebook_memory_checks import INSTALL, ink_signature, recovery_history_stats
 from tests.notebooks.process_memory import process_tree_memory, record_sample, finish_report

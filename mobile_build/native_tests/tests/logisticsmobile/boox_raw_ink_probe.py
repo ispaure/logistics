@@ -39,8 +39,8 @@ class BooxRawInkProbe(NotebookProbe):
             background = getattr(self, 'cloud_startup_task', None)
             if background is not None:
                 await background
-            from features.notebooks.notebook import Notebook
-            from features.notebooks.mobile.documents import open_notebook
+            from features.notebooks.documents.notebook import Notebook
+            from features.notebooks.documents.mobile.workspace import open_notebook
             source = self.private_root / 'raw-comparison.rmdoc'
             source.write_bytes(Notebook.new('Boox handwriting comparison').to_bytes())
             assert await open_notebook(self, path=source)

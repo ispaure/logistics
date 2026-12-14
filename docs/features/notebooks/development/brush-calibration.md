@@ -2,9 +2,9 @@
 
 ## Try a brush change
 
-Open a disposable RMDOC through the [desktop chooser](development.md#follow-a-stroke-from-drawing-to-save). Compare Medium Fineliner strokes before and after changing tool 17 in `brushes.py` from 3.5 to 3.75 page units. Update the Medium value in `test_constant_native_widths_and_highlighter_single_size` and `test_measured_thickness_scales_are_written_once`. Run the [focused regression](development.md#follow-a-stroke-from-drawing-to-save) and restore the measured width after the exercise. For raster changes see [Canvas rendering](#app-graphite-appearance).
+Open a disposable RMDOC through the [desktop chooser](development.md#follow-a-stroke-from-drawing-to-save). Compare Medium Fineliner strokes before and after changing tool 17 in `ink/brushes.py` from 3.5 to 3.75 page units. Update the Medium value in `test_constant_native_widths_and_highlighter_single_size` and `test_measured_thickness_scales_are_written_once`. Run the [focused regression](development.md#follow-a-stroke-from-drawing-to-save) and restore the measured width after the exercise. For raster changes see [Canvas rendering](#app-graphite-appearance).
 
-`ink.py` and `assets/drawing.js` use the same catalog for saved and preview widths. Calculate dynamics once and round to the nearest quarter unit, minimum 0.25. Expanded PDF scenes use a derived catalog. Render imported widths directly, including zero. Keep the separate stored thickness field alongside the point widths. Rendering uses the widths directly.
+`ink/native_ink.py` and `ink/assets/drawing.js` use the same catalog for saved and preview widths. Calculate dynamics once and round to the nearest quarter unit, minimum 0.25. Expanded PDF scenes use a derived catalog. Render imported widths directly, including zero. Keep the separate stored thickness field alongside the point widths. Rendering uses the widths directly.
 
 ## Measured widths and colors
 
@@ -30,7 +30,7 @@ PDF writing colors are blue `#304ae0`, red `#c23132`, green `#91da71`, yellow `#
 
 ## App graphite appearance
 
-`assets/drawing.js` anchors graphite grain to page units across live ink, saved ink and page thumbnails. Light contact leaves scattered dark flecks. More pressure fills the paper tooth, with broader clusters for Pencil and finer grain for Mechanical Pencil. Graphite follows pressure and width along the stroke. Pencil can broaden with tilt. File thumbnails approximate the density of each segment at small sizes. Highlighter multiplies combined same-color coverage once per consecutive run on light paper.
+`ink/assets/drawing.js` anchors graphite grain to page units across live ink, saved ink and page thumbnails. Light contact leaves scattered dark flecks. More pressure fills the paper tooth, with broader clusters for Pencil and finer grain for Mechanical Pencil. Graphite follows pressure and width along the stroke. Pencil can broaden with tilt. File thumbnails approximate the density of each segment at small sizes. Highlighter multiplies combined same-color coverage once per consecutive run on light paper.
 
 ## Canvas probe
 

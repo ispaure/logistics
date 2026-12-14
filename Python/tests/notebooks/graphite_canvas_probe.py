@@ -24,9 +24,9 @@ import traceback
 from commonUtils.ui import pyside as qt
 from PySide6.QtWebEngineCore import QWebEnginePage, QWebEngineProfile
 from PySide6.QtWebEngineWidgets import QWebEngineView
-from features.notebooks.canvas import editor_html
-from features.notebooks.editor import Editor
-from features.notebooks.mobile.surface import mobile_editor_html
+from features.notebooks.ink.web_canvas import editor_html
+from features.notebooks.ink.commands import Editor
+from features.notebooks.ink.mobile.surface import mobile_editor_html
 from logistics_build.build_retention import scratch
 from tests.notebooks.graphite_fixtures import archive_members, graphite_notebook, snapshot_export
 from tests.notebooks.webengine_driver import javascript, wait_until
@@ -232,7 +232,7 @@ return JSON.stringify({success:true,metrics,previewChecks,uiWarming,cold,warm100
 def main(output, baseline='HEAD'):
     output = Path(output).resolve()
     output.mkdir(parents=True, exist_ok=True)
-    old = subprocess.check_output(['git', 'show', baseline + ':Python/features/notebooks/assets/drawing.js'], text=True)
+    old = subprocess.check_output(['git', 'show', baseline + ':Python/features/notebooks/ink/assets/drawing.js'], text=True)
     old = old[old.index('const grainCache = new Map();'):old.index('// Stored point arrays')]
     baseline_function = 'const oldGraphiteGrain=(()=>{' + old + ';return grain})();'
     app = qt.QApplication.instance() or qt.QApplication([])
@@ -240,7 +240,7 @@ def main(output, baseline='HEAD'):
     original = archive_members(book.to_bytes())
     exported = archive_members(snapshot_export(book))
     report = dict(success=False, presentations={}, baseline_revision=baseline,
-                  drawing_sha256=sha256(Path('Python/features/notebooks/assets/drawing.js').read_bytes()).hexdigest())
+                  drawing_sha256=sha256(Path('Python/features/notebooks/ink/assets/drawing.js').read_bytes()).hexdigest())
     with scratch() as workspace:
         report['workspace'] = str(workspace)
         try:

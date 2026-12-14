@@ -16,7 +16,7 @@ import unittest
 from unittest.mock import Mock, patch
 
 from commonUtils.testing.stages import TestStage
-from features.notebooks.mobile import ios_input
+from features.notebooks.ink.mobile.pencil import hover as ios_input
 
 TEST_STAGE = TestStage.REGRESSION
 

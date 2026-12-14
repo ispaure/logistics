@@ -245,9 +245,9 @@ if typing.TYPE_CHECKING:
             self.assertTrue((payload / 'services/license_inventory.py').is_file())
             self.assertFalse((payload / 'services/licenses/qt-source-notices.json').exists())
             self.assertFalse((payload / 'services/licenses/rclone-dependency-notices.json').exists())
-            assets = REPO / 'Python/features/notebooks/assets'
+            assets = REPO / 'Python/features/notebooks/ink/assets'
             for asset in assets.iterdir():
-                self.assertEqual((payload / 'features/notebooks/assets' / asset.name).read_bytes(),
+                self.assertEqual((payload / 'features/notebooks/ink/assets' / asset.name).read_bytes(),
                                  asset.read_bytes())
             self.assertFalse((payload / 'features/notebooks/workspace.py').exists())
             self.assertTrue((payload / 'mobile/app/application.py').is_file())
@@ -302,7 +302,7 @@ if typing.TYPE_CHECKING:
             self.assertEqual(manifest['source_sha256'], repeated['source_sha256'])
             for index, name in enumerate(('document.html', 'drawing.js', 'base.css')):
                 with self.subTest(asset=name):
-                    asset = repo / 'Python/features/notebooks/assets' / name
+                    asset = repo / 'Python/features/notebooks/ink/assets' / name
                     original = asset.read_bytes()
                     try:
                         asset.write_bytes(original + b'\n')

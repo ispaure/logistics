@@ -119,5 +119,5 @@ if (require.main === module) {
   const fs = require('node:fs'), path = require('node:path');
   const state = JSON.parse(fs.readFileSync(process.argv[2], 'utf8'));
   console.log(JSON.stringify(checkGraphiteWork(fs.readFileSync(path.join(__dirname,
-    '../../features/notebooks/assets/drawing.js'), 'utf8'), state)));
+    '../../features/notebooks/ink/assets/drawing.js'), 'utf8'), state)));
 }

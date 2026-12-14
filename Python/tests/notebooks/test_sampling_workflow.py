@@ -20,14 +20,14 @@ import unittest
 from zipfile import ZipFile
 
 from commonUtils.testing.stages import TestStage
-from features.notebooks._vendor.rmscene import scene_items as si, scene_stream as ss
-from features.notebooks.brushes import BRUSHES, native_color, native_scale, stroke_points
-from features.notebooks.editor import Editor
-from features.notebooks.ink import InkPage, WIDTH, encode
-from features.notebooks.notebook import Notebook
-from features.notebooks.protocol import stroke_script
-from features.notebooks.recovery import Repository
-from features.notebooks.remarkable_export import export_rmdoc
+from features.notebooks.ink._vendor.rmscene import scene_items as si, scene_stream as ss
+from features.notebooks.ink.brushes import BRUSHES, native_color, native_scale, stroke_points
+from features.notebooks.ink.commands import Editor
+from features.notebooks.ink.native_ink import InkPage, WIDTH, encode
+from features.notebooks.documents.notebook import Notebook
+from features.notebooks.ink.protocol import stroke_script
+from features.notebooks.documents.recovery import Repository
+from features.notebooks.remarkable.export import export_rmdoc
 from tests.notebooks.test_sampling_native_preservation import imported_book, native_line
 
 TEST_STAGE = TestStage.REGRESSION

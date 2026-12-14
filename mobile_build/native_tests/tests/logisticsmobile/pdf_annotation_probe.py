@@ -26,7 +26,7 @@ class PDFAnnotationProbe(NotebookProbe):
         from pypdf import PdfWriter
         from pypdf.generic import DecodedStreamObject, NameObject
         from features.pdf.annotation.notebook_copies import LABEL
-        from features.notebooks.notebook import Notebook
+        from features.notebooks.documents.notebook import Notebook
         from .fixtures import capture_window
         from .web_checks import wait_for_text
         output = Path(self.paths.cache)

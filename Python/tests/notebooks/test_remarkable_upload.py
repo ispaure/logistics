@@ -12,13 +12,13 @@ from commonUtils.testing.stages import TestStage
 from commonUtils.tests.qt_test_case import QtTestCase
 from commonUtils.ui import pyside as qt
 
-from features.notebooks import remarkable_upload_source as local
-from features.notebooks.notebook import Notebook, read_archive
-from features.notebooks.remarkable_send import SendDestination, SendRejected, prepare_file
-from features.notebooks.remarkable_store import ROOT, TabletSnapshot
-from features.notebooks.remarkable_transfer import prepare_upload
-from features.notebooks.remarkable_upload import ConflictChoice, UploadBatch, plan_upload
-from features.notebooks.desktop import remarkable_retrieval, remarkable_upload
+from features.notebooks.remarkable import upload_source as local
+from features.notebooks.documents.notebook import Notebook, read_archive
+from features.notebooks.remarkable.send import SendDestination, SendRejected, prepare_file
+from features.notebooks.remarkable.store import ROOT, TabletSnapshot
+from features.notebooks.remarkable.transfer import prepare_upload
+from features.notebooks.remarkable.upload import ConflictChoice, UploadBatch, plan_upload
+from features.notebooks.remarkable.desktop import retrieval as remarkable_retrieval, upload as remarkable_upload
 from Python.tests.notebooks.test_remarkable_retrieval import FakeTablet, FOLDER, OTHER
 from Python.tests.notebooks.test_remarkable_transfer import fixture
 

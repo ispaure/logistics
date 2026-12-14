@@ -13,7 +13,7 @@ import unittest
 
 from commonUtils.runtime.operations import OperationCancelled
 from commonUtils.testing.stages import TestStage
-from features.notebooks.remarkable_store import ROOT, UNFILED, TabletSnapshot
+from features.notebooks.remarkable.store import ROOT, UNFILED, TabletSnapshot
 
 TEST_STAGE = TestStage.REGRESSION
 

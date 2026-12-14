@@ -20,9 +20,9 @@ import json
 from pathlib import Path
 from tempfile import NamedTemporaryFile
 
-from features.notebooks.notebook import MAX_ARCHIVE, Notebook, read_archive
-from features.notebooks.remarkable_ssh import UUID
-from features.notebooks.remarkable_store import ROOT, UNFILED
+from features.notebooks.documents.notebook import MAX_ARCHIVE, Notebook, read_archive
+from features.notebooks.remarkable.ssh import UUID
+from features.notebooks.remarkable.store import ROOT, UNFILED
 
 
 def digest(path):

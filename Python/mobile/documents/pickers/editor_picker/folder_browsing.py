@@ -213,7 +213,7 @@ class PickerFolderBrowsing:
         self.save_as_status.value = 'Loading folder…'
         try:
             if tablet is not None:
-                from features.notebooks.mobile.tablet import TabletMoveFolders
+                from features.notebooks.remarkable.mobile.tablet import TabletMoveFolders
                 if tablet.session is None:
                     await tablet.connect()
                 if not self._accepts(work):

@@ -23,14 +23,14 @@ from commonUtils.ui.native.text_size import native_backend
 from toga.style import Pack
 from toga.style.pack import COLUMN, ROW
 
-from ..notebook import Notebook, MAX_ARCHIVE
-from ..recovery import Repository
-from ..editor import Editor
-from ..bridge import Bridge, RetiredCanvas
-from ..progress import notebook_progress_state, open_notebook_progress, page_location, restore_notebook_progress
-from ..protocol import MODEL_COMMANDS, brush_color_script, document_state, stroke_script, ink_patch_script, update_script, validate_action
-from .brush_presets import PREFERENCE as BRUSH_PRESETS, TOOLBAR_PRESET_LIMIT, change_preset, read_presets
-from .surface import mobile_editor_html
+from ..documents.notebook import Notebook, MAX_ARCHIVE
+from ..documents.recovery import Repository
+from ..ink.commands import Editor
+from ..ink.bridge import Bridge, RetiredCanvas
+from ..ink.progress import notebook_progress_state, open_notebook_progress, page_location, restore_notebook_progress
+from ..ink.protocol import MODEL_COMMANDS, brush_color_script, document_state, stroke_script, ink_patch_script, update_script, validate_action
+from ..ink.mobile.brush_presets import PREFERENCE as BRUSH_PRESETS, TOOLBAR_PRESET_LIMIT, change_preset, read_presets
+from ..ink.mobile.surface import mobile_editor_html
 
 
 class NotebookResponseTimeout(TimeoutError):
@@ -231,7 +231,7 @@ class NotebookPanel:
         self.view = toga.Box(style=Pack(direction=COLUMN, flex=1))
         self.view._canvas_document_title = True
         self.view._notebook_dom_toolbar_contract = app.presentation.notebook_toolbar_clearance
-        from features.notebooks.mobile.documents import install_notebook_controls
+        from features.notebooks.documents.mobile.workspace import install_notebook_controls
         if native_backend(self.view).startswith('toga_iOS.'):
             install_notebook_controls(self)
         self._release_protection = app.protection.register(self, self.privacy_gates)
@@ -273,7 +273,7 @@ class NotebookPanel:
     async def new(self, widget=None, **kwargs):
         if self.busy or self.closed or not self.app.active_host:
             return False
-        from .setup import choose_new_notebook
+        from ..creation.mobile.setup import choose_new_notebook
         generation = getattr(self.app, 'navigation_generation', None)
         self.busy = True
         try:
@@ -406,7 +406,7 @@ class NotebookPanel:
         state['brush_preset_limit'] = TOOLBAR_PRESET_LIMIT
         state['brush_presets'] = read_presets(self.app.preferences.values.get(BRUSH_PRESETS, '[]'))
         if self.document is not None and self.document.resource is not None:
-            from features.notebooks.mobile.documents import notebook_title
+            from features.notebooks.documents.mobile.workspace import notebook_title
             state['display_name'] = notebook_title(self)
         band = getattr(self.view, '_reader_top_band_state', None)
         state['native_top_band'] = bool(band is not None and band.get('notebook_candidate') is not None)
@@ -415,7 +415,7 @@ class NotebookPanel:
         state['canvas_header'] = True
         state['notebook_title_layout'] = getattr(self.view, '_notebook_title_layout', 'auto')
         state['paper_appearance'] = self.paper_appearance
-        from features.notebooks.mobile.documents import notebook_storage_identity
+        from features.notebooks.documents.mobile.workspace import notebook_storage_identity
         state['storage_status'], state['storage_icons'] = notebook_storage_identity(self)
         state['notebook_viewport_insets'] = getattr(self.view, '_notebook_viewport_insets', (0, 0, 0))
         state['native_pen'] = self.pen_input is not None and bool(getattr(self.pen_input, 'enabled', True))
@@ -423,15 +423,15 @@ class NotebookPanel:
             state['native_pen_nonce'] = self.pen_input.view_id
         state['frame_batched_ink'] = self.has_native_canvas
         state['software_ink_preview'] = self.has_native_canvas and native_backend(self.web).startswith('toga_android.')
-        from .viewport import is_boox, tablet_viewport
+        from ..ink.mobile.viewport import is_boox, tablet_viewport
         state['pressure_stylus_only'] = is_boox(self.view)
         state['tablet'] = tablet_viewport(self.web)
         state['iphone_duo'] = self.app.presentation.is_iphone_duo()
         if self.web is not None and native_backend(self.web).startswith('toga_android.'):
-            from .android_photos import photo_sources
+            from ..ink.mobile.android_photos import photo_sources
             state['photo_sources'] = photo_sources(self.app)
         else:
-            from .ios_photos import photo_sources
+            from ..ink.mobile.ios_photos import photo_sources
             state['photo_sources'] = photo_sources(self.web)
         return state
 
@@ -531,7 +531,7 @@ class NotebookPanel:
                 repository.save(key, book)
             def checkpoint_stroke(book, index):
                 repository.append_stroke(key, book, index)
-        from ..images import capture_clipboard
+        from ..ink.native_images import capture_clipboard
         self.editor = Editor(book, checkpoint, checkpoint_stroke=checkpoint_stroke,
                              capture_clipboard=capture_clipboard(self.app))
         restore_notebook_progress(self.editor, saved)
@@ -563,10 +563,10 @@ class NotebookPanel:
             self.boox_refresh = jclass('io.github.ispaure.logistics.notebooks.BooxRefresh').attach(self.web._impl.native)
             self.pen_input = jclass('io.github.ispaure.logistics.notebooks.NotebookInput').attach(
                 self.web._impl.native, self.boox_refresh)
-        from .ios_input import attach
+        from ..ink.mobile.pencil.hover import attach
         self.pencil_hover = attach(self.web)
         # Apple Pencil double-tap and squeeze follow Settings › Apple Pencil.
-        from features.notebooks.mobile.pencil_actions import attach as attach_pencil_actions
+        from features.notebooks.ink.mobile.pencil.actions import attach as attach_pencil_actions
         self.pencil_actions = attach_pencil_actions(self.web, "window.notebookPencilAction")
         location = getattr(self.view, '_document_location_row', None)
         restore_location = location is not None and location.parent is self.view
@@ -579,7 +579,7 @@ class NotebookPanel:
             self.view.insert(0, location)
         self.refresh_native_canvas_layout()
         if native_backend(self.web).startswith('toga_iOS.'):
-            from .ios_native_pen import attach as attach_native_pen
+            from ..ink.mobile.pencil.native_pen import attach as attach_native_pen
             self.pen_input = attach_native_pen(self.web, window=self.app.main_window._impl.native,
                 window_owner=self.app.main_window)
             if self.pen_input is not None:
@@ -587,7 +587,7 @@ class NotebookPanel:
             if self.pen_input is None:
                 # The compiled producer never installs a Python contact observer.
                 # Ordinary DOM fallback retains its existing paired diagnostics.
-                from .ios_input import attach_diagnostics
+                from ..ink.mobile.pencil.hover import attach_diagnostics
                 self.pencil_input_trace = attach_diagnostics(self.web, self.app.loop,
                     Path(self.app.private_root) / 'notebook-input-diagnostics.json')
         self._brush_presets_sent = self.app.preferences.values.get(BRUSH_PRESETS, '[]')
@@ -787,7 +787,7 @@ class NotebookPanel:
             if op == 'copy-cutout':
                 if self.cutout_restricted():
                     raise ValueError('Clipboard access is restricted.')
-                from ..images import decode_picture
+                from ..ink.native_images import decode_picture
                 data = await command.canvas.wait(asyncio.to_thread(decode_picture, command.action['src']))
                 clipboard.copy(data, command.action, command.editor.notebook.id)
             else:
@@ -815,7 +815,7 @@ class NotebookPanel:
                 command.error = str(failure)
             appearance = self.paper_appearance
             if appearance != previous:
-                from features.notebooks.mobile.documents import refresh_notebook_previews
+                from features.notebooks.documents.mobile.workspace import refresh_notebook_previews
                 refresh_notebook_previews(self.app)
                 # Boards with notebook cards redraw them on the new paper.
                 from services.documents.paper_appearance import notify
@@ -888,14 +888,14 @@ class NotebookPanel:
                 self.library()
             return True
         if op == 'document-location':
-            from features.notebooks.mobile.documents import notebook_location
+            from features.notebooks.documents.mobile.workspace import notebook_location
             window = self.view.window
             location = notebook_location(self)
             if window is not None and location:
                 await canvas.wait(prompt_message(window, 'Document location', location))
         elif op == 'show-in-folder':
             self.busy = True
-            from features.notebooks.mobile.documents import show_notebook_in_folder
+            from features.notebooks.documents.mobile.workspace import show_notebook_in_folder
             await canvas.wait(show_notebook_in_folder(self))
         elif op == 'delete-file':
             self.busy = True
@@ -929,7 +929,7 @@ class NotebookPanel:
                 await command.respond(update_script(self.state(), 'Cancelled.'), acknowledges=True)
                 return True
             from commonUtils.ui.native.documents import export_stream
-            from ..remarkable_export import export_rmdoc
+            from ..remarkable.export import export_rmdoc
             data = await canvas.wait(asyncio.to_thread(export_rmdoc, editor.notebook))
             name = editor.notebook.name.replace('/', '-').replace('\\', '-') + '.rmdoc'
             saved = await canvas.wait(export_stream(self.app, name, lambda: BytesIO(data)))
@@ -939,7 +939,7 @@ class NotebookPanel:
 
     async def _insert_photo(self, command):
         from commonUtils.formats.image_headers import image_header
-        from ..images import image_source
+        from ..ink.native_images import image_source
 
         action, editor = command.action, command.editor
         page = editor.notebook.pages[editor.index]
@@ -950,10 +950,10 @@ class NotebookPanel:
         if editor.notebook.content.get('fileType') == 'pdf' and editor.pdf_data() is None:
             raise ValueError('Unlock the PDF before inserting a photo.')
         if getattr(command.web, '_impl', None) is not None and native_backend(command.web).startswith('toga_android.'):
-            from .android_photos import choose_photo
+            from ..ink.mobile.android_photos import choose_photo
             pending = choose_photo(self.app, action['source'])
         else:
-            from .ios_photos import choose_photo
+            from ..ink.mobile.ios_photos import choose_photo
             pending = choose_photo(command.web, action['source'])
         data = await command.canvas.wait(pending)
         if (data is None or self.closed or not self.app.active_host or self.web is not command.web
@@ -982,7 +982,7 @@ class NotebookPanel:
                 return True
         await command.canvas.wait(asyncio.to_thread(command.editor.apply, command.action))
         if hasattr(self, 'session') and op == 'rename':
-            from features.notebooks.mobile.documents import notebook_title
+            from features.notebooks.documents.mobile.workspace import notebook_title
             self.session.title = notebook_title(self)
             self.app.refresh_document_list()
             self.app.adaptive.render()
@@ -1063,7 +1063,7 @@ class NotebookPanel:
                         self.status.text = 'Notebook saved. Reopen it to resume: ' + str(failure)
 
     async def delete_document(self):
-        from features.notebooks.mobile.documents import delete_notebook
+        from features.notebooks.documents.mobile.workspace import delete_notebook
         return await delete_notebook(self)
 
     async def confirm_export(self):
@@ -1077,9 +1077,9 @@ class NotebookPanel:
         await self.app.editor_picker().show_notebook_destination(self)
 
     async def copy_page_to(self, key):
-        from features.notebooks.mobile.documents import panels
-        from ..protocol import page_appended_script
-        from ..source_binding import copy_page_to_draft
+        from features.notebooks.documents.mobile.workspace import panels
+        from ..ink.protocol import page_appended_script
+        from ..documents.source_binding import copy_page_to_draft
         source = self.editor
         target = next((panel for panel in panels(self.app).values()
                        if panel is not self and panel.key == key and panel.editor is not None and not panel.closed), None)

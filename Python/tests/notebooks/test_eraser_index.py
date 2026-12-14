@@ -16,13 +16,13 @@ import random
 import unittest
 from unittest.mock import patch
 
-from features.notebooks.eraser import erase
-from features.notebooks.ink import Stroke
+from features.notebooks.ink.eraser import erase
+from features.notebooks.ink.native_ink import Stroke
 
 
 class EraserIndexTests(unittest.TestCase):
     def test_index_prunes_distant_candidates_without_a_timing_threshold(self):
-        from features.notebooks import eraser
+        from features.notebooks.ink import eraser
 
         class Sweeps(list):
             reads = 0
@@ -56,7 +56,7 @@ class EraserIndexTests(unittest.TestCase):
         for whole in (False, True):
             with self.subTest(whole=whole):
                 indexed = erase(strokes, layers, path, 8, whole)
-                with patch('features.notebooks.eraser._INDEX_THRESHOLD', float('inf')):
+                with patch('features.notebooks.ink.eraser._INDEX_THRESHOLD', float('inf')):
                     baseline = erase(strokes, layers, path, 8, whole)
                 self.assertEqual([s.points for s in indexed], [s.points for s in baseline])
                 self.assertIs(indexed[-1], strokes[-1])
@@ -80,7 +80,7 @@ class EraserIndexTests(unittest.TestCase):
             for whole in (False, True):
                 with self.subTest(path=path, whole=whole):
                     actual = erase([stroke], layers, path, 8, whole)
-                    with patch('features.notebooks.eraser._sweeps',
+                    with patch('features.notebooks.ink.eraser._sweeps',
                                lambda p: list(zip(p, p[1:])) or [(p[0], p[0])]):
                         baseline = erase([stroke], layers, path, 8, whole)
                     self.assertEqual([s.points for s in actual], [s.points for s in baseline])
@@ -101,7 +101,7 @@ class EraserIndexTests(unittest.TestCase):
                 for radius in (8, 16, 32):
                     with self.subTest(whole=whole, radius=radius):
                         indexed = erase(strokes, layers, path, radius, whole)
-                        with patch('features.notebooks.eraser._INDEX_THRESHOLD', float('inf')):
+                        with patch('features.notebooks.ink.eraser._INDEX_THRESHOLD', float('inf')):
                             baseline = erase(strokes, layers, path, radius, whole)
                         def geometry(items):
                             return [(s.layer, s.tool, s.color, s.scale, s.color_rgba, s.points) for s in items]

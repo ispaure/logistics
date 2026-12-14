@@ -39,7 +39,7 @@ class StandaloneSaveTests(QtTestCase):
 
     def test_notebook_save_icon_shows_only_in_its_own_window(self):
         from features.notebooks.desktop.workspace import NotebookWorkspace
-        page = Path('Python/features/notebooks/assets/desktop.html').read_text()
+        page = Path('Python/features/notebooks/ink/assets/desktop.html').read_text()
         self.assertIn('id="saveDocument"', page)
         with self.temporary_directory() as directory:
             window = qt.QMainWindow()

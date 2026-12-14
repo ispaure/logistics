@@ -592,7 +592,7 @@ class MarkdownLibraryWorkflowTests(unittest.TestCase):
 
     def test_remarkable_document_is_contained_and_uses_embedded_canvas(self):
         from features.notes_library.core.library import NotesLibrary
-        from features.notebooks.notebook import Notebook
+        from features.notebooks.documents.notebook import Notebook
         path = NotesLibrary(self.provider, 'Vault').create('Sketch', 'Vault/Projects', extension='rmdoc')
         self.assertEqual(Notebook.read((self.root / path).read_bytes()).name, 'Sketch')
         async def exercise():

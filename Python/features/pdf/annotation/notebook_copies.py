@@ -11,7 +11,7 @@ __status__ = "Production"
 
 from pathlib import PurePosixPath
 
-from features.notebooks.notebook import Notebook, MAX_ARCHIVE
+from features.notebooks.documents.notebook import Notebook, MAX_ARCHIVE
 from services.documents.storage import DocumentResource
 from services.documents.pdf.document import PDFDocument, MAX_PDF
 

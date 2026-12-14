@@ -14,19 +14,19 @@ from pathlib import Path
 import unittest
 
 from commonUtils.testing.stages import TestStage
-from features.notebooks import templates
-from features.notebooks.editor import Editor
-from features.notebooks.notebook import Notebook
-from features.notebooks.remarkable_export import export_rmdoc
+from features.notebooks.ink import templates
+from features.notebooks.ink.commands import Editor
+from features.notebooks.documents.notebook import Notebook
+from features.notebooks.remarkable.export import export_rmdoc
 
 TEST_STAGE = TestStage.REGRESSION
 
 
 class TemplateCatalogTests(unittest.TestCase):
     def test_catalog_packages_the_supplied_pdf_artwork(self):
-        root = Path(templates.__file__).parent
+        root = Path(templates.__file__).parents[1]
         manifest = json.loads((root / 'mobile_sources.json').read_text())
-        expected = {'assets/' + name for name in templates.DINING_ASSETS.values()}
+        expected = {'ink/assets/' + name for name in templates.DINING_ASSETS.values()}
         self.assertTrue(expected.issubset(manifest['modules']))
         for name in templates.CATALOG:
             for paper_format in templates.FORMATS:
@@ -34,7 +34,7 @@ class TemplateCatalogTests(unittest.TestCase):
                     asset = templates.embedded_artwork(templates.native_template(name, paper_format))
                     self.assertIsInstance(asset, templates.TemplatePDF)
                     self.assertEqual(asset.paper_format, paper_format)
-                    self.assertEqual(asset.data, (root / 'assets' / templates.DINING_ASSETS[paper_format]).read_bytes())
+                    self.assertEqual(asset.data, (root / 'ink' / 'assets' / templates.DINING_ASSETS[paper_format]).read_bytes())
                     continue
                 paths, texts = templates.geometry(name, paper_format)
                 if name != 'Blank':

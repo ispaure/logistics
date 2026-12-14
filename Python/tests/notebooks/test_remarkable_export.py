@@ -21,11 +21,11 @@ from unittest.mock import Mock, patch
 from pypdf import PdfReader
 from commonUtils.runtime.operations import OperationCancelled
 from commonUtils.testing.stages import TestStage
-from features.notebooks.editor import Editor
-from features.notebooks.notebook import Notebook, read_archive
-from features.notebooks.remarkable_export import PDF_SCALE, backgrounds_pdf, export_rmdoc, page_size, save_rmdoc
-from features.notebooks.storage import NotebookDocument
-from features.notebooks.templates import CATALOG, settings
+from features.notebooks.ink.commands import Editor
+from features.notebooks.documents.notebook import Notebook, read_archive
+from features.notebooks.remarkable.export import PDF_SCALE, backgrounds_pdf, export_rmdoc, page_size, save_rmdoc
+from features.notebooks.documents.storage import NotebookDocument
+from features.notebooks.ink.templates import CATALOG, settings
 
 TEST_STAGE = TestStage.REGRESSION
 FIXTURES = Path(__file__).with_name('fixtures')
@@ -68,7 +68,7 @@ class RemarkableExportTests(unittest.TestCase):
         writer.write(output)
         editor = Editor(notebook_from_pdf(output.getvalue(), 'Four pages'))
         with patch.object(editor, 'render_background', side_effect=lambda key: str(key[1]) * 3) as render, \
-                patch('features.notebooks.editor.PDF_BACKGROUND_BYTES', 9):
+                patch('features.notebooks.ink.commands.PDF_BACKGROUND_BYTES', 9):
             editor.index = 1
             self.assertEqual(editor.background(), '111')
             current = editor.background_key(1)
@@ -297,7 +297,7 @@ class RemarkableExportTests(unittest.TestCase):
 
     def test_native_pdf_fit_to_height_uses_the_pdf_ink_coordinate_space(self):
         from pypdf import PdfWriter
-        from features.notebooks.protocol import ink_patch_script, stroke_script
+        from features.notebooks.ink.protocol import ink_patch_script, stroke_script
         from features.pdf.annotation.notebook_copies import notebook_from_pdf
         writer = PdfWriter()
         writer.add_blank_page(width=954, height=1696)

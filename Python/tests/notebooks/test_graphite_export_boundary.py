@@ -15,8 +15,8 @@ import unittest
 from unittest.mock import patch
 
 from commonUtils.testing.stages import TestStage
-from features.notebooks.notebook import Notebook
-from features.notebooks.remarkable_export import export_rmdoc
+from features.notebooks.documents.notebook import Notebook
+from features.notebooks.remarkable.export import export_rmdoc
 from tests.notebooks.graphite_fixtures import archive_members, graphite_notebook, snapshot_export
 
 TEST_STAGE = TestStage.REGRESSION
@@ -27,7 +27,7 @@ class GraphiteExportBoundaryTests(unittest.TestCase):
         from pypdf import PdfReader
         book = graphite_notebook()
         original = archive_members(book.to_bytes())
-        with patch('features.notebooks.canvas.asset', side_effect=AssertionError('Canvas is display-only')):
+        with patch('features.notebooks.ink.web_canvas.asset', side_effect=AssertionError('Canvas is display-only')):
             exported = archive_members(export_rmdoc(book))
         scenes = {name: data for name, data in original.items() if name.endswith('.rm')}
         self.assertTrue(scenes)
@@ -47,10 +47,10 @@ class GraphiteExportBoundaryTests(unittest.TestCase):
 
     def test_render_export_comparison_pins_only_export_clock_input(self):
         book = graphite_notebook()
-        with patch('features.notebooks.notebook.time.time', return_value=1_700_000_000):
+        with patch('features.notebooks.documents.notebook.time.time', return_value=1_700_000_000):
             earlier = archive_members(export_rmdoc(book))
             fixed_earlier = archive_members(snapshot_export(book))
-        with patch('features.notebooks.notebook.time.time', return_value=1_700_000_030):
+        with patch('features.notebooks.documents.notebook.time.time', return_value=1_700_000_030):
             later = archive_members(export_rmdoc(book))
             fixed_later = archive_members(snapshot_export(book))
         self.assertNotEqual(earlier, later)

@@ -104,8 +104,8 @@ async def capture_contrast_toolbar(app, panel, captures):
 
 class NotebookGeometryProbe(NotebookProbe):
     async def check(self, app):
-        from features.notebooks.mobile.documents import open_notebook
-        from features.notebooks.notebook import Notebook
+        from features.notebooks.documents.mobile.workspace import open_notebook
+        from features.notebooks.documents.notebook import Notebook
         from services.documents.collection_drive import collection_path
 
         result = dict(success=False, cases=[])
@@ -139,7 +139,7 @@ class NotebookGeometryProbe(NotebookProbe):
             picker.cancel_text_destination()
             result['creation_template_layout'] = report_layout
             assert await open_notebook(app)
-            from features.notebooks.mobile.brush_presets import PREFERENCE
+            from features.notebooks.ink.mobile.brush_presets import PREFERENCE
             app.preferences.values[PREFERENCE] = json.dumps([
                 dict(id='blue', brush=[17, 6, 2]), dict(id='yellow', brush=[18, 13, 1])])
             root = collection_path(app.private_root)

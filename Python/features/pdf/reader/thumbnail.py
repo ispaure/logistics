@@ -4,7 +4,7 @@ Dark paper inverts the page as the notebook editor inverts a PDF behind its
 ink. Mobile ships no image library, so the inversion is drawn by the native
 PDF renderer itself: the page is copied with white paper beneath it and a
 white ``Difference`` fill above it, the same blend notebook thumbnails use for
-their PDF backgrounds (``features/notebooks/thumbnail.py``).
+their PDF backgrounds (``features/notebooks/documents/thumbnail.py``).
 """
 
 # AUTHORSHIP INFORMATION

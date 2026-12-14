@@ -431,7 +431,7 @@ class LibraryCanvas:
         """Pencil double-tap, squeeze and hover (for palm rejection) on iOS."""
         if getattr(self, "pencil", None) is not None:
             return
-        from features.notebooks.mobile.pencil_actions import attach
+        from features.notebooks.ink.mobile.pencil.actions import attach
         owners = []
         for make in (lambda web: attach(web, "window.board?.pencilAction"), self.pencil_hover):
             try:
@@ -444,7 +444,7 @@ class LibraryCanvas:
     @staticmethod
     def pencil_hover(web):
         # The notebook's Pencil-only UIKit hover recognizer (iPad).
-        from features.notebooks.mobile.ios_input import attach
+        from features.notebooks.ink.mobile.pencil.hover import attach
         return attach(web)
 
     def detach_pencil(self):

@@ -55,7 +55,7 @@ class NotebookPalmProbe(NotebookProbe):
             if background is not None:
                 await background
             app.set_feature_enabled('notebooks', True, refresh=False)
-            from features.notebooks.mobile.documents import open_notebook
+            from features.notebooks.documents.mobile.workspace import open_notebook
             assert await open_notebook(app, name='Synthetic native palm QA')
             panel = app.notebook_panel
             await wait_for_text(panel.web, 'Synthetic native palm QA')

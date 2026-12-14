@@ -247,7 +247,7 @@ class NotesLibraryDesktopTests(QtTestCase):
     def test_embedded_notebook_progress_uses_outer_footer_and_retires_on_navigation(self):
         from threading import Event
         from shiboken6 import isValid
-        from features.notebooks.notebook import Notebook
+        from features.notebooks.documents.notebook import Notebook
         from features.notes_library.browser.desktop.tabs import TabbedNotesLibrary
         with self.temporary_directory() as directory:
             root = Path(directory)
@@ -1065,7 +1065,7 @@ class NotesLibraryDesktopTests(QtTestCase):
             window.close()
 
     def test_save_before_move_continues_for_markdown_and_drawing(self):
-        from features.notebooks.notebook import Notebook
+        from features.notebooks.documents.notebook import Notebook
         with self.temporary_directory() as directory:
             root = Path(directory)
             (root / 'Home.md').write_text('# Home')
@@ -1134,7 +1134,7 @@ class NotesLibraryDesktopTests(QtTestCase):
 
     def test_failed_drawing_close_does_not_close_after_later_manual_save(self):
         from shiboken6 import isValid
-        from features.notebooks.notebook import Notebook
+        from features.notebooks.documents.notebook import Notebook
         with self.temporary_directory() as directory:
             root = Path(directory)
             (root / 'Drawing.rmdoc').write_bytes(Notebook.new('Drawing').to_bytes())
@@ -1214,8 +1214,8 @@ class NotesLibraryDesktopTests(QtTestCase):
     def test_close_releases_a_notebook_that_finishes_opening_after_cancellation(self):
         from threading import Event
         from shiboken6 import isValid
-        from features.notebooks.notebook import Notebook
-        from features.notebooks.storage import NotebookDocument
+        from features.notebooks.documents.notebook import Notebook
+        from features.notebooks.documents.storage import NotebookDocument
         with self.temporary_directory() as directory:
             root = Path(directory)
             (root / 'Drawing.rmdoc').write_bytes(Notebook.new('Drawing').to_bytes())
@@ -1229,7 +1229,7 @@ class NotesLibraryDesktopTests(QtTestCase):
                 release.wait(5)
                 return document
             try:
-                with patch('features.notebooks.desktop_storage.NotebookDocument', side_effect=construct):
+                with patch('features.notebooks.documents.desktop.storage.NotebookDocument', side_effect=construct):
                     window.open_note('Drawing.rmdoc')
                     self.wait_until(entered.is_set)
                     window.close()
@@ -1577,7 +1577,7 @@ class NotesLibraryDesktopTests(QtTestCase):
 
     def test_remarkable_document_uses_the_same_library_window(self):
         from features.notes_library.core.library import NotesLibrary
-        from features.notebooks.notebook import Notebook
+        from features.notebooks.documents.notebook import Notebook
         with self.temporary_directory() as directory:
             root = Path(directory)
             (root / '.obsidian').mkdir()

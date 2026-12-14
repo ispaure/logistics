@@ -103,7 +103,7 @@ def close_managed_text(host, key, choice, *, leaving_reader=False):
     return True
 
 
-from features.notebooks.mobile.documents import close_notebook
+from features.notebooks.documents.mobile.workspace import close_notebook
 
 
 ADAPTERS = {

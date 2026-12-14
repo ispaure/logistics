@@ -178,7 +178,7 @@ class NotesPageTests(unittest.TestCase):
 
 class NotebookAndMarkdownTests(unittest.TestCase):
     def test_notebook_rows_are_flat_on_desktop_and_the_mobile_title_row_too(self):
-        from features.notebooks.assets import asset
+        from features.notebooks.ink.assets import asset
 
         desktop = asset('base.css') + asset('desktop.css') + asset('theme.css')
         for row in ('header', 'footer'):

@@ -336,7 +336,7 @@ class DocumentPresentation(DocumentSaving, EditorPages):
         from feature_registry.application import registry
         open_notebook = None
         if registry.is_feature_enabled('notebooks'):
-            from features.notebooks.desktop_storage import open_file_notebook
+            from features.notebooks.documents.desktop.storage import open_file_notebook
             open_notebook = open_file_notebook
         current = self.history[self.index] if self.index >= 0 else ''
         def read(report, cancelled):

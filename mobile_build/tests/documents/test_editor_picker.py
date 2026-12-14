@@ -58,7 +58,7 @@ class EditorPickerTests(unittest.TestCase):
         self.assertIsNone(picker.save_as_source_document)
 
     def test_notebook_save_picker_exposes_and_navigates_ordinary_storage_roots(self):
-        from features.notebooks.notebook import Notebook
+        from features.notebooks.documents.notebook import Notebook
         from services.documents.collection_drive import collection_path
         picker = self.app.editor_picker()
         owner = SimpleNamespace(session=None, privacy_gate=None, document=None,
@@ -132,7 +132,7 @@ class EditorPickerTests(unittest.TestCase):
                 self.assertIs(picker.operation, selected)
                 self.assertEqual(picker.operation.mode, 'open')
                 self.assertIsNone(picker.operation.binary_owner)
-        with patch('features.notebooks.remarkable_export.save_rmdoc', side_effect=serialize):
+        with patch('features.notebooks.remarkable.export.save_rmdoc', side_effect=serialize):
             self.app.loop.run_until_complete(exercise())
 
     def test_keyboard_naming_layout_retains_focus_tree_draft_and_browsing_state(self):
@@ -663,7 +663,7 @@ class EditorPickerTests(unittest.TestCase):
         self.app.loop.run_until_complete(exercise())
 
     def test_private_notebook_save_as_confirms_before_publication(self):
-        from features.notebooks.notebook import Notebook
+        from features.notebooks.documents.notebook import Notebook
         from services.documents.storage import DocumentResource
 
         async def exercise():
@@ -689,7 +689,7 @@ class EditorPickerTests(unittest.TestCase):
                 self.assertFalse(target.exists())
                 self.assertEqual(picker.operation.data, draft)
                 with (patch.object(self.app.main_window, 'dialog', new_callable=AsyncMock, return_value=True) as dialog,
-                      patch('features.notebooks.mobile.documents.retarget_notebook',
+                      patch('features.notebooks.documents.mobile.workspace.retarget_notebook',
                             new_callable=AsyncMock, return_value=True) as retarget):
                     await picker.save_text_destination()
                 dialog.assert_awaited_once()

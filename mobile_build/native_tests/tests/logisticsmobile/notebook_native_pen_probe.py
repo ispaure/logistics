@@ -347,7 +347,7 @@ class NativePencilProbe(NotebookProbe):
             await panel.view._reader_close_button.on_press()
             await ready(lambda: session not in app.workspace.sessions, 'Native Close did not close saved session')
             assert old_feed.closed and panel.web is None
-            from features.notebooks.mobile.documents import open_notebook
+            from features.notebooks.documents.mobile.workspace import open_notebook
             assert await open_notebook(app, key=key)
             reopened = app.notebook_panel
             app._qa_title_stage='saved-closed-reopened'

@@ -25,15 +25,15 @@ from urllib.parse import quote
 from zipfile import ZipFile, ZipInfo
 from uuid import uuid4
 
-from features.notebooks._vendor.rmscene import scene_stream as ss
-from features.notebooks._vendor.rmscene.tagged_block_common import HEADER_V6
-from features.notebooks._vendor.rmscene.scene_tree import SceneTree
-from features.notebooks.notebook import Notebook, read_archive
-from features.notebooks.ink import InkPage, TOOLS
-from features.notebooks.brushes import BRUSHES, WIDTHS, native_color, native_scale
-from features.notebooks.recovery import Repository
-from features.notebooks.editor import Editor
-from features.notebooks.bridge import Bridge
+from features.notebooks.ink._vendor.rmscene import scene_stream as ss
+from features.notebooks.ink._vendor.rmscene.tagged_block_common import HEADER_V6
+from features.notebooks.ink._vendor.rmscene.scene_tree import SceneTree
+from features.notebooks.documents.notebook import Notebook, read_archive
+from features.notebooks.ink.native_ink import InkPage, TOOLS
+from features.notebooks.ink.brushes import BRUSHES, WIDTHS, native_color, native_scale
+from features.notebooks.documents.recovery import Repository
+from features.notebooks.ink.commands import Editor
+from features.notebooks.ink.bridge import Bridge
 
 
 def archive(members):
@@ -51,8 +51,8 @@ def archive(members):
 class NotebookTests(unittest.TestCase):
     def test_desktop_file_and_notes_library_open_the_same_guarded_draft(self):
         from commonUtils.runtime.resources.local import LocalFiles
-        from features.notebooks.desktop_storage import desktop_repository, open_draft_notebook, open_file_notebook
-        from features.notebooks.notebook import DESKTOP_MAX_ARCHIVE
+        from features.notebooks.documents.desktop.storage import desktop_repository, open_draft_notebook, open_file_notebook
+        from features.notebooks.documents.notebook import DESKTOP_MAX_ARCHIVE
         from features.notes_library.core.library import NotesLibrary
         from features.notes_library.core.preparation import prepare_document
         from services.documents.storage import local_document_resource
@@ -77,7 +77,7 @@ class NotebookTests(unittest.TestCase):
             self.assertEqual(source.read_bytes(), original)
 
             library = NotesLibrary(LocalFiles(root), 'notebooks')
-            with patch('features.notebooks.desktop_storage.desktop_repository', return_value=recovery):
+            with patch('features.notebooks.documents.desktop.storage.desktop_repository', return_value=recovery):
                 result = prepare_document(library, 'notebooks/source.rmdoc', open_notebook=open_file_notebook)
             try:
                 self.assertEqual(result.notebook.key, key)
@@ -105,9 +105,9 @@ class NotebookTests(unittest.TestCase):
             document.close()
 
     def test_page_copy_marks_a_file_backed_draft_dirty_without_saving_either_file(self):
-        from features.notebooks.desktop_storage import desktop_repository, open_file_notebook
-        from features.notebooks.notebook import DESKTOP_MAX_ARCHIVE
-        from features.notebooks.source_binding import copy_page_to_draft
+        from features.notebooks.documents.desktop.storage import desktop_repository, open_file_notebook
+        from features.notebooks.documents.notebook import DESKTOP_MAX_ARCHIVE
+        from features.notebooks.documents.source_binding import copy_page_to_draft
         from services.documents.storage import local_document_resource
 
         with TemporaryDirectory() as directory:
@@ -152,7 +152,7 @@ class NotebookTests(unittest.TestCase):
     def test_large_android_pdf_streams_edits_and_reopens_with_unchanged_pdf(self):
         import hashlib
         from pypdf import PdfWriter
-        from features.notebooks.storage import NotebookDocument
+        from features.notebooks.documents.storage import NotebookDocument
         from services.documents.pdf.backends.android import _pdf_source
         from services.documents.storage import local_document_resource
 
@@ -235,7 +235,7 @@ class NotebookTests(unittest.TestCase):
             self.assertEqual(repository.open(key).members['opaque.bin'], members['opaque.bin'])
 
     def test_move_template_recovers_without_valid_display_settings(self):
-        from features.notebooks.templates import settings, background
+        from features.notebooks.ink.templates import settings, background
         self.editor.apply(dict(op='template', name='Logistics Restaurant review', format='move', visible=True))
         page = self.book.pages[0]
         sidecar = f'{self.book.id}/{page.id}.logistics-template.json'
@@ -252,8 +252,8 @@ class NotebookTests(unittest.TestCase):
                 self.assertEqual(state['background'], background('Logistics Restaurant review', 'move'))
 
     def test_imported_artwork_is_preserved_on_new_pages_without_substitution(self):
-        from features.notebooks.templates import select
-        from features.notebooks.previews import page_previews
+        from features.notebooks.ink.templates import select
+        from features.notebooks.ink.previews import page_previews
         self.editor.apply(dict(op='template', name='Logistics Meeting notes', format='pro', visible=True))
         page = self.book.pages[0]
         asset = page.template + '.template'
@@ -309,7 +309,7 @@ class NotebookTests(unittest.TestCase):
                     Notebook.read(archive(members))
 
     def test_lined_templates_use_confirmed_counts_and_separate_adjusted_medium(self):
-        from features.notebooks.templates import svg
+        from features.notebooks.ink.templates import svg
         from xml.etree import ElementTree as ET
         for name, count in [('P Lines large', 21), ('P Lines medium', 25),
                             ('P Lines small', 41), ('Logistics Lined medium', 31)]:
@@ -317,7 +317,7 @@ class NotebookTests(unittest.TestCase):
             self.assertEqual(len(artwork.findall('.//{http://www.w3.org/2000/svg}path')), count)
 
     def test_page_templates_survive_export_recovery_history_and_transfer(self):
-        from features.notebooks.templates import settings
+        from features.notebooks.ink.templates import settings
         self.draw()
         original_ink = self.book.page(0).to_bytes()
         self.editor.apply(dict(op='template', name='Logistics Restaurant review', format='move', visible=True))
@@ -365,7 +365,7 @@ class NotebookTests(unittest.TestCase):
         self.assertEqual(target.pages, pages)
 
     def test_move_view_keeps_centered_top_origin_and_includes_edge_ink(self):
-        from features.notebooks.templates import view_bounds
+        from features.notebooks.ink.templates import view_bounds
         empty = view_bounds([], True)
         self.assertEqual(empty, dict(x=291.5, y=0, width=821, height=1460))
         self.editor.apply(dict(op='stroke', points=[[30, 1800, .5], [1380, 1810, .5]]))
@@ -421,9 +421,9 @@ class NotebookTests(unittest.TestCase):
         self.assertEqual(len(authors), 1)
 
     def test_saturated_legacy_author_table_can_draw_erase_and_add_layer(self):
-        from features.notebooks.ink import encode
-        from features.notebooks._vendor.rmscene.tagged_block_common import CrdtId
-        from features.notebooks._vendor.rmscene.crdt_sequence import CrdtSequenceItem
+        from features.notebooks.ink.native_ink import encode
+        from features.notebooks.ink._vendor.rmscene.tagged_block_common import CrdtId
+        from features.notebooks.ink._vendor.rmscene.crdt_sequence import CrdtSequenceItem
         ink = InkPage.blank()
         # Old releases consumed one author per save. Even an erased item's
         # right reference must reserve its counter when allocating new IDs.
@@ -452,7 +452,7 @@ class NotebookTests(unittest.TestCase):
         self.assertEqual(len(reopened.layers), 2)
 
     def test_partial_eraser_splits_sparse_stroke_and_roundtrips_order_and_style(self):
-        from features.notebooks.ink import Stroke
+        from features.notebooks.ink.native_ink import Stroke
         ink = self.book.page(0)
         layer = ink.layers[0][0]
         ink.strokes = [Stroke('long', layer, 23, 9, [[100, 200, .25, 4], [900, 200, .75, 12]],
@@ -481,8 +481,8 @@ class NotebookTests(unittest.TestCase):
         self.assertEqual(len(self.book.page(0).strokes), 3)
 
     def test_eraser_sizes_whole_mode_hidden_layers_dots_and_repeated_cuts(self):
-        from features.notebooks.eraser import erase, SIZES
-        from features.notebooks.ink import Stroke
+        from features.notebooks.ink.eraser import erase, SIZES
+        from features.notebooks.ink.native_ink import Stroke
         line = Stroke('long', 'visible', 17, 0, [[100, 200, .5, 2], [900, 200, .5, 2]])
         hidden = Stroke('hidden', 'hidden', 17, 0, line.points)
         layers = [('visible', 'Visible', True), ('hidden', 'Hidden', False)]
@@ -549,7 +549,7 @@ class NotebookTests(unittest.TestCase):
             self.repo.save(self.key,stale)
 
     def test_layer_reorder_and_delete_round_trip_with_undo(self):
-        from features.notebooks.ink import CrdtId, LwwValue, encode
+        from features.notebooks.ink.native_ink import CrdtId, LwwValue, encode
         self.draw()
         for name in ('Second', 'Third'):
             self.editor.apply(dict(op='add-layer', name=name))
@@ -586,7 +586,7 @@ class NotebookTests(unittest.TestCase):
         assert_layers([third], [third])
 
     def test_long_cpages_order_keys_are_unique_sorted_and_bounded(self):
-        from features.notebooks.notebook import page_order_key
+        from features.notebooks.documents.notebook import page_order_key
         keys = [page_order_key(i) for i in range(1000)]
         self.assertEqual(keys[:2],['ba','bb'])
         self.assertEqual(keys[25:28],['bz','caa','cab'])
@@ -657,7 +657,7 @@ class NotebookTests(unittest.TestCase):
         self.assertEqual(copied.points, original.points)
 
     def test_native_width_dynamics_are_tool_specific(self):
-        from features.notebooks.brushes import stroke_points
+        from features.notebooks.ink.brushes import stroke_points
         samples = [[20, 30, .1], [60, 30, .9], [60, 70, .9]]
         fine = stroke_points(samples, 17, 2)
         mechanical = stroke_points(samples, 13, 2)
@@ -688,8 +688,8 @@ class NotebookTests(unittest.TestCase):
                 self.book.page(0).add([[20, 30, .5]], tool=23, color=choice)
 
     def test_imported_native_erasers_are_not_painted_as_black_fineliner_ink(self):
-        from features.notebooks.ink import encode
-        from features.notebooks._vendor.rmscene import scene_items as si
+        from features.notebooks.ink.native_ink import encode
+        from features.notebooks.ink._vendor.rmscene import scene_items as si
         ink = InkPage.blank()
         ink.add([[20, 30, .5], [50, 60, .8]])
         blocks = list(ss.read_blocks(BytesIO(ink.to_bytes())))
@@ -703,7 +703,7 @@ class NotebookTests(unittest.TestCase):
             self.assertEqual(imported.to_bytes(), raw)
 
     def test_imported_custom_rgba_and_widths_are_preserved_outside_creation_palette(self):
-        from features.notebooks.ink import encode
+        from features.notebooks.ink.native_ink import encode
         ink = InkPage.blank()
         ink.add([[20, 30, .5], [50, 60, .8]])
         blocks = list(ss.read_blocks(BytesIO(ink.to_bytes())))
@@ -875,10 +875,10 @@ class NotebookTests(unittest.TestCase):
         self.assertEqual(read_archive(self.repo.open(key).to_bytes())[path], b'')
 
     def test_invalid_scale_and_nested_groups_preserve_bytes_read_only(self):
-        from features.notebooks.ink import encode
-        from features.notebooks._vendor.rmscene import scene_items as si
-        from features.notebooks._vendor.rmscene.crdt_sequence import CrdtSequenceItem
-        from features.notebooks._vendor.rmscene.tagged_block_common import CrdtId, LwwValue
+        from features.notebooks.ink.native_ink import encode
+        from features.notebooks.ink._vendor.rmscene import scene_items as si
+        from features.notebooks.ink._vendor.rmscene.crdt_sequence import CrdtSequenceItem
+        from features.notebooks.ink._vendor.rmscene.tagged_block_common import CrdtId, LwwValue
         ink = InkPage.blank()
         ink.add([[10, 20, .5]])
         blocks = list(ss.read_blocks(BytesIO(ink.to_bytes())))
@@ -901,7 +901,7 @@ class NotebookTests(unittest.TestCase):
 
     def test_edit_limit_failure_keeps_previous_ink_editable_and_recoverable(self):
         self.draw()
-        with patch('features.notebooks.ink.MAX_PAGE_POINTS', 3):
+        with patch('features.notebooks.ink.native_ink.MAX_PAGE_POINTS', 3):
             with self.assertRaisesRegex(ValueError, 'Too many ink points'):
                 self.draw()
             restored = self.repo.open(self.key)
@@ -936,7 +936,7 @@ class NotebookTests(unittest.TestCase):
             self.assertEqual([p.id for p in Notebook.read(book.to_bytes()).pages], expected)
 
     def test_notebook_titles_cannot_replace_canvas_template_instructions(self):
-        from features.notebooks.canvas import editor_html
+        from features.notebooks.ink.web_canvas import editor_html
         title = '__BRIDGE__ __MAX_COMMAND__ __SEND_COMMAND__ __STATE__ __STYLE__ __CHROME__ __ENGINE__ __PRESENTATION__ </script>'
         self.book.metadata['visibleName'] = title
         for desktop in (False, True):
@@ -945,7 +945,7 @@ class NotebookTests(unittest.TestCase):
             self.assertEqual(json.loads(encoded)['name'], title)
 
     def test_notebook_page_carries_the_shared_smooth_zoom(self):
-        from features.notebooks.canvas import editor_html
+        from features.notebooks.ink.web_canvas import editor_html
         for desktop in (False, True):
             html = editor_html(self.editor.state(), 'logistics-notebook://fixture/', desktop=desktop)
             self.assertEqual(html.count('function createSmoothZoom'), 1)

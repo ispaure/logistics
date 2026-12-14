@@ -117,7 +117,7 @@ IOS_REPLAY = r'''(trace=>{
 
 
 def fixture(path):
-    from features.notebooks.notebook import Notebook
+    from features.notebooks.documents.notebook import Notebook
 
     book = Notebook.new(TITLE)
     for index, count in enumerate(PAGE_COUNTS):
@@ -185,7 +185,7 @@ def ordered_transport(burst):
 
 
 async def timed_bursts(panel, result):
-    from features.notebooks.ink import InkPage
+    from features.notebooks.ink.native_ink import InkPage
     from unittest.mock import patch
 
     web = panel.web
@@ -256,8 +256,8 @@ async def timed_bursts(panel, result):
 
 class RapidInkProbe(NotebookProbe):
     async def check(self, app):
-        from features.notebooks.mobile.documents import close_notebook, open_notebook
-        from features.notebooks.notebook import Notebook
+        from features.notebooks.documents.mobile.workspace import close_notebook, open_notebook
+        from features.notebooks.documents.notebook import Notebook
 
         result = {'success': False, 'pages': [], 'optical_latency_measured': False}
         source = self.storage_root / (TITLE + '.rmdoc')

@@ -387,7 +387,7 @@ class SceneManager:
         from rubicon.objc.types import NSInteger
         from toga_iOS.app import PythonAppDelegate
         from toga_iOS.window import MainWindow
-        from features.notebooks.mobile.ios_input_window import initialize_backend
+        from features.notebooks.ink.mobile.pencil.input_window import initialize_backend
         import toga
         from toga.types import Size
         manager = self

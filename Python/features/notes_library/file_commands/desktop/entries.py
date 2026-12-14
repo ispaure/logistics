@@ -82,7 +82,7 @@ class EntryCommands:
             if folder:
                 return self.library.create_folder(name, parent, cancelled=cancelled)
             if extension == 'rmdoc':
-                from features.notebooks.notebook import DESKTOP_MAX_ARCHIVE
+                from features.notebooks.documents.notebook import DESKTOP_MAX_ARCHIVE
                 return self.library.create(name, parent, extension=extension, notebook_max_bytes=DESKTOP_MAX_ARCHIVE,
                                            cancelled=cancelled)
             return self.library.create(name, parent, extension=extension, cancelled=cancelled)

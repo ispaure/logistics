@@ -26,7 +26,7 @@ def retire_stale_content(app):
     video = getattr(app, 'video_player', None)
     if video is not None:
         video.retire_stale()
-    from features.notebooks.mobile.documents import retire_stale_notebooks
+    from features.notebooks.documents.mobile.workspace import retire_stale_notebooks
     retire_stale_notebooks(app)
     app.credential_document_lists.refresh()
     app.retire_private_comic_batch(stale_only=True)

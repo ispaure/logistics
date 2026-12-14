@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT
 
 const fs = require('fs'), vm = require('vm'), assert = require('assert');
-const path=process.argv[2] || require('path').join(__dirname,'../../features/notebooks/assets/input.js'), source=fs.readFileSync(path,'utf8');
+const path=process.argv[2] || require('path').join(__dirname,'../../features/notebooks/ink/assets/input.js'), source=fs.readFileSync(path,'utf8');
 new vm.Script(source); // Parse the full actual candidate asset.
 let start=source.indexOf('let nativePenContact =');
 let end=source.indexOf('let eraserKind =',start);

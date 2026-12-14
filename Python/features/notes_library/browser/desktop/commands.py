@@ -118,7 +118,7 @@ def notebook_commands(workspace):
     state = lambda key: ready() and bool(workspace.state().get(key))
     command = lambda op: (lambda: workspace.request_command({"op": op}))
     ui = lambda name, value=None: (lambda: workspace.request_ui(name, value))
-    keys = lambda name: qt_keys('features.notebooks', name)
+    keys = lambda name: qt_keys('features.notebooks.ink', name)
     return [
         Command("undo", "Undo", command("undo"), "Edit", keys('undo'), lambda: state("undo"), group="history",
                 scope="document"),
@@ -131,10 +131,10 @@ def notebook_commands(workspace):
         Command("zoom-out", "Zoom Out", ui("zoom-out"), "View", keys('zoom-out'), ready, group="zoom"),
         Command("fit-page", "Fit Page", ui("zoom", "page"), "View", keys('fit-page'), ready, group="zoom"),
         Command("previous-page", "Previous Page", lambda: workspace.request_command(
-            {"op": "page", "index": workspace.editor.index - 1}), "View", qt_keys('features.notebooks', 'previous-page', section='library'),
+            {"op": "page", "index": workspace.editor.index - 1}), "View", qt_keys('features.notebooks.ink', 'previous-page', section='library'),
             lambda: ready() and workspace.editor.index > 0, group="pages", scope="document"),
         Command("next-page", "Next Page", lambda: workspace.request_command(
-            {"op": "page", "index": workspace.editor.index + 1}), "View", qt_keys('features.notebooks', 'next-page', section='library'),
+            {"op": "page", "index": workspace.editor.index + 1}), "View", qt_keys('features.notebooks.ink', 'next-page', section='library'),
             lambda: ready() and workspace.editor.index + 1 < workspace.state().get("count", 0),
             group="pages", scope="document"),
         Command("add-page", "Add Page", command("add-page"), "Insert", None, ready, group="pages"),

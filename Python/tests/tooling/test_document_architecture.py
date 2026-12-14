@@ -116,8 +116,8 @@ class DocumentArchitectureTests(unittest.TestCase):
         self.assertEqual(self.errors(), [])
 
     def test_exact_typed_memory_codec_parameters_are_allowed(self):
-        self.write("""from features.notebooks._vendor.rmscene.tagged_block_reader import TaggedBlockReader as Reader
-from features.notebooks._vendor.rmscene.tagged_block_writer import TaggedBlockWriter as Writer
+        self.write("""from features.notebooks.ink._vendor.rmscene.tagged_block_reader import TaggedBlockReader as Reader
+from features.notebooks.ink._vendor.rmscene.tagged_block_writer import TaggedBlockWriter as Writer
 
 def decode(reader: Reader):
     data = reader.data
@@ -129,8 +129,8 @@ def encode(writer: Writer):
         self.assertEqual(self.errors(), [])
 
     def test_codec_annotation_does_not_allow_files_or_unknown_receivers(self):
-        prefix = """from features.notebooks._vendor.rmscene.tagged_block_reader import TaggedBlockReader as Reader
-from features.notebooks._vendor.rmscene.tagged_block_writer import TaggedBlockWriter as Writer
+        prefix = """from features.notebooks.ink._vendor.rmscene.tagged_block_reader import TaggedBlockReader as Reader
+from features.notebooks.ink._vendor.rmscene.tagged_block_writer import TaggedBlockWriter as Writer
 from pathlib import Path
 """
         cases = [

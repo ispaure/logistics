@@ -28,7 +28,7 @@ def activate(context):
 
 
 def retrieve_remarkable(data=None, parent=None):
-    from .desktop.remarkable_retrieval import RetrievalDialog
+    from .remarkable.desktop.retrieval import RetrievalDialog
     return RetrievalDialog(parent).exec()
 
 
@@ -45,7 +45,7 @@ def declare():
         workflows=[WorkflowContribution(workflow_id='retrieve_remarkable_rmdoc', handler=retrieve_remarkable)],
         settings=[SettingsContribution('Notebook preview', 'notebooks.preview',
             config_files=(Path(__file__).with_name('config') / 'config.ini',))],
-        file_types=[FileType('features.notebooks.file_type:RMDOCFile', extensions=('rmdoc',))],
-        browser=BrowserExtension(activation=[FileActivation('features.notebooks.file_type:RMDOCFile', activate)]),
+        file_types=[FileType('features.notebooks.documents.file_type:RMDOCFile', extensions=('rmdoc',))],
+        browser=BrowserExtension(activation=[FileActivation('features.notebooks.documents.file_type:RMDOCFile', activate)]),
         document_launchers=[DocumentLauncherContribution('rmdoc', 'Notebook (.rmdoc)', launch,
             'notebooks', 15, new_document=new_document, description=FEATURE_DESCRIPTION)])

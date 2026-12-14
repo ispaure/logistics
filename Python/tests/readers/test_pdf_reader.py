@@ -47,9 +47,9 @@ def pdf_bytes(texts=None):
 
 class PDFReaderTests(QtTestCase):
     def test_notebook_text_highlight_round_trips_with_native_geometry_and_undo(self):
-        from features.notebooks.editor import Editor
-        from features.notebooks.ink import ss
-        from features.notebooks.notebook import Notebook
+        from features.notebooks.ink.commands import Editor
+        from features.notebooks.ink.native_ink import ss
+        from features.notebooks.documents.notebook import Notebook
         from features.pdf.annotation.notebook_copies import notebook_from_pdf
 
         book = notebook_from_pdf(pdf_bytes(), 'Selectable').to_bytes()

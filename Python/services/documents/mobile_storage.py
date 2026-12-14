@@ -48,8 +48,8 @@ async def open_provider_document(app, provider, path, *, destination=None, fulls
         from features.notes_library.mobile.sessions import open_library_note
         return await open_library_note(app, provider, standalone_root(provider, path), path, destination)
     if document.kind == 'notebook':
-        from features.notebooks.mobile.documents import open_notebook
-        from features.notebooks.notebook import MAX_ARCHIVE
+        from features.notebooks.documents.mobile.workspace import open_notebook
+        from features.notebooks.documents.notebook import MAX_ARCHIVE
         if getattr(provider, 'remote_storage', False):
             raise ValueError('Cloud notebooks are read-only. Create a local copy before opening.')
         return await open_notebook(app, resource=DocumentResource(provider, path, max_bytes=MAX_ARCHIVE), destination=destination)
@@ -99,8 +99,8 @@ def restore_notebook_resource(recovery, key):
     """Host-built local resource for a relocated notebook source binding."""
     from commonUtils.runtime.resources.local import LocalFiles
     from services.documents.storage import DocumentResource
-    from features.notebooks.notebook import MAX_ARCHIVE
-    from features.notebooks.mobile.source_bindings import notebook_source_binding
+    from features.notebooks.documents.notebook import MAX_ARCHIVE
+    from features.notebooks.documents.mobile.source_bindings import notebook_source_binding
     source_root, value = notebook_source_binding(recovery, key)
     if source_root is None or not source_root.is_dir():
         return None, value

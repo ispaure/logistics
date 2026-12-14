@@ -25,8 +25,8 @@ from .web_checks import wait_for_text
 class NotebookLoadProbe(NotebookProbe):
     async def check(self, app):
         from java import jclass
-        from features.notebooks.mobile.documents import open_notebook
-        from features.notebooks.notebook import Notebook
+        from features.notebooks.documents.mobile.workspace import open_notebook
+        from features.notebooks.documents.notebook import Notebook
         output = Path(self.paths.cache)
         result = dict(success=False, synthetic=True, optical_latency_measured=False, samples=[])
         progress = output / 'notebook-memory-progress.json'
@@ -43,7 +43,7 @@ class NotebookLoadProbe(NotebookProbe):
             await wait_for_text(panel.web, 'Dense handwriting and eraser QA')
             injector = jclass('io.github.ispaure.logistics.notebooks.NotebookInputChecks')
             native = panel.web._impl.native
-            from features.notebooks import eraser
+            from features.notebooks.ink import eraser
             erase_original = eraser.erase
             checkpoint_original = panel.editor.checkpoint
             timings = dict(erase_ms=0., checkpoint_ms=0.)

@@ -17,7 +17,7 @@ from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
 
-from features.notebooks.mobile.viewport import tablet_viewport
+from features.notebooks.ink.mobile.viewport import tablet_viewport
 
 
 def web(backend, native=None):

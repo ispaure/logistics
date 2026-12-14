@@ -19,9 +19,9 @@ from unittest.mock import patch
 
 from commonUtils.tests.qt_test_case import QtTestCase
 from commonUtils.runtime.resources.local import LocalFiles
-from features.notebooks.editor import Editor
-from features.notebooks.notebook import Notebook
-from features.notebooks.recovery import Repository
+from features.notebooks.ink.commands import Editor
+from features.notebooks.documents.notebook import Notebook
+from features.notebooks.documents.recovery import Repository
 from features.pdf.annotation.notebook_copies import duplicate_pdf, LABEL
 from tests.readers.test_pdf_reader import pdf_bytes
 

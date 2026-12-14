@@ -52,7 +52,7 @@ class DestinationRequest:
     def capture(cls, provider, folder, filename, data, extensions, *, notebook,
                 creating, session_count, session_limit, store, source_document,
                 notebook_template='Blank', notebook_format='pro'):
-        from features.notebooks.notebook import MAX_ARCHIVE
+        from features.notebooks.documents.notebook import MAX_ARCHIVE
 
         maximum = MAX_ARCHIVE if notebook else 1024 * 1024
         if Path(filename).suffix.lower() not in extensions or len(data) > maximum:
@@ -96,8 +96,8 @@ class DestinationRequest:
         try:
             data = self.data
             if self.notebook_setup is not None:
-                from features.notebooks.notebook import Notebook
-                from features.notebooks.remarkable_export import save_rmdoc
+                from features.notebooks.documents.notebook import Notebook
+                from features.notebooks.remarkable.export import save_rmdoc
 
                 template, paper_format = self.notebook_setup
                 book = Notebook.new(Path(self.filename).stem, template=template, paper_format=paper_format)
@@ -111,7 +111,7 @@ class DestinationRequest:
                     # The structured editor reads the published file itself.
                     return None
                 if self.notebook:
-                    from features.notebooks.notebook import Notebook
+                    from features.notebooks.documents.notebook import Notebook
                     with self.provider.open(destination) as stream:
                         Notebook.read(stream.read(len(data) + 1))
                     return None

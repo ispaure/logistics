@@ -1,6 +1,6 @@
 # Native stroke lasso selection
 
-`assets/selection.js` selects visible strokes whose full painted segments fit inside the polygon. Its edge index and bounded work reject oversized or pathological gestures without partial selection. Finger, pen and mouse work in Select mode. `input.js` routes native pen-up, palm and pinch cancellation. Cancellation restores the preview. Capture has its own image clipboard.
+`ink/assets/selection.js` selects visible strokes whose full painted segments fit inside the polygon. Its edge index and bounded work reject oversized or pathological gestures without partial selection. Finger, pen and mouse work in Select mode. `ink/assets/input.js` routes native pen-up, palm and pinch cancellation. Cancellation restores the preview. Capture has its own image clipboard.
 
 `Editor` validates visible IDs and finite transforms. Mutations use checkpoint rollback and Undo/Redo. The editor's stroke clipboard keeps page-space positions across pages. Paste assigns fresh IDs on the active visible layer. Native transforms preserve pressure, speed and direction at unchanged point counts, updating widths and thickness. Identity transforms preserve scene bytes.
 

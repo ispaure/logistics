@@ -13,7 +13,7 @@ from unittest.mock import AsyncMock, patch
 
 import toga
 
-from features.notebooks.notebook import Notebook
+from features.notebooks.documents.notebook import Notebook
 from features.rclone.localcrypt.mobile.resources import CryptFiles
 from mobile_build.tests.support.app import create_app, create_document_app
 from mobile_build.tests.support.localcrypt import CreationClient
@@ -39,7 +39,7 @@ def create_storage_notebook_app(case):
 def create_template_notebook_app(case):
     """Use the real panel setup with deterministic template choice and no JS."""
     case.enterContext(patch.object(toga.WebView, 'evaluate_javascript', new_callable=AsyncMock))
-    case.enterContext(patch('features.notebooks.mobile.setup.choose_new_notebook',
+    case.enterContext(patch('features.notebooks.creation.mobile.setup.choose_new_notebook',
                             new_callable=AsyncMock, side_effect=lambda *args, **kwargs: Notebook.new()))
     return create_app(case)
 

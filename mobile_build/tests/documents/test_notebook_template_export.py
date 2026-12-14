@@ -17,11 +17,11 @@ from unittest.mock import AsyncMock, patch
 
 from pypdf import PdfReader
 from commonUtils.testing.stages import TestStage
-from features.notebooks.bridge import Bridge
-from features.notebooks.editor import Editor
-from features.notebooks.images import image_data
+from features.notebooks.ink.bridge import Bridge
+from features.notebooks.ink.commands import Editor
+from features.notebooks.ink.native_images import image_data
 from features.notebooks.mobile.panel import NotebookPanel
-from features.notebooks.notebook import Notebook
+from features.notebooks.documents.notebook import Notebook
 from Python.tests.notebooks.image_fixtures import png_source
 
 TEST_STAGE = TestStage.REGRESSION
@@ -38,10 +38,10 @@ class NotebookTemplateExportTests(unittest.IsolatedAsyncioTestCase):
         data = b64decode(png_source().split(',', 1)[1])
         layer = book.page(0).layers[0][0]
         selection = dict(op='insert-photo', page_id=book.pages[0].id, layer=layer, bounds=[0, 0, 1000, 1000])
-        with patch('features.notebooks.mobile.android_photos.choose_photo', new=AsyncMock(return_value=data)) as pick:
+        with patch('features.notebooks.ink.mobile.android_photos.choose_photo', new=AsyncMock(return_value=data)) as pick:
             await owner.perform(dict(selection, source='photos'))
             pick.assert_awaited_once_with(owner.app, 'photos')
-        with patch('features.notebooks.mobile.android_photos.choose_photo', new=AsyncMock(return_value=None)) as pick:
+        with patch('features.notebooks.ink.mobile.android_photos.choose_photo', new=AsyncMock(return_value=None)) as pick:
             await owner.perform(dict(selection, source='camera'))
             pick.assert_awaited_once_with(owner.app, 'camera')
         picture, stored = next(image_data(Notebook.read(book.to_bytes()), 0))
@@ -65,14 +65,14 @@ class NotebookTemplateExportTests(unittest.IsolatedAsyncioTestCase):
         data = b64decode(png_source().split(',', 1)[1])
         selection = dict(op='insert-photo', source='photos', page_id=book.pages[0].id,
                          layer=book.page(0).layers[0][0], bounds=[291.5, 0, 821, 1460])
-        with patch('features.notebooks.mobile.ios_photos.choose_photo', new=AsyncMock(return_value=data)) as pick:
+        with patch('features.notebooks.ink.mobile.ios_photos.choose_photo', new=AsyncMock(return_value=data)) as pick:
             await owner.perform(selection)
             pick.assert_awaited_once_with(owner.web, 'photos')
         picture, asset = next(image_data(book, 0))
         self.assertEqual(asset, data)
         self.assertGreater(picture.corners[0][0], 291.5)
         self.assertLess(picture.corners[2][0], 1112.5)
-        with patch('features.notebooks.mobile.ios_photos.choose_photo', new=AsyncMock(return_value=None)):
+        with patch('features.notebooks.ink.mobile.ios_photos.choose_photo', new=AsyncMock(return_value=None)):
             await owner.perform(dict(selection, source='camera'))
         self.assertEqual(len(book.page(0).images), 1)
         original = book.page(0).to_bytes()

@@ -283,7 +283,7 @@ function checkSelectionGestures(source, inputSource = '', linksSource = '', imag
 module.exports = {checkSelectionGestures};
 if (require.main === module) {
   const fs = require('node:fs'), path = require('node:path');
-  const assets = path.resolve(__dirname, '../../features/notebooks/assets');
+  const assets = path.resolve(__dirname, '../../features/notebooks/ink/assets');
   console.log(JSON.stringify(checkSelectionGestures(fs.readFileSync(path.join(assets,'selection.js'),'utf8'),
     fs.readFileSync(path.join(assets,'input.js'),'utf8'),fs.readFileSync(path.join(assets,'links.js'),'utf8'),fs.readFileSync(path.join(assets,'images.js'),'utf8'))));
 }

@@ -72,5 +72,5 @@ module.exports = checkPalmRejection;
 if (require.main === module) {
   const fs = require('node:fs'), path = require('node:path');
   console.log(JSON.stringify(checkPalmRejection(fs.readFileSync(path.join(__dirname,
-    '../../features/notebooks/assets/palm.js'), 'utf8'))));
+    '../../features/notebooks/ink/assets/palm.js'), 'utf8'))));
 }

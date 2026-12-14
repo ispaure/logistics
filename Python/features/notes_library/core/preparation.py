@@ -77,7 +77,7 @@ def prepare_document(library, path, *, current='', resolve_link=False,
         elif result.kind == 'notebook':
             if open_notebook is None:
                 raise ValueError('Enable Notebooks to open Remarkable Documents.')
-            from features.notebooks.notebook import DESKTOP_MAX_ARCHIVE
+            from features.notebooks.documents.notebook import DESKTOP_MAX_ARCHIVE
             resource = DocumentResource(provider, path, max_bytes=DESKTOP_MAX_ARCHIVE)
             result.notebook = open_notebook(resource, cancelled=cancelled)
         elif result.kind == 'markdown' and is_kanban(data):

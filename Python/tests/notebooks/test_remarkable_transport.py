@@ -21,7 +21,7 @@ from unittest.mock import patch
 
 from commonUtils.runtime.operations import OperationCancelled
 from commonUtils.testing.stages import TestStage
-from features.notebooks import remarkable_ssh as ssh
+from features.notebooks.remarkable import ssh as ssh
 
 TEST_STAGE = TestStage.REGRESSION
 

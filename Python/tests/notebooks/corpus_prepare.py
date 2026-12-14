@@ -27,8 +27,8 @@ import traceback
 from unittest.mock import patch
 from zipfile import ZipFile
 
-from features.notebooks import remarkable_ssh
-from features.notebooks.notebook import MAX_ARCHIVE, Notebook
+from features.notebooks.remarkable import ssh as remarkable_ssh
+from features.notebooks.documents.notebook import MAX_ARCHIVE, Notebook
 from tests.notebooks.corpus_receipts import checkpoint, run_batch
 
 
@@ -50,7 +50,7 @@ def synthetic_corpus(*, conservative=False):
     if conservative:
         # Unknown-shape controls: blank/multiple/hidden ink, preservation-only
         # page bytes and a backing type the real reader explicitly rejects.
-        from features.notebooks.ink import InkPage
+        from features.notebooks.ink.native_ink import InkPage
         plain.page(0).strokes.clear()
         plain.page(6).add([[500, 500, .5], [650, 500, .5]])
         plain.page(6).layers = [(key, name, False) for key, name, _ in plain.page(6).layers]
@@ -60,7 +60,7 @@ def synthetic_corpus(*, conservative=False):
         unsupported = Notebook.new('Unsupported backing')
         unsupported.content['fileType'] = 'epub'
         unsupported.members[unsupported.id + '.epub'] = b'synthetic opaque background'
-        from features.notebooks.editor import Editor
+        from features.notebooks.ink.commands import Editor
         from tests.notebooks.image_fixtures import paste_action
         mixed = Notebook.new('Mixed ink and image control', template='Blank')
         editor = Editor(mixed)
@@ -121,7 +121,7 @@ def desktop_inspector(workspace, *, synthetic=False, max_bytes=MAX_ARCHIVE):
     from commonUtils.ui import pyside as qt
     from features.notebooks.desktop.workspace import NotebookWorkspace, NotebookWindow
     from features.notebooks.desktop.menus import NotebookMenus
-    from features.notebooks.storage import NotebookDocument
+    from features.notebooks.documents.storage import NotebookDocument
     from services.documents.storage import local_document_resource
     from tests.notebooks.notebook_desktop_stress_probe import Probe
 

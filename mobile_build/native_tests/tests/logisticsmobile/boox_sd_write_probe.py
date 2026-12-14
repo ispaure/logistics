@@ -144,8 +144,8 @@ async def rclone_replacements(root, cache, stop, block, expected):
 async def verify_recoverable_publication(card, cache, stop, block, expected, stage, result):
     from commonUtils.persistence import atomic_write_json
     from commonUtils.runtime.resources.local import LocalFiles
-    from features.notebooks.notebook import Notebook
-    from features.notebooks.storage import NotebookDocument
+    from features.notebooks.documents.notebook import Notebook
+    from features.notebooks.documents.storage import NotebookDocument
     from services.documents.storage import DocumentResource, stage_local_document_export
 
     pending = cache / 'boox-sd-recovery-fixture.json'

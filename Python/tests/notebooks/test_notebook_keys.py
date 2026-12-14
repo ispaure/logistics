@@ -17,12 +17,12 @@ from commonUtils.testing.stages import TestStage
 from commonUtils.tests.qt_test_case import QtTestCase
 
 TEST_STAGE = TestStage.REGRESSION
-ASSETS = Path(__file__).resolve().parents[2] / 'features' / 'notebooks' / 'assets'
+ASSETS = Path(__file__).resolve().parents[2] / 'features' / 'notebooks' / 'ink' / 'assets'
 
 
 class NotebookKeysPageTests(unittest.TestCase):
     def test_both_presentations_load_the_shared_shortcuts_once(self):
-        from features.notebooks.canvas import editor_html
+        from features.notebooks.ink.web_canvas import editor_html
         state = {'name': 'Fixture', 'page_id': 'p', 'width': 1404, 'height': 1872}
         keys = (ASSETS / 'keys.js').read_text()
         for presentation in (dict(desktop=True), dict(mobile=True)):
@@ -32,7 +32,7 @@ class NotebookKeysPageTests(unittest.TestCase):
         desktop = (ASSETS / 'desktop.js').read_text()
         self.assertNotIn("['s', 'z', 'y']", desktop)
         self.assertNotIn("setZoom('page')", desktop)
-        sources = json.loads((ASSETS.parent / 'mobile_sources.json').read_text())
+        sources = json.loads((ASSETS.parents[1] / 'mobile_sources.json').read_text())
         self.assertIn('assets/keys.js', json.dumps(sources))
 
 

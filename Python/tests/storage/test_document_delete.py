@@ -21,7 +21,7 @@ from commonUtils.runtime.operations import OperationCancelled
 from commonUtils.runtime.resources.local import LocalFiles
 from commonUtils.runtime.resources.provider import ResourceCapabilities
 from services.documents.storage import DocumentResource
-from features.notebooks.recovery import Repository
+from features.notebooks.documents.recovery import Repository
 
 
 class DocumentDeleteTests(unittest.TestCase):

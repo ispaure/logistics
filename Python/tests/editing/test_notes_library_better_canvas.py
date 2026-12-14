@@ -308,7 +308,7 @@ class BoardHostTests(QtTestCase):
 
         with self.temporary_directory() as directory:
             root = Path(directory)
-            from features.notebooks.notebook import Notebook
+            from features.notebooks.documents.notebook import Notebook
             book = Notebook.new("Sketch")
             book.add_page()
             (root / "Sketch.rmdoc").write_bytes(book.to_bytes())
@@ -398,8 +398,8 @@ class BoardHostTests(QtTestCase):
             root = Path(directory)
             note = dict(id="n", type="file", file="notes/plan.md", x=0, y=0, width=200, height=120)
             image = dict(id="i", type="file", file="assets/0a1b2c3d-map.png", x=300, y=0, width=200, height=120)
-            from features.notebooks.notebook import Notebook
-            from features.notebooks.remarkable_export import save_rmdoc
+            from features.notebooks.documents.notebook import Notebook
+            from features.notebooks.remarkable.export import save_rmdoc
             sketch = "assets/ab12cd34-Sketch.rmdoc"
             (root / "Trip.bettercanvas").write_bytes(archive({
                 BOARD: board(note, image), "notes/plan.md": b"# Packing plan\n- tent",
@@ -554,7 +554,7 @@ class DrawingTests(TestCase):
 
     def test_page_receives_notebook_brush_profiles(self):
         from features.notes_library.canvas.surface import canvas_html
-        from features.notebooks.brushes import BRUSHES
+        from features.notebooks.ink.brushes import BRUSHES
         html = canvas_html("")
         self.assertNotIn("/*INK_PROFILES*/", html)
         start = html.index("const INK = ") + len("const INK = ")
@@ -565,7 +565,7 @@ class DrawingTests(TestCase):
 class NotebookPreviewTests(TestCase):
     def test_notebook_cards_show_a_theme_matched_first_page(self):
         from base64 import b64decode
-        from features.notebooks.notebook import Notebook
+        from features.notebooks.documents.notebook import Notebook
         notebook = Notebook.new("Sketches").to_bytes()
         package = BoardArchive.new().with_board(board().encode(), {"assets/1-Sketches.rmdoc": notebook})
         snapshot = canvas_snapshot(package.to_bytes(), "Plans/Trip.bettercanvas")
@@ -649,7 +649,7 @@ class SubBoardTests(QtTestCase):
 
 class NotebookCardTests(QtTestCase):
     def test_library_notebook_card_previews_its_first_page(self):
-        from features.notebooks.notebook import Notebook
+        from features.notebooks.documents.notebook import Notebook
         from features.notes_library.canvas.surface import preview_card
         with self.temporary_directory() as directory:
             root = Path(directory)
@@ -892,8 +892,8 @@ class NoteCardTests(TestCase):
 
 class EmbeddedNotebookTests(QtTestCase):
     def test_saving_an_embedded_notebook_writes_it_back_into_the_board(self):
-        from features.notebooks.notebook import Notebook
-        from features.notebooks.remarkable_export import save_rmdoc
+        from features.notebooks.documents.notebook import Notebook
+        from features.notebooks.remarkable.export import save_rmdoc
         from features.notes_library.better_canvas.members import AttachmentResource
         from features.notes_library.better_canvas.embedded_notebooks import open_embedded_notebook
         member = "assets/ab12cd34-Sketch.rmdoc"
@@ -918,8 +918,8 @@ class EmbeddedNotebookTests(QtTestCase):
                 document.save()
 
     def test_library_opens_a_stored_notebook_in_a_tab_inside_the_board(self):
-        from features.notebooks.notebook import Notebook
-        from features.notebooks.remarkable_export import save_rmdoc
+        from features.notebooks.documents.notebook import Notebook
+        from features.notebooks.remarkable.export import save_rmdoc
         from features.notes_library.browser.desktop.tabs import TabbedNotesLibrary
         from shiboken6 import isValid
 
@@ -957,8 +957,8 @@ class EmbeddedNotebookTests(QtTestCase):
 
     def test_board_window_opens_embedded_notebook_and_saves_it_into_the_package(self):
         from commonUtils.runtime.resources.selection import ResourceChoice
-        from features.notebooks.notebook import Notebook
-        from features.notebooks.remarkable_export import save_rmdoc
+        from features.notebooks.documents.notebook import Notebook
+        from features.notebooks.remarkable.export import save_rmdoc
         from features.notes_library.core.discovery import standalone_root
         from features.notes_library.core.preparation import prepare_document
         from features.notes_library.desktop.standalone_document import StandaloneDocumentWindow

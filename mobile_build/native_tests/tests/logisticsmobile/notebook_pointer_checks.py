@@ -279,8 +279,8 @@ async def exercise_document_actions(app):
     """Present native decisions, cancel closing, resume ink, reveal and delete."""
     import asyncio
     from unittest.mock import patch
-    from features.notebooks.notebook import Notebook
-    from features.notebooks.mobile.documents import open_notebook
+    from features.notebooks.documents.notebook import Notebook
+    from features.notebooks.documents.mobile.workspace import open_notebook
     from services.documents.authoring.document_dialogs import DocumentDialog
     from .web_checks import wait_for_text
 

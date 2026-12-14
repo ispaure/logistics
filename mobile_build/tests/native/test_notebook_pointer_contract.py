@@ -50,7 +50,7 @@ class NativePointerReportTests(unittest.TestCase):
         bundle = dict(begin=fixture.POINTER_CHECKS, ready=fixture.POINTER_READY,
                       complete=fixture.POINTER_FINGER_CHECKS, cleanup=fixture.POINTER_CLEANUP)
         for name in ('palm', 'input', 'zoom'):
-            bundle[name] = (ROOT / f'Python/features/notebooks/assets/{name}.js').read_text()
+            bundle[name] = (ROOT / f'Python/features/notebooks/ink/assets/{name}.js').read_text()
         with scratch(ROOT) as work:
             path = work / 'pointer-contract.json'
             path.write_text(json.dumps(bundle))

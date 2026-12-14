@@ -13,7 +13,7 @@ import math
 import unittest
 
 from commonUtils.testing.stages import TestStage
-from features.notebooks.sampling import retained_indices, simplify_stroke
+from features.notebooks.ink.sampling import retained_indices, simplify_stroke
 
 TEST_STAGE = TestStage.REGRESSION
 

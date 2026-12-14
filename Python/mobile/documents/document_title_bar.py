@@ -365,7 +365,7 @@ def _mount_content_title(view, controller, frame, placement, subtitle, was_mount
     if placement.compact_tools:
         placement.tools.mount(header, controller)
     elif placement.wide_notebook:
-        from features.notebooks.mobile.native_tools import LANDSCAPE_INSET
+        from features.notebooks.ink.mobile.native_tools import LANDSCAPE_INSET
         header.style.margin_left = header.style.margin_right = LANDSCAPE_INSET
     elif not controls:
         header.style.margin_left = header.style.margin_right = 0

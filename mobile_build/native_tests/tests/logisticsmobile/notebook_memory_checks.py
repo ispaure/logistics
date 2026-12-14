@@ -101,7 +101,7 @@ def ink_signature(book):
     """
     from hashlib import sha256
     import json
-    from features.notebooks.ink import InkPage
+    from features.notebooks.ink.native_ink import InkPage
     result = []
     for i, page in enumerate(book.pages):
         ink = InkPage.read(book.page(i).to_bytes())
@@ -112,7 +112,7 @@ def ink_signature(book):
 
 def recovery_history_stats(editor):
     """Count retained native ink across live pages and both history stacks."""
-    from features.notebooks._vendor.rmscene.scene_stream import SceneLineItemBlock
+    from features.notebooks.ink._vendor.rmscene.scene_stream import SceneLineItemBlock
     pages = list(editor.notebook.pages)
     for snapshot in [*editor.undo, *editor.redo]:
         pages.extend(snapshot[0])

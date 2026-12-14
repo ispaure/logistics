@@ -357,14 +357,14 @@
     "services.documents.pdf"
   ],
   "document_external_packages": {
-    "features.notebooks._vendor": "Upstream in-memory rmscene binary codec; not application document I/O."
+    "features.notebooks.ink._vendor": "Upstream in-memory rmscene binary codec; not application document I/O."
   },
   "document_workflow_packages": {
     "features.archives": "Archive filesystem workspace/create/extract tools; not a document content editor."
   },
   "document_storage_exceptions": [
     {
-      "module": "features.notebooks.assets",
+      "module": "features.notebooks.ink.assets",
       "scope": "asset_bytes",
       "operation": "raw-method:read_bytes",
       "reason": "Reads a named, packaged notebook asset from the feature's assets directory."
@@ -520,146 +520,146 @@
       "reason": "Ordinary reader resume/bookmark state; shared persistence policy excludes private and remote documents."
     },
     {
-      "module": "features.notebooks.remarkable_ssh",
+      "module": "features.notebooks.remarkable.ssh",
       "scope": "export_document",
       "operation": "archive-write:zipfile.ZipFile",
       "reason": "The desktop SSH retrieval tool writes native ZIP entries to a host-owned streaming export stage.",
       "via": "services.documents.storage.stage_local_document_export"
     },
     {
-      "module": "features.notebooks.editor",
+      "module": "features.notebooks.ink.commands",
       "scope": "_pdf_reader",
       "operation": "raw-method:open",
       "reason": "The PDF parser reads the notebook's owned temporary backing file. In-memory documents use BytesIO."
     },
     {
-      "module": "features.notebooks.notebook",
+      "module": "features.notebooks.documents.notebook",
       "scope": "_read_zip_members",
       "operation": "raw-method:open",
       "reason": "Extracts a validated PDF member in bounded chunks to the notebook's private temporary backing file."
     },
     {
-      "module": "features.notebooks.notebook",
+      "module": "features.notebooks.documents.notebook",
       "scope": "Notebook.read_large_pdf",
       "operation": "raw-method:open",
       "reason": "Checks encryption on the owned temporary PDF backing before handing it to the editor."
     },
     {
-      "module": "features.notebooks.notebook",
+      "module": "features.notebooks.documents.notebook",
       "scope": "Notebook.write_large_archive",
       "operation": "archive-write:zipfile.ZipFile",
       "reason": "Serializes and verifies a ZIP in the host-owned atomic export stage passed in as a stream."
     },
     {
-      "module": "features.notebooks.notebook",
+      "module": "features.notebooks.documents.notebook",
       "scope": "Notebook.write_large_archive",
       "operation": "raw-method:open",
       "reason": "Streams the owned temporary PDF into the supplied export stage without loading it into memory."
     },
     {
-      "module": "features.notebooks.recovery",
+      "module": "features.notebooks.documents.recovery",
       "scope": "Repository.create",
       "operation": "raw-call:commonUtils.persistence.atomic.atomic_write_bytes",
       "reason": "Ordinary notebook recovery repository owns private app-state records; private documents never checkpoint here."
     },
     {
-      "module": "features.notebooks.recovery",
+      "module": "features.notebooks.documents.recovery",
       "scope": "Repository.list",
       "operation": "raw-method:read_text",
       "reason": "Ordinary notebook recovery repository owns private app-state records; private documents never checkpoint here."
     },
     {
-      "module": "features.notebooks.recovery",
+      "module": "features.notebooks.documents.recovery",
       "scope": "Repository.open",
       "operation": "raw-method:open",
       "reason": "Reads an app-owned ordinary notebook recovery base with a bounded archive read."
     },
     {
-      "module": "features.notebooks.recovery",
+      "module": "features.notebooks.documents.recovery",
       "scope": "Repository.open",
       "operation": "raw-method:read_bytes",
       "reason": "Ordinary notebook recovery repository owns private app-state records; private documents never checkpoint here."
     },
     {
-      "module": "features.notebooks.recovery",
+      "module": "features.notebooks.documents.recovery",
       "scope": "replay_stroke",
       "operation": "raw-method:open",
       "reason": "Reads a bounded, checksum-verified stroke in the app-owned ordinary notebook journal."
     },
     {
-      "module": "features.notebooks.recovery",
+      "module": "features.notebooks.documents.recovery",
       "scope": "Repository._save",
       "operation": "raw-call:commonUtils.persistence.atomic.atomic_write_bytes",
       "reason": "Ordinary notebook recovery repository owns private app-state records; private documents never checkpoint here."
     },
     {
-      "module": "features.notebooks.recovery",
+      "module": "features.notebooks.documents.recovery",
       "scope": "Repository._save",
       "operation": "raw-call:commonUtils.persistence.atomic_write_json",
       "reason": "Ordinary notebook recovery repository owns private app-state records; private documents never checkpoint here."
     },
     {
-      "module": "features.notebooks.recovery",
+      "module": "features.notebooks.documents.recovery",
       "scope": "Repository._save",
       "operation": "raw-method:read_bytes",
       "reason": "Ordinary notebook recovery repository owns private app-state records; private documents never checkpoint here."
     },
     {
-      "module": "features.notebooks.recovery",
+      "module": "features.notebooks.documents.recovery",
       "scope": "Repository._checked_revision",
       "operation": "raw-method:read_bytes",
       "reason": "Ordinary notebook recovery repository owns private app-state records; private documents never checkpoint here."
     },
     {
-      "module": "features.notebooks.recovery",
+      "module": "features.notebooks.documents.recovery",
       "scope": "Repository._save",
       "operation": "raw-method:unlink",
       "reason": "Ordinary notebook recovery repository owns private app-state records; private documents never checkpoint here."
     },
     {
-      "module": "features.notebooks.recovery",
+      "module": "features.notebooks.documents.recovery",
       "scope": "Repository.append_stroke",
       "operation": "raw-call:commonUtils.persistence.atomic_write_json",
       "reason": "Publishes a bounded stroke record in the app-owned ordinary notebook recovery journal."
     },
     {
-      "module": "features.notebooks.recovery",
+      "module": "features.notebooks.documents.recovery",
       "scope": "Repository.append_stroke",
       "operation": "raw-method:read_bytes",
       "reason": "Verifies publication of the just-written app-owned stroke record after a write failure."
     },
     {
-      "module": "features.notebooks.source_binding",
+      "module": "features.notebooks.documents.source_binding",
       "scope": "read_binding",
       "operation": "raw-method:read_text",
       "reason": "Read a bounded source reference under the ordinary notebook recovery key. This record belongs to app state and contains no document contents."
     },
     {
-      "module": "features.notebooks.source_binding",
+      "module": "features.notebooks.documents.source_binding",
       "scope": "write_binding",
       "operation": "raw-call:commonUtils.persistence.atomic_write_json",
       "reason": "Durably publish the ordinary notebook recovery source reference in app state."
     },
     {
-      "module": "features.notebooks.source_binding",
+      "module": "features.notebooks.documents.source_binding",
       "scope": "write_binding.observed",
       "operation": "raw-method:read_bytes",
       "reason": "Compare the exact app-owned source reference bytes before publication or rollback."
     },
     {
-      "module": "features.notebooks.source_binding",
+      "module": "features.notebooks.documents.source_binding",
       "scope": "write_binding.rollback",
       "operation": "raw-call:commonUtils.persistence.atomic.atomic_write_bytes",
       "reason": "Restore the previous app-state source reference only while the failed publication still owns the observed bytes."
     },
     {
-      "module": "features.notebooks.source_binding",
+      "module": "features.notebooks.documents.source_binding",
       "scope": "write_binding.rollback",
       "operation": "raw-method:unlink",
       "reason": "Remove the failed app-state publication when the ordinary draft had no earlier source reference."
     },
     {
-      "module": "features.notebooks.source_binding",
+      "module": "features.notebooks.documents.source_binding",
       "scope": "release_binding",
       "operation": "raw-method:unlink",
       "via": "recovery.check_revision",
@@ -708,13 +708,13 @@
       "reason": "Reset user syntax preferences, not document content."
     },
     {
-      "module": "features.notebooks.assets",
+      "module": "features.notebooks.ink.assets",
       "scope": "asset",
       "operation": "raw-method:read_text",
       "reason": "Read-only packaged offline HTML/CSS/JS assets; never document content or a provider path."
     },
     {
-      "module": "features.notebooks.recovery",
+      "module": "features.notebooks.documents.recovery",
       "scope": "Repository.delete",
       "operation": "raw-call:shutil.rmtree",
       "reason": "Validated ordinary recovery identity cleanup after document deletion; private resources have no recovery repository."
@@ -756,25 +756,25 @@
       "reason": "Bounded NotesLibrary.read_text delegates to DocumentResource after containment/type checks; this is not filesystem Path.read_text."
     },
     {
-      "module": "features.notebooks.recovery",
+      "module": "features.notebooks.documents.recovery",
       "scope": "Repository.delete",
       "operation": "raw-method:read_bytes",
       "reason": "Read only this validated ordinary recovery key manifest to compare the editor-observed revision before explicit orphan discard; no document source or private provider I/O."
     },
     {
-      "module": "features.notebooks.mobile.ios_input",
+      "module": "features.notebooks.ink.mobile.pencil.hover",
       "scope": "PencilInputTrace.write_report",
       "operation": "raw-call:commonUtils.persistence.atomic_write_json",
       "reason": "Write only the host-supplied app-private native input diagnostic report, bounded to 16 KiB of event counts and control-state flags; never document content or a provider path."
     },
     {
-      "module": "features.notebooks.mobile.ios_input",
+      "module": "features.notebooks.ink.mobile.pencil.hover",
       "scope": "attach_diagnostics",
       "operation": "raw-call:commonUtils.persistence.atomic_write_json",
       "reason": "Write only a fixed content-free observer-unavailable marker to the host-supplied app-private diagnostic destination; no exception text, document bytes or provider I/O."
     },
     {
-      "module": "features.notebooks.mobile.tablet",
+      "module": "features.notebooks.remarkable.mobile.tablet",
       "scope": "_PipeWriter.write",
       "operation": "raw-call:os.write",
       "reason": "Writes the tablet send stream to an in-process pipe read by the native SSH bridge; never touches storage, so LocalCrypt plaintext stays in memory."

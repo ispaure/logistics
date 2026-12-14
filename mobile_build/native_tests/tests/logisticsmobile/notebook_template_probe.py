@@ -69,7 +69,7 @@ class Probe(LogisticsMobile):
         assert page.template == expected, dict(expected=expected, actual=page.template)
 
     async def create_notebook(self, title, template, paper_format, *, observe=None):
-        from features.notebooks.templates import CATALOG, FORMATS
+        from features.notebooks.ink.templates import CATALOG, FORMATS
         await choose_creation_type(self, 'rmdoc')
         picker = self.editor_picker()
         picker.save_as_name.value = title
@@ -136,9 +136,9 @@ class Probe(LogisticsMobile):
         raise AssertionError('Notebook canvas did not settle in the requested orientation.')
 
     async def matrix(self, cases):
-        from features.notebooks.notebook import Notebook
-        from features.notebooks.templates import view_bounds
-        from features.notebooks.mobile.documents import close_notebook
+        from features.notebooks.documents.notebook import Notebook
+        from features.notebooks.ink.templates import view_bounds
+        from features.notebooks.documents.mobile.workspace import close_notebook
 
         for orientation in ('portrait', 'landscape-left'):
             await rotate(self, orientation)
@@ -248,8 +248,8 @@ class Probe(LogisticsMobile):
         return path.parent
 
     async def unavailable(self, cases, directory):
-        from features.notebooks.notebook import Notebook
-        from features.notebooks.mobile.documents import close_notebook, open_notebook
+        from features.notebooks.documents.notebook import Notebook
+        from features.notebooks.documents.mobile.workspace import close_notebook, open_notebook
         self.show_home()
         book = Notebook.new('Generated imported template')
         reference = 'Synthetic unavailable restaurant card'
@@ -275,8 +275,8 @@ class Probe(LogisticsMobile):
         assert close_notebook(self, panel.session.id, 'discard')
 
     async def save_reopen(self, panel, path):
-        from features.notebooks.notebook import Notebook
-        from features.notebooks.mobile.documents import close_notebook, open_notebook
+        from features.notebooks.documents.notebook import Notebook
+        from features.notebooks.documents.mobile.workspace import close_notebook, open_notebook
         await self.command(panel, dict(op='save'))
         assert not panel.document.dirty
         original = Notebook.read(path.read_bytes())
@@ -297,10 +297,10 @@ class Probe(LogisticsMobile):
         return replacement, original
 
     async def pdf_highlighter(self, directory):
-        from features.notebooks.editor import Editor
-        from features.notebooks.notebook import Notebook
-        from features.notebooks.remarkable_export import export_rmdoc
-        from features.notebooks.mobile.documents import open_notebook
+        from features.notebooks.ink.commands import Editor
+        from features.notebooks.documents.notebook import Notebook
+        from features.notebooks.remarkable.export import export_rmdoc
+        from features.notebooks.documents.mobile.workspace import open_notebook
 
         book = Notebook.new('PDF highlighter')
         editor = Editor(book)
@@ -345,7 +345,7 @@ class Probe(LogisticsMobile):
             self.set_feature_enabled('notebooks', True, refresh=False)
             self.show_home()
             # Cancel after choosing paper, then require a fresh default form.
-            from features.notebooks.templates import CATALOG, settings
+            from features.notebooks.ink.templates import CATALOG, settings
             await choose_creation_type(self, 'rmdoc')
             picker = self.editor_picker()
             picker.notebook_templates.template.value = CATALOG['P Lines large']

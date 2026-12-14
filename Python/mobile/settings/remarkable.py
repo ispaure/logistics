@@ -100,7 +100,7 @@ class TabletSettingsPage:
         try:
             self.settings = await asyncio.to_thread(_store(self.app).load)
         except (OSError, ValueError) as error:
-            from features.notebooks.mobile.tablet_credentials import TabletSettings
+            from features.notebooks.remarkable.mobile.tablet_credentials import TabletSettings
             self.settings = None
             self.status.text = str(error) or 'Saved tablet settings are unavailable. Unlock the device and try again.'
             self.render(TabletSettings())
@@ -140,12 +140,12 @@ class TabletSettingsPage:
                          'Address and port saved.')
 
     async def use_defaults(self, widget=None, **kwargs):
-        from features.notebooks.mobile.tablet_credentials import DEFAULT_HOST, DEFAULT_PORT
+        from features.notebooks.remarkable.mobile.tablet_credentials import DEFAULT_HOST, DEFAULT_PORT
         self.host.value, self.port.value = DEFAULT_HOST, DEFAULT_PORT
         await self.save_endpoint()
 
     async def test(self, widget=None, **kwargs):
-        from features.notebooks.mobile.tablet import TabletSession, tablet_endpoint
+        from features.notebooks.remarkable.mobile.tablet import TabletSession, tablet_endpoint
         client = _client(self.app)
         if client is None or self.settings is None:
             self.status.text = 'Tablet SSH is unavailable in this build.'
@@ -220,7 +220,7 @@ class TabletPage:
                            title=self.saved.label if self.saved else 'Add tablet')
 
     def entry(self, fingerprint=None):
-        from features.notebooks.mobile.tablet_credentials import SavedTablet
+        from features.notebooks.remarkable.mobile.tablet_credentials import SavedTablet
         password = self.password.value or (self.saved.password if self.saved else '')
         if fingerprint is None:
             # A changed password must be proven again before it is offered automatically.
@@ -246,7 +246,7 @@ class TabletPage:
             self.status.text = str(error)
 
     async def verify(self, widget=None, **kwargs):
-        from features.notebooks.mobile.tablet import TabletSession, login_failed, tablet_endpoint
+        from features.notebooks.remarkable.mobile.tablet import TabletSession, login_failed, tablet_endpoint
         from services.mobile_prompts import Action, ChoicePrompt, Role, choose
         client = _client(self.app)
         if client is None:

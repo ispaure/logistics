@@ -26,7 +26,7 @@ NOTE = "notes/plan.md"
 
 
 def board_bytes():
-    from features.notebooks.notebook import Notebook
+    from features.notebooks.documents.notebook import Notebook
     from features.notes_library.better_canvas.package import BoardArchive
     cards = [dict(id="n", type="file", file=NOTE, source="board", x=0, y=0, width=200, height=120),
              dict(id="r", type="file", file=NOTEBOOK, source="board", x=300, y=0, width=200, height=260)]
@@ -88,7 +88,7 @@ class BoardTreeTests(unittest.TestCase):
 
     def test_stored_notebook_opens_in_place_and_saves_into_the_board(self):
         from features.notes_library.mobile.sessions import open_library_session
-        from features.notebooks.notebook import Notebook
+        from features.notebooks.documents.notebook import Notebook
         from features.notes_library.better_canvas.package import BoardArchive
         from features.notes_library.better_canvas.members import AttachmentResource
         path = self.board()

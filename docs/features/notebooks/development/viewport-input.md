@@ -1,6 +1,6 @@
 # Notebook viewport and pen input
 
-`assets/viewport.js` maps native page units to the display. Layouts with a Pro or Move template format fit the selected page on open and rotation. The template and ink share a 1404 × 1872 coordinate space. Move shows the centered 821 × 1460 region and expands that region for existing ink and images. If imported ink increases canvas height, the template still starts at the native origin. Portable template exports fit the embedded PDF box.
+`ink/assets/viewport.js` maps native page units to the display. Layouts with a Pro or Move template format fit the selected page on open and rotation. The template and ink share a 1404 × 1872 coordinate space. Move shows the centered 821 × 1460 region and expands that region for existing ink and images. If imported ink increases canvas height, the template still starts at the native origin. Portable template exports fit the embedded PDF box.
 
 For other notebooks, narrow portrait frames the centered 821-unit strip, wide portrait fits the whole page and opened landscape Duo fits compact height. Other landscape layouts fit width. Format-2 `bestFit` and `fitToHeight` notebooks use the embedded PDF crop box at 226 dpi and retain the native horizontal center. `bestFit` opens framed to that box, including on iPhone Duo. Older PDF annotation copies use their legacy ink canvas.
 
@@ -8,7 +8,7 @@ Explicit zoom preserves scale and center through rotation/folds within scroll bo
 
 ## Touch navigation and palm rejection
 
-`assets/input.js` routes one-finger horizontal navigation and two-finger pinch/pan. Select, Images (capture mode) and explicit finger drawing keep editing gestures. Only the **+ Page** button confirms an end-of-book offer. Embedded Notes Library disables drawer swipes while notebook gestures own the surface.
+`ink/assets/input.js` routes one-finger horizontal navigation and two-finger pinch/pan. Select, Images (capture mode) and explicit finger drawing keep editing gestures. Only the **+ Page** button confirms an end-of-book offer. Embedded Notes Library disables drawer swipes while notebook gestures own the surface.
 
 Pen contact or proximity cancels unfinished touch input and blocks new touch gestures through a 250 ms post-release grace period. Toolbar controls remain active. Android uses hover MotionEvents and iPad can use a Pencil-only UIKit hover recognizer.
 
@@ -20,11 +20,11 @@ On Android, the WebView listener groups move samples by frame and includes any r
 
 ## Native iOS Pencil transport
 
-Pencil double-tap and Apple Pencil Pro squeeze use the shared `features/notebooks/mobile/pencil_actions.py` bridge, which `mobile/panel.py` attaches beside the hover recognizer and closes with the canvas. It reads UIKit's `preferredTapAction` or `preferredSqueezeAction` and calls `window.notebookPencilAction` in `assets/mobile.js`: `switchEraser` toggles the eraser and the tool before it, `switchPrevious` swaps with the previous tool (`pencilTools`, refreshed by `sync()`; capture counts as select), and palette actions open **Writing tools**. Active strokes, busy, read-only, warning and password states ignore it. `Python/tests/notebooks/test_notebook_pencil_actions.py` drives the mobile page headlessly.
+Pencil double-tap and Apple Pencil Pro squeeze use the shared `features/notebooks/ink/mobile/pencil/actions.py` bridge, which `mobile/panel.py` attaches beside the hover recognizer and closes with the canvas. It reads UIKit's `preferredTapAction` or `preferredSqueezeAction` and calls `window.notebookPencilAction` in `ink/assets/mobile.js`: `switchEraser` toggles the eraser and the tool before it, `switchPrevious` swaps with the previous tool (`pencilTools`, refreshed by `sync()`; capture counts as select), and palette actions open **Writing tools**. Active strokes, busy, read-only, warning and password states ignore it. `Python/tests/notebooks/test_notebook_pencil_actions.py` drives the mobile page headlessly.
 
 `LogisticsNotebookInputWindow` forwards system events once and sends transient packets only to the bound WKWebView. Normal release checks require compiled transport and matching canvas nonce at open and reload. DOM input is the usability fallback. Bounded serialized requests preserve coalesced order. While a WK completion is pending, queued move packets for the same contact and view size are sent together as one ordered batch, and a following pen-up joins them. This keeps a slow completion from adding a round trip of lag per packet. Only the newest prediction travels with the batch. Overflow, focus loss and retirement cancel submitted contacts and discard unsubmitted starts. Save and ordinary close flush native packets before waiting for JavaScript idle. UIKit force uses a constant fallback when unusable.
 
-Ink may start while earlier strokes or setting saves are still in flight (`inkSettingOps` in `assets/input.js`: working brush, intensity, brush color, snap to text and eraser type). These saves leave the page alone, so choosing a brush or color and drawing at once keeps the stroke; it queues behind them. Other commands still lock the canvas until they finish.
+Ink may start while earlier strokes or setting saves are still in flight (`inkSettingOps` in `ink/assets/input.js`: working brush, intensity, brush color, snap to text and eraser type). These saves leave the page alone, so choosing a brush or color and drawing at once keeps the stroke; it queues behind them. Other commands still lock the canvas until they finish.
 
 ## Validation
 

@@ -17,7 +17,7 @@ import shutil
 import subprocess
 
 from logistics_build.build_retention import scratch
-from features.notebooks.brushes import BRUSHES, stroke_points
+from features.notebooks.ink.brushes import BRUSHES, stroke_points
 
 
 def main(output):

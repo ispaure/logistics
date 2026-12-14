@@ -169,7 +169,7 @@ def _mount_reader_title(view, controller, inline_notice):
     from .document_title_bar import mount_apple_title
     mount_apple_title(view, controller, text)
     if inline_notice is not None and inline_notice.parent is not view:
-        from features.notebooks.mobile.native_tools import LANDSCAPE_INSET
+        from features.notebooks.ink.mobile.native_tools import LANDSCAPE_INSET
         header = view._document_title_header
         inline_notice.style.update(font_size=13, text_align='center', margin=(0, LANDSCAPE_INSET, 6, LANDSCAPE_INSET))
         view.insert(list(view.children).index(header) + 1, inline_notice)

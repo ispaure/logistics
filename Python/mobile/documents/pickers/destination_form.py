@@ -220,7 +220,7 @@ class DestinationForm:
         self.name_view = toga.Box(children=[*name_fields, self.effective_name],
                                   style=Pack(direction=COLUMN, margin=20))
         if any(extension == 'rmdoc' for _, extension in self.creation_choices):
-            from features.notebooks.mobile.setup import NotebookTemplateChoices
+            from features.notebooks.creation.mobile.setup import NotebookTemplateChoices
             self.notebook_template_button = toga.Button('First page template', on_press=self.show_notebook_template_panel,
                 style=Pack(height=BUTTON_HEIGHT, margin_top=8))
             from ...app.composition.notebooks import style_template_row

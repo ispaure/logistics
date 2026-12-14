@@ -15,8 +15,8 @@ import unittest
 from unittest.mock import AsyncMock, patch
 from commonUtils.testing.stages import TestStage
 from mobile_build.tests.documents import test_document_creation as creation
-from features.notebooks.notebook import Notebook
-from features.notebooks.templates import CATALOG, FORMATS, settings
+from features.notebooks.documents.notebook import Notebook
+from features.notebooks.ink.templates import CATALOG, FORMATS, settings
 
 TEST_STAGE = TestStage.REGRESSION
 
@@ -104,7 +104,7 @@ class NotebookCreationTemplateTests(unittest.TestCase):
             self.assertIsNone(controls.preview.image)
             picker.creation_layout.close_templates(apply=True)
 
-        with patch('features.notebooks.mobile.setup.preview_png', side_effect=render):
+        with patch('features.notebooks.creation.mobile.setup.preview_png', side_effect=render):
             try:
                 self.app.loop.run_until_complete(asyncio.wait_for(change_while_loading(), 5))
             finally:
@@ -116,7 +116,7 @@ class NotebookCreationTemplateTests(unittest.TestCase):
 
     def test_disabled_or_transient_native_events_do_not_reenable_controls(self):
         from unittest.mock import Mock
-        from features.notebooks.mobile.setup import NotebookTemplateChoices
+        from features.notebooks.creation.mobile.setup import NotebookTemplateChoices
         from mobile.app.composition.notebooks import style_template_row
         changed = Mock()
         controls = NotebookTemplateChoices(changed, style_row=style_template_row)
@@ -192,7 +192,7 @@ class NotebookCreationTemplateTests(unittest.TestCase):
         async def choose(*args):
             app.navigation_generation += 1
             return Notebook.new(template='P Lines small')
-        with patch('features.notebooks.mobile.setup.choose_new_notebook', side_effect=choose):
+        with patch('features.notebooks.creation.mobile.setup.choose_new_notebook', side_effect=choose):
             self.assertFalse(self.app.loop.run_until_complete(NotebookPanel.new(owner)))
         owner.load.assert_not_awaited()
         self.assertFalse(owner.busy)
@@ -200,7 +200,7 @@ class NotebookCreationTemplateTests(unittest.TestCase):
     def test_native_notebook_library_creation_uses_same_catalog_and_can_cancel(self):
         from types import SimpleNamespace
         import toga
-        from features.notebooks.mobile.setup import choose_new_notebook
+        from features.notebooks.creation.mobile.setup import choose_new_notebook
 
         async def choose(*, cancel):
             original = toga.Box()

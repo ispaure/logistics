@@ -557,11 +557,11 @@ class WindowOwnerTests(unittest.TestCase):
 
     def test_notes_alias_notebook_recovery_and_save_as_use_the_requesting_window(self):
         from commonUtils.runtime.resources.local import LocalFiles
-        from features.notebooks.notebook import Notebook
+        from features.notebooks.documents.notebook import Notebook
         from mobile.documents.sources import open_local_document
         from features.notes_library.mobile.sessions import open_library_note
         from mobile_build.tests.support.app import mobile_app
-        from features.notebooks.mobile.documents import open_notebook
+        from features.notebooks.documents.mobile.workspace import open_notebook
         from services.documents.collection_drive import collection_path
         with mobile_app(retire_documents=True) as app:
             manager = app.scene_manager
@@ -596,7 +596,7 @@ class WindowOwnerTests(unittest.TestCase):
                 self.assertTrue(await open_notebook(app, path=book))
                 session = app.notebook_panel.session
                 before = child.workspace.active, child.body
-                with patch('features.notebooks.mobile.documents.prompt_message', new_callable=AsyncMock) as notice:
+                with patch('features.notebooks.documents.mobile.workspace.prompt_message', new_callable=AsyncMock) as notice:
                     self.assertFalse(await open_notebook(child, key=session.resource))
                     self.assertFalse(await open_notebook(child, path=book))
                     self.assertEqual(notice.await_count, 2)

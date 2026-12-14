@@ -162,7 +162,7 @@ def _scan_locations(app, roots, query, *, cancelled, progress, include_saved=Tru
                 hits.append(dict(name=record.name, path=record.name, location='Saved documents',
                                  source=dict(type='managed', resource=record.id), private=False))
     if app.feature_enabled('notebooks'):
-        from features.notebooks.mobile.documents import repository
+        from features.notebooks.documents.mobile.workspace import repository
         for key, name in repository(app).list():
             check_cancelled(cancelled)
             if matches_name(name, terms):

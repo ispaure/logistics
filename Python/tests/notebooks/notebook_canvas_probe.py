@@ -19,7 +19,7 @@ from commonUtils.ui import pyside as qt
 from PySide6.QtTest import QTest
 from features.notebooks.desktop.workspace import NotebookWorkspace, NotebookWindow
 from features.notebooks.desktop.menus import NotebookMenus
-from features.notebooks.protocol import update_script
+from features.notebooks.ink.protocol import update_script
 from unittest.mock import patch
 from logistics_build.build_retention import scratch
 

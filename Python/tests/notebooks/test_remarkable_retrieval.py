@@ -25,13 +25,13 @@ from commonUtils.tests.qt_test_case import QtTestCase
 from commonUtils.runtime.operations import OperationCancelled
 from commonUtils.testing.stages import TestStage
 from commonUtils.ui import pyside as qt
-from features.notebooks import remarkable_download, remarkable_ssh
-from features.notebooks.notebook import Notebook, json_bytes, read_archive
-from features.notebooks.remarkable_send import SendDestination, SendRejected
-from features.notebooks.remarkable_store import ROOT, TabletSnapshot
-from features.notebooks.remarkable_transfer import prepare_upload
-from features.notebooks.desktop import remarkable_destination, remarkable_retrieval
-from features.notebooks.desktop.remarkable_browser import TabletBrowser
+from features.notebooks.remarkable import download as remarkable_download, ssh as remarkable_ssh
+from features.notebooks.documents.notebook import Notebook, json_bytes, read_archive
+from features.notebooks.remarkable.send import SendDestination, SendRejected
+from features.notebooks.remarkable.store import ROOT, TabletSnapshot
+from features.notebooks.remarkable.transfer import prepare_upload
+from features.notebooks.remarkable.desktop import destination as remarkable_destination, retrieval as remarkable_retrieval
+from features.notebooks.remarkable.desktop.browser import TabletBrowser
 from Python.tests.notebooks.test_remarkable_transfer import fixture as upload_fixture
 
 TEST_STAGE = TestStage.REGRESSION

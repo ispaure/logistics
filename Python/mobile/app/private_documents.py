@@ -120,7 +120,7 @@ class PrivateDocumentCommands:
         return self.provider_sessions().dirty()
 
     def clear_private_reader(self, *, discard=False):
-        from features.notebooks.mobile.documents import prepare_notebook_lock
+        from features.notebooks.documents.mobile.workspace import prepare_notebook_lock
         if not prepare_notebook_lock(self, discard=discard):
             return False
         return self.provider_sessions().clear(discard=discard)

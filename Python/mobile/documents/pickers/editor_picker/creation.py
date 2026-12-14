@@ -46,7 +46,7 @@ class PickerCreationSteps:
     def select_notebook_template(self, operation, template, paper_format):
         if self.operation is operation and self._work is None:
             operation.notebook_template, operation.notebook_format = template, paper_format
-            from features.notebooks.templates import CATALOG, FORMATS
+            from features.notebooks.ink.templates import CATALOG, FORMATS
             self.notebook_template_button.text = f'First page template · {CATALOG[template]} · {FORMATS[paper_format]}'
 
     def show_notebook_template_panel(self, widget=None, **kwargs):

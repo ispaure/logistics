@@ -20,9 +20,9 @@ TEST_STAGE = TestStage.REGRESSION
 
 class NotebookPencilActionTests(QtTestCase):
     def setUp(self):
-        from features.notebooks.canvas import editor_html
-        from features.notebooks.editor import Editor
-        from features.notebooks.notebook import Notebook
+        from features.notebooks.ink.web_canvas import editor_html
+        from features.notebooks.ink.commands import Editor
+        from features.notebooks.documents.notebook import Notebook
 
         self.app = qt.QApplication.instance() or qt.QApplication([])
         # A page without a view: nothing is shown on screen.

@@ -44,7 +44,7 @@ class SaveProbe(toga.App):
             owned = True
             provider = MobileLocalFiles(root)
             copies = LocalTextCopies(provider)
-            from features.notebooks.notebook import Notebook, MAX_ARCHIVE
+            from features.notebooks.documents.notebook import Notebook, MAX_ARCHIVE
             from services.documents.storage import DocumentResource
             data = Notebook.new('Received sketch').to_bytes()
             DocumentResource.publish(provider, 'Received sketch.rmdoc', data, max_bytes=MAX_ARCHIVE)

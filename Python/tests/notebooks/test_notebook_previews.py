@@ -16,8 +16,8 @@ import unittest
 from io import BytesIO
 from zipfile import ZipFile
 
-from features.notebooks.notebook import Notebook
-from features.notebooks.previews import BATCH, BATCH_POINTS, POINTS, page_previews
+from features.notebooks.documents.notebook import Notebook
+from features.notebooks.ink.previews import BATCH, BATCH_POINTS, POINTS, page_previews
 
 
 def members(book):
@@ -30,8 +30,8 @@ class PagePreviewTests(unittest.TestCase):
     def test_file_thumbnail_draws_jpeg_and_transparent_png_in_scene_order(self):
         from PySide6.QtCore import QBuffer, QIODevice
         from PySide6.QtGui import QColor, QImage
-        from features.notebooks.images import add_picture
-        from features.notebooks.thumbnail import notebook_thumbnail
+        from features.notebooks.ink.native_images import add_picture
+        from features.notebooks.documents.thumbnail import notebook_thumbnail
 
         def encoded(image, format):
             output = QBuffer()
@@ -62,7 +62,7 @@ class PagePreviewTests(unittest.TestCase):
 
     def test_dark_thumbnail_lifts_blue_and_red_preview_pixels_only(self):
         from PySide6.QtGui import QImage
-        from features.notebooks.thumbnail import notebook_thumbnail
+        from features.notebooks.documents.thumbnail import notebook_thumbnail
 
         book = Notebook.new()
         for y, color in ((468, 6), (936, 7)):
@@ -78,7 +78,7 @@ class PagePreviewTests(unittest.TestCase):
 
     def test_graphite_pressure_survives_in_page_and_file_thumbnails(self):
         from PySide6.QtGui import QImage
-        from features.notebooks.thumbnail import notebook_thumbnail
+        from features.notebooks.documents.thumbnail import notebook_thumbnail
 
         book = Notebook.new()
         for y, tool, pressure in ((374, 14, .24), (748, 14, .8), (1122, 13, .24), (1496, 13, .95)):
@@ -101,7 +101,7 @@ class PagePreviewTests(unittest.TestCase):
 
     def test_file_thumbnail_dark_paper_dims_highlight_over_writing(self):
         from PySide6.QtGui import QImage
-        from features.notebooks.thumbnail import notebook_thumbnail
+        from features.notebooks.documents.thumbnail import notebook_thumbnail
         from features.pdf.annotation.notebook_copies import notebook_from_pdf
         from tests.readers.test_pdf_reader import pdf_bytes
 
@@ -121,8 +121,8 @@ class PagePreviewTests(unittest.TestCase):
             self.assertEqual(ink.to_bytes(), scene)
 
     def test_round_trip_ink_beyond_nominal_page_is_visible_in_editor_and_overview(self):
-        from features.notebooks.editor import Editor
-        from features.notebooks.ink import HEIGHT, MAX_NOTEBOOK_HEIGHT
+        from features.notebooks.ink.commands import Editor
+        from features.notebooks.ink.native_ink import HEIGHT, MAX_NOTEBOOK_HEIGHT
 
         book = Notebook.new()
         book.page(0).add([[605, 2034, .5], [788, 2198, .5]], page_height=2300)
@@ -194,7 +194,7 @@ class PagePreviewTests(unittest.TestCase):
         self.assertTrue(all(item['color_rgba'] is None for item in items[1:]))
 
     def test_pasted_images_follow_scene_order_visibility_and_page_offset(self):
-        from features.notebooks.editor import Editor
+        from features.notebooks.ink.commands import Editor
         from Python.tests.notebooks.image_fixtures import paste_action
 
         book = Notebook.new()

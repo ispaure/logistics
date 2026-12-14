@@ -18,7 +18,7 @@ def style_template_row(row, *, selected=None):
 def notebook_host(app):
     # Each service imports its owner when called, so the shell modules stay
     # lazy and replaceable through their own module attributes.
-    from features.notebooks.mobile.host import NotebookHost
+    from features.notebooks.documents.mobile.host import NotebookHost
     from ...documents.window_owners import DocumentAlreadyOpen
 
     def refresh_thumbnails():
@@ -99,7 +99,7 @@ def download_outcome():
 
 
 def tablet_panel_host(app):
-    from features.notebooks.mobile.remarkable_panel import TabletPanelHost
+    from features.notebooks.remarkable.mobile.panel import TabletPanelHost
     from ...ui.appearance.controls import list_button
     from ...ui.control_icons import icon_button
     from ...files.item_commands import native_menu
@@ -133,7 +133,7 @@ def _credential_store(app):
 
 
 def new_tablet_panel(app):
-    from features.notebooks.mobile.remarkable_panel import TabletPanel
+    from features.notebooks.remarkable.mobile.panel import TabletPanel
     return TabletPanel(app, tablet_panel_host(app))
 
 

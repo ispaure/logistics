@@ -21,7 +21,7 @@ class PickerDestinationActions:
             return await self.complete_download()
         self.close_destination_search()
         if self.tablet_move_item(self.operation.destination_action) is not None:
-            from features.notebooks.mobile.tablet import TabletMoveFolders
+            from features.notebooks.remarkable.mobile.tablet import TabletMoveFolders
             if isinstance(self._listed_provider, TabletMoveFolders):
                 return await self.complete_tablet_move(self._listed_provider)
         if action == 'move-selection':

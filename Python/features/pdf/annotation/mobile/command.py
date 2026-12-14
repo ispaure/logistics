@@ -13,7 +13,7 @@ from services.mobile_prompts import message as prompt_message
 
 import asyncio
 from features.pdf.annotation.notebook_copies import duplicate_pdf, LABEL
-from features.notebooks.notebook import MAX_ARCHIVE
+from features.notebooks.documents.notebook import MAX_ARCHIVE
 from services.documents.storage import DocumentResource
 
 
@@ -33,7 +33,7 @@ async def annotate_pdf(owner, reader):
         if not owner.active_host or app.navigation_generation != generation:
             return False
         resource = DocumentResource(source.provider, destination, max_bytes=MAX_ARCHIVE)
-        from features.notebooks.mobile.documents import open_notebook
+        from features.notebooks.documents.mobile.workspace import open_notebook
         transferred, resource = resource, None
         return await open_notebook(app, resource=transferred)
     except Exception as error:

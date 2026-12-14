@@ -19,7 +19,7 @@ import unittest
 from unittest.mock import Mock, patch
 
 from commonUtils.filesystem.local_access import protect_local_root
-from features.notebooks.notebook import Notebook, MAX_ARCHIVE
+from features.notebooks.documents.notebook import Notebook, MAX_ARCHIVE
 from services.documents.storage import local_document_resource, read_local_bytes
 
 

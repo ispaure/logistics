@@ -2,7 +2,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from features.notebooks.paper_appearance import dark_paper, load_appearance, save_appearance
+from features.notebooks.ink.paper_appearance import dark_paper, load_appearance, save_appearance
 from commonUtils.testing.stages import TestStage
 TEST_STAGE = TestStage.REGRESSION
 

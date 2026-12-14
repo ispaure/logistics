@@ -22,8 +22,8 @@ import unittest
 from unittest.mock import patch
 
 from commonUtils.testing.stages import TestStage
-from features.notebooks.remarkable_mutations import MetadataRevision, plan_metadata_change
-from features.notebooks import remarkable_transaction as transactions
+from features.notebooks.remarkable.mutations import MetadataRevision, plan_metadata_change
+from features.notebooks.remarkable import transaction as transactions
 
 TEST_STAGE = TestStage.REGRESSION
 DOC = '11111111-1111-4111-8111-111111111111'

@@ -37,8 +37,8 @@ from mobile_build.validation import document_storage_tools as driver
 
 OWNED_SOURCES = (
     'Python/features/notebooks/mobile/ios/NotebookInputWindow.m',
-    'Python/features/notebooks/mobile/ios_native_pen.py',
-    'Python/features/notebooks/mobile/ios_input_window.py',
+    'Python/features/notebooks/ink/mobile/pencil/native_pen.py',
+    'Python/features/notebooks/ink/mobile/pencil/input_window.py',
     'mobile_build/build_support/scene_build.py',
     'mobile_build/native_tests/tests/logisticsmobile/notebook_native_pen_probe.py',
     'mobile_build/validation/document_storage_tools.py',

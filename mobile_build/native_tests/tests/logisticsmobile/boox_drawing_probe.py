@@ -46,10 +46,10 @@ INSTRUMENT = r"""(()=>{
 class BooxDrawingProbe(NotebookProbe):
     async def check(self, app):
         from java import jarray, jint, jclass
-        from features.notebooks.mobile.documents import open_notebook
-        from features.notebooks.notebook import Notebook
+        from features.notebooks.documents.mobile.workspace import open_notebook
+        from features.notebooks.documents.notebook import Notebook
         from .canvas_baseline import editor_html as baseline_html
-        from features.notebooks.canvas import editor_html
+        from features.notebooks.ink.web_canvas import editor_html
         output = Path(self.paths.cache)
         control_path = output / 'boox-ink-control.json'
         control = json.loads(control_path.read_text()) if control_path.exists() else {}

@@ -80,9 +80,9 @@ class StorageTransitionTests(QtTestCase):
 
     def test_first_notebook_save_installs_the_private_guard(self):
         from commonUtils.runtime.resources.local import LocalFiles
-        from features.notebooks.editor import Editor
-        from features.notebooks.notebook import Notebook, MAX_ARCHIVE
-        from features.notebooks.storage import NotebookDocument
+        from features.notebooks.ink.commands import Editor
+        from features.notebooks.documents.notebook import Notebook, MAX_ARCHIVE
+        from features.notebooks.documents.storage import NotebookDocument
         from features.notebooks.desktop.workspace import NotebookWorkspace, NotebookWindow
         from services.documents.storage import DocumentResource
         with TemporaryDirectory() as directory:
@@ -96,7 +96,7 @@ class StorageTransitionTests(QtTestCase):
             window.setCentralWidget(panel)
             book = Notebook.new()
             panel.editor, panel.operation, panel._pending_choice = Editor(book), Mock(), None
-            from features.notebooks.bridge import Bridge
+            from features.notebooks.ink.bridge import Bridge
             panel.bridge = panel._pending_canvas = Bridge()
             panel._pending_operation = panel.operation
             document = NotebookDocument(book, resource=DocumentResource(provider, 'Saved.rmdoc', max_bytes=MAX_ARCHIVE))

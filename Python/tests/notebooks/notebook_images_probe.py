@@ -22,10 +22,10 @@ import zlib
 
 from commonUtils.ui import pyside as qt
 from commonUtils.runtime.resources.local import LocalFiles
-from features.notebooks.notebook import Notebook, MAX_ARCHIVE
-from features.notebooks.editor import Editor
-from features.notebooks.storage import NotebookDocument
-from features.notebooks.recovery import Repository
+from features.notebooks.documents.notebook import Notebook, MAX_ARCHIVE
+from features.notebooks.ink.commands import Editor
+from features.notebooks.documents.storage import NotebookDocument
+from features.notebooks.documents.recovery import Repository
 from features.notebooks.desktop.workspace import NotebookWorkspace
 from features.rclone import executable
 from logistics_build.build_retention import scratch

@@ -37,7 +37,7 @@ class Probe(LogisticsMobile):
         output = Path(self.paths.cache) / 'notebook-ui'
         output.mkdir(exist_ok=True)
         try:
-            from features.notebooks.mobile.documents import open_notebook
+            from features.notebooks.documents.mobile.workspace import open_notebook
             from mobile.ui.fold_layout import Division, division
             from .web_checks import wait_for_text
             self.set_feature_enabled('notebooks', True, refresh=False)

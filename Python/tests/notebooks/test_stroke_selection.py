@@ -15,10 +15,10 @@ from tempfile import TemporaryDirectory
 import unittest
 
 from commonUtils.testing.stages import TestStage
-from features.notebooks.editor import Editor
-from features.notebooks.notebook import Notebook
-from features.notebooks.protocol import RecoveryIncomplete, validate_action
-from features.notebooks.recovery import Repository
+from features.notebooks.ink.commands import Editor
+from features.notebooks.documents.notebook import Notebook
+from features.notebooks.ink.protocol import RecoveryIncomplete, validate_action
+from features.notebooks.documents.recovery import Repository
 from tests.notebooks.test_sampling_native_preservation import imported_book, native_line
 
 TEST_STAGE = TestStage.REGRESSION

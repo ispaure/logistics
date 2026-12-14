@@ -427,8 +427,8 @@ class DesktopDropTests(QtTestCase):
         return pane, canvas, js
 
     def test_notebook_drops_convert_pictures_and_refuse_other_files(self):
-        from features.notebooks.images import image_data
-        from features.notebooks.notebook import Notebook
+        from features.notebooks.ink.native_images import image_data
+        from features.notebooks.documents.notebook import Notebook
         with self.temporary_directory() as directory:
             root = Path(directory)
             library_files(root)

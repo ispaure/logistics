@@ -21,13 +21,13 @@ from commonUtils.ui import pyside as qt
 from PySide6.QtTest import QTest
 from PySide6.QtWebEngineCore import QWebEnginePage, QWebEngineScript
 from PySide6.QtWebEngineWidgets import QWebEngineView
-from features.notebooks.bridge import Bridge
-from features.notebooks.protocol import update_script
-from features.notebooks.mobile.brush_presets import PREFERENCE, change_preset, read_presets
-from features.notebooks.mobile.surface import mobile_editor_html
-from features.notebooks.notebook import Notebook
-from features.notebooks.editor import Editor
-from features.notebooks.recovery import Repository
+from features.notebooks.ink.bridge import Bridge
+from features.notebooks.ink.protocol import update_script
+from features.notebooks.ink.mobile.brush_presets import PREFERENCE, change_preset, read_presets
+from features.notebooks.ink.mobile.surface import mobile_editor_html
+from features.notebooks.documents.notebook import Notebook
+from features.notebooks.ink.commands import Editor
+from features.notebooks.documents.recovery import Repository
 from logistics_build.build_retention import scratch
 from tests.notebooks.webengine_driver import javascript, wait_until
 from mobile_build.native_tests.tests.logisticsmobile.notebook_pointer_checks import (
@@ -36,7 +36,7 @@ from mobile_build.native_tests.tests.logisticsmobile.notebook_pointer_checks imp
 )
 from mobile_build.native_tests.tests.logisticsmobile.notebook_chrome_checks import CHROME_CHECKS
 from mobile_build.native_tests.tests.logisticsmobile.notebook_input_checks import INPUT_CHECKS
-from features.notebooks.previews import page_previews
+from features.notebooks.ink.previews import page_previews
 from mobile.ui.palette import EINK_CSS
 from mobile.app.preferences import Preferences
 
@@ -632,7 +632,7 @@ def main(output, *, palm_only=False, laptop_only=False, native_only=False, toolb
         assert json.loads(js("JSON.stringify([...document.querySelectorAll('.brush-card')].map(b=>Number(b.dataset.tool)))")) == [15, 17, 18, 14, 13, 21, 16, 23, 12]
         # Exercise the real mobile config producer without a physical tablet.
         # Android's companion probe checks this boundary against TouchHelper.
-        from features.notebooks.brushes import BRUSHES, PALETTE, PEN_COLORS
+        from features.notebooks.ink.brushes import BRUSHES, PALETTE, PEN_COLORS
         import math
         native_previews = []
         for tool in BRUSHES:

@@ -22,8 +22,8 @@ import json
 from statistics import median
 
 from pypdf import PdfReader
-from features.notebooks.brushes import TOOLS
-from features.notebooks.notebook import Notebook
+from features.notebooks.ink.brushes import TOOLS
+from features.notebooks.documents.notebook import Notebook
 
 
 def measure(archive, pdf):

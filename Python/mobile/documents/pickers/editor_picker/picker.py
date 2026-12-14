@@ -210,7 +210,7 @@ class EditorPicker(PickerStorageChoices, PickerFolderBrowsing, PickerCreationSte
                 app.workspace.activate(key)
                 return app.show_documents(resume=True, destination=origin.destination)
             if getattr(app, '_notebook_views', {}).get(key) is origin.owner:
-                from features.notebooks.mobile.documents import present
+                from features.notebooks.documents.mobile.workspace import present
                 present(app, origin.owner, destination=origin.destination)
                 return True
             if not origin.managed and app.provider_sessions().controllers.get(key) is origin.owner:
@@ -257,7 +257,7 @@ class EditorPicker(PickerStorageChoices, PickerFolderBrowsing, PickerCreationSte
         await self.show_editor_browser('save', name, data, operation=operation)
 
     async def show_notebook_destination(self, panel):
-        from features.notebooks.remarkable_export import save_rmdoc
+        from features.notebooks.remarkable.export import save_rmdoc
 
         epoch, navigation = self._epoch, self.app.navigation_generation
         source = getattr(getattr(panel, 'document', None), 'resource', None)

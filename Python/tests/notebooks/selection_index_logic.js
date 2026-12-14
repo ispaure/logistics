@@ -92,5 +92,5 @@ function checkSelectionIndex(source) {
 module.exports={checkSelectionIndex};
 if(require.main===module) {
   const fs=require('node:fs'),path=require('node:path');
-  console.log(JSON.stringify(checkSelectionIndex(fs.readFileSync(path.resolve(__dirname,'../../features/notebooks/assets/selection.js'),'utf8'))))
+  console.log(JSON.stringify(checkSelectionIndex(fs.readFileSync(path.resolve(__dirname,'../../features/notebooks/ink/assets/selection.js'),'utf8'))))
 }

@@ -10,8 +10,8 @@ never needs to be in the library to be edited.
 
 def open_embedded_notebook(resource, *, max_bytes):
     """Read the member into a notebook document that saves back into the board."""
-    from features.notebooks.notebook import Notebook
-    from features.notebooks.storage import NotebookDocument
+    from features.notebooks.documents.notebook import Notebook
+    from features.notebooks.documents.storage import NotebookDocument
     book = Notebook.read(resource.read(), max_bytes=max_bytes)
     return NotebookDocument(book, resource=resource)
 
@@ -26,7 +26,7 @@ def prepare_board_notebook(library, board, member, *, cancelled=lambda: False):
     from .members import AttachmentResource
     from ..core.breadcrumbs import breadcrumb_folders
     from ..core.preparation import PreparedDocument
-    from features.notebooks.notebook import DESKTOP_MAX_ARCHIVE
+    from features.notebooks.documents.notebook import DESKTOP_MAX_ARCHIVE
     board = library.contained(board)
     result = PreparedDocument(board + '/' + member, 'notebook')
     try:

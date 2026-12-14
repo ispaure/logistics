@@ -45,7 +45,7 @@ def png(width, rgb):
 
 
 def mixed_content():
-    from features.notebooks.notebook import Notebook
+    from features.notebooks.documents.notebook import Notebook
     from pypdf import PdfWriter
     from pypdf.generic import DecodedStreamObject, NameObject
     writer = PdfWriter()

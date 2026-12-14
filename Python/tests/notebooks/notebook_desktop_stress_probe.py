@@ -28,8 +28,8 @@ from commonUtils.runtime.resources.selection import ResourceChoice
 from PySide6.QtTest import QTest
 from logistics_build.build_retention import scratch
 from tests.notebooks.webengine_driver import javascript, wait_until
-from features.notebooks.notebook import Notebook
-from features.notebooks.storage import NotebookDocument
+from features.notebooks.documents.notebook import Notebook
+from features.notebooks.documents.storage import NotebookDocument
 from features.notebooks.desktop.workspace import NotebookWorkspace, NotebookWindow
 from features.notebooks.desktop.menus import NotebookMenus
 

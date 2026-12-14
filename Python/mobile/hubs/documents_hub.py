@@ -477,7 +477,7 @@ class DocumentsHub:
             summary = record.name, text_document_kind(record.name), []
             session = Session('', 'managed-text', record.id, summary[1], title=record.name)
             rows.append(self.recent_row(session, summary))
-        from features.notebooks.mobile.documents import repository
+        from features.notebooks.documents.mobile.workspace import repository
         for key, name in (repository(self.app).list() if self.app.feature_enabled('notebooks') else ()):
             if ('notebook', key) not in represented and self.recent_documents.notebook_file_reference(
                     dict(provider='notebook', resource=key))['provider'] == 'notebook':

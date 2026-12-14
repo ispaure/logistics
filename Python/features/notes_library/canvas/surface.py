@@ -34,7 +34,7 @@ def _canvas_template():
 
 def _ink_profiles():
     """The notebook brushes' width rules and colors, for freehand board ink."""
-    from features.notebooks import brushes
+    from features.notebooks.ink import brushes
 
     return json.dumps({
         "brushes": {str(tool): dict(brush, colors=list(brush["colors"])) for tool, brush in brushes.BRUSHES.items()},
@@ -48,7 +48,7 @@ def _ink_profiles():
 def _ink_icons():
     """The notebook editor's brush nibs and eraser glyphs, so board pens look the same."""
     import re
-    from features.notebooks.icons import ICON_SCRIPT
+    from features.notebooks.ink.icons import ICON_SCRIPT
 
     def block(name):
         found = re.search(r"const " + name + r"=(\{.*?\});", ICON_SCRIPT, re.S)
@@ -132,8 +132,8 @@ def page_edge(edge):
 
 def notebook_picture(data, *, dark, cancelled, page=0, edge=320):
     """One page of a notebook, drawn for the board's light or dark theme."""
-    from features.notebooks.notebook import Notebook
-    from features.notebooks.thumbnail import notebook_thumbnail
+    from features.notebooks.documents.notebook import Notebook
+    from features.notebooks.documents.thumbnail import notebook_thumbnail
     from services.documents.pdf.document import MAX_PDF
 
     book = Notebook.read(data, max_bytes=MAX_PDF)

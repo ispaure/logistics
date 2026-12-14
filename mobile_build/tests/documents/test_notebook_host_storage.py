@@ -17,7 +17,7 @@ import unittest
 from unittest.mock import AsyncMock, Mock, patch
 
 from mobile_build.tests.support.notebooks import create_notebook, create_storage_notebook_app, draw_stroke
-from features.notebooks.mobile.documents import install_notebook_controls, show_notebook_in_folder
+from features.notebooks.documents.mobile.workspace import install_notebook_controls, show_notebook_in_folder
 
 
 class NotebookHostStorageTests(unittest.TestCase):
@@ -44,7 +44,7 @@ class NotebookHostStorageTests(unittest.TestCase):
         from mobile.files.browser_preview import PaperThumbnails, dark_paper_thumbnails
         self.assertEqual(dark_paper_thumbnails(self.app), PaperThumbnails(notebook=False, pdf=False))
         with patch('services.mobile_prompts.choose', AsyncMock(return_value='dark')), \
-                patch('features.notebooks.mobile.documents.refresh_notebook_previews') as refresh:
+                patch('features.notebooks.documents.mobile.workspace.refresh_notebook_previews') as refresh:
             self.assertTrue(self.app.loop.run_until_complete(choose_paper_appearance(self.app)))
         refresh.assert_called_once_with(self.app)
         self.assertEqual(dark_paper_thumbnails(self.app), PaperThumbnails(notebook=False, pdf=True))
@@ -54,7 +54,7 @@ class NotebookHostStorageTests(unittest.TestCase):
 
     def test_canvas_html_loads_after_host_attachment_on_open_and_reopen(self):
         import toga
-        from features.notebooks.mobile.documents import open_notebook
+        from features.notebooks.documents.mobile.workspace import open_notebook
         attached = []
         original = toga.WebView.set_content
         def load(web, *args, **kwargs):

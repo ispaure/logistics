@@ -236,7 +236,7 @@ class ApplicationStartup:
             body._notebook_thumbnail_appearance_changed = self.schedule_notebook_thumbnail_refresh
         self.body = self.routes.body()
         if not hasattr(self, '_startup_window'):
-            from features.notebooks.mobile.ios_input_window import main_window_class
+            from features.notebooks.ink.mobile.pencil.input_window import main_window_class
             window_class = getattr(self, 'window_class', None) or main_window_class(self)
             self.main_window = window_class(title='Logistics', content=self.navigation)
         self.main_window.on_lose_focus = self.checkpoint
@@ -296,7 +296,7 @@ class ApplicationStartup:
                 self.show_documents_hub()
                 self.startup_document_task = self.loop.create_task(self.resume_library_session(restored_document))
             elif restored_document.provider == 'notebook':
-                from features.notebooks.mobile.documents import open_notebook
+                from features.notebooks.documents.mobile.workspace import open_notebook
                 self.show_documents_hub()
                 self.startup_document_task = self.loop.create_task(open_notebook(self, key=restored_document.resource, destination='documents'))
             elif restored_document.provider == 'managed-text':

@@ -139,7 +139,7 @@ class PickerSaving:
             else:
                 self.app.routes.trim(route_destination, count)
         if request.notebook:
-            from features.notebooks.mobile.documents import (
+            from features.notebooks.documents.mobile.workspace import (
                 open_notebook,
                 retarget_notebook,
             )

@@ -21,9 +21,9 @@ from unittest.mock import patch
 from commonUtils.runtime.resources.local import LocalFiles
 from features.rclone import session
 from tests.local_crypt_fixture import crypt_fixture, require_pinned_rclone
-from features.notebooks.notebook import Notebook, MAX_ARCHIVE
-from features.notebooks.storage import NotebookDocument
-from features.notebooks.editor import Editor
+from features.notebooks.documents.notebook import Notebook, MAX_ARCHIVE
+from features.notebooks.documents.storage import NotebookDocument
+from features.notebooks.ink.commands import Editor
 from services.documents.storage import DocumentResource
 
 
@@ -59,7 +59,7 @@ class NotebookResourceTests(unittest.TestCase):
         from io import BytesIO
         from pypdf import PdfReader
         from Python.tests.notebooks.image_fixtures import locked_book, paste_action, png_source
-        from features.notebooks.images import image_payloads
+        from features.notebooks.ink.native_images import image_payloads
         binary = require_pinned_rclone()
         with TemporaryDirectory() as directory, crypt_fixture(directory, binary) as fixture:
             for provider in (LocalFiles(fixture.plain), fixture.provider):

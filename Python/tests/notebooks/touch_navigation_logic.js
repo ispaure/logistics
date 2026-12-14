@@ -134,4 +134,4 @@ function checkTouchNavigation(sources) {
   return {success:true,checks}
 }
 module.exports={checkTouchNavigation};
-if(require.main===module){const fs=require('node:fs'),path=require('node:path');const root=path.resolve(__dirname,'../../features/notebooks/assets');const {smoothZoomSource}=require('./smooth_zoom_source.js');console.log(JSON.stringify(checkTouchNavigation([smoothZoomSource(),...['palm.js','input.js','zoom.js','links.js','touch_navigation.js'].map(name=>fs.readFileSync(path.join(root,name),'utf8'))])))}
+if(require.main===module){const fs=require('node:fs'),path=require('node:path');const root=path.resolve(__dirname,'../../features/notebooks/ink/assets');const {smoothZoomSource}=require('./smooth_zoom_source.js');console.log(JSON.stringify(checkTouchNavigation([smoothZoomSource(),...['palm.js','input.js','zoom.js','links.js','touch_navigation.js'].map(name=>fs.readFileSync(path.join(root,name),'utf8'))])))}

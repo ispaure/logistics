@@ -97,7 +97,7 @@ class NotesDrawerTests(unittest.TestCase):
         self.run_async(exercise())
 
     def test_notebook_owns_swipes_but_pane_buttons_remain_available(self):
-        from features.notebooks.notebook import Notebook
+        from features.notebooks.documents.notebook import Notebook
         (self.vault / 'Drawing.rmdoc').write_bytes(Notebook.new('Drawing').to_bytes())
         async def exercise():
             owner = await open_library_session(self.app, self.provider, 'Vault', 'files')

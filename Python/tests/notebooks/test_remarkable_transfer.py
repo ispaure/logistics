@@ -19,9 +19,9 @@ from zipfile import ZIP_DEFLATED, ZipFile
 
 from commonUtils.runtime.operations import OperationCancelled
 from commonUtils.testing.stages import TestStage
-from features.notebooks.editor import Editor
-from features.notebooks.notebook import Notebook, json_bytes, read_archive
-from features.notebooks.remarkable_transfer import compare_upload_members, prepare_upload
+from features.notebooks.ink.commands import Editor
+from features.notebooks.documents.notebook import Notebook, json_bytes, read_archive
+from features.notebooks.remarkable.transfer import compare_upload_members, prepare_upload
 from Python.tests.notebooks.image_fixtures import locked_book, paste_action
 
 TEST_STAGE = TestStage.REGRESSION

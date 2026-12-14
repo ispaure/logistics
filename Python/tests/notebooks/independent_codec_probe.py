@@ -17,9 +17,9 @@ import shutil
 import subprocess
 
 from logistics_build.build_retention import compiler_cache, scratch
-from features.notebooks.notebook import Notebook
-from features.notebooks.ink import TOOLS
-from features.notebooks.editor import Editor
+from features.notebooks.documents.notebook import Notebook
+from features.notebooks.ink.native_ink import TOOLS
+from features.notebooks.ink.commands import Editor
 
 
 def main(output, go, archives=()):

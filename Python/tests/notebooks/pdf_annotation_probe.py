@@ -17,7 +17,7 @@ from unittest.mock import patch
 
 from commonUtils.ui import pyside as qt
 from logistics_build.build_retention import scratch
-from features.notebooks.notebook import Notebook
+from features.notebooks.documents.notebook import Notebook
 from features.notebooks.desktop.workspace import NotebookWindow
 from features.pdf.reader.desktop.window import open_pdf
 from Python.tests.readers.test_pdf_reader import pdf_bytes

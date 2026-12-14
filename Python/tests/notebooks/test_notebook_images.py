@@ -17,10 +17,10 @@ import unittest
 from unittest.mock import patch
 
 from pypdf import PdfReader
-from features.notebooks.notebook import Notebook
-from features.notebooks.editor import Editor
-from features.notebooks.images import ImageResources, ImageItem, image_payloads
-from features.notebooks.recovery import Repository
+from features.notebooks.documents.notebook import Notebook
+from features.notebooks.ink.commands import Editor
+from features.notebooks.ink.native_images import ImageResources, ImageItem, image_payloads
+from features.notebooks.documents.recovery import Repository
 
 
 from Python.tests.notebooks.image_fixtures import png_source, paste_action, locked_book
@@ -28,7 +28,7 @@ from Python.tests.notebooks.image_fixtures import png_source, paste_action, lock
 class NotebookImageTests(unittest.TestCase):
     def test_native_jpeg_reopens_with_its_original_bytes_and_media_type(self):
         from commonUtils.ui import pyside as qt
-        from features.notebooks.images import add_picture, image_data
+        from features.notebooks.ink.native_images import add_picture, image_data
 
         image = qt.QImage(8, 8, qt.QImage.Format.Format_RGB32)
         image.fill(qt.QColor('red'))
@@ -51,7 +51,7 @@ class NotebookImageTests(unittest.TestCase):
         import subprocess
         if not shutil.which('node'):
             self.skipTest('Node is required for the production input/acknowledgement contract')
-        assets = Path(__file__).resolve().parents[2] / 'features/notebooks/assets'
+        assets = Path(__file__).resolve().parents[2] / 'features/notebooks/ink/assets'
         driver = r"""
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
 const controls=new Map(),events=[],listeners=[];
@@ -180,8 +180,8 @@ console.log(JSON.stringify({passed:true,bare_command_does_not_paint:true,pen_pai
 
     def test_mixed_stack_anchors_allow_insertion_without_circular_dependencies(self):
         from graphlib import CycleError, TopologicalSorter
-        from features.notebooks._vendor.rmscene.scene_stream import SceneLineItemBlock
-        from features.notebooks._vendor.rmscene.tagged_block_common import CrdtId
+        from features.notebooks.ink._vendor.rmscene.scene_stream import SceneLineItemBlock
+        from features.notebooks.ink._vendor.rmscene.tagged_block_common import CrdtId
 
         def check():
             ink = Notebook.read(book.to_bytes()).page(0)
@@ -330,7 +330,7 @@ console.log(JSON.stringify({passed:true,bare_command_does_not_paint:true,pen_pai
             self.assertEqual(readers.call_count, 1)
 
     def test_system_aes_matches_nist_vectors(self):
-        from features.notebooks.pdf_crypto import aes
+        from features.notebooks.documents.pdf_crypto import aes
         key=bytes.fromhex('2b7e151628aed2a6abf7158809cf4f3c')
         plain=bytes.fromhex('6bc1bee22e409f96e93d7e117393172a')
         for iv, expected in [(None,'3ad77bb40d7a3660a89ecaf32466ef97'),

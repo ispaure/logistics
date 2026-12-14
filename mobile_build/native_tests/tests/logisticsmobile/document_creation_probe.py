@@ -337,7 +337,7 @@ class CreationProbe(LogisticsMobile):
         return dict(location=location, encrypted=provider.private)
 
     async def create_notebook(self):
-        from features.notebooks.notebook import Notebook
+        from features.notebooks.documents.notebook import Notebook
         self.show_home()
         form = await self.new_form()
         form.save_as_name.value = 'Native notebook'

@@ -326,8 +326,8 @@ class HubDocumentTests(unittest.TestCase):
         from mobile.hubs.recent_documents import RecentDocuments
         self.assertEqual(RecentDocuments(app.recent_documents.path.parent).sessions(), [])
 
-        from features.notebooks.mobile.documents import repository
-        from features.notebooks.notebook import Notebook
+        from features.notebooks.documents.mobile.workspace import repository
+        from features.notebooks.documents.notebook import Notebook
         repository(app).create(Notebook.new('Saved notebook'))
         app.show_documents_hub(collection='Saved')
         self.assertEqual(app.documents_view, 'Libraries')

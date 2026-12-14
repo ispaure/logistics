@@ -21,7 +21,7 @@ _lock = RLock()
 
 def read_pens(value):
     """Checked pens from JSON text or a list; raises ValueError when invalid."""
-    from features.notebooks.brushes import validate_brush_settings
+    from features.notebooks.ink.brushes import validate_brush_settings
 
     entries = json.loads(value) if isinstance(value, str) else value
     if not isinstance(entries, list) or len(entries) > MAX_ENTRIES:

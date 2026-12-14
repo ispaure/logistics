@@ -22,7 +22,7 @@ from unittest.mock import patch
 from zipfile import ZipFile
 
 from commonUtils.testing.stages import TestStage
-from features.notebooks import remarkable_ssh
+from features.notebooks.remarkable import ssh as remarkable_ssh
 
 TEST_STAGE = TestStage.REGRESSION
 DOC = '10000000-0000-4000-8000-000000000001'
@@ -136,7 +136,7 @@ class RemarkableSSHTests(unittest.TestCase):
 
     def test_inventory_accounts_for_omissions_without_titles_or_filenames(self):
         from dataclasses import asdict
-        from features.notebooks.remarkable_store import ROOT
+        from features.notebooks.remarkable.store import ROOT
         ids = [f'10000000-0000-4000-8000-{i:012d}' for i in range(1, 9)]
         entries = [(ids[0] + '.metadata', b'{"type":"DocumentType","visibleName":"Private title"}'),
                    (ids[1] + '.metadata', b'{"type":"FuturePrivateType","visibleName":"Private title"}'),
@@ -261,7 +261,7 @@ class RemarkableSSHTests(unittest.TestCase):
     def test_verified_overwrite_and_failures_preserve_approved_destination(self):
         from commonUtils.runtime.resources.local import LocalFiles
         from commonUtils.runtime.operations import OperationCancelled
-        from features.notebooks.notebook import Notebook
+        from features.notebooks.documents.notebook import Notebook
         book = Notebook.new('Synthetic checked replacement', template='Blank')
         with ZipFile(BytesIO(book.to_bytes())) as archive:
             entries = {name: archive.read(name) for name in archive.namelist()}

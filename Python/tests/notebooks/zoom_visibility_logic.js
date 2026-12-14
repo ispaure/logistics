@@ -5,7 +5,7 @@
 const assert = require('node:assert/strict'), fs = require('node:fs'), vm = require('node:vm'), path = require('node:path');
 const {smoothZoomSource} = require('./smooth_zoom_source.js');
 // The page loads the shared smooth-zoom script ahead of zoom.js (features/notebooks/canvas.py).
-const source = smoothZoomSource() + '\n' + fs.readFileSync(process.argv[2] || path.resolve(__dirname, '../../features/notebooks/assets/zoom.js'), 'utf8');
+const source = smoothZoomSource() + '\n' + fs.readFileSync(process.argv[2] || path.resolve(__dirname, '../../features/notebooks/ink/assets/zoom.js'), 'utf8');
 let checks = 0;
 function fixture(mobile = true) {
   const nodes = new Map(), listeners = new Map(), timers = new Map(), frames = new Map();

@@ -16,11 +16,11 @@ from unittest.mock import patch
 from pypdf import PdfWriter
 from pypdf.generic import NameObject, NumberObject, RectangleObject
 
-from features.notebooks._vendor.rmscene import scene_stream as ss
-from features.notebooks.editor import Editor
-from features.notebooks.ink import InkPage, encode
-from features.notebooks.notebook import Notebook
-from features.notebooks.remarkable_export import export_rmdoc
+from features.notebooks.ink._vendor.rmscene import scene_stream as ss
+from features.notebooks.ink.commands import Editor
+from features.notebooks.ink.native_ink import InkPage, encode
+from features.notebooks.documents.notebook import Notebook
+from features.notebooks.remarkable.export import export_rmdoc
 from features.pdf.annotation.notebook_copies import notebook_from_pdf
 from tests.readers.test_pdf_reader import pdf_bytes
 

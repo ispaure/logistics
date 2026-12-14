@@ -20,7 +20,7 @@ from types import SimpleNamespace as NS
 import unittest
 from unittest.mock import AsyncMock, Mock, patch
 from weakref import ref
-from features.notebooks.mobile import ios_native_pen as module
+from features.notebooks.ink.mobile.pencil import native_pen as module
 
 
 class Feed:
@@ -62,7 +62,7 @@ class NativeReporterTests(unittest.IsolatedAsyncioTestCase):
     def reporter(self, feed):
         output = self.output()
         output.write_text('{"stale_previous_build":true}')
-        with patch('features.notebooks.mobile.ios_input._contact_class', side_effect=AssertionError('No Python contact observer')):
+        with patch('features.notebooks.ink.mobile.pencil.hover._contact_class', side_effect=AssertionError('No Python contact observer')):
             reporter = module.NativePencilReporter(feed, asyncio.get_running_loop(), output)
         self.addCleanup(reporter.close)
         return reporter, output

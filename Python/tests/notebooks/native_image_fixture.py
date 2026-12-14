@@ -36,9 +36,9 @@ def generate():
             data+=sha256(('public-notebook-image-fixture:'+str(next(entropy))).encode()).digest()
         return data[:length]
     with ExitStack() as context:
-        for module in ('notebook','ink','images'):
+        for module in ('documents.notebook','ink.native_ink','ink.native_images'):
             context.enter_context(patch('features.notebooks.'+module+'.uuid4',side_effect=identity))
-        context.enter_context(patch('features.notebooks.notebook.time.time',return_value=1700000000))
+        context.enter_context(patch('features.notebooks.documents.notebook.time.time',return_value=1700000000))
         context.enter_context(patch('secrets.token_bytes',side_effect=token))
         raw=fixture_bytes()
     # ZIP timestamps are packaging metadata, independent of notebook/PDF bytes.

@@ -17,11 +17,11 @@ from io import BytesIO
 import unittest
 
 from commonUtils.testing.stages import TestStage
-from features.notebooks._vendor.rmscene import scene_stream as ss
-from features.notebooks.brushes import (
+from features.notebooks.ink._vendor.rmscene import scene_stream as ss
+from features.notebooks.ink.brushes import (
     NATIVE_SCALES, NATIVE_HIGHLIGHTS, PALETTE, native_color, stroke_points,
 )
-from features.notebooks.ink import InkPage, encode
+from features.notebooks.ink.native_ink import InkPage, encode
 
 TEST_STAGE = TestStage.REGRESSION
 

@@ -440,7 +440,7 @@ class ReplacementAdmissionTests(TestCase):
 class NotebookReplacementTests(TestCase):
     """Replacement honors the notebook owner's uncertain-checkpoint retention."""
     def setUp(self):
-        from features.notebooks.mobile.documents import open_notebook
+        from features.notebooks.documents.mobile.workspace import open_notebook
         from mobile_build.tests.support.notebooks import create_storage_notebook_app
         self.app, _, _ = create_storage_notebook_app(self)
         self.assertTrue(self.app.loop.run_until_complete(open_notebook(self.app, name='Synthetic retained draft')))
@@ -452,7 +452,7 @@ class NotebookReplacementTests(TestCase):
         self.incoming.active_host, self.incoming._async_startup = False, True
 
     def unconfirm_checkpoint(self):
-        from features.notebooks.recovery import RecoveryIncomplete
+        from features.notebooks.documents.recovery import RecoveryIncomplete
         from mobile_build.tests.support.notebooks import draw_stroke
         read_bytes = Path.read_bytes
         publication_target = None
@@ -464,7 +464,7 @@ class NotebookReplacementTests(TestCase):
             if path == publication_target:
                 raise OSError('Synthetic readback unavailable')
             return read_bytes(path)
-        with patch('features.notebooks.recovery.atomic_write_json', side_effect=reject_publication), \
+        with patch('features.notebooks.documents.recovery.atomic_write_json', side_effect=reject_publication), \
                 patch.object(Path, 'read_bytes', unreadable):
             with self.assertRaises(RecoveryIncomplete):
                 draw_stroke(self.panel)

@@ -32,7 +32,7 @@ class DocumentSessionCommands:
                     return
                 self.adaptive.focus_session(key)
                 if session.provider == 'notebook':
-                    from features.notebooks.mobile.documents import open_notebook
+                    from features.notebooks.documents.mobile.workspace import open_notebook
                     self.loop.create_task(open_notebook(self, key=session.resource))
                 elif session.provider == 'library':
                     self.loop.create_task(self.resume_library_session(session))

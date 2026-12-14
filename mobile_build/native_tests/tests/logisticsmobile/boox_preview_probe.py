@@ -42,8 +42,8 @@ class BooxPreviewProbe(NotebookProbe):
             task = getattr(self, 'cloud_startup_task', None)
             if task is not None:
                 await task
-            from features.notebooks.notebook import Notebook
-            from features.notebooks.mobile.documents import open_notebook
+            from features.notebooks.documents.notebook import Notebook
+            from features.notebooks.documents.mobile.workspace import open_notebook
             source = self.private_root / 'preview-check.rmdoc'
             book = Notebook.new('Native preview check')
             book.add_page()
@@ -55,8 +55,8 @@ class BooxPreviewProbe(NotebookProbe):
                 reopened = Notebook.read(source.read_bytes())
                 if current.recovery is not None:
                     current.recovery.adopt(current.key, reopened, current.book)
-                from features.notebooks.editor import Editor
-                from features.notebooks.protocol import update_script
+                from features.notebooks.ink.commands import Editor
+                from features.notebooks.ink.protocol import update_script
                 current.book = reopened
                 panel.editor = Editor(reopened, current.checkpoint)
                 await panel.web.evaluate_javascript(update_script(panel.state()))

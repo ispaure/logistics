@@ -427,7 +427,7 @@ class ShowInFolderTests(TestCase):
         app.loop.run_until_complete(exercise())
 
     def test_notebook_close_restores_the_nested_workspace_browser(self):
-        from features.notebooks.notebook import Notebook
+        from features.notebooks.documents.notebook import Notebook
         app = self.app
 
         async def exercise():

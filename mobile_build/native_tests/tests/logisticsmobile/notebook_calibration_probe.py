@@ -41,7 +41,7 @@ class NotebookCalibrationProbe(NotebookProbe):
             if background is not None:
                 await background
             app.set_feature_enabled('notebooks', True, refresh=False)
-            from features.notebooks.mobile.documents import open_notebook
+            from features.notebooks.documents.mobile.workspace import open_notebook
             assert await open_notebook(app, name='Synthetic native calibration QA')
             panel = app.notebook_panel
             await wait_for_text(panel.web, 'Synthetic native calibration QA')
@@ -49,8 +49,8 @@ class NotebookCalibrationProbe(NotebookProbe):
             from java import jarray, jclass
             from android.os import SystemClock
             from android.view import MotionEvent, InputDevice
-            from features.notebooks.brushes import BRUSHES, NATIVE_SCALES, native_color, stroke_points
-            from features.notebooks.notebook import Notebook
+            from features.notebooks.ink.brushes import BRUSHES, NATIVE_SCALES, native_color, stroke_points
+            from features.notebooks.documents.notebook import Notebook
 
             # Invoke the compiled application class in Android, never a host
             # reimplementation or the absent NotebookInputChecks QA helper.

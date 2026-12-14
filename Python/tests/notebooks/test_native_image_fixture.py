@@ -18,8 +18,8 @@ from unittest.mock import patch
 
 from commonUtils.testing.stages import TestStage
 from pypdf import PdfReader
-from features.notebooks.notebook import Notebook
-from features.notebooks.pdf_crypto import enable_aes
+from features.notebooks.documents.notebook import Notebook
+from features.notebooks.documents.pdf_crypto import enable_aes
 from .native_image_fixture import FIXTURE, PASSWORD, generate
 from mobile_build.native_tests.tests.logisticsmobile.notebook_image_checks import IMAGE_FIXTURE_SHA256
 

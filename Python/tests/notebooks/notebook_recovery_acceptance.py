@@ -18,9 +18,9 @@ import sys
 import time
 from unittest.mock import patch
 
-from features.notebooks.recovery import Repository
-from features.notebooks.editor import Editor
-from features.notebooks.notebook import Notebook
+from features.notebooks.documents.recovery import Repository
+from features.notebooks.ink.commands import Editor
+from features.notebooks.documents.notebook import Notebook
 from logistics_build.build_retention import scratch
 
 
@@ -43,7 +43,7 @@ def writer(root, phase):
         def interrupted(*args, **kwargs):
             (root / 'ready').write_text(phase)
             time.sleep(30)
-        with patch('features.notebooks.recovery.atomic_write_json', interrupted):
+        with patch('features.notebooks.documents.recovery.atomic_write_json', interrupted):
             editor.apply(dict(op='stroke', points=[[100, 100, .5], [150, 160, .7]]))
     (root / 'ready').write_text(phase)
     time.sleep(30)

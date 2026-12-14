@@ -14,7 +14,7 @@ import json
 import unittest
 
 from commonUtils.testing.stages import TestStage
-from features.notebooks.remarkable_mutations import plan_metadata_change, verify_metadata_revisions
+from features.notebooks.remarkable.mutations import plan_metadata_change, verify_metadata_revisions
 
 TEST_STAGE = TestStage.REGRESSION
 DOC = '11111111-1111-4111-8111-111111111111'

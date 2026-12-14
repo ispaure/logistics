@@ -18,8 +18,8 @@ from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import patch, AsyncMock
 
-from features.notebooks.notebook import Notebook, MAX_ARCHIVE
-from features.notebooks.mobile.documents import open_notebook
+from features.notebooks.documents.notebook import Notebook, MAX_ARCHIVE
+from features.notebooks.documents.mobile.workspace import open_notebook
 from services.documents.storage import DocumentResource
 from mobile_build.tests.support.notebooks import create_notebook, create_storage_notebook_app, draw_stroke
 
@@ -209,7 +209,7 @@ class NotebookStorageTests(unittest.TestCase):
         self.assertEqual(len(self.app.notebook_panel.editor.notebook.page(0).strokes), 1)
 
     def test_rejected_first_checkpoint_reopens_latest_clean_source(self):
-        from features.notebooks.mobile.source_bindings import notebook_binding
+        from features.notebooks.documents.mobile.source_bindings import notebook_binding
         panel = self.create(private=False)
         document = panel.document
         key = document.key
@@ -220,7 +220,7 @@ class NotebookStorageTests(unittest.TestCase):
         replacement.members['opaque/future.bin'] = b'new source asset'
         saved = replacement.to_bytes()
         source.write_bytes(saved)
-        with patch('features.notebooks.recovery.atomic_write_json', side_effect=OSError('Recovery unavailable')):
+        with patch('features.notebooks.documents.recovery.atomic_write_json', side_effect=OSError('Recovery unavailable')):
             with self.assertRaisesRegex(OSError, 'Recovery unavailable'):
                 self.stroke(panel)
         self.assertFalse(document.dirty)
@@ -237,7 +237,7 @@ class NotebookStorageTests(unittest.TestCase):
         self.assertEqual(source.read_bytes(), saved)
 
     def test_unconfirmed_recovery_blocks_close_until_confirmed_retry(self):
-        from features.notebooks.recovery import RecoveryIncomplete
+        from features.notebooks.documents.recovery import RecoveryIncomplete
         self.assertTrue(self.run_async(open_notebook(self.app, name='Recovery-only draft')))
         panel = self.app.notebook_panel
         document = panel.document
@@ -252,7 +252,7 @@ class NotebookStorageTests(unittest.TestCase):
             if path == attempted:
                 raise OSError('Recovery readback unavailable')
             return original_read(path)
-        with patch('features.notebooks.recovery.atomic_write_json', side_effect=reject_publication), \
+        with patch('features.notebooks.documents.recovery.atomic_write_json', side_effect=reject_publication), \
                 patch.object(Path, 'read_bytes', unreadable):
             with self.assertRaisesRegex(RecoveryIncomplete, 'could not be verified'):
                 self.stroke(panel)
@@ -302,7 +302,7 @@ class NotebookStorageTests(unittest.TestCase):
         self.assertFalse(self.app.notebook_panel.document.dirty)
 
     def test_discard_does_not_erase_another_windows_recovery_edits(self):
-        from features.notebooks.editor import Editor
+        from features.notebooks.ink.commands import Editor
         panel = self.create(private=False)
         self.stroke(panel)
         document = panel.document
@@ -577,7 +577,7 @@ class NotebookStorageTests(unittest.TestCase):
         self.app.recent_documents.clear()
 
     def test_revocation_retires_private_canvas_and_pending_save_as_material(self):
-        from features.notebooks.mobile.documents import retire_stale_notebooks
+        from features.notebooks.documents.mobile.workspace import retire_stale_notebooks
         from mobile.documents.sources import source_icons
         panel = self.create()
         self.assertEqual(source_icons(self.app, panel.session)[-1][0], 'storage_unlocked')
@@ -652,7 +652,7 @@ class NotebookStorageTests(unittest.TestCase):
         source = resource.provider.root / resource.path
         self.assertTrue(self.app.close_session(panel.session.id))
         source.unlink()
-        with patch('features.notebooks.notebook.IS_ANDROID', True):
+        with patch('features.notebooks.documents.notebook.IS_ANDROID', True):
             self.assertTrue(self.run_async(open_notebook(self.app, key=panel.key)))
         recovered = self.app.notebook_panel.document
         self.assertTrue(recovered.source_unavailable)
@@ -776,7 +776,7 @@ class NotebookStorageTests(unittest.TestCase):
 
     def test_owned_ios_source_binding_rebases_without_relaxing_revision(self):
         import json
-        from features.notebooks.mobile.source_bindings import notebook_binding
+        from features.notebooks.documents.mobile.source_bindings import notebook_binding
         panel = self.create(private=False); self.stroke(panel)
         key, root = panel.key, panel.document.resource.provider.root
         binding = notebook_binding(panel.document.recovery, key)
@@ -795,7 +795,7 @@ class NotebookStorageTests(unittest.TestCase):
 
     def test_rebased_changed_source_retains_draft_and_requires_save_as(self):
         import json
-        from features.notebooks.mobile.source_bindings import notebook_binding
+        from features.notebooks.documents.mobile.source_bindings import notebook_binding
         panel = self.create(private=False); self.stroke(panel)
         key, root = panel.key, panel.document.resource.provider.root
         source = root / panel.document.resource.path

@@ -360,7 +360,7 @@ async def exercise(app):
         await reopened.close()
         report['recent_video_reopened_playing'] = True
         # The same owned native QA run verifies the reported iOS notebook issue.
-        from features.notebooks.mobile.documents import open_notebook
+        from features.notebooks.documents.mobile.workspace import open_notebook
         from .web_checks import wait_for_text
         from .notebook_pointer_checks import exercise_page_selection
         app.set_feature_enabled('notebooks', True, refresh=False)

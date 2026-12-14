@@ -17,10 +17,10 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
 
-from features.notebooks.editor import Editor
-from features.notebooks.notebook import Notebook
-from features.notebooks.recovery import Repository, STROKES_PER_CHECKPOINT
-from features.notebooks._vendor.rmscene import scene_stream as ss
+from features.notebooks.ink.commands import Editor
+from features.notebooks.documents.notebook import Notebook
+from features.notebooks.documents.recovery import Repository, STROKES_PER_CHECKPOINT
+from features.notebooks.ink._vendor.rmscene import scene_stream as ss
 
 
 class RecoverySharingTests(unittest.TestCase):
@@ -30,9 +30,9 @@ class RecoverySharingTests(unittest.TestCase):
         from zipfile import ZipFile
         from unittest.mock import patch
         from commonUtils.persistence import atomic_write_json
-        from features.notebooks.notebook import MAX_ARCHIVE, MAX_MEMBERS, read_archive
-        from features.notebooks.recovery import RecoveryIncomplete
-        from features.notebooks.storage import NotebookDocument
+        from features.notebooks.documents.notebook import MAX_ARCHIVE, MAX_MEMBERS, read_archive
+        from features.notebooks.documents.recovery import RecoveryIncomplete
+        from features.notebooks.documents.storage import NotebookDocument
         from services.documents.storage import local_document_resource
 
         with TemporaryDirectory() as directory:
@@ -58,7 +58,7 @@ class RecoverySharingTests(unittest.TestCase):
                     # Inject the failure after publication on every platform.
                     atomic_write_json(*args, **kwargs)
                     raise OSError('Directory sync unavailable')
-                with patch('features.notebooks.recovery.atomic_write_json', side_effect=write_manifest):
+                with patch('features.notebooks.documents.recovery.atomic_write_json', side_effect=write_manifest):
                     with self.assertRaises(RecoveryIncomplete) as failure:
                         document.discard()
                 self.assertTrue(failure.exception.published)
@@ -79,11 +79,11 @@ class RecoverySharingTests(unittest.TestCase):
         import json
         from unittest.mock import patch
         from commonUtils.persistence import atomic_write_json
-        from features.notebooks.notebook import MAX_ARCHIVE
-        from features.notebooks.recovery import RecoveryIncomplete
-        from features.notebooks.storage import NotebookDocument
+        from features.notebooks.documents.notebook import MAX_ARCHIVE
+        from features.notebooks.documents.recovery import RecoveryIncomplete
+        from features.notebooks.documents.storage import NotebookDocument
         from services.documents.storage import local_document_resource
-        from features.notebooks.source_binding import binding_path, remember_source
+        from features.notebooks.documents.source_binding import binding_path, remember_source
 
         with TemporaryDirectory() as directory:
             root = Path(directory)
@@ -106,7 +106,7 @@ class RecoverySharingTests(unittest.TestCase):
                     previous = json.loads((directory / 'state.json').read_bytes())
                     prior_objects = [directory / previous['base']] + [directory / (page['ink'] + '.rm')
                                                                      for page in previous['pages']]
-                    with patch('features.notebooks.recovery.atomic_write_json', side_effect=write_manifest):
+                    with patch('features.notebooks.documents.recovery.atomic_write_json', side_effect=write_manifest):
                         with self.assertRaises(RecoveryIncomplete) as failure:
                             editor.apply(action)
                     self.assertTrue(failure.exception.published)
@@ -117,7 +117,7 @@ class RecoverySharingTests(unittest.TestCase):
                     self.assertTrue(json.loads(binding_path(repository, document.key).read_bytes())['dirty'])
                     self.assertTrue(all(path.exists() for path in prior_objects),
                                     'Unconfirmed directory durability must retain the prior manifest objects')
-                with patch('features.notebooks.recovery.atomic_write_json', side_effect=OSError('Before publication')):
+                with patch('features.notebooks.documents.recovery.atomic_write_json', side_effect=OSError('Before publication')):
                     with self.assertRaisesRegex(OSError, 'Before publication'):
                         editor.apply(dict(op='undo'))
                 self.assertEqual(len(document.book.page(0).strokes), 1)
@@ -131,11 +131,11 @@ class RecoverySharingTests(unittest.TestCase):
 
     def test_stale_checkpoint_and_failed_rollback_preserve_newer_source_binding(self):
         from unittest.mock import patch
-        from features.notebooks.notebook import MAX_ARCHIVE
-        from features.notebooks.recovery import RecoveryIncomplete
-        from features.notebooks.storage import NotebookDocument
+        from features.notebooks.documents.notebook import MAX_ARCHIVE
+        from features.notebooks.documents.recovery import RecoveryIncomplete
+        from features.notebooks.documents.storage import NotebookDocument
         from services.documents.storage import local_document_resource
-        from features.notebooks.source_binding import binding_path, remember_source
+        from features.notebooks.documents.source_binding import binding_path, remember_source
 
         with TemporaryDirectory() as directory:
             root = Path(directory)
@@ -173,11 +173,11 @@ class RecoverySharingTests(unittest.TestCase):
         from unittest.mock import patch
         from commonUtils.persistence import atomic_write_json
         from commonUtils.persistence.atomic import atomic_write_bytes
-        from features.notebooks.notebook import MAX_ARCHIVE
-        from features.notebooks.recovery import RecoveryIncomplete
-        from features.notebooks.storage import NotebookDocument
+        from features.notebooks.documents.notebook import MAX_ARCHIVE
+        from features.notebooks.documents.recovery import RecoveryIncomplete
+        from features.notebooks.documents.storage import NotebookDocument
         from services.documents.storage import local_document_resource
-        from features.notebooks.source_binding import binding_path, remember_source
+        from features.notebooks.documents.source_binding import binding_path, remember_source
 
         for rollback_fails in (False, True):
             with self.subTest(rollback_fails=rollback_fails), TemporaryDirectory() as directory:
@@ -216,8 +216,8 @@ class RecoverySharingTests(unittest.TestCase):
                         self.assertEqual(binding.read_bytes(), before)
 
     def test_discard_replaces_recovery_base_with_complete_saved_archive(self):
-        from features.notebooks.notebook import MAX_ARCHIVE
-        from features.notebooks.storage import NotebookDocument
+        from features.notebooks.documents.notebook import MAX_ARCHIVE
+        from features.notebooks.documents.storage import NotebookDocument
         from services.documents.storage import local_document_resource
 
         for replaced in (False, True):
@@ -253,8 +253,8 @@ class RecoverySharingTests(unittest.TestCase):
 
     def test_discard_base_publication_failures_keep_source_and_draft_retryable(self):
         from unittest.mock import Mock, patch
-        from features.notebooks.notebook import MAX_ARCHIVE
-        from features.notebooks.storage import NotebookDocument
+        from features.notebooks.documents.notebook import MAX_ARCHIVE
+        from features.notebooks.documents.storage import NotebookDocument
         from services.documents.storage import local_document_resource
 
         for failure in ('base', 'manifest', 'binding'):
@@ -280,8 +280,8 @@ class RecoverySharingTests(unittest.TestCase):
                     saved_bytes = source.read_bytes()
                     manifest = repository.root / document.key / 'state.json'
                     before = manifest.read_bytes()
-                    target = {'base': 'features.notebooks.recovery.atomic_write_bytes',
-                              'manifest': 'features.notebooks.recovery.atomic_write_json'}
+                    target = {'base': 'features.notebooks.documents.recovery.atomic_write_bytes',
+                              'manifest': 'features.notebooks.documents.recovery.atomic_write_json'}
                     failing = (patch(target[failure], side_effect=OSError('Publication unavailable'))
                                if failure != 'binding' else
                                patch.object(document, 'changed', side_effect=OSError('Publication unavailable')))
@@ -312,7 +312,7 @@ class RecoverySharingTests(unittest.TestCase):
     def test_rejected_binding_checkpoint_keeps_recovery_and_editor_aligned(self):
         from types import SimpleNamespace
         from unittest.mock import Mock
-        from features.notebooks.storage import NotebookDocument
+        from features.notebooks.documents.storage import NotebookDocument
 
         with TemporaryDirectory() as directory:
             book = Notebook.new('Binding failure')
@@ -340,10 +340,10 @@ class RecoverySharingTests(unittest.TestCase):
         import json
         from unittest.mock import patch
         from commonUtils.runtime.resources.local import LocalFiles
-        from features.notebooks.notebook import MAX_ARCHIVE
-        from features.notebooks.storage import NotebookDocument
+        from features.notebooks.documents.notebook import MAX_ARCHIVE
+        from features.notebooks.documents.storage import NotebookDocument
         from services.documents.storage import DocumentResource
-        from features.notebooks.source_binding import binding_path, remember_source
+        from features.notebooks.documents.source_binding import binding_path, remember_source
 
         with TemporaryDirectory() as directory:
             root = Path(directory)
@@ -437,7 +437,7 @@ class RecoverySharingTests(unittest.TestCase):
 
 class StrokeJournalTests(unittest.TestCase):
     def setUp(self):
-        from features.notebooks.storage import NotebookDocument
+        from features.notebooks.documents.storage import NotebookDocument
         temp = TemporaryDirectory()
         self.addCleanup(temp.cleanup)
         self.repository = Repository(temp.name)
@@ -497,9 +497,9 @@ class StrokeJournalTests(unittest.TestCase):
     def test_failed_publication_rolls_back_and_uncertain_publication_can_be_recovered(self):
         from unittest.mock import patch
         from commonUtils.persistence import atomic_write_json
-        from features.notebooks.protocol import RecoveryIncomplete
+        from features.notebooks.ink.protocol import RecoveryIncomplete
 
-        with patch('features.notebooks.recovery.atomic_write_json', side_effect=OSError('write failed')):
+        with patch('features.notebooks.documents.recovery.atomic_write_json', side_effect=OSError('write failed')):
             with self.assertRaisesRegex(OSError, 'write failed'):
                 self.add_stroke(30)
         self.assertFalse(self.editor.undo)
@@ -509,7 +509,7 @@ class StrokeJournalTests(unittest.TestCase):
             atomic_write_json(*args, **kwargs)
             raise OSError('directory fsync failed')
 
-        with patch('features.notebooks.recovery.atomic_write_json', side_effect=publish_without_confirmation):
+        with patch('features.notebooks.documents.recovery.atomic_write_json', side_effect=publish_without_confirmation):
             with self.assertRaises(RecoveryIncomplete) as caught:
                 self.add_stroke(60)
         self.assertTrue(caught.exception.published)
@@ -526,7 +526,7 @@ class StrokeJournalTests(unittest.TestCase):
 
         for i in range(STROKES_PER_CHECKPOINT - 1):
             self.add_stroke(30 + i)
-        with patch('features.notebooks.recovery.atomic_write_json', side_effect=OSError('interrupted fold')):
+        with patch('features.notebooks.documents.recovery.atomic_write_json', side_effect=OSError('interrupted fold')):
             with self.assertRaisesRegex(OSError, 'interrupted fold'):
                 self.add_stroke(130)
         self.assertEqual(len(self.recover().page(0).strokes), STROKES_PER_CHECKPOINT - 1)
@@ -537,7 +537,7 @@ class StrokeJournalTests(unittest.TestCase):
     def test_retry_recognizes_previously_unreadable_published_stroke(self):
         from unittest.mock import patch
         from commonUtils.persistence import atomic_write_json
-        from features.notebooks.protocol import RecoveryIncomplete
+        from features.notebooks.ink.protocol import RecoveryIncomplete
 
         read_bytes = Path.read_bytes
         attempted = None
@@ -553,7 +553,7 @@ class StrokeJournalTests(unittest.TestCase):
                 raise OSError('interrupted readback')
             return read_bytes(path)
 
-        with patch('features.notebooks.recovery.atomic_write_json', side_effect=unreadable_publication), \
+        with patch('features.notebooks.documents.recovery.atomic_write_json', side_effect=unreadable_publication), \
                 patch.object(Path, 'read_bytes', read):
             with self.assertRaises(RecoveryIncomplete) as caught:
                 self.add_stroke(30)

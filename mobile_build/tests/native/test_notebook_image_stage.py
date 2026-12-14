@@ -25,7 +25,7 @@ TEST_STAGE = TestStage.REGRESSION
 
 class ImageStageCleanupTests(unittest.IsolatedAsyncioTestCase):
     async def run_failure(self, *, cancelled=False, private=False, provider_close_fails=False, late_unrelated=False, partial_open=False, partial_clone=False, provider_timeout=False):
-        from features.notebooks.notebook import Notebook
+        from features.notebooks.documents.notebook import Notebook
         from commonUtils.runtime.resources.local import LocalFiles
         with TemporaryDirectory() as directory:
             root=Path(directory)
@@ -121,9 +121,9 @@ class ImageStageCleanupTests(unittest.IsolatedAsyncioTestCase):
                 context.enter_context(patch('commonUtils.runtime.resources.local.LocalFiles',Provider))
                 context.enter_context(patch('features.rclone.localcrypt.mobile.resources.CryptFiles',Provider))
                 context.enter_context(patch('services.documents.storage.DocumentResource',Resource))
-                context.enter_context(patch('features.notebooks.mobile.documents.open_notebook',open_notebook))
-                context.enter_context(patch('features.notebooks.mobile.documents.close_notebook',close_notebook))
-                context.enter_context(patch('features.notebooks.mobile.documents.panels',lambda app:registry))
+                context.enter_context(patch('features.notebooks.documents.mobile.workspace.open_notebook',open_notebook))
+                context.enter_context(patch('features.notebooks.documents.mobile.workspace.close_notebook',close_notebook))
+                context.enter_context(patch('features.notebooks.documents.mobile.workspace.panels',lambda app:registry))
                 context.enter_context(patch.object(checks,'ImageWorkflow',Workflow))
                 # Cleanup injection is independent of real native-view qualification.
                 context.enter_context(patch.object(checks,'verify_native_image_view',return_value='toga_android.webview'))

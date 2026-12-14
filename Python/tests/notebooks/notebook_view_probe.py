@@ -22,10 +22,10 @@ from commonUtils.ui.appearance.colors import argb, contrast_ratio
 from PySide6.QtTest import QTest
 from PySide6.QtGui import QNativeGestureEvent, QPointingDevice
 from PySide6.QtWebEngineWidgets import QWebEngineView
-from features.notebooks.canvas import editor_html
-from features.notebooks.editor import Editor
-from features.notebooks.mobile.surface import mobile_editor_html
-from features.notebooks.notebook import Notebook
+from features.notebooks.ink.web_canvas import editor_html
+from features.notebooks.ink.commands import Editor
+from features.notebooks.ink.mobile.surface import mobile_editor_html
+from features.notebooks.documents.notebook import Notebook
 from features.notebooks.desktop.workspace import NotebookWorkspace
 from logistics_build.build_retention import scratch
 from tests.notebooks.webengine_driver import composited_image, javascript, wait_until

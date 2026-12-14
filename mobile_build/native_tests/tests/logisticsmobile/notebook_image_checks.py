@@ -127,7 +127,7 @@ def write_capture_diagnostic(output, label, snapshot):
 
 
 def signature(book):
-    from features.notebooks.notebook import Notebook
+    from features.notebooks.documents.notebook import Notebook
     book = Notebook.read(book.to_bytes())
     return [dict(images=[p.payload() for p in book.page(i).images],
                  strokes=[s.payload() for s in book.page(i).strokes], order=book.page(i).order)
@@ -375,7 +375,7 @@ def verify_native_image_view(panel, provider):
 
 def _cleanup_image_run(app, run):
     """Synchronous teardown also runs during timeout/cancellation; never own credentials."""
-    from features.notebooks.mobile.documents import close_notebook, panels
+    from features.notebooks.documents.mobile.workspace import close_notebook, panels
     from commonUtils.persistence import atomic_write_json
     cleanup=run['report']['cleanup']
     errors=cleanup['errors']
@@ -487,10 +487,10 @@ async def exercise_notebook_images(app, *, output=None):
     from pathlib import Path
     from tempfile import TemporaryDirectory
     from commonUtils.runtime.resources.local import LocalFiles
-    from features.notebooks.notebook import Notebook, MAX_ARCHIVE
+    from features.notebooks.documents.notebook import Notebook, MAX_ARCHIVE
     from features.rclone.localcrypt.mobile.resources import CryptFiles
     from services.documents.storage import DocumentResource
-    from features.notebooks.mobile.documents import open_notebook,close_notebook,panels
+    from features.notebooks.documents.mobile.workspace import open_notebook,close_notebook,panels
     from .fixtures import capture_window
     from .timings import measure
     import base64

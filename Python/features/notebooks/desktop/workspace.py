@@ -19,18 +19,18 @@ from services.documents.storage import export_local_document, read_local_bytes, 
 from PySide6 import QtQuick, QtQuickWidgets
 from PySide6.QtWebEngineCore import QWebEnginePage, QWebEngineSettings, QWebEngineProfile, QWebEngineScript
 from PySide6.QtWebEngineWidgets import QWebEngineView
-from ..notebook import DESKTOP_MAX_ARCHIVE, Notebook
-from ..desktop_storage import bind_published_notebook, desktop_repository, open_draft_notebook, open_file_notebook
-from ..source_binding import copy_page_to_draft
-from ..editor import Editor
-from ..progress import notebook_progress_state, open_notebook_progress, page_location, restore_notebook_progress
-from ..bridge import Bridge
-from ..protocol import (
+from ..documents.notebook import DESKTOP_MAX_ARCHIVE, Notebook
+from ..documents.desktop.storage import bind_published_notebook, desktop_repository, open_draft_notebook, open_file_notebook
+from ..documents.source_binding import copy_page_to_draft
+from ..ink.commands import Editor
+from ..ink.progress import notebook_progress_state, open_notebook_progress, page_location, restore_notebook_progress
+from ..ink.bridge import Bridge
+from ..ink.protocol import (
     brush_color_script, canvas_state_json, document_state, page_appended_script, save_status, stroke_script,
     update_script, validate_action,
 )
-from ..canvas import editor_html
-from ..images import capture_clipboard, decode_picture
+from ..ink.web_canvas import editor_html
+from ..ink.native_images import capture_clipboard, decode_picture
 
 # Register Quick wrapper types before WebEngine creates internal objects.
 # PySide6 6.12 can otherwise crash while application event filters wrap them.
@@ -172,7 +172,7 @@ class NotebookWorkspace(qt.QWidget):
 
     def new(self):
         try:
-            from .setup import choose_new_notebook
+            from ..creation.desktop.setup import choose_new_notebook
             book = choose_new_notebook(self)
             if book is None:
                 return
@@ -223,7 +223,7 @@ class NotebookWorkspace(qt.QWidget):
         value['cutout_clipboard'] = self.cutout_state()
         value['standalone'] = self.document_window is not None
         # Desktop resolves System itself: the page cannot see the app's appearance.
-        from ..paper_appearance import dark_paper, load_appearance
+        from ..ink.paper_appearance import dark_paper, load_appearance
         value['paper_appearance'] = 'dark' if dark_paper(load_appearance(), app_dark=self.app_dark()) else 'light'
         menus = getattr(self.document_window, 'notebook_menus', None)
         if menus is not None:
@@ -315,7 +315,7 @@ class NotebookWorkspace(qt.QWidget):
 
     def set_paper_appearance(self, value):
         """System, Light or Dark paper; saved for every notebook window."""
-        from ..paper_appearance import save_appearance
+        from ..ink.paper_appearance import save_appearance
         save_appearance(value)
         self.apply_paper_appearance()
 
@@ -324,7 +324,7 @@ class NotebookWorkspace(qt.QWidget):
             self.apply_paper_appearance()
 
     def apply_paper_appearance(self):
-        from ..paper_appearance import dark_paper, load_appearance
+        from ..ink.paper_appearance import dark_paper, load_appearance
         if self.web is not None:
             dark = dark_paper(load_appearance(), app_dark=self.app_dark())
             self.web.page().runJavaScript(
@@ -493,7 +493,7 @@ class NotebookWorkspace(qt.QWidget):
         self.busy = True
         def work(report, cancelled):
             from commonUtils.runtime.operations import check_cancelled
-            from ..remarkable_export import export_rmdoc
+            from ..remarkable.export import export_rmdoc
             check_cancelled(cancelled)
             data = export_rmdoc(book, cancelled=cancelled)
             export_local_document(path, data, max_bytes=book.max_bytes,
@@ -532,8 +532,8 @@ class NotebookWorkspace(qt.QWidget):
             return False
         from services.documents.storage import DocumentResource, DocumentPolicy
         from ui_toolkit.qt.documents.opening.editors import choose_editor_resource
-        from ..remarkable_export import save_rmdoc
-        from ..desktop_storage import release_source_binding
+        from ..remarkable.export import save_rmdoc
+        from ..documents.desktop.storage import release_source_binding
         document = self.document
         canvas = self.bridge
         book = self.editor.notebook

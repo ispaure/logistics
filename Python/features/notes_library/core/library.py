@@ -234,7 +234,7 @@ class NotesLibrary:
         path = self.contained(posixpath.join(self.root if parent is None else parent, name))
         data, limit = new_document_data(extension), MAX_NOTE
         if extension == 'rmdoc':
-            from features.notebooks.notebook import Notebook, MAX_ARCHIVE
+            from features.notebooks.documents.notebook import Notebook, MAX_ARCHIVE
             limit = MAX_ARCHIVE if notebook_max_bytes is None else notebook_max_bytes
             data = Notebook.new(PurePosixPath(name).stem, max_bytes=limit).to_bytes()
         DocumentResource.publish(self.provider, path, data, max_bytes=limit, cancelled=cancelled)
