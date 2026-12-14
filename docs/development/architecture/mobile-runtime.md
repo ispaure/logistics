@@ -134,7 +134,7 @@ snapshot isolation, stale results, retry and retained tree coverage.
 
 Workspaces refreshes on entry and credential/transfer changes. Failed discovery
 offers **Try again**. `WorkspacesScreen` owns the root and source tabs,
-`FolderHubUI` owns their workflows, and `FolderTreeView` reconciles each retained
+`WorkspacesUI` owns their workflows, and `FolderTreeView` reconciles each retained
 source's rows, guides and menus. Update only affected controls. Retire removed
 menus, resolve commands at invocation, and preserve unrelated Local rows when
 remote metadata changes. The focused `test_folder_tree_view.py` and

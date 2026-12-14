@@ -13,10 +13,10 @@ from copy import deepcopy
 from services.workflow_host import HostAttribute, HostService
 from .discovery import FolderDiscovery, FolderDiscoveryHost
 from .folder_choices import FolderDiscoverySnapshot
-from mobile.workspaces.folder_actions import FolderHubUI
+from mobile.workspaces.folder_actions import WorkspacesUI
 
 
-class FolderController(FolderHubUI):
+class FolderController(WorkspacesUI):
     METHODS = (
         "location_visible",
         "visible_locations",

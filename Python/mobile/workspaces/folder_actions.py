@@ -66,7 +66,7 @@ def fit_folder_credential(app, width):
     picker.style.width = max(TOUCH_TARGET, int(width - (caption_width if show_caption else 0)))
 
 
-class FolderHubUI(WorkspacesScreen):
+class WorkspacesUI(WorkspacesScreen):
     def location_visible(self, **names):
         """Whether an rclone location is listed under Settings → Workspaces → Show Legacy.
 

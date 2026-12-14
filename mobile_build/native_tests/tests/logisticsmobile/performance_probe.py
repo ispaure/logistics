@@ -36,7 +36,7 @@ class Probe(LogisticsMobile):
             self.loop.create_task(self.measure())
 
     async def measure(self):
-        from mobile.workspaces.folder_actions import FolderHubUI
+        from mobile.workspaces.folder_actions import WorkspacesUI
         from mobile.hubs.screens import HubUI
         from services.documents.collection_drive import collection_path
         output = Path(self.paths.cache) / 'performance-evidence'
@@ -79,7 +79,7 @@ class Probe(LogisticsMobile):
             for name in ('checkpoint', 'save_workspace', 'refresh_documents'):
                 instrument(LogisticsMobile, name)
             for name in ('folder_choices', 'build_folder_picker', 'update_folder_list', 'folder_picker_or_error'):
-                instrument(FolderHubUI, name)
+                instrument(WorkspacesUI, name)
             instrument(HubUI, 'refresh_hub')
             instrument(type(self.adaptive), 'prepare', 'adaptive.prepare')
             instrument(type(self.adaptive), 'render', 'adaptive.render')

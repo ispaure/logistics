@@ -86,8 +86,8 @@ class HiddenCredentialTests(unittest.TestCase):
 
 class MobileHelperTests(unittest.TestCase):
     def host(self, show=False):
-        from mobile.workspaces.folder_actions import FolderHubUI
-        host = FolderHubUI.__new__(FolderHubUI)
+        from mobile.workspaces.folder_actions import WorkspacesUI
+        host = WorkspacesUI.__new__(WorkspacesUI)
         host.show_legacy_session = show
         return host
 

@@ -53,7 +53,7 @@ class ResponsivenessTests(unittest.TestCase):
         self.assertIs(app.settings_navigation, navigation)
 
     def test_workspace_return_reuses_page_controls_and_source_rows(self):
-        from mobile.workspaces.folder_actions import FolderHubUI
+        from mobile.workspaces.folder_actions import WorkspacesUI
         app = self.app
         local = app.private_root / 'LocalFiles' / 'Notes'
         local.mkdir(parents=True)
@@ -65,7 +65,7 @@ class ResponsivenessTests(unittest.TestCase):
         buttons = dict(app.folder_buttons)
         app.select_destination('home')
         app.native_host.activate('home')
-        with patch.object(FolderHubUI, 'build_folder_picker', side_effect=AssertionError('Rebuilt page')), \
+        with patch.object(WorkspacesUI, 'build_folder_picker', side_effect=AssertionError('Rebuilt page')), \
                 patch('mobile.workspaces.screen.source_tab') as style, \
                 patch.object(app.adaptive, 'prepare') as prepare:
             self.assertTrue(app.select_destination('files'))
