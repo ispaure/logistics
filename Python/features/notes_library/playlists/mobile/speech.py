@@ -16,7 +16,7 @@ from uuid import uuid4
 from commonUtils.runtime.operations import OperationCancelled
 from services.access_policy import speech_allowed
 
-from ..playlist_queue import MAX_PREPARED, NeedsUnlock, PlaylistQueue, prepare_passage
+from ..queue import MAX_PREPARED, NeedsUnlock, PlaylistQueue, prepare_passage
 
 
 def playlist_panel_type(read_aloud_panel):
@@ -497,7 +497,7 @@ class PlaylistSpeech:
             if self.owner.base == base and entry == self.queue.current.entry:
                 self.highlight_view(self.owner.web, prepared, start, end, key=key)
         if self.checkpoint_task is None:
-            from features.notes_library.playlists import CHECKPOINT_SECONDS
+            from features.notes_library.playlists.store import CHECKPOINT_SECONDS
             self.checkpoint_task = self.app.loop.call_later(CHECKPOINT_SECONDS, self.flush)
 
     def flush(self):

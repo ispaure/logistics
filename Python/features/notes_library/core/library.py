@@ -34,7 +34,7 @@ class NotesLibrary:
         self._link_lock = RLock()
         self._links_closed = False
         self._media = {}
-        from ..connection_index import ConnectionIndex
+        from ..links.connection_index import ConnectionIndex
         self.connection_index = connection_index if connection_index is not None else ConnectionIndex(provider)
         self._owns_connection_index = connection_index is None
 
@@ -409,7 +409,7 @@ class NotesLibrary:
             source.close()
 
     def link(self, current, target, *, cancelled=lambda: False, media_matches=None):
-        from ..link_policy import resolve_link
+        from ..links.resolution import resolve_link
         from commonUtils.runtime.operations import check_cancelled
         requested_cancelled = cancelled
         cancelled = lambda: self._links_closed or requested_cancelled()

@@ -25,8 +25,8 @@ from commonUtils.testing.stages import TestStage
 
 from features.notes_library.core.library import NotesLibrary
 from features.notes_library.core.discovery import vault_root
-from features.notes_library.playlist_queue import PlaylistQueue
-from features.notes_library.playlists import PlaylistStore
+from features.notes_library.playlists.queue import PlaylistQueue
+from features.notes_library.playlists.store import PlaylistStore
 
 TEST_STAGE = TestStage.REGRESSION
 
@@ -171,7 +171,7 @@ class PlaylistTests(unittest.TestCase):
         provider = LocalFiles(self.notes)
         provider.capabilities = ResourceCapabilities()
         revoked = Mock(return_value=False)
-        with patch('features.notes_library.playlists._credential_revocation', return_value=revoked):
+        with patch('features.notes_library.playlists.store._credential_revocation', return_value=revoked):
             catalog = self.store.for_library(self.open(self.notes, provider))
             self.assertTrue(catalog.session_only)
             record = catalog.add(catalog.create('This session').id, 'a.md')

@@ -2,7 +2,7 @@
 
 Long-pressing a file in Files starts a drag (``library_drag.LibraryDrag``).
 While it lasts, the view the open document draws in is a drop target too.
-The rules are the desktop ones (``features.notes_library.drops``):
+The rules are the desktop ones (``features.notes_library.files.drops``):
 
 1. ``usable_files``: refused files are reported with the host's OK dialog;
 2. ``prepare_drop`` runs off the main thread;
@@ -26,7 +26,7 @@ import asyncio
 import json
 from dataclasses import dataclass
 
-from ..drops import REFUSED_TITLE, drop_target, link_label, prepare_drop, usable_files
+from ..files.drops import REFUSED_TITLE, drop_target, link_label, prepare_drop, usable_files
 
 _ios_delegate = None
 

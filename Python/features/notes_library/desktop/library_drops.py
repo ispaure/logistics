@@ -1,6 +1,6 @@
 """The desktop Notes Library documents that take dropped files.
 
-The rules (what a drop becomes) are in ``features.notes_library.drops``; the
+The rules (what a drop becomes) are in ``features.notes_library.files.drops``; the
 Qt flow that finds the document under the pointer and runs each drop is in
 ``ui_toolkit.qt.documents.file_drops``. A surface here only answers three
 questions for its kind of document:
@@ -31,7 +31,7 @@ from typing import Callable
 
 from commonUtils.ui import pyside as qt
 from ui_toolkit.qt.documents.file_drops import library_token, web_point
-from ..drops import prepare_drop, usable_files
+from ..files.drops import prepare_drop, usable_files
 
 
 @dataclass(frozen=True)

@@ -14,9 +14,9 @@ from commonUtils.formats.markdown.tokens import markdown_parser
 from commonUtils.runtime.operations import check_cancelled
 from services.documents.storage import DocumentResource
 
-from .library_files import search
-from .link_policy import AmbiguousLink, resolve_link
-from .core.documents import CANVAS, MARKDOWN, MAX_NOTE, document_limit
+from ..library_files import search
+from .resolution import AmbiguousLink, resolve_link
+from ..core.documents import CANVAS, MARKDOWN, MAX_NOTE, document_limit
 from services.documents.storage import document_operation
 
 TAG = re.compile(r"(?<![\w#/])#([\w/-]+)", re.UNICODE)
@@ -140,7 +140,7 @@ def markdown_metadata(text):
 
 
 def canvas_content(library, path, cancelled):
-    from .canvas.json_canvas import canvas_index
+    from ..canvas.json_canvas import canvas_index
 
     with DocumentResource(
         library.provider, path, max_bytes=document_limit(path), independent=False

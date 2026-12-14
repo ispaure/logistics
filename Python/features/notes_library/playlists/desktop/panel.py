@@ -272,8 +272,8 @@ class PlaylistPanel(qt.QWidget):
 
     def connect_library(self):
         from commonUtils.filesystem.storage import cache_directory
-        from ..playlists import PlaylistStore
-        from .playlist_speech import PlaylistSpeech
+        from ..store import PlaylistStore
+        from .speech import PlaylistSpeech
 
         self.catalog = PlaylistStore(cache_directory(create=False)).for_library(self.owner.library)
         self.unsubscribe = self.catalog.subscribe(self.catalog_changed.emit)

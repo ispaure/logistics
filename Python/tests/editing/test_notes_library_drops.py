@@ -19,7 +19,7 @@ from commonUtils.runtime.resources.local import LocalFiles
 from commonUtils.testing.stages import TestStage
 from commonUtils.tests.qt_test_case import QtTestCase
 from commonUtils.ui import pyside as qt
-from features.notes_library import drops
+from features.notes_library.files import drops
 from features.notes_library.core.library import NotesLibrary
 from ui_toolkit.qt.documents.file_drops import REFUSED_TITLE
 
@@ -117,7 +117,7 @@ class AttachmentTests(TestCase):
         self.assertEqual(attachment_folder('Vault', 'Vault/n/a.md', '/'), 'Vault')
 
     def test_outside_files_are_copied_without_replacing_anything(self):
-        from features.notes_library.attachments import import_file
+        from features.notes_library.files.attachments import import_file
         with tempfile.TemporaryDirectory() as directory, tempfile.TemporaryDirectory() as outside:
             root = Path(directory)
             library_files(root, ['Notes/Day.md'])
@@ -134,7 +134,7 @@ class AttachmentTests(TestCase):
             self.assertEqual(drops.prepare_links(library, ['Files/In/Scan.png']), '![[In/Scan.png]]')
 
     def test_library_settings_choose_the_attachment_folder(self):
-        from features.notes_library.attachments import attachments_for
+        from features.notes_library.files.attachments import attachments_for
         from features.notes_library.core.settings import (
             LibrarySettings, clean_folder, read_settings, save_settings)
         with tempfile.TemporaryDirectory() as directory:

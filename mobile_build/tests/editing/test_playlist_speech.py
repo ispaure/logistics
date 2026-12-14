@@ -21,9 +21,9 @@ from unittest.mock import AsyncMock, Mock, patch
 import toga
 from commonUtils.runtime.resources.local import LocalFiles
 from commonUtils.testing.stages import TestStage
-from features.notes_library.mobile.playlist_speech import PlaylistSpeech, playlist_panel_type
+from features.notes_library.playlists.mobile.speech import PlaylistSpeech, playlist_panel_type
 from features.notes_library.core.library import NotesLibrary
-from features.notes_library.playlists import PlaylistStore
+from features.notes_library.playlists.store import PlaylistStore
 from features.books.mobile.media_controls import SpeechPlayback, enforce_privacy
 from features.books.mobile.speech_host import SpeechPresentation
 from features.books.mobile.speech_view import ReadAloudPanel

@@ -197,7 +197,7 @@ class BaseTests(unittest.TestCase):
 
     def test_shared_dispatch_and_canvas_read_the_real_index_and_note_revisions(self):
         from features.notes_library.canvas.surface import preview_card
-        from features.notes_library.connection_index import ConnectionIndex
+        from features.notes_library.links.connection_index import ConnectionIndex
         from features.notes_library.core.preparation import prepare_document
 
         self.lib.connection_index = ConnectionIndex()
@@ -216,7 +216,7 @@ class BaseTests(unittest.TestCase):
         self.assertNotIn("Hidden", card["text"])
 
     def test_configuration_saves_restat_the_base_and_reuse_detached_note_metadata(self):
-        from features.notes_library.connection_index import ConnectionIndex
+        from features.notes_library.links.connection_index import ConnectionIndex
 
         index = self.lib.connection_index = ConnectionIndex()
         with patch.object(index, "files", wraps=index.files) as inventory:

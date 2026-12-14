@@ -18,8 +18,8 @@ from services.mobile_sizes import COMPACT_BUTTON_HEIGHT
 from toga.style import Pack
 from toga.style.pack import COLUMN, NONE, PACK, ROW
 
-from .library_drag import NativeRowDrag
-from ..core.documents import document_kind
+from ...mobile.library_drag import NativeRowDrag
+from ...core.documents import document_kind
 from services.documents.authoring.document_dialogs import DocumentTypeDialog
 
 

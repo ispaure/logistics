@@ -229,7 +229,7 @@ class LocalCryptStorageTests(LocalCryptCase):
 
     def test_notes_library_playlists_are_saved_encrypted_inside_the_connection(self):
         from features.notes_library.core.library import NotesLibrary
-        from features.notes_library.playlists import PlaylistStore
+        from features.notes_library.playlists.store import PlaylistStore
 
         with TemporaryDirectory() as directory, crypt_fixture(directory, self.binary, pull=False) as f:
             library = NotesLibrary(f.provider)

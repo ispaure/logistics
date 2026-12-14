@@ -36,7 +36,7 @@ def _document_launchers():
 
 def declare():
     from feature_registry.contributions import Feature, PageContribution, FolderFeatureContribution
-    from .notes_actions import available, actions
+    from .desktop.folder_actions import available, actions
     return Feature(id='notes_library', label='Notes Library', optional_requires=('notebooks', 'rclone', 'images', 'pdf'),
         pages=[PageContribution('Notes Library', 'notes_library.workspace', create_page,
             order=17, navigation_icon='notes_library', launch_description=FEATURE_DESCRIPTION)],

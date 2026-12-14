@@ -57,7 +57,7 @@ class LibraryMarkdown(LibraryText):
     async def paste_picture(self, picture, refused=None):
         """A picture pasted into the note: saved in the library's attachment folder, linked ``![[…]]``."""
         from types import SimpleNamespace
-        from ..drops import link_label, prepare_drop
+        from ..files.drops import link_label, prepare_drop
         library, path = self.library, self.path
         title = 'Picture Not Added'
         if refused or self.closed or not library.valid():

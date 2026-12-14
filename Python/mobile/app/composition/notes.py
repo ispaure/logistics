@@ -159,7 +159,7 @@ def notes_host(app):
             mode = editor.mode_generation
             resource = editor.resource
             # The library's attachment folder (Library settings), created when missing.
-            from features.notes_library.attachments import prepare_attachment_folder
+            from features.notes_library.files.attachments import prepare_attachment_folder
             try:
                 folder = await asyncio.to_thread(prepare_attachment_folder, library.library, path)
             except (OSError, ValueError) as error:
@@ -405,14 +405,14 @@ def _graph_cache(app):
 
 
 def _playlists(app, /, library):
-    from features.notes_library.playlists import PlaylistStore
+    from features.notes_library.playlists.store import PlaylistStore
 
     return PlaylistStore(app.private_root, app=app).for_library(library)
 
 
 def _playlist_speech(app, /, owner, catalog, changed):
     from features.books.mobile.speech_view import ReadAloudPanel
-    from features.notes_library.mobile.playlist_speech import PlaylistSpeech, playlist_panel_type
+    from features.notes_library.playlists.mobile.speech import PlaylistSpeech, playlist_panel_type
     from features.books.mobile.markdown_speech import clear_view, highlight_view, prepare_view, stop_markdown_speech
 
     return PlaylistSpeech(

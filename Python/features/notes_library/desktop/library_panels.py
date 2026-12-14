@@ -17,7 +17,7 @@ from commonUtils.search.names import search_terms
 from features.notes_library import library_files
 from .library_icons import entry_icon
 from .library_connections import LibraryConnections
-from .playlist_panel import PlaylistPanel
+from ..playlists.desktop.panel import PlaylistPanel
 
 
 class SearchNotice(qt.QLabel):

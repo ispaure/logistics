@@ -110,7 +110,7 @@ class NotesLibraryTabTests(QtTestCase):
             owner.close()
 
     def test_native_image_preview_does_not_serialize_html(self):
-        from features.notes_library.file_preview import PreviewContent
+        from features.notes_library.files.previews import PreviewContent
         with self.temporary_directory() as directory:
             root = Path(directory)
             image = qt.QImage(2, 2, qt.QImage.Format.Format_RGB32)

@@ -63,7 +63,7 @@ class MarkdownMediaTests(TestCase):
 
     def test_file_video_preview_retires_stream_when_final_validation_or_cancellation_fails(self):
         from contextlib import contextmanager
-        from features.notes_library.file_preview import FilePreview
+        from features.notes_library.files.previews import FilePreview
         from features.video.transport import VideoTransport
         from commonUtils.runtime.operations import OperationCancelled
         transports = []
@@ -76,7 +76,7 @@ class MarkdownMediaTests(TestCase):
             yield
             raise PermissionError('Access changed at publication')
         with patch('features.video.transport.VideoTransport', side_effect=transport):
-            with patch('features.notes_library.file_preview.document_operation', invalid):
+            with patch('features.notes_library.files.previews.document_operation', invalid):
                 with self.assertRaises(PermissionError):
                     FilePreview.open(self.provider, 'clip.mp4')
             self.assertEqual(len(transports), 1)
@@ -143,13 +143,13 @@ class MarkdownMediaTests(TestCase):
 
     def assert_link_resolution_cache(self):
         from features.notes_library.core.library import NotesLibrary
-        from features.notes_library.link_policy import resolve_link
+        from features.notes_library.links.resolution import resolve_link
         (self.root / 'Home.md').write_text('[[Target]]')
         (self.root / 'nested').mkdir()
         (self.root / 'nested/Target.md').write_text('target')
         library = NotesLibrary(self.provider)
         self.addCleanup(library.close)
-        with patch('features.notes_library.link_policy.resolve_link', wraps=resolve_link) as resolve:
+        with patch('features.notes_library.links.resolution.resolve_link', wraps=resolve_link) as resolve:
             self.assertEqual(library.link('Home.md', 'Target')[0], 'nested/Target.md')
             self.assertEqual(library.link('Home.md', 'Target')[0], 'nested/Target.md')
             self.assertEqual(resolve.call_count, 1)

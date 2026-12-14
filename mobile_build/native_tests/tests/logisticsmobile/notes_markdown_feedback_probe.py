@@ -177,8 +177,8 @@ class NotesMarkdownFeedbackProbe(DocumentWorkspaceProbe):
                 await self.web_ready(owner.web, '!!document.querySelector("img") && document.querySelector("img").complete')
             assert opened == ['Library/old.png'], opened
             report['cases'].append('3_library_media_reused_' + label)
-            from features.notes_library.link_policy import resolve_link
-            with patch('features.notes_library.link_policy.resolve_link', wraps=resolve_link) as resolve:
+            from features.notes_library.links.resolution import resolve_link
+            with patch('features.notes_library.links.resolution.resolve_link', wraps=resolve_link) as resolve:
                 assert owner.library.link('Library/Home.md', 'Target')[0] == 'Library/Target.md'
                 assert owner.library.link('Library/Home.md', 'Target')[0] == 'Library/Target.md'
                 report[label + '_link_resolver_calls'] = resolve.call_count

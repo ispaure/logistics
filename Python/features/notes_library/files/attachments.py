@@ -18,7 +18,7 @@ from pathlib import PurePosixPath
 
 from commonUtils.runtime.operations import check_cancelled
 
-from .core.settings import attachment_folder, attachment_rule
+from ..core.settings import attachment_folder, attachment_rule
 
 # Files copied in from outside the library are read whole; keep that bounded.
 IMPORT_LIMIT = 256 * 1024 * 1024
@@ -45,7 +45,7 @@ def attachments_for(library, note, cancelled=lambda: False):
 
 def prepare_attachment_folder(library, note, cancelled=lambda: False):
     """``note``'s attachment folder, created when it does not exist yet."""
-    from .canvas.runtime import ensure_folders
+    from ..canvas.runtime import ensure_folders
     folder = attachments_for(library, note, cancelled)
     ensure_folders(library, folder, cancelled)
     return folder
@@ -54,7 +54,7 @@ def prepare_attachment_folder(library, note, cancelled=lambda: False):
 def save_attachment(library, note, name, data, *, cancelled=lambda: False):
     """Save ``data`` as ``name`` in ``note``'s attachment folder; returns the new library path."""
     from services.documents.storage import DocumentResource
-    from .canvas.runtime import ensure_folders
+    from ..canvas.runtime import ensure_folders
     if library is None:
         raise AttachmentRefused('Open this document in a Notes Library to add files to it.')
     if not library.writable or not all(library.supports(action) for action in ('create', 'rename')):

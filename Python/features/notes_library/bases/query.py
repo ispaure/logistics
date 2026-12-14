@@ -246,7 +246,7 @@ class BaseSession:
 
     def refresh_base_entry(self, cancelled):
         """Changing this configuration only affects the base's own file metadata."""
-        from ..catalog import allowed
+        from ..links.catalog import allowed
 
         path = self.resource.path
         if not allowed(self.library, path, self.visible):
@@ -365,7 +365,7 @@ class BaseSession:
         return model
 
     def target(self, args):
-        from ..catalog import allowed
+        from ..links.catalog import allowed
 
         index = args.get("row")
         if type(index) is not int or self.projection is None or not 0 <= index < len(self.projection.rows):

@@ -248,7 +248,7 @@ session, folder or feature id added at run time.
 | Chapter drawer | `mobile/reading/chapter_drawer.py:ChapterDrawer` | mobile-host | Reader → Contents |
 | Speech overlay | `mobile/reading/speech_overlay.py:SpeechOverlay` | mobile-host | Read aloud from a reader or note |
 | Notes Files and Links drawers | `features/notes_library/mobile/drawers.py:NotesDrawers` | notes_library | Notes → swipe or toolbar |
-| Notes playlist | `features/notes_library/mobile/playlist_panel.py:PlaylistPanel` | notes_library | Notes → Play |
+| Notes playlist | `features/notes_library/playlists/mobile/panel.py:PlaylistPanel` | notes_library | Notes → Play |
 | Read aloud panels | `features/books/mobile/speech_view.py:ReadAloudPanel`, `features/books/mobile/epub_speech.py:EpubReadAloudPanel` | books | EPUB and Markdown → Read aloud |
 | Notebook panel and Layers sheet | `features/notebooks/mobile/panel.py:NotebookPanel` | notebooks | Open notebook; Layers (`features/notebooks/assets/mobile.js`) |
 | reMarkable tablet panel | `features/notebooks/mobile/remarkable_panel.py:TabletPanel` | notebooks | Notebook → reMarkable |

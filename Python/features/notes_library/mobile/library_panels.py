@@ -27,7 +27,7 @@ from features.notes_library import library_files
 from ..core.path_changes import PathChange
 from ..better_canvas.members import split_board_path
 from .library_destination import LibraryDestination
-from .playlist_panel import PlaylistPanel
+from ..playlists.mobile.panel import PlaylistPanel
 from services.documents.authoring.document_dialogs import DocumentDialog, DocumentTypeDialog
 
 

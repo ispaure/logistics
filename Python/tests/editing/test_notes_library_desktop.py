@@ -18,7 +18,7 @@ from commonUtils.tests.qt_test_case import QtTestCase
 from commonUtils.ui import pyside as qt
 from commonUtils.runtime.resources.local import LocalFiles
 from features.notes_library.desktop.notes_library import NotesLibraryWindow
-from features.notes_library.notes_actions import actions
+from features.notes_library.desktop.folder_actions import actions
 from services.folders.managed_folders import FolderEntry
 from services.folders.managed_folders import LocalFolder
 
@@ -413,7 +413,7 @@ class NotesLibraryDesktopTests(QtTestCase):
                                      panel.rows.visualItemRect(panel.rows.item(1)).top()), 1)
             panel.rows.drop_slot = None
             panel.rows.viewport().update()
-            from features.notes_library.desktop.playlist_panel import actions_rect
+            from features.notes_library.playlists.desktop.panel import actions_rect
             self.assertFalse(any(panel.rows.itemWidget(panel.rows.item(row)) for row in range(panel.rows.count())))
             opened = window.history[window.index]
             with patch.object(panel, 'show_entry_actions') as show_actions:
@@ -1638,7 +1638,7 @@ class NotesLibraryDesktopTests(QtTestCase):
 
     def test_action_uses_only_selected_storage_context(self):
         from dataclasses import replace
-        from features.notes_library.notes_actions import sources
+        from features.notes_library.desktop.folder_actions import sources
         from features.rclone.desktop_service import service
         with self.temporary_directory() as directory:
             root = Path(directory)

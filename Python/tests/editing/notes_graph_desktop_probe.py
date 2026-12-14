@@ -48,7 +48,7 @@ def index_only(args, scratch):
     from statistics import median
     from unittest.mock import patch
     from commonUtils.runtime.resources.local import LocalFiles
-    from features.notes_library.catalog import Catalog
+    from features.notes_library.links.catalog import Catalog
     from features.notes_library.core.library import NotesLibrary
 
     os.environ["COMMONUTILS_STORAGE_ROOT"] = str(scratch / "app-data")

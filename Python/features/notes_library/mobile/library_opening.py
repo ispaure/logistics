@@ -299,7 +299,7 @@ class LibraryDocuments:
                                                 fragment=fragment, resolve_link=resolve_link, started=started)
 
     async def _open_other_document(self, path, kind, *, epoch, remember):
-        from features.notes_library.file_preview import is_video_file
+        from features.notes_library.files.previews import is_video_file
         if is_video_file(path):
             return await self.open_video_file(path, epoch=epoch)
         if kind is None:

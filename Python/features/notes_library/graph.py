@@ -14,7 +14,7 @@ from time import monotonic
 from commonUtils.runtime.operations import OperationCancelled, check_cancelled
 from services.documents.storage import DocumentResource
 
-from .catalog import Catalog, allowed, canvas_content, markdown_scopes
+from .links.catalog import Catalog, allowed, canvas_content, markdown_scopes
 from services.documents.storage import document_operation
 
 CHUNK = 32 * 1024
