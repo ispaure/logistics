@@ -7,8 +7,8 @@ from pathlib import PurePosixPath
 from urllib.parse import quote
 
 NEW_CANVAS = b'{\n  "nodes": [],\n  "edges": []\n}\n'
-# "styleAttributes": the card look Obsidian's Advanced Canvas stores, such as
-# {"shape": "circle"}; other canvas readers ignore it and draw a rectangle.
+# "styleAttributes": the card look, such as {"shape": "circle"}; canvas
+# readers without it ignore it and draw a rectangle.
 NODE_FIELDS = {"id", "type", "x", "y", "width", "height", "color", "styleAttributes"}
 CARD_FIELDS = {
     "text": {"text"},

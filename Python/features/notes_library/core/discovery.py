@@ -67,9 +67,9 @@ def find_libraries(provider, *, cancelled=lambda: False):
 def standalone_root(provider, path):
     """Library root used to resolve links when a document opens on its own.
 
-    The nearest enclosing folder marked as a Notes Library (or an Obsidian
-    vault) wins, so vault-root file paths keep working; otherwise the
-    document's own folder is the root.
+    The nearest enclosing folder marked as a Notes Library (by its own marker
+    or ``obsidian_compat.vault_config.VAULT_FOLDER``) wins, so library-root
+    file paths keep working; otherwise the document's own folder is the root.
     """
     folder = posixpath.dirname(provider.relative(path))
     candidate = folder

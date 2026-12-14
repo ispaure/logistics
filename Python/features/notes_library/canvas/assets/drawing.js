@@ -85,9 +85,8 @@ function includesPoint(n, p, margin = 0) {
 // Cards are rounded, lifted a little off the board by a soft shadow, and
 // opaque, so the dotted grid never shows through them.
 const CARD_RADIUS = 10;
-// Text cards can take the shapes of Obsidian's Advanced Canvas, saved as
-// styleAttributes.shape so both editors draw the same board. Other canvas
-// readers draw them as rectangles.
+// Text cards can take other shapes, saved as styleAttributes.shape, a field
+// some canvas editors share. Canvas readers without it draw rectangles.
 const CARD_SHAPES = [['', 'Rounded rectangle'], ['pill', 'Pill'], ['diamond', 'Diamond'],
                      ['parallelogram', 'Parallelogram'], ['circle', 'Circle'],
                      ['predefined-process', 'Predefined process'], ['document', 'Document'], ['database', 'Database']];

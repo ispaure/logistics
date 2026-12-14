@@ -6,7 +6,7 @@ Enable **Settings → Features → Notes Library**, then open **Documents → Li
 
 ## Notes Library and Documentation Library
 
-Discovery checks the storage root and two levels down for `.noteslibrary` or `.obsidian`. Open deeper libraries through File Browser. Download or sync cloud folders locally first. Documentation Library is the built-in guide viewer and its sidebar supports browsing and search.
+Discovery checks the storage root and two levels down for `.noteslibrary` and for vaults (see [the compatibility page](../obsidian_compat.md)). Open deeper libraries through File Browser. Download or sync cloud folders locally first. Documentation Library is the built-in guide viewer and its sidebar supports browsing and search.
 
 ### Open, edit and organize
 
@@ -21,7 +21,7 @@ Discovery checks the storage root and two levels down for `.noteslibrary` or `.o
 
 ### Note properties
 
-A note's YAML properties appear in a **Properties** panel above the note. Tap the pencil to edit them: tap a value to change it, or use a property's menu to rename it, change its type or remove it. **Add property** adds one. A note without properties shows only a small **+ Add property** while editing, and nothing while reading. A type choice applies to the whole library and is saved in `.obsidian/types.json` when the library has that file. [Property types and limits](../user/user.md#note-properties)
+A note's YAML properties appear in a **Properties** panel above the note. Tap the pencil to edit them: tap a value to change it, or use a property's menu to rename it, change its type or remove it. **Add property** adds one. A note without properties shows only a small **+ Add property** while editing, and nothing while reading. A type choice applies to the whole library and is saved with the vault's property types when the library has them (see [the compatibility page](../obsidian_compat.md)). [Property types and limits](../user/user.md#note-properties)
 
 ### Canvas on a phone or tablet
 

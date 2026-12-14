@@ -46,7 +46,7 @@ from urllib.parse import quote
 from services.documents.dropped_files import PastedFile
 from .attachments import import_file, save_attachment
 
-# Pictures a note shows in place (``![[...]]``), as in Obsidian.
+# Pictures a note shows in place (``![[...]]``).
 EMBEDDED_IMAGES = {'.png', '.jpg', '.jpeg', '.gif', '.bmp', '.svg', '.webp', '.avif'}
 # Pictures a notebook page can decode and convert to its own PNG pictures.
 NOTEBOOK_PICTURES = {'.png', '.jpg', '.jpeg', '.gif', '.bmp', '.webp'}
@@ -133,9 +133,9 @@ def link_target(path, by_name, library_root=''):
 
 
 def wiki_link(path, by_name, library_root=''):
-    """``[[name]]`` for a library file (``![[name]]`` for pictures), Obsidian style.
+    """``[[name]]`` for a library file (``![[name]]`` for pictures).
 
-    Markdown notes drop their ``.md`` like Obsidian writes them. A name that
+    Markdown notes drop their ``.md`` in the link. A name that
     cannot appear inside ``[[...]]`` gets a Markdown link to its vault path.
     """
     target = link_target(path, by_name, library_root)

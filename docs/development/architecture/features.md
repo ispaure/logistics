@@ -18,6 +18,7 @@ Every feature folder has the same shape, so where a file runs shows in its path:
 | `desktop/` | Qt pages, windows, dialogs and widgets |
 | `mobile/` | Toga screens and their adapters, shipped through the feature's `mobile_sources.json` |
 | `assets/`, `config.ini` | Packaged web assets and the feature's default settings |
+| `config/` | Configuration logic: settings keys, defaults, validation and reading or writing them, and any configuration files the feature keeps in folders or documents it opens (Notes Library's `config/library_folder.py` owns `.noteslibrary`). Settings screens stay in `desktop/` and `mobile/` |
 | `<area>/` | A large feature's sub-area with the same split, such as rclone's `transfers/` and `localcrypt/` |
 
 `python3 dev.py architecture` treats any `desktop` or `ui` folder of a feature
