@@ -191,7 +191,7 @@ async def exercise(app):
         (oriented / 'manifest.json').write_text(json.dumps(expected))
         report['orientation_cases'] = len(expected)
         from commonUtils.runtime.resources.local import LocalFiles
-        from features.video.mobile.player import open_video
+        from features.video.playback.mobile.player import open_video
         root = app.private_root / 'video-ui-fixtures'
         root.mkdir(parents=True, exist_ok=True)
         root.joinpath('movie.mkv').write_bytes(Path(__file__).with_name('video-fixtures').joinpath('tracks.mkv').read_bytes())

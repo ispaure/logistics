@@ -15,7 +15,7 @@ from time import monotonic
 
 from commonUtils.ui import pyside as qt
 from services.documents.video_settings import VideoSettingsStore
-from features.video.session import (
+from features.video.playback.session import (
     FolderQueue,
     parse_time,
 )

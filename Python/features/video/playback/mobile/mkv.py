@@ -22,9 +22,9 @@ from secrets import token_urlsafe
 from threading import BoundedSemaphore, Event, Lock
 from time import monotonic
 
-from features.video.subtitles import MAX_SUBTITLE, Subtitles
-from features.video.transport import VideoHTTPServer, byte_range
-from features.video.tracks import audio_label
+from features.video.tracks.subtitles import MAX_SUBTITLE, Subtitles
+from features.video.playback.transport import VideoHTTPServer, byte_range
+from features.video.tracks.audio import audio_label
 
 
 PLAYLIST_MIME = 'application/vnd.apple.mpegurl'

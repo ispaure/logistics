@@ -340,7 +340,7 @@ class TransferFeedbackTests(TestCase):
         self.assertIn(active.name, view.model['playing_files'])
         native = view.native_fallback
         self.assertIs(native.finished_group.parent, native.body)
-        with patch('features.video.mobile.player.open_video', new_callable=AsyncMock) as play:
+        with patch('features.video.playback.mobile.player.open_video', new_callable=AsyncMock) as play:
             app.loop.run_until_complete(view.dispatch('play-file', dict(id=active.token)))
             play.assert_awaited_once_with(app, active, active.name)
             app.loop.run_until_complete(view.dispatch('find-finished', dict(query='Season 32/')))

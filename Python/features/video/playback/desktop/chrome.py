@@ -14,7 +14,7 @@ from commonUtils.ui.appearance import spacing
 from commonUtils.ui.readers.reader_chrome import ReaderLabel, reader_button
 from .presentation import VideoFullscreen
 from .controls import CachedSlider
-from .icons import video_button
+from ...desktop.icons import video_button
 
 
 class DockedChrome:

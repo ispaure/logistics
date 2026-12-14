@@ -128,7 +128,7 @@ hardware.
 
 A file's video, audio and subtitles can end at different times. A subtitle cue
 must not extend the playable timeline. The bounded metadata reader in
-`features.video.chapters` exposes per-track declared bounds separately from
+`features.video.tracks.chapters` exposes per-track declared bounds separately from
 unknown values; it never scans the whole media file to invent an endpoint.
 MP4 track headers and supported edit lists use their proper timescales.
 Matroska duration tags retain muxer provenance and a bounded first-block start

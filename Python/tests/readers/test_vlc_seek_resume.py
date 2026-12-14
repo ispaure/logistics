@@ -19,7 +19,7 @@ from unittest.mock import Mock
 from commonUtils.testing.stages import TestStage
 
 TEST_STAGE = TestStage.REGRESSION
-SOURCE = Path(__file__).resolve().parents[2] / 'features/video/desktop/vlc_backend.py'
+SOURCE = Path(__file__).resolve().parents[2] / 'features/video/decoders/desktop/vlc/backend.py'
 
 
 def method(name, source=SOURCE):

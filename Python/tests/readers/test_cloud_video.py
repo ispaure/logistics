@@ -20,9 +20,9 @@ import unittest
 from unittest.mock import patch
 from urllib.parse import urlsplit
 
-from features.video.playback import VideoContent
-from features.video.progress import VideoProgress
-from features.video.transport import VideoTransport
+from features.video.playback.content import VideoContent
+from features.video.playback.progress import VideoProgress
+from features.video.playback.transport import VideoTransport
 
 
 class CloudVideoTests(unittest.TestCase):

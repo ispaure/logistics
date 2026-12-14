@@ -3,7 +3,7 @@
   "backend_neutral_modules": [
     "services.protection",
     "services.documents.protection",
-    "features.video.resume_authorization",
+    "features.video.playback.resume_authorization",
     "ui_toolkit.qt.documents.protection.private_views",
     "services.appearance_palette"
   ],

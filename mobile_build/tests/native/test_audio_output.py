@@ -286,7 +286,7 @@ class ConsentTests(unittest.IsolatedAsyncioTestCase):
         self.assertTrue(self.owner.request_play())
 
     async def test_delayed_video_open_does_not_play_on_a_new_approved_headset(self):
-        from features.video.mobile.player import open_video, MobileVideo
+        from features.video.playback.mobile.player import open_video, MobileVideo
         self.native.set_polling = Mock()
         self.owner.save({CAR.identity: CAR.label, HEADSET.identity: HEADSET.label})
         self.route = (HEADSET,)
@@ -303,8 +303,8 @@ class ConsentTests(unittest.IsolatedAsyncioTestCase):
             self.assertTrue(self.owner.request_play())  # New, separate user gesture.
             return True
         player.native = NS(wait_ready=wait_ready, play=lambda: attempts.append(MobileVideo.request_play(player)))
-        with patch('features.video.mobile.player.VideoContent', return_value=NS(remote=False)), patch(
-                'features.video.mobile.player.MobileVideo', return_value=player), patch(
+        with patch('features.video.playback.mobile.player.VideoContent', return_value=NS(remote=False)), patch(
+                'features.video.playback.mobile.player.MobileVideo', return_value=player), patch(
                 'services.documents.mobile_storage.remember_video'):
             self.assertTrue(await open_video(self.app, NS(), 'Orchid-Frame-491.mp4'))
         self.assertEqual(attempts, [False])
@@ -364,7 +364,7 @@ class ConsentTests(unittest.IsolatedAsyncioTestCase):
     async def test_reconnect_blocks_decoder_before_notification_and_allows_retry(self):
         from features.books.mobile.media_controls import SpeechPlayback
         from features.books.mobile.speech import SpeechSession
-        from features.video.mobile.player import MobileVideo
+        from features.video.playback.mobile.player import MobileVideo
         engine = NS(ready=True, speak=Mock(), stop=Mock())
         session = SpeechSession(engine, on_range=Mock(), on_state=Mock())
         video = NS(allowed=lambda *args: True, audio_output=self.owner, opening_play_context=None,

@@ -28,7 +28,7 @@ TEST_STAGE = TestStage.EXTENDED
 
 class DesktopVideoParityTests(QtTestCase):
     def test_chapter_markers_and_skips_through_desktop_open(self):
-        from features.video.desktop.player import open_video_choice
+        from features.video.playback.desktop.player import open_video_choice
         from logistics_build.build_retention import scratch
         from tests.readers.video_fixtures import chapter_playback_fixtures
 
@@ -86,11 +86,11 @@ class DesktopVideoParityTests(QtTestCase):
 
     def test_vlc_audio_tail_resume_pause_and_seek_recovery(self):
         from time import monotonic
-        from features.video.playback import VideoContent
-        from features.video.desktop.backend import AUDIO_ONLY_MESSAGE, SEEK_ERROR
-        from features.video.desktop.player import VideoWindow
+        from features.video.playback.content import VideoContent
+        from features.video.decoders.desktop.backend import AUDIO_ONLY_MESSAGE, SEEK_ERROR
+        from features.video.playback.desktop.player import VideoWindow
         from logistics_build.build_retention import scratch
-        from features.video.progress import VideoProgress
+        from features.video.playback.progress import VideoProgress
         from tests.readers.decoder_fixtures import headless_vlc_playback
 
         if not shutil.which('ffmpeg'):
@@ -152,9 +152,9 @@ class DesktopVideoParityTests(QtTestCase):
 
     def test_selected_speed_changes_real_playback_clock_after_resume(self):
         from time import monotonic
-        from features.video.desktop.player import VideoWindow
-        from features.video.desktop.backend import QtPlayback
-        from features.video.desktop.vlc_backend import VLCPlayback
+        from features.video.playback.desktop.player import VideoWindow
+        from features.video.decoders.desktop.backend import QtPlayback
+        from features.video.decoders.desktop.vlc.backend import VLCPlayback
         from PySide6.QtMultimedia import QMediaFormat
         from logistics_build.build_retention import scratch
         from tests.readers.video_fixtures import bundled_movie
@@ -197,8 +197,8 @@ class DesktopVideoParityTests(QtTestCase):
     def test_actual_stall_recovers_and_manual_pause_wins(self):
         if not shutil.which('ffmpeg'):
             self.skipTest('FFmpeg fixture generator required')
-        from features.video.desktop.player import VideoWindow
-        from features.video.desktop.vlc_backend import VLCPlayback
+        from features.video.playback.desktop.player import VideoWindow
+        from features.video.decoders.desktop.vlc.backend import VLCPlayback
         from logistics_build.build_retention import scratch
         class Provider(LocalFiles):
             remote_storage = True
@@ -266,14 +266,14 @@ class DesktopVideoParityTests(QtTestCase):
                         window.close()
 
     def test_vtt_short_timestamps_and_cue_settings(self):
-        from features.video.subtitles import Subtitles
+        from features.video.tracks.subtitles import Subtitles
         subtitles = Subtitles(b'WEBVTT\n\ncue-1\n00:01.000 --> 00:02.500 align:start\n<b>Visible</b>\n')
         self.assertEqual(subtitles.at(1500), 'Visible')
         self.assertEqual(subtitles.at(2500), '')
 
     def test_qt_sidecar_brightness_updates_the_visible_cue(self):
-        from features.video.desktop.backend import QtPlayback
-        from features.video.desktop.player import VideoWindow
+        from features.video.decoders.desktop.backend import QtPlayback
+        from features.video.playback.desktop.player import VideoWindow
         from logistics_build.build_retention import scratch
         from tests.readers.video_fixtures import bundled_movie
 
@@ -300,7 +300,7 @@ class DesktopVideoParityTests(QtTestCase):
                 window.close()
 
     def test_overlay_geometry_lock_and_readiness_do_not_resume_manual_pause(self):
-        from features.video.desktop.player import VideoWindow
+        from features.video.playback.desktop.player import VideoWindow
         from logistics_build.build_retention import scratch
         with scratch() as root:
             (root / 'movie.mp4').write_bytes(b'fixture')
@@ -336,11 +336,11 @@ class DesktopVideoParityTests(QtTestCase):
                 window.close()
 
     def test_vlc_frames_pause_offsets_and_retirement(self):
-        from features.video.desktop.player import VideoWindow
-        from features.video.desktop.vlc_backend import VLCPlayback
+        from features.video.playback.desktop.player import VideoWindow
+        from features.video.decoders.desktop.vlc.backend import VLCPlayback
         from logistics_build.build_retention import scratch
         from tests.readers.video_fixtures import chapter_movie
-        from features.video.session import PlaybackSettings
+        from features.video.playback.session import PlaybackSettings
         with scratch() as root:
             path = chapter_movie(root)
             with patch('commonUtils.filesystem.storage.cache_directory', return_value=root / 'state'):
@@ -379,8 +379,8 @@ class DesktopVideoParityTests(QtTestCase):
             self.assertTrue(window.content.closed)
 
     def test_vlc_codec_matrix_decodes_frames_and_audio(self):
-        from features.video.desktop.player import VideoWindow
-        from features.video.desktop.vlc_backend import VLCPlayback
+        from features.video.playback.desktop.player import VideoWindow
+        from features.video.decoders.desktop.vlc.backend import VLCPlayback
         from logistics_build.build_retention import scratch
         from tests.readers.video_fixtures import codec_matrix
         with scratch() as root:
@@ -414,8 +414,8 @@ class DesktopVideoParityTests(QtTestCase):
                         window.close()
 
     def test_source_browser_retains_provider_after_player_closes(self):
-        from features.video.desktop.player import VideoWindow
-        from features.video.desktop.source_folder import VideoSourceFolder
+        from features.video.playback.desktop.player import VideoWindow
+        from features.video.playback.desktop.source_folder import VideoSourceFolder
         from logistics_build.build_retention import scratch
         class Provider(LocalFiles):
             leases = 0
@@ -445,8 +445,8 @@ class DesktopVideoParityTests(QtTestCase):
                 self.wait_until(lambda: provider.leases == 0, drain_deferred=True)
 
     def test_native_subtitle_formats_render_real_cues(self):
-        from features.video.desktop.player import VideoWindow
-        from features.video.desktop.vlc_backend import VLCPlayback
+        from features.video.playback.desktop.player import VideoWindow
+        from features.video.decoders.desktop.vlc.backend import VLCPlayback
         from logistics_build.build_retention import scratch
         from tests.readers.video_fixtures import bundled_movie
         formats = {

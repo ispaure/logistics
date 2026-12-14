@@ -32,7 +32,7 @@ class AppState(qt.QObject):
 
 class DesktopVideoPrivacyTests(QtTestCase):
     def guard(self, package=None):
-        from features.video.desktop.privacy import VideoResumeGuard
+        from features.video.playback.desktop.privacy import VideoResumeGuard
 
         window = qt.QMainWindow()
         window.setCentralWidget(qt.QWidget())
@@ -50,7 +50,7 @@ class DesktopVideoPrivacyTests(QtTestCase):
         app = AppState()
         with (
             patch(
-                "features.video.desktop.privacy.qt.QApplication.instance", return_value=app
+                "features.video.playback.desktop.privacy.qt.QApplication.instance", return_value=app
             ),
         ):
             guard = VideoResumeGuard(window)
@@ -105,7 +105,7 @@ class DesktopVideoPrivacyTests(QtTestCase):
         window.transport.resume.assert_not_called()
 
     def test_resume_authorization_comes_from_the_retained_provider(self):
-        from features.video.resume_authorization import resume_authorization
+        from features.video.playback.resume_authorization import resume_authorization
         proof = object()
         owner = SimpleNamespace(document_protection=SimpleNamespace(resume_authorization=lambda: proof))
         self.assertIs(resume_authorization(SimpleNamespace(provider=owner)), proof)

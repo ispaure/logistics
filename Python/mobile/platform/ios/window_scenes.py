@@ -42,7 +42,7 @@ class SceneManager:
     def __init__(self, app, *, prepare_only=False):
         self.app = app
         self.owners = WindowOwners()
-        from features.video.mobile.cast_admission import CastAdmission
+        from features.video.casting.mobile.admission import CastAdmission
         self.cast_admission = CastAdmission(self.cast_ownership_changed)
         from ...system.external_display import ExternalComicDisplay
         self.external_comics = ExternalComicDisplay(self)

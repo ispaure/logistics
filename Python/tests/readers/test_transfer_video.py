@@ -25,8 +25,8 @@ from commonUtils.testing.stages import TestStage
 from commonUtils.tests.qt_test_case import QtTestCase
 from features.rclone.transfers.download_recovery import DownloadQueue, recover
 from features.rclone.transfers.playback import TransferFiles
-from features.video.playback import VideoContent
-from features.video.transport import VideoTransport
+from features.video.playback.content import VideoContent
+from features.video.playback.transport import VideoTransport
 from logistics_build.build_retention import scratch
 from tests.readers.video_fixtures import transfer_movie
 
@@ -74,7 +74,7 @@ class HeldSource:
 
 class TransferVideoTests(QtTestCase):
     def test_real_player_keeps_decoder_and_tracks_when_paused_or_playing(self):
-        from features.video.desktop.player import VideoWindow
+        from features.video.playback.desktop.player import VideoWindow
         from tests.readers.decoder_fixtures import headless_vlc_playback
         if not shutil.which('ffmpeg'):
             self.skipTest('FFmpeg fixture generator required')

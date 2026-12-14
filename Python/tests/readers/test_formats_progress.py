@@ -160,9 +160,9 @@ with DocumentResource(LocalFiles(path.parent), path.name, max_bytes=2**20) as re
 
     def test_video_fingerprint_migration_and_track_settings_after_process_restart(self):
         from commonUtils.runtime.resources.local import LocalFiles
-        from features.video.playback import VideoContent
-        from features.video.session import PlaybackSettings
-        from features.video.progress import VideoProgress
+        from features.video.playback.content import VideoContent
+        from features.video.playback.session import PlaybackSettings
+        from features.video.playback.progress import VideoProgress
         from services.documents.video_settings import SettingsStore, VideoSettingsStore
 
         video_root = self.cache / 'Video'
@@ -192,8 +192,8 @@ from dataclasses import asdict
 from pathlib import Path
 import json, sys
 from commonUtils.runtime.resources.local import LocalFiles
-from features.video.playback import VideoContent
-from features.video.progress import VideoProgress
+from features.video.playback.content import VideoContent
+from features.video.playback.progress import VideoProgress
 path, root = map(Path, sys.argv[1:])
 with closing(VideoContent(LocalFiles(path.parent), path.name)) as content:
     progress = VideoProgress(content, root)
@@ -206,10 +206,10 @@ with closing(VideoContent(LocalFiles(path.parent), path.name)) as content:
     @stage(TestStage.EXTENDED)
     def test_localcrypt_legacy_checkpoint_and_private_track_options_survive_process_restart(self):
         from hashlib import sha256
-        from features.video.playback import VideoContent
-        from features.video.session import PlaybackSettings
+        from features.video.playback.content import VideoContent
+        from features.video.playback.session import PlaybackSettings
         from services.documents.credential_state import CredentialState
-        from features.video.progress import VideoProgress
+        from features.video.playback.progress import VideoProgress
         from services.documents.video_settings import VideoSettingsStore
         from tests.local_crypt_fixture import crypt_fixture, require_pinned_rclone
 
@@ -245,8 +245,8 @@ import json, sys
 from features.rclone import session
 from features.rclone.localcrypt import backend
 from features.rclone.localcrypt.mapping import Connection
-from features.video.playback import VideoContent
-from features.video.progress import VideoProgress
+from features.video.playback.content import VideoContent
+from features.video.playback.progress import VideoProgress
 package, root, context, cache, binary = map(Path, sys.argv[1:6])
 identity, movie = sys.argv[6:]
 password = 'synthetic-package-password'
@@ -398,9 +398,9 @@ with patch.object(backend.rclone_conf, 'get_credential_config_path', return_valu
 
     def test_explicit_subtitle_off_outlives_global_default_changes_and_copy_inherits(self):
         from commonUtils.runtime.resources.local import LocalFiles
-        from features.video.playback import VideoContent
-        from features.video.session import PlaybackSettings
-        from features.video.progress import VideoProgress
+        from features.video.playback.content import VideoContent
+        from features.video.playback.session import PlaybackSettings
+        from features.video.playback.progress import VideoProgress
         from services.documents.video_settings import SettingsStore, VideoSettingsStore
 
         root = self.cache / 'Video'

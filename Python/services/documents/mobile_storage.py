@@ -37,7 +37,7 @@ async def open_provider_document(app, provider, path, *, destination=None, fulls
         return False
     document = classify_document(Path(path))
     if document.kind == 'video':
-        from features.video.mobile.player import open_video
+        from features.video.playback.mobile.player import open_video
         if fullscreen:
             return await open_video(app, provider, path, fullscreen=True)
         return await open_video(app, provider, path)

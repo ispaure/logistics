@@ -316,7 +316,7 @@ async def exercise(app):
         if startup is not None:
             await asyncio.shield(startup)
         from commonUtils.runtime.resources.local import LocalFiles
-        from features.video.mobile.player import open_video
+        from features.video.playback.mobile.player import open_video
         root = app.private_root / 'video-fixtures'
         root.mkdir(parents=True, exist_ok=True)
         bundled = Path(__file__).with_name('video-fixtures')
@@ -338,8 +338,8 @@ async def exercise(app):
             closed_chrome = None
             resume = 15000 if decode_only else 0
             if resume:
-                from features.video.playback import VideoContent
-                from features.video.progress import VideoProgress
+                from features.video.playback.content import VideoContent
+                from features.video.playback.progress import VideoProgress
                 content = VideoContent(LocalFiles(root), path.name)
                 try:
                     progress = VideoProgress(content, app.private_root / 'Video', app=app)

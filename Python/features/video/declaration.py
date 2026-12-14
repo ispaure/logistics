@@ -13,21 +13,21 @@ from . import FEATURE_DESCRIPTION
 
 
 def _open(context):
-    from .desktop.player import open_video
+    from .playback.desktop.player import open_video
     return open_video(context.path, context.host or context.browser)
 
 
 def launch(parent):
-    from .desktop.player import launch as open_player
+    from .playback.desktop.player import launch as open_player
     return open_player(parent)
 
 
 def declare():
     from feature_registry.contributions import Feature, DocumentLauncherContribution
     from commonUtils.ui.features import FileType, BrowserExtension, FileActivation
-    from .formats import VIDEO_EXTENSIONS
+    from .playback.formats import VIDEO_EXTENSIONS
     return Feature(id='video', label='Video Player',
-        file_types=[FileType('features.video.file_type:VideoFile', extensions=tuple(sorted(suffix[1:] for suffix in VIDEO_EXTENSIONS)))],
+        file_types=[FileType('features.video.playback.file_type:VideoFile', extensions=tuple(sorted(suffix[1:] for suffix in VIDEO_EXTENSIONS)))],
         document_launchers=[DocumentLauncherContribution('video', 'Video Player', launch, 'tools', 47,
             description=FEATURE_DESCRIPTION)],
-        browser=BrowserExtension(activation=[FileActivation('features.video.file_type:VideoFile', _open)]))
+        browser=BrowserExtension(activation=[FileActivation('features.video.playback.file_type:VideoFile', _open)]))

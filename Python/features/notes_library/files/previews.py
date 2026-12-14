@@ -19,7 +19,7 @@ from services.documents.storage import DocumentResource, document_operation
 
 def is_video_file(path):
     """Document admission owns container routing, independent of the host UI."""
-    from features.video.formats import VIDEO_EXTENSIONS
+    from features.video.playback.formats import VIDEO_EXTENSIONS
     return PurePosixPath(path).suffix.lower() in VIDEO_EXTENSIONS
 
 
@@ -64,7 +64,7 @@ class FilePreview:
     def open(cls, provider, path, *, cancelled=lambda: False, bounded_images=True):
         """``bounded_images=False`` is mobile viewing: images have no size cap."""
         from features.images.viewer.document import IMAGE_EXTENSIONS
-        from features.video.formats import VIDEO_EXTENSIONS
+        from features.video.playback.formats import VIDEO_EXTENSIONS
         suffix = PurePosixPath(path).suffix.lower()
         result = None
         try:
@@ -74,8 +74,8 @@ class FilePreview:
                     raise ValueError('Choose a file.')
                 result = cls(path, row['size'])
                 if suffix in VIDEO_EXTENSIONS:
-                    from features.video.playback import VideoContent
-                    from features.video.transport import VideoTransport
+                    from features.video.playback.content import VideoContent
+                    from features.video.playback.transport import VideoTransport
                     result.video = VideoContent(provider, path)
                     result.transport = VideoTransport(result.video)
                 elif suffix == '.pdf':

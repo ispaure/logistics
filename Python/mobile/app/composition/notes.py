@@ -354,7 +354,7 @@ def _open_timing(marker):
 
 
 async def _open_resource(app, /, provider, path, **options):
-    from features.video.formats import VIDEO_EXTENSIONS
+    from features.video.playback.formats import VIDEO_EXTENSIONS
 
     if Path(path).suffix.lower() in VIDEO_EXTENSIONS:
         from services.documents.mobile_storage import open_provider_document

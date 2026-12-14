@@ -129,7 +129,7 @@ async def exercise(app):
                 )
             )
         from commonUtils.runtime.resources.local import LocalFiles
-        from features.video.mobile.player import open_video
+        from features.video.playback.mobile.player import open_video
 
         fixtures = Path(__file__).with_name("video-fixtures")
         local = root / "hardware-local"

@@ -13,7 +13,7 @@ from dataclasses import dataclass
 from pathlib import PurePath
 
 from commonUtils.formats.code_syntax import SOURCE_EXTENSIONS
-from features.video.formats import VIDEO_EXTENSIONS
+from features.video.playback.formats import VIDEO_EXTENSIONS
 
 
 _SUFFIX_KINDS = {

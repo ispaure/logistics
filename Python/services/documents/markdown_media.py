@@ -22,7 +22,7 @@ from commonUtils.runtime.operations import check_cancelled
 
 def video_reference(target):
     """Recognize a relative video embed without consulting its provider."""
-    from features.video.formats import VIDEO_EXTENSIONS
+    from features.video.playback.formats import VIDEO_EXTENSIONS
     try:
         parts = urlsplit(target)
     except ValueError:
@@ -68,7 +68,7 @@ class MarkdownMedia:
 
     def render_source(self, *, resolve=None, on_video=None):
         """Each render gets a fresh raster budget; video leases stay document-owned."""
-        from features.video.formats import VIDEO_EXTENSIONS
+        from features.video.playback.formats import VIDEO_EXTENSIONS
         images = folder_image_source(self.image_provider, self.document, root=self.root, resolve=resolve or self.resolve,
                                      max_total_bytes=self.max_image_bytes)
         def source(target):
@@ -83,7 +83,7 @@ class MarkdownMedia:
 
     def __call__(self, target, *, resolve=None, on_video=None, cancelled=lambda: False,
                  replace_oldest=False):
-        from features.video.formats import VIDEO_EXTENSIONS
+        from features.video.playback.formats import VIDEO_EXTENSIONS
         parts = urlsplit(target)
         name = unquote(parts.path)
         if PurePosixPath(name).suffix.lower() not in VIDEO_EXTENSIONS:
@@ -152,8 +152,8 @@ class MarkdownMedia:
                             return 'video/mp4', transport.url
                     if len(self.videos) >= 8 and not replace_oldest:
                         return None
-                    from features.video.playback import VideoContent
-                    from features.video.transport import VideoTransport
+                    from features.video.playback.content import VideoContent
+                    from features.video.playback.transport import VideoTransport
                     content = VideoContent(self.provider, candidate)
                     try:
                         transport = VideoTransport(content)
@@ -185,7 +185,7 @@ class MarkdownMedia:
         ``open_content()`` builds the content only when ``key`` is not already
         streaming; the stream shares this document's limit and lifetime.
         """
-        from features.video.transport import VideoTransport
+        from features.video.playback.transport import VideoTransport
         with self.lock:
             if self.closed:
                 return None

@@ -114,8 +114,8 @@ class RemoteNativeBridgeTests(unittest.TestCase):
                 # Exercise the native maximum through the Go library.
                 from features.rclone.mobile.service import native_service
                 from features.rclone.remote_access import NativeRemoteLocation
-                from features.video.buffering import BufferingPolicy
-                from features.video.playback import VideoContent
+                from features.video.playback.buffering import BufferingPolicy
+                from features.video.playback.content import VideoContent
                 resource = native_service(client).remotes.open(NativeRemoteLocation(remote))
                 content = VideoContent(resource, 'folder/movie.avi',
                                        buffering=BufferingPolicy(range_bytes=4 * 1024 * 1024))

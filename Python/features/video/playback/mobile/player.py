@@ -16,12 +16,12 @@ from pathlib import Path
 from threading import Event
 from typing import TYPE_CHECKING
 
-from features.video.playback import VideoContent, SubtitleContent
-from features.video.progress import VideoProgress
-from features.video.transport import VideoTransport
+from features.video.playback.content import VideoContent, SubtitleContent
+from features.video.playback.progress import VideoProgress
+from features.video.playback.transport import VideoTransport
 from commonUtils.runtime.operations import drain_worker
 from services.access_policy import display_allowed
-from .cast_contract import CastAction, CastOutput
+from ...casting.mobile.contract import CastAction, CastOutput
 
 if TYPE_CHECKING:
     from .mkv import MKVStream
@@ -220,7 +220,7 @@ class MobileVideo:
 
     def prepare_media_bounds(self):
         from dataclasses import asdict
-        from features.video.chapters import read_media_bounds
+        from features.video.tracks.chapters import read_media_bounds
         bounds = read_media_bounds(self.content, cancelled=lambda: self.closed)
         self.content.check_access()
         if not self.closed:
@@ -231,7 +231,7 @@ class MobileVideo:
             self.prepare_media_bounds()
             if (Path(self.content.path).suffix.lower() == '.avi'
                     and type(self.app._impl).__module__.startswith('toga_iOS.')):
-                from features.video.formats import AVI_HEADER_BYTES, avi_uses_xvid
+                from features.video.playback.formats import AVI_HEADER_BYTES, avi_uses_xvid
                 try:
                     with self.content.open() as stream:
                         self.uses_xvid_avi = avi_uses_xvid(stream.read(AVI_HEADER_BYTES))
@@ -257,9 +257,9 @@ class MobileVideo:
             if not self.content.remote:
                 raise
             rows = []  # Optional sidecars must not prevent cloud playback.
-        from features.video.session import FolderQueue
+        from features.video.playback.session import FolderQueue
         self.controls.queue = FolderQueue(self.content.path, rows)
-        from features.video.sidecars import discover_sidecars
+        from features.video.tracks.sidecars import discover_sidecars
         saved = getattr(getattr(self.controls, 'settings', None), 'subtitle_file', '')
         resources = discover_sidecars(self.content, cancelled=lambda: self.closed,
             preferred=saved if isinstance(saved, str) else '', entries=rows)

@@ -23,7 +23,7 @@ from unittest.mock import AsyncMock, Mock, patch
 import xml.etree.ElementTree as ET
 
 from mobile_build.build_support.video_build import configure_android, configure_ios
-from features.video.mobile.cast_admission import CastAction, CastAdmission, CastOutput
+from features.video.casting.mobile.admission import CastAction, CastAdmission, CastOutput
 
 
 class VideoMobileLifetimeTests(unittest.IsolatedAsyncioTestCase):
@@ -85,8 +85,8 @@ class VideoMobileLifetimeTests(unittest.IsolatedAsyncioTestCase):
 
         stream.close.side_effect = close
         token = self.claim_airplay(a)
-        with patch('features.video.mobile.ios.airplay_file', return_value=Path('/unused/movie.mkv')), patch(
-                'features.video.mobile.mkv.MKVStream', side_effect=prepare) as remux:
+        with patch('features.video.playback.mobile.ios.airplay_file', return_value=Path('/unused/movie.mkv')), patch(
+                'features.video.playback.mobile.mkv.MKVStream', side_effect=prepare) as remux:
             a.controls.dispatch('airplay', str(token))
             try:
                 self.assertTrue(await asyncio.to_thread(entered.wait, 1))
@@ -129,8 +129,8 @@ class VideoMobileLifetimeTests(unittest.IsolatedAsyncioTestCase):
         owner.content.check = Mock()
         path = Path('/unused/movie.mkv')
         stream = Mock()
-        with patch('features.video.mobile.ios.airplay_file', return_value=path), patch(
-                'features.video.mobile.mkv.MKVStream', return_value=stream):
+        with patch('features.video.playback.mobile.ios.airplay_file', return_value=path), patch(
+                'features.video.playback.mobile.mkv.MKVStream', return_value=stream):
             await self.prepare_airplay(owner)
         self.assertIs(owner.native, native)
         native.start_airplay.assert_called_once_with(path, stream)
@@ -144,8 +144,8 @@ class VideoMobileLifetimeTests(unittest.IsolatedAsyncioTestCase):
         owner = self.player(restricted=False)
         owner.native.airplay_active.return_value = False
         path = Path('/unused/movie.mkv')
-        with patch('features.video.mobile.ios.airplay_file', return_value=path), patch(
-                'features.video.mobile.mkv.MKVStream', side_effect=ValueError('MKV unavailable')):
+        with patch('features.video.playback.mobile.ios.airplay_file', return_value=path), patch(
+                'features.video.playback.mobile.mkv.MKVStream', side_effect=ValueError('MKV unavailable')):
             await self.prepare_airplay(owner)
         owner.native.airplay_preparation_failed.assert_called_with('MKV unavailable')
         owner.native.start_airplay.assert_not_called()
@@ -158,8 +158,8 @@ class VideoMobileLifetimeTests(unittest.IsolatedAsyncioTestCase):
         owner.content.check = Mock()
         stream = Mock()
         path = Path('/unused/movie.mp4')
-        with patch('features.video.mobile.ios.airplay_file', return_value=path), patch(
-                'features.video.mobile.mkv.MKVStream', return_value=stream):
+        with patch('features.video.playback.mobile.ios.airplay_file', return_value=path), patch(
+                'features.video.playback.mobile.mkv.MKVStream', return_value=stream):
             await self.prepare_airplay(owner)
         owner.native.start_airplay.assert_called_once_with(path, stream)
         await owner.close()
@@ -167,7 +167,7 @@ class VideoMobileLifetimeTests(unittest.IsolatedAsyncioTestCase):
         self.assertIsNone(owner.mkv_stream)
 
     async def test_mp4_native_fallback_does_not_bypass_revocation(self):
-        from features.video.mobile.mkv import UnsupportedAirPlayMedia
+        from features.video.playback.mobile.mkv import UnsupportedAirPlayMedia
         for revoked in (False, True):
             with self.subTest(revoked=revoked):
                 owner = self.player(restricted=False)
@@ -178,8 +178,8 @@ class VideoMobileLifetimeTests(unittest.IsolatedAsyncioTestCase):
                     if revoked:
                         owner.content.require_external.side_effect = ValueError('Revoked')
                     raise UnsupportedAirPlayMedia('Unsupported codec')
-                with patch('features.video.mobile.ios.airplay_file', return_value=path), patch(
-                        'features.video.mobile.mkv.MKVStream', side_effect=unsupported):
+                with patch('features.video.playback.mobile.ios.airplay_file', return_value=path), patch(
+                        'features.video.playback.mobile.mkv.MKVStream', side_effect=unsupported):
                     await self.prepare_airplay(owner)
                 if revoked:
                     owner.native.start_airplay.assert_not_called()
@@ -187,7 +187,7 @@ class VideoMobileLifetimeTests(unittest.IsolatedAsyncioTestCase):
                     owner.native.start_airplay.assert_called_once_with(path, None)
 
     async def test_airplay_fallback_is_limited_to_unsupported_non_mkv_profiles(self):
-        from features.video.mobile.mkv import UnsupportedAirPlayMedia
+        from features.video.playback.mobile.mkv import UnsupportedAirPlayMedia
         for suffix, error, fallback in (
                 ('.mov', UnsupportedAirPlayMedia('Unsupported codec'), True),
                 ('.m4v', UnsupportedAirPlayMedia('Unsupported codec'), True),
@@ -198,8 +198,8 @@ class VideoMobileLifetimeTests(unittest.IsolatedAsyncioTestCase):
                 owner.native.airplay_active.return_value = False
                 owner.content.check = Mock()
                 path = Path('/unused/movie' + suffix)
-                with patch('features.video.mobile.ios.airplay_file', return_value=path), patch(
-                        'features.video.mobile.mkv.MKVStream', side_effect=error):
+                with patch('features.video.playback.mobile.ios.airplay_file', return_value=path), patch(
+                        'features.video.playback.mobile.mkv.MKVStream', side_effect=error):
                     await self.prepare_airplay(owner)
                 if fallback:
                     owner.native.start_airplay.assert_called_once_with(path, None)
@@ -228,8 +228,8 @@ class VideoMobileLifetimeTests(unittest.IsolatedAsyncioTestCase):
                 native.start_airplay.return_value = failure != 'rejected'
                 if failure == 'native_error':
                     native.start_airplay.side_effect = OSError('Native failed')
-                with patch('features.video.mobile.ios.airplay_file', return_value=Path('/unused/movie.mkv')), patch(
-                        'features.video.mobile.mkv.MKVStream', side_effect=prepare) as remux:
+                with patch('features.video.playback.mobile.ios.airplay_file', return_value=Path('/unused/movie.mkv')), patch(
+                        'features.video.playback.mobile.mkv.MKVStream', side_effect=prepare) as remux:
                     await self.prepare_airplay(owner)
                     stream.close.assert_called_once_with()
                     self.assertIsNone(owner.mkv_stream)
@@ -275,8 +275,8 @@ class VideoMobileLifetimeTests(unittest.IsolatedAsyncioTestCase):
         owner.content.close.side_effect = lambda: events.append('content')
         release_protection = owner._release_protection
         owner._release_protection = Mock(side_effect=lambda: (events.append('protection'), release_protection()))
-        with patch('features.video.mobile.ios.airplay_file', return_value=Path('/unused/movie.mkv')), patch(
-                'features.video.mobile.mkv.MKVStream', side_effect=prepare):
+        with patch('features.video.playback.mobile.ios.airplay_file', return_value=Path('/unused/movie.mkv')), patch(
+                'features.video.playback.mobile.mkv.MKVStream', side_effect=prepare):
             owner.controls.dispatch('airplay', str(self.claim_airplay(owner)))
             try:
                 self.assertTrue(await asyncio.to_thread(entered.wait, 1))
@@ -320,8 +320,8 @@ class VideoMobileLifetimeTests(unittest.IsolatedAsyncioTestCase):
                 raise TimeoutError('Controlled remux timed out')
             return stream
 
-        with patch('features.video.mobile.ios.airplay_file', return_value=Path('/unused/movie.mkv')), patch(
-                'features.video.mobile.mkv.MKVStream', side_effect=prepare):
+        with patch('features.video.playback.mobile.ios.airplay_file', return_value=Path('/unused/movie.mkv')), patch(
+                'features.video.playback.mobile.mkv.MKVStream', side_effect=prepare):
             owner.controls.dispatch('airplay', str(self.claim_airplay(owner)))
             try:
                 self.assertTrue(await asyncio.to_thread(entered.wait, 1))
@@ -357,8 +357,8 @@ class VideoMobileLifetimeTests(unittest.IsolatedAsyncioTestCase):
         owner.content.close.side_effect = lambda: events.append('content')
         release_protection = owner._release_protection
         owner._release_protection = Mock(side_effect=lambda: (events.append('protection'), release_protection()))
-        with patch('features.video.mobile.ios.airplay_file', return_value=Path('/unused/movie.mkv')), patch(
-                'features.video.mobile.mkv.MKVStream', return_value=stream):
+        with patch('features.video.playback.mobile.ios.airplay_file', return_value=Path('/unused/movie.mkv')), patch(
+                'features.video.playback.mobile.mkv.MKVStream', return_value=stream):
             owner.controls.dispatch('airplay', str(self.claim_airplay(owner)))
             try:
                 self.assertTrue(await asyncio.to_thread(entered.wait, 1))
@@ -432,8 +432,8 @@ class VideoMobileLifetimeTests(unittest.IsolatedAsyncioTestCase):
             self.assertTrue(await asyncio.to_thread(entered.wait, 1))
             owner.content.check_access.side_effect = None
             path = Path('/unused/movie.mkv')
-            with patch('features.video.mobile.ios.airplay_file', return_value=path), patch(
-                'features.video.mobile.mkv.MKVStream', return_value=replacement
+            with patch('features.video.playback.mobile.ios.airplay_file', return_value=path), patch(
+                'features.video.playback.mobile.mkv.MKVStream', return_value=replacement
             ) as prepare:
                 self.assertEqual(self.claim_airplay(owner), 0)
                 prepare.assert_not_called()
@@ -461,8 +461,8 @@ class VideoMobileLifetimeTests(unittest.IsolatedAsyncioTestCase):
                 raise TimeoutError('Controlled remux timed out')
             return stream
 
-        with patch('features.video.mobile.ios.airplay_file', return_value=Path('/unused/movie.mkv')), patch(
-                'features.video.mobile.mkv.MKVStream', side_effect=prepare):
+        with patch('features.video.playback.mobile.ios.airplay_file', return_value=Path('/unused/movie.mkv')), patch(
+                'features.video.playback.mobile.mkv.MKVStream', side_effect=prepare):
             preparation = asyncio.create_task(self.prepare_airplay(owner))
             try:
                 self.assertTrue(await asyncio.to_thread(entered.wait, 1))
@@ -501,7 +501,7 @@ class VideoMobileLifetimeTests(unittest.IsolatedAsyncioTestCase):
         await owner.controls.command('airplayDetached', str(owner.test_airplay_token))
 
     def player(self, *, restricted=True, admission=None):
-        from features.video.mobile.player import MobileVideo
+        from features.video.playback.mobile.player import MobileVideo
         app = SimpleNamespace(audio_output=Mock(), active_host=True, private_root=Path('/unused'), loop=asyncio.get_running_loop())
         app.scene_manager = SimpleNamespace(cast_admission=admission or CastAdmission())
         from mobile.privacy.protection import for_app
@@ -509,7 +509,7 @@ class VideoMobileLifetimeTests(unittest.IsolatedAsyncioTestCase):
         content = SimpleNamespace(provider=SimpleNamespace(storage_id='test', private=False),
             source=SimpleNamespace(expected=(1,), check_access=Mock()), path='movie.mkv',
             restricted=restricted, check_access=Mock(), require_external=Mock(), close=Mock())
-        with patch('features.video.mobile.player.VideoTransport'):
+        with patch('features.video.playback.mobile.player.VideoTransport'):
             owner = MobileVideo(app, content)
         owner.protection.register(app, lambda: getattr(getattr(app, 'screen_privacy', None), 'gates', lambda: ())())
         self.addCleanup(owner.protection.dispose)
@@ -529,7 +529,7 @@ class VideoMobileLifetimeTests(unittest.IsolatedAsyncioTestCase):
     async def test_newest_speed_selection_wins_slow_preference_write(self):
         import json
         from threading import Event
-        from features.video.session import PlaybackSettings
+        from features.video.playback.session import PlaybackSettings
         owner = self.player(restricted=False)
         entered, release = Event(), Event()
         persisted = []
@@ -558,7 +558,7 @@ class VideoMobileLifetimeTests(unittest.IsolatedAsyncioTestCase):
 
     async def test_subtitle_attachment_rechecks_presentation_after_saving(self):
         from threading import Event
-        from features.video.session import PlaybackSettings
+        from features.video.playback.session import PlaybackSettings
         for transition in ('close', 'hide', 'revoke'):
             with self.subTest(transition=transition):
                 owner = self.player(restricted=False)
@@ -575,7 +575,7 @@ class VideoMobileLifetimeTests(unittest.IsolatedAsyncioTestCase):
                 owner.controls.store.observe = Mock(side_effect=lambda values, **kwargs: (PlaybackSettings.from_dict(values), object()))
                 owner.progress.flush.side_effect = flush
                 retirement = None
-                with patch('features.video.mobile.controls.SubtitleContent', return_value=subtitle):
+                with patch('features.video.playback.mobile.controls.SubtitleContent', return_value=subtitle):
                     owner.controls.dispatch('subtitleAttach', subtitle.path)
                     try:
                         self.assertTrue(await asyncio.to_thread(entered.wait, 1))
@@ -600,13 +600,13 @@ class VideoMobileLifetimeTests(unittest.IsolatedAsyncioTestCase):
                 await owner.close()
 
     async def test_subtitle_attachment_persists_selection_and_retains_until_close(self):
-        from features.video.session import PlaybackSettings
+        from features.video.playback.session import PlaybackSettings
         owner = self.player(restricted=False)
         native = owner.native
         subtitle = Mock(path='movie.en.srt', size=100)
         owner.controls.store.observe = Mock(side_effect=lambda values, **kwargs: (PlaybackSettings.from_dict(values), None))
         owner.transport.add_subtitle.return_value = 'http://127.0.0.1/subtitle'
-        with patch('features.video.mobile.controls.SubtitleContent', return_value=subtitle):
+        with patch('features.video.playback.mobile.controls.SubtitleContent', return_value=subtitle):
             await owner.controls.command('subtitleAttach', subtitle.path)
         self.assertEqual(owner.controls.settings.subtitle_file, subtitle.path)
         self.assertIsNone(owner.controls.settings.subtitle_track)
@@ -619,7 +619,7 @@ class VideoMobileLifetimeTests(unittest.IsolatedAsyncioTestCase):
         subtitle.close.assert_called_once()
 
     async def test_discovered_sidecar_selection_configures_then_attaches(self):
-        from features.video.session import PlaybackSettings
+        from features.video.playback.session import PlaybackSettings
         owner = self.player(restricted=False)
         subtitle = Mock(path='Subtitles/movie.fr.srt')
         owner.subtitles = [subtitle]
@@ -641,7 +641,7 @@ class VideoMobileLifetimeTests(unittest.IsolatedAsyncioTestCase):
         owner = self.player(restricted=False)
         subtitle = Mock(path='movie.en.srt', size=100)
         owner.controls.store.observe = Mock(side_effect=OSError('Cannot save settings'))
-        with patch('features.video.mobile.controls.SubtitleContent', return_value=subtitle):
+        with patch('features.video.playback.mobile.controls.SubtitleContent', return_value=subtitle):
             await owner.controls.command('subtitleAttach', subtitle.path)
         owner.native.status.assert_called_with('Cannot save settings')
         owner.native.configure.assert_not_called()
@@ -655,7 +655,7 @@ class VideoMobileLifetimeTests(unittest.IsolatedAsyncioTestCase):
         subtitle = Mock(path='movie.en.srt', size=100)
         owner.controls.store.observe = Mock()
         owner.transport.add_subtitle.side_effect = ValueError('Subtitle changed')
-        with patch('features.video.mobile.controls.SubtitleContent', return_value=subtitle):
+        with patch('features.video.playback.mobile.controls.SubtitleContent', return_value=subtitle):
             await owner.controls.command('subtitleAttach', subtitle.path)
         owner.transport.add_subtitle.assert_called_once_with(subtitle)
         owner.controls.store.observe.assert_not_called()
@@ -664,7 +664,7 @@ class VideoMobileLifetimeTests(unittest.IsolatedAsyncioTestCase):
         subtitle.close.assert_called_once()
 
     async def test_show_in_folder_keeps_source_alive_until_browser_has_adopted_it(self):
-        from features.video.mobile.controls import native_options
+        from features.video.playback.mobile.controls import native_options
         owner = self.player(restricted=False)
         owner.content.path = 'Season 1/Episode 1.mkv'
         owner.content.remote = False
@@ -702,7 +702,7 @@ class VideoMobileLifetimeTests(unittest.IsolatedAsyncioTestCase):
         owner.content.close.assert_called_once()
 
     async def test_title_badge_follows_source_storage_not_process_privacy(self):
-        from features.video.mobile.controls import native_options
+        from features.video.playback.mobile.controls import native_options
         import json
         owner = self.player(restricted=True)
         for remote, private, label in ((False, False, 'Local file'), (False, True, 'Local encrypted file'),
@@ -858,24 +858,24 @@ class VideoMobileLifetimeTests(unittest.IsolatedAsyncioTestCase):
         self.assertFalse(owner.allowed())
 
     async def test_failed_checkpoint_does_not_open_or_read_video(self):
-        from features.video.mobile.player import open_video
+        from features.video.playback.mobile.player import open_video
         app = SimpleNamespace(require_feature=lambda name: True, checkpoint=lambda: False)
-        with patch('features.video.mobile.player.VideoContent') as content:
+        with patch('features.video.playback.mobile.player.VideoContent') as content:
             self.assertFalse(await open_video(app, Mock(), 'movie.mp4'))
             content.assert_not_called()
 
     async def test_failed_player_construction_releases_acquired_resources(self):
-        from features.video.mobile.player import open_video
+        from features.video.playback.mobile.player import open_video
         for failure in ('progress', 'controls', 'protection'):
             with self.subTest(failure=failure):
                 app = SimpleNamespace(require_feature=lambda name: True, checkpoint=lambda: True,
                     loop=asyncio.get_running_loop(), private_root=Path('/unused'),
                     audio_output=Mock(monitor_opening=lambda: nullcontext((None, None))), protection=Mock())
                 content = Mock()
-                with patch('features.video.mobile.player.VideoContent', return_value=content), patch(
-                        'features.video.mobile.player.VideoTransport') as transport, patch(
-                        'features.video.mobile.player.VideoProgress') as progress, patch(
-                        'features.video.mobile.controls.PlaybackControls') as controls:
+                with patch('features.video.playback.mobile.player.VideoContent', return_value=content), patch(
+                        'features.video.playback.mobile.player.VideoTransport') as transport, patch(
+                        'features.video.playback.mobile.player.VideoProgress') as progress, patch(
+                        'features.video.playback.mobile.controls.PlaybackControls') as controls:
                     failing = dict(progress=progress, controls=controls,
                                    protection=app.protection.register)[failure]
                     failing.side_effect = RuntimeError('Controlled construction failure')
@@ -979,7 +979,7 @@ class VideoMobileLifetimeTests(unittest.IsolatedAsyncioTestCase):
             ticks += 1
             if ticks > 6:
                 raise asyncio.CancelledError
-        with patch('features.video.mobile.player.asyncio.sleep', sleep):
+        with patch('features.video.playback.mobile.player.asyncio.sleep', sleep):
             await owner.watch()
         self.assertEqual(owner.content.check_access.call_count, 6)
         owner.content.buffered_ranges.assert_not_called()
@@ -1002,7 +1002,7 @@ class VideoMobileLifetimeTests(unittest.IsolatedAsyncioTestCase):
             if ticks > 6:
                 raise asyncio.CancelledError
 
-        with patch('features.video.mobile.player.asyncio.sleep', sleep):
+        with patch('features.video.playback.mobile.player.asyncio.sleep', sleep):
             await owner.watch()
         owner.progress.flush.assert_called_once_with(observations[4])
         self.assertIs(owner.pending_progress, observations[5])
@@ -1053,9 +1053,9 @@ class VideoMobileLifetimeTests(unittest.IsolatedAsyncioTestCase):
 
     async def test_close_captures_a_replay_before_the_first_watch_tick(self):
         from commonUtils.runtime.resources.local import LocalFiles
-        from features.video.playback import VideoContent
+        from features.video.playback.content import VideoContent
         from services.documents.completion import video_percent
-        from features.video.progress import VideoProgress
+        from features.video.playback.progress import VideoProgress
 
         root = Path(self.enterContext(TemporaryDirectory()))
         path = root / 'Episode.mkv'
@@ -1083,9 +1083,9 @@ class VideoMobileLifetimeTests(unittest.IsolatedAsyncioTestCase):
     async def test_airplay_tracks_survive_later_progress_writes_and_reopen(self):
         import json
         from commonUtils.runtime.resources.local import LocalFiles
-        from features.video.mobile.controls import PlaybackControls
-        from features.video.playback import VideoContent
-        from features.video.progress import VideoProgress
+        from features.video.playback.mobile.controls import PlaybackControls
+        from features.video.playback.content import VideoContent
+        from features.video.playback.progress import VideoProgress
 
         owner = self.player(restricted=False)
         root = Path(self.enterContext(TemporaryDirectory()))
@@ -1120,8 +1120,8 @@ class VideoMobileLifetimeTests(unittest.IsolatedAsyncioTestCase):
         import json
         from cryptography.hazmat.primitives.ciphers.aead import AESGCM
         from os import urandom
-        from features.video.mobile.controls import PlaybackControls
-        from features.video.progress import VideoProgress
+        from features.video.playback.mobile.controls import PlaybackControls
+        from features.video.playback.progress import VideoProgress
 
         class Client:
             generation = 1
@@ -1222,7 +1222,7 @@ class VideoBuildTests(unittest.TestCase):
         from mobile_build.tools import load_source_modules
         from services.mobile_features import document_feature
         _, sources = load_source_modules(Path(__file__).resolve().parents[3])
-        self.assertIn('features/video/playback.py', sources)
+        self.assertIn('features/video/playback/content.py', sources)
         self.assertIn('features/video/mobile/ios/VideoPlayer.m', sources)
         self.assertIn('features/video/mobile/android/io/github/ispaure/logistics/video/CastDiscovery.java', sources)
         # Local native compilation can mask a helper omitted from staged sources.
@@ -1268,8 +1268,8 @@ class CloudVideoDispatchTests(unittest.IsolatedAsyncioTestCase):
 
     async def test_xvid_avi_uses_bounded_local_ios_header(self):
         from io import BytesIO
-        from features.video.formats import AVI_HEADER_BYTES, avi_uses_xvid
-        from features.video.mobile.player import MobileVideo
+        from features.video.playback.formats import AVI_HEADER_BYTES, avi_uses_xvid
+        from features.video.playback.mobile.player import MobileVideo
 
         def chunk(tag, body):
             return tag + len(body).to_bytes(4, 'little') + body + b'\0' * (len(body) % 2)
@@ -1314,7 +1314,7 @@ class CloudVideoDispatchTests(unittest.IsolatedAsyncioTestCase):
                         owner.content.open.assert_not_called()
 
     async def test_optional_cloud_sidecar_failure_does_not_block_video(self):
-        from features.video.mobile.player import MobileVideo
+        from features.video.playback.mobile.player import MobileVideo
         owner = object.__new__(MobileVideo)
         owner.app = SimpleNamespace(_impl=None)
         owner.progress = Mock(load=lambda: 1234)
@@ -1330,7 +1330,7 @@ class CloudVideoDispatchTests(unittest.IsolatedAsyncioTestCase):
             owner.prepare()
 
     async def test_session_remote_resume_does_not_perform_network_metadata_on_controls(self):
-        from features.video.progress import VideoProgress
+        from features.video.playback.progress import VideoProgress
         content = SimpleNamespace(provider=SimpleNamespace(remote_storage=True, identity='test'),
             path='movie.mkv', source=SimpleNamespace(expected=(1,)),
             check_access=Mock(), check=Mock(side_effect=AssertionError('Network stat on control thread')))
@@ -1353,7 +1353,7 @@ class CloudVideoDispatchTests(unittest.IsolatedAsyncioTestCase):
 
 class VideoPresentationReadinessTests(unittest.IsolatedAsyncioTestCase):
     async def test_sibling_video_opens_paused_and_cast_source_cannot_be_replaced(self):
-        from features.video.mobile.player import open_video
+        from features.video.playback.mobile.player import open_video
         admission = CastAdmission()
         app = SimpleNamespace(audio_output=Mock(monitor_opening=lambda: nullcontext((None, None))),
             require_feature=lambda name: True, checkpoint=lambda: True,
@@ -1367,8 +1367,8 @@ class VideoPresentationReadinessTests(unittest.IsolatedAsyncioTestCase):
             present=Mock(), native=SimpleNamespace(wait_ready=AsyncMock(return_value=True), play=Mock()),
             close=AsyncMock(), discover_sidecars=AsyncMock(), cast_admission=admission)
         content = Mock()
-        with patch('features.video.mobile.player.VideoContent', return_value=content), patch(
-                'features.video.mobile.player.MobileVideo', return_value=player), patch(
+        with patch('features.video.playback.mobile.player.VideoContent', return_value=content), patch(
+                'features.video.playback.mobile.player.MobileVideo', return_value=player), patch(
                 'services.documents.mobile_storage.remember_video'):
             self.assertTrue(await open_video(app, Mock(), 'second.mp4'))
             await player.discovery
@@ -1383,7 +1383,7 @@ class VideoPresentationReadinessTests(unittest.IsolatedAsyncioTestCase):
 
     async def _open_after(self, phase=0, *, tv_connected=False):
         """Open a second video in the window whose first video holds AirPlay ``phase``."""
-        from features.video.mobile.player import open_video
+        from features.video.playback.mobile.player import open_video
         admission = CastAdmission()
         app = SimpleNamespace(audio_output=Mock(monitor_opening=lambda: nullcontext((None, None)),
             permitted=lambda: True), require_feature=lambda name: True, checkpoint=lambda: True,
@@ -1403,8 +1403,8 @@ class VideoPresentationReadinessTests(unittest.IsolatedAsyncioTestCase):
         player = SimpleNamespace(prepare=lambda: (0, []), allowed=lambda: True, closed=False,
             present=Mock(), native=native, close=AsyncMock(), discover_sidecars=AsyncMock(),
             cast_admission=admission)
-        with patch('features.video.mobile.player.VideoContent', return_value=Mock()), patch(
-                'features.video.mobile.player.MobileVideo', return_value=player), patch(
+        with patch('features.video.playback.mobile.player.VideoContent', return_value=Mock()), patch(
+                'features.video.playback.mobile.player.MobileVideo', return_value=player), patch(
                 'services.documents.mobile_storage.remember_video'):
             self.assertTrue(await open_video(app, Mock(), 'next.mp4'))
             await player.discovery
@@ -1431,7 +1431,7 @@ class VideoPresentationReadinessTests(unittest.IsolatedAsyncioTestCase):
         native.play.assert_not_called()
 
     async def test_cancelled_native_readiness_waits_for_teardown(self):
-        from features.video.mobile.player import open_video
+        from features.video.playback.mobile.player import open_video
 
         ready, closing, release = asyncio.Event(), asyncio.Event(), asyncio.Event()
         content = Mock(remote=False)
@@ -1451,8 +1451,8 @@ class VideoPresentationReadinessTests(unittest.IsolatedAsyncioTestCase):
 
         player = SimpleNamespace(prepare=lambda: (0, []), close=close, present=Mock(),
             allowed=lambda: True, closed=False, native=SimpleNamespace(wait_ready=wait_ready, play=Mock()))
-        with patch('features.video.mobile.player.VideoContent', return_value=content), patch(
-                'features.video.mobile.player.MobileVideo', return_value=player), patch(
+        with patch('features.video.playback.mobile.player.VideoContent', return_value=content), patch(
+                'features.video.playback.mobile.player.MobileVideo', return_value=player), patch(
                 'services.documents.mobile_storage.remember_video') as remember:
             opening = asyncio.create_task(open_video(app, Mock(), 'movie.mp4'))
             try:
@@ -1481,7 +1481,7 @@ class VideoPresentationReadinessTests(unittest.IsolatedAsyncioTestCase):
 
     async def test_cancelled_acquisition_reclaims_late_content(self):
         from threading import Event
-        from features.video.mobile.player import open_video
+        from features.video.playback.mobile.player import open_video
 
         for fails in (False, True):
             with self.subTest(fails=fails):
@@ -1499,8 +1499,8 @@ class VideoPresentationReadinessTests(unittest.IsolatedAsyncioTestCase):
                         raise OSError('Source unavailable')
                     return content
 
-                with patch('features.video.mobile.player.VideoContent', side_effect=acquire), patch(
-                        'features.video.mobile.player.MobileVideo') as player:
+                with patch('features.video.playback.mobile.player.VideoContent', side_effect=acquire), patch(
+                        'features.video.playback.mobile.player.MobileVideo') as player:
                     opening = asyncio.create_task(open_video(app, Mock(), 'movie.mp4'))
                     try:
                         await asyncio.wait_for(entered.wait(), 2)
@@ -1520,7 +1520,7 @@ class VideoPresentationReadinessTests(unittest.IsolatedAsyncioTestCase):
 
     async def test_cancelled_preparation_retires_before_cleanup_and_waits_for_close(self):
         from threading import Event
-        from features.video.mobile.player import open_video
+        from features.video.playback.mobile.player import open_video
 
         loop = asyncio.get_running_loop()
         preparing, closing, finish_close = asyncio.Event(), asyncio.Event(), asyncio.Event()
@@ -1545,8 +1545,8 @@ class VideoPresentationReadinessTests(unittest.IsolatedAsyncioTestCase):
 
         player = SimpleNamespace(prepare=prepare, close=close, present=Mock(),
             allowed=lambda: True, closed=False, native=SimpleNamespace(play=Mock()))
-        with patch('features.video.mobile.player.VideoContent', return_value=content), patch(
-                'features.video.mobile.player.MobileVideo', return_value=player), patch(
+        with patch('features.video.playback.mobile.player.VideoContent', return_value=content), patch(
+                'features.video.playback.mobile.player.MobileVideo', return_value=player), patch(
                 'services.documents.mobile_storage.remember_video') as remember:
             opening = asyncio.create_task(open_video(app, Mock(), 'movie.mp4'))
             try:
@@ -1580,7 +1580,7 @@ class VideoPresentationReadinessTests(unittest.IsolatedAsyncioTestCase):
 
     async def test_open_waits_for_native_presentation_and_rechecks_navigation(self):
         from unittest.mock import AsyncMock
-        from features.video.mobile.player import open_video
+        from features.video.playback.mobile.player import open_video
         app = SimpleNamespace(audio_output=Mock(monitor_opening=lambda: nullcontext((None, None))),
             require_feature=lambda name: True, checkpoint=lambda: True,
             active_host=True, navigation_generation=1, video_player=None)
@@ -1588,8 +1588,8 @@ class VideoPresentationReadinessTests(unittest.IsolatedAsyncioTestCase):
         player = SimpleNamespace(prepare=lambda: (0, []), allowed=lambda: True, closed=False,
             present=Mock(), native=SimpleNamespace(wait_ready=ready, play=Mock()), close=AsyncMock(),
             discover_sidecars=AsyncMock(), cast_admission=None)
-        with patch('features.video.mobile.player.VideoContent'), patch(
-                'features.video.mobile.player.MobileVideo', return_value=player), patch(
+        with patch('features.video.playback.mobile.player.VideoContent'), patch(
+                'features.video.playback.mobile.player.MobileVideo', return_value=player), patch(
                 'services.documents.mobile_storage.remember_video') as remember:
             self.assertTrue(await open_video(app, Mock(), 'movie.mp4'))
         await player.discovery
@@ -1604,8 +1604,8 @@ class VideoPresentationReadinessTests(unittest.IsolatedAsyncioTestCase):
             app.navigation_generation += 1
             return True
         ready.side_effect = moved
-        with patch('features.video.mobile.player.VideoContent'), patch(
-                'features.video.mobile.player.MobileVideo', return_value=player), patch(
+        with patch('features.video.playback.mobile.player.VideoContent'), patch(
+                'features.video.playback.mobile.player.MobileVideo', return_value=player), patch(
                 'services.documents.mobile_storage.remember_video') as remember:
             self.assertFalse(await open_video(app, Mock(), 'movie.mp4'))
         remember.assert_not_called()
@@ -1615,7 +1615,7 @@ class VideoPresentationReadinessTests(unittest.IsolatedAsyncioTestCase):
 
 class IOSPresentationPrivacyTests(unittest.TestCase):
     def test_audio_labels_keep_identity_without_repeating_generic_metadata(self):
-        from features.video.tracks import audio_label
+        from features.video.tracks.audio import audio_label
 
         self.assertEqual(audio_label(2, title='Surround', codec='Audio Coding 3 (AC-3)',
             channels=6, sample_rate=48000), '#2 · AC-3 · 6 ch')
@@ -1634,7 +1634,7 @@ class IOSPresentationPrivacyTests(unittest.TestCase):
             channels=6), '#1 · English · AC-3 · 6 ch')
 
     def test_airplay_track_number_survives_unsupported_audio_filtering(self):
-        from features.video.mobile.mkv import rendition_name
+        from features.video.playback.mobile.mkv import rendition_name
 
         # TrueHD is the first local audio stream; its supported AC-3 alternate
         # keeps #2 even when it is the first track offered by AirPlay.
@@ -1643,7 +1643,7 @@ class IOSPresentationPrivacyTests(unittest.TestCase):
 
     def test_airplay_codec_identifiers_match_the_remuxed_formats(self):
         from base64 import b64encode
-        from features.video.mobile.mkv import codec_string
+        from features.video.playback.mobile.mkv import codec_string
 
         # AVCDecoderConfigurationRecord, HEVCDecoderConfigurationRecord and
         # AudioSpecificConfig headers; Opus is sent as AAC-LC, never as Opus.
@@ -1664,7 +1664,7 @@ class IOSPresentationPrivacyTests(unittest.TestCase):
                 codec_string(dict(codec=codec, configuration=b64encode(header).decode('ascii')))
 
     def test_hls_exhausted_audio_segments_are_gaps_without_extending_timeline(self):
-        from features.video.mobile.mkv import playlist
+        from features.video.playback.mobile.mkv import playlist
         result = playlist([0, 2000, 4000, 6000], 'm4s', initialization=True, end_ms=3008).decode()
         self.assertEqual(result.count('#EXT-X-GAP'), 2)
         self.assertIn('#EXT-X-GAP\n#EXTINF:2.000,\nsegment-2.m4s', result)
@@ -1675,7 +1675,7 @@ class IOSPresentationPrivacyTests(unittest.TestCase):
 
     def test_airplay_master_advertises_receiver_track_roles_and_codecs(self):
         from base64 import b64encode
-        from features.video.mobile.mkv import master_playlist
+        from features.video.playback.mobile.mkv import master_playlist
 
         audio = {
             'audio-1': dict(id=1, name='Commentary', language='en', channels=2, codec='opus', commentary=True),
@@ -1723,7 +1723,7 @@ class IOSPresentationPrivacyTests(unittest.TestCase):
         self.assertIn('SUBTITLES="text"', variant)
 
     def test_webvtt_preserves_overlapping_cues_and_maps_the_video_clock(self):
-        from features.video.mobile.mkv import webvtt_segment
+        from features.video.playback.mobile.mkv import webvtt_segment
         cues = [(5900, 6400, '<i>Hello &amp; goodbye</i>\nSecond line'),
                 (6000, 8000, '&lt;literal&gt;'), (12000, 13000, 'Next segment')]
         segment = webvtt_segment(cues, 6000, 12000, timestamp_offset=267).decode()
@@ -1741,7 +1741,7 @@ class IOSPresentationPrivacyTests(unittest.TestCase):
     def mkv_stream(self, *, sidecars=(), path=Path('/movie.mkv'), embedded=True):
         from contextlib import nullcontext
         from threading import Event
-        from features.video.mobile.mkv import MKVStream
+        from features.video.playback.mobile.mkv import MKVStream
 
         allowed = Mock(return_value=True)
         owner = SimpleNamespace(allowed=allowed, content=Mock(size=200_000, media_bounds=None), subtitles=list(sidecars))
@@ -1797,7 +1797,7 @@ class IOSPresentationPrivacyTests(unittest.TestCase):
                     self.assertEqual(denied.exception.code, 404)
 
     def test_mp4_without_text_tracks_keeps_native_delivery(self):
-        from features.video.mobile.mkv import UnsupportedAirPlayMedia
+        from features.video.playback.mobile.mkv import UnsupportedAirPlayMedia
         with self.assertRaises(UnsupportedAirPlayMedia), self.mkv_stream(path=Path('/movie.mp4'), embedded=False):
             self.fail('An MP4 without subtitles should retain native delivery.')
 
@@ -1917,7 +1917,7 @@ class IOSPresentationPrivacyTests(unittest.TestCase):
             for _ in range(4):
                 self.assertTrue(stream.slots.acquire(False))
             try:
-                with patch('features.video.mobile.mkv.monotonic', side_effect=[0, 0, 11]):
+                with patch('features.video.playback.mobile.mkv.monotonic', side_effect=[0, 0, 11]):
                     with self.assertRaises(HTTPError) as busy:
                         urlopen(stream.url.replace('video.m3u8', 'video/segment-0.m4s'), timeout=2)
                 self.assertEqual(busy.exception.code, 503)
@@ -1928,8 +1928,8 @@ class IOSPresentationPrivacyTests(unittest.TestCase):
 
     def test_background_audio_admits_only_ordinary_unmapped_local_video(self):
         from commonUtils.runtime.resources.local import LocalFiles
-        from features.video.mobile.ios import ordinary_local_video
-        from features.video.playback import VideoContent
+        from features.video.playback.mobile.ios import ordinary_local_video
+        from features.video.playback.content import VideoContent
 
         with TemporaryDirectory() as directory:
             root = Path(directory)
@@ -1950,8 +1950,8 @@ class IOSPresentationPrivacyTests(unittest.TestCase):
     def test_native_airplay_only_opens_admitted_ordinary_local_files(self):
         from commonUtils.runtime.resources.local import LocalFiles
         from commonUtils.runtime.platform import OS
-        from features.video.mobile.ios import airplay_file
-        from features.video.playback import VideoContent
+        from features.video.playback.mobile.ios import airplay_file
+        from features.video.playback.content import VideoContent
         from services.documents.collection_drive import MobileLocalFiles
 
         with TemporaryDirectory() as directory, patch('commonUtils.runtime.platform.get_os', return_value=OS.IOS):
@@ -1991,7 +1991,7 @@ class IOSPresentationPrivacyTests(unittest.TestCase):
             self.assertIsNone(airplay_file(owner))
 
     def test_delayed_presentation_rechecks_authorization_and_hidden_state(self):
-        from features.video.mobile.ios import IOSVideo
+        from features.video.playback.mobile.ios import IOSVideo
         owner = SimpleNamespace(closed=False, hidden=False, allowed=Mock(return_value=False))
         adapter = object.__new__(IOSVideo)
         adapter.disposed = False
@@ -2007,7 +2007,7 @@ class IOSPresentationPrivacyTests(unittest.TestCase):
 
     def test_conceal_cancels_delayed_presentation_and_dismisses_the_video_stack(self):
         import sys
-        from features.video.mobile.ios import IOSVideo
+        from features.video.playback.mobile.ios import IOSVideo
         adapter = object.__new__(IOSVideo)
         adapter.native = Mock()
         adapter.dismissal = None

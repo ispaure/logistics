@@ -323,9 +323,9 @@ async def _reopen_file(app, source, *, kind=None):
         copies = app.crypt_copies
         if copies.record(source['key'])['identity'] != identity:
             raise ValueError('The downloaded file connection changed.')
-    from features.video.formats import VIDEO_EXTENSIONS
+    from features.video.playback.formats import VIDEO_EXTENSIONS
     if kind == 'video' or Path(source['key']).suffix.lower() in VIDEO_EXTENSIONS:
-        from features.video.mobile.player import open_video
+        from features.video.playback.mobile.player import open_video
         if source['type'] == 'remote':
             video_provider, video_key = resource, source['key']
         elif source['type'] == 'crypt':

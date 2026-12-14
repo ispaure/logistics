@@ -64,7 +64,7 @@ class MarkdownMediaTests(TestCase):
     def test_file_video_preview_retires_stream_when_final_validation_or_cancellation_fails(self):
         from contextlib import contextmanager
         from features.notes_library.files.previews import FilePreview
-        from features.video.transport import VideoTransport
+        from features.video.playback.transport import VideoTransport
         from commonUtils.runtime.operations import OperationCancelled
         transports = []
         def transport(content):
@@ -75,7 +75,7 @@ class MarkdownMediaTests(TestCase):
         def invalid(*args):
             yield
             raise PermissionError('Access changed at publication')
-        with patch('features.video.transport.VideoTransport', side_effect=transport):
+        with patch('features.video.playback.transport.VideoTransport', side_effect=transport):
             with patch('features.notes_library.files.previews.document_operation', invalid):
                 with self.assertRaises(PermissionError):
                     FilePreview.open(self.provider, 'clip.mp4')

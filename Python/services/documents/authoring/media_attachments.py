@@ -95,7 +95,7 @@ def _verify_media(provider, path, suffix, size, cancelled):
         if max(header.width, header.height) > 8192 or header.width * header.height > 16_000_000:
             raise ValueError('Image dimensions exceed the mobile 16-megapixel limit.')
     else:
-        from features.video.chapters import read_media_bounds
+        from features.video.tracks.chapters import read_media_bounds
         source = SimpleNamespace(path='attachment' + suffix, size=size, open=lambda: provider.open(path),
                                  check_access=lambda: check_document_access(provider))
         if not read_media_bounds(source, cancelled=cancelled).video:

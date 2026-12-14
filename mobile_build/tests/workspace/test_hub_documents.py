@@ -41,8 +41,8 @@ def open_documents(content):
 class HubDocumentTests(unittest.TestCase):
     def test_video_close_updates_retained_recent_and_favourite_percentages(self):
         from commonUtils.runtime.resources.local import LocalFiles
-        from features.video.mobile.player import MobileVideo
-        from features.video.playback import VideoContent
+        from features.video.playback.mobile.player import MobileVideo
+        from features.video.playback.content import VideoContent
         from mobile.documents.completion import file_target, percentage
         from mobile.hubs.favourites import catalog
         from mobile.documents.workspace import Session
@@ -68,7 +68,7 @@ class HubDocumentTests(unittest.TestCase):
                     await asyncio.sleep(.01)
 
         async def play_and_return():
-            with patch('features.video.mobile.player.VideoTransport'):
+            with patch('features.video.playback.mobile.player.VideoTransport'):
                 player = MobileVideo(app, VideoContent(provider, path.name))
             app.video_player = player
             try:

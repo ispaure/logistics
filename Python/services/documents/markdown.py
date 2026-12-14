@@ -70,7 +70,7 @@ def prepare_markdown(provider, path, *, data=None, cancelled=lambda: False, imag
                 if lazy_video:
                     resources.videos[target.resolve()] = partial(deferred_video, reference)
                     continue
-                from features.video.formats import VIDEO_EXTENSIONS
+                from features.video.playback.formats import VIDEO_EXTENSIONS
                 if target.suffix.lower() in VIDEO_EXTENSIONS:
                     source = image_source
                     if source is None:

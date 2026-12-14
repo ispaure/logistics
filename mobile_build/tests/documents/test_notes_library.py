@@ -567,7 +567,7 @@ class NotesLibraryTests(unittest.TestCase):
             self.app.set_feature_enabled('video', True, refresh=False)
             videos = owner.document._page.videos
             with patch.object(owner.web, 'evaluate_javascript', new_callable=AsyncMock) as pause, patch(
-                    'features.video.mobile.player.open_video', new_callable=AsyncMock, return_value=True) as native:
+                    'features.video.playback.mobile.player.open_video', new_callable=AsyncMock, return_value=True) as native:
                 for video in ('Vault/Media/potato.mp4', 'potato.mp4'):
                     self.assertTrue(await owner.open_note(video, resolve_link=video == 'potato.mp4'), owner.notice.text)
                 native.assert_awaited_with(self.app, self.provider, 'Vault/Media/potato.mp4')
@@ -659,7 +659,7 @@ class NotesLibraryTests(unittest.TestCase):
             with patch.object(videos.audio, 'protected', return_value=True), \
                     patch.object(owner.library, 'open_embedded_video') as web_video, \
                     patch.object(owner.web, 'evaluate_javascript', new_callable=AsyncMock), \
-                    patch('features.video.mobile.player.open_video', new_callable=AsyncMock, return_value=True) as native:
+                    patch('features.video.playback.mobile.player.open_video', new_callable=AsyncMock, return_value=True) as native:
                 owner.follow_link(owner.web, owner.base + '?inline-video=' + key)
                 self.assertTrue(await videos.task)
                 native.assert_awaited_once_with(self.app, self.provider, 'Vault/clip.mp4', fullscreen=True)
@@ -1431,7 +1431,7 @@ class NotesLibraryTests(unittest.TestCase):
                     videos = discovered.document._page.videos
                     key = next(iter(videos.targets))
                     from unittest.mock import AsyncMock
-                    with patch('features.video.mobile.player.open_video', new_callable=AsyncMock, return_value=True) as native, \
+                    with patch('features.video.playback.mobile.player.open_video', new_callable=AsyncMock, return_value=True) as native, \
                             patch.object(discovered.web, 'evaluate_javascript', new_callable=AsyncMock):
                         discovered.follow_link(discovered.web, discovered.base + '?inline-video=' + key)
                         self.assertTrue(await videos.task, discovered.notice.text)

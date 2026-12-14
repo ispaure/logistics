@@ -17,7 +17,7 @@ from http.client import HTTPConnection, IncompleteRead
 from io import BytesIO
 from urllib.parse import urlsplit
 import unittest
-from features.video.transport import VideoTransport
+from features.video.playback.transport import VideoTransport
 
 
 class VideoStreamLatencyTests(unittest.TestCase):
@@ -241,8 +241,8 @@ class VideoStreamLatencyTests(unittest.TestCase):
 class VideoReadAheadTests(unittest.TestCase):
     def test_prefetch_is_bounded_and_stops_before_stream_closes(self):
         from threading import Event
-        from features.video.transport import read_ahead
-        from features.video.buffering import BufferingPolicy
+        from features.video.playback.transport import read_ahead
+        from features.video.playback.buffering import BufferingPolicy
         full = Event()
         class Stream:
             reads = 0
@@ -262,7 +262,7 @@ class VideoReadAheadTests(unittest.TestCase):
 
     def test_queued_plaintext_is_not_delivered_after_revocation(self):
         from threading import Event
-        from features.video.transport import read_ahead
+        from features.video.playback.transport import read_ahead
         queued, revoked = Event(), Event()
         class Stream(BytesIO):
             def read(self, count):
@@ -280,7 +280,7 @@ class VideoReadAheadTests(unittest.TestCase):
 
     def test_starvation_reports_hold_then_readiness_and_clears_on_close(self):
         from threading import Event, Thread
-        from features.video.transport import read_ahead
+        from features.video.playback.transport import read_ahead
         held, release = Event(), Event()
         changes = []
         class Stream:
@@ -306,7 +306,7 @@ class VideoReadAheadTests(unittest.TestCase):
             refill_thread.join(3)
 
     def test_remote_failure_is_propagated_after_complete_chunks(self):
-        from features.video.transport import read_ahead
+        from features.video.playback.transport import read_ahead
         class Stream:
             reads = 0
             def read(self, count):

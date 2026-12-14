@@ -14,7 +14,7 @@ import json
 from pathlib import Path
 from threading import RLock
 
-from features.video.session import PlaybackSettings
+from features.video.playback.session import PlaybackSettings
 
 _lock = RLock()
 

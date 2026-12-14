@@ -90,7 +90,7 @@ class VideoWebDAV:
                 self.serve(True)
 
             def serve(self, body):
-                from features.video.transport import byte_range
+                from features.video.playback.transport import byte_range
                 try:
                     path = self.path_for_request()
                     if not path.is_file():

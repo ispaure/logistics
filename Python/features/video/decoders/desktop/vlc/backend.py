@@ -17,7 +17,7 @@ from time import monotonic
 from commonUtils.ui import pyside as qt
 from PySide6.QtMultimedia import QMediaPlayer, QMediaMetaData
 
-from .backend import (
+from ..backend import (
     AUDIO_SWITCH_ERROR, AUDIO_SWITCH_TIMEOUT, SEEK_ERROR, SEEK_TIMEOUT, VIDEO_TRACK_ERROR, VIDEO_WITHOUT_AUDIO,
     PlaybackCapabilities,
 )
@@ -630,7 +630,7 @@ class VLCPlayer(qt.QObject):
         return self.metadata(self._tracks[0], self.vlc.TrackType.audio)
 
     def audioTrackLabels(self):
-        from features.video.tracks import audio_label
+        from features.video.tracks.audio import audio_label
         result = []
         for index, (identity, name) in enumerate(self._tracks[0]):
             if identity < 0:
@@ -934,7 +934,7 @@ class VLCPlayer(qt.QObject):
     def chapters(self):
         if self.retired:
             return []
-        from features.video.chapters import Chapter
+        from features.video.tracks.chapters import Chapter
         table = ctypes.POINTER(ctypes.POINTER(self.vlc.ChapterDescription))()
         # The pinned Python binding declares the C output pointer one level too
         # shallow; use the documented ABI locally, without changing global bindings.
@@ -1115,7 +1115,7 @@ class VLCPlayback:
 
     def show_receivers(self, owner, anchor):
         if self.receivers is None:
-            from .receivers import VLCReceivers
+            from ....casting.desktop.receivers import VLCReceivers
             self.receivers = VLCReceivers(self.player)
         owner.show_settings('cast')
 

@@ -158,11 +158,11 @@ class NotesLibraryIntegrationTests(QtTestCase):
             self.assertEqual(window.viewer.markdown_text(), source)
             media = window.library.image_source('Home.md')
             transports = [transport for _, transport in media.videos.values()]
-            from features.video.desktop.player import VideoWindow
+            from features.video.playback.desktop.player import VideoWindow
             from commonUtils.runtime.resources.selection import ResourceChoice
             players = []
             def open_player(provider, path, parent):
-                from features.video.desktop.vlc_backend import VLCPlayback
+                from features.video.decoders.desktop.vlc.backend import VLCPlayback
                 player = VideoWindow(ResourceChoice(provider, path),
                                      backend_factory=lambda owner: VLCPlayback(owner, interactive=False))
                 player.player.native.audio_output_set('adummy')

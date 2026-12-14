@@ -23,9 +23,9 @@ import unittest
 
 from commonUtils.runtime.resources.local import LocalFiles
 from features.rclone import session
-from features.video.playback import VideoContent
-from features.video.session import PlaybackSettings
-from features.video.progress import VideoProgress
+from features.video.playback.content import VideoContent
+from features.video.playback.session import PlaybackSettings
+from features.video.playback.progress import VideoProgress
 from services.documents.video_settings import SettingsStore, VideoSettingsStore
 
 
@@ -90,7 +90,7 @@ def run_fixture(root, action, password):
                 results[key] = dict(time=progress.position, options=options,
                                     load=progress.state.load_status, mode=progress.state.mode)
                 if key == 'sidecar' and action == 'restore':
-                    from features.video.sidecars import discover_sidecars
+                    from features.video.tracks.sidecars import discover_sidecars
 
                     subtitles = discover_sidecars(content, preferred=options['subtitle_file'])
                     try:

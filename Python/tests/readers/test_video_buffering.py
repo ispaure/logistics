@@ -15,12 +15,12 @@ TEST_STAGE = TestStage.REGRESSION
 from io import BytesIO
 from threading import Condition, Event, Thread
 import unittest
-from features.video.buffering import BufferingPolicy, MemoryRanges
+from features.video.playback.buffering import BufferingPolicy, MemoryRanges
 
 
 class VideoMemoryTests(unittest.TestCase):
     def test_resume_fetches_target_block_without_reading_the_prefix(self):
-        from features.video.buffering import DEFAULT_BUFFERING
+        from features.video.playback.buffering import DEFAULT_BUFFERING
         from commonUtils.runtime.resources.range_reader import RangeReader
         policy = DEFAULT_BUFFERING
         size, offset = 64 * 1024 * 1024, 48 * 1024 * 1024 + 128

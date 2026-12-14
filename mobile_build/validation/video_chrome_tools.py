@@ -285,7 +285,7 @@ def verify_airplay_fragments(output):
 
 def serve_airplay_fixtures(documents):
     """Serve production playlists and native fragments to real simulator AVKit."""
-    from features.video.mobile.mkv import master_playlist, playlist, webvtt_segment
+    from features.video.playback.mobile.mkv import master_playlist, playlist, webvtt_segment
 
     fixtures = json.loads((documents / 'hls-fixtures.json').read_text())
     for name, metadata in fixtures.items():

@@ -30,8 +30,8 @@ class CloudVideoDecodeTests(QtTestCase):
         from features.rclone import executable, session
         from features.rclone.remote_resources import RemoteResources
         from commonUtils.integrations.wrappers.cmdShellWrapper.binary import run_bytes
-        from features.video.playback import VideoContent
-        from features.video.transport import VideoTransport
+        from features.video.playback.content import VideoContent
+        from features.video.playback.transport import VideoTransport
         binary = executable.get_rclone_path()
         if not binary.is_file():
             self.skipTest('Pinned rclone is unavailable')

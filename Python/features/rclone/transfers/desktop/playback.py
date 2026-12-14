@@ -94,7 +94,7 @@ class TransferFileControls(qt.QWidget):
             widget.setItemWidget(item, row)
 
     def play(self, token):
-        from features.video.desktop.player import open_video_choice
+        from features.video.playback.desktop.player import open_video_choice
         try:
             member = self.files.select(token)
             return open_video_choice(ResourceChoice(member, member.name), self.window)

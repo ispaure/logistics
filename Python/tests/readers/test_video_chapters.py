@@ -20,7 +20,7 @@ from types import SimpleNamespace
 import unittest
 from unittest.mock import Mock
 
-from features.video.chapters import Chapter, MediaBounds, TrackBound, chapter_targets, read_chapters, read_media_bounds
+from features.video.tracks.chapters import Chapter, MediaBounds, TrackBound, chapter_targets, read_chapters, read_media_bounds
 
 
 def element(tag, data):
@@ -100,7 +100,7 @@ class ChapterTests(MetadataTestCase):
         from logistics_build.build_retention import scratch
         from tests.readers.video_fixtures import chapter_movie
         from commonUtils.runtime.resources.local import LocalFiles
-        from features.video.playback import VideoContent
+        from features.video.playback.content import VideoContent
         with scratch() as root:
             for container in ('mkv', 'mp4'):
                 path = chapter_movie(root, container, regenerate=True)

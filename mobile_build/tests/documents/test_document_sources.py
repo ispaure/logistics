@@ -126,7 +126,7 @@ class ReopenSourceTests(IsolatedAsyncioTestCase):
         provider = SimpleNamespace(name='Movie.mkv', close=Mock())
         source = dict(type='download', remote='Drive', identity='a' * 64, key='opaque-cache-id')
         with patch('features.rclone.localcrypt.mobile.resources.DownloadedCryptFile', return_value=provider), patch(
-                'features.video.mobile.player.open_video', new_callable=AsyncMock, return_value=True) as open_video:
+                'features.video.playback.mobile.player.open_video', new_callable=AsyncMock, return_value=True) as open_video:
             self.assertTrue(await reopen_file(app, source, kind='video'))
             open_video.assert_awaited_once_with(app, provider, 'Movie.mkv')
             provider.close.assert_called_once()
@@ -137,7 +137,7 @@ class ReopenSourceTests(IsolatedAsyncioTestCase):
             path = Path(directory) / 'Movie.avi'
             path.write_bytes(b'fixture')
             app = SimpleNamespace(require_document_feature=Mock(return_value=True), require_feature=Mock(return_value=True))
-            with patch('features.video.mobile.player.open_video', new_callable=AsyncMock, return_value=True) as open_video:
+            with patch('features.video.playback.mobile.player.open_video', new_callable=AsyncMock, return_value=True) as open_video:
                 self.assertTrue(await reopen_file(app, dict(type='local', path=str(path))))
             self.assertEqual(open_video.await_args.args[1].root, path.parent)
             self.assertEqual(open_video.await_args.args[2], path.name)
@@ -149,7 +149,7 @@ class ReopenSourceTests(IsolatedAsyncioTestCase):
         service, resource = Mock(), Mock()
         service.remotes.open.return_value = resource
         with patch('features.rclone.mobile.service.native_service', return_value=service), patch(
-                'features.video.mobile.player.open_video', new_callable=AsyncMock, return_value=True) as open_video:
+                'features.video.playback.mobile.player.open_video', new_callable=AsyncMock, return_value=True) as open_video:
             self.assertTrue(await reopen_file(app, dict(type='remote', remote='Drive', identity='a' * 64, key='Movie.mkv')))
             open_video.assert_awaited_once_with(app, resource, 'Movie.mkv')
             resource.close.assert_called_once()

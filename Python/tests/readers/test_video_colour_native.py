@@ -42,8 +42,8 @@ class NativeColourTests(QtTestCase):
         self.evidence.mkdir(parents=True, exist_ok=True)
 
     def make_player(self, root, path):
-        from features.video.desktop.player import VideoWindow
-        from features.video.desktop.mpv_backend import MPVPlayback
+        from features.video.playback.desktop.player import VideoWindow
+        from features.video.decoders.desktop.mpv.backend import MPVPlayback
         with patch('commonUtils.filesystem.storage.cache_directory', return_value=root / 'state'):
             window = VideoWindow(ResourceChoice(LocalFiles(root), path.name), backend_factory=lambda owner: MPVPlayback(
                 owner, interactive=False, library_path=self.library))
@@ -67,7 +67,7 @@ class NativeColourTests(QtTestCase):
     def test_pq_and_hlg_have_visible_sdr_and_float_hdr_in_both_layouts(self):
         from logistics_build.build_retention import scratch
         from tests.readers.video_fixtures import luminance_movie
-        from features.video.desktop.mpv_surface import CocoaGL
+        from features.video.decoders.desktop.mpv.surface import CocoaGL
         for transfer in ('pq', 'hlg'):
             with self.subTest(transfer=transfer), scratch() as root:
                 path, _ = luminance_movie(root, transfer)
@@ -113,7 +113,7 @@ class NativeColourTests(QtTestCase):
     def test_rendered_captions_and_credential_lock_clear_the_native_surface(self):
         from logistics_build.build_retention import scratch
         from tests.readers.video_fixtures import bundled_movie
-        from features.video.desktop.privacy import VideoResumeGuard
+        from features.video.playback.desktop.privacy import VideoResumeGuard
         with scratch() as root:
             path = bundled_movie('black.mkv', root)
             (root / 'caption.srt').write_text('1\n00:00:00,000 --> 00:00:11,000\nVISIBLE PRIVATE CAPTION\n')
@@ -141,7 +141,7 @@ class NativeColourTests(QtTestCase):
             self.assertFalse(window.backend.core.thread.is_alive())
 
     def test_subtitle_brightness_changes_only_current_cue(self):
-        from features.video.desktop.mpv_surface import CocoaGL
+        from features.video.decoders.desktop.mpv.surface import CocoaGL
         from logistics_build.build_retention import scratch
 
         evidence = Path(__file__).resolve().parents[3] / 'tmp/evidence' / os.environ.get(
@@ -247,8 +247,8 @@ class NativeColourTests(QtTestCase):
     def test_codec_matrix_and_renderer_handoff_preserve_pause_and_position(self):
         from logistics_build.build_retention import scratch
         from tests.readers.video_fixtures import codec_matrix
-        from features.video.desktop.player import VideoWindow
-        from features.video.desktop.vlc_backend import VLCPlayback
+        from features.video.playback.desktop.player import VideoWindow
+        from features.video.decoders.desktop.vlc.backend import VLCPlayback
         with scratch() as root:
             for container, video, audio, path in codec_matrix(root):
                 with self.subTest(container=container, video=video, audio=audio):

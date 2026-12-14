@@ -10,7 +10,7 @@ __email__ = "marcandre.voyer@gmail.com"
 __status__ = "Production"
 
 from pathlib import Path
-from .cast_contract import CastAction, CastOutput
+from ...casting.mobile.contract import CastAction, CastOutput
 
 
 def native_value(owner, name):

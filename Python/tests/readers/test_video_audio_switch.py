@@ -18,9 +18,9 @@ from unittest.mock import Mock, patch
 from commonUtils.testing.stages import TestStage, stage
 from commonUtils.tests.qt_test_case import QtTestCase
 from commonUtils.ui import pyside as qt
-from features.video.desktop.backend import AUDIO_SWITCH_TIMEOUT, VIDEO_WITHOUT_AUDIO
-from features.video.desktop.mpv_backend import ColourPlayer
-from features.video.desktop.vlc_backend import VLCPlayer
+from features.video.decoders.desktop.backend import AUDIO_SWITCH_TIMEOUT, VIDEO_WITHOUT_AUDIO
+from features.video.decoders.desktop.mpv.backend import ColourPlayer
+from features.video.decoders.desktop.vlc.backend import VLCPlayer
 
 TEST_STAGE = TestStage.REGRESSION
 
@@ -97,7 +97,7 @@ class AudioSwitchTests(QtTestCase):
         player.setActiveAudioTrack(1)
         player.poll_audio_switch('playing', 4000, 15)
         player.pause()
-        with patch('features.video.desktop.vlc_backend.monotonic', return_value=AUDIO_SWITCH_TIMEOUT + 100):
+        with patch('features.video.decoders.desktop.vlc.backend.monotonic', return_value=AUDIO_SWITCH_TIMEOUT + 100):
             self.buffering(player, 0)
             self.buffering(player, 100)
             player.poll_audio_switch('paused', 4000, 20)
@@ -107,7 +107,7 @@ class AudioSwitchTests(QtTestCase):
             player.play()
         responses = []
         player.audioSwitchChanged.connect(lambda *state: responses.append(state))
-        with patch('features.video.desktop.vlc_backend.monotonic', return_value=AUDIO_SWITCH_TIMEOUT + 110):
+        with patch('features.video.decoders.desktop.vlc.backend.monotonic', return_value=AUDIO_SWITCH_TIMEOUT + 110):
             player.poll_audio_switch('playing', 4000, 21)
         self.assertEqual(player.playbackState(), player.PlaybackState.PausedState)
         self.assertEqual(player.position(), 4000)

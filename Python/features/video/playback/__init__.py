@@ -1,0 +1,1 @@
+"""Video playback: admission and provider-owned content, the portable session, progress checkpoints, resume proof, buffering, loopback transport, the shortcuts (keymaps.ini) and the desktop and mobile players."""

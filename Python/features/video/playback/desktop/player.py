@@ -17,9 +17,9 @@ from time import monotonic
 from commonUtils.ui import pyside as qt
 from PySide6.QtMultimedia import QMediaPlayer, QMediaMetaData
 
-from features.video.playback import VideoContent, VIDEO_EXTENSIONS, SubtitleContent
-from features.video.progress import VideoProgress
-from features.video.transport import VideoTransport
+from features.video.playback.content import VideoContent, VIDEO_EXTENSIONS, SubtitleContent
+from features.video.playback.progress import VideoProgress
+from features.video.playback.transport import VideoTransport
 
 
 def clock(milliseconds):
@@ -28,14 +28,14 @@ def clock(milliseconds):
 
 
 from .controls import PlaybackTools
-from .backend import (
+from ...decoders.desktop.backend import (
     AUDIO_VIDEO_ERROR, OPEN_ERROR, OPEN_TIMEOUT, SEEK_ERROR, UNKNOWN_DURATION, VIDEO_TRACK_ERROR, QtPlayback,
 )
 from .presentation import PlaybackPresentation
 from .chrome import DockedChrome
 from .panels import PlaybackPanels
-from .icons import video_icon
-from features.video.chapters import chapter_targets, read_chapters
+from ...desktop.icons import video_icon
+from features.video.tracks.chapters import chapter_targets, read_chapters
 
 
 class VideoWindow(PlaybackPresentation, PlaybackTools, DockedChrome, PlaybackPanels, qt.QMainWindow):
@@ -165,19 +165,19 @@ class VideoWindow(PlaybackPresentation, PlaybackTools, DockedChrome, PlaybackPan
         """File, Edit and View menus; every playback key is one of these commands."""
         from ui_toolkit.qt.menus.commands import Command, CommandMenus
         commands = [
-            Command("close", "Close", self.close, "File", qt_keys('features.video', 'close'), group="close"),
-            Command("undo-seek", "Undo Jump", lambda: self.undo_seek(), "Edit", qt_keys('features.video', 'undo-seek'), group="history"),
-            Command("play", "Play / Pause", self.toggle_play, "View", qt_keys('features.video', 'play'), group="playback"),
-            Command("back", "Back 10 Seconds", lambda: self.skip(-10000), "View", qt_keys('features.video', 'back'), group="playback"),
-            Command("forward", "Forward 10 Seconds", lambda: self.skip(10000), "View", qt_keys('features.video', 'forward'), group="playback"),
-            Command("go-to-time", "Go to Time…", lambda: self.go_to_time(), "View", qt_keys('features.video', 'go-to-time'), group="playback"),
-            Command("mute", "Mute", lambda: self.mute.click(), "View", qt_keys('features.video', 'mute'), group="sound"),
-            Command("previous", "Previous in Queue", lambda: self.queue_move(-1), "View", qt_keys('features.video', 'previous'),
+            Command("close", "Close", self.close, "File", qt_keys('features.video.playback', 'close'), group="close"),
+            Command("undo-seek", "Undo Jump", lambda: self.undo_seek(), "Edit", qt_keys('features.video.playback', 'undo-seek'), group="history"),
+            Command("play", "Play / Pause", self.toggle_play, "View", qt_keys('features.video.playback', 'play'), group="playback"),
+            Command("back", "Back 10 Seconds", lambda: self.skip(-10000), "View", qt_keys('features.video.playback', 'back'), group="playback"),
+            Command("forward", "Forward 10 Seconds", lambda: self.skip(10000), "View", qt_keys('features.video.playback', 'forward'), group="playback"),
+            Command("go-to-time", "Go to Time…", lambda: self.go_to_time(), "View", qt_keys('features.video.playback', 'go-to-time'), group="playback"),
+            Command("mute", "Mute", lambda: self.mute.click(), "View", qt_keys('features.video.playback', 'mute'), group="sound"),
+            Command("previous", "Previous in Queue", lambda: self.queue_move(-1), "View", qt_keys('features.video.playback', 'previous'),
                     lambda: getattr(self, 'queue', None) is not None, group="queue"),
-            Command("next", "Next in Queue", lambda: self.queue_move(1), "View", qt_keys('features.video', 'next'),
+            Command("next", "Next in Queue", lambda: self.queue_move(1), "View", qt_keys('features.video.playback', 'next'),
                     lambda: getattr(self, 'queue', None) is not None, group="queue"),
-            Command("full-screen", "Full Screen", self.toggle_fullscreen, "View", qt_keys('features.video', 'full-screen'), group="window"),
-            Command("leave", "Exit Full Screen", self.escape_playback, "View", qt_keys('features.video', 'leave'), group="window"),
+            Command("full-screen", "Full Screen", self.toggle_fullscreen, "View", qt_keys('features.video.playback', 'full-screen'), group="window"),
+            Command("leave", "Exit Full Screen", self.escape_playback, "View", qt_keys('features.video.playback', 'leave'), group="window"),
         ]
         self.command_menus = CommandMenus(self, lambda: [commands])
 
@@ -345,7 +345,7 @@ class VideoWindow(PlaybackPresentation, PlaybackTools, DockedChrome, PlaybackPan
         if not self.controls_allowed():
             return
         from ui_toolkit.qt.documents.opening.editors import choose_editor_resource
-        from features.video.subtitles import Subtitles, MAX_SUBTITLE
+        from features.video.tracks.subtitles import Subtitles, MAX_SUBTITLE
         # A private video's subtitle picker starts in the same encrypted folder.
         choice = choose_editor_resource(self, 'open', self.content.provider,
             extensions=self.backend.capabilities.external_formats, directory=self.content.path.rpartition('/')[0])
@@ -399,15 +399,15 @@ class VideoWindow(PlaybackPresentation, PlaybackTools, DockedChrome, PlaybackPan
     def start_sidecars(self):
         def load():
             from dataclasses import asdict
-            from features.video.chapters import read_media_bounds
+            from features.video.tracks.chapters import read_media_bounds
             try:
                 bounds = read_media_bounds(self.content, cancelled=self.chapter_cancelled.is_set)
                 if not self.chapter_cancelled.is_set():
                     self.bounds_result.emit({**asdict(bounds), 'end_ms': bounds.end_ms})
             except (OSError, ValueError):
                 pass
-            from features.video.sidecars import discover_sidecars
-            from features.video.subtitles import Subtitles, MAX_SUBTITLE
+            from features.video.tracks.sidecars import discover_sidecars
+            from features.video.tracks.subtitles import Subtitles, MAX_SUBTITLE
             resources = []
             rows = []
             try:
@@ -602,8 +602,8 @@ class VideoWindow(PlaybackPresentation, PlaybackTools, DockedChrome, PlaybackPan
             return
         from commonUtils.runtime.resources.selection import ResourceChoice
         from ui_toolkit.qt.documents.opening.editors import retain
-        from .backend import desktop_playback
-        from .vlc_backend import VLCPlayback
+        from ...decoders.desktop.backend import desktop_playback
+        from ...decoders.desktop.vlc.backend import VLCPlayback
         playing, position, fullscreen = self.requested_play, self.player.position(), self.isFullScreen()
         self.pause_requested()
         self.checkpoint()
@@ -764,7 +764,7 @@ def open_video_choice(choice, parent=None):
         from feature_registry.application import registry
         if not registry.is_feature_enabled('video'):
             raise ValueError('Enable Video Player in Settings → Features before opening a video.')
-        from .backend import desktop_playback
+        from ...decoders.desktop.backend import desktop_playback
         return retain(VideoWindow(choice, backend_factory=desktop_playback))
     except BaseException:
         choice.close()

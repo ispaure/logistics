@@ -23,13 +23,13 @@ import unittest
 from unittest.mock import patch
 
 from services.documents.video_settings import SettingsStore
-from features.video.session import (
+from features.video.playback.session import (
     FolderQueue,
     PlaybackSettings,
     parse_time,
 )
 from services.documents.video_state import DesktopCipher, MobileCipher, RemoteProgress, desktop_key
-from features.video.buffering import BufferingPolicy, MemoryRanges
+from features.video.playback.buffering import BufferingPolicy, MemoryRanges
 
 
 class VideoSessionTests(unittest.TestCase):

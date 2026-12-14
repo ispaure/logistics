@@ -130,8 +130,8 @@ def item_progress(app, item, kind):
     with ExitStack() as stack:
         item.validate()
         if kind == 'video':
-            from features.video.playback import VideoContent
-            from features.video.progress import VideoProgress
+            from features.video.playback.content import VideoContent
+            from features.video.playback.progress import VideoProgress
             from services.documents.video_state import MobileCipher
             video = VideoContent(item.provider, item.path)
             stack.callback(video.close)

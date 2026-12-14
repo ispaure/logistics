@@ -15,7 +15,7 @@ from math import isfinite
 from pathlib import Path
 from threading import RLock
 
-from features.video.session import PlaybackSettings
+from features.video.playback.session import PlaybackSettings
 from services.documents.storage import DocumentPolicy, document_remote
 
 LOCKED_HISTORY = 'Saved video progress is locked. Use Reader History to migrate it with the previous ZIP password.'

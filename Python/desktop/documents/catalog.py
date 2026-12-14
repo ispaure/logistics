@@ -196,9 +196,9 @@ def open_resource(provider, path, parent=None, *, editor=''):
         if suffix == '.rmdoc':
             from ui_toolkit.qt.documents.opening.notebooks import open_notebook_choice
             return open_notebook_choice(choice, parent)
-        from features.video.formats import VIDEO_EXTENSIONS
+        from features.video.playback.formats import VIDEO_EXTENSIONS
         if suffix in VIDEO_EXTENSIONS:
-            from features.video.desktop.player import open_video_choice
+            from features.video.playback.desktop.player import open_video_choice
             return open_video_choice(choice, parent)
         from features.images.viewer.document import IMAGE_EXTENSIONS
         if suffix in IMAGE_EXTENSIONS:

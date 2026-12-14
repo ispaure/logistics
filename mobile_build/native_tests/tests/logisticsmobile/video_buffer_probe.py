@@ -33,7 +33,7 @@ async def exercise(app):
         if startup is not None:
             await asyncio.shield(startup)
         from commonUtils.runtime.resources.local import LocalFiles
-        from features.video.mobile.player import open_video
+        from features.video.playback.mobile.player import open_video
         fixtures = Path(__file__).with_name('video-fixtures')
         for name in ('h264-aac.mp4', 'mpeg4-mp3.avi'):
             assert await open_video(app, LocalFiles(fixtures), name)

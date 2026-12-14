@@ -191,7 +191,7 @@ class MirrorUI(TransferReviewUI):
                 if action == 'play-file' and files is not None:
                     try:
                         member = files.select(args.get('id'))
-                        from features.video.mobile.player import open_video
+                        from features.video.playback.mobile.player import open_video
                         await open_video(self.app, member, member.name)
                     except (OSError, ValueError) as error:
                         from services.mobile_prompts import message

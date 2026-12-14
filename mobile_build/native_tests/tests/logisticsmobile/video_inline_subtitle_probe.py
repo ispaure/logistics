@@ -118,7 +118,7 @@ class InlinePlayback(Playback):
 
 async def exercise(app):
     from commonUtils.runtime.resources.local import LocalFiles
-    from features.video.mobile.player import open_video
+    from features.video.playback.mobile.player import open_video
 
     report = dict(success=False, cases=[])
     playback = None

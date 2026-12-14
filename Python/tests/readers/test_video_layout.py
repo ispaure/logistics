@@ -35,8 +35,8 @@ class DockedVideoTests(QtTestCase):
         self.assertNotEqual(images[1], images[2])
 
     def make_player(self, root, *, backend_factory=None):
-        from features.video.desktop.player import VideoWindow
-        from features.video.desktop.vlc_backend import VLCPlayback
+        from features.video.playback.desktop.player import VideoWindow
+        from features.video.decoders.desktop.vlc.backend import VLCPlayback
         from tests.readers.video_fixtures import bundled_movie
         movie = bundled_movie('speed-with-audio.mkv', root)
         options = dict(backend_factory=backend_factory or (lambda owner: VLCPlayback(owner, interactive=False)))
@@ -124,7 +124,7 @@ class DockedVideoTests(QtTestCase):
     @stage(TestStage.EXTENDED)
     def test_default_vlc_surface_renders_inside_small_docked_windows(self):
         from logistics_build.build_retention import scratch
-        from features.video.desktop.vlc_backend import VLCPlayback
+        from features.video.decoders.desktop.vlc.backend import VLCPlayback
         evidence = Path(__file__).resolve().parents[3] / 'tmp/evidence/video-docked-layout'
         evidence.mkdir(parents=True, exist_ok=True)
         with scratch() as root:

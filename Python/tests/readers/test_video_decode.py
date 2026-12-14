@@ -28,7 +28,7 @@ class VideoDecodeTests(QtTestCase):
     def test_playback_buttons_and_narrow_layout(self):
         from logistics_build.build_retention import scratch
         from tests.readers.video_fixtures import bundled_movie
-        from features.video.desktop.player import VideoWindow
+        from features.video.playback.desktop.player import VideoWindow
         from PySide6.QtMultimedia import QMediaPlayer
         with scratch() as root:
             path = bundled_movie('h264-aac.mp4', root)
@@ -87,7 +87,7 @@ class VideoDecodeTests(QtTestCase):
     def test_embedded_chapter_panel_seeks_without_resuming_pause(self):
         from logistics_build.build_retention import scratch
         from tests.readers.video_fixtures import chapter_movie
-        from features.video.desktop.player import VideoWindow
+        from features.video.playback.desktop.player import VideoWindow
         from PySide6.QtMultimedia import QMediaPlayer
         with scratch() as root:
             path = chapter_movie(root)
@@ -115,7 +115,7 @@ class VideoDecodeTests(QtTestCase):
         require_qt_decoder(self)
         from logistics_build.build_retention import scratch
         from tests.readers.video_fixtures import bundled_movie, multitrack_movie
-        from features.video.desktop.player import VideoWindow
+        from features.video.playback.desktop.player import VideoWindow
         with scratch() as root:
             path = multitrack_movie(root, bundled_movie('h264-aac.mp4', root))
             provider = LocalFiles(root)
@@ -154,7 +154,7 @@ class VideoDecodeTests(QtTestCase):
         import shiboken6
         from logistics_build.build_retention import scratch
         from tests.readers.video_fixtures import bundled_movie, multitrack_movie
-        from features.video.desktop.player import VideoWindow
+        from features.video.playback.desktop.player import VideoWindow
         with scratch() as root:
             path = multitrack_movie(root, bundled_movie('h264-aac.mp4', root))
             for cycle in range(8):
@@ -190,8 +190,8 @@ class VideoDecodeTests(QtTestCase):
         from PySide6.QtMultimedia import QAudioBufferOutput, QMediaPlayer, QVideoSink
         from logistics_build.build_retention import scratch
         from tests.readers.video_fixtures import codec_matrix
-        from features.video.playback import VideoContent
-        from features.video.transport import VideoTransport
+        from features.video.playback.content import VideoContent
+        from features.video.playback.transport import VideoTransport
         with scratch() as directory:
             for container, video, audio, path in codec_matrix(directory):
                 with self.subTest(container=container, video=video, audio=audio):
@@ -225,13 +225,13 @@ class VideoDecodeTests(QtTestCase):
 
     @stage(TestStage.REGRESSION)
     def test_transport_start_failure_releases_document_and_partial_window(self):
-        from features.video.desktop.player import open_video_choice
+        from features.video.playback.desktop.player import open_video_choice
         with self.temporary_directory() as directory:
             root = Path(directory)
             (root / 'movie.mp4').write_bytes(b'fixture')
             release = Mock()
             choice = ResourceChoice(LocalFiles(root), 'movie.mp4', release)
-            with patch('features.video.desktop.player.VideoTransport', side_effect=PermissionError('Loopback unavailable')):
+            with patch('features.video.playback.desktop.player.VideoTransport', side_effect=PermissionError('Loopback unavailable')):
                 with self.assertRaisesRegex(PermissionError, 'Loopback unavailable'):
                     open_video_choice(choice)
             self.assertTrue(release.called)

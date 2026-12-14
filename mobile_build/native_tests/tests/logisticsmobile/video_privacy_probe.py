@@ -73,7 +73,7 @@ async def exercise(app):
         server = VideoWebDAV(Path(__file__).with_name("video-cloud-fixtures"))
         from commonUtils.runtime.resources.local import LocalFiles
         from services.documents.mobile_storage import open_provider_document
-        from features.video.mobile.player import open_video
+        from features.video.playback.mobile.player import open_video
         from features.rclone.mobile.service import native_service
         from features.rclone.remote_access import NativeRemoteLocation
         from features.rclone.localcrypt.mobile.resources import encrypted_storage

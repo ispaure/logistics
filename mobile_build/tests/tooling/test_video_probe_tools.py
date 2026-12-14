@@ -84,8 +84,8 @@ class VideoProbeRestagingTests(unittest.TestCase):
             (fixture / 'sentinel.mp4').write_bytes(b'fixture')
 
             def stage(root, destination, **options):
-                (destination / 'features/video').mkdir(parents=True)
-                (destination / 'features/video/playback.py').write_text('CURRENT = True\n')
+                (destination / 'features/video/playback').mkdir(parents=True)
+                (destination / 'features/video/playback/content.py').write_text('CURRENT = True\n')
                 (destination / 'logisticsmobile').mkdir()
                 (destination / 'logisticsmobile/__main__.py').write_text('production entrypoint')
                 (destination / 'source.json').write_text('{"fingerprint": "current"}')
@@ -101,7 +101,7 @@ class VideoProbeRestagingTests(unittest.TestCase):
                 self.assertEqual(json.loads(apk.read('assets/chaquopy/build.json'))['assets']['app.imy'], sha1(raw).hexdigest())
                 self.assertNotIn('lib/arm64-v8a/wrap.sh', apk.namelist())
                 with ZipFile(BytesIO(raw)) as app:
-                    self.assertEqual(app.read('features/video/playback.py'), b'CURRENT = True\n')
+                    self.assertEqual(app.read('features/video/playback/content.py'), b'CURRENT = True\n')
                     self.assertNotIn('features/media/playback.pyc', app.namelist())
                     self.assertNotIn('features/video/playback.pyc', app.namelist())
                     self.assertNotIn('logisticsmobile/__main__.pyc', app.namelist())

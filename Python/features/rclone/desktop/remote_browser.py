@@ -9,7 +9,7 @@ __maintainer__ = "Marc-André Voyer"
 __email__ = "marcandre.voyer@gmail.com"
 __status__ = "Production"
 
-from features.video.formats import VIDEO_EXTENSIONS
+from features.video.playback.formats import VIDEO_EXTENSIONS
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -192,7 +192,7 @@ class RemoteBrowserView(qt.QMainWindow):
             return
         suffix = Path(path).suffix.lower()
         if suffix in VIDEO_EXTENSIONS:
-            from features.video.desktop.player import open_video_choice
+            from features.video.playback.desktop.player import open_video_choice
             from commonUtils.runtime.resources.selection import ResourceChoice
             return open_video_choice(ResourceChoice(self.provider, self.provider.relative(path), self.provider.acquire()), self)
         from features.images.viewer.document import IMAGE_EXTENSIONS

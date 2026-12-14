@@ -243,7 +243,7 @@ def validate_canvas(data):
 
 def video_url(library, canvas_path, request, snapshot, *, visible, cancelled):
     """A loopback URL that plays a video card's file in place on the board."""
-    from features.video.formats import VIDEO_EXTENSIONS
+    from features.video.playback.formats import VIDEO_EXTENSIONS
     from ..better_canvas.package import EmbeddedVideo
 
     name = request["name"]

@@ -18,9 +18,9 @@ from tempfile import TemporaryDirectory
 from unittest.mock import patch
 import unittest
 from commonUtils.testing.stages import TestStage
-from features.video.session import PlaybackSettings
+from features.video.playback.session import PlaybackSettings
 from services.mpv_runtime import DIGEST, installation_valid, macho_dependencies
-from features.video.desktop.mpv_binding import Node, NodeList, Value, node_value
+from features.video.decoders.desktop.mpv.binding import Node, NodeList, Value, node_value
 
 TEST_STAGE = TestStage.REGRESSION
 

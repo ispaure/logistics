@@ -14,8 +14,8 @@ from dataclasses import asdict
 import json
 from pathlib import Path
 
-from features.video.playback import SubtitleContent
-from features.video.session import FolderQueue, PlaybackSettings, parse_time
+from features.video.playback.content import SubtitleContent
+from features.video.playback.session import FolderQueue, PlaybackSettings, parse_time
 from services.documents.video_settings import VideoSettingsStore
 
 

@@ -15,8 +15,8 @@ from unittest.mock import patch
 from urllib.parse import urlsplit
 
 from commonUtils.testing.stages import TestStage
-from features.video.mobile.mkv import MKVStream
-from features.video.transport import VideoHTTPServer, VideoTransport
+from features.video.playback.mobile.mkv import MKVStream
+from features.video.playback.transport import VideoHTTPServer, VideoTransport
 
 
 TEST_STAGE = TestStage.REGRESSION
@@ -127,7 +127,7 @@ class VideoHTTPListenerTests(unittest.TestCase):
                         returned.set()
                         return ready
 
-                with patch('features.video.transport.DefaultSelector', ObservedSelector):
+                with patch('features.video.playback.transport.DefaultSelector', ObservedSelector):
                     owner, _, _, _ = self.start_owner(kind)
                     self.assertTrue(listening.wait(2))
                     self.assertFalse(returned.wait(.2))

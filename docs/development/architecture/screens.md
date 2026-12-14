@@ -94,7 +94,7 @@ Document and in the rail's document tree.
 | Comic Reader | `features/comics/desktop/reader.py:ComicReaderWindow` | comics | New / Open Document; File Browser open |
 | PDF Reader | `features/pdf/desktop/reader.py:PDFWindow` | pdf | New / Open Document; File Browser open |
 | Image Viewer | `features/images/viewer/desktop/viewer.py:ImageWindow` | images | New / Open Document; File Browser open |
-| Video Player | `features/video/desktop/player.py:VideoWindow` | video | New / Open Document; File Browser open |
+| Video Player | `features/video/playback/desktop/player.py:VideoWindow` | video | New / Open Document; File Browser open |
 | Notebook (.rmdoc) | `features/notebooks/desktop/workspace.py:NotebookWindow`, `ui_toolkit/qt/documents/opening/notebooks.py:choose_notebook_document` | notebooks | New / Open Document; File Browser open |
 | Canvas | `features/notes_library/desktop/standalone_document.py:StandaloneDocumentWindow` | notes_library | New / Open Document |
 | Better Canvas | `features/notes_library/desktop/standalone_document.py:StandaloneDocumentWindow` | notes_library | New / Open Document |
@@ -131,7 +131,7 @@ open lives in `ui_toolkit/qt/`.
 | Notebook setup | `features/notebooks/desktop/setup.py:NotebookSetup` | notebooks | New / Open Document → new Notebook |
 | Repository settings | `features/git/repository/desktop/settings.py:RepositorySettingsDialog` | git | Git page |
 | IDE project settings | `features/ide/projects/desktop/settings.py:ProjectSettings` | ide | IDE page |
-| Video source folder | `features/video/desktop/source_folder.py:VideoSourceFolder` | video | Video Player |
+| Video source folder | `features/video/playback/desktop/source_folder.py:VideoSourceFolder` | video | Video Player |
 | Plex manage PMS | `features/plex/desktop/manage_pms_dialog.py:PlexManagePMSDialog` | plex | Workspaces → Actions |
 | YouTube Downloader | `features/youtube_downloader/desktop/dialog.py:YouTubeDownloaderDialog` | youtube_downloader | Workspaces → Actions |
 | Dropbox conflicts | `features/dropbox/desktop/dialogs.py:DropboxConflictsDialog` | dropbox | Debug page |

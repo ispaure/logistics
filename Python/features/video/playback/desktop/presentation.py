@@ -15,7 +15,7 @@ from commonUtils.ui import pyside as qt
 from PySide6.QtMultimedia import QMediaPlayer
 from commonUtils.ui.readers.reader_chrome import ReaderFullscreen
 
-from .backend import AUDIO_ONLY_MESSAGE, AUDIO_SWITCH_ERROR, VIDEO_WITHOUT_AUDIO
+from ...decoders.desktop.backend import AUDIO_ONLY_MESSAGE, AUDIO_SWITCH_ERROR, VIDEO_WITHOUT_AUDIO
 
 
 class VideoFullscreen(ReaderFullscreen):

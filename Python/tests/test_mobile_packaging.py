@@ -240,7 +240,7 @@ if typing.TYPE_CHECKING:
             self.assertTrue((payload / 'mobile/platform/android/java/io/github/ispaure/logisticsmobile/SnowSignals.java').is_file())
             self.assertEqual(manifest['features'], ['text', 'markdown', 'epub', 'comics', 'lm', 'rclone', 'notebooks', 'video'])
             self.assertTrue((payload / 'features/video/mobile/ios/VideoPlayer.m').is_file())
-            self.assertTrue((payload / 'features/video/progress.py').is_file())
+            self.assertTrue((payload / 'features/video/playback/progress.py').is_file())
             self.assertTrue((payload / 'features/notebooks/mobile/android/io/github/ispaure/logistics/notebooks/BooxRefresh.java').is_file())
             self.assertTrue((payload / 'services/license_inventory.py').is_file())
             self.assertFalse((payload / 'services/licenses/qt-source-notices.json').exists())

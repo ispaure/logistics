@@ -24,15 +24,15 @@ from urllib.parse import urlsplit
 from unittest.mock import patch
 
 from commonUtils.runtime.resources.local import LocalFiles
-from features.video.playback import VideoContent, session_only
-from features.video.progress import VideoProgress
-from features.video.subtitles import Subtitles
-from features.video.transport import VideoTransport, byte_range
+from features.video.playback.content import VideoContent, session_only
+from features.video.playback.progress import VideoProgress
+from features.video.tracks.subtitles import Subtitles
+from features.video.playback.transport import VideoTransport, byte_range
 
 
 class VideoContracts(unittest.TestCase):
     def test_selected_sidecar_is_restored_after_video_folder_move(self):
-        from features.video.sidecars import discover_sidecars
+        from features.video.tracks.sidecars import discover_sidecars
         with TemporaryDirectory() as directory:
             root = Path(directory)
             (root / 'renamed.mp4').write_bytes(b'movie')
@@ -52,7 +52,7 @@ class VideoContracts(unittest.TestCase):
         from dataclasses import asdict
         from hashlib import sha256
         import json
-        from features.video.session import PlaybackSettings
+        from features.video.playback.session import PlaybackSettings
         from services.documents.video_settings import SettingsStore, VideoSettingsStore
         with TemporaryDirectory() as directory:
             root = Path(directory)
@@ -76,7 +76,7 @@ class VideoContracts(unittest.TestCase):
 
     def test_local_settings_and_position_follow_moves_survive_completion_and_isolate_copies(self):
         from dataclasses import asdict
-        from features.video.session import PlaybackSettings
+        from features.video.playback.session import PlaybackSettings
         from services.documents.video_settings import VideoSettingsStore
         with TemporaryDirectory() as directory:
             root = Path(directory)
@@ -132,7 +132,7 @@ class VideoContracts(unittest.TestCase):
                     stream.seek(len(raw) - 100)
                     self.assertEqual(stream.read(100), raw[-100:])
                 state = VideoProgress(content, Path(directory) / 'public-cache')
-                from features.video.session import PlaybackSettings
+                from features.video.playback.session import PlaybackSettings
                 state.settings = PlaybackSettings(rate=1.25, aspect='fill', subtitle_track=-1)
                 state.duration = 90000
                 state.save(24680)

@@ -388,7 +388,7 @@ class ViewerLayoutProbe(LogisticsMobile):
 
     async def video_samples(self, output, report):
         from commonUtils.runtime.resources.local import LocalFiles
-        from features.video.mobile.player import open_video
+        from features.video.playback.mobile.player import open_video
         root = Path(__file__).with_name('video-fixtures')
         for name in ('h264-aac.mp4', 'mpeg4-mp3.avi'):
             assert await open_video(self, LocalFiles(root), name)

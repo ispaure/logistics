@@ -68,10 +68,10 @@ def desktop_playback(owner):
     if settings.renderer != 'compatibility':
         from commonUtils.ui import pyside as qt
         if qt.QApplication.platformName() == 'cocoa':
-            from .mpv_backend import MPVPlayback
+            from .mpv.backend import MPVPlayback
             try:
                 return MPVPlayback(owner)
             except (OSError, RuntimeError, ValueError):
                 owner._renderer_warning = 'Colour output is unavailable. Using compatibility playback; Picture → Renderer can retry.'
-    from .vlc_backend import VLCPlayback
+    from .vlc.backend import VLCPlayback
     return VLCPlayback(owner)

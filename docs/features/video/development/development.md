@@ -13,8 +13,8 @@ video. A saved subtitle choice can follow the file when the relative directory
 changes and the subtitle basename still matches.
 
 To change that fallback, edit
-`Python/features/video/sidecars.py:discover_sidecars`. Desktop
-`desktop/player.py` and mobile `mobile/player.py` call it. Use a synthetic
+`Python/features/video/tracks/sidecars.py:discover_sidecars`. Desktop
+`playback/desktop/player.py` and mobile `playback/mobile/player.py` call it. Use a synthetic
 movie name and short caption fixture to exercise the old saved path and the new
 location. Run the portable contracts from the repository root:
 
@@ -32,20 +32,20 @@ changing a renderer.
 
 | Change | Start here |
 | --- | --- |
-| Enable, open or activate a video | `declaration.py` declares Video Player and `formats.py` owns recognized types. The legacy mobile Media disable preference migrates to Video. |
-| Desktop surface or controls | `desktop/backend.py`, `desktop/player.py`, `desktop/chrome.py`, `desktop/panels.py`, `desktop/presentation.py` |
-| Mobile playback or controls | `mobile/player.py`, `mobile/controls.py`, `mobile/ios.py`, `mobile/android.py`; native `PlaybackControls`, `PausePresentation` and iOS `DuoDeck.m` |
+| Enable, open or activate a video | `declaration.py` declares Video Player and `playback/formats.py` owns recognized types. The legacy mobile Media disable preference migrates to Video. |
+| Desktop surface or controls | `decoders/desktop/backend.py`, `playback/desktop/player.py`, `playback/desktop/chrome.py`, `playback/desktop/panels.py`, `playback/desktop/presentation.py` |
+| Mobile playback or controls | `playback/mobile/player.py`, `playback/mobile/controls.py`, `playback/mobile/ios.py`, `playback/mobile/android.py`; native `PlaybackControls`, `PausePresentation` and iOS `DuoDeck.m` |
 | Android video view hierarchy and native events | In Android `VideoPlayer.java`, the view setup builds the overlay and controls, `applyControlInsets()` fits the controls to the safe area, `show()` attaches VLC to the mounted view, and `onPlayerEvent()` handles VLC events. |
 | iOS video view hierarchy and layout | The `VideoChrome` category in `mobile/ios/VideoPlayer.m` builds the inline surface and controls, resolves the fold and safe-area geometry, and sizes the inline picture and control deck. |
-| Provider admission, read-ahead or errors | `playback.py`, `transport.py`, `buffering.py` |
-| Chapters and folder queue | `chapters.py` reads Matroska ChapterAtoms and MP4 chpl data. The desktop and native timelines use the existing seek paths for chapter jumps. `session.py` orders the queue. |
+| Provider admission, read-ahead or errors | `playback/content.py`, `playback/transport.py`, `playback/buffering.py` |
+| Chapters and folder queue | `tracks/chapters.py` reads Matroska ChapterAtoms and MP4 chpl data. The desktop and native timelines use the existing seek paths for chapter jumps. `playback/session.py` orders the queue. |
 | Resume or privacy | [Playback tool ownership](#playback-tool-ownership) and [storage policy](video-player.md) |
 
 ## Desktop playback
 
 macOS prefers libmpv for color output. Windows/Linux use VLC. The VLC runtime
 owner verifies the pinned archives and payloads on macOS/Windows. Linux uses
-distribution LibVLC 3. `desktop/surface.py` paints bounded SDR memory frames with
+distribution LibVLC 3. `decoders/desktop/vlc/surface.py` paints bounded SDR memory frames with
 aspect, padding and rotation correction. Captions can require software decoding
 when VLC cannot blend on an opaque hardware surface. Font changes replace the
 instance at its held position.
@@ -58,10 +58,10 @@ ownership order. External receiver admission rechecks source permission.
 
 ## macOS HDR and tone mapping
 
-`desktop/mpv_binding.py` serializes libmpv commands and `desktop/mpv_surface.py` uses a
+`decoders/desktop/mpv/binding.py` serializes libmpv commands and `decoders/desktop/mpv/surface.py` uses a
 16-bit float Cocoa framebuffer. The renderer maps to BT.709/PQ at
 203 × screen EDR headroom with BT.2390 and converts to extended sRGB in
-`desktop/extended_srgb.glsl`. SDR caps at 203 nits. Reevaluate headroom on display
+`decoders/desktop/mpv/extended_srgb.glsl`. SDR caps at 203 nits. Reevaluate headroom on display
 changes and explicitly repaint paused output. Free the render context while
 its GL context is current, then stop the worker. Renderer handoff carries
 position, Pause and fullscreen with a fresh provider lease.
@@ -113,8 +113,8 @@ dismiss the picker and check the `VideoCastDiscovery` start and stop logs. Reope
 before and after the ten-second deadline to check reuse and a fresh scan.
 
 Only one player across all live scenes may own an external output.
-`mobile/cast_admission.py:CastAdmission` serializes claims per output
-(`cast_contract.py` names the outputs and actions) and fences late native
+`casting/mobile/admission.py:CastAdmission` serializes claims per output
+(`casting/mobile/contract.py` names the outputs and actions) and fences late native
 callbacks from a retired player. The mobile scene manager
 (`Python/mobile/platform/ios/window_scenes.py`) creates one admission per process, and each
 player reads it from `app.scene_manager`. See `test_video_player.py` and
@@ -221,7 +221,7 @@ filtering of unsupported codecs. Other AVKit assets use their audio option
 position. `beginAirPlay` records the VLC selection, and the first group load
 selects and saves the matching AirPlay key. A recovery reload keeps the saved
 TV-side choice. `detachAirPlay` selects the TV's stream in VLC by position.
-Both menus use one label layout: `features.video.tracks.audio_label` for HLS
+Both menus use one label layout: `features.video.tracks.audio.audio_label` for HLS
 names and `LGVideoAudioLabel` on device. Both strip VLC's ` - [Language]`
 suffix. The playlist keeps `DEFAULT=YES`; the menu labels omit a Default suffix.
 
@@ -358,7 +358,7 @@ end-of-file clamping while the receiver loads or has a pending seek.
 Failure diagnostics record fragment indices and track IDs or native error
 domains/codes, without logging source filenames or capability URLs.
 Closing the player stops the server and releases its file descriptor.
-In `mobile/player.py`, remux preparation recovers its worker result into a
+In `playback/mobile/player.py`, remux preparation recovers its worker result into a
 provisional cleanup scope. Only an authorized, revision-checked native handoff moves
 that stream into the player's retained `mkv_stream`. Rejected or cancelled
 preparation drains provisional cleanup; detach drains retained-stream cleanup.
@@ -382,11 +382,11 @@ output have separate hardware acceptance.
 
 ## Cloud range playback
 
-`playback.py` retains provider content and `transport.py` serves bounded
+`playback/content.py` retains provider content and `playback/transport.py` serves bounded
 loopback byte ranges with revision and credential checks. LocalCrypt, remote
 and crypt sources supply decoded file bytes. Remote reads use bounded
 read-ahead and retry from the held position. A failed range should expose
-retry/close while preserving intent. `buffering.py` owns thresholds. During
+retry/close while preserving intent. `playback/buffering.py` owns thresholds. During
 starvation, present a wait state, hold the clock, and resume only if the latest
 intent allows it. Test slow headers, delayed body and recovery with
 `test_video_stream_latency.py` and the native `video_stall_probe.py`.
@@ -408,7 +408,7 @@ in `test_video_open.py` exercise the window, transport and decoder together.
 
 ## Playback tool ownership
 
-`session.py` validates times and preferences. `progress.py` (`VideoProgress`)
+`playback/session.py` validates times and preferences. `playback/progress.py` (`VideoProgress`)
 adapts position and per-title settings to the shared document checkpoint. The
 host keeps the file and key edges in `services/documents/`: `video_settings.py`
 persists playback defaults, `video_migration.py` reads legacy state and

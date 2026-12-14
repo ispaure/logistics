@@ -28,7 +28,7 @@ from features.rclone.remote_access import NativeRemoteLocation
 from features.rclone.transfers.mobile.transport import sync_copy
 from features.rclone.transfers.playback import TransferFiles
 from features.rclone.transfers.transfer_options import TransferOptions
-from features.video.playback import VideoContent
+from features.video.playback.content import VideoContent
 from logistics_build.build_retention import scratch
 
 TEST_STAGE = TestStage.EXTENDED
@@ -81,7 +81,7 @@ class MobileTransferPlaybackTests(unittest.TestCase):
 
     def mobile_player(self, member):
         from commonUtils.testing.event_loop import close_loop
-        from features.video.mobile.player import MobileVideo
+        from features.video.playback.mobile.player import MobileVideo
         from mobile.app.application import LogisticsMobile
         LogisticsMobile.storage_root = self.root/'player'
         self.addCleanup(setattr, LogisticsMobile, 'storage_root', None)

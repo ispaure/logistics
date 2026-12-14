@@ -158,13 +158,13 @@ class RemoteProgress:
             record = json.loads(raw)
             if record.get("version") != 1 or record.get("revision") != self.revision:
                 return 0
-            from features.video.session import PlaybackSettings
+            from features.video.playback.session import PlaybackSettings
             try:
                 self.settings = PlaybackSettings.from_dict(record['settings'])
             except (KeyError, TypeError, ValueError):
                 pass
             value = record.get("position", 0)
-            from features.video.progress import VideoProgress
+            from features.video.playback.progress import VideoProgress
             self.duration = VideoProgress.valid_duration(record.get("duration", 0))
             return value if type(value) is int and 0 <= value <= 10**10 else 0
         except (OSError, ValueError, TypeError, KeyError):

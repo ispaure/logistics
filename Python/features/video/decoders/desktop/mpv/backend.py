@@ -14,12 +14,12 @@ from time import monotonic
 
 from commonUtils.ui import pyside as qt
 from PySide6.QtMultimedia import QMediaPlayer, QMediaMetaData
-from .backend import (
+from ..backend import (
     AUDIO_SWITCH_ERROR, AUDIO_SWITCH_TIMEOUT, SEEK_ERROR, SEEK_TIMEOUT, VIDEO_TRACK_ERROR, VIDEO_WITHOUT_AUDIO,
     PlaybackCapabilities,
 )
-from .mpv_binding import API, Core
-from .mpv_surface import ColourSurface
+from .binding import API, Core
+from .surface import ColourSurface
 
 
 @dataclass
@@ -309,7 +309,7 @@ class ColourPlayer(qt.QObject):
         return self.metadata('audio')
 
     def audioTrackLabels(self):
-        from features.video.tracks import audio_label
+        from features.video.tracks.audio import audio_label
         return [audio_label(index + 1, title=row.get('title', ''),
                     language=qt.QLocale.languageToString(qt.QLocale(row['lang']).language())
                         if row.get('lang') not in (None, '', 'und') else '',
@@ -409,7 +409,7 @@ class ColourPlayer(qt.QObject):
         return True
 
     def chapters(self):
-        from features.video.chapters import Chapter
+        from features.video.tracks.chapters import Chapter
         return [Chapter(round(row.get('time', 0) * 1000), row.get('title') or f'Chapter {i + 1}')
                 for i, row in enumerate(self._chapters)]
 

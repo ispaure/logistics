@@ -11,7 +11,7 @@ __status__ = "Production"
 
 from pathlib import PurePosixPath
 
-from .playback import SubtitleContent
+from ..playback.content import SubtitleContent
 from .subtitles import MAX_SUBTITLE
 
 

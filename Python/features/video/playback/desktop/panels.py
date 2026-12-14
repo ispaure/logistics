@@ -10,7 +10,7 @@ __email__ = "marcandre.voyer@gmail.com"
 __status__ = "Production"
 
 from commonUtils.ui import pyside as qt
-from features.video.session import RATES, ASPECTS, parse_time
+from features.video.playback.session import RATES, ASPECTS, parse_time
 
 
 class _PlaybackPanelForm:

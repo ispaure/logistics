@@ -9,7 +9,7 @@ __maintainer__ = "Marc-André Voyer"
 __email__ = "marcandre.voyer@gmail.com"
 __status__ = "Production"
 
-from features.video.formats import VIDEO_EXTENSIONS
+from features.video.playback.formats import VIDEO_EXTENSIONS
 from pathlib import PurePosixPath
 
 LOCAL_COPY_MESSAGE = ('This file cannot be previewed directly through the remote. '

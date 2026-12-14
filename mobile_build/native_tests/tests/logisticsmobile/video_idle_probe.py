@@ -23,9 +23,9 @@ def counters(owner, playback):
 
 async def exercise(app):
     from commonUtils.runtime.resources.local import LocalFiles
-    from features.video.mobile.player import open_video
-    from features.video.playback import VideoContent
-    from features.video.progress import VideoProgress
+    from features.video.playback.mobile.player import open_video
+    from features.video.playback.content import VideoContent
+    from features.video.playback.progress import VideoProgress
 
     report = dict(success=False, cases=[])
     try:

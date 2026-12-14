@@ -20,7 +20,7 @@ from mobile.app.application import LogisticsMobile
 from mobile.privacy.screen_privacy import native_value
 from services.session_auth import ResumePassword
 from commonUtils.runtime.resources.local import LocalFiles
-from features.video.mobile.player import open_video
+from features.video.playback.mobile.player import open_video
 from . import start_native_check
 from .video_probe import until
 

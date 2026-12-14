@@ -11,7 +11,7 @@ __status__ = "Production"
 
 import ctypes as C
 from commonUtils.ui import pyside as qt
-from .mpv_binding import GET_PROC, UPDATE, GLInit, RenderParam, Fbo
+from .binding import GET_PROC, UPDATE, GLInit, RenderParam, Fbo
 
 
 class CocoaGL:

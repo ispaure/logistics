@@ -3,7 +3,7 @@
 from itertools import count
 from threading import Lock
 
-from .cast_contract import CastAction, CastOutput
+from .contract import CastAction, CastOutput
 
 
 class CastAdmission:

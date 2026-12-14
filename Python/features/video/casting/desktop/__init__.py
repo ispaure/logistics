@@ -1,0 +1,1 @@
+"""Desktop receiver discovery."""
