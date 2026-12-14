@@ -11,7 +11,7 @@ __status__ = "Production"
 
 from dataclasses import dataclass, field
 from pathlib import PurePosixPath
-from ..kanban.board import is_kanban
+from ..obsidian_compat.plugins.kanban.board import is_kanban
 from .documents import MAX_NOTE, document_kind, document_limit
 from .breadcrumbs import breadcrumb_folders
 

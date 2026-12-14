@@ -9,10 +9,10 @@ from pathlib import PurePosixPath
 from urllib.parse import parse_qs, unquote, urlsplit
 from uuid import uuid4
 from commonUtils.runtime.operations import OperationCancelled
-from ...kanban.board import is_kanban
+from ...obsidian_compat.plugins.kanban.board import is_kanban
 from ...core.documents import MARKDOWN, document_kind
-from ...obsidian_compat.dataview.blocks import ViewPlan, view_plan
-from ...obsidian_compat.dataview.mobile.views import PageDataViews
+from ...obsidian_compat.plugins.dataview.blocks import ViewPlan, view_plan
+from ...obsidian_compat.plugins.dataview.mobile.views import PageDataViews
 from .inline_video import PageVideos
 
 
@@ -81,7 +81,7 @@ class MarkdownOpening:
                     self.page_loading.finish()
                     return await self._open_other_document(path, kind, epoch=epoch, remember=remember)
             if is_kanban(data):
-                from ...kanban.mobile.editor import KanbanBoardView
+                from ...obsidian_compat.plugins.kanban.mobile.editor import KanbanBoardView
                 self.page_loading.finish()
                 return await self.open_embedded(path, KanbanBoardView.open, remember=remember, epoch=epoch)
 

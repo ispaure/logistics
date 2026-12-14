@@ -114,7 +114,7 @@ class EditorPages:
             if kind == 'canvas':
                 from ...canvas.desktop.editor import LibraryCanvasEditor as Editor
             elif kind == 'kanban':
-                from ...kanban.desktop.editor import KanbanBoardEditor as Editor
+                from ...obsidian_compat.plugins.kanban.desktop.editor import KanbanBoardEditor as Editor
             else:
                 from ...obsidian_compat.bases.desktop.editor import BaseTableEditor as Editor
             editor = self.structured_editors[kind] = Editor(self)

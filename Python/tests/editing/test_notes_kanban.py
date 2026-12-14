@@ -7,8 +7,8 @@ import unittest
 from commonUtils.persistence.text import decode_bytes
 from commonUtils.runtime.resources.local import LocalFiles
 from commonUtils.testing.stages import TestStage
-from features.notes_library.kanban.board import NEW_KANBAN, Board, edit, is_kanban, stamp
-from features.notes_library.kanban.surface import KanbanSession, execute
+from features.notes_library.obsidian_compat.plugins.kanban.board import NEW_KANBAN, Board, edit, is_kanban, stamp
+from features.notes_library.obsidian_compat.plugins.kanban.surface import KanbanSession, execute
 from features.notes_library.core.library import NotesLibrary
 from features.notes_library.core.preparation import prepare_document
 from services.documents.storage import DocumentResource

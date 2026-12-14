@@ -1,7 +1,7 @@
 """An embedded Kanban board using the shared structured-document web host."""
 
 from ..surface import CHANNEL, NAMESPACE, KanbanSession, execute, surface_html
-from ...structured_page.desktop.editor import StructuredPageEditor
+from .....structured_page.desktop.editor import StructuredPageEditor
 
 
 class KanbanBoardEditor(StructuredPageEditor):

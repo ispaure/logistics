@@ -202,7 +202,7 @@ def preview_card(library, canvas_path, name, subpath, *, visible, cancelled, dar
                     break
             else:
                 return {"text": "Heading or block unavailable"}
-        from ..kanban.board import is_kanban
+        from ..obsidian_compat.plugins.kanban.board import is_kanban
         if is_kanban(text):
             from .note_cards import kanban_preview
             try:

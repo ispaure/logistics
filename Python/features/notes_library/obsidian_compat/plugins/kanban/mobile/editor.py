@@ -1,8 +1,8 @@
 """Touch and keyboard Kanban board embedded in the guarded Notes document pane."""
 
 from ..surface import NAMESPACE, KanbanSession, execute, surface_html
-from ...core.documents import MAX_NOTE
-from ...structured_page.mobile.editor import StructuredPageView
+from .....core.documents import MAX_NOTE
+from .....structured_page.mobile.editor import StructuredPageView
 
 
 class KanbanBoardView(StructuredPageView):

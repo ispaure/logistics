@@ -1138,7 +1138,7 @@ class NotesLibraryTests(unittest.TestCase):
         async def exercise():
             owner = await open_library_session(self.app, self.provider, 'Vault', 'files')
             with patch.object(owner.document, 'scroll_fragment') as scroll, \
-                    patch('features.notes_library.obsidian_compat.dataview.mobile.views.execute_views', new=AsyncMock(return_value='## Generated target\n')):
+                    patch('features.notes_library.obsidian_compat.plugins.dataview.mobile.views.execute_views', new=AsyncMock(return_value='## Generated target\n')):
                 self.assertTrue(await owner.open_note('Vault/Home.md', fragment='generated-target'))
                 page = owner.document._page
                 owner.page_loaded()
@@ -1164,14 +1164,14 @@ class NotesLibraryTests(unittest.TestCase):
                 self.assertIn('worker-src blob:', initial)
                 views = owner.document._page.views
                 plan, views.plan = views.plan, None
-                with patch('features.notes_library.obsidian_compat.dataview.mobile.views.execute_views',
+                with patch('features.notes_library.obsidian_compat.plugins.dataview.mobile.views.execute_views',
                            new=AsyncMock(return_value='# Dashboard\n\n| Name |\n| --- |\n| Mobile result |\n')):
                     await owner.render_data_views(plan, owner.base, owner.path)
                 self.assertIn('Mobile result', publish.call_args.args[1])
                 self.assertNotIn('worker-src blob:', publish.call_args.args[1])
                 self.assertEqual((self.vault / 'Home.md').read_text(), source)
                 calls = publish.call_count
-                with patch('features.notes_library.obsidian_compat.dataview.mobile.views.execute_views',
+                with patch('features.notes_library.obsidian_compat.plugins.dataview.mobile.views.execute_views',
                            new=AsyncMock(side_effect=ValueError('Preview too large'))), \
                         patch.object(self.app.main_window, 'dialog', new=AsyncMock()) as dialog:
                     await owner.render_data_views(plan, owner.base, owner.path)
@@ -1183,7 +1183,7 @@ class NotesLibraryTests(unittest.TestCase):
                     entered.set()
                     await release.wait()
                     return 'Stale result'
-                with patch('features.notes_library.obsidian_compat.dataview.mobile.views.execute_views', side_effect=slow):
+                with patch('features.notes_library.obsidian_compat.plugins.dataview.mobile.views.execute_views', side_effect=slow):
                     pending = asyncio.create_task(owner.render_data_views(plan, owner.base, owner.path))
                     await entered.wait()
                     await owner.open_note('Vault/Projects/Plan.MD')

@@ -29,6 +29,7 @@ available on mobile.
 
 - `.canvas` files (JSON Canvas) open in the canvas editor; see [the user guide](user/user.md).
 - `.base` files open as tables; see [tables and properties](user/bases.md).
+- Notes with `kanban-plugin` frontmatter open as boards; see [Kanban boards](user/kanban.md).
 - `dataview` (query language) and `dataviewjs` blocks in notes render their results;
   see [Data views](#data-views) and [the user guide](user/user.md#json-data-views-in-notes-library).
 - From `.obsidian/app.json` the library honours `attachmentFolderPath` (until the library
@@ -124,12 +125,25 @@ section targets of links (they open the note), `file.starred` (always false) and
 links to missing notes in `file.outlinks` are not supported. Unsupported `dv` members
 show a block error.
 
+## Plugins
+
+Formats that an Obsidian community plugin defines live under
+`obsidian_compat/plugins/`, one folder per plugin:
+
+- **Dataview** (`plugins/dataview/`): `dataview` and `dataviewjs` blocks; see [Data views](#data-views).
+- **Kanban** (`plugins/kanban/`): Markdown notes with `kanban-plugin` frontmatter open as
+  boards; see [Kanban boards](user/kanban.md).
+
+Formats of Obsidian itself, such as Bases tables (`bases/`), and vault handling
+(`vaults/`) stay at the top of `obsidian_compat/`.
+
 ## Code and tests
 
 | Area | Path under `obsidian_compat/` |
 | --- | --- |
 | Finding vaults, registering them and opening Obsidian | `vaults/detection.py`, `vaults/registry.py`, `vaults/launch.py`; Workspaces actions in `vaults/folder_actions.py` |
-| Dataview blocks | `dataview/blocks.py` (block plans), `dataview/file_access.py` (the `ViewFiles` read broker), `dataview/js_runtime.py` (the worker, its data arrays and `dv` object, and the page bridge helpers), `dataview/dql/` (`parser.py`, `evaluate.py`, `functions.py` for `dataview` queries), `dataview/pages.py` (page fields and metadata from the link catalog), `dataview/values.py` (links, dates, ordering and the worker value format), `dataview/desktop/views.py`, `dataview/mobile/views.py` |
+| Dataview blocks | `plugins/dataview/blocks.py` (block plans), `plugins/dataview/file_access.py` (the `ViewFiles` read broker), `plugins/dataview/js_runtime.py` (the worker, its data arrays and `dv` object, and the page bridge helpers), `plugins/dataview/dql/` (`parser.py`, `evaluate.py`, `functions.py` for `dataview` queries), `plugins/dataview/pages.py` (page fields and metadata from the link catalog), `plugins/dataview/values.py` (links, dates, ordering and the worker value format), `plugins/dataview/desktop/views.py`, `plugins/dataview/mobile/views.py` |
+| Kanban boards | `plugins/kanban/` (`board.py` model and session, `surface.py`, `keymaps.ini`, the board page in `assets/`), editors in `plugins/kanban/desktop/editor.py` and `plugins/kanban/mobile/editor.py` |
 | Bases tables | `bases/` (`config.py`, `expression.py`, `query.py`, `surface.py`, `assets/`), editors in `bases/desktop/editor.py` and `bases/mobile/editor.py` |
 | `.obsidian` settings | `vault_config.py` (`VAULT_FOLDER`, attachment folder, exclusions), `property_types.py` |
 

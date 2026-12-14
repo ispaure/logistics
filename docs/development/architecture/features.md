@@ -24,7 +24,7 @@ Every feature folder has the same shape, so where a file runs shows in its path:
 Larger features group by topic first and platform last. Each topic (a screen,
 a panel set, document opening, file commands) is a folder at the feature level
 that holds its portable logic at its root, its Qt UI in `<topic>/desktop/` and
-its Toga UI in `<topic>/mobile/`, as Notes Library's `kanban/`, `playlists/`,
+its Toga UI in `<topic>/mobile/`, as Notes Library's `canvas/`, `playlists/`,
 `neural_view/`, `browser/`, `panels/` and `document/` do. When both platforms
 have a version of the same surface, both go under that one topic folder. The
 feature's own `desktop/` and `mobile/` keep only platform glue no topic owns:

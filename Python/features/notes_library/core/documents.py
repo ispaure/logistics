@@ -88,7 +88,7 @@ def new_document_data(extension):
         from ..obsidian_compat.bases.query import NEW_BASE
         return NEW_BASE
     if extension == 'kanban':
-        from ..kanban.board import NEW_KANBAN
+        from ..obsidian_compat.plugins.kanban.board import NEW_KANBAN
         return NEW_KANBAN
     return b''
 

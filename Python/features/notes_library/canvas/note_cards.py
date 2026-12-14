@@ -21,8 +21,8 @@ CHANGED = "This note changed in another app. Its card now shows that version; ed
 
 def note_query(library, request, *, visible, cancelled):
     """Answer one in-place note request with a page method and its arguments."""
-    from ..kanban.board import is_kanban, stamp
-    from ..kanban.surface import KanbanSession
+    from ..obsidian_compat.plugins.kanban.board import is_kanban, stamp
+    from ..obsidian_compat.plugins.kanban.surface import KanbanSession
     from ..core.documents import MAX_NOTE
 
     op, key = request["op"], request.get("key")
@@ -61,7 +61,7 @@ def note_query(library, request, *, visible, cancelled):
 
 def kanban_preview(text, *, cards=12):
     """The lists of a Kanban note, small enough to draw on its card."""
-    from ..kanban.board import Board
+    from ..obsidian_compat.plugins.kanban.board import Board
 
     model = Board(text).model()
     return {"lanes": [{"title": lane["title"], "total": len(lane["cards"]),

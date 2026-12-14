@@ -17,8 +17,8 @@ from zipfile import ZipFile
 
 from commonUtils.runtime.resources.local import LocalFiles
 from commonUtils.testing.stages import TestStage
-from features.notes_library.obsidian_compat.dataview.file_access import ViewFiles
-from features.notes_library.obsidian_compat.dataview.blocks import view_plan
+from features.notes_library.obsidian_compat.plugins.dataview.file_access import ViewFiles
+from features.notes_library.obsidian_compat.plugins.dataview.blocks import view_plan
 from features.notes_library.core.library import NotesLibrary
 from features.notes_library.core.discovery import marked_library_root
 from mobile_build.validation.dataview_review import write_archive

@@ -465,7 +465,7 @@ class NotesLibraryTabTests(QtTestCase):
 
     def test_data_view_loading_uses_bottom_footer_and_follows_active_tab(self):
         from threading import Event
-        from features.notes_library.obsidian_compat.dataview.desktop.views import DesktopViews
+        from features.notes_library.obsidian_compat.plugins.dataview.desktop.views import DesktopViews
         with self.temporary_directory() as directory:
             owner = self.opened(Path(directory))
             first = self.note(owner, 'A.md')
@@ -502,7 +502,7 @@ class NotesLibraryTabTests(QtTestCase):
 
     def test_concurrent_loading_and_notice_share_one_footer_row(self):
         from threading import Event
-        from features.notes_library.obsidian_compat.dataview.desktop.views import DesktopViews
+        from features.notes_library.obsidian_compat.plugins.dataview.desktop.views import DesktopViews
         with self.temporary_directory() as directory:
             owner = self.opened(Path(directory))
             child = self.note(owner, 'A.md')

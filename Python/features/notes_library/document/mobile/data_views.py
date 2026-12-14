@@ -4,7 +4,7 @@ import re
 from functools import partial
 from html import unescape
 from urllib.parse import quote
-from ...obsidian_compat.dataview.js_runtime import worker_policy
+from ...obsidian_compat.plugins.dataview.js_runtime import worker_policy
 
 
 class DataViews:

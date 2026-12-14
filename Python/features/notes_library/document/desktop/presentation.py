@@ -13,7 +13,7 @@ from pathlib import PurePosixPath
 from commonUtils.ui import pyside as qt
 from commonUtils.ui.tasks.operation_progress import OperationProgress
 from commonUtils.ui.markdown.navigation import MarkdownNavigation
-from ...obsidian_compat.dataview.desktop.views import NotesMarkdownViewer
+from ...obsidian_compat.plugins.dataview.desktop.views import NotesMarkdownViewer
 from ...core.preparation import prepare_document
 from ...core.documents import NEURAL_VIEW_ENTRY
 from .saving import DocumentSaving

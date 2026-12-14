@@ -6,7 +6,7 @@ from pathlib import PurePosixPath
 from urllib.parse import urlsplit
 from commonUtils.runtime.operations import check_cancelled
 from services.documents.storage import DocumentResource, DocumentSizeExceeded
-from ...core.documents import MARKDOWN
+from ....core.documents import MARKDOWN
 from services.documents.storage import document_operation
 from .dql.evaluate import run_query
 from .pages import Pages

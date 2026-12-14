@@ -9,12 +9,12 @@ from unittest.mock import patch
 from commonUtils.runtime.resources.local import LocalFiles
 from commonUtils.testing.stages import TestStage
 from features.notes_library.core.library import NotesLibrary
-from features.notes_library.obsidian_compat.dataview.dql.evaluate import Evaluation, run_query
-from features.notes_library.obsidian_compat.dataview.dql.parser import (Column, FolderSource, Query, SourceNot,
+from features.notes_library.obsidian_compat.plugins.dataview.dql.evaluate import Evaluation, run_query
+from features.notes_library.obsidian_compat.plugins.dataview.dql.parser import (Column, FolderSource, Query, SourceNot,
                                                                          parse_expression, parse_query)
-from features.notes_library.obsidian_compat.dataview.file_access import ViewFiles
-from features.notes_library.obsidian_compat.dataview.blocks import view_plan
-from features.notes_library.obsidian_compat.dataview.values import DQLError, Link
+from features.notes_library.obsidian_compat.plugins.dataview.file_access import ViewFiles
+from features.notes_library.obsidian_compat.plugins.dataview.blocks import view_plan
+from features.notes_library.obsidian_compat.plugins.dataview.values import DQLError, Link
 
 TEST_STAGE = TestStage.REGRESSION
 
@@ -274,7 +274,7 @@ class DQLQueryTests(unittest.TestCase):
         self.assertEqual(value['items'], [])
         self.assertIn('expects text', self.files.request(dict(id=9, kind='query',
                                                               query='LIST FROM "Collections/Tech/AI/Claude" WHERE lower(rating) = "x"'))['error'])
-        with patch('features.notes_library.obsidian_compat.dataview.dql.evaluate.MAX_STEPS', 50):
+        with patch('features.notes_library.obsidian_compat.plugins.dataview.dql.evaluate.MAX_STEPS', 50):
             self.assertIn('evaluation limit', self.files.request(dict(id=10, kind='query', query=AI_QUERY))['error'])
         self.assertIn('text', self.files.request(dict(id=11, kind='query', query=5))['error'])
 
